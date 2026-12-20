@@ -22,7 +22,7 @@ PURE = ("R32", "R134a", "R410A", "R290", "HEOS::R32")
 MIXTURE = "R32[0.5]&R125[0.5]"
 
 
-def _reference_state(ref, T_evap, T_cond, superheat, subcool, x, eta):
+def _reference_state(ref, T_evap, T_cond, superheat, subcool, x, eta_ov, f_loss):
     """The four state points written with one ``CP.PropsSI`` call per property."""
     P1 = CP.PropsSI("P", "T", T_evap, "Q", 1, ref)
     P2 = CP.PropsSI("P", "T", T_cond, "Q", 0, ref)
@@ -32,7 +32,8 @@ def _reference_state(ref, T_evap, T_cond, superheat, subcool, x, eta):
         h1, s1, rho1 = (CP.PropsSI(k, "T", T_evap, "Q", 1, ref) for k in "HSD")
     else:
         h1, s1, rho1 = (CP.PropsSI(k, "T", T_evap + superheat, "P", P1, ref) for k in "HSD")
-    h2 = h1 + (CP.PropsSI("H", "P", P2, "S", s1, ref) - h1) / eta
+    # the compressor's energy balance, h_2 = h_1 + (1 - f_loss) (h_2s - h_1) / eta_ov
+    h2 = h1 + (1.0 - f_loss) * (CP.PropsSI("H", "P", P2, "S", s1, ref) - h1) / eta_ov
     if abs(subcool) < 1e-6:
         h3, s3 = (CP.PropsSI(k, "T", T_cond, "Q", 0, ref) for k in "HS")
     else:
@@ -62,12 +63,20 @@ SUCTION = ((0.0, 1.0), (5.0, 1.0), (1e-7, 1.0), (0.0, 0.92), (5.0, 0.97))
 def test_cycle_state_is_bit_identical_to_propssi(ref):
     for T_evap, T_cond in ((253.15, 318.15), (268.15, 338.15), (283.15, 303.15)):
         for superheat, x in SUCTION:
-            for subcool, eta in ((0.0, 1.0), (3.0, 0.55)):
+            for subcool, eta_ov, f_loss in ((0.0, 1.0, 0.0), (3.0, 0.55, 0.15)):
                 state = calc_ref_state(
-                    T_evap, T_cond, ref, eta, dT_superheat=superheat, dT_subcool=subcool, x_suction=x, rps=40.0
+                    T_evap,
+                    T_cond,
+                    ref,
+                    eta_ov=eta_ov,
+                    f_loss=f_loss,
+                    dT_superheat=superheat,
+                    dT_subcool=subcool,
+                    x_suction=x,
                 )
-                for key, value in _reference_state(ref, T_evap, T_cond, superheat, subcool, x, eta).items():
-                    assert state[key] == value, (key, T_evap, T_cond, superheat, x, subcool, eta)
+                expected = _reference_state(ref, T_evap, T_cond, superheat, subcool, x, eta_ov, f_loss)
+                for key, value in expected.items():
+                    assert state[key] == value, (key, T_evap, T_cond, superheat, x, subcool, eta_ov, f_loss)
 
 
 def test_mixture_string_still_goes_through_propssi():
@@ -89,8 +98,8 @@ def test_pure_fluid_cycle_state_does_not_call_propssi(monkeypatch):
 
     monkeypatch.setattr(refrigerant.CP, "PropsSI", counted, raising=True)
     try:
-        calc_ref_state(268.15, 338.15, "R32", 0.6, dT_superheat=5.0, dT_subcool=3.0)
-        calc_ref_state(268.15, 338.15, "R32", 0.6, x_suction=0.95)
+        calc_ref_state(268.15, 338.15, "R32", eta_ov=0.6, f_loss=0.1, dT_superheat=5.0, dT_subcool=3.0)
+        calc_ref_state(268.15, 338.15, "R32", eta_ov=0.6, f_loss=0.1, x_suction=0.95)
         assert props_si("H", "P", 2.0e6, "S", 2100.0, "R32") > 0.0
     finally:
         monkeypatch.undo()
@@ -126,8 +135,8 @@ def test_invalid_state_raises_value_error_like_propssi(args):
 
 
 def test_discharge_beyond_the_equation_of_state_is_nan_not_an_error():
-    # eta 0.02 puts the discharge enthalpy far above the fluid's range (as before the fast path).
-    state = calc_ref_state(253.15, 338.15, "R32", 0.02)
+    # eta_ov 0.02 puts the discharge enthalpy far above the fluid's range (as before the fast path).
+    state = calc_ref_state(253.15, 338.15, "R32", eta_ov=0.02, f_loss=0.0)
     assert math.isnan(state["T_ref_cmp_out_K"]) and math.isnan(state["s_ref_cmp_out [J/(kg·K)]"])
     assert math.isfinite(state["h_ref_cmp_out [J/kg]"])
 

@@ -34,8 +34,8 @@ import math
 
 import pandas as pd
 
-from ._run_reset import GroundSourceHeatPumpBoilerRun
 from ._validation import validate_ctor
+from .ground_source_heat_pump_boiler import GroundSourceHeatPumpBoiler
 from .subsystems import (
     EnergyStorageSystem,
     PhotovoltaicSystem,
@@ -45,7 +45,7 @@ from .subsystems import (
 )
 
 
-class GSHPB_PV_ESS(GroundSourceHeatPumpBoilerRun):
+class GSHPB_PV_ESS(GroundSourceHeatPumpBoiler):
     """GSHPB scenario where the heat pump is supplied by PV + ESS + Grid.
 
     The PV/ESS routing is resolved **synchronously** inside
@@ -70,6 +70,8 @@ class GSHPB_PV_ESS(GroundSourceHeatPumpBoilerRun):
     **kwargs
         Forwarded to :class:`GroundSourceHeatPumpBoiler`.
     """
+
+    _REQUIRES_LUMPED_TANK = True
 
     def __init__(
         self,

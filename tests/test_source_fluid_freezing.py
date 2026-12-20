@@ -37,6 +37,8 @@ from tmhp.source_fluid import (
 
 SHORT = dict(t_max_s=86400.0, dt_s=600.0)
 BOILERS = {"GSHPB": GroundSourceHeatPumpBoiler, "WSHPB": WaterSourceHeatPumpBoiler}
+#: The short-run arguments each boiler takes (the water-source boiler has no g-function, so no t_max_s).
+SHORT_FOR = {"GSHPB": SHORT, "WSHPB": dict(dt_s=600.0)}
 #: Water with no freezing limit to speak of: the model as it was before the limit.
 UNLIMITED_WATER = SourceFluid("water without a limit", -60.0, rho_w, c_w, mu_w, k_w, coolprop="Water")
 #: Tolerance on a temperature compared with the limit [K] (the limit's own is 0.01 K).
@@ -63,10 +65,10 @@ def machines() -> dict[tuple[str, str], object]:
     """One default machine per family and fluid, built once."""
     built: dict[tuple[str, str], object] = {}
     for family, cls in BOILERS.items():
-        built[family, "default"] = _quiet(cls, **SHORT)
-        built[family, "water"] = _quiet(cls, source_fluid="water", **SHORT)
-        built[family, "MPG-25%"] = _quiet(cls, source_fluid="MPG-25%", **SHORT)
-        built[family, "unlimited"] = _quiet(cls, source_fluid=UNLIMITED_WATER, **SHORT)
+        built[family, "default"] = _quiet(cls, **SHORT_FOR[family])
+        built[family, "water"] = _quiet(cls, source_fluid="water", **SHORT_FOR[family])
+        built[family, "MPG-25%"] = _quiet(cls, source_fluid="MPG-25%", **SHORT_FOR[family])
+        built[family, "unlimited"] = _quiet(cls, source_fluid=UNLIMITED_WATER, **SHORT_FOR[family])
     built["GSHP", "default"] = _quiet(GroundSourceHeatPump, t_max_s=3600.0)
     built["GSHP", "water"] = _quiet(GroundSourceHeatPump, source_fluid="water", t_max_s=3600.0)
     built["GSHP", "MPG-30%"] = _quiet(GroundSourceHeatPump, source_fluid="MPG-30%", t_max_s=3600.0)
@@ -102,7 +104,7 @@ def test_default_constructors_are_quiet():
         warnings.simplefilter("error")
         GroundSourceHeatPump(t_max_s=3600.0)
         GroundSourceHeatPumpBoiler(**SHORT)
-        WaterSourceHeatPumpBoiler(**SHORT)
+        WaterSourceHeatPumpBoiler(**SHORT_FOR["WSHPB"])
 
 
 def test_default_machines_run_their_brine_rating_points(machines):
@@ -186,10 +188,10 @@ def test_documented_table_lists_every_preset():
 
 
 def test_model_page_table_states_the_values_of_the_code():
-    """docs/source/models/gshpb.rst lists freezing point and limit to 0.1 K."""
+    """docs/source/concepts/models/gshpb.rst lists freezing point and limit to 0.1 K."""
     from pathlib import Path
 
-    page = (Path(__file__).resolve().parents[1] / "docs/source/models/gshpb.rst").read_text(encoding="utf-8")
+    page = (Path(__file__).resolve().parents[1] / "docs/source/concepts/models/gshpb.rst").read_text(encoding="utf-8")
     assert '    * - ``"MEG-25%"`` (default of GSHP and GSHPB)\n      - -11.0 °C\n      - -8.0 °C\n' in page
     for row in source_fluid_table(("MPG-20%", "MPG-25%", "MPG-30%", "MEG-30%", "ethanol-20%")):
         listed = (
@@ -366,8 +368,8 @@ def test_wall_coupled_boiler_runs_the_duty_its_borehole_allows():
     assert 0.3 * 8000.0 < r["Q_ref_tank [W]"] < 0.7 * 8000.0
 
 
-def test_steady_limits_apply_in_order_cycling_mean_then_freezing_then_envelope(machines):
-    """``analyze_steady``: on/off mean > source-fluid limit > compressor envelope (condensing limit included)."""
+def test_steady_limits_apply_in_order_bottom_of_range_then_freezing_then_envelope(machines):
+    """``analyze_steady``: the bottom of the range > source-fluid limit > compressor envelope (condensing limit included)."""
     water = machines["GSHPB", "water"]
     limit, T_cond_max = FREEZE_MARGIN_K, water.T_cond_max
     assert (water.ref, T_cond_max) == ("R290", 75.0)
@@ -384,20 +386,22 @@ def test_steady_limits_apply_in_order_cycling_mean_then_freezing_then_envelope(m
     assert r["failure_reason"] == "none" and r["capacity_binding"] == SOURCE_FLUID_FREEZING
     assert limit - TOL_K <= r["T_bhe_f_in [°C]"] <= limit + 0.05
     assert r["T_ref_cond_sat_l [°C]"] < T_cond_max - 1.0 and r["Q_ref_tank [W]"] < 8000.0
-    # A request below the minimum-speed duty is the mean of on/off operation of
-    # a machine whose running loop is above the limit ...
+    # A request the speed floor delivers more than has no operating point: the unit off
+    # (tmhp.min_capacity), with the floor's heat as Q_min ...
     r = _quiet(water.analyze_steady, T_tank_w=45.0, T_source=5.0, Q_ref_tank=400.0)
-    assert r["failure_reason"] == "none" and r["capacity_clamped"] == "min"
-    assert r["Q_ref_tank [W]"] == pytest.approx(400.0) and r["Q_min [W]"] > 1500.0
-    assert 0.0 < r["runtime_fraction [-]"] < 1.0 and r["T_bhe_f_in [°C]"] >= limit - TOL_K
-    # ... and off when the running machine, already on its speed floor, would
-    # chill the loop below it: switching on and off does not warm the liquid.
-    # (Its 1.47 kW floor duty cools the loop by 0.47 K: from 3.5 °C, the source
-    # of before the rotary-compressor default efficiencies, it stays above the
-    # limit; from 3.4 °C it does not.)
-    r = _quiet(water.analyze_steady, T_tank_w=45.0, T_source=3.3, Q_ref_tank=400.0)
-    assert r["failure_reason"] == SOURCE_FLUID_FREEZING and r["hp_is_on"] is False
-    assert r["Q_ref_tank [W]"] == 0.0 and r["runtime_fraction [-]"] == 0.0
+    assert r["failure_reason"] == "compressor_min_speed" and r["capacity_clamped"] == "min"
+    assert r["Q_ref_tank [W]"] == 0.0 and r["Q_min [W]"] > 1500.0 and r["hp_is_on"] is False
+    # ... also where that floor would chill the loop below the limit (3.3 °C source): the
+    # request has no operating point whose liquid could be checked, and the reason is the
+    # speed floor's, in every family (#278; it was "source_fluid_freezing" before) ...
+    off = _quiet(water.analyze_steady, T_tank_w=45.0, T_source=3.3, Q_ref_tank=400.0)
+    assert off["failure_reason"] == "compressor_min_speed" and off["hp_is_on"] is False
+    assert off["Q_ref_tank [W]"] == 0.0 and math.isfinite(off["Q_min [W]"])
+    # ... while a request with an operating point there is refused for the liquid: no smaller
+    # duty that runs keeps it on the limit.
+    off = _quiet(water.analyze_steady, T_tank_w=45.0, T_source=3.3, Q_ref_tank=2.0 * r["Q_min [W]"])
+    assert off["failure_reason"] == SOURCE_FLUID_FREEZING and off["hp_is_on"] is False
+    assert off["Q_ref_tank [W]"] == 0.0 and math.isnan(off["Q_min [W]"])
 
 
 # ---------------------------------------------------------------------------

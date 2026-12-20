@@ -30,7 +30,10 @@ from tmhp.equipment_presets import resolve_preset
 from tmhp.integrations._fmi_common import VARIABLE_DESCRIPTIONS
 from tmhp.integrations.fmu import TmhpAshpbSlave, _finite
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
 from ._fmu_build import build_fmu, simulation_obstacle
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
 PERIOD_S = 3 * 86400
 DT = 600
@@ -223,6 +226,7 @@ _INVALID_INPUTS = [
     ("T_sur", float("-inf")),
     ("RH_out", float("nan")),
     ("RH_out", -0.1),
+    ("RH_out", 1.1 + 1e-9),
     ("RH_out", 1.5),
     ("RH_out", 35.0),
 ]
@@ -269,6 +273,22 @@ def test_fmu_slave_discards_rejected_step_without_observable_change(field, value
     assert len(slave.log_queue) == 1
     assert slave.log_queue[0].status == Fmi2Status.discard
     assert (field if step_size == 60.0 else "communicationStepSize") in slave.log_queue[0].msg
+
+
+@pytest.mark.parametrize("rh_out", [1.0 + 1e-9, 1.005, 1.1])
+def test_fmu_slave_uses_humidity_up_to_110_percent_as_saturated(rh_out: float) -> None:
+    """A fraction above 1 up to the EPW limit of 1.1 is saturated air, used as 1 (#232)."""
+    a = _make_slave(tank_temperature=40.0)
+    b = _make_slave(tank_temperature=40.0)
+    a.T0 = b.T0 = 2.0
+    a.RH_out = rh_out
+    b.RH_out = 1.0
+
+    assert a.do_step(0.0, 60.0) is True
+    assert b.do_step(0.0, 60.0) is True
+
+    assert _observable(a) == _observable(b)
+    assert a.E_tot > 0.0
 
 
 @pytest.mark.parametrize("rh_out", [None, 0.0, 0.35, 1.0])

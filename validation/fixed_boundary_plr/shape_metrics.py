@@ -73,13 +73,13 @@ def metrics_for(g: pd.DataFrame) -> dict:
         "pr_low": float(low.pr),
         "dpr": float(low.pr - top.pr),
         "dpr_rel": float((low.pr - top.pr) / top.pr),
-        "eta_vol_rated": float(top.eta_vol),
-        "eta_vol_low": float(low.eta_vol),
-        "eta_isen_rated": float(top.eta_isen),
-        "eta_isen_low": float(low.eta_isen),
-        "eta_em_rated": float(top.eta_em),
-        "eta_em_low": float(low.eta_em),
-        "eta_oi_low_over_rated": float((low.eta_isen * low.eta_em) / (top.eta_isen * top.eta_em)),
+        "eta_v_rated": float(top.eta_v),
+        "eta_v_low": float(low.eta_v),
+        "eta_ov_rated": float(top.eta_ov),
+        "eta_ov_low": float(low.eta_ov),
+        "f_loss_rated": float(top.f_loss),
+        "f_loss_low": float(low.f_loss),
+        "eta_ov_low_over_rated": float(low.eta_ov / top.eta_ov),
         "shape": shape,
     }
 
@@ -124,7 +124,7 @@ def main() -> None:
             "n_star_low",
             "pr_rated",
             "pr_low",
-            "eta_oi_low_over_rated",
+            "eta_ov_low_over_rated",
         ]
         if c in out.columns
     ]

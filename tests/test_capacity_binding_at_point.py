@@ -1,12 +1,15 @@
 """``capacity_binding`` names the limit active at the operating point returned.
 
 An 8 kW R290 ASHPB at a 55 °C tank and -12 °C outdoor air delivers the same
-point at its speed ceiling for every request above it. A large request used
-to be reduced through the duty search and named the limit the search stopped
-on (``"outdoor_coil"``: the outdoor coil refuses gross duties above about
-33 kW there), while a smaller one reported ``"compressor"`` -- for one and the
-same operating point. The name must follow the point, and only the name may
-have moved: the rest of the result is the same for every request.
+point at its speed ceiling for every request above it, up to 40 kW, the
+largest request checked here. The request's own solve runs at that ceiling
+up to 20 kW; from 21 to 29 kW the outdoor coil refuses it
+(``"hx_not_converged"``, short at its largest airflow), and from 30 to 40 kW
+the pressure-ratio ceiling does (``"pr_above_max"``). A refused request is
+reduced through the duty search onto the same point, and the name must
+follow the point, not the limit the search stopped on: every request
+reports ``"compressor"``. Only the request differs: the rest of the result
+is the same for every request.
 """
 
 from __future__ import annotations
@@ -42,7 +45,7 @@ def clamped_rows() -> dict[float, dict]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         # 12 and 20 kW are met at the speed ceiling directly; 32 and 40 kW are
-        # refused by the outdoor coil and reduced onto the same point.
+        # refused by the pressure-ratio ceiling and reduced onto the same point.
         for request in (12000.0, 20000.0, 32000.0, 40000.0):
             rows[request] = model.analyze_steady(T_tank_w=55.0, T0=-12.0, Q_ref_tank=request)
     return rows

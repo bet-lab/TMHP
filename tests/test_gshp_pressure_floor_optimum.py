@@ -4,6 +4,10 @@ import pytest
 
 from tmhp import GroundSourceHeatPump
 
+from ._expected_warnings import DEPRECATED_DP_COMMON
+
+pytestmark = pytest.mark.filterwarnings(DEPRECATED_DP_COMMON)
+
 
 @pytest.fixture
 def hp():

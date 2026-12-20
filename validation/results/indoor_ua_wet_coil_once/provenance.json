@@ -1,0 +1,91 @@
+{
+ "script": "validation/indoor_ua_wet_coil/simulate.py",
+ "command": "python -m validation.indoor_ua_wet_coil.simulate",
+ "question": "the indoor coil's conductance read from the catalogues' sensible heat ratio, what it does to the cooling and heating COP bias on the present compressor map, and what a rule for it would move as the default",
+ "model_settings": {
+  "model": "validation.parity.run._build_model(catalog, overrides, mode): the shipped parity construction",
+  "overrides": "UA_iu_rated of the pass (of the scale, in the scan); with it rps_rated of the shipped build, except in wet_ua_shr_rerated and the default passes (UA_iu_rated alone) and in dry, wet and heat (none)",
+  "scan_scales": [
+   0.5,
+   0.7,
+   1.0,
+   1.4,
+   2.0,
+   3.0,
+   5.0,
+   10.0,
+   30.0,
+   100.0
+  ],
+  "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); None (dry)",
+  "request": "the published capacity, as the parity harness passes it",
+  "ua_scales": {
+   "wet_ua_shr_x70": 0.7,
+   "wet_ua_shr_x140": 1.4,
+   "wet_ua_shr_x200": 2.0
+  },
+  "heating_scales": {
+   "heat_ua_x50": 0.5,
+   "heat_ua_x200": 2.0
+  },
+  "rules": [
+   "nameplate",
+   "airflow",
+   "airflow_power",
+   "constant",
+   "conductance"
+  ],
+  "units": [
+   "daikin_rxm20a",
+   "daikin_rxm25a",
+   "daikin_rxm35a",
+   "daikin_rxm42a",
+   "daikin_rxm50a"
+  ],
+  "held_units": [
+   "fujitsu_asuh09lpas",
+   "fujitsu_asuh12lpas"
+  ]
+ },
+ "outputs": [
+  "validation/results/indoor_ua_wet_coil_once/bias_by_evaporating_temperature.csv",
+  "validation/results/indoor_ua_wet_coil_once/bias_by_indoor_condition.csv",
+  "validation/results/indoor_ua_wet_coil_once/bias_by_pressure_ratio.csv",
+  "validation/results/indoor_ua_wet_coil_once/bias_by_speed.csv",
+  "validation/results/indoor_ua_wet_coil_once/bias_by_unit.csv",
+  "validation/results/indoor_ua_wet_coil_once/conductance_scan.csv",
+  "validation/results/indoor_ua_wet_coil_once/conductance_scan_summary.csv",
+  "validation/results/indoor_ua_wet_coil_once/cooling_passes.csv",
+  "validation/results/indoor_ua_wet_coil_once/cooling_passes_held.csv",
+  "validation/results/indoor_ua_wet_coil_once/default_passes.csv",
+  "validation/results/indoor_ua_wet_coil_once/default_summary.csv",
+  "validation/results/indoor_ua_wet_coil_once/heating_by_unit.csv",
+  "validation/results/indoor_ua_wet_coil_once/heating_passes.csv",
+  "validation/results/indoor_ua_wet_coil_once/rules_held.csv",
+  "validation/results/indoor_ua_wet_coil_once/rules_leave_one_out.csv",
+  "validation/results/indoor_ua_wet_coil_once/run_manifest.json",
+  "validation/results/indoor_ua_wet_coil_once/ua_by_unit.csv",
+  "validation/results/indoor_ua_wet_coil_once/ua_by_unit_held.csv",
+  "validation/results/indoor_ua_wet_coil_once/ua_from_shr.csv",
+  "validation/results/indoor_ua_wet_coil_once/ua_from_shr_held.csv"
+ ],
+ "coefficient_version": "ossorio-r290-2026-11-30",
+ "git_head": "da9d6f0a5d59215150ab0320c694c4bf077327c3",
+ "dirty": false,
+ "dirty_digest": null,
+ "dirty_scope": [
+  "src/tmhp",
+  "validation/parity",
+  "validation/catalogs",
+  "pyproject.toml",
+  "uv.lock"
+ ],
+ "src_tmhp_tree": "9d0d2aee2afe1b392669efc20d268aa9b3eeb16d",
+ "validation_parity_tree": "b0fb4397aa8db15a29acf7dda9d4234c8fd50348",
+ "python": "3.11.15",
+ "coolprop": "7.2.0",
+ "platform": "Linux-x86_64",
+ "run_at": "2026-12-19T23:38:17+00:00",
+ "study_script_blob": "a2af59ba53fc384111a13ab6ac196d9af908ea11",
+ "study_script_uncommitted": false
+}

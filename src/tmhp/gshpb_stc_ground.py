@@ -38,12 +38,12 @@ from __future__ import annotations
 from typing import Any
 
 from . import calc_util as cu
-from ._run_reset import GroundSourceHeatPumpBoilerRun
 from ._stc_scenarios import STCScenario
+from .ground_source_heat_pump_boiler import GroundSourceHeatPumpBoiler
 from .subsystems import SolarThermalCollector, stc_result_columns
 
 
-class GSHPB_STC_ground(STCScenario, GroundSourceHeatPumpBoilerRun):
+class GSHPB_STC_ground(STCScenario, GroundSourceHeatPumpBoiler):
     """GSHPB + SolarThermalCollector in *ground-loop* (borehole) placement.
 
     ``E_tot [W]`` is the whole electric draw: compressor + source-loop pump +
@@ -62,10 +62,12 @@ class GSHPB_STC_ground(STCScenario, GroundSourceHeatPumpBoilerRun):
     """
 
     def __init__(self, *, stc: SolarThermalCollector, **kwargs) -> None:
-        self._check_stc(stc)
+        self._check_stc(stc, kwargs)
+        pv = self._take_pv(kwargs)
         # Do NOT pass stc to super().__init__ — keeps self._subsystems empty so
         # the tank energy balance is unaffected (solar heat goes to the ground).
         super().__init__(**kwargs)
+        self.pv = pv
         self._init_stc(stc)
         self._q_solar_ground_W: float = 0.0
 

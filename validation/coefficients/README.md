@@ -2,39 +2,47 @@
 
 One folder per release of the library's default compressor efficiency models.
 
-`ossorio-r290-te-2026-11-21/` is the fit behind the maps the library ships
+`ossorio-r290-2026-11-30/` is the fit behind the maps the library ships
 (`src/tmhp/compressor_efficiency.py`,
-`COEFFICIENT_VERSION = "ossorio-r290-te-2026-11-21"`): three polynomial maps in
+`COEFFICIENT_VERSION = "ossorio-r290-2026-11-30"`): three polynomial maps in
 the pressure ratio, the speed and the evaporating temperature, fitted to 134
-measured points of one R290 scroll (#217, #218). Its README describes the data,
-the fit and the comparison that chose the axes;
+measured points of one R290 scroll (#217, #218); `eta_v` and `f_loss` are
+quadratic in the pressure ratio, `eta_ov` cubic in its logarithm (#247). Its
+README describes the fit and why this basis;
 `validation/compressor_maps/ossorio_te/emit.py` writes the constants of the
 library module from it.
 
-`semi-empirical-2026-11-15/` is the release before (compressor-type-specific
-semi-empirical forms with a drive model), discarded by #217. Its folder and the
-pipeline under `validation/compressor_maps/semi_empirical/` are kept as a
-record; that pipeline's `emit.py` no longer has a block to write.
+`ossorio-r290-te-2026-11-21/` is the release before: the same data and axes,
+all three maps cubic in ln PR. Its folder keeps the data extraction notes and
+the comparison that chose the axes (`comparison/`, #218). The pipeline now
+writes the newer folder; this one is reproduced at the commit that made it.
 
-The earlier releases are records. Their maps are no longer in the library; the
-code that evaluates them is kept, number for number, in `recorded_maps/` for
-the validation studies that compare against them and for the tests whose
-scenarios were recorded on machines built with them (#164):
+The earlier releases are records. Their maps are no longer in the library.
+Until #274 the code that evaluated them was kept in `recorded_maps/` for the
+studies that compared against them and for the tests whose scenarios were
+recorded on them (#164, #222); since #274 a model takes no efficiencies of its
+own, only scale factors on the shipped maps, so nothing can run them and that
+code was removed (it is in the history before that change).
 
-- `BITZER-three-C3-absolute-N-2026-10-06/` -- three quadratics in the pressure
-  ratio and the shaft speed, fitted to BITZER scroll data
-  (`recorded_maps/bitzer_quadratic_2026_10_06.py`). Its `reproduce.py` refits
-  them from the tracked raw points -- the pilot's 2,467 scroll points and the
-  1,432 low-lift points of `fit_input_lowlift_raw.csv` -- and writes
-  `reproduction.json` (largest difference in predicted efficiency against the
-  released coefficients: 3e-13).
-- `v2026-09-24/` -- the correlations before that
-  (`recorded_maps/v2026_09_24.py`). The constants there are the fitted values
-  rounded for publication (largest relative difference ~1e-4). The table and
-  the paragraphs below describe that archive.
-- `v2026-09-15/`, `v2026-09-15b/`, `v1-legacy/` -- older sets. The studies
-  that compare against them load `v2026-09-15b/frozen_forms.py` and
-  `v1-legacy/legacy_forms.py` from those folders.
+Removed (#222): BITZER compressor data are not used in TMHP. The archives fitted
+with them -- `semi-empirical-2026-11-15/` (the release before 2026-11-21, discarded by
+#217, with its pipeline `validation/compressor_maps/semi_empirical/`) and
+`BITZER-three-C3-absolute-N-2026-10-06/` (the quadratic map of 2026-10-06) --
+the BITZER pilot
+`validation/bitzer_efficiency_pilot/` (raw points, extraction conditions and
+source versions in its `metadata/`) and
+`validation/data/compressor_maps/bitzer_highpr_raw.csv` are in the history at
+commit `7a3a9436`. The BITZER data were not part of the NAS transfer of the
+compressor originals (`validation/registry/nas-transfer-compressor-20261116.json`,
+#185); their provenance record is the pilot's `metadata/` at that commit.
+
+- `v2026-09-24/` -- the correlations of 2026-09-24 (a textbook split into
+  isentropic, volumetric and electromechanical efficiencies, which TMHP no
+  longer defines, #274). The table and the paragraphs below describe that
+  archive.
+- `v2026-09-15/`, `v2026-09-15b/` -- older sets. Their evaluation code
+  (`v2026-09-15b/frozen_forms.py`, and `v1-legacy/legacy_forms.py` of the set
+  before) was removed with #274.
 
 | file | content |
 | --- | --- |
@@ -44,10 +52,10 @@ scenarios were recorded on machines built with them (#164):
 | `within_machine_contrasts.csv` | per-machine speed contrasts (fixed-effects rule R4) |
 | `split.json`, `data_sources.csv`, `manifest.json` | train/test split, data provenance, run manifest |
 
-The pipeline that produced it is `validation/compressor_maps/` (`fit.py`,
-`cv.py`, `split.py`, `emit_coefficients.py`; parsers under `parse/`). Its input
-points under `validation/data/compressor_maps/` are regenerated from the
-untracked evidence documents, which are not redistributable.
+The pipeline that produced it (`validation/compressor_maps/`: `fit.py`,
+`cv.py`, `split.py`, `emit_coefficients.py`, parsers under `parse/`) was
+removed with #274 and is in the history before that change. Its input points
+are kept under `validation/data/compressor_maps/`.
 
 Ported from PR #52 with two omissions: the archive's `figures/` (17 MB,
 regenerable) and `compressor_maps/final_figures.py`, which depends on

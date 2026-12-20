@@ -1,7 +1,7 @@
 """Input validation at every public entry point (issue #104 follow-up).
 
 Contract under test (see ``tmhp._validation`` and
-``docs/source/concepts/failure-reason-semantics.rst``):
+``docs/source/results/failure-reasons.rst``):
 
 * an input outside its physical range raises ``ValueError`` whose message names
   the argument ("<name> must be ..., got <value>") before any numerics run;
@@ -20,10 +20,15 @@ import pytest
 
 import tmhp
 from tmhp import _validation as v
+from tmhp.compressor_efficiency import CompressorMapScale
 from tmhp.gshp_empirical import GroundSourceHeatPumpEmpirical
 from tmhp.hybrid_tank import HybridStratifiedTank
 from tmhp.stratified_tank import StratifiedTank
 from tmhp.subsystems import EnergyStorageSystem, PhotovoltaicSystem, SolarThermalCollector, UVLamp
+
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
 
 NAN = float("nan")
 INF = float("inf")
@@ -78,8 +83,6 @@ CTOR_CASES = [
     (ASHPB, {"PR_cycle_min": 3.0, "PR_cycle_max": 2.0}, "PR_cycle_min"),
     (ASHPB, {"hp_on_schedule": [(22.0, 6.0)]}, "hp_on_schedule"),
     (ASHPB, {"hp_on_schedule": [(0.0, 25.0)]}, "hp_on_schedule"),
-    (ASHPB, {"eta_cmp_isen": -0.1}, "eta_cmp_isen"),
-    (ASHPB, {"eta_cmp_vol": NAN}, "eta_cmp_vol"),
     (ASHPB, {"V_cmp_ref": -1e-4}, "V_cmp_ref"),
     # deprecated aliases are checked like their replacements
     (ASHPB, {"UA_tank": -3.0}, "UA_tank"),
@@ -154,11 +157,11 @@ def test_valid_but_suspicious_water_temperatures_warn_instead_of_raise():
         ASHPB(ref="R32", T_mix_w_out=70.0)
 
 
-def test_empty_operating_window_and_compressor_efficiency_above_one_stay_valid():
-    # start == end is the documented way to say "never on"; an efficiency above 1
-    # is clipped by tmhp.compressor_efficiency, not rejected at construction.
+def test_empty_operating_window_and_a_compressor_scale_stay_valid():
+    # start == end is the documented way to say "never on"; a scale whose maps
+    # pass a range somewhere makes those points infeasible, not the construction.
     ASHPB(ref="R32", hp_on_schedule=[(0.0, 0.0)])
-    ASHPB(ref="R32", eta_cmp_isen=1.2)
+    ASHPB(ref="R32", compressor_scale=CompressorMapScale(k_v=1.2))
 
 
 # --------------------------------------------------------------------------

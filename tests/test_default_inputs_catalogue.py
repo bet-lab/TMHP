@@ -22,7 +22,7 @@ def test_displacement_is_refrigerant_aware_displacement_at_the_catalogue_point()
         RatedPoint(T_evap_C=7.2, T_cond_C=54.4, rps=60.0, duty="cooling", basis="ARI"),
         dT_superheat=11.1,
         dT_subcool=8.3,
-        eta_vol=0.887,
+        eta_v=0.887,
     )
     assert estimate.value == pytest.approx(expected, rel=2e-3)
     assert estimate.unit == "m3/rev" and estimate.key == DEFAULT_DISPLACEMENT_BASIS

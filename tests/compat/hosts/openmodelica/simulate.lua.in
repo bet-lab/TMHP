@@ -1,0 +1,31 @@
+-- One scenario of the TMHP compatibility protocol through OMSimulator, written by
+-- tests/compat/hosts/openmodelica/run.py from simulate.lua.in. Every OMSimulator call echoes its status
+-- ("tmhp-compat <call> status <n>", 0 = oms_status_ok) for the driver to read, and a non-ok status stops
+-- the script.
+local function step(name, status)
+  print("tmhp-compat " .. name .. " status " .. status)
+  if status ~= oms_status_ok then
+    error(name .. " returned status " .. status)
+  end
+end
+
+step("setCommandLineOption", oms_setCommandLineOption("--suppressPath=true"))
+step("setTempDirectory", oms_setTempDirectory("@TEMP@"))
+step("newModel", oms_newModel("@MODEL@"))
+step("addSystem", oms_addSystem("@MODEL@.root", oms_system_wc))
+step("addSubModel fmu", oms_addSubModel("@MODEL@.root.fmu", "@FMU@"))
+step("addSubModel inp", oms_addSubModel("@MODEL@.root.inp", "@INPUTS@"))
+@CONNECTIONS@
+step("setResultFile", oms_setResultFile("@MODEL@", "@RESULT@"))
+step("setStartTime", oms_setStartTime("@MODEL@", 0))
+step("setStopTime", oms_setStopTime("@MODEL@", @STOP@))
+step("setFixedStepSize", oms_setFixedStepSize("@MODEL@.root", @STEP@))
+step("setLoggingInterval", oms_setLoggingInterval("@MODEL@", @STEP@))
+step("instantiate", oms_instantiate("@MODEL@"))
+-- The parameters are set after oms_instantiate: OMSimulator 2.1.3 returns ok for a String parameter set
+-- before it but leaves the FMU at its start value.
+@PARAMETERS@
+step("initialize", oms_initialize("@MODEL@"))
+step("simulate", oms_simulate("@MODEL@"))
+step("terminate", oms_terminate("@MODEL@"))
+step("delete", oms_delete("@MODEL@"))

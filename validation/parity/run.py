@@ -231,24 +231,6 @@ def _probe_capacity(
     return probed_kW, kind
 
 
-#: Scoring reason: the model meets the published duty only as the mean of on/off cycling.
-CYCLING_MEAN = "cycling_mean"
-
-
-def _cycling_mean(result: dict) -> bool:
-    """Whether the row is the mean over an on/off cycling period, not a running machine.
-
-    A catalogue row is a unit running continuously at the published duty. Where
-    the model's smallest continuous duty lies above that duty -- the minimum
-    speed, or the duty below which the compressor envelope refuses lower
-    speeds -- ``analyze_steady`` reports the request as met by cycling at that
-    smallest duty (``capacity_clamped == "min"``): the delivered heat equals
-    the published duty, but the COP carries the cycling degradation and
-    belongs to the larger duty the machine runs at.
-    """
-    return result.get("capacity_clamped") == "min"
-
-
 def run_catalog(catalog: Catalog, overrides: dict | None = None) -> pd.DataFrame:
     """Score COP at the published duty and then record independent probes of capacity."""
     models = {"cooling": _build_model(catalog, overrides, "cooling")}
@@ -267,11 +249,6 @@ def run_catalog(catalog: Catalog, overrides: dict | None = None) -> pd.DataFrame
             # capacity ceiling): its COP belongs to a different operating
             # point than the catalogue's, so the point is not scored.
             failure = CAPACITY_SHORT
-        elif failure == "none" and _cycling_mean(result):
-            # The model cannot run continuously at a duty this small: what it
-            # reports is an on/off mean, a different quantity than the
-            # catalogue's, so the point is not scored either.
-            failure = CYCLING_MEAN
         cop_pred = float(result.get("cop_sys [-]", float("nan")))
         cop_target = point.target_cop()
         usable = failure == "none" and math.isfinite(cop_pred) and cop_pred > 0.0
@@ -305,9 +282,9 @@ def run_catalog(catalog: Catalog, overrides: dict | None = None) -> pd.DataFrame
                 "rps": (result.get("cmp_rpm [rpm]", float("nan")) or float("nan")) / 60.0,
                 "n_star": result.get("n_star [-]", float("nan")),
                 "pr_cmp": result.get("pr_cmp [-]", float("nan")),
-                "eta_cmp_vol": result.get("eta_cmp_vol [-]", float("nan")),
-                "eta_cmp_isen": result.get("eta_cmp_isen [-]", float("nan")),
-                "eta_cmp": result.get("eta_cmp [-]", float("nan")),
+                "eta_v": result.get("eta_v [-]", float("nan")),
+                "eta_ov": result.get("eta_ov [-]", float("nan")),
+                "f_loss": result.get("f_loss [-]", float("nan")),
                 "capacity_clamped": result.get("capacity_clamped"),
                 "pr_floor_active": result.get("pr_floor_active"),
                 "failure_reason": failure,
@@ -525,9 +502,10 @@ def _read_unit_results(catalogs: list[Catalog], results_dir: Path) -> tuple[list
 
     frames, records = [], []
     for catalog in catalogs:
-        # round_trip: the default parser can be one ulp off, and the summary must
-        # be bit-identical whichever path wrote the CSVs.
-        df = pd.read_csv(results_dir / f"{catalog.slug}.csv", float_precision="round_trip")
+        # From pandas 3.1 (the dev group's floor) the default parser reads every
+        # float as C strtod does, so the summary is bit-identical whichever path
+        # wrote the CSVs.
+        df = pd.read_csv(results_dir / f"{catalog.slug}.csv")
         record = json.loads(_provenance_path(results_dir, catalog.slug).read_text())
         versions = set(df.coefficient_version.astype(str))
         if versions != {record.get("coefficient_version")}:

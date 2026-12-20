@@ -20,9 +20,11 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-import pvlib
 
 from . import calc_util as cu
+
+# pvlib is imported inside the functions that use it: pvlib imports h5py, and a host process that
+# already holds its own HDF5 library (MATLAB running the FMU) cannot load h5py's (#317).
 
 __all__ = [
     "decompose_ghi_to_poa",
@@ -55,7 +57,7 @@ def start_day_of_year(start_time: Any, utc_offset_h: float) -> float:
     ts = pd.Timestamp(start_time)
     if ts.tzinfo is not None:
         ts = ts.tz_convert("UTC").tz_localize(None) + pd.Timedelta(hours=utc_offset_h)
-    return float(ts.dayofyear) + float(ts.hour + ts.minute / 60.0 + ts.second / 3600.0) / 24.0
+    return float(ts.day_of_year) + float(ts.hour + ts.minute / 60.0 + ts.second / 3600.0) / 24.0
 
 
 def solar_position(
@@ -168,6 +170,8 @@ def plane_of_array_irradiance(
     aoi = math.degrees(math.acos(cos_aoi))
     beam = dni_used * max(0.0, cos_aoi) if up else 0.0
     if up and sky_model != "isotropic" and dhi > 0.0:
+        import pvlib
+
         sky = float(
             pvlib.irradiance.get_sky_diffuse(
                 tilt,
@@ -345,6 +349,7 @@ def decompose_ghi_to_poa(
     """
     if not isinstance(ghi, pd.Series):
         raise ValueError("ghi must be a pandas Series with DatetimeIndex")
+    import pvlib
 
     times = ghi.index
     location = pvlib.location.Location(latitude, longitude, tz, altitude)
@@ -356,7 +361,7 @@ def decompose_ghi_to_poa(
     # 2. Decompose GHI into DNI and DHI.
     method = decomposition.lower()
     if method == "erbs":
-        dni_dhi = pvlib.irradiance.erbs(ghi, zenith, times.dayofyear)
+        dni_dhi = pvlib.irradiance.erbs(ghi, zenith, times.day_of_year)
         dni, dhi = dni_dhi["dni"], dni_dhi["dhi"]
     elif method in ("disc", "dirint"):
         if method == "disc":

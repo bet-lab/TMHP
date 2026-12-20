@@ -12,6 +12,7 @@ import copy
 import dataclasses
 import pickle
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -36,6 +37,10 @@ from tmhp.dynamic_context import (
 )
 from tmhp.subsystems import SolarThermalCollector
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+
 DT = 600
 T_SUP = 12.0
 ALL = [
@@ -49,6 +54,12 @@ ALL = [
 PUMPED = ALL[1:2] + ALL[3:]
 # Temperature comparisons against a controller limit carry this tolerance [K].
 TOL_K = 1e-6
+SHARED_PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "shared" / "subsystems.rst"
+
+
+def _shared_page() -> str:
+    """The shared collector page with its line breaks folded, for quoting its sentences."""
+    return " ".join(SHARED_PAGE.read_text(encoding="utf-8").split())
 
 
 def _model(name: str, stc: SolarThermalCollector, *, hp_off: bool = True, hours: float = 12.0, **kw):
@@ -140,6 +151,13 @@ def test_a_collector_below_the_freeze_limit_is_drained_and_says_so(winter_mornin
     assert df.loc[on, "T_stc_w_out [°C]"].min() > 0.0
     assert (df.loc[frozen, "E_stc_pump [W]"] == 0.0).all()
     assert (df.loc[frozen, ["Q_stc_w_out [W]", "Q_stc_w_in [W]"]].fillna(0.0) == 0.0).all().all()
+    # The shared page gives the rule for every placement, the ground loop's included.
+    assert (
+        "A tank or preheat collector carries water (tank water or mains water), so the system is a drain-back one: "
+        "while the idle collector is below ``T_stc_freeze`` (4 °C) the loop does not run and the collector is "
+        "drained. A GSHPB collector on the ground loop circulates the ground-loop fluid and follows the same rule."
+    ) in _shared_page()
+    assert m._stc.T_stc_freeze == 4.0
 
 
 def test_freeze_protection_blocks_a_loop_that_would_otherwise_run():
@@ -312,6 +330,17 @@ def test_stagnating_collector_is_locked_out_until_it_has_cooled(stagnation_day):
     # no water above the boiling protection ever reaches the tank
     assert df.loc[on, "T_stc_pump_w_out [°C]"].max() < stc.T_stc_boil
     assert (df.loc[~on, "Q_solar_tank [W]"] == 0.0).all()
+    # The shared page says the same of a tank loop: stopped at the limit, then locked out until the sun weakens.
+    page = _shared_page()
+    assert (
+        "When the tank is at its limit a loop charging the tank stops and the collector idles at its stagnation "
+        "temperature"
+    ) in page
+    assert (
+        "On a clear day that fills the tank before noon a tank loop therefore collects nothing more until the sun has "
+        "weakened enough for the idle collector to cool 10 K below the lock-out temperature;"
+    ) in page
+    assert STAGNATION_RELEASE_K == 10.0 and stc.T_stc_lockout == 130.0
 
 
 @pytest.mark.parametrize("name", ["ASHPB_STC_tank", "GSHPB_STC_tank"])
@@ -370,6 +399,60 @@ def test_a_ground_route_step_keeps_the_tank_limit_hold(T_tank, held):
     back = m._tank_loop_state(_ctx(T0=28.0, T_tank=T_tank, I_DN=850.0, I_dH=110.0), float(DT))
     assert back["limit_hold"] is held
     assert back["stc_active"] is (not held)
+    assert TANK_LIMIT_RESTART_K == 2.0 and stc.T_stc_tank_max == 85.0
+    assert (
+        "After the tank has reached its limit a loop charging the tank starts again only once the tank is 2 K "
+        "below it. A loop charging the ground loop of a GSHPB (the ground variant, and the routed variant on a "
+        "step it sends to the ground) has no storage limit: it runs while the tank is held at its limit, and the "
+        "tank stays held until it is 2 K below the limit."
+    ) in _shared_page()
+
+
+@pytest.mark.parametrize("name", ["GSHPB_STC_tank", "GSHPB_STC_ground", "GSHPB_STC_routed", "GSHPB_STC_preheat"])
+def test_a_gshpb_collector_variant_keeps_the_controller_state_inside_one_run(name):
+    """GSHPB variants refuse ``step()``, so the controller state cannot travel in a ``DynamicState``."""
+    m = _model(name, SolarThermalCollector(A_stc=4.0))
+    with pytest.raises(NotImplementedError, match="history-dependent"):
+        m.step(None, {}, float(DT))
+    assert (
+        "An ASHPB variant carries them in ``DynamicState.subsystem_state`` between ``step()`` calls; a GSHPB "
+        "variant has no ``step()`` (its borehole response reads the whole load history) and keeps them within one "
+        "``analyze_dynamic()`` run."
+    ) in _shared_page()
+
+
+def test_an_idle_ground_route_step_keeps_the_tank_limit_hold():
+    """A ground step on which the loop does not run keeps the tank's storage-limit hold.
+
+    The router sends steps 0, 1, 3 and 4 to the tank and step 2 to the ground,
+    where the sun is too weak for the loop to run. Step 0 fills the tank to its
+    85 °C limit and step 1 starts at the limit, so the tank is held. The idle
+    ground step used to write ``limit_hold=False`` while reporting its results,
+    so step 3 restarted the tank loop at 84.9 °C instead of waiting until the
+    tank was 2 K below the limit.
+    """
+    stc = SolarThermalCollector(A_stc=4.0, start_time="2026-06-21 11:00", preheat_start_hour=0.0, T_stc_lockout=None)
+    m = _model("GSHPB_STC_routed", stc)
+    asked: list[tuple[int, str]] = []
+
+    def router(*, hour_of_day: float, **_: object) -> str:
+        step = round(hour_of_day * 3600.0 / DT)
+        asked.append((step, "ground" if step == 2 else "tank"))
+        return asked[-1][1]
+
+    m._router = router
+    I_DN = np.array([850.0, 850.0, 40.0, 850.0, 850.0])
+    I_dH = np.array([110.0, 110.0, 10.0, 110.0, 110.0])
+    df = _run(m, 5, 84.5, T0=28.0, I_DN=I_DN, I_dH=I_dH)
+    on = df["stc_active [-]"].to_numpy(dtype=bool)
+    route = df["solar_route [-]"].tolist()
+    T = df["T_tank_w [°C]"].to_numpy()
+    limit = stc.T_stc_tank_max
+    assert on[0] and df["stc_runtime_fraction [-]"].iloc[0] < 1.0 and T[0] >= limit - TOL_K
+    assert (2, "ground") in asked, "step 2 must be sent to the ground, not held off before the router"
+    assert route[2] == "off" and df["Q_solar_ground [W]"].iloc[2] == 0.0, "the ground loop must not run"
+    assert limit - TANK_LIMIT_RESTART_K < T[2] < limit, "step 3 must start inside the restart band"
+    assert not on[1:].any(), "the tank loop restarted inside the restart band"
 
 
 def test_preheat_placement_has_no_lockout_and_reports_its_idle_temperature():

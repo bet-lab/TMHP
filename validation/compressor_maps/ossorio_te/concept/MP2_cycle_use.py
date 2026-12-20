@@ -7,19 +7,19 @@
 User request 2026-11-21: MP1 ends at the fitted maps; this figure shows what each map sets in the cycle.
 Source of every relation: src/tmhp/compressor_efficiency.py (module docstring) and the cycle evaluation of
 src/tmhp/air_source_heat_pump.py / air_source_heat_pump_boiler.py (_residual_rps and the state after it) in bet-lab/TMHP
-at 76c35ff1:
-  eta_cmp_vol = eta_v, eta_cmp = 1 - f_loss, eta_cmp_isen = eta_ov / (1 - f_loss)
-  m_dot = V_cmp_ref rho_1 eta_cmp_vol N
-  h_2 = h_1 + (h_2s - h_1) / eta_cmp_isen
-  E_cmp = m_dot (h_2 - h_1) / eta_cmp
+after #274 (redrawn then; the first version showed the textbook split of 76c35ff1):
+  m_dot = V_cmp_ref rho_1 eta_v N
+  E_cmp = m_dot (h_2s - h_1) / eta_ov
+  Q_loss = f_loss E_cmp
+  h_2 = h_1 + (E_cmp - Q_loss) / m_dot
   the speed N is solved so that m_dot (h_2 - h_3) (heating; cooling m_dot (h_1 - h_3)) meets the request,
-  and the efficiencies are evaluated at (PR, N, T_e) of that cycle state (SuctionState(T_evap)).
+  and the maps are evaluated at (PR, N, T_e) of that cycle state.
 
 Full width (1044 u), one source and labelled edges, rows chosen so that no edge crosses another (merges are dots):
-  rows 0-2  the maps f_loss, eta_ov, eta_v -> what each sets in the compressor (eta_cmp, h_2, m_dot)
+  rows 0-2  the maps f_loss, eta_ov, eta_v -> what each sets in the compressor (Q_loss, E_cmp, m_dot)
   row 3     CoolProp states rho_1, h_1, h_2s, h_3, merged into rows 1-2 and into the balance
   right     the cycle balance (Q, E_cmp, T_dis, COP); accent: the speed loop back to the operating point
-f_loss sits above eta_ov so that its branch into eta_cmp_isen = eta_ov / (1 - f_loss) runs one row.
+f_loss sits above eta_ov, next to the E_cmp that Q_loss takes (named in the node, not drawn as an edge).
 """
 
 import sys
@@ -107,19 +107,15 @@ with c.group("maps"):
 
 # ── what each map sets in the compressor (rows 0-2) ───────────────────────────────────────────
 SETS = [
-    ("η_{cmp} = 1 − f_{loss}", "loss that never reaches the gas"),
-    ("h_2 = h_1 + (h_{2s} − h_1) / η_{isen}", "with η_{isen} = η_{ov} / (1 − f_{loss})"),
+    ("Q_{loss} = f_{loss} E_{cmp}", "heat that leaves the shell"),
+    ("E_{cmp} = ṁ (h_{2s} − h_1) / η_{ov}", "electrical input"),
     ("ṁ = ρ_1 V N η_v", "V: displacement per revolution"),
 ]
-X_FL = X3 - 20  # f_loss also enters eta_isen
 X_ST = X3 - 10  # the states enter h_2 and m_dot, and the balance
 with c.group("compressor"):
     for k, (label, sub) in enumerate(SETS):
         c.node(X3, ROW_Y[k], W3, RH, label, sub, role="neutral", align="start")
         arrow([(X2 + W2, ROW_C[k]), (X3, ROW_C[k])])
-    line([(X_FL, ROW_C[0]), (X_FL, ROW_C[1])])
-    dot(X_FL, ROW_C[0])
-    dot(X_FL, ROW_C[1])
     line([(X2 + W2 + ARROW_CLEAR, ROW_C[3]), (X_ST, ROW_C[3]), (X_ST, ROW_C[1])])
     for k in (1, 2, 3):
         dot(X_ST, ROW_C[k])
@@ -128,9 +124,9 @@ with c.group("compressor"):
 
 # ── the cycle balance (one node, rows 0-3) ────────────────────────────────────────────────────
 BALANCE = [
+    ("h_2 = h_1 + (E_{cmp} − Q_{loss}) / ṁ", T_NODE, W_MED, INK),
     ("Q = ṁ(h_2 − h_3)", T_NODE, W_MED, INK),
     ("cooling: Q = ṁ(h_1 − h_3)", T_SMALL, W_REG, INK3),
-    ("E_{cmp} = ṁ (h_2 − h_1) / η_{cmp}", T_NODE, W_MED, INK),
     ("T_{dis}(p_c, h_2)", T_NODE, W_MED, INK),
     ("COP = Q / (E_{cmp} + E_{aux})", T_NODE, W_MED, INK),
 ]
@@ -170,8 +166,8 @@ save(
         title="How the cycle uses the three compressor maps",
         concept=(
             "At the operating point the solver tries, the maps give f_loss, eta_ov and eta_v; eta_v sets the mass "
-            "flow, eta_ov with f_loss sets the discharge enthalpy, and 1 - f_loss sets the electrical input; the "
-            "balance gives Q, E_cmp, T_dis and COP, and the speed is changed until Q meets the request."
+            "flow, eta_ov the electrical input and f_loss the heat that leaves the shell; the energy balance gives "
+            "the discharge enthalpy, then Q, T_dis and COP, and the speed is changed until Q meets the request."
         ),
         use="paper",
         width_note="full width (1044 u)",

@@ -53,15 +53,14 @@ def _quiet():
 # ---------------------------------------------------------------------------
 
 
-# C1 fixed by the 0 < eta <= 1 rule (#101). The default models are the polynomial maps of #217 now.
+# C1 fixed by the range rule (#101; since #274 per quantity, rejecting instead of clipping).
 def test_c1_default_efficiencies_stay_in_unit_interval_over_searched_range():
-    """Every default efficiency evaluated where the solver searches is in (0, 1] or rejected.
+    """Every default quantity evaluated where the solver searches is in its range or rejected.
 
-    The solvers evaluate efficiencies through ``_eval_eff``; a value it
-    rejects (``InvalidCompressorEfficiency``) never reaches a cycle, so a
-    rule that rejects instead of clamping also satisfies this test. The
-    default maps read the evaporating temperature, so the range is searched
-    from -35 to 30 degC.
+    The solvers evaluate the maps through ``CompressorMapScale.evaluate``; a
+    point it rejects (``InvalidCompressorEfficiency``) never reaches a cycle.
+    The default maps read the evaporating temperature, so the range is
+    searched from -35 to 30 degC.
     """
     from tmhp import compressor_efficiency as ce
 
@@ -70,22 +69,19 @@ def test_c1_default_efficiencies_stay_in_unit_interval_over_searched_range():
     # search itself evaluates the efficiencies up to RATED_SPEED_SEARCH_MAX.
     rps_hi = max(f.cls.__init__.__kwdefaults__.get("rps_max") or RATED_SPEED_SEARCH_MAX for f in FAMILIES.values())
     pr_hi = max(f.cls.__init__.__kwdefaults__.get("PR_cycle_max", 20.0) for f in FAMILIES.values())
-    states = [ce.SuctionState(T_evap_C + 273.15) for T_evap_C in (-35.0, -25.0, -10.0, 0.0, 15.0, 30.0)]
-    models = ce.default_efficiencies()
     bad, evaluated = [], 0
-    for state in states:
+    for T_evap_C in (-35.0, -25.0, -10.0, 0.0, 15.0, 30.0):
         for pr in np.linspace(1.5, pr_hi, 13):
-            for name, fn in models.items():
-                for rps in np.linspace(rps_lo, rps_hi, 10):
-                    try:
-                        value = ce._eval_eff(fn, float(pr), float(rps), state)
-                    except ce.InvalidCompressorEfficiency:
-                        continue
-                    evaluated += 1
-                    if not 0.0 < value <= 1.0:
-                        bad.append((state.T_evap_K, name, round(float(pr), 2), round(float(rps), 1), round(value, 4)))
+            for rps in np.linspace(rps_lo, rps_hi, 10):
+                try:
+                    eta = ce.IDENTITY_SCALE.evaluate(float(pr), float(rps), T_evap_C + 273.15)
+                except ce.InvalidCompressorEfficiency:
+                    continue
+                evaluated += 3
+                if not (eta.eta_v > 0.0 and 0.0 < eta.eta_ov <= 1.0 and 0.0 <= eta.f_loss < 1.0):
+                    bad.append((T_evap_C, round(float(pr), 2), round(float(rps), 1), tuple(round(v, 4) for v in eta)))
     require(evaluated > 2_000, f"only {evaluated} efficiencies were evaluated")
-    expect(not bad, f"{len(bad)} efficiency values outside (0, 1], e.g. {bad[:5]}")
+    expect(not bad, f"{len(bad)} points outside the ranges, e.g. {bad[:5]}")
 
 
 # C2 fixed by the outdoor-approach band search: the feasible ~2.3-5 K window (the coil
@@ -94,7 +90,7 @@ def test_c1_default_efficiencies_stay_in_unit_interval_over_searched_range():
 def test_c2_ashpb_r32_solves_a7_w55():
     fam = FAMILIES["ASHPB"]
     case = SteadyCase(T_source=-7.0, T_demand=55.0, load_W=7500.0)
-    # The point discharges at 234 degC (eta_is 0.34): outside the compressor
+    # The point discharges far above the limit (234 degC when this was written): outside the compressor
     # envelope even under the discharge-temperature control. C2 is about the
     # search finding the narrow band, so look at it with the limit off.
     _, r = fam.run("R32", case, T_dis_max=None)
@@ -103,13 +99,14 @@ def test_c2_ashpb_r32_solves_a7_w55():
     assert check_running_cycle(fam, r, case) == []
 
 
-# C5 scenario fixed by the guard (#101): eta_is is held at the PR 7.15 boundary (0.42),
-# so the minimum-speed clamp no longer over-delivers; 6.4 kW at 68.8 rev/s, discharge 141.7 °C.
+# C5 scenario fixed by the guard (#101): the compression efficiency is held at the PR 7.15 boundary,
+# so the minimum-speed clamp no longer over-delivers (6.4 kW at 68.8 rev/s, discharge 141.7 °C when fixed;
+# the check was on the isentropic efficiency until #274, now on eta_ov).
 def test_c5_wshpb_does_not_report_degenerate_efficiency_as_success():
     _, r = FAMILIES["WSHPB"].run("R134a", SteadyCase(T_source=5.0, T_demand=65.0, load_W=6400.0))
-    eta = num(r, "eta_cmp_isen [-]")
+    eta = num(r, "eta_ov [-]")
     degenerate = is_reported_running(r) and math.isfinite(eta) and eta < 0.2
-    expect(not degenerate, f"eta_is={eta:.4g} Q={num(r, 'Q_ref_tank [W]'):.0f} W reported as success")
+    expect(not degenerate, f"eta_ov={eta:.4g} Q={num(r, 'Q_ref_tank [W]'):.0f} W reported as success")
 
 
 # C6 fixed by the compressor operating envelope (T_dis_max, R32 150 °C): the point
@@ -131,8 +128,14 @@ def test_c11_wshpb_suction_not_hotter_than_source():
     # compressor envelope; the defect is in the suction state, so look at it with
     # the discharge check off.
     # A -5 degC loop is an antifreeze loop (water would be refused: source_fluid_freezing).
+    # 400 W is below the smallest continuous duty (the unit off, tmhp.min_capacity):
+    # the speed-floor machine is the row of that duty.
     case = SteadyCase(T_source=-5.0, T_demand=55.0, load_W=400.0)
-    _, r = FAMILIES["WSHPB"].run("R32", case, T_dis_max=None, source_fluid=ANTIFREEZE_WITH_WATER_PROPERTIES)
+    kwargs = {"T_dis_max": None, "source_fluid": ANTIFREEZE_WITH_WATER_PROPERTIES}
+    _, r = FAMILIES["WSHPB"].run("R32", case, **kwargs)
+    if r.get("failure_reason") == "compressor_min_speed":
+        floor = SteadyCase(T_source=-5.0, T_demand=55.0, load_W=1.001 * num(r, "Q_min [W]"))
+        _, r = FAMILIES["WSHPB"].run("R32", floor, **kwargs)
     require(is_reported_running(r), f"expected a running result, got {r.get('failure_reason')!r}")
     expect(num(r, "T_ref_cmp_in [°C]") <= -5.0 + 0.05, 'num(r, "T_ref_cmp_in [°C]") <= -5.0 + 0.05')
 
@@ -202,7 +205,7 @@ def test_t14_off_rows_have_nan_cop(family):
         m = tmhp.GroundSourceHeatPumpBoiler(dt_s=dt, t_max_s=86400.0)
         df = m.analyze_dynamic(n * dt, dt, 50.0, np.zeros(n), _flat(n, 5.0))
     else:
-        m = tmhp.WaterSourceHeatPumpBoiler(dt_s=dt, t_max_s=86400.0)
+        m = tmhp.WaterSourceHeatPumpBoiler(dt_s=dt)
         df = m.analyze_dynamic(n * dt, dt, 50.0, np.zeros(n), _flat(n, 5.0), T_source_w_schedule=_flat(n, 8.0))
     off = _off_rows(df)
     require(off.any(), "scenario must contain an off row")
@@ -657,7 +660,7 @@ def test_t11_mains_temperature_matches_energyplus():
     monthly = np.array([-2.4, 0.4, 5.7, 12.5, 17.8, 22.2, 24.9, 25.7, 21.2, 14.8, 7.2, 0.4])  # Seoul-like
     df = pd.DataFrame({"T_avg": monthly})
     for date in ("2026-01-15", "2026-04-15", "2026-08-20", "2026-10-15"):
-        doy = pd.Timestamp(date).dayofyear
+        doy = pd.Timestamp(date).day_of_year
         ref = _energyplus_mains_temperature_C(monthly.mean(), monthly.max() - monthly.min(), doy)
         expect(calc_cold_water_temp(df, date) == pytest.approx(ref, abs=0.5), date)
 
@@ -702,7 +705,7 @@ def _repeat_gshpb():
 
 def _repeat_wshpb():
     n = 12
-    m = tmhp.WaterSourceHeatPumpBoiler(dt_s=3600.0, t_max_s=86400.0)
+    m = tmhp.WaterSourceHeatPumpBoiler(dt_s=3600.0)
     draw = np.where(np.isin(np.arange(n), [7, 9]), 8.0 / 60000.0, 0.0)
     return lambda: m.analyze_dynamic(n * 3600, 3600, 55.0, draw, _flat(n, 8.0), T_source_w_schedule=_flat(n, 10.0))
 
@@ -715,7 +718,7 @@ def _repeat_ashp():
 
 def _repeat_gshp():
     n = 12
-    m = tmhp.GroundSourceHeatPump(dt_s=3600.0, t_max_s=86400.0, N_1=2, N_2=1, H_b=100.0, hp_capacity=8000)
+    m = tmhp.GroundSourceHeatPump(t_max_s=86400.0, N_1=2, N_2=1, H_b=100.0, hp_capacity=8000)
     return lambda: m.analyze_dynamic(n * 3600, 3600, _flat(n, 3000.0), _flat(n, 8.0))
 
 
@@ -750,7 +753,7 @@ def test_t13_same_model_same_inputs_same_result(make_run):
 
 def _gshp_cold_ground():
     dt = 3600
-    m = tmhp.GroundSourceHeatPump(dt_s=dt, t_max_s=86400.0, UA_iu_rated=2000.0, Ts=8.0, H_b=60, hp_capacity=8000)
+    m = tmhp.GroundSourceHeatPump(t_max_s=86400.0, UA_iu_rated=2000.0, Ts=8.0, H_b=60, hp_capacity=8000)
     return m.analyze_dynamic(2 * dt, dt, _flat(2, -8000.0), np.zeros(2))
 
 

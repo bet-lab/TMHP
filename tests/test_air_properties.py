@@ -89,7 +89,9 @@ def test_the_rating_point_reproduces_the_rated_speed():
     # The fan held at its reference airflow, as the rating point has it. Left to modulate, the
     # least-power point of the default R290 unit has the fan 5 % lower and the compressor 0.7 %
     # faster than the reference state (with R134a the fan stays at full flow there).
-    boiler = AirSourceHeatPumpBoiler(dV_fan_a_min=AirSourceHeatPumpBoiler().dV_fan_a_rated)
+    # The dry outdoor coil, as the reference state is solved: the wet coil (#279) carries part of the
+    # rating duty as latent heat and runs the compressor at another speed.
+    boiler = AirSourceHeatPumpBoiler(dV_fan_a_min=AirSourceHeatPumpBoiler().dV_fan_a_rated, outdoor_wet_coil=False)
     assert boiler.rated_condition.source.density == pytest.approx(air_density(7.0))
     # A7/W55: water leaving at 55 degC, so entering the plate condenser 5 K below at the rated flow.
     T_in = boiler.rated_condition.load.T_in_C

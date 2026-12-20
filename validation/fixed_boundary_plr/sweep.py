@@ -11,17 +11,16 @@ Conditions
   20 degC and cooling outdoor 35 degC / room 27 degC.
 
 Requested duty runs 1.00 -> 0.12 of nameplate in 0.04 steps.  Below the
-compressor speed floor the model delivers its minimum capacity
-(``capacity_clamped == "min"``) and the operating point is chosen by specific
-energy among candidates that meet the request (``tmhp._opt_utils``); those
-rows are kept and flagged, because the strategy document asks that the
-sub-floor region be *separated*, not hidden.
+compressor speed floor the model does not run (``capacity_clamped == "min"``,
+``failure_reason == "compressor_min_speed"``); those rows are kept and
+flagged, because the strategy document asks that the sub-floor region be
+*separated*, not hidden.
 
 The question is the part-load curve of the *running cycle*, so every model is
-built with :data:`CYCLE_SETTINGS`: no on-off averaging below the minimum
-capacity (``Cd_cycling=None`` -- the library's default reports the mean over a
-cycling period there, which is a different curve) and no frost or defrost
-(``defrost=False``).  The condensing-temperature cap and every other default
+built with :data:`CYCLE_SETTINGS`: no frost or defrost (``defrost=False``). A
+request below the smallest continuous duty is the unit off
+(``failure_reason == "compressor_min_speed"``, ``Q_min [W]`` that duty;
+:mod:`tmhp.min_capacity`): the curve ends at the floor.  The condensing-temperature cap and every other default
 stay as shipped: they are limits of the machine, not of the question.
 
 Output: validation/data/fixed_boundary_plr/{ashpb,ashp}_sweep.csv and the
@@ -42,9 +41,8 @@ OUT_DIR = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
 FRACTIONS = tuple(round(1.0 - 0.04 * i, 2) for i in range(23))  # 1.00 .. 0.12
 PROVENANCE = REPO_ROOT / "validation" / "data" / "provenance" / "fixed_boundary_plr.json"
 
-#: Constructor arguments every model of this study gets: the running cycle,
-#: not the mean over an on-off period, and no frost.
-CYCLE_SETTINGS: dict = {"Cd_cycling": None, "defrost": False}
+#: Constructor arguments every model of this study gets: no frost.
+CYCLE_SETTINGS: dict = {"defrost": False}
 
 ASHPB_CASES = (
     # (capacity W, refrigerant, outdoor degC, tank degC)
@@ -64,9 +62,9 @@ STATE_KEYS = {
     "n_star": ("n_star [-]", 1.0),
     "m_dot_ref": ("m_dot_ref [kg/s]", 1.0),
     "pr": ("pr_cmp [-]", 1.0),
-    "eta_vol": ("eta_cmp_vol [-]", 1.0),
-    "eta_isen": ("eta_cmp_isen [-]", 1.0),
-    "eta_em": ("eta_cmp [-]", 1.0),
+    "eta_v": ("eta_v [-]", 1.0),
+    "eta_ov": ("eta_ov [-]", 1.0),
+    "f_loss": ("f_loss [-]", 1.0),
     "E_cmp": ("E_cmp [W]", 1.0),
     "E_tot": ("E_tot [W]", 1.0),
     "cop_sys": ("cop_sys [-]", 1.0),
@@ -171,7 +169,7 @@ def main() -> None:
 
 
 def write_provenance() -> None:
-    """Record what the study's committed files describe (all five scripts share it)."""
+    """Record what the study's committed files describe (all three scripts share it)."""
     from validation import study_provenance
 
     study_provenance.write(
@@ -182,8 +180,7 @@ def write_provenance() -> None:
         "part-load curve of the running cycle at fixed boundary temperatures",
         command=(
             "python -m validation.fixed_boundary_plr.sweep && python -m validation.fixed_boundary_plr.decompose"
-            " && python -m validation.fixed_boundary_plr.shape_metrics && python -m validation.fixed_boundary_plr.speed_sweep"
-            " && python -m validation.fixed_boundary_plr.legacy_compare"
+            " && python -m validation.fixed_boundary_plr.shape_metrics"
         ),
     )
 

@@ -1,0 +1,33 @@
+{
+ "script": "validation/lg_kssjb481a_255/run.py",
+ "command": "PYTHONPATH=. nice -n 19 uv run python -m validation.lg_kssjb481a_255.run",
+ "question": "#255 steps 1-2: catalogue fit of the compressor maps; low-ambient cooling diagnosis",
+ "model_settings": {
+  "unit": "LG KSSJB481A, manuscript benchmark spec (unit.EQUIPMENT_SPEC)",
+  "catalogue_sha256": "9a9d4899b56a5d04b3b6e207cffcd2bdbd9a71ac53c2fb4640b68e15836610e5",
+  "objective": "ln COP, equal weights, FAIL_RESIDUAL 0.5",
+  "cv": "5-fold, seed 0",
+  "jobs": 4
+ },
+ "outputs": [
+  "validation/lg_kssjb481a_255/results/fitted_parameters.json",
+  "validation/lg_kssjb481a_255/results/points.csv"
+ ],
+ "coefficient_version": "ossorio-r290-te-2026-11-21",
+ "git_head": "584b60951821b81f2de8049f9107fa3ed12552bd",
+ "dirty": false,
+ "dirty_digest": null,
+ "dirty_scope": [
+  "src/tmhp",
+  "validation/parity",
+  "validation/catalogs",
+  "pyproject.toml",
+  "uv.lock"
+ ],
+ "src_tmhp_tree": "552c7bb68106784b9664a0a6371fa70fa6b3a900",
+ "validation_parity_tree": "1018184edb56360bb48c2b06daf283ae5a7c5b65",
+ "python": "3.11.15",
+ "coolprop": "7.2.0",
+ "platform": "Linux-x86_64",
+ "run_at": "2026-11-26T00:21:21+00:00"
+}

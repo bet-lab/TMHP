@@ -17,9 +17,9 @@ REQUIRED_TERMS = (
     "gshp",
     "m-dot",
     "dt-evap",
-    "eta-is",
-    "eta-vol",
-    "eta-mech",
+    "eta-v",
+    "eta-ov",
+    "f-loss",
 )
 
 

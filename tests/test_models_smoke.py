@@ -22,6 +22,10 @@ from tmhp import (
 )
 from tmhp.compressor_envelope import default_rps_max
 
+from ._expected_warnings import DEPRECATED_UA_CYCLE_ROLE, ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT
+
+pytestmark = pytest.mark.filterwarnings(DEPRECATED_UA_CYCLE_ROLE, ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT)
+
 
 def _assert_solved(result: dict, duty_key: str, requested_W: float) -> None:
     """A representative point must actually be solved: converged, no failure code, the request met.
@@ -48,19 +52,14 @@ def test_ashpb_analyze_steady():
 def test_ashpb_default_compressor_efficiencies():
     ashpb = AirSourceHeatPumpBoiler()
 
-    from tmhp.compressor_efficiency import SuctionState, default_efficiencies
+    from tmhp.compressor_efficiency import IDENTITY_SCALE
 
     # The rated speed is solved at the rating condition, not a fixed default.
     rated = ashpb.rps_rated
     assert rated == ashpb.reference_state.rps_rated
     assert ashpb.rps_min < rated < ashpb.rps_max
-    # The three models are the default maps, the same for every machine.
-    expected = default_efficiencies()
-    state = SuctionState(268.15)
-    for name in ("eta_cmp_vol", "eta_cmp_isen", "eta_cmp"):
-        model = getattr(ashpb, name)
-        assert model == expected[name]
-        assert model(4.0, 55.0, state) == expected[name](4.0, 55.0, state)
+    # The compressor is the default maps as they are, the same for every machine.
+    assert ashpb.compressor_scale is IDENTITY_SCALE
 
 
 def test_ashpb_default_heat_exchanger_uas_follow_the_approach_archive():
@@ -110,8 +109,8 @@ def test_ashp_heating_analyze_steady():
         ref="R32",
         UA_iu_rated=3000.0,
         UA_ou_rated=3000.0,
-        dV_iu_fan_a_design=0.8,
-        dV_ou_fan_a_design=0.8,
+        dV_iu_fan_a_rated=0.8,
+        dV_ou_fan_a_rated=0.8,
         A_cross_iu=0.5,
         A_cross_ou=0.5,
     )
@@ -127,7 +126,7 @@ def test_gshp_heating_analyze_steady():
         ref="R32",
         UA_evap_design=2000.0,
         UA_cond_design=2000.0,
-        dV_iu_fan_a_design=0.5,
+        dV_iu_fan_a_rated=0.5,
         A_cross_iu=0.5,
     )
     result = gshp.analyze_steady(Q_r_iu=-3_000.0, T0=5.0, T_a_room=20.0)
@@ -172,8 +171,8 @@ def test_ashp_off_mode_failure_reason_is_diagnostic():
             ref="R32",
             UA_iu_rated=50.0,
             UA_ou_rated=50.0,
-            dV_iu_fan_a_design=0.5,
-            dV_ou_fan_a_design=0.5,
+            dV_iu_fan_a_rated=0.5,
+            dV_ou_fan_a_rated=0.5,
             A_cross_iu=0.5,
             A_cross_ou=0.5,
             # Such a coil cannot be rated either; fix the speed so the operating
@@ -219,9 +218,10 @@ def test_ashp_oldest_deprecated_design_params_emit_warning():
             UA_evap_design=2500.0,
         )
     dep_messages = [str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)]
-    assert any("UA_cond_rated" in m or "UA_evap_rated" in m for m in dep_messages), (
-        "Expected DeprecationWarning for two-hop UA_cond_design path"
-    )
+    assert dep_messages == [
+        "AirSourceHeatPump(UA_cond_design=...) is deprecated; use UA_ou_rated instead.",
+        "AirSourceHeatPump(UA_evap_design=...) is deprecated; use UA_iu_rated instead.",
+    ]
 
 
 # ---------------------------------------------------------------------------
@@ -385,16 +385,18 @@ def test_wshpb_pr_floor_clamp_keeps_cycle():
     # Low-lift heating (source close to tank) with the lift guard relaxed so PR
     # becomes the binding constraint. A raised floor forces the clamp; the cycle
     # must still converge (continuous low-lift transition, not rejection). A
-    # small compressor keeps the speed search inside [rps_min, rps_max].
+    # small compressor keeps the speed search inside [rps_min, rps_max]; the
+    # request is its nameplate, above the smallest continuous duty there
+    # (6.9 kW: a smaller request is the unit off, tmhp.min_capacity).
     wshpb = WaterSourceHeatPumpBoiler(
         ref="R410A",
         V_cmp_ref=5e-5,
-        UA_tank=4000.0,
+        UA_tank_hx=4000.0,
         UA_water=4000.0,
         PR_cycle_min=2.2,
         PR_cycle_max=10.0,
     )
-    result = wshpb.analyze_steady(T_tank_w=28.0, T_source=22.0, Q_ref_tank=6000.0, T0=15.0)
+    result = wshpb.analyze_steady(T_tank_w=28.0, T_source=22.0, Q_ref_tank=8000.0, T0=15.0)
     assert result["converged"] is True
     assert result["failure_reason"] == "none"
     assert wshpb._last_pr_event is not None
@@ -403,10 +405,10 @@ def test_wshpb_pr_floor_clamp_keeps_cycle():
 
 def test_wshpb_pr_ceiling_rejects():
     # A very low ceiling rejects an otherwise-valid high-lift heating point.
-    # UA_tank kept high so the condensing temperature stays sub-critical.
+    # UA_tank_hx kept high so the condensing temperature stays sub-critical.
     wshpb = WaterSourceHeatPumpBoiler(
         ref="R410A",
-        UA_tank=2000.0,
+        UA_tank_hx=2000.0,
         UA_water=2000.0,
         PR_cycle_min=1.0,
         PR_cycle_max=2.0,
@@ -423,15 +425,12 @@ def test_wshpb_pr_ceiling_rejects():
 
 
 def test_non_air_source_boiler_common_eta_defaults():
-    from tmhp.compressor_efficiency import SuctionState, default_efficiencies
+    from tmhp.compressor_efficiency import IDENTITY_SCALE
 
-    state = SuctionState(278.15)
     for cls in (GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler):
         m = cls(ref="R32")
         assert m.rps_min < m.rps_rated < m.rps_max
-        expected = default_efficiencies()
-        assert m.eta_cmp_isen(3, 40, state) == expected["eta_cmp_isen"](3, 40, state)
-        assert callable(m.eta_cmp_vol) and callable(m.eta_cmp)
+        assert m.compressor_scale is IDENTITY_SCALE
 
 
 def test_ashp_pr_floor_clamp_keeps_cycle():

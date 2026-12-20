@@ -18,11 +18,11 @@ Usage
 
 from __future__ import annotations
 
-from ._run_reset import GroundSourceHeatPumpBoilerRun
 from ._stc_scenarios import STCTankLoop
+from .ground_source_heat_pump_boiler import GroundSourceHeatPumpBoiler
 
 
-class GSHPB_STC_tank(STCTankLoop, GroundSourceHeatPumpBoilerRun):
+class GSHPB_STC_tank(STCTankLoop, GroundSourceHeatPumpBoiler):
     """:class:`~tmhp.GroundSourceHeatPumpBoiler` + :class:`~tmhp.subsystems.SolarThermalCollector` in *tank-loop* placement.
 
     The behaviour and energy columns are those of
@@ -40,5 +40,6 @@ class GSHPB_STC_tank(STCTankLoop, GroundSourceHeatPumpBoilerRun):
     Raises
     ------
     TypeError
-        If *stc* is not a :class:`SolarThermalCollector` instance.
+        If *stc* is not a :class:`SolarThermalCollector` instance, or if a UV lamp is
+        given (``uv=``): this variant does not simulate one.
     """

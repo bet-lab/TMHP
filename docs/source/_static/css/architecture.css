@@ -1,0 +1,146 @@
+#cy-arch {
+    --cy-line: #535f78;
+    --cy-core: #2b2c68;
+    --cy-lilac: #602d9f;
+    --cy-amber: #864600;
+    --cy-blue: #154d94;
+}
+html.dark #cy-arch {
+    --cy-line: #adb8cf;
+    --cy-core: #d4d3ff;
+    --cy-lilac: #d2acff;
+    --cy-amber: #ffc068;
+    --cy-blue: #94caff;
+}
+#cy-arch-viewport {
+    overflow: clip;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+}
+#cy-arch-viewport.cy-zoomed {
+    cursor: grab;
+    touch-action: pinch-zoom;
+}
+#cy-arch-viewport.cy-dragging { cursor: grabbing; }
+.cy-map {
+    position: relative;
+    transform-origin: 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.cy-map svg, .cy-tools { display: none; }
+#cy-arch[data-initialized] .cy-map :is(svg, button) { position: absolute; display: block; }
+#cy-arch .cy-map svg {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+#cy-arch .cy-map button {
+    --ink: var(--cy-core);
+    --accent: #6267df;
+    --tint: 7%;
+    --edge: 58%;
+    box-sizing: border-box;
+    line-height: 1.25;
+    padding: 2px;
+    font-size: clamp(13px, 2cqi, 15px);
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, var(--accent) var(--edge), var(--cw-bg));
+    background: color-mix(in srgb, var(--accent) var(--tint), var(--cw-bg));
+    color: var(--ink);
+}
+#cy-arch .cy-map [data-component="solver"] {
+    --ink: var(--cy-lilac);
+    --accent: #9558e1;
+    border-style: dashed;
+    border-radius: 15px;
+}
+#cy-arch .cy-map [data-component="source"] {
+    --ink: var(--cy-amber);
+    --accent: #d78012;
+    background: #fff4cf;
+}
+#cy-arch .cy-map [data-component="sink"] {
+    --ink: var(--cy-blue);
+    --accent: #307ce2;
+    background: #e3f0ff;
+}
+html.dark #cy-arch .cy-map button { --accent: var(--ink); }
+html.dark #cy-arch .cy-map [data-component="source"] { background: #392a18; }
+html.dark #cy-arch .cy-map [data-component="sink"] { background: #132b45; }
+#cy-arch .cy-map button.cy-connected { --edge: 90%; --tint: 10%; }
+#cy-arch .cy-map button[aria-pressed="false"]:hover { --tint: 15%; border-color: var(--ink); }
+#cy-arch .cy-map button[aria-pressed="true"] {
+    --edge: 100%;
+    --tint: 15%;
+    border-width: 2px;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.cy-map button span {
+    display: block;
+    font-size: clamp(12px, 1.7cqi, 13px);
+    font-weight: 450;
+    letter-spacing: normal;
+    margin-top: 3px;
+}
+.cy-map button:not(.cy-connected)[aria-pressed="false"]:not([data-component="solver"]) span {
+    opacity: .9;
+}
+.cy-map [data-from] {
+    --stroke: color-mix(in srgb, currentColor 74%, var(--cw-bg));
+    color: var(--cy-line);
+}
+.cy-map [data-from].cy-connected { --stroke: currentColor; }
+.cy-map .cy-connected:has(.cy-state) { color: var(--cw-primary); }
+.cy-map [data-from="source"] { color: var(--cy-amber); }
+.cy-map [data-to="sink"] { color: var(--cy-blue); }
+.cy-map [data-from="solver"] { color: color-mix(in srgb, var(--cy-lilac) 80%, var(--cw-bg)); }
+.cy-map path, .cy-map circle { fill: none; stroke: var(--stroke); stroke-width: 1.35; }
+.cy-map .cy-connected :is(path, circle) { stroke-width: 1.7; }
+.cy-map [data-from="solver"] path { stroke-dasharray: 4 4; stroke-width: 1.4; }
+.cy-map polygon { fill: var(--stroke); }
+.cy-map text { fill: currentColor; }
+.cy-map circle { fill: var(--cw-bg); }
+.cy-map :is(text, tspan) { dominant-baseline: central; }
+.cy-map text {
+    text-anchor: middle;
+    font-size: 13px;
+    font-weight: 650;
+}
+.cy-map text.cy-phase {
+    font-size: clamp(12px, 1.7cqi, 13px);
+    font-weight: 500;
+    text-anchor: start;
+}
+.cy-map .cy-phase.cy-left { text-anchor: end; }
+.cy-map text.cy-heat { font-size: 14px; font-style: italic; font-weight: 550; }
+.cy-map .cy-heat tspan { font-size: 10px; font-style: normal; }
+
+#cy-arch[data-initialized] .cy-tools {
+    display: flex;
+    align-items: center;
+    margin-top: 5px;
+    color: var(--cw-muted);
+    font-size: 13px;
+}
+.cy-tools > span { margin-right: auto; }
+#cy-arch .cy-tools button {
+    min-width: 44px;
+    padding: 4px 8px;
+    color: var(--cw-muted);
+    background: transparent;
+    border: 0;
+}
+#cy-arch .cy-tools button:hover { background: var(--cw-subtle); }
+#cy-arch .cy-tools button:not(#cy-arch-fit) { font-size: 18px; }
+@container (max-width: 699px) {
+    .cy-map :is([data-component="source"], [data-component="sink"]) span { display: none; }
+}
+@media print {
+    #cy-arch[data-initialized] .cy-tools { display: none; }
+    .cy-map { transform: none !important; }
+}

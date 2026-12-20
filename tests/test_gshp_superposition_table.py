@@ -35,7 +35,7 @@ _COLS = ["T_bhe [°C]", "T_bhe_f [°C]", "T_bhe_f_in [°C]", "T_bhe_f_out [°C]"
 _COUPLED = dict(
     ref="R410A", V_cmp_ref=1.2e-5, N_1=2, N_2=2, H_b=100, dV_b_f_lpm=80, hydraulic_pump=True, variable_Rb=True,
     variable_ground_hx_UA=True, m_dot_ref_rated=0.04, hp_capacity=8000, rps_rated=60, UA_cond=2000, UA_evap=2000,
-    eta_v=1, eta_em=1, PR_cycle_max=8, ground_flow_control="optimal_power",
+    PR_cycle_max=8, ground_flow_control="optimal_power",
 )  # fmt: skip
 
 

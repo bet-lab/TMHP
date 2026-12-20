@@ -1,20 +1,101 @@
-==============
-FMI FMU export
-==============
+==========
+FMU export
+==========
 
-TMHP's current FMU adapter wraps
-:class:`~tmhp.AirSourceHeatPumpBoiler` as an FMI Co-Simulation
-component. The FMI master owns the communication schedule; the FMU owns
-the ASHPB reference dynamic state and advances it through
+TMHP's FMU wraps :class:`~tmhp.AirSourceHeatPumpBoiler` (ASHPB) as an FMI
+Co-Simulation component. The FMI master owns the communication schedule;
+the FMU owns the ASHPB's tank state and advances it through
 :meth:`~tmhp.AirSourceHeatPumpBoiler.step` at each ``do_step`` call.
 
 Use this path when TMHP needs to participate in a tool-level
 co-simulation workflow, or when a non-Python master should drive a
-cycle-resolved ASHPB reference component with explicit FMI variables.
-This page documents the adapter that exists today; the broader TMHP
-model family still shares the same refrigerant-cycle core across the
-released DHW-boiler families and the air/ground space-conditioning
-families.
+cycle-resolved ASHPB with explicit FMI variables. Only the ASHPB is
+exported as an FMU; run the other models in Python.
+
+Install the optional FMU tooling
+================================
+
+The core TMHP package does not install PythonFMU or FMPy. Add the
+``integrations`` extra when building or smoke-testing the FMU:
+
+.. code-block:: bash
+
+   uv sync --locked --no-dev --extra integrations
+
+This installs:
+
+- ``pythonfmu`` for building the FMI 2.0 co-simulation FMU.
+- ``pythonfmu3`` (1.x) for building the FMI 3.0 co-simulation FMU.
+- ``fmpy`` for model-description validation and local smoke simulation.
+
+Build and simulate
+==================
+
+Run both commands from the repository root after installing the extra.
+The ``-d .`` option selects the current directory for output. A bare
+trailing dot would pass the entire directory as input files.
+
+Build the FMI 2.0 archive first.
+
+.. code-block:: bash
+
+   uv run --no-sync pythonfmu build -f src/tmhp/integrations/fmu.py -d .
+
+PythonFMU writes ``TmhpAshpbSlave.fmu`` into the current output
+directory.
+
+Then build the FMI 3.0 archive.
+
+.. code-block:: bash
+
+   uv run --no-sync pythonfmu3 build -f src/tmhp/integrations/fmu3.py -d .
+
+PythonFMU3 writes ``TmhpAshpbFmi3Slave.fmu``. Its archive carries export
+libraries for Linux and Windows (x86-64) and macOS (x86-64 and arm64); the
+FMI 2.0 archive carries Linux and Windows only. On Linux and macOS the
+library named after the model loads ``libpythonfmu-backend`` from the same
+folder, so keep the two together when unpacking or repackaging. When the
+importer has no Python loaded, it opens ``libpython`` itself and tries, in
+order, the ``PYTHONFMU_PYTHON_LIBRARY`` environment variable (a full path),
+``resources/pythonfmu_libpython.txt`` (the shared ``libpython`` of the Python
+that built the FMU, written when that Python has one), and common library
+names.
+
+Validate both archives, then run a one-hour simulation for each archive
+that FMPy can load on this host. On macOS only the FMI 3.0 archive
+runs. Save the following as ``check_fmu.py`` beside the archives and run
+``uv run --no-sync python check_fmu.py``.
+
+.. code-block:: python
+
+   from fmpy import simulate_fmu, supported_platforms
+   from fmpy.util import can_simulate
+   from fmpy.validation import validate_fmu
+
+   outputs = ["E_cmp", "E_tot", "Q_ref_tank", "cop_sys", "T_tank_w", "hp_is_on", "converged"]
+   results = {}
+   for archive in ("TmhpAshpbSlave.fmu", "TmhpAshpbFmi3Slave.fmu"):
+       problems = validate_fmu(archive)
+       if problems:
+           raise ValueError(problems)
+       runnable, _ = can_simulate(supported_platforms(archive))
+       if not runnable:
+           print(archive, "validated, no compatible binary on this host")
+           continue
+       result = simulate_fmu(
+           archive,
+           start_values={"dhw_draw": 5e-5},
+           stop_time=3600.0,
+           output_interval=300.0,
+           output=outputs,
+       )
+       results[archive] = result
+       print(archive, result["time"][-1], result["T_tank_w"][-1])
+
+The draw of 3 L/min gives the heat pump a load. The last row should
+reach 3,600 s. FMPy's ``simulate_fmu`` records numeric and Boolean
+outputs here. Both FMUs also expose the String output ``failure_reason``.
+Read it through an importer that supports String variables.
 
 FMI and FMU in one minute
 =========================
@@ -40,17 +121,17 @@ features such as Scheduled Execution, clocks, early return, event mode,
 intermediate update, array variables, and additional scalar types
 (`FMI 3.0.2 specification
 <https://fmi-standard.org/docs/3.0.2/>`_). For tool reach, TMHP therefore
-ships two adapters over the same ASHPB reference ``step()`` seam:
+ships two adapters over the same ASHPB ``step()``:
 
 - :mod:`tmhp.integrations.fmu` builds an FMI 2.0 Co-Simulation FMU with
   ``pythonfmu``. This is the conservative compatibility path.
 - :mod:`tmhp.integrations.fmu3` builds an FMI 3.0 Co-Simulation FMU with
   ``pythonfmu3``. This is the modern-major-version path. It does not
-  expose clocks, Scheduled Execution, or arrays because the current TMHP
-  boundary is a scalar one-step heat-pump component.
+  expose clocks, Scheduled Execution, or arrays because the TMHP FMU is a
+  scalar one-step heat-pump component.
 
-Both adapters wrap the same ``step()`` kernel and expose the same scalar
-equipment parameters, inputs, and outputs across FMI versions.
+The FMI 2.0 and 3.0 adapters call the same ASHPB ``step()`` kernel and
+expose the same scalar parameters, inputs, and outputs.
 
 .. raw:: html
 
@@ -66,94 +147,34 @@ Co-Simulation exporters (`FMI tools milestone
 What becomes possible
 =====================
 
-The FMU adapter turns the current ASHPB reference boundary from a
-Python-only model into a reusable co-simulation component. That enables:
+The FMU turns the ASHPB from a Python-only model into a reusable
+co-simulation component. That enables:
 
-- putting the same cycle-resolved heat-pump boundary behind a Modelica plant loop, an
+- putting the same cycle-resolved heat pump behind a Modelica plant loop, an
   EnergyPlus envelope FMU, a Python regression harness, or a controller
   model;
-- comparing native Python ``analyze_dynamic()`` results against the FMU
-  boundary under the same weather and draw schedules;
+- comparing native Python ``analyze_dynamic()`` results against the FMU's
+  results under the same weather and draw schedules;
 - running parameter sweeps or controller experiments without rewriting
   the TMHP cycle model for every host tool;
 - keeping thermal physics, plant control, building loads, and
   post-processing in the tools that already model each part best.
 
-A concrete example: wire an EnergyPlus envelope FMU, the TMHP heat-pump FMU,
-and a supervisory controller together under one FMI master, and each domain
-stays in the tool that models it best.
+Select a block to follow one interval from the weather and hot-water
+draw inputs through the boiler FMU. The host reads power and tank
+temperature from the outputs. The FMU keeps the updated state for the
+next interval.
 
 .. raw:: html
 
    <div class="tmhp-diagram" data-diagram="fmu-example"></div>
 
-Install the optional FMU tooling
-================================
-
-The core TMHP package does not install PythonFMU or FMPy. Add the
-``integrations`` extra when building or smoke-testing the FMU:
-
-.. code-block:: bash
-
-   uv sync --extra integrations --locked
-
-This installs:
-
-- ``pythonfmu`` for building the FMI 2.0 co-simulation FMU.
-- ``pythonfmu3`` for building the FMI 3.0 co-simulation FMU.
-- ``fmpy`` for model-description validation and local smoke simulation.
-
-Build and simulate
-==================
-
-Build the FMI 2.0 FMU from the repository root:
-
-.. code-block:: bash
-
-   uv run pythonfmu build -f src/tmhp/integrations/fmu.py .
-
-PythonFMU writes ``TmhpAshpbSlave.fmu`` into the current output
-directory.
-
-Build the FMI 3.0 FMU separately:
-
-.. code-block:: bash
-
-   uv run pythonfmu3 build -f src/tmhp/integrations/fmu3.py .
-
-PythonFMU3 writes ``TmhpAshpbFmi3Slave.fmu``. A local smoke test can then
-validate and simulate either FMU through FMPy, as long as the importer
-supports the FMU's FMI major version:
-
-.. code-block:: python
-
-   from fmpy import simulate_fmu
-   from fmpy.validation import validate_fmu
-
-   assert validate_fmu("TmhpAshpbSlave.fmu") == []
-
-   result = simulate_fmu(
-       "TmhpAshpbSlave.fmu",
-       stop_time=3600.0,
-       output=[
-           "E_cmp",
-           "E_tot",
-           "Q_ref_tank",
-           "cop_sys",
-           "T_tank_w",
-           "converged",
-           "failure_reason",
-       ],
-   )
-
 How one communication step works
 ================================
 
-The master owns the schedule; the FMU owns the ASHPB reference state. On
-each communication step the master sets the input variables, calls
-``do_step``, and reads the outputs, while the adapter advances the
-cycle-resolved core by exactly one ``step()`` call. Walk through it one
-message at a time:
+Select any of the six messages to trace one communication step. The
+master sets the inputs, calls ``do_step``, and reads the outputs. The
+adapter advances the ASHPB state with one ``step()`` call.
 
 .. raw:: html
 
@@ -166,26 +187,52 @@ returns an ``Fmi3StepResult``, which can also carry ``fmi3Error`` (see
 communication step, which is what keeps the FMU output aligned with a native
 ``analyze_dynamic()`` run.
 
+.. _fmu-runtime-contract:
+
 Runtime contract
 ================
 
-The FMU is a tool-coupling artifact, not a hermetic binary. The
-importing environment must provide a compatible Python runtime plus
-TMHP, CoolProp, NumPy, SciPy, and the other native dependencies for the
-target operating system, architecture, and Python ABI.
+The FMU is a tool-coupling artifact, not a hermetic binary. Install Python,
+TMHP and its dependencies (CoolProp, NumPy, SciPy and the others) on every
+machine that runs the FMU, built for its operating system, architecture and
+Python version.
+
+- **Python in the host process.** FMPy loads the FMU into its own Python
+  process and needs nothing more. A host that does not load Python itself
+  (fmusim, OMSimulator, Simulink) needs ``PYTHONPATH`` to name TMHP and its
+  packages for both FMUs. On Linux the FMI 2.0 FMU also needs ``libpython``
+  preloaded with ``LD_PRELOAD``; the FMI 3.0 FMU opens it itself, and a
+  preload decides which Python it runs. On Windows the host must find
+  ``python3.dll`` (:ref:`compat-fmusim`). Simulink on Linux also needs
+  ``PYTHONHOME`` set to the interpreter's prefix (:ref:`compat-simulink`).
+- **One BLAS thread.** Run as an FMU in a process that has not loaded NumPy,
+  the adapters set ``OPENBLAS_NUM_THREADS=1`` unless the environment already
+  sets it. The setting then holds for the whole host process and the
+  programs it starts afterwards: OpenBLAS loaded later in that process uses
+  one thread. Set the variable before starting the host to choose another
+  value.
+- **Crash at exit.** OMSimulator 2.1.3 can die with ``SIGSEGV`` or
+  ``SIGABRT`` when its process exits, after a complete run whose result file
+  is already written: 1 of 1500 runs with the adapters' defaults, 0 of 1500
+  with ``OPENBLAS_NUM_THREADS=1`` set in the environment
+  (:ref:`compat-omsimulator`). Judge such a run by its result file, not by
+  the exit status alone.
 
 Both adapters intentionally target Co-Simulation only:
 
 - TMHP exposes no continuous state derivatives for FMI model exchange.
-- The ASHPB reference state is advanced in one pass for each communication step.
+- The ASHPB state is advanced in one pass for each communication step.
 - Save-state and rollback support are outside the current adapter scope.
-- FMI outputs are sanitized so NaN or infinity does not cross the
-  importer boundary.
+- A non-finite real output (NaN or infinity) is reported as 0, so the
+  importer never receives one. On a step on which the compressor did not
+  run, ``cop_sys`` is therefore 0, not NaN: a host that averages COP over
+  the steps must leave out those with ``hp_is_on`` false, or the mean is
+  biased low.
 
 The FMI 3.0 adapter returns ``Fmi3StepResult``; how both adapters answer a
 step they cannot take is described in :ref:`fmu-invalid-inputs`. It otherwise
 exposes the
-same scalar boundary as the FMI 2.0 adapter so regression tests can
+same scalar inputs and outputs as the FMI 2.0 adapter so regression tests can
 compare both FMUs against the same native ``analyze_dynamic()`` schedule.
 
 Compatible host examples
@@ -195,16 +242,17 @@ An FMU is useful only if the importing environment can load both the FMI
 interface and the runtime dependencies of the packaged model. TMHP's
 current PythonFMU-based FMU is therefore best treated as a transparent
 co-simulation package that still needs a compatible Python environment.
-Within that constraint, the same FMU boundary can be used in several
+Within that constraint, the same FMU can be used in several
 well-established ecosystems:
 
 .. list-table::
    :header-rows: 1
-   :widths: 26 34 40
+   :widths: 22 30 32 16
 
    * - Host ecosystem
      - Official capability
      - Example TMHP use
+     - Verified
    * - `Modelica Buildings Library
        <https://simulationresearch.lbl.gov/modelica/>`_
      - LBNL's Buildings library provides open-source dynamic models for
@@ -212,9 +260,10 @@ well-established ecosystems:
        and documents use cases such as rapid prototyping, integrated
        energy-system testing, controls development, and Spawn/EnergyPlus
        coupling.
-     - Place a TMHP ASHPB reference FMU inside a Modelica hydronic plant, compare
+     - Place a TMHP ASHPB FMU inside a Modelica hydronic plant, compare
        it with Modelica-native heat-pump models, or study refrigerant
        choices in a district-energy controls scenario.
+     - Weather coupling (L4)
    * - `Spawn of EnergyPlus
        <https://www.energy.gov/cmei/buildings/articles/spawn-energyplus-spawn>`_
        and `EnergyPlusToFMU
@@ -226,8 +275,9 @@ well-established ecosystems:
      - Use EnergyPlus for loads and envelope, TMHP for heat-pump
        thermodynamics, and a separate controller or plant model for
        supervisory logic.
+     - Not tested
    * - `OpenModelica / OMSimulator
-       <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.12.0/omsimulator.html>`_
+       <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html>`_
        and `Dymola
        <https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software>`_
      - Modelica toolchains can import FMUs and build composite
@@ -236,11 +286,13 @@ well-established ecosystems:
      - Couple TMHP with equation-based tanks, hydronic loops, storage,
        district plants, or control sequences without translating TMHP to
        Modelica.
+     - OMSimulator, FMI 2.0
    * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
      - FMPy is a Python library, GUI, CLI, and notebook-oriented tool for
        inspecting and simulating FMUs across FMI 1.0, 2.0, and 3.0.
      - Validate the exported FMU, run local smoke simulations, and keep
        regression tests aligned with native TMHP Python simulations.
+     - FMI 2.0 and 3.0, L0–L3 (Linux, Windows)
    * - `Simulink FMU block
        <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
      - Simulink can import FMUs; its Co-Simulation mode integrates FMUs
@@ -248,14 +300,67 @@ well-established ecosystems:
      - Drive TMHP from controller prototypes, supervisory logic, or
        hardware-in-the-loop style experiments while preserving the same
        heat-pump FMU interface.
+     - FMI 2.0; FMI 3.0 up to L2
 
-Input / output boundary
-=======================
+The *Verified* column summarizes :doc:`compatibility`, which also covers
+fmusim, the Modelica Association's reference importer (verified on Linux and
+Windows for both FMI versions).
 
-The FMU declares units in ``modelDescription.xml`` for power,
-temperature, volume flow, and dimensionless COP. Outputs are also listed
-in ``ModelStructure/InitialUnknowns`` so importers can resolve the
-initial dependency set.
+EnergyPlus itself cannot import these FMUs.
+``ExternalInterface:FunctionalMockupUnitImport`` accepts FMI 1.0 FMUs only,
+and TMHP ships FMI 2.0 and 3.0. Inside EnergyPlus, use
+:doc:`energyplus-python`. EnergyPlus can still take part in an FMI
+co-simulation when it is exported as an FMU (EnergyPlusToFMU) or coupled
+through Spawn.
+
+Inputs and outputs
+==================
+
+At initialization, the master can set seven parameters that stay fixed
+for the run. At each communication step it can update four inputs and
+read eight outputs.
+
+Both FMUs declare units in ``modelDescription.xml`` and list all eight
+outputs as initial unknowns. Under ``ModelStructure``, FMI 2.0 groups
+``Unknown`` elements inside ``InitialUnknowns``. FMI 3.0 lists each
+``InitialUnknown`` directly under ``ModelStructure``.
+
+When ``preset`` is empty, the FMU uses the model’s equipment defaults
+and ignores ``V_cmp_disp_cc`` and ``dV_fan_a_rated``. To use
+``validated_rule_set``, set both values to finite, positive numbers.
+
+.. _fmu-fixed-settings:
+
+What the FMU does not expose
+----------------------------
+
+The FMU builds the model as
+``AirSourceHeatPumpBoiler(ref=ref, hp_capacity=hp_capacity)``, plus the
+preset's arguments when ``preset`` is set. Every other constructor argument
+keeps its default. Among them:
+
+- the tank: 151 L (radius ``r0`` 0.2 m, height ``H`` 1.2 m);
+- the set points: the heat pump charges the tank from 60 °C to 65 °C;
+- the hot water drawn through ``dhw_draw``: a mixing valve blends tank and
+  mains water to 40 °C. It passes the mains water alone while the mains is
+  at least that warm, and otherwise the tank water alone while the tank is
+  cooler than that.
+
+The FMU's default refrigerant is ``R290``, the model's own. Its condensing
+limit, 75 °C, lies above the upper set point plus the tank heat exchanger's
+approach at the nominal capacity, so the set points above hold with or
+without the ``validated_rule_set`` preset and building the model issues no
+warning. A refrigerant whose compressor envelope ends lower caps the upper
+set point at the bubble point at its condensing limit's pressure less that
+approach, and building the model issues a warning. For a pure refrigerant
+that bubble point is the condensing limit itself; for a blend it lies lower
+by the glide. The R32 condensing limit is 65 °C: with
+``ref = "R32"`` the tank is charged from 53.0 °C to 58.0 °C without a
+preset, with a 7.0 K approach, and from 55.0 °C to 60.0 °C with the
+``validated_rule_set`` preset, whose tank heat exchanger works against the
+tank temperature without circulating water and has a 5.0 K approach. To
+change any of these settings, edit the constructor call in the adapter file
+before building, or run the model in Python.
 
 .. list-table::
    :header-rows: 1
@@ -266,23 +371,34 @@ initial dependency set.
      - Meaning
    * - Parameter
      - ``ref``
-     - Refrigerant name. Default ``R32``.
+     - Refrigerant name. Default ``R290``.
    * - Parameter
      - ``hp_capacity``
-     - Nominal heat-pump capacity in watts.
+     - Nominal heat-pump capacity. Default 15,000 W.
    * - Parameter
      - ``T_tank_w_init``
-     - Initial tank-water temperature in degrees Celsius.
+     - Initial tank-water temperature. Default 55 °C.
    * - Parameter
      - ``T_sur``
-     - Surrounding temperature for tank losses in degrees Celsius.
+     - Surrounding temperature for tank losses. Default 20 °C.
+   * - Parameter
+     - ``preset``
+     - Equipment preset name. Default empty string.
+   * - Parameter
+     - ``V_cmp_disp_cc``
+     - Compressor displacement for the selected preset. Default 0 cm³.
+   * - Parameter
+     - ``dV_fan_a_rated``
+     - Rated outdoor fan airflow for the selected preset. Default
+       0 m³/s.
    * - Input
      - ``T0``
      - Outdoor air temperature in degrees Celsius.
    * - Input
      - ``RH_out``
      - Outdoor relative humidity for the frost correction, as a fraction
-       from 0 to 1. The start value ``-1`` uses the model default (84% for the
+       from 0 to 1; a value above 1 up to 1.1 (the EPW limit of 110%) is used
+       as 1. The start value ``-1`` uses the model default (84% for the
        standard frost correction). Leave the input at its start value when
        no weather humidity is available.
    * - Input
@@ -306,7 +422,8 @@ initial dependency set.
    * - Output
      - ``cop_sys``
      - System COP including auxiliary loads, of the cycle while it ran
-       (equal to ``Q_ref_tank / E_tot``).
+       (equal to ``Q_ref_tank / E_tot``). 0 on a step on which the
+       compressor did not run (``hp_is_on`` false).
    * - Output
      - ``T_tank_w``
      - Tank-water temperature at the end of the step in degrees Celsius.
@@ -344,7 +461,7 @@ logging is on: ``loggingOn`` at instantiation, or a later
      - FMI 2.0 status
    * - Unusable input or parameter value: non-finite ``T0``, ``T_sup_w`` or
        ``T_sur``, negative or non-finite ``dhw_draw``, or ``RH_out`` outside
-       0 to 1 that is not the start value ``-1``
+       0 to 1.1 that is not the start value ``-1``
      - ``fmi3Discard``
      - ``fmi2Discard``
    * - Illegal ``doStep`` argument: a non-finite communication point, or a
@@ -371,8 +488,9 @@ without raising; the log line gives the reason. PythonFMU has no
 ``fmi2Error`` path (it maps ``False`` to ``fmi2Discard`` and a Python
 exception to ``fmi2Fatal``), so an illegal step size is discarded as well.
 
-PythonFMU3 does not write the ``earlyReturn`` and ``eventHandlingNeeded``
-arguments of ``fmi3DoStep``. After a refused step it sets
+PythonFMU3 (1.x) sets the ``earlyReturn``, ``eventHandlingNeeded`` and
+``terminateSimulation`` arguments of ``fmi3DoStep`` to false for every step,
+refused or not. After a refused step it sets
 ``lastSuccessfulTime`` to the communication point the step started from; FMI
 leaves that value undefined after a discard or an error, so an importer
 should rely on the returned status instead.
@@ -397,4 +515,4 @@ same schedule, especially ``E_cmp``, ``E_tot``, ``Q_ref_tank``,
 API reference
 =============
 
-The implementation API is documented at :mod:`tmhp.integrations.fmu`.
+See :mod:`tmhp.integrations.fmu` and :mod:`tmhp.integrations.fmu3`.

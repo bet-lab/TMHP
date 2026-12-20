@@ -13,7 +13,7 @@ Where an old string has another meaning it is not a result key and stays:
 
 - ``"pressure_ratio"`` is also a *value* of ``capacity_binding``
   (``tmhp.compressor_envelope.BINDING_PRESSURE_RATIO``) and a column of the
-  compressor-map data (``validation/bitzer_efficiency_pilot``); only its use as
+  compressor-map data (``validation/coefficients/ossorio-r290-te-2026-11-21``); only its use as
   a result key is checked (a subscript, a ``.get``, a dict key in ``src`` and
   ``tests``; ````pressure_ratio```` unquoted in prose).
 - ``fan_flow_min_limit`` / ``fan_flow_max_limit`` are also the flags of the fan
@@ -34,10 +34,10 @@ import pytest
 from tests._renamed_result_keys import RENAMED_RESULT_KEYS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RESULT_KEYS_PAGE = "docs/source/concepts/result-keys.rst"
+RESULT_KEYS_PAGE = "docs/source/results/result-keys.rst"
 TEXT_SUFFIXES = (".py", ".rst", ".md", ".json", ".toml", ".yml", ".yaml", ".txt", ".sh", ".ipynb", ".js", ".html")
-#: Files that name the old keys on purpose.
-_OWN_FILES = {RESULT_KEYS_PAGE, "tests/_renamed_result_keys.py", "tests/test_result_key_names.py"}
+#: Files that name the old keys on purpose; the changelog records the renames.
+_OWN_FILES = {RESULT_KEYS_PAGE, "CHANGELOG.md", "tests/_renamed_result_keys.py", "tests/test_result_key_names.py"}
 #: Co-author areas are not edited from here; a hit there is reported to them instead.
 _NOT_SCANNED = (
     "src/tmhp/calibration.py",
@@ -53,7 +53,7 @@ _FAN_HELPER: tuple[tuple[str, str | None], ...] = (
     ("tests/test_fan_single_zone_defaults.py", None),
     ("tests/test_fixed_speed_fan.py", r"\bout\["),
     (
-        "docs/source/developer/reference-operating-limits.rst",
+        "docs/source/results/operating-limits.rst",
         r"^``fan_flow_min_limit`` / ``fan_flow_max_limit``\. A nondefault",
     ),
 )

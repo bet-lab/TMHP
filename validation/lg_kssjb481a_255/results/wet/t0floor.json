@@ -1,0 +1,108 @@
+{
+ "names": [
+  "kappa_ov",
+  "T0_floor_cooling"
+ ],
+ "params": {
+  "lambda_v": 1.0,
+  "kappa_ov": 1.5500606047611516,
+  "lambda_f": 1.0,
+  "dN": 0.0,
+  "sN": 1.0,
+  "dl": 0.0,
+  "sl": 1.0
+ },
+ "setting": {
+  "V_cmp_ref": null,
+  "PR_cycle_min": null,
+  "T0_floor_cooling": 17.820209010694946,
+  "dP_iu_fan_rated": null,
+  "wet_coil": true
+ },
+ "rmse_fit": 0.0765114548700264,
+ "rmse_cv": null,
+ "ident": {
+  "ok": true,
+  "max_corr": 0.6250132302623581,
+  "corr": [
+   [
+    1.0,
+    -0.6250132302623581
+   ],
+   [
+    -0.6250132302623581,
+    0.9999999999999999
+   ]
+  ],
+  "ci": {
+   "kappa_ov": [
+    1.5090408528691506,
+    1.5921953828249638
+   ],
+   "T0_floor_cooling": [
+    16.96659038088286,
+    18.67382764050703
+   ]
+  },
+  "at_bound": [],
+  "cond": 4.244168819374665
+ },
+ "metrics": {
+  "cooling_high": {
+   "n": 66,
+   "scored": 66,
+   "not_scored": {},
+   "cop_mape_pct": 3.0755633000276243,
+   "cop_bias_pct": 0.928725051327235,
+   "cop_rmse_ln_pct": 3.7686031417202477,
+   "cop_ape_max_pct": 10.17965244245531,
+   "pi_mape_pct": 3.0284720618705063,
+   "pi_bias_pct": -1.4003158906948099
+  },
+  "cooling_low": {
+   "n": 78,
+   "scored": 78,
+   "not_scored": {},
+   "cop_mape_pct": 5.713529785721828,
+   "cop_bias_pct": 1.708484391546743,
+   "cop_rmse_ln_pct": 6.8336906941167115,
+   "cop_ape_max_pct": 14.855512970154638,
+   "pi_mape_pct": 5.617897857523012,
+   "pi_bias_pct": -1.7541615492171154
+  },
+  "cooling": {
+   "n": 144,
+   "scored": 144,
+   "not_scored": {},
+   "cop_mape_pct": 4.504461813111985,
+   "cop_bias_pct": 1.3510946939461352,
+   "cop_rmse_ln_pct": 5.63958234481496,
+   "cop_ape_max_pct": 14.855512970154638,
+   "pi_mape_pct": 4.4310777011822795,
+   "pi_bias_pct": -1.5919822890610584
+  },
+  "heating": {
+   "n": 102,
+   "scored": 102,
+   "not_scored": {},
+   "cop_mape_pct": 7.272137756850215,
+   "cop_bias_pct": -2.9625385000642064,
+   "cop_rmse_ln_pct": 9.812428437265458,
+   "cop_ape_max_pct": 24.559305305696622,
+   "pi_mape_pct": 8.146086324630467,
+   "pi_bias_pct": 4.609204497260564
+  },
+  "total": {
+   "n": 246,
+   "scored": 246,
+   "not_scored": {},
+   "cop_mape_pct": 5.652034765393691,
+   "cop_bias_pct": -0.43748492308254294,
+   "cop_rmse_ln_pct": 7.6511454870026405,
+   "cop_ape_max_pct": 24.559305305696622,
+   "pi_mape_pct": 5.971447130416893,
+   "pi_bias_pct": 0.97924150038937
+  }
+ },
+ "seconds": 73.77710914611816
+}

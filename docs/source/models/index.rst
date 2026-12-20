@@ -1,111 +1,213 @@
-======
-Models
-======
+.. _models:
 
-System-level heat pump models — the classes you instantiate directly.
-Each page below is a 1-stop reference for one model family: how it
-plugs the shared refrigerant cycle into a specific source / sink
-pairing, what the system-specific mechanics look like, how to compose
-subsystems (STC, PV + ESS) on top, and the full API reference.
+==============
+Choose a model
+==============
 
-The families are peers around one cycle core, but the docs distinguish
-implemented public APIs from future source/sink combinations. The
-released combinations are ASHPB, GSHPB, and WSHPB for DHW tanks, plus
-ASHP and GSHP for building heating/cooling loads. Getting Started uses
-the ASHPB reference case because it is validated and has the smallest
-input surface, not because the library is limited to heat-pump boilers.
+Choose the source and the demand to find a Python class and a steady-state
+example. Temperatures in these examples are in °C and loads are in watts.
+For constructor options and method signatures, see the :doc:`/api/index`.
 
-.. figure:: ../_static/source_sink_matrix.svg
-    :alt: TMHP released source and sink matrix showing ASHPB, GSHPB,
-        and WSHPB for DHW and ASHP and GSHP for space conditioning.
-    :align: center
-    :width: 100%
+.. raw:: html
 
-    TMHP model families differ by released source/sink boundary while
-    sharing the same refrigerant-cycle calculations and diagnostics.
+   <form class="model-picker" hidden>
+     <fieldset>
+       <legend>Source</legend>
+       <div>
+         <label><input type="radio" name="source" value="air" checked><span>Air</span></label>
+         <label><input type="radio" name="source" value="ground"><span>Ground</span></label>
+         <label><input type="radio" name="source" value="water"><span>Water</span></label>
+       </div>
+     </fieldset>
+     <fieldset>
+       <legend>Demand</legend>
+       <div>
+         <label><input type="radio" name="load" value="dhw" checked><span>Hot water</span></label>
+         <label><input type="radio" name="load" value="heating"><span>Heating</span></label>
+         <label><input type="radio" name="load" value="cooling"><span>Cooling</span></label>
+       </div>
+     </fieldset>
+     <output class="model-announcement"></output>
+   </form>
 
-Code-backed family matrix
-=========================
+.. container:: model-example air-dhw
+
+   :doc:`AirSourceHeatPumpBoiler <ashpb>` (ASHPB)
+
+   Charge a 50 °C domestic hot-water (DHW) tank with outdoor air at 7 °C.
+   A positive ``Q_ref_tank`` requests heat for the tank.
+
+   .. code-block:: python
+
+      from tmhp import AirSourceHeatPumpBoiler
+
+      model = AirSourceHeatPumpBoiler()
+      result = model.analyze_steady(
+          T_tank_w=50, T0=7,
+          Q_ref_tank=6_000
+      )
+      print(result["cop_sys [-]"])
+
+.. container:: model-example air-heating
+
+   :doc:`AirSourceHeatPump <ashp>` (ASHP)
+
+   Heat a room at 20 °C. For space heating, ``Q_r_iu`` is negative.
+
+   .. code-block:: python
+
+      from tmhp import AirSourceHeatPump
+
+      model = AirSourceHeatPump()
+      result = model.analyze_steady(
+          Q_r_iu=-3_000, T0=7, T_a_room=20
+      )
+      print(result["cop_sys [-]"])
+
+.. container:: model-example air-cooling
+
+   :doc:`AirSourceHeatPump <ashp>` (ASHP)
+
+   Cool a room at 27 °C. For space cooling, ``Q_r_iu`` is positive.
+
+   .. code-block:: python
+
+      from tmhp import AirSourceHeatPump
+
+      model = AirSourceHeatPump()
+      result = model.analyze_steady(
+          Q_r_iu=3_000, T0=35, T_a_room=27
+      )
+      print(result["cop_sys [-]"])
+
+.. container:: model-example ground-dhw
+
+   :doc:`GroundSourceHeatPumpBoiler <gshpb>` (GSHPB)
+
+   Charge a 50 °C domestic hot-water (DHW) tank with a ground loop entering at 10 °C.
+   A positive ``Q_ref_tank`` requests heat for the tank.
+
+   .. code-block:: python
+
+      from tmhp import GroundSourceHeatPumpBoiler
+
+      model = GroundSourceHeatPumpBoiler()
+      result = model.analyze_steady(
+          T_tank_w=50, T_source=10,
+          Q_ref_tank=6_000
+      )
+      print(result["cop_sys [-]"])
+
+.. container:: model-example ground-heating
+
+   :doc:`GroundSourceHeatPump <gshp>` (GSHP)
+
+   Heat a room at 20 °C. For space heating, ``Q_r_iu`` is negative.
+   ``T0`` is the reference (dead-state) temperature for exergy and for the reported air
+   energy flows; it does not change ``cop_sys`` or ``E_tot``. The undisturbed ground defaults to 16 °C.
+
+   .. code-block:: python
+
+      from tmhp import GroundSourceHeatPump
+
+      model = GroundSourceHeatPump()
+      result = model.analyze_steady(
+          Q_r_iu=-3_000, T0=7, T_a_room=20
+      )
+      print(result["cop_sys [-]"])
+
+.. container:: model-example ground-cooling
+
+   :doc:`GroundSourceHeatPump <gshp>` (GSHP)
+
+   Cool a room at 27 °C. For space cooling, ``Q_r_iu`` is positive.
+   ``T0`` is the reference (dead-state) temperature for exergy and for the reported air
+   energy flows; it does not change ``cop_sys`` or ``E_tot``. The undisturbed ground defaults to 16 °C.
+
+   .. code-block:: python
+
+      from tmhp import GroundSourceHeatPump
+
+      model = GroundSourceHeatPump()
+      result = model.analyze_steady(
+          Q_r_iu=3_000, T0=35, T_a_room=27
+      )
+      print(result["cop_sys [-]"])
+
+.. container:: model-example water-dhw
+
+   :doc:`WaterSourceHeatPumpBoiler <wshpb>` (WSHPB)
+
+   Charge a 50 °C domestic hot-water (DHW) tank with source water entering at 10 °C.
+   A positive ``Q_ref_tank`` requests heat for the tank.
+
+   .. code-block:: python
+
+      from tmhp import WaterSourceHeatPumpBoiler
+
+      model = WaterSourceHeatPumpBoiler()
+      result = model.analyze_steady(
+          T_tank_w=50, T_source=10,
+          Q_ref_tank=6_000
+      )
+      print(result["cop_sys [-]"])
+
+.. container:: model-example water-heating water-cooling
+
+   **Water-source space conditioning is not available.**
+
+   Choose air or ground for a building load. A prescribed water loop
+   can supply a :doc:`domestic hot-water tank <wshpb>`.
+
+.. _released-model-families:
+
+Model families
+==============
 
 .. list-table::
-    :header-rows: 1
-    :widths: 24 18 22 18 18
+   :header-rows: 1
+   :widths: 34 30 36
 
-    * - Public class
-      - Source boundary
-      - Demand boundary
-      - Operating mode
-      - Public time boundary
-    * - :class:`tmhp.AirSourceHeatPumpBoiler`
-      - Outdoor air coil
-      - DHW tank charge
-      - Heating / tank charge
-      - ``analyze_steady()``, ``analyze_dynamic()``, ``step()``
-    * - :class:`tmhp.GroundSourceHeatPumpBoiler`
-      - Borehole field
-      - DHW tank charge
-      - Heating / tank charge
-      - ``analyze_steady()``, ``analyze_dynamic()``; point-state
-        ``step()`` is intentionally unavailable because the borehole
-        response is history-dependent.
-    * - :class:`tmhp.WaterSourceHeatPumpBoiler`
-      - Prescribed water loop
-      - DHW tank charge
-      - Heating / tank charge
-      - ``analyze_steady()``, ``analyze_dynamic()``
-    * - :class:`tmhp.AirSourceHeatPump`
-      - Outdoor air coil
-      - Indoor-unit building load
-      - ``Q_r_iu > 0`` cooling, ``Q_r_iu < 0`` heating
-      - ``analyze_steady()``, ``analyze_dynamic()``
-    * - :class:`tmhp.GroundSourceHeatPump`
-      - Borehole field
-      - Indoor-unit building load
-      - ``Q_r_iu > 0`` cooling, ``Q_r_iu < 0`` heating
-      - ``analyze_steady()``, ``analyze_dynamic()``
+   * - Source
+     - Hot water
+     - Space heating and cooling
+   * - Outdoor air
+     - :doc:`ASHPB <ashpb>`
+     - :doc:`ASHP <ashp>`
+   * - Borehole field
+     - :doc:`GSHPB <gshpb>`
+     - :doc:`GSHP <gshp>`
+   * - Water loop
+     - :doc:`WSHPB <wshpb>`
+     - Unavailable
 
-Only :class:`tmhp.AirSourceHeatPumpBoiler` and
-:class:`tmhp.AirSourceHeatPump` (air-to-water and air-to-air) have
-quantitative catalogue validation today (see :doc:`/validation/index`). The
-ground-source and water-source families share the same refrigerant-cycle core
-and have smoke coverage on representative operating points. :class:`tmhp.GroundSourceHeatPumpEmpirical` is
-documented on the GSHP page as a faster EquationFit alternative; it is
-not one of the refrigerant-cycle-core families in the matrix above.
+To add a solar thermal collector, or a PV array with a battery, to an
+ASHPB or a GSHPB, use one of the :doc:`solar and battery variants <solar-and-battery>`.
 
-.. grid:: 2
-    :gutter: 3
+For space conditioning the load sign sets the mode,
+``Q_r_iu > 0`` cooling, ``Q_r_iu < 0`` heating. See
+:doc:`/getting-started/minimal-input` for the default capacities,
+refrigerants and rating conditions.
 
-    .. grid-item-card:: Air-source heat pump boiler
-        :link: ashpb
-        :link-type: doc
+The ASHPB supports ``analyze_steady()``, ``analyze_dynamic()`` and ``step()``.
+All other families support steady and dynamic runs. The GSHPB has no
+point-state ``step()``: the borehole temperature depends on its history
+(:doc:`/concepts/shared/ground-response`), so run a schedule with ``analyze_dynamic()``.
 
-        ASHPB core + STC preheat, STC stratified tank, PV + ESS
-        composed variants. The validated reference example.
+.. figure:: ../_static/source_sink_matrix.svg
+   :alt: Air and ground sources serve both tank charging and space conditioning. The water loop serves tank charging only.
+   :align: center
+   :width: 100%
 
-    .. grid-item-card:: Ground-source heat pump boiler
-        :link: gshpb
-        :link-type: doc
+   The five families share the same refrigerant cycle and diagnostics.
 
-        GSHPB core with g-function borehole, plus the same three
-        composed variants as ASHPB.
-
-    .. grid-item-card:: Water-source heat pump boiler
-        :link: wshpb
-        :link-type: doc
-
-        WSHPB with a prescribed water-loop inlet temperature.
-
-    .. grid-item-card:: Air-source heat pump (space conditioning)
-        :link: ashp
-        :link-type: doc
-
-        ASHP for building heating / cooling load instead of DHW.
-
-    .. grid-item-card:: Ground-source heat pump (space conditioning)
-        :link: gshp
-        :link-type: doc
-
-        GSHP for building heating / cooling load instead of DHW.
+The ASHPB (air-to-water) and the ASHP (air-to-air) are compared with
+manufacturer catalogues (see :doc:`/validation/index`). The GSHPB, GSHP and
+WSHPB solve the same refrigerant cycle; the test suite runs them at
+representative operating points, without a catalogue comparison.
+:class:`tmhp.GroundSourceHeatPumpEmpirical` is documented on the GSHP page as
+a faster EquationFit alternative; it does not solve the refrigerant cycle and
+is not one of the families in the table above.
 
 .. toctree::
     :maxdepth: 1
@@ -116,6 +218,4 @@ not one of the refrigerant-cycle-core families in the matrix above.
     wshpb
     ashp
     gshp
-    ground-response
-    ground-flow
-    reference-state
+    solar-and-battery

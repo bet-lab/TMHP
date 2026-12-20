@@ -28,16 +28,16 @@ TERMS: dict[str, dict[str, str]] = {
         "name": "Refrigerant-cycle core",
         "def": "Shared first-principles cycle calculation: refrigerant state "
         "points, compressor work, heat exchangers, cycle closure, COP, "
-        "and diagnostics. Model families swap source and sink boundaries "
-        "around this core.",
+        "and diagnostics. Each model pairs this core with its own source "
+        "and sink.",
         "link": "concepts/cycle-architecture.html#the-shared-core",
     },
     "source-side": {
         "name": "Source side",
         "def": "Environmental side coupled to the evaporator in heating mode "
-        "and to the condenser in cooling mode. Released TMHP source "
-        "media include air and ground for DHW and space conditioning, "
-        "and water for the WSHPB DHW family.",
+        "and to the condenser in cooling mode. TMHP sources are outdoor "
+        "air (ASHPB, ASHP), a borehole field (GSHPB, GSHP) and a water "
+        "loop (WSHPB).",
         "link": "models/index.html",
     },
     "sink-side": {
@@ -56,15 +56,16 @@ TERMS: dict[str, dict[str, str]] = {
     },
     "demand-side": {
         "name": "Demand side",
-        "def": "The application boundary served by the heat pump. Released "
-        "public boundaries are DHW tank charge for ASHPB/GSHPB/WSHPB "
-        "and building heating/cooling load for ASHP/GSHP.",
+        "def": "What the heat pump serves: the DHW tank charge for ASHPB, "
+        "GSHPB and WSHPB, and a building heating or cooling load for "
+        "ASHP and GSHP.",
         "link": "models/index.html",
     },
     "ashpb": {
         "name": "ASHPB (air-source heat pump boiler)",
         "def": "Air-source + DHW-tank instantiation of the shared TMHP "
-        "refrigerant-cycle core. This is the validated reference example.",
+        "refrigerant-cycle core. Compared with manufacturer catalogues on "
+        "the Validation pages.",
         "link": "models/ashpb.html",
     },
     "gshpb": {
@@ -80,17 +81,16 @@ TERMS: dict[str, dict[str, str]] = {
         "link": "models/wshpb.html",
     },
     "ashp": {
-        "name": "ASHP (air-source heat pump, space conditioning)",
-        "def": "Air-source heat pump driving a building load. "
+        "name": "ASHP (air-source heat pump)",
+        "def": "Air-to-air heat pump that heats or cools a room. "
         "It uses Q_r_iu > 0 for cooling and Q_r_iu < 0 for heating.",
         "link": "models/ashp.html",
     },
     "gshp": {
-        "name": "GSHP (ground-source heat pump, space conditioning)",
-        "def": "Ground-source heat pump driving a building load. "
-        "It uses Q_r_iu > 0 for cooling and Q_r_iu < 0 for heating, "
-        "with a borehole-field source and "
-        "a building demand-side boundary.",
+        "name": "GSHP (ground-source heat pump)",
+        "def": "Ground-source heat pump that heats or cools a room from a "
+        "borehole field. It uses Q_r_iu > 0 for cooling and Q_r_iu < 0 "
+        "for heating.",
         "link": "models/gshp.html",
     },
     "m-dot": {
@@ -106,20 +106,31 @@ TERMS: dict[str, dict[str, str]] = {
         "minimizes compressor power.",
         "link": "concepts/cycle-architecture.html#the-shared-core",
     },
-    "eta-is": {
-        "name": "η_is (isentropic efficiency)",
-        "def": "Ratio of ideal (isentropic) compression work to actual work.",
-        "link": "models/ashpb.html",
+    "eta-v": {
+        "name": "η_v (volumetric efficiency)",
+        "def": "Delivered fraction of the compressor's swept volume, "
+        "η_v = ṁ / (ρ₁ V N); it sets the refrigerant mass flow. Read from a map "
+        "of one measured R290 scroll compressor in pressure ratio, shaft speed "
+        "and evaporating temperature.",
+        "link": "api/support/refrigerant-thermo.html#compressor-maps-and-scale-factors",
     },
-    "eta-vol": {
-        "name": "η_vol (volumetric efficiency)",
-        "def": "Fraction of compressor displacement volume actually filled with refrigerant on each stroke.",
-        "link": "models/ashpb.html",
+    "eta-ov": {
+        "name": "η_ov (overall efficiency)",
+        "def": "Isentropic enthalpy rise of the refrigerant flow over the "
+        "electrical input at the inverter input, η_ov = ṁ (h₂ₛ − h₁) / E_cmp; "
+        "it sets the compressor power. Read from a map of one measured R290 "
+        "scroll compressor in pressure ratio, shaft speed and evaporating "
+        "temperature. TMHP defines no separate isentropic or "
+        "electromechanical efficiency.",
+        "link": "api/support/refrigerant-thermo.html#compressor-maps-and-scale-factors",
     },
-    "eta-mech": {
-        "name": "η_mech (mechanical efficiency)",
-        "def": "Shaft-to-compression work ratio. Captures bearing and transmission losses.",
-        "link": "models/ashpb.html",
+    "f-loss": {
+        "name": "f_loss (heat-loss share)",
+        "def": "Share of the compressor's electrical input that leaves the "
+        "shell as heat instead of reaching the gas, f_loss = Q_cmp_loss / "
+        "E_cmp; with η_ov it sets the discharge enthalpy. Read from a map of "
+        "one measured R290 scroll compressor in pressure ratio and shaft speed.",
+        "link": "api/support/refrigerant-thermo.html#compressor-maps-and-scale-factors",
     },
 }
 

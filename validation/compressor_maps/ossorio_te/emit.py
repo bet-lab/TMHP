@@ -1,6 +1,6 @@
 """Emit the default-map coefficient block of ``src/tmhp/compressor_efficiency.py`` from the archive.
 
-Reads   validation/coefficients/ossorio-r290-te-2026-11-21/coefficients.json
+Reads   validation/coefficients/<fit.VERSION>/coefficients.json
 Writes  the text between ``# --- BEGIN GENERATED Ossorio map coefficients ---`` and
         ``# --- END GENERATED Ossorio map coefficients ---`` in the library module (formatted with ruff).
 
@@ -32,6 +32,7 @@ def block_data() -> dict[str, Any]:
     archive = json.loads((ARCHIVE / "coefficients.json").read_text())
     return dict(
         COEFFICIENT_VERSION=archive["version"],
+        MAP_TERMS={q: tuple(m["terms"]) for q, m in archive["maps"].items()},
         MAP_COEFFICIENTS={q: tuple(m["coefficients"]) for q, m in archive["maps"].items()},
         MAP_DOMAIN=dict(
             hull_PR_Te=tuple(tuple(v) for v in archive["domain"]["hull_PR_Te"]),
@@ -47,6 +48,7 @@ def render() -> str:
         "# Emitted by ``python -m validation.compressor_maps.ossorio_te.emit`` from",
         f"# validation/coefficients/{VERSION}/coefficients.json.",
         f"COEFFICIENT_VERSION = {data['COEFFICIENT_VERSION']!r}",
+        f"MAP_TERMS: dict[str, tuple[str, ...]] = {pprint.pformat(data['MAP_TERMS'], width=100)}",
         f"MAP_COEFFICIENTS: dict[str, tuple[float, ...]] = {pprint.pformat(data['MAP_COEFFICIENTS'], width=100)}",
         f"MAP_DOMAIN: dict[str, Any] = {pprint.pformat(data['MAP_DOMAIN'], width=100)}",
         END,

@@ -2,9 +2,11 @@
 
 For each coil an air stream crosses,
 
-    m_air * c_a * (T_out - T_in) = heat from the refrigerant + fan power
+    m_air * c_a * (T_out - T_in) = sensible heat from the refrigerant + fan power
 
-with one air mass flow ``m_air = rho * dV`` for the coil duty, the fan heat and
+where the sensible heat is the coil duty less the latent heat of the water a
+wet coil takes out of the air (``Q_ou_latent``, ``Q_iu_latent``; the wet
+outdoor coil in heating, #279), with one air mass flow ``m_air = rho * dV`` for the coil duty, the fan heat and
 the reported energy flows. The check is relative 1e-6 of the coil duty: the
 model closes it by construction, so a larger residual means two different air
 densities (or specific heats) were mixed inside a row.
@@ -17,11 +19,11 @@ and the GSHP indoor coil. A coil still on standard air (``constants.rho_a``)
 leaves a residual of ``rho(T_in) / rho_a - 1`` here (GSHP at 18-26 °C room
 air: -1.0 to -3.7 %).
 
-Rows are continuous operation (``Cd_cycling=None``, ``defrost=None``): a row
-averaged over on/off cycling or frost averages the outdoor fan power with the
-runtime fraction and the airflow with the capacity ratio, so its outdoor side
-closes only up to that share of the fan power (indoor side:
-``test_indoor_balance_survives_cycling``).
+Rows are continuous operation without frost (``defrost=None``). A point whose
+request is below the smallest continuous duty is the unit off
+(``failure_reason == "compressor_min_speed"``, :mod:`tmhp.min_capacity`);
+the check is then made at that duty (``Q_min [W]``, a little above it), the
+running row the condition has (the off row itself: ``test_off_row_below_the_range_moves_no_air``).
 """
 
 from __future__ import annotations
@@ -51,6 +53,7 @@ class AirCoil:
     T_mid_key: str
     T_out_key: str
     Q_ref_key: str
+    Q_latent_key: str
     E_fan_key: str
     density: Callable[[float], float]
     # True when the refrigerant heats the air on this coil in heating mode.
@@ -59,11 +62,11 @@ class AirCoil:
 
 OUTDOOR = AirCoil(
     "outdoor", "dV_ou_a [m3/s]", "T_ou_a_in [°C]", "T_ou_a_mid [°C]", "T_ou_a_out [°C]", "Q_ref_ou [W]",
-    "E_ou_fan [W]", air_density, heated_in_heating=False,
+    "Q_ou_latent [W]", "E_ou_fan [W]", air_density, heated_in_heating=False,
 )  # fmt: skip
 INDOOR = AirCoil(
     "indoor", "dV_iu_a [m3/s]", "T_iu_a_in [°C]", "T_iu_a_mid [°C]", "T_iu_a_out [°C]", "Q_ref_iu [W]",
-    "E_iu_fan [W]", air_density, heated_in_heating=True,
+    "Q_iu_latent [W]", "E_iu_fan [W]", air_density, heated_in_heating=True,
 )  # fmt: skip
 
 COILS: dict[str, tuple[AirCoil, ...]] = {
@@ -86,10 +89,21 @@ REFRIGERANT = "R32"
 
 
 def _continuous_kwargs(family: str) -> dict:
-    kwargs: dict = {"Cd_cycling": None}
+    kwargs: dict = {}
     if family.startswith("ASHP"):  # air-to-air and the air-source boiler
         kwargs["defrost"] = None
     return kwargs
+
+
+def _running_row(fam, model, case: SteadyCase) -> Result:
+    """The row of ``case``, or of the smallest continuous duty where the request is below it."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        r = fam.call(model, case)
+        if r.get("failure_reason") == "compressor_min_speed":
+            floor = 1.001 * num(r, "Q_min [W]")
+            r = fam.call(model, SteadyCase(T_source=case.T_source, T_demand=case.T_demand, load_W=floor))
+    return r
 
 
 def air_balance_residuals(family: str, r: Result) -> list[tuple[str, float, float]]:
@@ -100,7 +114,10 @@ def air_balance_residuals(family: str, r: Result) -> list[tuple[str, float, floa
         dV, T_in = num(r, coil.dV_key), num(r, coil.T_in_key)
         T_mid, T_out = num(r, coil.T_mid_key), num(r, coil.T_out_key)
         Q_ref, E_fan = num(r, coil.Q_ref_key), num(r, coil.E_fan_key)
-        to_air = Q_ref if coil.heated_in_heating == heating else -Q_ref
+        # Latent heat leaves the air as water, not as a temperature change; a
+        # coil without that key (GSHP) is dry.
+        Q_sensible = Q_ref - (num(r, coil.Q_latent_key) if coil.Q_latent_key in r else 0.0)
+        to_air = Q_sensible if coil.heated_in_heating == heating else -Q_sensible
         C_air = c_a * coil.density(T_in) * dV
         coil_only = (C_air * (T_mid - T_in) - to_air) / Q_ref
         with_fan = (C_air * (T_out - T_in) - (to_air + E_fan)) / Q_ref
@@ -126,10 +143,7 @@ def test_air_side_balance_closes_within_a_row(family, T_source, T_demand, plr):
     fam = FAMILIES[family]
     model = fam.build(REFRIGERANT, **_continuous_kwargs(family))
     case = SteadyCase(T_source=T_source, T_demand=T_demand, load_W=plr * float(model.hp_capacity))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        r = fam.call(model, case)
-    # With cycling off a row at the minimum speed is that running state, not a mean.
+    r = _running_row(fam, model, case)
     assert is_reported_running(r), r.get("failure_reason")
     for name, coil_only, with_fan in air_balance_residuals(family, r):
         assert math.isfinite(coil_only) and math.isfinite(with_fan), (name, coil_only, with_fan)
@@ -149,9 +163,7 @@ def test_reported_air_energy_flows_use_the_coil_mass_flow(family, T_source, T_de
     fam = FAMILIES[family]
     model = fam.build(REFRIGERANT, **_continuous_kwargs(family))
     case = SteadyCase(T_source=T_source, T_demand=T_demand, load_W=0.5 * float(model.hp_capacity))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        r = fam.call(model, case)
+    r = _running_row(fam, model, case)
     assert is_reported_running(r), r.get("failure_reason")
     delivered = num(r, "Q_a_iu_out [W]") - num(r, "Q_a_iu_in [W]")
     sign = 1.0 if fam.mode == "heating" else -1.0
@@ -161,17 +173,20 @@ def test_reported_air_energy_flows_use_the_coil_mass_flow(family, T_source, T_de
     assert delivered == pytest.approx(C_air * (num(r, "T_iu_a_out [°C]") - num(r, "T_iu_a_in [°C]")), rel=BALANCE_RTOL)
 
 
-def test_indoor_balance_survives_cycling():
-    """A row averaged over on/off cycling keeps the indoor-side balance (default model)."""
+def test_off_row_below_the_range_moves_no_air():
+    """A request below the smallest continuous duty is the off row: no heat, no fan, no air enthalpy change."""
     fam = FAMILIES["ASHP-cool"]
     model = fam.build(REFRIGERANT)
     case = SteadyCase(T_source=27.0, T_demand=30.0, load_W=0.05 * float(model.hp_capacity))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         r = fam.call(model, case)
+    assert r.get("failure_reason") == "compressor_min_speed"
     assert r.get("capacity_clamped") == "min"
-    residuals = {name: with_fan for name, _, with_fan in air_balance_residuals("ASHP-cool", r)}
-    assert abs(residuals["indoor"]) <= BALANCE_RTOL
+    assert num(r, "Q_min [W]") > case.load_W
+    assert num(r, "Q_ref_iu [W]") == 0.0
+    assert num(r, "E_iu_fan [W]") == 0.0
+    assert num(r, "Q_a_iu_out [W]") - num(r, "Q_a_iu_in [W]") == 0.0
 
 
 def test_density_changes_the_coil_at_a_fixed_volume_flow():

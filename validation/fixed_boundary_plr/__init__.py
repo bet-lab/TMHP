@@ -3,7 +3,7 @@
 Hold both boundary temperatures, lower the requested duty from nameplate to
 about 12 %, and record the internal chain the strategy document asks for:
 
-    N (n*) -> m_dot -> T_evap, T_cond -> PR -> eta_vol, eta_isen, eta_em -> W_cmp -> COP
+    N (n*) -> m_dot -> T_evap, T_cond -> PR -> eta_v, eta_ov, f_loss -> W_cmp -> COP
 
 Nothing here is scored against a target COP curve: the strategy is explicit
 that the part-load trend must *emerge* from the physics and is checked for

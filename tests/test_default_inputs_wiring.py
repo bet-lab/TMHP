@@ -9,7 +9,12 @@ input the caller supplies is used as given and has no entry there.
 import pytest
 
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler, GroundSourceHeatPump
+from tmhp.compressor_efficiency import DOMAIN
 from tmhp.default_inputs import DEFAULT_DISPLACEMENT_BASIS, estimate_displacement, estimate_max_airflow
+
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
 CATALOGUE_DISPLACEMENT = [AirSourceHeatPump, GroundSourceHeatPump, AirSourceHeatPumpBoiler]
 
@@ -42,7 +47,8 @@ def test_a_supplied_displacement_is_used_as_given(cls):
 
 @pytest.mark.parametrize("cls", [AirSourceHeatPump, AirSourceHeatPumpBoiler])
 def test_the_deprecated_displacement_name_is_a_supplied_input(cls):
-    model = cls(hp_capacity=8000.0, ref="R32", V_disp_cmp=42.0e-6)
+    with pytest.warns(DeprecationWarning, match=r"V_disp_cmp=\.\.\.\) is deprecated; use V_cmp_ref instead"):
+        model = cls(hp_capacity=8000.0, ref="R32", V_disp_cmp=42.0e-6)
     assert model.V_cmp_ref == 42.0e-6
     assert "V_cmp_ref" not in model.default_input_estimates
 
@@ -86,7 +92,7 @@ def test_the_rated_speed_of_a_default_machine_is_inside_the_fitted_speed_range(c
     was rated at 89.8 rev/s and an R32 split at 31.2 rev/s.
     """
     model = cls(hp_capacity=capacity, **kwargs)
-    lo, hi = model.eta_cmp_isen.validity_domain.rps_range
+    lo, hi = DOMAIN.rps_range
     assert lo < model.rps_rated < hi
 
 
@@ -140,7 +146,8 @@ def test_supplied_airflows_are_used_as_given():
     # The conductances are defaults (stated at the supplied airflows): tests/test_hx_ua_defaults.py.
     ua = {"UA_ou_rated", "UA_ou_evap_rated", "UA_iu_rated"}
     assert set(ashp.default_input_estimates) == {"V_cmp_ref", *ua}
-    only_indoor = AirSourceHeatPump(hp_capacity=3500.0, dV_iu_fan_a_ref=0.2067)
+    with pytest.warns(DeprecationWarning, match=r"dV_iu_fan_a_ref=\.\.\.\) is deprecated; use dV_iu_fan_a_rated"):
+        only_indoor = AirSourceHeatPump(hp_capacity=3500.0, dV_iu_fan_a_ref=0.2067)
     assert only_indoor.dV_iu_fan_a_rated == 0.2067
     assert set(only_indoor.default_input_estimates) == {"V_cmp_ref", "dV_ou_fan_a_rated", *ua}
     gshp = GroundSourceHeatPump(hp_capacity=8000.0, dV_iu_fan_a_rated=0.43, V_cmp_ref=2.4e-5)
@@ -193,8 +200,10 @@ def test_a_published_outdoor_airflow_overrides_the_ashpb_default():
     # The conductances are defaults, the outdoor one stated at the published airflow.
     assert set(boiler.default_input_estimates) == {"V_cmp_ref", "UA_tank_hx", "UA_ou_rated"}
     # The earlier names of the argument are inputs too.
-    assert AirSourceHeatPumpBoiler(dV_ou_fan_a_design=2.0).dV_fan_a_rated == 2.0
-    assert AirSourceHeatPumpBoiler(dV_fan_a_ref=2.0).dV_fan_a_rated == 2.0
+    with pytest.warns(DeprecationWarning, match=r"dV_ou_fan_a_design=\.\.\.\) is deprecated; use dV_fan_a_rated"):
+        assert AirSourceHeatPumpBoiler(dV_ou_fan_a_design=2.0).dV_fan_a_rated == 2.0
+    with pytest.warns(DeprecationWarning, match=r"dV_fan_a_ref=\.\.\.\) is deprecated; use dV_fan_a_rated"):
+        assert AirSourceHeatPumpBoiler(dV_fan_a_ref=2.0).dV_fan_a_rated == 2.0
 
 
 RATING_POINTS = {"cooling": (1.0, 35.0, 27.0), "heating": (-1.0, 7.0, 20.0)}  # ISO 5151 T1 / H1

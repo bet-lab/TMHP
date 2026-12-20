@@ -15,9 +15,11 @@ helpers:
   ``step()`` seam. Needs ``pythonfmu3``.
 * :mod:`tmhp.integrations.energyplus_plugin` — EnergyPlus Python
   Plugin surrogating the ASHPB as a ``PlantComponent:UserDefined`` through
-  ``analyze_steady()`` (the *steady-state* seam; EnergyPlus owns the
-  ``WaterHeater:Mixed`` tank state). Runs inside EnergyPlus's embedded CPython,
-  so it needs the bundled ``pyenergyplus`` (not pip-installable).
+  ``analyze_steady()`` (the *steady-state* seam; EnergyPlus owns the plant
+  loop and whatever it serves -- a scheduled load in the sample the CI runs,
+  or a storage tank such as ``WaterHeater:Mixed``). Runs inside EnergyPlus's
+  embedded CPython, so it needs the bundled ``pyenergyplus`` (not
+  pip-installable).
 """
 
 from __future__ import annotations

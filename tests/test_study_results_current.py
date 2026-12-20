@@ -29,6 +29,17 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from ._expected_warnings import (
+    BEAM_BELOW_HORIZON,
+    DYNAMIC_BELOW_DUTY,
+    ENVELOPE_BELOW_SET_POINT,
+    STEADY_COMPRESSOR_OFF,
+)
+
+pytestmark = pytest.mark.filterwarnings(
+    BEAM_BELOW_HORIZON, DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF
+)
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA = REPO_ROOT / "validation" / "data"
 RESULTS = REPO_ROOT / "validation" / "results"
@@ -51,8 +62,8 @@ def _same(a, b) -> bool:
 
 def _frame_mismatches(fresh: pd.DataFrame, committed: pd.DataFrame, label: str) -> list[str]:
     """Column-by-column comparison of two frames with the same rows, through a CSV round trip."""
-    fresh = pd.read_csv(io.StringIO(fresh.to_csv(index=False)), float_precision="round_trip")
-    committed = pd.read_csv(io.StringIO(committed.to_csv(index=False)), float_precision="round_trip")
+    fresh = pd.read_csv(io.StringIO(fresh.to_csv(index=False)))
+    committed = pd.read_csv(io.StringIO(committed.to_csv(index=False)))
     assert list(fresh.columns) == list(committed.columns), f"{label}: columns changed. {HINT}."
     assert len(fresh) == len(committed), f"{label}: {len(fresh)} rows now, {len(committed)} committed. {HINT}."
     out = []
@@ -78,7 +89,7 @@ def test_gate_a_is_computed_from_the_committed_results() -> None:
         ("rated_points.csv", rated_point.rated_rows(points)),
         ("residual_bins.csv", rated_point.residual_bins(points)),
     ):
-        committed = pd.read_csv(RESULTS / "gate_a" / name, float_precision="round_trip")
+        committed = pd.read_csv(RESULTS / "gate_a" / name)
         mismatches += _frame_mismatches(fresh, committed, f"gate_a/{name}")
     summary = json.loads((RESULTS / "gate_a" / "gate_a_summary.json").read_text(encoding="utf-8"))
     headline = rated_point.headline(points).to_dict(orient="records")
@@ -106,25 +117,25 @@ def test_fixed_boundary_sweep_reproduces() -> None:
         ("ashp_sweep.csv", sweep.sweep_ashp, sweep.ASHP_CASES[0], (1.0, 0.6, 0.12)),
     ):
         fresh = run(cases=(case,), fractions=fractions)
-        committed = pd.read_csv(DATA / "fixed_boundary_plr" / name, float_precision="round_trip")
+        committed = pd.read_csv(DATA / "fixed_boundary_plr" / name)
         keys = ["refrigerant", "t_outdoor_C", "t_sink_C", "plr_request"]
         committed = fresh[keys].merge(committed, on=keys, how="left")[committed.columns]
         mismatches += _frame_mismatches(fresh, committed, name)
     assert not mismatches, f"validation/data/fixed_boundary_plr: {HINT}.\n  " + "\n  ".join(mismatches[:15])
 
 
-def test_fixed_boundary_sub_floor_rows_are_the_running_cycle() -> None:
-    """The study asks for the cycle, so a request below the floor is over-delivered, not averaged."""
+def test_fixed_boundary_sub_floor_rows_are_the_unit_off() -> None:
+    """A request below the floor is the unit off (tmhp.min_capacity): nothing delivered, nothing drawn."""
     committed = pd.read_csv(DATA / "fixed_boundary_plr" / "ashpb_sweep.csv")
     floor = committed[committed.capacity_clamped == "min"]
     assert len(floor) > 0
-    # An on/off mean would deliver exactly the request. The running cycle delivers the duty of the speed
-    # floor instead: above every request clamped onto it (by 1 % or more, except where a request of the
-    # 4 % grid happens to lie just under the floor), and the same duty for all of them at one condition.
-    assert (floor.q_delivered_W > floor.q_request_W * 1.005).all()
-    assert (floor.q_delivered_W > floor.q_request_W * 1.01).mean() > 0.8
-    for _, rows in floor.groupby(["refrigerant", "t_outdoor_C", "t_sink_C"]):
-        assert rows.q_delivered_W.to_numpy() == pytest.approx(rows.q_delivered_W.iloc[0], rel=1e-5)
+    assert (floor.failure_reason == "compressor_min_speed").all()
+    assert (floor.q_delivered_W == 0.0).all() and (floor.E_tot == 0.0).all() and floor.cop_sys.isna().all()
+    # Each condition's curve runs down to some request and is off below it.
+    for _, rows in committed.groupby(["refrigerant", "t_outdoor_C", "t_sink_C"]):
+        rows = rows.sort_values("plr_request", ascending=False)
+        off = (rows.capacity_clamped == "min").to_numpy()
+        assert not off[0] and (off == off.cumsum().astype(bool)).all()
 
 
 def test_ashp_trend_sample_reproduces() -> None:
@@ -136,21 +147,43 @@ def test_ashp_trend_sample_reproduces() -> None:
     mismatches = []
     sweep = pd.read_csv(DATA / "ashp_part_load_sweep.csv")
     model = AirSourceHeatPump(hp_capacity=capacity, ref=ref, **at.SWEEP_SETTINGS)
-    for fraction in (1.0, 0.4):
-        fresh = at._run(model, at.HEATING, capacity * fraction, 7.0)
-        row = sweep[
-            (sweep.duty == "heating")
-            & (sweep.capacity_kW == capacity / 1000.0)
-            & (sweep.refrigerant == ref)
-            & (sweep.t_outdoor_C == 7.0)
-            & (sweep.plr_nameplate == fraction)
-        ]
+    # Rows from the speed floor (0.4 is above it, 0.12 below), the nameplate, and above it up to the top speed: the
+    # first request at or above the maximum capacity is the last row of the curve, answered at the top speed.
+    q_max = float(model.max_capacity(7.0, at.HEATING.t_room_C, mode="heating")["Q_max [W]"])
+    top = at._above_nameplate(q_max, capacity)[-1]
+    curve = sweep[
+        (sweep.duty == "heating")
+        & (sweep.capacity_kW == capacity / 1000.0)
+        & (sweep.refrigerant == ref)
+        & (sweep.t_outdoor_C == 7.0)
+    ]
+    floor_fraction = float(curve[curve.capacity_clamped == "min"].plr_nameplate.iat[0])
+    # 0.12 is below the floor: the unit is off there, and the curve's floor row is the machine at the floor.
+    assert at._run(model, at.HEATING, capacity * 0.12, 7.0, sweep_columns=True) is None
+    for fraction in (top, 1.0, 0.4, 0.12):
+        at_floor = fraction == 0.12
+        fresh = at._run(model, at.HEATING, capacity * fraction, 7.0, sweep_columns=True, at_floor=at_floor)
+        committed_fraction = floor_fraction if at_floor else fraction
+        row = curve[curve.plr_nameplate == committed_fraction]
         assert fresh is not None and len(row) == 1
         mismatches += [
             f"sweep {fraction} {k}: committed {row[k].iat[0]!r}, now {v!r}"
             for k, v in fresh.items()
             if not _same(v, row[k].iat[0])
         ]
+        # The axis columns: the maximum at the condition, the request over it, the delivery over it.
+        fresh_axis = {
+            "q_max_W": q_max,
+            "plr_max": fresh["q_delivered_W"] / q_max if at_floor else capacity * fraction / q_max,
+            "delivered_fraction_of_max": fresh["q_delivered_W"] / q_max,
+        }
+        mismatches += [
+            f"sweep {fraction} {k}: committed {row[k].iat[0]!r}, now {v!r}"
+            for k, v in fresh_axis.items()
+            if not _same(v, row[k].iat[0])
+        ]
+    assert row.capacity_clamped.iat[0] == "min"
+    assert (curve[curve.plr_nameplate == top].capacity_clamped == "max").all()
     points = pd.read_csv(DATA / "ashp_en14825_points.csv")
     oversizing = at.HEATING.oversizing[1]
     model = AirSourceHeatPump(hp_capacity=capacity, ref=ref, **at.TRAJECTORY_SETTINGS)
@@ -172,49 +205,6 @@ def test_ashp_trend_sample_reproduces() -> None:
     assert not mismatches, f"validation/data/ashp_*: {HINT}.\n  " + "\n  ".join(mismatches[:15])
 
 
-def test_hx_ua_sensitivity_default_rows_reproduce() -> None:
-    from validation.hx_ua_sensitivity import simulate as hx
-
-    committed = pd.read_csv(RESULTS / "hx_ua_sensitivity_once" / hx.CSV_NAME, float_precision="round_trip")
-    tasks = [t for t in hx._tasks("default", None, None) if t["duty"] == "heating" and t["plr_request"] in (1.0, 0.2)]
-    fresh = pd.DataFrame([hx.run_point(t) for t in tasks])
-    keys = ["variant", "duty", "plr_request"]
-    committed = fresh[keys].merge(committed, on=keys, how="left")[committed.columns]
-    mismatches = _frame_mismatches(fresh, committed, "hx_ua_sensitivity_once")
-    assert not mismatches, f"validation/results/hx_ua_sensitivity_once: {HINT}.\n  " + "\n  ".join(mismatches[:15])
-
-
-def test_refrigerant_only_sample_reproduces() -> None:
-    from validation.refrigerant_only_plr_cop import simulate as ro
-
-    committed = pd.read_csv(RESULTS / "refrigerant_only_plr_cop" / ro.CSV_NAME, float_precision="round_trip")
-    case, klass, cap, duty, t_out, t_sink = ro.CASES[2]
-    v_cmp = ro.displacement(klass, cap, ro.REFERENCE_REFRIGERANT)
-    tasks = [
-        {
-            "case": case,
-            "model_class": klass,
-            "capacity_W": cap,
-            "duty": duty,
-            "t_outdoor_C": t_out,
-            "t_sink_C": t_sink,
-            "refrigerant": "R290",
-            "pass": "fixed_disp",
-            "V_cmp_ref": v_cmp,
-            "plr_request": f,
-        }
-        for f in (1.0, 0.6)
-    ]
-    fresh = pd.DataFrame([ro.run_point(t) for t in tasks])
-    keys = ["pass", "case", "refrigerant", "PLR_requested"]
-    committed = fresh[keys].merge(committed, on=keys, how="left")[committed.columns]
-    mismatches = _frame_mismatches(fresh, committed, "refrigerant_only_plr_cop")
-    assert not mismatches, f"validation/results/refrigerant_only_plr_cop: {HINT}.\n  " + "\n  ".join(mismatches[:15])
-
-
-# ---------------------------------------------------------------------------
-# Docs figures: the recorded values, recomputed
-# ---------------------------------------------------------------------------
 def _figure_record(name: str) -> dict:
     path = FIGURE_RECORDS / f"{name}.json"
     assert path.exists(), f"{name}: no provenance record at {path.relative_to(REPO_ROOT)}"
@@ -291,23 +281,26 @@ def test_source_cop_timeseries_figure_reproduces() -> None:
 # ---------------------------------------------------------------------------
 # Every committed study says what it is
 # ---------------------------------------------------------------------------
-#: Study outputs made by running the model, and the record each one carries.
+#: Study outputs made by running the model, and the record each one carries. (The one-off studies of the
+#: textbook compressor efficiencies -- final_report, power_cop, professor_summary, hx_ua_sensitivity_once,
+#: refrigerant_only_plr_cop, refrigerant_ua_sensitivity_once, compressor_group_fitting_once -- were removed
+#: with them, #274; they are in the history before that change.)
 STUDY_RECORDS = {
     "validation/data/fixed_boundary_plr/": "validation/data/provenance/fixed_boundary_plr.json",
     "validation/data/ashp_part_load_sweep.csv": "validation/data/provenance/ashp_trend.json",
     "validation/data/part_load_figure/": "validation/data/provenance/part_load_figure.json",
     "validation/data/refrigerant_nameplate_sweep.csv": "validation/data/provenance/refrigerant_diagnosis.json",
-    "validation/data/final_report/": "validation/data/provenance/final_report.json",
-    "validation/data/power_cop/": "validation/data/provenance/power_cop.json",
-    "validation/data/professor_summary/": "validation/data/provenance/professor_summary.json",
     "validation/data/compressor_maps/": "validation/data/provenance/compressor_maps.json",
-    "validation/results/hx_ua_sensitivity_once/": "validation/results/hx_ua_sensitivity_once/provenance.json",
-    "validation/results/refrigerant_only_plr_cop/": "validation/results/refrigerant_only_plr_cop/provenance.json",
-    "validation/results/refrigerant_ua_sensitivity_once/": "validation/results/refrigerant_ua_sensitivity_once/provenance.json",
     "validation/results/low_load_fixed_power_sh_sc_once/": "validation/results/low_load_fixed_power_sh_sc_once/provenance.json",
     "validation/results/auxiliary_power_pto_proxy/": "validation/results/auxiliary_power_pto_proxy/provenance.json",
     "validation/results/fan_model_sensitivity_once/": "validation/results/fan_model_sensitivity_once/provenance.json",
-    "validation/results/compressor_group_fitting_once/": "validation/results/compressor_group_fitting_once/provenance.json",
+    "validation/results/frost_band_sensitivity/": "validation/results/frost_band_sensitivity/provenance.json",
+    # Its sample rerun and its docs table are checked in tests/test_wet_coil_shr_study.py.
+    "validation/results/wet_coil_shr_once/": "validation/results/wet_coil_shr_once/provenance.json",
+    # Its sample rerun, its findings and its docs section are checked in tests/test_indoor_ua_wet_coil_study.py.
+    "validation/results/indoor_ua_wet_coil_once/": "validation/results/indoor_ua_wet_coil_once/provenance.json",
+    # Its records are read back and checked against the parity results in tests/test_compressor_calibration.py.
+    "validation/results/calibration/": "validation/results/calibration/provenance.json",
 }
 
 
@@ -329,3 +322,19 @@ def test_every_study_has_a_provenance_record() -> None:
     assert folders <= covered, f"study folders without a provenance record: {sorted(folders - covered)}"
     figures = {p.stem for p in FIGURE_RECORDS.glob("*.json")}
     assert {"mollier_cycle_R32", "mollier_ts_R32", "refrigerant_compare_ph", "source_cop_timeseries"} <= figures
+
+
+def test_ashp_trend_sweep_stops_on_a_missing_ceiling(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An infeasible ceiling (``binding == "infeasible"``, ``Q_max`` 0) or a NaN one has no maximum to divide by:
+    the sweep raises instead of dividing by zero or stepping up forever."""
+    from validation.analysis import ashp_trend as at
+
+    from tmhp import AirSourceHeatPump
+
+    for bad in (0.0, float("nan"), float("inf"), -1.0):
+        with pytest.raises(ValueError):
+            at._above_nameplate(bad, 3500.0)
+    for ceiling in ({"Q_max [W]": 0.0, "binding": "infeasible"}, {"Q_max [W]": float("nan"), "binding": "cycle"}):
+        monkeypatch.setattr(AirSourceHeatPump, "max_capacity", lambda self, *a, _c=ceiling, **k: dict(_c))
+        with pytest.raises(RuntimeError, match="no capacity ceiling"):
+            at.sweep()

@@ -44,7 +44,7 @@ from tqdm import tqdm
 
 import tmhp.calc_util as cu
 from tmhp.mollier_diagram import REF_LIMITS
-from tmhp.refrigerant import calc_ref_state
+from tmhp.refrigerant import calc_ref_state_without_discharge, with_discharge_state
 
 # ── Parameter grid ──────────────────────────────────────────────────────────
 REFRIGERANTS = ["R410A", "R134a", "R32", "R290"]
@@ -57,8 +57,22 @@ UA_COND_WK = [2500.0]
 UA_EVAP_WK = [2000.0]
 
 
-def ETA_CMP_ISEN(r_p: float) -> float:
+def ETA_OV(r_p: float) -> float:
+    """Overall efficiency of the illustrative compressor; it loses no heat (``F_LOSS``), so it all reaches the gas."""
     return max(0.2, 0.9 - 0.02 * r_p)
+
+
+#: Heat-loss share of the illustrative compressor.
+F_LOSS = 0.0
+
+
+def _cycle_state(t_evap_k: float, t_cond_k: float, refrigerant: str, dt_superheat: float, dt_subcool: float) -> dict:
+    """The cycle state with the illustrative compressor at the cycle's own pressure ratio."""
+    state, h_isen = calc_ref_state_without_discharge(
+        t_evap_k, t_cond_k, refrigerant, mode="heating", dT_superheat=dt_superheat, dT_subcool=dt_subcool
+    )
+    r_p = state["P_ref_cmp_out [Pa]"] / state["P_ref_cmp_in [Pa]"]
+    return with_discharge_state(state, h_isen, ETA_OV(r_p), F_LOSS, refrigerant)
 
 
 SAT_CURVE_POINTS = 10000
@@ -192,16 +206,7 @@ def solve_cycle(
         if t_evap_k <= t_min_k + 1.0 or t_evap_k >= t_cond_k - 0.5:
             return None
 
-        res = calc_ref_state(
-            T_evap_K=t_evap_k,
-            T_cond_K=t_cond_k,
-            refrigerant=refrigerant,
-            eta_cmp_isen=ETA_CMP_ISEN,
-            mode="heating",
-            dT_superheat=dt_superheat,
-            dT_subcool=dt_subcool,
-            is_active=True,
-        )
+        res = _cycle_state(t_evap_k, t_cond_k, refrigerant, dt_superheat, dt_subcool)
 
         h1 = res["h_ref_cmp_in [J/kg]"]
         h2 = res["h_ref_cmp_out [J/kg]"]
@@ -233,16 +238,7 @@ def solve_cycle(
     t_evap_k = cu.C2K(t_evap_c)
     if t_evap_k <= t_min_k + 1.0 or t_evap_k >= t_cond_k - 0.5:
         return None
-    res = calc_ref_state(
-        T_evap_K=t_evap_k,
-        T_cond_K=t_cond_k,
-        refrigerant=refrigerant,
-        eta_cmp_isen=ETA_CMP_ISEN,
-        mode="heating",
-        dT_superheat=dt_superheat,
-        dT_subcool=dt_subcool,
-        is_active=True,
-    )
+    res = _cycle_state(t_evap_k, t_cond_k, refrigerant, dt_superheat, dt_subcool)
 
     pts = []
     for _name, h_key, t_key, p_key, s_key in _POINT_SPEC:
@@ -356,7 +352,8 @@ def main(out_path: str | os.PathLike[str] | None = None, *, profile: str = "full
     data = {
         "meta": {
             "profile": profile,
-            "eta_cmp_isen": "max(0.2, 0.9 - 0.02 * r_p)",
+            "eta_ov": "max(0.2, 0.9 - 0.02 * r_p)",
+            "f_loss": "0",
             "point_order": [name for name, *_ in _POINT_SPEC],
             "point_labels": {
                 "1s": "1'",

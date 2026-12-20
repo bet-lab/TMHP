@@ -55,8 +55,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
 from . import calc_util as cu
-from ._run_reset import GroundSourceHeatPumpBoilerRun
 from ._stc_scenarios import STCScenario
+from .dynamic_context import SUBSYSTEM_STATE_KEY
+from .ground_source_heat_pump_boiler import GroundSourceHeatPumpBoiler
 from .subsystems import SolarThermalCollector, stc_result_columns
 
 if TYPE_CHECKING:
@@ -77,7 +78,7 @@ def default_solar_router(*, T_tank_w: float, T_tank_lower: float, **_: Any) -> s
     return "tank" if T_tank_w < T_tank_lower else "ground"
 
 
-class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoilerRun):
+class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoiler):
     """GSHPB + SolarThermalCollector with a per-timestep ground/tank router."""
 
     def __init__(
@@ -87,10 +88,12 @@ class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoilerRun):
         solar_router: Callable[..., str] | None = None,
         **kwargs: Any,
     ) -> None:
-        self._check_stc(stc)
+        self._check_stc(stc, kwargs)
+        pv = self._take_pv(kwargs)
         # Do NOT pass stc to super().__init__ — keeps self._subsystems empty; the
         # solar coupling is applied explicitly by the per-route hooks below.
         super().__init__(**kwargs)
+        self.pv = pv
         self._init_stc(stc)
         self._router = solar_router if solar_router is not None else default_solar_router
         self._q_solar_ground_W: float = 0.0
@@ -211,7 +214,10 @@ class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoilerRun):
             cols = stc_result_columns(sr, inlet, self._stc.loop_flow, 1.0 if active else 0.0)
             cols["Q_solar_tank [W]"] = 0.0
             if route == "off":
-                self._commit_controller(state, pump_on=False)
+                # Keep the storage-limit hold the step's loop committed: an
+                # inactive ground step has no tank flag of its own to write.
+                carried = state.get(SUBSYSTEM_STATE_KEY, {})
+                self._commit_controller(state, pump_on=False, limit_hold=carried.get("limit_hold"))
         r["solar_route [-]"] = route
         r["Q_solar_ground [W]"] = float(state.get("Q_solar_ground", 0.0))
         # The collector-loop pump is electricity the system draws.

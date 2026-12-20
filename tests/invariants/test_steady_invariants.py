@@ -6,7 +6,7 @@ Every result is checked by :func:`._checks.check_steady`:
 
 * reported as running (``hp_is_on``, ``converged``, ``failure_reason='none'``):
   cycle energy balance (0.5 %), COP_ref <= Carnot COP at the saturation
-  temperatures, 0 < eta_is, eta_v, eta_em <= 1, T_evap_sat below the stream
+  temperatures, eta_v > 0, 0 < eta_ov <= 1, 0 <= f_loss < 1, T_evap_sat below the stream
   entering the evaporator, T_cond_sat above the stream entering the condenser,
   suction no hotter than the source stream, superheat and subcooling >= 0,
   finite discharge temperature, and the compressor envelope the model

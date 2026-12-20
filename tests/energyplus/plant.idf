@@ -45,6 +45,13 @@ Output:SQLite, Simple;
 ! Keep both weather variables available to the simulation plugin.
 Output:Variable, *, Site Outdoor Air Drybulb Temperature, Hourly;
 Output:Variable, Environment, Site Outdoor Air Relative Humidity, Hourly;
+! The loop's energy balance over the design day: heat across the TMHP component, from the pump, to the load.
+Output:Variable, Supply Heating Inlet Node, System Node Temperature, Timestep;
+Output:Variable, Supply Heating Outlet Node, System Node Temperature, Timestep;
+Output:Variable, Supply Heating Outlet Node, System Node Mass Flow Rate, Timestep;
+Output:Variable, Supply Heating Outlet Node, System Node Specific Heat, Timestep;
+Output:Variable, Pump, Pump Fluid Heat Gain Rate, Timestep;
+Output:Variable, Load Profile 1, Plant Load Profile Heat Transfer Rate, Timestep;
 PythonPlugin:Instance, TMHP Init, Yes, tmhp.integrations.energyplus_plugin, TmhpPlantInit;
 PythonPlugin:Instance, TMHP Sim, Yes, tmhp.integrations.energyplus_plugin, TmhpPlantSurrogate;
 PythonPlugin:SearchPaths, TMHP paths, No, No, No, @SITE_PACKAGES@;
@@ -53,3 +60,10 @@ PythonPlugin:OutputVariable, TMHP Energy, tmhp_E_cmp_J, Summed, SystemTimestep, 
 Output:Variable, TMHP Energy, PythonPlugin:OutputVariable, Hourly;
 PythonPlugin:OutputVariable, TMHP Power, tmhp_E_cmp_W, Averaged, SystemTimestep, W;
 Output:Variable, TMHP Power, PythonPlugin:OutputVariable, Hourly;
+! The same timestep energy on EnergyPlus's meters: Metered sums it and adds it to its resource, group and end use.
+PythonPlugin:OutputVariable, TMHP Electricity, tmhp_E_cmp_J, Metered, SystemTimestep, J, Electricity, Plant, Heating, TMHP;
+Output:Meter, Heating:Electricity, Hourly;
+Output:Meter, Electricity:Plant, Hourly;
+Output:Meter, Electricity:Facility, Hourly;
+! The pump's electricity, the plant's other use on those meters.
+Output:Variable, Pump, Pump Electricity Energy, Hourly;

@@ -63,7 +63,10 @@ ifneq ($(wildcard $(WIDGET_DIR)/cycle_data.*.stamp),$(CYCLE_DATA_STAMP))
 .PHONY: $(CYCLE_DATA_JSON)
 endif
 
+# Only the solver output is cached. Regenerate the browser files after any
+# cache restore, including when a previous build used another profile.
 data: $(DATA_TARGETS)
+	cd "$(REPOROOT)" && $(PYTHON) -m scripts.data.split_cycle_data "$(CYCLE_DATA_JSON)"
 
 # Prevent the generic Sphinx builder pattern below from treating Python source
 # prerequisites as make targets when those files are older than this Makefile.

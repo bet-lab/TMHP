@@ -71,9 +71,16 @@ def _notices(fn, action: str = "always"):
 
 @pytest.fixture(scope="module")
 def machines() -> dict:
-    """One machine per family and limit, built once."""
+    """One machine per family and limit, built once.
+
+    The air-source machines keep the superheat stage of the discharge-temperature control only
+    (``x_suction_min=1``). On the compressor maps of 2026-11-21 (#222) the wet-suction stage holds the
+    discharge of R32 at ``T_dis_max`` until the pressure-ratio ceiling binds (the boiler at W55 runs down
+    to A-21 at suction quality 0.925 and stops on ``pr_above_max`` at A-25), so with that stage the
+    discharge limit is not reached in a reachable scenario.
+    """
     return {
-        "ASHPB": _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32"),
+        "ASHPB": _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", x_suction_min=1.0),
         "GSHPB": _quiet(tmhp.GroundSourceHeatPumpBoiler, source_fluid="water"),
         "WSHPB": _quiet(tmhp.WaterSourceHeatPumpBoiler),
         # A pressure-ratio ceiling just above the floor: no cycle for the lift asked.
@@ -85,7 +92,7 @@ def machines() -> dict:
             PR_cycle_min=1.0,
             PR_cycle_max=2.0,
         ),
-        "ASHP": _quiet(tmhp.AirSourceHeatPump),
+        "ASHP": _quiet(tmhp.AirSourceHeatPump, x_suction_min=1.0),
         "GSHP": _quiet(tmhp.GroundSourceHeatPump),
         "GSHP-pr": _quiet(tmhp.GroundSourceHeatPump, ref="R32", Ts=0.0, PR_cycle_max=1.6, R_b=0.12, t_max_s=3600),
     }
@@ -141,7 +148,7 @@ OFF_CASES = [
     ),
     (
         "ASHP",
-        dict(Q_r_iu=-6000.0, T0=-25.0),
+        dict(Q_r_iu=-6000.0, T0=-30.0),
         "discharge_temp_above_max",
         ["T_dis_max = 150 °C", "0 W of the 6000 W of heating requested"],
     ),
@@ -150,6 +157,18 @@ OFF_CASES = [
         dict(Q_r_iu=-3000.0, T0=0.0, T_a_room=20.0),
         "pr_above_max",
         ["PR_cycle_max = 1.6", "0 W of the 3000 W of heating requested"],
+    ),
+    (
+        # No operating point: the speed floor delivers more (tmhp.min_capacity).
+        "ASHPB",
+        dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=500.0),
+        "compressor_min_speed",
+        [
+            "0 W of the 500 W requested",
+            "rps_min = ",
+            "least delivery found at rps_min",
+            "storage that takes the surplus",
+        ],
     ),
 ]
 
@@ -233,7 +252,6 @@ def test_steady_point_that_runs_reduced_is_reported_with_request_and_delivery(
 
 SILENT_CASES = [
     ("ASHPB", dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0), None),
-    ("ASHPB", dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=500.0), "min"),  # on/off mean
     ("ASHPB", dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=0.0), None),  # not called
     ("GSHPB", dict(T_tank_w=35.0, T_source=8.0, Q_ref_tank=8000.0), None),
     ("WSHPB", dict(T_tank_w=45.0, T_source=12.0, Q_ref_tank=8000.0), None),
@@ -262,7 +280,7 @@ def test_steady_filters_ignore_and_error(machines):
 
 def test_verbose_false_and_silenced_keep_the_row_and_drop_the_warning(machines):
     ashp = machines["ASHP"]
-    row, notices = _notices(lambda: ashp.analyze_steady(Q_r_iu=-6000.0, T0=-25.0, verbose=False))
+    row, notices = _notices(lambda: ashp.analyze_steady(Q_r_iu=-6000.0, T0=-30.0, verbose=False))
     assert notices == [] and row["failure_reason"] == "discharge_temp_above_max"
 
     def inside():
@@ -292,12 +310,12 @@ def test_solve_paths_print_nothing_to_standard_output(machines, capsys):
         for family, call, *_ in OFF_CASES + LIMITED_CASES:
             machines[family].analyze_steady(**call)
         # A ratio below the floor is held on it: a running row, flagged in its own key.
-        floor = machines["ASHPB"].analyze_steady(T_tank_w=20.0, T0=30.0, Q_ref_tank=8000.0)
+        floor = machines["ASHPB"].analyze_steady(T_tank_w=20.0, T0=30.0, Q_ref_tank=15000.0)
         dt, n = 300.0, 2
         machines["WSHPB"].analyze_dynamic(
             n * dt, dt, 30.0, np.zeros(n), np.full(n, 5.0), T_source_w_schedule=np.full(n, 1.0)
         )
-        machines["ASHP"].analyze_dynamic(2 * 600.0, 600.0, np.array([-2000.0, -6000.0]), np.array([7.0, -25.0]))
+        machines["ASHP"].analyze_dynamic(2 * 600.0, 600.0, np.array([-2000.0, -6000.0]), np.array([7.0, -30.0]))
     assert floor["hp_is_on"] and floor["pr_floor_active"]
     assert capsys.readouterr().out == ""
 
@@ -322,11 +340,12 @@ def test_sweep_of_200_points_prints_a_line_per_limit_not_per_point():
     off = sum(1 for r in rows if r["failure_reason"] != "none")
     reduced = sum(1 for r in rows if r["failure_reason"] == "none" and r["capacity_clamped"] == "max")
     assert len(rows) == 200 and off >= 30 and reduced >= 10
-    # One line for the points the limit stops and one for those it reduces, and each says so.
-    assert len(notices) == 2
+    # One line for the points the limit stops, one for those it reduces and one for the requests
+    # below the smallest continuous duty (2 kW), and each says so.
+    assert len(notices) == 3
     assert all("Reported once per model and limit" in str(w.message) for w in notices)
     # Nothing is lost: the rows carry every occurrence.
-    assert {r["failure_reason"] for r in rows} == {"none", "source_fluid_freezing"}
+    assert {r["failure_reason"] for r in rows} == {"none", "source_fluid_freezing", "compressor_min_speed"}
 
     # A second sweep of the same model stays quiet; "always" reports every point; starting over reports again.
     _, again = _notices(lambda: _sweep(model), "default")
@@ -336,7 +355,7 @@ def test_sweep_of_200_points_prints_a_line_per_limit_not_per_point():
     assert not any("Reported once" in str(w.message) for w in every)
     reset_notices(model)
     _, fresh = _notices(lambda: _sweep(model), "default")
-    assert len(fresh) == 2
+    assert len(fresh) == 3
 
 
 def test_the_once_memory_survives_catch_warnings_inside_the_loop():
@@ -415,7 +434,7 @@ def test_boiler_dynamic_run_ends_with_one_summary_that_matches_the_frame(machine
 def test_space_dynamic_run_reports_the_unmet_load(machines):
     dt = 600.0
     load = np.array([-2000.0, -6000.0, -6000.0, 0.0])  # met, refused twice, not called
-    outdoor = np.array([7.0, -25.0, -25.0, 7.0])
+    outdoor = np.array([7.0, -30.0, -30.0, 7.0])
     df, notices = _notices(lambda: machines["ASHP"].analyze_dynamic(len(load) * dt, dt, load, outdoor))
     (notice,) = notices
     summary = df.attrs["operating_limits"]
@@ -481,7 +500,7 @@ def test_rows_collected_from_step_get_the_same_report(machines):
             inputs = {
                 "n": i,
                 "current_time_s": i * dt,
-                "T0": -10.0,
+                "T0": -15.0,
                 "dV_mix_w_out": 0.0,
                 "T_sup_w": 15.0,
                 "T_sur": 20.0,
@@ -494,7 +513,7 @@ def test_rows_collected_from_step_get_the_same_report(machines):
     assert notices == []
     for key in ("failure_reason", "hp_is_on", "capacity_clamped", "capacity_binding", "Q_request [W]", "Q_max [W]"):
         assert key in rows.columns
-    run, _ = _notices(lambda: model.analyze_dynamic(n * dt, dt, 50.0, np.zeros(n), np.full(n, -10.0)))
+    run, _ = _notices(lambda: model.analyze_dynamic(n * dt, dt, 50.0, np.zeros(n), np.full(n, -15.0)))
     with pytest.warns(OperatingLimitWarning, match="did not run on"):
         summary = warn_if_operating_limited(rows, dt, "my co-simulation", model)
     assert summary == rows.attrs["operating_limits"] == run.attrs["operating_limits"]
@@ -529,7 +548,7 @@ def _plain(text: str) -> str:
 
 
 def test_documentation_prints_the_meaning_and_remedy_of_every_limit():
-    page = _plain((REPO_ROOT / "docs/source/concepts/failure-reason-semantics.rst").read_text(encoding="utf-8"))
+    page = _plain((REPO_ROOT / "docs/source/results/failure-reasons.rst").read_text(encoding="utf-8"))
     for limit in LIMITS:
         for name in (limit.reason, limit.binding):
             assert name is None or name in page, name

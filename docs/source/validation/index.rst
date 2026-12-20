@@ -2,61 +2,134 @@
 Validation
 ==========
 
-A physics-based model is only useful if its first-principles answers land close
-to the real machines it is meant to describe. This page is that check.
+Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue
+operating points. 505 points are scored. 244 more, from two catalogues
+rated to another standard, are shown but not scored. Eight points are not
+evaluated: the model falls short of the published capacity there, so they
+have no comparable COP.
 
-The harder question is whether it keeps landing close when the machine changes.
-A model tuned to one unit will match that unit; what tells you something is
-whether the same defaults, unchanged, follow a different refrigerant, a
-different size, and a different equipment architecture.
+.. container:: next-steps
 
-.. admonition:: How to read these numbers
-    :class: important
+   :doc:`ashpb-parity`. How close each ASHPB unit comes to its catalogue,
+   which points are not evaluated, and how the bias changes with the outdoor
+   temperature.
 
-    **Nothing here is fitted to anything here.** Every unit is run with the
-    library defaults exactly as shipped. The only per-unit inputs are values the
-    manufacturer publishes about the machine itself — nameplate capacity,
-    refrigerant, and, where the manufacturer publishes them at all, compressor
-    displacement and rated air flow. Those have the same status as the
-    nameplate: specification, not tuning. Where the evidence for a default came
-    from is a separate page, :doc:`defaults`.
+   :doc:`ashp-parity`. How close the ASHP units come in cooling and heating,
+   what the offset is made of, and what the wet indoor coil and its
+   conductance change.
 
-    **Points the model could not evaluate are reported, not dropped.** The
-    counts below distinguish points attempted from points evaluated, and the
-    interactive table shows each unevaluated point with its reason. A point at
-    which the model runs but delivers more than 1 % less than the published
-    duty (a capacity ceiling) is not scored either, with the reason
-    ``capacity_short``: its COP belongs to a different operating point. The
-    same holds at the other end: a published duty below the smallest one the
-    model runs continuously is reported as the mean of on/off cycling
-    (``capacity_clamped == "min"``), which is not what a catalogue row is, and
-    is left out with the reason ``cycling_mean``. No point of the present
-    catalogues is in that case.
+   :doc:`calibrated`. How the error changes when the compressor maps are
+   calibrated to each ASHPB catalogue.
+
+   :doc:`part-load`. Whether the COP of an inverter heat pump falls away at
+   low load, in certified data and in the model.
+
+   :doc:`defaults`. Which published document and which script each default
+   value is traced to.
 
 .. toctree::
     :hidden:
 
-    defaults
+    ashpb-parity
+    ashp-parity
+    calibrated
     part-load
-    adding-a-catalogue
-
+    defaults
+    compressor-maps
 
 Parity
 ======
 
+.. raw:: html
+
+   <div id="per-unit-results">
+     <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
+       <div id="vt-family" role="radiogroup" aria-label="Heat pump type">
+         <label><input type="radio" name="vt-family" value="all" checked>All</label>
+         <label><input type="radio" name="vt-family" value="ASHP">ASHP</label>
+         <label><input type="radio" name="vt-family" value="ASHPB">ASHPB</label>
+       </div>
+       <details class="vt-options">
+         <summary id="vt-unit-summary">Unit filters</summary>
+         <div class="vt-filters">
+           <label for="vt-manufacturer">Manufacturer<select id="vt-manufacturer"></select></label>
+           <label for="vt-refrigerant">Refrigerant<select id="vt-refrigerant"></select></label>
+           <label for="vt-capacity">Rated capacity<select id="vt-capacity"></select></label>
+           <button type="button" id="vt-clear">Clear unit filters</button>
+         </div>
+       </details>
+       <div class="vt-heading">
+         <label for="vt-unit">Catalogue / unit</label>
+         <select id="vt-unit" aria-describedby="vt-matches"></select>
+         <span id="vt-matches" role="status"></span>
+       </div>
+       <details class="vt-options">
+         <summary id="vt-summary">Point filters and search</summary>
+         <div class="vt-filters">
+           <label for="vt-status">Status<select id="vt-status"></select></label>
+           <label for="vt-mode">Mode<select id="vt-mode"></select></label>
+           <label for="vt-source">Source air<select id="vt-source"></select></label>
+           <label for="vt-search">Search<input type="search" id="vt-search" placeholder="Unit or condition"></label>
+         </div>
+         <button type="button" id="vt-reset">Reset point filters</button>
+       </details>
+       <div id="vt-count" role="status"></div>
+       <div class="vt-comparison">
+         <div id="vt-plots">
+           <svg id="vt-parity" role="img" aria-label="Predicted versus catalogue COP"></svg>
+         </div>
+         <div class="vt-inspection">
+           <div id="vt-guide">
+             <div class="vt-key">
+               <span class="vt-water">ASHPB</span>
+               <span class="vt-air">ASHP</span>
+               <span class="vt-held">Shown but not scored</span>
+             </div>
+             <div class="vt-caption">The dashed line marks equal COP. Shading shows ±10% of catalogue COP. Select a point or table row to inspect it.</div>
+           </div>
+           <div id="vt-detail" aria-live="polite"></div>
+         </div>
+       </div>
+       <div id="vt-list">
+         <div class="vt-paging">
+           <label for="vt-sort">Sort by</label>
+           <select id="vt-sort"></select>
+           <button type="button" id="vt-order">Ascending</button>
+           <span id="vt-page"></span>
+         </div>
+         <table aria-label="Operating points">
+           <thead>
+             <tr>
+               <th scope="col">Unit</th><th scope="col">Air / sink<br>°C</th>
+               <th scope="col">COP<br>catalogue</th><th scope="col">COP<br>model</th>
+               <th scope="col">Error<br>%</th>
+             </tr>
+           </thead>
+           <tbody id="vt-results"></tbody>
+         </table>
+         <div class="vt-nav">
+           <button type="button" id="vt-prev">Previous</button>
+           <button type="button" id="vt-next">Next</button>
+         </div>
+       </div>
+     </div>
+     <div id="vt-error" role="status" hidden></div>
+   </div>
+
 .. figure:: ../_static/validation_parity.svg
+    :figclass: validation-static
     :alt: Predicted against published COP for every catalogue point, split into
-        air-to-water and air-to-air panels, coloured by refrigerant and sized
-        by nominal capacity, with ±10 % and ±20 % bands. Units on hold are
-        hollow grey rings.
+        ASHPB (air-to-water) and ASHP (air-to-air) panels, coloured by
+        refrigerant and sized by nominal capacity, with ±10 % and ±20 % bands.
+        Units shown but not scored are hollow grey rings.
     :align: center
     :width: 100%
 
     Predicted against published COP. Colour is refrigerant, marker size is
     nominal capacity. A model quietly tuned to one unit would show one tight
     cluster on the diagonal and the rest scattered. The statistics on each
-    panel are those of the adopted units; the two units on hold are drawn as
-    hollow grey rings and not scored.
+    panel are those of the scored units; the two units shown but not scored
+    are drawn as hollow grey rings.
 
 .. list-table:: Coverage
     :header-rows: 1
@@ -65,8 +138,7 @@ Parity
     * - Dimension
       - Span
     * - Families
-      - Air-to-water (``AirSourceHeatPumpBoiler``), air-to-air
-        (``AirSourceHeatPump``)
+      - ASHPB (``AirSourceHeatPumpBoiler``), ASHP (``AirSourceHeatPump``)
     * - Refrigerants
       - R32, R410A, R290
     * - Nominal capacity
@@ -78,23 +150,32 @@ Parity
     * - Modes
       - Heating and cooling
     * - Source temperature
-      - −15 to +46.1 °C (adopted units −15 to +40 °C)
+      - −15 to +46.1 °C (scored units −15 to +40 °C)
     * - Sink temperature
       - 15 to 65 °C leaving water / indoor dry bulb
 
 
-Per-unit results
-================
+.. admonition:: How to read these numbers
+    :class: important
 
-.. raw:: html
+    **Nothing here is fitted to anything here.** Every unit is run with the
+    library's default values, unchanged. The only per-unit inputs are values the
+    manufacturer publishes about the machine itself — nameplate capacity,
+    refrigerant, and, where the manufacturer publishes them at all, compressor
+    displacement and rated air flow. Those have the same status as the
+    nameplate: specification, not tuning. Where the evidence for a default came
+    from is a separate page, :doc:`defaults`.
 
-   <div id="validation-table-mount"></div>
-   <script src="../_static/js/plots/_plot-common.js"></script>
-   <script src="../_static/js/widgets/validation-table.js"></script>
+    **The explorer lists every attempted point.** If the model delivers more
+    than 1 % less than the published duty, its COP describes a different
+    operating point. That point is not evaluated, and the comparison records
+    ``capacity_short``. Below the minimum continuous duty, the model switches
+    the unit off and reports ``failure_reason == "compressor_min_speed"``.
+    These points are not evaluated either. No catalogue point falls below
+    that minimum.
 
-Sort by any column, filter by unit, refrigerant or mode. The numbers come from
-``validation/results/``, which the parity harness writes.
 
+.. _validation-reading-the-residuals:
 
 Reading the residuals
 =====================
@@ -102,19 +183,21 @@ Reading the residuals
 There is no single headline number: the two families answer different
 questions, and the set mixes rating standards (EN 14511 and AHRI 210/240) that
 define COP differently, so each family is reported on its own and nothing is
-pooled across standards. The two held catalogues are run and written but never
-enter a headline. The compressor efficiencies are the shipped
-``ossorio-r290-te-2026-11-21`` maps (:doc:`defaults`), the same for every
-unit, applied unchanged, inside the compressor operating envelope
-(:doc:`/developer/reference-operating-limits`). Three properties of those
-maps are read with every figure below:
+pooled across standards. The harness runs the two catalogues shown but not
+scored and writes their results, but no statistic of the scored units
+includes them. For every unit, the compressor efficiencies come from the same
+default compressor maps, ``ossorio-r290-2026-11-30`` (:doc:`compressor-maps`),
+applied unchanged (:doc:`/concepts/shared/compressor`) inside the compressor
+operating envelope (:doc:`/results/operating-limits`). Read every figure below and on the
+parity pages with three properties of those maps:
 
 - **They are one compressor's.** The maps are fitted to 134 measured points
   of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
   refrigerant and its compressor: the rotary and swing compressors of the set
-  as much as its scrolls. A particular machine is to be followed by calibrating
-  the maps, which is planned (#189) and not in the library; no figure on this
-  page is calibrated.
+  as much as its scrolls. To model a particular machine, calibrate the maps
+  to its data (:func:`tmhp.calibrate_compressor`). No figure on this page,
+  on :doc:`ashpb-parity` or on :doc:`ashp-parity` is calibrated;
+  :ref:`validation-calibrated-parity` calibrates the maps for the ASHPB units.
 - **Outside their data they are followed as they are.** The data cover 30 to
   110 rev/s and a hull in pressure ratio and evaporating temperature; outside
   it the result carries ``efficiency_extrapolated``.
@@ -122,26 +205,7 @@ maps are read with every figure below:
   fitted on the power of compressor and inverter together; there is no
   separate drive model.
 
-The previous release (the semi-empirical models of 2026-11-15, committed
-results of before #217) gave the air-to-air set 8.5 % MAPE and −5.1 % bias,
-and the air-to-water set 8.3 % and −5.0 % (136 of 153 points evaluated).
-
-**8 air-to-water points are not evaluated, all of them because the model
-delivers more than 1 % less than the published duty** (``capacity_short``);
-their COP belongs to a smaller operating point and is not compared with the
-catalogue's full-load COP. Three run at the 120 rev/s speed ceiling and
-deliver 93 to 96 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
-65 °C leaving water. All three meet the published duty with the frost and
-defrost adjustment switched off (:ref:`ashpb-frost`): the mean over frosting
-and defrost needs a larger frost-free duty than the ceiling allows. The other
-five are the Samsung unit at 65 °C leaving water, held at 72 to 88 % of the
-duty by the 65 °C condensing limit of R32
-(``capacity_binding == "condensing_temperature"``). No point stops on the
-discharge-temperature limit; other air-to-water points are evaluated under
-the discharge-temperature control, with wet suction or reduced superheat
-where it acts.
-
-**Every air-to-air point is evaluated**, the held Fujitsu grids included.
+.. _validation-group-headlines:
 
 .. list-table::
     :header-rows: 1
@@ -152,27 +216,27 @@ where it acts.
       - Bias
       - Evaluated
       - What it is
-    * - Air-to-water, 10 units
-      - 7.9 %
-      - −5.9 %
+    * - ASHPB, 10 units
+      - 6.4 %
+      - +1.2 %
       - 145 / 153
-      - Low at every outdoor temperature, most at +2 °C; frost and defrost
-        adjusted at and below +2 °C
-    * - Air-to-water, no injection, 6 units
-      - 7.3 %
-      - −4.4 %
+      - Low at and below +2 °C, most below −7 °C, where frost and defrost are
+        adjusted; high at +7 °C and above, most at +16 and +25 °C
+    * - ASHPB, no injection, 6 units
+      - 6.9 %
+      - +2.4 %
       - 93 / 93
       - Rotary compressors without injection: the machines the single-stage
         cycle represents
-    * - Air-to-water, injection, 4 units
-      - 9.1 %
-      - −8.5 %
+    * - ASHPB, injection, 4 units
+      - 5.4 %
+      - −1.1 %
       - 52 / 60
       - Scroll compressors with vapour or flash injection, which the
         single-stage cycle does not represent; reported, not corrected
-    * - Air-to-air, Daikin, 5 units
-      - 12.6 %
-      - −12.1 %
+    * - ASHP, Daikin, 5 units
+      - 10.1 %
+      - −9.3 %
       - 360 / 360
       - EN 14511; low in cooling and in heating
     * - Daikin cooling
@@ -181,595 +245,21 @@ where it acts.
       - 180 / 180
       - Low at every outdoor temperature, least at 40 °C
     * - Daikin heating
-      - 12.4 %
-      - −11.4 %
+      - 7.4 %
+      - −5.9 %
       - 180 / 180
       - Low at every outdoor temperature but −15 °C, frosting or not
     * - Daikin heating at or below −7 °C
-      - 7.9 %
-      - −5.1 %
+      - 6.7 %
+      - −2.2 %
       - 60 / 60
       - Low at −10 °C, optimistic at −15 °C
-    * - Air-to-air, Fujitsu, 2 units
-      - 20.8 %
-      - **+13.4 %**
+    * - ASHP, Fujitsu, 2 units
+      - 23.7 %
+      - **+16.7 %**
       - 244 / 244
-      - Held: AHRI 210/240, COP boundary not stated; +4.4 % in cooling,
-        +26.2 % in heating
-
-The air-to-water headline by unit, with the compressor each catalogue
-publishes (``compressor_type``, ``injection``; :doc:`adding-a-catalogue`).
-Every unit runs on the same maps:
-
-.. list-table::
-    :header-rows: 1
-    :widths: 28 11 12 13 12 12 12
-
-    * - Unit
-      - Refrigerant
-      - Compressor
-      - Injection
-      - COP MAPE
-      - Bias
-      - Evaluated
-    * - WH-MXC09J3E8
-      - R32
-      - rotary
-      - none
-      - 10.9 %
-      - −10.9 %
-      - 15 / 15
-    * - WH-MXC12J9E8
-      - R32
-      - rotary
-      - none
-      - 7.0 %
-      - −4.7 %
-      - 15 / 15
-    * - WH-MXC16J9E8
-      - R32
-      - rotary
-      - none
-      - 6.5 %
-      - +5.1 %
-      - 15 / 15
-    * - WH-UQ09HE8
-      - R410A
-      - rotary
-      - none
-      - 8.9 %
-      - −8.9 %
-      - 15 / 15
-    * - WH-UQ12HE8
-      - R410A
-      - rotary
-      - none
-      - 5.6 %
-      - −5.6 %
-      - 15 / 15
-    * - WH-UQ16HE8
-      - R410A
-      - rotary
-      - none
-      - 5.3 %
-      - −2.0 %
-      - 18 / 18
-    * - WH-WXG09ME8
-      - R290
-      - scroll
-      - vapor
-      - 11.6 %
-      - −10.8 %
-      - 15 / 15
-    * - WH-WXG12ME8
-      - R290
-      - scroll
-      - vapor
-      - 7.9 %
-      - −7.9 %
-      - 15 / 15
-    * - WH-WXG16ME8
-      - R290
-      - scroll
-      - vapor
-      - 5.2 %
-      - −3.4 %
-      - 12 / 15
-    * - Samsung EHS Mono HT Quiet R32 14 kW
-      - R32
-      - scroll
-      - flash
-      - 11.9 %
-      - −11.9 %
-      - 10 / 15
-
-No validation machine has a scroll without injection, the compressor the
-maps describe: the four scrolls of the set have vapour or flash injection,
-which the single-stage cycle does not represent, and the six others are
-rotaries. The held Fujitsu units publish a rotary compressor; their bias went
-from +33.6 % in the previous release to +13.4 % (all 244). The Daikin units
-publish a swing compressor.
-
-The biases are stated here, not corrected. **Air-to-air cooling runs low at
-every outdoor temperature**, from −13.6 % at 20 °C to −12.3 % at 40 °C
-outdoor. The dry indoor coil (see `Cooling and latent load`_) does not make it
-optimistic: the cooling rows with no latent load (sensible heat ratio 0.95 or
-above, 25 rows) run −17.1 %, and those with the most latent load (below 0.75,
-79 rows) −8.8 %. The dry-coil idealisation pushes the other way (② below). At
-the rating point the three smallest Daikin units, with the highest nameplate
-EER, sit 12 to 16 % low (①). **Air-to-air heating runs low at every outdoor
-temperature but the coldest**, the frost-free ones included: with the frost
-and defrost adjustment (the EnergyPlus DX heating-coil model, its constants
-unchanged; :doc:`/models/ashp`) the bias is −19.5 % at 0 °C, −17.0 % at
-−5 °C, −11.6 % at −10 °C and +1.4 % at −15 °C outdoor, against −10.4 % and
-−11.6 % at 6 and 10 °C, where the coil does not frost. Without the adjustment
-the same rows run +5.3 %, +2.5 %, +4.5 % and +15.8 %. **Air-to-water carries
-the same adjustment and runs lowest where it applies** (:ref:`ashpb-frost`):
-the bias is −3.8 % over the 63 points at +7 °C outdoor and above, where the
-coil does not frost, −12.0 % at +2 °C, −5.6 % at −7 °C and −4.3 % below
-−7 °C. Without the adjustment the same rows run +13.7 % at +2 °C, +12.6 % at
-−7 °C and +9.6 % below. Split by injection, the machines without it run
-−2.4 % frost-free, −11.7 % at +2 °C, −3.6 % at −7 °C and −2.3 % below, the
-injection machines −6.2 %, −12.5 %, −9.4 % and −8.6 %. The adjustment follows
-the load on the coil (:ref:`frost at part load <ashp-frost-load>`), but these
-catalogues do not test that: every air-to-water point at or below +2 °C, and
-all but four of the air-to-air ones (at −15 °C, +0.2 to +1.2 % in COP), is
-at or above the capacity the adjustment's correlation is written for, so the
-figures on this page are those of the full correction. What the load term changes is the
-part-load trajectory of :doc:`part-load` and :doc:`defaults`.
-
-The Fujitsu offset, large and of one sign in heating, was checked before
-being published rather than after.
-
-.. admonition:: The offset is three things, not one
-    :class: important
-
-    An earlier version of this page attributed the whole gap to hardware
-    efficiency. That was one of three causes presented as the explanation, and
-    this is the correction. Comparing each machine at its own **nominal**
-    rating point -- no latent load, no forced maximum output, the cleanest
-    comparison available -- separates them.
-
-    **① Residual hardware efficiency (about 20 points at the heating rating
-    point).** At the nominal heating rating point Daikin lands between −11 and
-    −6 % and Fujitsu at +11 to +12 %; at the cooling rating point Daikin spans
-    −16 to −1 %, falling with nameplate EER, and Fujitsu +14 to +21 %. That part is real and it is
-    the defaults' responsibility: the two product lines are built to different
-    efficiency targets and a rule written per kilowatt cannot tell which one
-    it is looking at.
-
-    **② Dehumidification, cooling half.** TMHP's indoor coil is a dry sensible
-    exchanger. A real machine removing moisture must hold its coil below the
-    dew point, far colder than a sensible-only coil needs to move the same
-    total heat — and a colder coil means more lift and less COP. At its rating
-    point the Fujitsu removes 34 % of its duty as latent heat (SHR 0.66)
-    against the Daikin's 2 % (SHR 0.98). Within the Daikin set alone, the bias
-    of the 180 cooling points correlates with their sensible heat ratio at
-    *r* = −0.73: the more latent load, the more optimistic the model.
-
-    **③ Maximum-capacity tables, heating half.** Fujitsu's heating grid is
-    published at maximum capacity, with the compressor pinned at full speed
-    where its efficiency is worst. The harness asks for that same duty and the
-    model meets it well below its speed ceiling (median 71 and 74 rev/s of
-    120). Different operating point; the comparison flatters the model.
-
-    Only ① is a property of the defaults. ② is a stated model boundary and ③ is
-    a property of the source document.
-
-.. admonition:: Where each machine sits in the measured band
-    :class: note
-
-    Backing the conductance out of each machine's own rating point — "if the
-    whole residual were conductance, how much would it be?" — places each one
-    against the population the default came from. The population and the
-    ``Q/x`` rules below are those of the outdoor-coil default before November
-    2026 (``Q/5`` from component-coil catalogues, :doc:`defaults`, *The
-    previous rule*); the shipped default is now an approach temperature, and
-    this back-out is regenerated with it.
-
-    .. list-table::
-        :header-rows: 1
-        :widths: 34 22 22 22
-
-        * - Unit
-          - Nameplate EER
-          - Implied rule
-          - In the band?
-        * - FTXM20A / RXM20A
-          - 5.41
-          - none in Q/2–Q/16
-          - **outside** (high end)
-        * - FTXM25A / RXM25A
-          - 5.21
-          - none in Q/2–Q/16
-          - **outside** (high end)
-        * - FTXM35A / RXM35A
-          - 4.61
-          - none in Q/2–Q/16
-          - **outside** (high end)
-        * - FTXM42A / RXM42A
-          - 4.20
-          - Q/2.7
-          - **outside** (high end)
-        * - FTXM50A / RXM50A
-          - 3.68
-          - Q/4.5
-          - inside
-        * - ASUH09LPAS
-          - 3.67
-          - Q/6.6
-          - inside
-        * - ASUH12LPAS
-          - 3.23
-          - Q/7.6
-          - **outside** (low end)
-
-    The band is **Q/3.3 to Q/7.1** at p10–p90 of 1,414 component coils, on the
-    nameplate-capacity basis, and the previous default ``Q/5.0`` sits inside it.
-    Four of the five Daikin units now lie beyond its high end: no conductance
-    in Q/2–Q/16 closes the cooling gap of the three smallest, and the FTXM42A
-    needs Q/2.7. Only the FTXM50A is inside (Q/4.5). Of the Fujitsu pair, the
-    ASUH09LPAS is inside (Q/6.6) and the ASUH12LPAS behaves like a machine with
-    less coil per kilowatt than 90 % of it (Q/7.6 against Q/7.08). With the
-    semi-empirical models of the previous release all five Daikin units lay
-    inside the band (Q/3.6 to Q/5.3) and both Fujitsu units beyond its low end
-    (Q/7.6 and Q/8.4): the present maps run these machines lower at their
-    rating points, and the back-out reads that as more coil. A median default
-    under-predicts the most efficient machines and over-predicts the Fujitsu
-    pair, which is the residual pattern above. (Until the catalogue default
-    inputs of November 2026 no conductance in Q/2–Q/16 closed the cooling gap
-    of the three smallest Daikin units either: with the constants of then -- a
-    larger displacement, run below the speed range the efficiency fits of then
-    covered, and a larger outdoor airflow -- the gap was 5 to 6 points wider
-    than in the release that followed.)
-
-    .. note::
-
-        The band must be quoted on the same basis as the rule. Component
-        catalogues report conductance per unit of *coil* duty; the rule is
-        written against the *nameplate*, and the two differ by ``1 + 1/EER``
-        = 1.307. An earlier version of this page carried the median across but
-        not the band, which made the default look better placed in its own
-        population than it is.
-
-.. figure:: ../_static/validation_residuals.svg
-    :alt: Three panels: the conductance back-out per machine, those machines
-        placed against the 1,414-coil measured band, and model bias at each
-        machine's rating point sorted by nameplate EER.
-    :align: center
-    :width: 100%
-
-    Reproduce with ``uv run python -m validation.analysis.residual_decomposition``
-    and ``uv run python -m scripts.validation.residual_figure``.
-
-.. admonition:: Why the default was not moved
-    :class: note
-
-    Moving the conductance away from ``Q/5`` would have improved the numbers on
-    this page for the machines at one end of the band at the cost of the other.
-    It was not done. The value was derived from
-    the catalogue population before any parity result existed, and changing it
-    afterwards to improve a parity plot is calibration wearing validation's
-    clothes — the exact thing this harness is built to prevent. The spread is
-    reported instead. The approach-temperature defaults that replaced ``Q/5``
-    in November 2026 were fixed the same way, from an archive of machine data
-    and a hold-out rule, before the parity results were read.
-
-Three smaller patterns, also named rather than left for a reader to find:
-
-**The air-to-water set rests on published displacements; the air-to-air set
-does not.** Those units publish compressor displacement, which no air-to-air
-unit in the set does — neither Daikin nor Fujitsu prints one, and a search of
-five data books, three service manuals and two specification sheets found no
-displacement for any of them. So the air-to-air panel is also a test of the
-library's *default* displacement rather than of a specification input.
-
-**Both air-to-air refrigerants are present for a reason.** Daikin's
-pair-application range is entirely R-32. Without the Fujitsu R-410A units that
-panel would say nothing about whether the physics carries across working
-fluids. It is worth being explicit that the offset above is *not* a refrigerant
-effect: the three R-410A air-to-water units sit at 5.3 to 8.9 % MAPE, inside
-the 5.2 to 11.9 % spread of the air-to-water set.
-
-**The one air-to-water outlier turns out to be the same story.** The 16 kW R32
-unit runs +5.1 % optimistic where the set runs −5.9 % (its 9 and 12 kW
-siblings −10.9 and −4.7 %). Neither of its published inputs explains it:
-substituting its 12 kW sibling's rated air flow moves the bias by 2.2 points,
-and replacing its published displacement with the library default by
-1.5 points (all 15 points evaluated in each run).
-What explains it is the catalogue itself. At every one of the fifteen
-conditions, the 16 kW machine's *published* COP is 8 to 22 % below the 9 kW
-machine's from the same product line:
-
-.. list-table::
-    :header-rows: 1
-    :widths: 26 18 18 18 20
-
-    * - Condition
-      - 9 kW
-      - 12 kW
-      - 16 kW
-      - 16 kW / 9 kW
-    * - −7 °C / 45 °C
-      - 2.54
-      - 2.39
-      - 2.04
-      - 0.80
-    * - +2 °C / 55 °C
-      - 2.54
-      - 2.42
-      - 2.07
-      - 0.82
-    * - +25 °C / 45 °C
-      - 5.99
-      - 5.71
-      - 5.00
-      - 0.84
-
-Efficiency is not constant per kilowatt as you go up a product line, and a rule
-written per kilowatt cannot know that. The model treats the three units as
-near-identical machines at different sizes, which is what the rules say; the
-manufacturer's own data says the largest is about 16 % worse. The residual is
-that gap.
-
-This is the Fujitsu finding again at smaller scale and inside a single
-manufacturer's range, which is worth noticing: **the limitation is not one
-unusual product line, it is capacity-normalised scaling itself.** The defaults
-describe a typical machine of a given size; they do not know that a
-manufacturer's 16 kW model is built to a different cost target than its 9 kW
-model.
-
-**The Samsung high-temperature unit is outside the model boundary.** Its
-catalogue names a scroll compressor with flash injection, which the
-single-stage cycle does not model, and it publishes no displacement. Its five
-points at 65 °C leaving water are not evaluated: the 65 °C condensing limit
-of R32 holds them at 72 to 88 % of the published duty. It is reported in the
-injection stratum above, stated rather than corrected for.
-
-.. note::
-
-    An earlier published figure for the Samsung unit — MAE 0.35, MAPE 10.1 % —
-    came from a parameter set written for that machine, including its own
-    displacement, conductances and efficiency coefficients. It is not
-    comparable to the number here, which is the shipped defaults applied
-    without adjustment. Removing that divergence between the published
-    validation script and the library default is part of what this work did.
-    The deleted ``samsung_ehs_parity.py`` is not a reproduction route; the
-    table is kept only as the historical record.
-
-    .. list-table:: Historical Samsung comparison — superseded parameter set
-        :header-rows: 1
-        :widths: 8 14 12 18 16 16 8 8
-
-        * - ID
-          - LWT [°C]
-          - T0 [°C]
-          - Q_ref,cond [kW]
-          - COP target
-          - COP predicted
-          - AE
-          - APE
-        * - 1
-          - 40
-          - −10
-          - 13.45
-          - 2.30
-          - 2.37
-          - 0.07
-          - 3.0 %
-        * - 2
-          - 40
-          - 2
-          - 12.42
-          - 3.04
-          - 3.83
-          - 0.79
-          - 25.8 %
-        * - 3
-          - 40
-          - 12
-          - 14.65
-          - 5.07
-          - 4.67
-          - 0.40
-          - 7.9 %
-        * - 4
-          - 40
-          - 20
-          - 15.69
-          - 6.48
-          - 5.65
-          - 0.83
-          - 12.8 %
-        * - 5
-          - 40
-          - 30
-          - 16.98
-          - 7.68
-          - 7.43
-          - 0.25
-          - 3.2 %
-        * - 6
-          - 50
-          - −10
-          - 13.89
-          - 2.00
-          - 1.84
-          - 0.16
-          - 7.8 %
-        * - 7
-          - 50
-          - 2
-          - 13.27
-          - 2.56
-          - 3.04
-          - 0.48
-          - 18.9 %
-        * - 8
-          - 50
-          - 12
-          - 14.76
-          - 3.86
-          - 3.71
-          - 0.15
-          - 3.9 %
-        * - 9
-          - 50
-          - 20
-          - 15.97
-          - 4.78
-          - 4.34
-          - 0.44
-          - 9.2 %
-        * - 10
-          - 50
-          - 30
-          - 17.48
-          - 5.95
-          - 5.37
-          - 0.58
-          - 9.8 %
-        * - 11
-          - 65
-          - −10
-          - 13.97
-          - 1.73
-          - 1.42
-          - 0.31
-          - 17.7 %
-        * - 12
-          - 65
-          - 2
-          - 13.71
-          - 2.04
-          - 2.37
-          - 0.33
-          - 16.1 %
-        * - 13
-          - 65
-          - 12
-          - 16.38
-          - 2.84
-          - 2.73
-          - 0.11
-          - 3.7 %
-        * - 14
-          - 65
-          - 20
-          - 17.48
-          - 3.34
-          - 3.17
-          - 0.17
-          - 5.1 %
-        * - 15
-          - 65
-          - 30
-          - 18.84
-          - 4.04
-          - 3.79
-          - 0.25
-          - 6.1 %
-        * -
-          -
-          -
-          -
-          -
-          - **Mean**
-          - **0.35**
-          - **10.1 %**
-
-    LWT is leaving-water temperature and T0 the outdoor (dead-state)
-    temperature; AE and APE are the absolute and absolute percentage error.
-    That comparison set the tank temperature 2.5 K below LWT up to 60 °C and
-    5 K below it above 60 °C; the harness now hands the model the EN 14511
-    entering and leaving water instead (:doc:`adding-a-catalogue`).
-
-    Physics-based space-conditioning ASHP/GSHP outputs through commit
-    ``c5d673e`` used coil-duty COP (``Q_ref_iu / E_tot``); results on this page
-    use final indoor-air delivery with fan heat counted once
-    (:doc:`../models/ashp`).
-
-
-Capacity
-========
-
-The capacity ratio is the duty the model delivers at the catalogue request
-divided by the published duty. The capacity score includes short points.
-A point that falls more than 1 % short contributes to the capacity score and
-is excluded from the COP score.
-Capacity scores are grouped by catalogue status and model class. The held
-group is diagnostic. In ``summary.csv``, the ``class_`` columns describe
-the model class and status of the catalogue on that row. In ``manifest.json``,
-``capacity_by_status_and_model_class`` uses the status keys ``adopted``
-and ``hold`` for the groups present in the results.
-
-.. list-table::
-    :header-rows: 1
-
-    * - Model class
-      - Scope
-      - Short points
-      - Mean ratio
-      - Minimum ratio
-      - Ceilings (mean headroom)
-      - Lower bounds
-      - No estimate
-    * - Air-to-water
-      - Adopted
-      - 8 / 153
-      - 99.30 %
-      - 72.24 %
-      - 65 (123.70 %)
-      - 87 (150 %)
-      - 1
-    * - Air-to-air
-      - Adopted
-      - 0 / 360
-      - 100.00 %
-      - 100.00 %
-      - 360 (166.13 %)
-      - 0
-      - 0
-    * - Air-to-air
-      - Held
-      - 0 / 244
-      - 100.00 %
-      - 100.00 %
-      - 244 (169.25 %)
-      - 0
-      - 0
-
-Compressor speed binds three of the air-to-water points, and the condensing
-temperature limit binds five. Probe headroom is the probed duty divided by
-the published duty. For air-to-air, the probe uses
-:meth:`~tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity`. For
-air-to-water, it requests 1.5 times the published duty at the same outdoor
-temperature, entering water temperature and water flow. The multiplier
-allows the probe to reach limits above the published duty with a bounded
-overload request. Meeting the overload within the relative validation tolerance of
-10⁻⁶ establishes a lower bound at the requested multiplier (150 % headroom).
-A smaller return beyond that tolerance gives a ceiling. For either model,
-if the probe returns a lower duty than the ordinary solve within the same
-tolerance, the probe records the duty from the ordinary solve. A larger drop
-or a failed probe leaves the estimate missing.
-
-Among scored air-to-water points, COP MAPE and bias were 7.9 % and −6.7 %
-without discharge control (124 points), 8.3 % and −5.9 % with reduced
-superheat (5 points), and 8.2 % and +0.4 % with wet suction (16 points).
-All 360 scored air-to-air points ran without discharge control (12.6 % MAPE
-and −12.1 % bias).
-Scored adopted points with a missing control flag, or with control active
-and missing suction quality, are counted in the ``unknown`` stratum.
-
-
-Cooling and latent load
-=======================
-
-TMHP's indoor coil is a dry sensible-heat exchanger. Manufacturer cooling
-grids publish total capacity, part of which is dehumidification, so a cooling
-point with a low sensible heat ratio asks the model to carry a latent duty it
-does not compute. Each cooling point in the catalogue files records its
-sensible heat ratio for this reason. Heating points have no latent component.
+      - Shown but not scored: AHRI 210/240, COP boundary not stated;
+        +4.4 % in cooling, +34.4 % in heating
 
 
 Scope
@@ -778,12 +268,13 @@ Scope
 .. admonition:: What has and has not been benchmarked
     :class: note
 
-    ``AirSourceHeatPumpBoiler`` and ``AirSourceHeatPump`` are benchmarked
-    against manufacturer catalogues here. The ground-source and water-source
-    families (:class:`~tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler`,
-    :class:`~tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler`,
-    :class:`~tmhp.ground_source_heat_pump.GroundSourceHeatPump`, and the
-    subsystem-augmented variants) share the same refrigerant-cycle core. The
+    ASHPB (``AirSourceHeatPumpBoiler``) and ASHP (``AirSourceHeatPump``) are
+    benchmarked against manufacturer catalogues here. The ground-source and
+    water-source families, GSHPB
+    (:class:`~tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler`),
+    WSHPB (:class:`~tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler`),
+    GSHP (:class:`~tmhp.ground_source_heat_pump.GroundSourceHeatPump`) and the
+    subsystem-augmented variants, share the same refrigerant-cycle core. The
     test suite only checks that the three base models solve a representative
     operating point (``tests/test_models_smoke.py``: one tank-heating point for
     each boiler, a heating and a cooling point for the ground-source unit; each
@@ -793,8 +284,8 @@ Scope
     coaxial and plate exchangers of real machines (:doc:`defaults`), not the
     air-coil values.
 
-    The default compressor displacement of every family, the ground- and
-    water-source boilers included, is the one a compressor catalogue gives for
+    The default compressor displacement of every family, the GSHPB and the
+    WSHPB included, is the one a compressor catalogue gives for
     the capacity and the refrigerant
     (:func:`tmhp.default_inputs.estimate_displacement`, :doc:`defaults`). For
     the liquid-source families no unit data exist to judge it.
@@ -806,8 +297,15 @@ Reproduce
 .. code-block:: bash
 
     uv sync --locked --all-groups
-    scripts/regen-validation.sh                         # every catalogue, the site data and these figures
-    uv run python -m validation.parity.run --unit <slug>   # one catalogue
+    scripts/regen-validation.sh --parity-only   # every catalogue: unit results, summary, manifest
+    scripts/regen-validation.sh                 # also the studies, the site data and these figures
+    # one catalogue on its own, into a directory outside the repository
+    uv run python -m validation.parity.run --unit <slug> --no-summary --results-dir <scratch directory>
+
+The full run needs the evidence archive: its EN 14825 study reads
+``validation/data/keymark_en14825_declared.csv``, which is built from hplib's
+certificate records under ``validation/evidence/data/hplib/csv/`` and is not
+committed. ``--parity-only`` needs nothing outside the repository.
 
 Each unit run records what produced it in
 ``validation/results/provenance/<slug>.json`` — the commit, any uncommitted
@@ -817,8 +315,9 @@ disagree, and ``validation/results/manifest.json`` carries what they share.
 ``tests/test_validation_results_current.py`` reruns every committed point and
 fails when the model no longer reproduces it.
 
-Adding a machine is a transcription and nothing else — see
-:doc:`adding-a-catalogue`.
+To add a catalogue, follow :doc:`/contributing/adding-a-catalogue`. On the
+model side it is a transcription and nothing else; the results are then
+regenerated and the figures quoted on this page and the parity pages updated.
 
 
 Citations

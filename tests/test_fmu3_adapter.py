@@ -18,7 +18,10 @@ from tmhp.equipment_presets import resolve_preset
 from tmhp.integrations._fmi_common import VARIABLE_DESCRIPTIONS
 from tmhp.integrations.fmu3 import TmhpAshpbFmi3Slave, _finite
 
-from ._fmu_build import build_fmu, simulation_obstacle
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+from ._fmu_build import PYTHONFMU3_PLATFORMS_WITH_BINARIES, build_fmu, simulation_obstacle
+
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
 
 PERIOD_S = 3 * 86400
 DT = 600
@@ -215,6 +218,7 @@ _INVALID_INPUTS = [
     ("T_sur", float("-inf")),
     ("RH_out", float("nan")),
     ("RH_out", -0.1),
+    ("RH_out", 1.1 + 1e-9),
     ("RH_out", 1.5),
     ("RH_out", 35.0),
 ]
@@ -311,6 +315,22 @@ def test_fmu3_slave_answers_illegal_step_arguments_with_error(current_time: floa
     assert slave.do_step(0.0, 60.0) == Fmi3StepResult(status=Fmi3Status.error)
 
 
+@pytest.mark.parametrize("rh_out", [1.0 + 1e-9, 1.005, 1.1])
+def test_fmu3_slave_uses_humidity_up_to_110_percent_as_saturated(rh_out: float) -> None:
+    """A fraction above 1 up to the EPW limit of 1.1 is saturated air, used as 1 (#232)."""
+    a = _make_slave(tank_temperature=40.0)
+    b = _make_slave(tank_temperature=40.0)
+    a.T0 = b.T0 = 2.0
+    a.RH_out = rh_out
+    b.RH_out = 1.0
+
+    assert a.do_step(0.0, 60.0).status == Fmi3Status.ok
+    assert b.do_step(0.0, 60.0).status == Fmi3Status.ok
+
+    assert _observable(a) == _observable(b)
+    assert a.E_tot > 0.0
+
+
 @pytest.mark.parametrize("rh_out", [None, 0.0, 0.35, 1.0])
 def test_fmu3_slave_outdoor_humidity_matches_step_kernel(rh_out: float | None) -> None:
     """Check the unconnected and connected inputs against the public step kernel."""
@@ -390,9 +410,16 @@ def test_fmu3_builds_and_validates(fmu3_file) -> None:
     with ZipFile(fmu_file) as archive:
         root = ElementTree.fromstring(archive.read("modelDescription.xml"))
     assert root.attrib["fmiVersion"] == "3.0"
+    # The step kernel takes any positive dt, as the FMI 2.0 archive declares too.
+    co_simulation = root.find("./CoSimulation")
+    assert co_simulation is not None
+    assert co_simulation.attrib["canHandleVariableCommunicationStepSize"] == "true"
     variable_names = [variable.attrib["name"] for variable in root.findall("./ModelVariables/*")]
     assert variable_names[: len(_LEGACY_VARIABLE_ORDER)] == list(_LEGACY_VARIABLE_ORDER)
     assert variable_names[-4:] == ["preset", "V_cmp_disp_cc", "dV_fan_a_rated", "RH_out"]
+    # Importers address variables by value reference: they number the variables from 0 in this order.
+    value_references = [int(variable.attrib["valueReference"]) for variable in root.findall("./ModelVariables/*")]
+    assert value_references == list(range(len(variable_names)))
     humidity = root.find("./ModelVariables/Float64[@name='RH_out']")
     assert humidity is not None
     assert humidity.attrib["causality"] == "input"
@@ -423,11 +450,11 @@ def test_fmu3_simulates_like_analyze_dynamic(fmu3_file) -> None:
     """FMPy round-trip of the FMI 3.0 artifact against analyze_dynamic().
 
     Skipped where fmpy cannot run the archive (no export library for the
-    platform, e.g. macOS); Linux and Windows must run it."""
+    platform); Linux, Windows and macOS must run it."""
     import fmpy
 
     fmu_file = fmu3_file
-    obstacle = simulation_obstacle(fmu_file)
+    obstacle = simulation_obstacle(fmu_file, PYTHONFMU3_PLATFORMS_WITH_BINARIES)
     if obstacle is not None:
         pytest.skip(obstacle)
 
@@ -481,10 +508,11 @@ def test_fmu3_importer_receives_discard_then_error_for_rejected_steps(fmu3_file,
     """The built FMI 3.0 FMU answers a rejected step as the adapter contract says.
 
     Drives the archive through FMPy's C binding, so the status code, the
-    outputs and the log message are the ones a real importer receives.
-    PythonFMU3 does not write the ``earlyReturn`` out-argument, so the test
-    does not read it. Skipped where fmpy cannot run the archive (macOS);
-    Linux and Windows must run it.
+    outputs and the log message are the ones a real importer receives. The
+    out-arguments start true, so a step that leaves ``earlyReturn``,
+    ``eventHandlingNeeded`` or ``terminateSimulation`` unwritten fails.
+    Skipped where fmpy cannot run the archive; Linux, Windows and macOS must
+    run it.
     """
     from ctypes import byref
 
@@ -492,7 +520,7 @@ def test_fmu3_importer_receives_discard_then_error_for_rejected_steps(fmu3_file,
     from fmpy import read_model_description
     from fmpy.fmi3 import FMU3Slave, fmi3Boolean, fmi3Float64, fmi3LogMessageCallback
 
-    obstacle = simulation_obstacle(fmu3_file)
+    obstacle = simulation_obstacle(fmu3_file, PYTHONFMU3_PLATFORMS_WITH_BINARIES)
     if obstacle is not None:
         pytest.skip(obstacle)
 
@@ -528,7 +556,8 @@ def test_fmu3_importer_receives_discard_then_error_for_rejected_steps(fmu3_file,
                 )
 
             def raw_step(current_time: float, step_size: float) -> int:
-                event, terminate, early, last = fmi3Boolean(), fmi3Boolean(), fmi3Boolean(), fmi3Float64(-1.0)
+                event, terminate, early = fmi3Boolean(True), fmi3Boolean(True), fmi3Boolean(True)
+                last = fmi3Float64(-1.0)
                 status = fmu.dll.fmi3DoStep(
                     fmu.component,
                     fmi3Float64(current_time),
@@ -539,6 +568,10 @@ def test_fmu3_importer_receives_discard_then_error_for_rejected_steps(fmu3_file,
                     byref(early),
                     byref(last),
                 )
+                # The adapter never signals a refusal through these (FMI 3.0.2 sec. 4.2.1).
+                # FMI leaves them undefined after a discard or an error (sec. 2.2.4);
+                # PythonFMU3 1.x writes false regardless, and the test holds it to that.
+                assert (event.value, terminate.value, early.value) == (False, False, False)
                 return int(status)  # lastSuccessfulTime is undefined after a refusal
 
             before = read()
@@ -560,6 +593,14 @@ def test_fmu3_importer_receives_discard_then_error_for_rejected_steps(fmu3_file,
             assert read() == retried
             assert raw_step(120.0, 60.0) == 3  # terminated after the error
             assert read() == retried
+
+            fmu.reset()  # leaves Terminated: a new run is accepted again
+            fmu.setFloat64([vr["T_tank_w_init"]], [40.0])
+            fmu.enterInitializationMode(startTime=0.0)
+            fmu.setFloat64([vr["T0"]], [2.0])
+            fmu.exitInitializationMode()
+            assert raw_step(0.0, 60.0) == 0
+            assert read() == before
         finally:
             fmu.freeInstance()
         return logged

@@ -28,8 +28,8 @@ Cuevas & Lebrun (2009), doi:10.1016/j.applthermaleng.2008.03.016, separate the
 loss: at 35 Hz both the isentropic and the volumetric effectiveness degrade,
 while at 75 Hz only the isentropic one does. The low-speed loss therefore has
 an internal-leakage component and cannot be attributed to friction alone --
-which is why TMHP splits it across ``eta_cmp_vol`` and ``eta_cmp`` rather than
-loading it all onto one coefficient.
+which is why the low-speed loss shows in TMHP's ``eta_v`` (the delivered flow)
+as well as in ``eta_ov`` (the power), rather than in one coefficient.
 
 Speed convention
 ----------------

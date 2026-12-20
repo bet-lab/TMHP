@@ -30,6 +30,14 @@ FAMILIES = {
 }
 CAPACITY_KEYS = ("capacity_clamped", "capacity_binding", "Q_max [W]", "Q_request [W]")
 FLOW_KEYS = ("dV_mix_w_out [m3/s]", "dV_tank_w_out [m3/s]", "dV_tank_w_in [m3/s]", "dV_mix_sup_w_in [m3/s]")
+#: The wet outdoor coil of the air-source boiler (#279), on every row of it.
+OUTDOOR_COIL_KEYS = (
+    "Q_ou_sensible [W]",
+    "Q_ou_latent [W]",
+    "m_dot_ou_condensate [kg/s]",
+    "w_ou_a_in [kg/kg]",
+    "w_ou_a_out [kg/kg]",
+)
 
 
 def _quiet(fn, *args, **kwargs):
@@ -75,6 +83,13 @@ def test_every_steady_row_has_the_same_keys(models, family):
     for name, ks in keys.items():
         assert ks == reference, (name, sorted(ks ^ reference))
     assert set(CAPACITY_KEYS) <= reference
+    if family == "ASHPB":
+        assert set(OUTDOOR_COIL_KEYS) <= reference
+        # A row that does not run takes no water out: the air leaves as it came.
+        for name in ("off", "tank at the condensing limit", "cold source"):
+            row = rows[name]
+            assert row["Q_ou_latent [W]"] == row["m_dot_ou_condensate [kg/s]"] == 0.0, name
+            assert row["w_ou_a_out [kg/kg]"] == row["w_ou_a_in [kg/kg]"], name
 
 
 @pytest.mark.parametrize("family", list(FAMILIES))
@@ -86,8 +101,13 @@ def test_steady_capacity_keys_on_every_row(models, family):
         q = {"off": 0.0, "running": 0.6, "speed floor": 0.05, "speed ceiling": 3.0}.get(name)
         if q is not None:
             assert row["Q_request [W]"] == pytest.approx(q * model.hp_capacity), name
-    for name in ("off", "running", "speed floor", "tank at the condensing limit"):
+    for name in ("off", "running", "tank at the condensing limit"):
         assert rows[name]["capacity_binding"] is None and math.isnan(rows[name]["Q_max [W]"]), name
+    # Below the smallest continuous duty: the off row, which names the speed floor (tmhp.min_capacity).
+    floor = rows["speed floor"]
+    assert floor["failure_reason"] == "compressor_min_speed" and not floor["hp_is_on"]
+    assert floor["capacity_binding"] == "compressor" and math.isnan(floor["Q_max [W]"])
+    assert floor["Q_min [W]"] > floor["Q_request [W]"] and floor["Q_ref_tank [W]"] == 0.0
     ceiling = rows["speed ceiling"]
     # At the speed ceiling the delivered heat is the ceiling, as in ASHP.
     assert ceiling["capacity_binding"] == "compressor"
@@ -95,7 +115,7 @@ def test_steady_capacity_keys_on_every_row(models, family):
     assert ceiling["Q_max [W]"] < ceiling["Q_request [W]"]
     off = rows["off"]
     # Off is 0, undefined is NaN.
-    assert math.isnan(off["eta_cmp_isen [-]"]) and math.isnan(off["pr_cmp [-]"]) and off["failure_detail"] is None
+    assert math.isnan(off["eta_ov [-]"]) and math.isnan(off["pr_cmp [-]"]) and off["failure_detail"] is None
 
 
 def _dynamic(model, init_C, n, dt, draw=0.0, T0=7.0):

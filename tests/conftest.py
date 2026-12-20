@@ -4,12 +4,15 @@
     A marker for tests that pin a *scenario* -- a limit reached at a stated
     duty, a number recorded from an earlier commit, a point that lies just
     inside or outside the compressor envelope -- on the machine a bare
-    constructor built before the catalogue default inputs (issue #86), the
-    R290 default of the air-source boiler and the semi-empirical compressor
-    models (and the default maps that replaced those, #217). What such a test examines is the mechanism at that scenario, not
-    the default: with another displacement, refrigerant or efficiency map the
-    same request sits somewhere else in the envelope and the test would pass
-    or fail for a reason it was not written for.
+    constructor built before the catalogue default inputs (issue #86) and the
+    R290 default of the air-source boiler. What such a test examines is the
+    mechanism at that scenario, not the default: with another displacement or
+    refrigerant the same request sits somewhere else in the envelope and the
+    test would pass or fail for a reason it was not written for. The
+    compressor is the library's default maps: since #274 a model takes no
+    efficiencies of its own, so the marker cannot hold an earlier map fixed
+    (until then it gave the maps ``ossorio-r290-te-2026-11-21``; scenarios that
+    moved with the maps were moved with them, each noted in its test).
 
     Under the marker (on a test, or on a module through ``pytestmark``)
     every model is built with the inputs it had then, wherever the test
@@ -34,26 +37,22 @@
       roles and ``UA_iu_rated = 0.08 hp_capacity``; ``GroundSourceHeatPumpBoiler``
       and ``WaterSourceHeatPumpBoiler`` ``UA_tank_hx = hp_capacity / 5`` without
       circulating water and a source exchanger of ``0.18 hp_capacity``;
-    - the compressor efficiency map of before the semi-empirical models, for
-      whichever of ``eta_cmp_isen`` / ``eta_cmp_vol`` / ``eta_cmp`` the test
-      leaves out: the quadratic map of ``BITZER-three-C3-absolute-N-2026-10-06``
-      with its guard, a record kept outside the library
-      (``validation/coefficients/recorded_maps``, :func:`earlier_efficiencies`).
-      The isentropic-efficiency floor the library applied to that map
-      (``eta_isen_below_min``) left the library with it and is not restored;
     - the compressor speed ceiling of before the fixed 120 rev/s, where the
       test gives no ``rps_max``: ``max(min(2 rps_rated, 120), 1.5 rps_rated)``
-      (:func:`earlier_rps_max`).
+      (:func:`earlier_rps_max`);
+    - the dry outdoor coil of before the wet one (issue #279,
+      ``outdoor_wet_coil=False``) for ``AirSourceHeatPump`` and
+      ``AirSourceHeatPumpBoiler``.
 
     These are explicit inputs given on the test's behalf -- the constructors
     still take them through ``default_input_estimates`` -- so the scenario
-    survives the next change of a default as well. (The efficiency map and the
-    speed ceiling are given where the constructor resolves its defaults,
-    because both depend on the rated speed the constructor solves.) The
-    reference-state cache of the library does not know which default map
-    solved an entry, so marked tests use a cache of their own
-    (:data:`_EARLIER_REFERENCE_STATES`): a machine built under the marker and
-    one built outside it never share a rated state, in either direction. The default machines
+    survives the next change of a default as well. (The speed ceiling is given
+    where the constructor resolves its defaults, because it depends on the
+    rated speed the constructor solves.) The reference-state cache of the
+    library does not know which speed ceiling solved an entry, so marked tests
+    use a cache of their own (:data:`_EARLIER_REFERENCE_STATES`): a machine
+    built under the marker and one built outside it never share a rated
+    state, in either direction. The default machines
     themselves are examined where they are named: ``test_default_inputs_wiring``,
     ``test_operating_range``, ``test_gshp_capacity_defaults``,
     ``test_ashp_indoor_airflow_default``, the documentation examples and the
@@ -70,7 +69,6 @@ from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
-from validation.coefficients.recorded_maps import recorded_efficiencies
 
 import tmhp.reference_state as reference_state
 from tmhp import (
@@ -101,6 +99,8 @@ EARLIER_AIRFLOW_PER_W = {
 EARLIER_ARGUMENTS: tuple[tuple[type, str, Any], ...] = (
     (AirSourceHeatPumpBoiler, "ref", "R134a"),  # R290 now
     (AirSourceHeatPump, "dT_approach_bounds", (1.0, 20.0)),  # (1, 30) now
+    (AirSourceHeatPumpBoiler, "outdoor_wet_coil", False),  # the wet outdoor coil now (#279)
+    (AirSourceHeatPump, "outdoor_wet_coil", False),  # the wet outdoor coil now (#279)
 )
 
 
@@ -207,20 +207,10 @@ def _with_earlier_argument(init, name: str, value: Any):
     return constructor
 
 
-#: The efficiency map a bare constructor used before the semi-empirical models (a recorded release).
-EARLIER_EFFICIENCY_MAP = "BITZER-three-C3-absolute-N-2026-10-06"
 #: Reference states solved under the marker. Kept apart from ``reference_state._CACHE``, whose key does not
-#: include the default efficiency map; shared by the marked tests of a process, as the library's is by the others.
+#: include the speed ceiling or the earlier default inputs; shared by the marked tests of a process, as the
+#: library's is by the others.
 _EARLIER_REFERENCE_STATES: dict[tuple, Any] = {}
-
-
-def earlier_efficiencies() -> dict[str, Callable]:
-    """The recorded quadratic map in place of :func:`tmhp.compressor_efficiency.default_efficiencies`.
-
-    The map reads the absolute shaft speed and no refrigerant or suction state; the models always pass the speed,
-    so no rated speed stands in for an omitted one.
-    """
-    return recorded_efficiencies(EARLIER_EFFICIENCY_MAP, None)  # type: ignore[arg-type]
 
 
 def earlier_rps_max(rps_rated: float) -> float:
@@ -234,8 +224,8 @@ def earlier_rps_max(rps_rated: float) -> float:
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers",
-        f"{MARKER}: build models with the default inputs of before issue #86, the R290 air-source boiler and the "
-        "default compressor efficiency models after it (tests/conftest.py)",
+        f"{MARKER}: build models with the default inputs of before issue #86 (an R134a air-source boiler) "
+        "(tests/conftest.py)",
     )
     config.addinivalue_line("markers", f"{OPT_OUT}: inside an {MARKER} module, build models with the present defaults")
 
@@ -257,9 +247,8 @@ def earlier_default_inputs() -> Iterator[None]:
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(reference_state, "estimate_displacement", displacement)
         patch.setattr(reference_state, "estimate_max_airflow", max_airflow)
-        # Resolved inside the constructor (both depend on the rated speed it solves), so they are replaced
-        # where it looks them up; the reference states they produce go to the marker's own cache.
-        patch.setattr(reference_state, "default_efficiencies", earlier_efficiencies)
+        # Resolved inside the constructor (it depends on the rated speed it solves), so it is replaced
+        # where it looks it up; the reference states it produces go to the marker's own cache.
         patch.setattr(reference_state, "default_rps_max", earlier_rps_max)
         patch.setattr(reference_state, "_CACHE", _EARLIER_REFERENCE_STATES)
         for cls, name, value in EARLIER_ARGUMENTS:

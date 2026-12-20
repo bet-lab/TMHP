@@ -1,7 +1,7 @@
 """GSHPB 탱크 백엔드 비교 — tank_backends.md §4 의 표.
 
-24 h 시험 시나리오(R32, 2×1 보어홀 100 m, 100 L 탱크, 8 kW, UA_tank_hx 500 W/K, 시작 56 °C,
-3.6 L/min 급탕 6 h)를 lumped / stratified / hybrid 와 코일 위치별로 돌려 마크다운 표 행을 낸다.
+24 h 시험 시나리오(R32, 2×1 보어홀 100 m, 100 L 탱크, 8 kW, 기본 탱크 열교환기(K_tank_hx 1,141 W/K),
+시작 56 °C, 3.6 L/min 급탕 6 h)를 lumped / stratified / hybrid 와 코일 위치별로 돌려 마크다운 표 행을 낸다.
 
 사용: .venv/bin/python docs/tank_backends/gshpb_tank_backends.py [dt ...]     (기본 dt: 3600 600)
 """
@@ -41,7 +41,7 @@ def run(label: str, dt: int, **kw) -> str:
         df = model.analyze_dynamic(n * dt, dt, T_INIT, dhw, np.full(n, 15.0))
 
     T = df["T_tank_w [°C]"]
-    T_out = df["T_tank_w_out [°C]"] if "T_tank_w_out [°C]" in df else T
+    T_out = df.get("T_tank_w_out [°C]", T)
     q = float(df["Q_ref_tank [W]"].fillna(0).sum() * dt)
     e = float(df["E_cmp [W]"].fillna(0).sum() * dt)
     drawn = float((rho_w * c_w * df["dV_tank_w_out [m3/s]"].fillna(0) * (T_out - df["T_tank_w_in [°C]"])).sum() * dt)
@@ -57,7 +57,9 @@ def run(label: str, dt: int, **kw) -> str:
 
 if __name__ == "__main__":
     steps = [int(a) for a in sys.argv[1:]] or [3600, 600]
-    print("| 구성 | dt [s] | Q_ref_tank [kWh] | E_cmp [kWh] | 평균온도 범위 [°C] | 최고 노드 [°C] | 급탕 최저 [°C] | 수지 잔차 |")
+    print(
+        "| 구성 | dt [s] | Q_ref_tank [kWh] | E_cmp [kWh] | 평균온도 범위 [°C] | 최고 노드 [°C] | 급탕 최저 [°C] | 수지 잔차 |"
+    )
     print("|---|---|---|---|---|---|---|---|")
     for dt in steps:
         for label, kw in CONFIGS:

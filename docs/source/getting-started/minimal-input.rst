@@ -1,9 +1,9 @@
-=============
-Minimal input
-=============
+=================
+Size your machine
+=================
 
 TMHP is meant to run from a nameplate, not from a component datasheet. For
-every released family three statements describe a machine:
+every model family three statements describe a machine:
 
 1. **which family** — the class says what the heat comes from and where it
    goes (and, for a ground loop, that it is filled with antifreeze);
@@ -51,9 +51,10 @@ What you give
       - EN 14511 W10/W55
       - ``T_tank_w``, ``T_source`` (source water entering), ``Q_ref_tank``
 
-The rating points are those of :doc:`/models/reference-state`: at
-construction the compressor's rated speed is solved so that the machine
-delivers exactly ``hp_capacity`` there, whatever the refrigerant.
+The constructor solves for the compressor speed that delivers
+``hp_capacity`` at the :doc:`reference point </concepts/shared/compressor>`.
+For all three boilers W55 means 55 °C leaving water. At the default
+plate flow, water enters at 50 °C and gains 5 K at full duty.
 
 .. code-block:: python
 
@@ -86,8 +87,8 @@ delivers exactly ``hp_capacity`` there, whatever the refrigerant.
        print(f"{name:6s} {row['failure_reason']:5s} COP {row['cop_sys [-]']:.2f}")
 
 Each call returns a running point (``failure_reason == "none"``) with a system
-COP of 4.33, 5.59, 3.00, 3.14 and 3.19 respectively. The keys of the result
-are listed in :doc:`/concepts/result-keys`. A time series needs the same
+COP of 4.60, 5.59, 3.15, 3.14 and 3.20 respectively. The keys of the result
+are listed in :doc:`/results/result-keys`. A time series needs the same
 quantities as schedules; see :doc:`first-dynamic-simulation`.
 
 What follows the capacity
@@ -116,8 +117,8 @@ always be read back.
       - ``rps_rated`` solved at the rating point; ``rps_min`` 15 rev/s;
         ``rps_max`` = ``max(120, 1.5 × rps_rated)``
       - all
-      - :doc:`/models/reference-state`,
-        :doc:`/developer/reference-operating-limits`
+      - :doc:`/concepts/shared/compressor`,
+        :doc:`/results/operating-limits`
     * - Outdoor-coil conductance
       - The effective ``UA`` [W/K] that reproduces the leaving-end approach
         real outdoor coils print at their rating point, at the rated outdoor
@@ -126,11 +127,12 @@ always be read back.
       - ASHP, ASHPB
       - :doc:`/validation/defaults`, *Heat-exchanger conductance*
     * - Indoor-coil conductance
-      - ASHP: ``UA_iu_rated = 0.16 × hp_capacity``, the earlier rule, kept as
-        provisional (no wall-mounted value ships). GSHP: leaving-end approach
+      - ASHP: ``UA_iu_rated = 0.16 × hp_capacity``, a capacity rule (the
+        wall-mounted indoor coils of the archive disagree on the leaving-end
+        approach, so no approach law is used). GSHP: leaving-end approach
         2.79 K at the rated indoor airflow
       - ASHP, GSHP
-      - :doc:`/validation/defaults`; :doc:`/models/gshp`
+      - :doc:`/validation/defaults`; :ref:`GSHP capacity defaults <gshp-defaults>`
     * - Tank heat exchanger ``UA_tank_hx``
       - A plate condenser with circulating water at
         ``m_dot_w_rated = hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated``
@@ -138,20 +140,21 @@ always be read back.
         ``m_dot_w_rated=0`` selects a coil without circulating water, whose
         ``UA_tank_hx`` you give
       - ASHPB, GSHPB, WSHPB
-      - :doc:`/validation/defaults`; :doc:`/models/gshpb`, *Default sizing*
+      - :doc:`/validation/defaults`; :ref:`GSHPB default sizing <gshpb-defaults>`
     * - Source-side heat exchanger (liquid to refrigerant)
       - Leaving-end approach at the rated loop flow: 3.47 K as an evaporator
         (GSHP ``UA_ground_evap_rated``, GSHPB ``UA_ground``, WSHPB
         ``UA_water``), 4.06 K as a condenser (GSHP ``UA_ground_rated``)
       - GSHP, GSHPB, WSHPB
-      - :doc:`/models/gshp`, :doc:`/models/gshpb`, :doc:`/models/wshpb`
+      - :ref:`GSHP <gshp-defaults>`, :ref:`GSHPB <gshpb-defaults>`, :ref:`WSHPB <wshpb-defaults>`
     * - Rated outdoor airflow
       - ASHP: the largest airflow single-split outdoor units of that capacity
         publish, ``0.1084 × kW + 0.1776`` m³/s (573 m³/h per kW at 3.5 kW,
         470 at 8 kW). ASHPB: the largest airflow air-to-water outdoor units
         publish, ``0.0864 × kW + 0.2208`` m³/s (heating-rated; 538 m³/h per
-        kW at 3.5 kW, 410 at 8 kW, 364 at 15 kW). It is also the fan's maximum;
-        the fan modulates down to 15 % of it
+        kW at 3.5 kW, 410 at 8 kW, 364 at 15 kW). It is also the fan's
+        largest airflow unless ``dV_ou_fan_a_max`` (ASHPB: ``dV_fan_a_max``)
+        is given; the fan modulates down to 15 % of it
       - ASHP, ASHPB
       - :doc:`/validation/defaults`, *Maximum fan airflow*
     * - Rated indoor airflow
@@ -167,28 +170,28 @@ always be read back.
         ASHP outdoor fan draws 1.6 % of the nameplate at 3.5 kW and 1.2 % at
         15 kW, its indoor fan 0.6 % and 0.4 %; the ASHPB outdoor fan 1.5 %
       - ASHP, GSHP, ASHPB
-      - :doc:`/models/ashp`, *Indoor airflow*
+      - :ref:`ASHP indoor airflow <ashp-indoor-airflow>`
     * - Source-loop flow
       - ``0.75 × hp_capacity / (ρ c · 3 K)``: a 3 K loop temperature
         difference at the rated source-side heat, with ``ρ c`` of the loop
         liquid — 3.84 L/min per kW of the default glycol (GSHP, GSHPB), 3.58
         of water (WSHPB)
       - GSHP, GSHPB, WSHPB
-      - :doc:`/models/gshp`, *Defaults that follow the capacity*
+      - :ref:`GSHP capacity defaults <gshp-defaults>`
     * - Source-loop pump ``E_pmp``
       - 21.3 W per kW (75 W per ton, ASHRAE pumping grade B)
       - GSHP, GSHPB, WSHPB
-      - :doc:`/models/gshp`; :doc:`/models/gshpb`, *Default sizing*
+      - :ref:`GSHP capacity defaults <gshp-defaults>`; :ref:`GSHPB default sizing <gshpb-defaults>`
     * - Borefield ``N_1``, ``N_2``, ``H_b``
       - Smallest near-square field that keeps the rated source-side heat
         (``0.75 × hp_capacity``) within 50 W per metre: 100 m boreholes for
         GSHP, 200 m for GSHPB
       - GSHP, GSHPB
-      - :doc:`/models/gshp`; :doc:`/models/gshpb`, *Default sizing*
+      - :ref:`GSHP capacity defaults <gshp-defaults>`; :ref:`GSHPB default sizing <gshpb-defaults>`
     * - Source-water coil length ``H_b``
       - 200 m, or as long as 50 W per metre needs
       - WSHPB
-      - :doc:`/models/wshpb`, *Default sizing*
+      - :ref:`WSHPB default sizing <wshpb-defaults>`
 
 The size that the rules give for a machine can be checked in one line:
 
@@ -227,22 +230,21 @@ What follows the refrigerant
       - :doc:`/concepts/refrigerant-and-coolprop`
     * - Discharge-temperature limit ``T_dis_max``
       - 150 °C for R32, 135 °C for every other refrigerant
-      - :doc:`/developer/reference-operating-limits`
+      - :doc:`/results/operating-limits`
     * - Condensing limit ``T_cond_max``
       - R410A, R32, R407C 65 °C; R290, R1234yf 75 °C; R134a 80 °C; R717
         70 °C; otherwise the dew point at 0.9 of the critical pressure
-      - :doc:`/developer/reference-operating-limits`, *Condensing limit*
+      - :doc:`/results/operating-limits`, *Condensing limit*
     * - Highest tank set point (boilers)
       - ``T_cond_max`` less the tank heat-exchanger approach at the nameplate
         duty (7.0 K): a ``T_tank_w_upper_bound`` above it is capped with a
         ``UserWarning`` (58 °C for R410A and R32, 68 °C for R290)
-      - :doc:`/models/gshpb`, *Default sizing*
+      - :ref:`GSHPB default sizing <gshpb-defaults>`
 
 The default refrigerants are chosen so the default machine runs inside these
 limits: R32 for the space-conditioning families and R290 for the three
 water-heating families (ASHPB with a 60–65 °C tank band, GSHPB and WSHPB with
-55–65 °C). ASHPB was R134a until the 6th round (2026-11): a fluid being phased
-out, and the one whose default machine was rated above the fitted speed range.
+55–65 °C).
 
 What is on by default
 =====================
@@ -264,23 +266,25 @@ Each can be switched off to see the bare cycle.
         smaller duty meets runs at that duty
       - ``PR_cycle_max``, ``T_dis_max=None``, ``x_suction_min``,
         ``T_cond_max=None``
-        (:doc:`/developer/reference-operating-limits`)
-    * - On/off operation below the minimum speed
-      - ``analyze_steady`` returns the mean of on/off cycling with the
-        EN 14825 degradation: ``Cd`` 0.25 for the units delivering to air
-        (ASHP, GSHP), ``Cc`` 0.9 for the boilers
-      - ``Cd_cycling`` (``None``: continuous minimum-speed point)
-        (:doc:`/models/ashp`, :doc:`/models/gshpb`)
+        (:doc:`/results/operating-limits`)
+    * - Below the minimum speed
+      - No on/off cycling and no minimum output set beforehand: a request no
+        operating point delivers is the unit off, the whole request unmet
+        (``failure_reason == "compressor_min_speed"`` where the speed floor
+        delivers more)
+      - ``rps_min`` (:ref:`ASHP <ashp-part-load>`, :ref:`GSHPB <boiler-steady-min-capacity>`)
     * - Frost and defrost
-      - ASHP heating and ASHPB below 5 °C outdoor carry the EnergyPlus
-        frost adjustment at 84 % relative humidity
+      - ASHP heating and ASHPB at and below 5 °C outdoor carry the
+        EnergyPlus frost adjustment at 84 % relative humidity, evaluated at
+        the evaporating temperature of the operating point
       - ``defrost=None``; ``RH_out`` per call, ``RH_out_schedule`` in a
-        dynamic run; ``DefrostModel(load_weighted=False)`` for the same
-        correction at every load (:doc:`/models/ashp`, :doc:`/models/ashpb`)
+        dynamic run; ``DefrostModel(coil_temperature="correlation")`` for
+        EnergyPlus' estimated coil temperature (:ref:`ASHP <ashp-frost>`,
+        :ref:`ASHPB <ashpb-frost>`)
     * - Dynamic borehole
       - GSHP and GSHPB resolve the heat capacity of fluid, pipe and grout
         and the fluid transit
-      - ``borehole_dynamics=False`` (:doc:`/models/ground-response`)
+      - ``borehole_dynamics=False`` (:doc:`/concepts/shared/ground-response`)
     * - Source-loop liquid and its freezing limit
       - GSHP and GSHPB run on 25 % ethylene glycol (``"MEG-25%"``), WSHPB on
         water. The loop liquid is never colder than its freezing point plus
@@ -333,8 +337,9 @@ When you know more
 ==================
 
 Any default can be replaced one at a time: a measured ``UA``, a catalogue
-airflow, a tested ``Cd_cycling``, a compressor map as ``eta_cmp_isen``. The
+airflow, scale factors on the compressor maps as
+``compressor_scale``. The
 validation harness does exactly that with what manufacturers publish
-(:doc:`/validation/index`), and :doc:`/validation/adding-a-catalogue` shows
+(:doc:`/validation/index`), and :doc:`/contributing/adding-a-catalogue` shows
 the pattern. What the models leave out altogether is listed in
 :doc:`/concepts/scope-and-limits`.

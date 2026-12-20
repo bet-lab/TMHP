@@ -5,15 +5,11 @@ step at a time through the public ``step()`` seam, so any FMI master (fmpy,
 OMSimulator, Dymola, …) can drive the refrigerant-cycle-resolved heat-pump
 model as a co-simulation component.
 
-Build (PythonFMU CLI or API)::
+After installing the ``integrations`` extra, build from the repository root::
 
-    pythonfmu build -f src/tmhp/integrations/fmu.py <project_folder>
-    # or: FmuBuilder.build_FMU(".../fmu.py", dest="out/")
+    uv run --no-sync pythonfmu build -f src/tmhp/integrations/fmu.py -d .
 
-Run::
-
-    import fmpy
-    fmpy.simulate_fmu("TmhpAshpbSlave.fmu", ...)
+See :doc:`/integrations/fmu` for validation and a simulation with FMPy.
 
 Lead track is FMI 2.0 (co-simulation only): ``tmhp`` exposes no continuous
 state derivatives, and 2.0 co-sim is the most broadly importable flavour.
@@ -26,12 +22,31 @@ importing master.
    artifact, not a hermetic binary — the importing environment must provide
    ``tmhp`` and its native dependencies for the chosen (OS, arch, Python-ABI).
    No save-state/rollback at this scope (single-pass co-sim only).
+
+.. note::
+   Run as an FMU, this script sets ``OPENBLAS_NUM_THREADS=1`` in the host
+   process before numpy loads, unless the environment already sets it; so does
+   PythonFMU's builder when it imports the file in a process without numpy.
+   The step solves scalar equations, and OMSimulator aborted at exit in 9 of
+   1980 runs with OpenBLAS worker threads, 1 of 1500 with this default and 0 of
+   1500 with the variable set in the environment (#315).
 """
 
 from __future__ import annotations
 
+import os
+import sys
 from typing import Any, cast
 from xml.etree.ElementTree import Element, SubElement
+
+# PythonFMU runs this file inside the importing tool's process before numpy is loaded there. numpy's and scipy's
+# OpenBLAS would then start worker threads, which the FMU's scalar solves do not use. With them, 9 of 1980 OMSimulator
+# runs aborted at exit on a corrupted heap, mostly while OpenBLAS joined them; with this default 1 of 1500 did, and
+# with the variable set in the environment 0 of 1500 (#315). Ask for one thread unless the environment already sets
+# it. PythonFMU's builder importing this file in a process without numpy sets it too; an ordinary import of this
+# module comes after numpy and changes nothing.
+if "numpy" not in sys.modules:
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 from pythonfmu import (
     Boolean,
@@ -46,6 +61,9 @@ from pythonfmu.enums import Fmi2Status
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.dynamic_context import DynamicState
 from tmhp.integrations import _fmi_common
+
+# PythonFMU ends the embedded Python from an exit handler; keep scipy's _uarray error type alive through it (#315).
+_fmi_common.keep_uarray_error_type_alive()
 
 _finite = _fmi_common.finite
 _failure_reason = _fmi_common.failure_reason
@@ -111,7 +129,7 @@ class TmhpAshpbSlave(Fmi2Slave):
         super().__init__(**kwargs)
 
         # --- Parameters (fixed at initialization) ---
-        self.ref = "R32"
+        self.ref = "R290"
         self.hp_capacity = 15000.0
         self.T_tank_w_init = 55.0
         self.T_sur = 20.0  # surrounding (tank-loss) temperature [°C]
@@ -264,8 +282,8 @@ class TmhpAshpbSlave(Fmi2Slave):
             "I_DN": 0.0,
             "I_dH": 0.0,
         }
-        rh_out = float(self.RH_out)
-        if rh_out != _fmi_common.RH_OUT_USE_MODEL_DEFAULT:
+        rh_out = _fmi_common.outdoor_humidity_input(self.RH_out)
+        if rh_out is not None:
             inputs["RH_out"] = rh_out
         self._state, res = self._hp.step(self._state, inputs, float(step_size))
 

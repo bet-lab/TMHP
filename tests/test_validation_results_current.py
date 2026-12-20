@@ -40,6 +40,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS = REPO_ROOT / "validation" / "results"
 MANIFEST = RESULTS / "manifest.json"
@@ -48,7 +50,10 @@ REGEN_HINT = "모델 동작이 바뀌었다. `scripts/regen-validation.sh` 로 �
 
 # One xdist group: the per-catalogue reruns and the stamp test share one worker
 # and one cache of fresh results, so nothing is solved twice.
-pytestmark = pytest.mark.xdist_group("parity-rerun")
+pytestmark = [
+    pytest.mark.xdist_group("parity-rerun"),
+    pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED),
+]
 
 
 def _load_manifest() -> dict:
@@ -135,11 +140,11 @@ def _rerun(slug: str) -> pd.DataFrame:
 
     (catalog,) = load_all(slug)
     # Through a CSV round trip, so both sides carry the same dtypes.
-    return pd.read_csv(io.StringIO(run_catalog(catalog).to_csv(index=False)), float_precision="round_trip")
+    return pd.read_csv(io.StringIO(run_catalog(catalog).to_csv(index=False)))
 
 
 def _committed(slug: str) -> pd.DataFrame:
-    return pd.read_csv(RESULTS / f"{slug}.csv", float_precision="round_trip")
+    return pd.read_csv(RESULTS / f"{slug}.csv")
 
 
 @pytest.mark.parametrize("slug", _slugs())

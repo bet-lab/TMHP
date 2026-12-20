@@ -44,7 +44,10 @@ from tmhp.dynamic_context import (
     tank_mass_energy_residual,
 )
 
+from ._expected_warnings import DHW_DEMAND_UNMET
 from .invariants._checks import tank_energy_residual
+
+pytestmark = pytest.mark.filterwarnings(DHW_DEMAND_UNMET)
 
 T_SUP = 15.0
 OFF = [(0.0, 0.0)]  # heat pump never scheduled
@@ -272,6 +275,11 @@ def _check_balances(model, df, T_init: float, dt: int, level_init: float = 1.0):
     return bal
 
 
+def _ground(cls) -> dict[str, float]:
+    """The g-function horizon of a ground-source boiler; the water-source boiler has none."""
+    return {"t_max_s": 86400.0} if cls is GroundSourceHeatPumpBoiler else {}
+
+
 def _const(value: float):
     return lambda h: np.full(h.shape, value)
 
@@ -399,7 +407,7 @@ def test_level_varying_tank_cannot_start_empty():
 def test_ground_and_water_boilers_close_partial_fill_balance(cls):
     """Draw + refill + heating at dt 600 s: was 1,637 °C and +10.5 kWh (+75 %)."""
     dt, n = 600, 18
-    model = cls(dt_s=dt, t_max_s=86400.0, UA_tank_hx=2000.0, tank_always_full=False)
+    model = cls(dt_s=dt, **_ground(cls), UA_tank_hx=2000.0, tank_always_full=False)
     h = (np.arange(n) + 0.5) * dt / 3600.0
     extra = {"T_source_w_schedule": np.full(n, 10.0)} if cls is WaterSourceHeatPumpBoiler else {}
     df = model.analyze_dynamic(
@@ -426,7 +434,7 @@ def test_ground_and_water_boilers_stop_at_the_floor_and_report_unmet_water(cls):
     dt, n = 600, 6
     model = cls(
         dt_s=dt,
-        t_max_s=86400.0,
+        **_ground(cls),
         tank_always_full=False,
         tank_level_lower_bound=0.2,
         dV_tank_w_in_refill=0.0001,
@@ -472,7 +480,7 @@ def test_ground_and_water_boilers_stop_at_the_floor_and_report_unmet_water(cls):
 @pytest.mark.parametrize("cls", [GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler])
 def test_ground_and_water_level_varying_tank_cannot_start_empty(cls):
     dt, n = 600, 1
-    model = cls(dt_s=dt, t_max_s=86400.0, tank_always_full=False, hp_on_schedule=OFF)
+    model = cls(dt_s=dt, **_ground(cls), tank_always_full=False, hp_on_schedule=OFF)
     extra = {"T_source_w_schedule": np.full(n, 10.0)} if cls is WaterSourceHeatPumpBoiler else {}
     with pytest.raises(ValueError, match="TANK_LEVEL_MIN"):
         model.analyze_dynamic(n * dt, dt, 54.0, np.zeros(n), np.full(n, 5.0), tank_level_init=0.0, **extra)

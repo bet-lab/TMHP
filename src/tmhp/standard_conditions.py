@@ -2,10 +2,10 @@
 
 Every system model has a method ``operating_range()`` that solves a short list
 of standard test conditions with ``analyze_steady`` and returns one table row
-per condition: whether the compressor runs there, whether it delivers the
-requested duty or a reduced one, whether it cycles on and off, the
-``failure_reason`` of a point it cannot run, its ``cop_sys [-]``, and the
-limit in words. It answers questions like "does the default R32 ASHPB run at
+per condition. Each row shows whether the compressor meets the request,
+delivers a reduced duty or stays off. It includes ``failure_reason``,
+``cop_sys [-]`` and a description of the limit.
+It answers questions like "does the default R32 ASHPB run at
 A-7/W55?" before a simulation is set up::
 
     import tmhp
@@ -17,8 +17,8 @@ A-7/W55?" before a simulation is set up::
 The check is a method and not part of construction because it solves the
 cycle at every condition: an air-source model is built in a few milliseconds,
 and solving its standard conditions takes a few tenths of a second, 30 to 140
-times as long (the measured times are in the documentation, *failure_reason
-semantics*). The constructor's own
+times as long (the measured times are in the documentation, *Failure
+reasons*). The constructor's own
 set-point check (a boiler's upper tank set point above what its compressor
 envelope reaches) looks at the settings; this method solves operating points.
 
@@ -310,7 +310,6 @@ COLUMNS: tuple[str, ...] = (
     "Q_min [W]",
     "capacity_clamped",
     "capacity_binding",
-    "runtime_fraction [-]",
     "cop_sys [-]",
     "failure_reason",
     "failure_detail",
@@ -476,7 +475,6 @@ def _solve(model: Any, family: _Family, condition: StandardCondition, sink_offse
         "Q_min [W]": _number(row, "Q_min [W]"),
         "capacity_clamped": _label(row.get("capacity_clamped")),
         "capacity_binding": _label(row.get("capacity_binding")),
-        "runtime_fraction [-]": _number(row, "runtime_fraction [-]"),
         "cop_sys [-]": _number(row, "cop_sys [-]"),
         "failure_reason": reason,
         "failure_detail": _label(row.get("failure_detail")),
@@ -537,14 +535,16 @@ def operating_range(
           below zero); ``Q_delivered`` is ``Q_ref_tank [W]`` or
           ``Q_ref_iu [W]`` of the row.
         - ``Q_max [W]``, ``Q_min [W]``, ``capacity_clamped``,
-          ``capacity_binding``, ``runtime_fraction [-]``, ``cop_sys [-]``,
+          ``capacity_binding``, ``cop_sys [-]``,
           ``failure_reason``, ``failure_detail``: the result keys of the row
           (see *Result keys*). ``capacity_clamped == "max"`` is a reduced
-          duty, ``"min"`` an on/off mean (``runtime_fraction [-]`` below 1).
+          duty, ``"min"`` the unit off because the compressor at its minimum
+          speed delivers more than the request (``failure_reason ==
+          "compressor_min_speed"``; ``Q_min [W]`` the least delivery its
+          search found there, a diagnostic).
         - ``limit``: what an :class:`~tmhp.OperatingLimitWarning` would say
           about the point -- the call, the limit in words with its value, and
-          what removes it -- or ``None`` when the point meets its request or
-          is an on/off mean.
+          what removes it -- or ``None`` when the point meets its request.
     """
     try:
         spec = _FAMILIES[family]

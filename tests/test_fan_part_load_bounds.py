@@ -15,6 +15,10 @@ from tmhp.hx_fan import (
     calc_fan_power_from_dV_fan,
 )
 
+from ._expected_warnings import STEADY_COMPRESSOR_OFF
+
+pytestmark = pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF)
+
 
 def test_single_zone_power_floor_does_not_impose_an_airflow_floor():
     params = {"fan_ref_flow_rate": 0.5, "fan_ref_power": 50, "fan_min_flow_rate": 0.075, "fan_max_flow_rate": 0.5}
@@ -87,7 +91,7 @@ def test_minimum_airflow_does_not_hide_heat_exchanger_overdelivery():
     ],
 )
 def test_default_model_interfaces_limit_generic_reference_range(cls, prefix):
-    kw = {prefix + "_ref": 1, prefix + "_min": 0.05, prefix + "_max": 1.2}
+    kw = {prefix + "_rated": 1, prefix + "_min": 0.05, prefix + "_max": 1.2}
     if cls is GroundSourceHeatPump:
         kw.update(R_b=0.2, t_max_s=3600)
     coeff_arg = (
@@ -131,7 +135,7 @@ def test_generic_low_load_infeasibility_is_not_zero_power_operation():
         variable_ground_hx_UA=True,
         dp_aux_ref=121026.84689699873,
         m_dot_ref_rated=0.04118871753307563,
-        dV_iu_fan_a_ref=1.6,
+        dV_iu_fan_a_rated=1.6,
         dV_iu_fan_a_min=0.24,
         dV_iu_fan_a_max=1.6,
         indoor_approach_max_K=25,
@@ -176,3 +180,40 @@ def test_explicit_custom_coefficients_do_not_acquire_default_power_floor():
     )
     assert point["power_W"] == pytest.approx(0.3375)
     assert point["power_min_ratio"] == 0
+
+
+def test_the_fan_docstring_says_which_coefficients_make_a_custom_curve():
+    from tmhp.hx_fan import is_generic_fan_curve
+
+    assert is_generic_fan_curve(ASHRAE_VSD_COEFFICIENTS)
+    assert not is_generic_fan_curve(None) and not is_generic_fan_curve(SINGLE_ZONE_VAV_COEFFICIENTS)
+    assert not is_generic_fan_curve({**ASHRAE_VSD_COEFFICIENTS, "curve_type": "custom"})
+    assert not is_generic_fan_curve({**ASHRAE_VSD_COEFFICIENTS, "c2": 0.15})
+    doc = " ".join(calc_fan_operating_point.__doc__.split())
+    assert (
+        'Coefficients that differ from these, or that carry ``curve_type="custom"``, define a custom curve with '
+        "explicit limits; the default single-zone VAV curve is one."
+    ) in doc
+    assert "x = actual airflow / the fan's rated airflow." in doc
+
+
+def test_the_fan_docstring_names_the_rated_keys_in_lookup_order():
+    doc = " ".join(calc_fan_operating_point.__doc__.split())
+    assert (
+        "The fan's rated airflow [m³/s] and power [W], each read from the first of ``fan_ref_*``, ``fan_rated_*`` "
+        "and ``fan_design_*`` that is present (``fan_ref_flow_rate`` and ``fan_ref_power`` and so on)."
+    ) in doc
+    prefixes, flows, powers = ("fan_ref", "fan_rated", "fan_design"), (1.0, 1.25, 1.6), (100.0, 200.0, 400.0)
+    for first in range(3):
+        params = {}
+        for prefix, flow, power in list(zip(prefixes, flows, powers, strict=True))[first:]:
+            params |= {f"{prefix}_flow_rate": flow, f"{prefix}_power": power}
+        point = calc_fan_operating_point(0.8, params, ASHRAE_VSD_COEFFICIENTS)
+        assert point["flow_ratio_to_ref"] == pytest.approx(0.8 / flows[first])
+        assert point["power_W"] == pytest.approx(powers[first] * point["power_ratio"])
+    # Airflow and power are looked up each on their own.
+    point = calc_fan_operating_point(
+        0.8, {"fan_ref_flow_rate": 1.0, "fan_design_power": 400.0}, ASHRAE_VSD_COEFFICIENTS
+    )
+    assert point["flow_ratio_to_ref"] == pytest.approx(0.8)
+    assert point["power_W"] == pytest.approx(400.0 * point["power_ratio"])

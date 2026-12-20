@@ -1,18 +1,39 @@
 =============
-API Reference
+API reference
 =============
 
-Reference for the TMHP package's support modules — the
-lower-level building blocks the system models compose internally.
-For the system-level models you instantiate directly (ASHPB, GSHPB,
-WSHPB, ASHP, GSHP), see :doc:`../models/index`.
+Import the model classes directly from ``tmhp``. Each model page
+lists constructor parameters, simulation methods and return types.
+For a worked example, :doc:`choose a model </models/index>` or
+:doc:`set up a model and read results </tutorials/configuration-results>`.
+
+Model classes
+=============
+
+.. container:: next-steps
+
+   **Hot water** · :doc:`Air (ASHPB) <models/ashpb>` · :doc:`Ground (GSHPB) <models/gshpb>` · :doc:`Water (WSHPB) <models/wshpb>`
+
+   **Space conditioning** · :doc:`Air (ASHP) <models/ashp>` · :doc:`Ground (GSHP) <models/gshp>` · :class:`Empirical ground model <tmhp.GroundSourceHeatPumpEmpirical>`
+
+   **Solar collectors** · :class:`Air preheat <tmhp.ASHPB_STC_preheat>` · :class:`Air tank loop <tmhp.ASHPB_STC_tank>` · :class:`Ground preheat <tmhp.GSHPB_STC_preheat>` · :class:`Ground tank loop <tmhp.GSHPB_STC_tank>` · :class:`Borehole charging <tmhp.GSHPB_STC_ground>` · :class:`Routed loop <tmhp.GSHPB_STC_routed>`
+
+   **Photovoltaics and batteries** · :class:`Air <tmhp.ASHPB_PV_ESS>` · :class:`Ground <tmhp.GSHPB_PV_ESS>`
+
+Configuration and diagnostics
+=============================
+
+* **Grouped inputs and outputs** · :doc:`configuration` in ``tmhp.configuration``
+* **Operating points** · :class:`~tmhp.StandardCondition` · :class:`~tmhp.DefrostModel` · :func:`~tmhp.default_solar_router`
+* **Compressor calibration** · :class:`~tmhp.CompressorMapScale` · :func:`~tmhp.calibrate_compressor` · :class:`~tmhp.CompressorCalibration` · :func:`~tmhp.check_pr_envelope`
+* **Operating limits** · :class:`~tmhp.OperatingLimitWarning` · :func:`~tmhp.summarize_operating_limits` · :doc:`Results and troubleshooting </results/index>`
 
 Support modules
 ===============
 
 Lower-level building blocks used by the system models.
 
-.. grid:: 2
+.. grid:: 1 1 2 2
     :gutter: 3
 
     .. grid-item-card:: Refrigerant & thermodynamics
@@ -54,7 +75,7 @@ Lower-level building blocks used by the system models.
         :link: support/integrations
         :link-type: doc
 
-        Implementation reference for the FMI co-simulation and
+        Classes and functions of the FMI co-simulation and
         EnergyPlus Python Plugin adapters. For usage guides, see
         :doc:`../integrations/index`.
 
@@ -62,8 +83,8 @@ Lower-level building blocks used by the system models.
         :link: support/visualization
         :link-type: doc
 
-        Plotting facade and Mollier (T-h / P-h / T-s)
-        diagrams.
+        Plotting facade, Mollier (T-h / P-h / T-s)
+        diagrams and the compressor-map figures.
 
     .. grid-item-card:: Utilities & constants
         :link: support/utilities
@@ -75,4 +96,10 @@ Lower-level building blocks used by the system models.
     :maxdepth: 2
     :hidden:
 
+    models/ashpb
+    models/gshpb
+    models/wshpb
+    models/ashp
+    models/gshp
+    configuration
     support/index

@@ -1,7 +1,7 @@
 """The fan-flow section of the air-to-air model page states what the least-power search is worth.
 
 The model has no fan controller: it runs each fan at the flow of least total
-power. The page (``docs/source/models/ashp.rst``, "Fan flows") and the scope
+power. The page (``docs/source/concepts/models/ashp.rst``, "Fan flows") and the scope
 table quote the COP with the fans held instead; these tests keep those
 figures the model's.
 """
@@ -72,7 +72,7 @@ def _flat(text: str) -> str:
 
 
 def test_the_table_is_what_the_model_gives(cop) -> None:
-    page = (DOCS / "models" / "ashp.rst").read_text()
+    page = (DOCS / "concepts" / "models" / "ashp.rst").read_text()
     header = "".join(f"     - {label}\n" for label, *_ in CASES)
     assert "   * - Fan flows\n" + header in page
     delivered = cop.pop(DELIVERED)
@@ -92,7 +92,7 @@ def test_the_search_runs_the_indoor_fan_flat_out_and_the_losses_quoted_are_the_m
     base = _build()
     largest = base.dV_iu_fan_a_max
     at_largest = _build(dV_iu_fan_a_min=largest, dV_iu_fan_a_max=largest)
-    page = _flat((DOCS / "models" / "ashp.rst").read_text())
+    page = _flat((DOCS / "concepts" / "models" / "ashp.rst").read_text())
     outdoor, indoor = {}, {}
     for label, load, T0, room in CASES:
         row = base.analyze_steady(Q_r_iu=load, T0=T0, T_a_room=room, return_dict=True, verbose=False)
@@ -140,7 +140,9 @@ SEARCH_TOLERANCE_W = 0.1
 
 def test_holding_a_fan_does_not_beat_the_search_beyond_its_tolerance() -> None:
     """'The search stops within 0.1 W of that input.' At the same coil duty a held fan never draws less than that."""
-    assert "The search stops within 0.1 W of that input" in _flat((DOCS / "models" / "ashp.rst").read_text())
+    assert "The search stops within 0.1 W of that input" in _flat(
+        (DOCS / "concepts" / "models" / "ashp.rst").read_text()
+    )
     base = _build()
     indoor, outdoor = base.dV_iu_fan_a_max, base.dV_ou_fan_a_max
     held = {

@@ -22,27 +22,18 @@ threshold chosen here:
     same ratio. This is the criterion that a flat or an exaggerated trend
     fails while still passing C1 and C2.
 
-The ablation is the point of the module
----------------------------------------
-Passing on its own proves little if every coefficient set passes. Five
-compressor descriptions are therefore run through the identical trajectory:
-
-``ideal``
-    All three efficiencies pinned at 1.0 -- what TMHP's ASHP did before this
-    work.
-``constant``
-    The three 2026-09-24 correlations (an earlier release, recorded in
-    ``validation/coefficients/recorded_maps``) frozen at their rated-point
-    values, so the machine has realistic losses but no speed dependence at all.
-``legacy-v1``
-    The correlations TMHP shipped before the standalone-compressor refit
-    (Guth shape, Cuevas leakage term, ``0.90 - 0.02 PR``), frozen under
-    ``validation/coefficients/v1-legacy/``.
-``defaults``
-    What TMHP ships now (``compressor_efficiency.COEFFICIENT_VERSION``): the
-    maps of one R290 scroll in the pressure ratio, the speed and the
-    evaporating temperature (#217, #218). The BITZER quadratic map of
-    2026-10-06 is no longer a variant: BITZER data are not used (#218).
+The compressor under test
+-------------------------
+The trajectories and the catalogue parity are run with TMHP's defaults
+(``compressor_efficiency.COEFFICIENT_VERSION``): the maps of one R290 scroll
+in the pressure ratio, the speed and the evaporating temperature (#217,
+#218). Until #274 the module also ran an ablation of other compressor
+descriptions (all efficiencies pinned at 1.0, the 2026-09-24 correlations
+frozen at their rated point, and the correlations of before the
+standalone-compressor refit), to show that the criteria separate them. Since
+#274 a model takes no efficiencies of its own, only scale factors on the
+default maps, so those arms cannot be built; their last results are in the
+history before that change.
 
 Water side of a test point
 --------------------------
@@ -63,8 +54,8 @@ water follows from the water flow, and the rule implemented here
 * **The entering water** is the point's leaving water less the delivered heat
   over ``m_dot_w c_w``. The delivered heat is the mean over frosting and
   defrost (``Q_ref_tank [W]``, which is what the standard measures), or, at a
-  point below the minimum-speed duty (``capacity_clamped == "min"``), the
-  continuous duty the running machine delivers (``Q_min [W]``). Since that
+  point below the unit's range (``capacity_clamped == "min"``), the heat of
+  the unit at its lowest step (below). Since that
   heat depends on the entering water, the point is solved by fixed-point
   iteration (to 0.01 K).
 
@@ -74,15 +65,18 @@ rating). Not verified against the standard's text here: the clause and table
 numbers, whether the reference flow is set at the nameplate duty or at the
 duty declared at the standard rating (the model's nameplate at the medium
 application's 47/55 °C rating is taken as ``hp_capacity``), the rule for
-units with a variable water flow, and how a cycling point's water
-temperatures are averaged. The previous convention (tank = leaving water
+units with a variable water flow. A point without an operating point (the
+speed floor delivers more) is declared at the capacity of the unit's lowest
+step: the model is compared at its minimum speed, at the most efficient of
+the operating points it has there (:func:`validation.floor.at_lowest_step`, a
+convention of this comparison). The previous convention (tank = leaving water
 less 2.5 K, the lumped tank model's) does not apply to the condenser model.
 
 Run
 ---
 ``uv run python -m validation.analysis.en14825_trend [--jobs N]``
 
-``--jobs`` spreads the trajectories and the ablation's catalogue runs over N
+``--jobs`` spreads the trajectories and the catalogue runs over N
 processes; the output is the same as the serial run's.
 """
 
@@ -97,25 +91,9 @@ import pandas as pd
 
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import COEFFICIENT_VERSION
-from tmhp.compressor_speed import RATED_POINT_AIR_TO_WATER
 from tmhp.constants import c_w
 from tmhp.standard_conditions import en14511_water_rise
-from validation.coefficients.recorded_maps.v2026_09_24 import ETA_EM_REF, eta_isen_default, make_eta_vol
-
-# The pre-refit correlations (Guth shape, Cuevas leakage term, 0.90 - 0.02 PR) are frozen
-# verbatim under validation/coefficients/v1-legacy/ so the ablation can still run them.
-_LEGACY_PATH = Path(__file__).resolve().parents[1] / "coefficients" / "v1-legacy" / "legacy_forms.py"
-
-
-def _load_legacy():
-    import importlib.util
-
-    spec = importlib.util.spec_from_file_location("tmhp_legacy_v1_forms", _LEGACY_PATH)
-    mod = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(mod)
-    return mod
-
+from validation.floor import at_lowest_step, floor_duty
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -157,11 +135,10 @@ def en14825_water_flow(capacity_w: float, application: str) -> float:
 
 
 def _running_heat(result: dict, fallback: float) -> float:
-    """Heat the water carries at a solved point [W]: the cycling floor's continuous duty, else the delivered mean."""
+    """Heat the water carries at a solved point [W]: the delivered heat of a running row, else ``fallback``."""
     if result.get("failure_reason", "none") != "none":
         return fallback
-    key = "Q_min [W]" if result.get("capacity_clamped") == "min" else "Q_ref_tank [W]"
-    value = float(result.get(key, float("nan")))
+    value = float(result.get("Q_ref_tank [W]", float("nan")))
     return value if value == value and value > 0.0 else fallback
 
 
@@ -261,46 +238,9 @@ class Variant:
     kwargs: dict
 
 
-def _rated_constants() -> dict:
-    """The three 2026-09-24 correlations (record) evaluated once, at the air-to-water rated point."""
-    rated = RATED_POINT_AIR_TO_WATER
-    # A representative lift for A7/W35; the frozen variant is meant to be the
-    # same machine without speed dependence, not a different machine.
-    pressure_ratio = 2.7
-    return {
-        "eta_cmp_isen": eta_isen_default(pressure_ratio),
-        "eta_cmp_vol": make_eta_vol(rated.rps)(pressure_ratio, rated.rps),
-        "eta_cmp": ETA_EM_REF,
-    }
-
-
 def variants() -> tuple[Variant, ...]:
-    frozen = _rated_constants()
-    legacy = _load_legacy()
+    """The compressor descriptions under test: the defaults (the ablation arms of before #274 are gone)."""
     return (
-        Variant(
-            "ideal",
-            "ideal compressor",
-            "eta_isen = eta_vol = eta_em = 1.0 (TMHP's ASHP before this work)",
-            {"eta_cmp_isen": 1.0, "eta_cmp_vol": 1.0, "eta_cmp": 1.0},
-        ),
-        Variant(
-            "constant",
-            "frozen at rated point",
-            f"eta_isen {frozen['eta_cmp_isen']:.3f}, eta_vol {frozen['eta_cmp_vol']:.3f}, "
-            f"eta_em {frozen['eta_cmp']:.2f}; no speed dependence",
-            dict(frozen),
-        ),
-        Variant(
-            "legacy-v1",
-            "pre-refit defaults (v1)",
-            "0.90 - 0.02 PR; 1 - 0.020(PR-1) - 3.5(1/rps - 1/50); 0.80 x Guth shape in relative speed",
-            {
-                "eta_cmp_isen": legacy.eta_isen_default,
-                "eta_cmp_vol": legacy.eta_vol_default,
-                "eta_cmp": legacy.make_eta_em(RATED_POINT_AIR_TO_WATER.rps),
-            },
-        ),
         Variant(
             "defaults",
             "TMHP defaults",
@@ -317,15 +257,22 @@ def trajectory(
     variant: Variant, capacity_w: float, refrigerant: str, application: str, oversizing: float
 ) -> list[dict]:
     # The declared COP of a part-load condition belongs to the capacity the unit
-    # runs at there; the standard applies the cycling degradation afterwards, in
-    # the bin calculation. Compare with the running machine, not with the mean
-    # over the cycling period that analyze_steady reports by default.
-    model = AirSourceHeatPumpBoiler(hp_capacity=capacity_w, ref=refrigerant, Cd_cycling=None, **variant.kwargs)
+    # runs at there; the standard applies a cycling degradation afterwards, in
+    # the bin calculation. A point without an operating point is the unit off
+    # in analyze_steady: compare with the unit at its lowest step
+    # (validation.floor.at_lowest_step).
+    model = AirSourceHeatPumpBoiler(hp_capacity=capacity_w, ref=refrigerant, **variant.kwargs)
     design_load = capacity_w * oversizing
     m_dot_w = en14825_water_flow(capacity_w, application)
     rows = []
     for label, t_outdoor, lwt, load_ratio in EN14825_POINTS[application]:
-        result, t_entering = solve_at_leaving_water(model, t_outdoor, lwt, design_load * load_ratio, m_dot_w)
+        request = design_load * load_ratio
+        below = floor_duty(solve_at_leaving_water(model, t_outdoor, lwt, request, m_dot_w)[0], request) is not None
+        result, t_entering = at_lowest_step(
+            lambda q, t=t_outdoor, w=lwt: solve_at_leaving_water(model, t, w, q, m_dot_w),
+            request,
+            row=lambda o: o[0],
+        )
         ok = result.get("failure_reason", "none") == "none"
         rows.append(
             {
@@ -342,7 +289,7 @@ def trajectory(
                 "m_dot_w_kg_s": m_dot_w,
                 # A failed point carries no speed (#102); keep the row, NaN speed.
                 "rps": float(result.get("cmp_rpm [rpm]") or float("nan")) / 60.0,
-                "clamped": result.get("capacity_clamped") is not None,
+                "clamped": below or result.get("capacity_clamped") is not None,
                 "cop": float(result["cop_sys [-]"]) if ok else float("nan"),
                 "failure_reason": result.get("failure_reason", "none"),
             }
@@ -399,8 +346,7 @@ def parity_under(variant: Variant) -> dict:
 
 
 #: Worker pool for ``--jobs N``. Tasks are addressed by variant key, not by
-#: :class:`Variant`, because the legacy forms are loaded from a file and do not
-#: pickle; each worker rebuilds :func:`variants`. ``map`` keeps input order, so
+#: :class:`Variant`; each worker rebuilds :func:`variants`. ``map`` keeps input order, so
 #: the written CSVs are the same as a serial run's.
 _POOL: ProcessPoolExecutor | None = None
 
@@ -426,7 +372,7 @@ def _trajectory_by_key(key: str, capacity_w: float, refrigerant: str, applicatio
 
 def main() -> None:
     global _POOL
-    parser = argparse.ArgumentParser(description="EN 14825 trend and coefficient ablation")
+    parser = argparse.ArgumentParser(description="EN 14825 trend of the default compressor maps")
     parser.add_argument("--jobs", type=int, default=1, help="worker processes (default 1: serial)")
     args = parser.parse_args()
     if args.jobs > 1:

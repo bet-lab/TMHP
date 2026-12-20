@@ -1,139 +1,235 @@
-/**
- * ⑧ Command palette (Cmd+K / Ctrl+K).
- *
- * Reads page titles + URLs from Sphinx's _static/searchindex.js. Opens
- * a modal with a fuzzy filter; ↑ ↓ navigate, Enter opens, Esc closes.
- */
+/** Find pages, Python objects, inputs and result keys in the built Sphinx index. */
 (function () {
   "use strict";
 
-  const STATE = { items: null, modal: null, input: null, list: null, focusIdx: 0 };
+  // A URL relative to this script works on directory and nested 404 pages too.
+  const root = new URL("../../../", document.currentScript.src);
+  let pages;
+  let active = 0;
 
-  function staticDir() {
-    const parts = window.location.pathname.replace(/\/$/, "").split("/").filter(Boolean);
-    return parts.length ? "../".repeat(parts.length - 1) + "_static" : "_static";
-  }
-  function docRootUrl() {
-    const parts = window.location.pathname.replace(/\/$/, "").split("/").filter(Boolean);
-    return parts.length ? "../".repeat(parts.length - 1) : "./";
-  }
-
-  function loadIndex() {
-    if (STATE.items) return Promise.resolve(STATE.items);
+  /** Under file://, a script tag can read the local index where fetch cannot. */
+  function localIndex(url) {
+    if (typeof Search !== "undefined") return Search._index;
     return new Promise((resolve, reject) => {
-      const prev = window.Search;
-      window.Search = {
-        setIndex(idx) {
-          const docs = idx.docnames || [];
-          const titles = idx.titles || [];
-          STATE.items = docs.map((d, i) => ({
-            url: docRootUrl() + d + ".html",
-            title: titles[i] || d,
-            doc: d,
-          }));
-          window.Search = prev;
-          resolve(STATE.items);
-        },
+      const script = document.createElement("script");
+      let payload;
+      window.Search = { setIndex: index => { payload = index; } };
+      script.src = url;
+      script.onload = script.onerror = () => {
+        delete window.Search;
+        script.remove();
+        if (payload) resolve(payload);
+        else reject(new Error("Missing local Sphinx index"));
       };
-      const s = document.createElement("script");
-      // Sphinx places searchindex.js at the build root, not under _static/.
-      s.src = `${docRootUrl()}searchindex.js`;
-      s.onerror = () => reject(new Error("searchindex.js failed to load"));
-      document.head.appendChild(s);
+      document.head.appendChild(script);
     });
   }
 
-  function ensureModal() {
-    if (STATE.modal) return STATE.modal;
-    const wrap = document.createElement("div");
-    wrap.className = "cmdk-overlay";
-    wrap.innerHTML = `
-      <div class="cmdk-modal" role="dialog" aria-label="Command palette">
-        <input class="cmdk-input" type="text" placeholder="Search pages…" autocomplete="off">
-        <ul class="cmdk-list" role="listbox"></ul>
-      </div>
-    `;
-    document.body.appendChild(wrap);
-    STATE.modal = wrap;
-    STATE.input = wrap.querySelector(".cmdk-input");
-    STATE.list = wrap.querySelector(".cmdk-list");
-
-    wrap.addEventListener("click", (e) => { if (e.target === wrap) close(); });
-    STATE.input.addEventListener("input", render);
-    STATE.input.addEventListener("keydown", onKey);
-    return wrap;
+  /** Keep Shibuya's full-text results page and its Search object untouched. */
+  async function loadIndex() {
+    const url = new URL("searchindex.js", root);
+    if (url.protocol === "file:") return localIndex(url);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(response.statusText);
+    const text = await response.text();
+    const match = /^Search\.setIndex\(([\s\S]+)\);?$/.exec(text.trim());
+    if (!match) throw new Error("Unexpected Sphinx index format");
+    return JSON.parse(match[1]);
   }
 
-  function open() {
-    ensureModal();
-    STATE.modal.classList.add("open");
-    STATE.input.value = "";
-    STATE.focusIdx = 0;
-    loadIndex()
-      .then(render)
-      .catch(err => {
-        console.error("cmdk: failed to load searchindex.js", err);
-        STATE.list.innerHTML =
-          `<li class="cmdk-empty">Search index failed to load. Try the search box in the header.</li>`;
+  /** Sphinx compresses anchors equal to the object name or the type-prefixed name. */
+  async function loadPages() {
+    const { docnames, titles, objects, objnames } = await loadIndex();
+    const items = docnames.map((name, i) => ({
+      url: new URL(name + ".html", root).href,
+      title: titles[i] || name,
+      name,
+      // A family abbreviation selects its guide ahead of its theory and API pages.
+      keyword: name.startsWith("models/") ? name.slice(7) : name,
+      page: true,
+    }));
+    for (const [prefix, entries] of Object.entries(objects)) {
+      for (const [i, type, , anchor, name] of entries) {
+        const kind = objnames[type][1];
+        const full = prefix ? prefix + "." + name : name;
+        const url = new URL(items[i].url);
+        url.hash = anchor === "-" ? kind + "-" + full : anchor || full;
+        const member = ["method", "attribute", "property"].includes(kind);
+        const title = member ? prefix.split(".").pop() + "." + name : name;
+        let context = docnames[i];
+        if (kind === "model-parameter") context = prefix;
+        if (kind === "result-key") context = "Result keys";
+        items.push({ url: url.href, title, name: context, keyword: name.split(" [")[0], full });
+      }
+    }
+    return items;
+  }
+
+  /** Exact symbol or guide names beat partial matches, including related parameters. */
+  function find(items, query) {
+    if (!query) return items.filter(item => item.page);
+    const exact = [], starts = [], contains = [];
+    for (const item of items) {
+      const keyword = item.keyword.toLowerCase();
+      const title = item.title.toLowerCase();
+      const full = item.full?.toLowerCase();
+      if (query === keyword || query === title || query === full || query === "tmhp." + title) {
+        exact.push(item);
+      } else if (keyword.startsWith(query) || title.startsWith(query)) {
+        starts.push(item);
+      } else if (title.includes(query) || full?.includes(query) || (item.page && item.name.includes(query))) {
+        contains.push(item);
+      }
+    }
+    // Short prefixes may match thousands of objects. Keep the keyboard list responsive.
+    return [...exact, ...starts, ...contains].slice(0, 60);
+  }
+
+  const modal = document.createElement("dialog");
+  modal.className = "cmdk-modal";
+  modal.setAttribute("aria-label", "Find a page, API or result key");
+  modal.innerHTML = `
+    <div class="cmdk-controls">
+      <input class="cmdk-input" placeholder="Find a page, API or result key" autofocus autocomplete="off"
+        aria-label="Find a page, API or result key" role="combobox" aria-controls="cmdk-list"
+        aria-expanded="true" aria-autocomplete="list">
+      <button type="button" class="cmdk-close">Close</button>
+    </div>
+    <ul class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Search results"></ul>
+    <p class="cmdk-empty" role="status"></p>
+  `;
+  document.body.appendChild(modal);
+  const input = modal.querySelector("input");
+  const list = modal.querySelector("ul");
+  const status = modal.querySelector("p");
+
+  /** Keep the highlighted option, keyboard selection and screen reader in sync. */
+  function select(index) {
+    active = index;
+    Array.from(list.children).forEach((item, i) => {
+      item.classList.toggle("active", i === active);
+      item.setAttribute("aria-selected", String(i === active));
+    });
+    const item = list.children[active];
+    if (item) {
+      input.setAttribute("aria-activedescendant", item.id);
+      item.scrollIntoView({ block: "nearest" });
+    } else {
+      input.removeAttribute("aria-activedescendant");
+    }
+  }
+
+  /** Filter the page list and initially select its first match for Enter. */
+  function render(items) {
+    const query = input.value.trim().toLowerCase().replace(/\(\)$/, "");
+    const matches = find(items, query);
+    list.replaceChildren();
+    for (const [i, page] of matches.entries()) {
+      const option = document.createElement("li");
+      option.className = "cmdk-item";
+      option.id = "cmdk-" + i;
+      option.setAttribute("role", "option");
+      option.textContent = page.title;
+      const path = document.createElement("span");
+      path.className = "cmdk-doc";
+      path.textContent = page.name;
+      option.appendChild(path);
+      option.addEventListener("pointermove", () => { if (i !== active) select(i); });
+      option.addEventListener("click", () => {
+        close();
+        location.assign(page.url);
       });
-    setTimeout(() => STATE.input.focus(), 10);
+      list.appendChild(option);
+    }
+    status.textContent = matches.length ? "" : "No results for “" + query + "”.";
+    select(0);
   }
 
+  /** Share the index request across keystrokes. A failed load retries on reopen. */
+  async function search() {
+    try {
+      pages ??= loadPages();
+      render(await pages);
+    } catch {
+      pages = null;
+      status.textContent = "Search index unavailable. ";
+      const fallback = document.createElement("a");
+      const target = new URL("search.html", root);
+      target.searchParams.set("q", input.value);
+      fallback.href = target.href;
+      fallback.textContent = "Use full-text search";
+      status.appendChild(fallback);
+    }
+  }
+
+  /** Show a fresh list and let the native dialog handle focus restoration and Escape. */
+  function open() {
+    if (modal.open) return;
+    input.value = "";
+    status.textContent = "Loading pages…";
+    modal.showModal();
+    search();
+  }
+
+  /** Dismiss the palette without navigating. */
   function close() {
-    if (STATE.modal) STATE.modal.classList.remove("open");
+    modal.close();
   }
 
-  function render() {
-    if (!STATE.items) return;
-    const q = STATE.input.value.trim().toLowerCase();
-    const items = !q ? STATE.items.slice(0, 12)
-      : STATE.items.filter(it =>
-          it.title.toLowerCase().includes(q) || it.doc.toLowerCase().includes(q)
-        ).slice(0, 12);
-    if (!items.length) {
-      STATE.list.innerHTML = `<li class="cmdk-empty">No pages match “${q}”.</li>`;
-      return;
+  input.addEventListener("input", search);
+  input.addEventListener("keydown", (event) => {
+    const count = list.children.length;
+    if (!count) return;
+    if (event.key === "Enter") {
+      list.children[active].click();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      select((active + (event.key === "ArrowDown" ? 1 : -1) + count) % count);
     }
-    STATE.list.innerHTML = items.map((it, i) =>
-      `<li role="option" class="cmdk-item${i === STATE.focusIdx ? " active" : ""}"
-           data-url="${it.url}">${it.title}<span class="cmdk-doc">${it.doc}</span></li>`
-    ).join("");
-    STATE.list.querySelectorAll("li.cmdk-item").forEach((li, i) => {
-      li.addEventListener("mouseenter", () => { STATE.focusIdx = i; updateFocus(); });
-      li.addEventListener("click", () => { window.location = li.dataset.url; });
-    });
-  }
-
-  function updateFocus() {
-    const items = STATE.list.querySelectorAll("li.cmdk-item");
-    items.forEach((li, i) => li.classList.toggle("active", i === STATE.focusIdx));
-    const cur = STATE.list.querySelector("li.cmdk-item.active");
-    if (cur) cur.scrollIntoView({ block: "nearest" });
-  }
-
-  function onKey(e) {
-    const items = STATE.list.querySelectorAll("li.cmdk-item");
-    const n = items.length;
-    if (e.key === "Escape") { close(); }
-    else if (e.key === "Enter") {
-      const cur = STATE.list.querySelector("li.cmdk-item.active");
-      if (cur) window.location = cur.dataset.url;
+  });
+  modal.querySelector("button").addEventListener("click", close);
+  modal.addEventListener("click", (event) => { if (event.target === modal) close(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && modal.open) {
+      event.preventDefault();
+      close();
+    } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k"
+        && !document.querySelector("dialog[open]")) {
+      event.preventDefault();
+      open();
     }
-    else if (e.key === "ArrowDown" && n > 0) {
-      e.preventDefault();
-      STATE.focusIdx = (STATE.focusIdx + 1) % n; updateFocus();
-    }
-    else if (e.key === "ArrowUp" && n > 0) {
-      e.preventDefault();
-      STATE.focusIdx = (STATE.focusIdx - 1 + n) % n; updateFocus();
-    }
-  }
-
-  document.addEventListener("keydown", (e) => {
-    const isMac = navigator.platform.toLowerCase().includes("mac");
-    const trigger = (isMac && e.metaKey) || (!isMac && e.ctrlKey);
-    if (trigger && (e.key === "k" || e.key === "K")) { e.preventDefault(); open(); }
   });
 
+  const box = document.querySelector(".searchbox");
+  const actions = document.querySelector(".sy-head-actions");
+  if (box && actions) {
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "cmdk-trigger";
+    trigger.title = "Find a page, API or result key";
+    trigger.setAttribute("aria-label", trigger.title);
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
+    trigger.addEventListener("click", () => {
+      // Some touch browsers do not focus a tapped button before showing a dialog.
+      trigger.focus({ preventScroll: true });
+      open();
+    });
+
+    // Shibuya puts its full-text box inside the collapsed menu on phones.
+    // Move the single button across breakpoints so it stays in the header.
+    const compact = matchMedia("(max-width: 960px), (hover: none)");
+    function positionTrigger() {
+      if (compact.matches) {
+        trigger.textContent = "Find";
+        actions.prepend(trigger);
+      } else {
+        trigger.textContent = /mac/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
+        box.after(trigger);
+      }
+    }
+    compact.addEventListener("change", positionTrigger);
+    positionTrigger();
+  }
   window.tmhpCmdK = { open, close };
 })();

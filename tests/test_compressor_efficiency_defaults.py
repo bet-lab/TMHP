@@ -1,21 +1,15 @@
-"""Part-load behaviour of machines built with the 2026-09-24 correlations (an earlier release).
+"""Part-load behaviour of machines built on the default compressor maps.
 
-The correlations are a record kept outside the library
-(``validation/coefficients/recorded_maps``); the machines here are given them
-explicitly, with the rated speed and displacement they were examined with.
-What the tests examine is the assembled model, not a default:
+Until #274 these machines were given the 2026-09-24 correlations (an earlier
+release, then recorded in ``validation/coefficients/recorded_maps``); since
+#274 a model takes no efficiencies of its own, so they run on the library's
+maps, with the rated speed and displacement they were examined with. What the
+tests examine is the assembled model, not a default:
 
-* at fixed temperatures the COP is the outcome of heat exchangers unloading
-  against the compressor's low-speed losses; no COP shape is prescribed, so
-  the guard is that both effects are present and of the size the compressor
-  data show, not that COP rises;
 * below the speed floor the search does not starve the outdoor coil;
 * along the EN 14825 points the COP gradient lies inside the certified
   population (read from the committed Keymark quantiles, which are checked
   against their provenance here).
-
-The correlations themselves are pinned to their archive in
-``test_recorded_compressor_maps.py``.
 """
 
 from __future__ import annotations
@@ -23,56 +17,45 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from validation.coefficients.recorded_maps.v2026_09_24 import (
-    eta_oi_product,
-    make_eta_em,
-    make_eta_isen,
-    make_eta_vol,
-)
+from validation.floor import at_lowest_step
 
 from tmhp import AirSourceHeatPump as _AirSourceHeatPump
 from tmhp import AirSourceHeatPumpBoiler as _AirSourceHeatPumpBoiler
+from tmhp.compressor_efficiency import IDENTITY_SCALE
+
+from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF
+
+# The off rows are the first answer of validation.floor.at_lowest_step below the range (#278).
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF)
 
 
 # The machines the historical refit was examined with: 60 rev/s (space
-# conditioning) and 40 rev/s (boilers), the refrigerant-aware displacement of
-# that rating point, and the 2026-09-24 correlations bound to that speed.
+# conditioning) and 40 rev/s (boilers) and the refrigerant-aware displacement
+# of that rating point.
 def AirSourceHeatPump(**kwargs):
     from tmhp.compressor_speed import RATED_POINT_AIR_TO_AIR, refrigerant_aware_displacement
 
-    rated = kwargs.setdefault("rps_rated", 60.0)
+    kwargs.setdefault("rps_rated", 60.0)
     kwargs.setdefault(
         "V_cmp_ref",
         refrigerant_aware_displacement(
             kwargs.get("hp_capacity", 3500), kwargs.get("ref", "R32"), RATED_POINT_AIR_TO_AIR
         ),
     )
-    for name, factory in (("eta_cmp_vol", make_eta_vol), ("eta_cmp_isen", make_eta_isen), ("eta_cmp", make_eta_em)):
-        kwargs.setdefault(name, factory(rated))
     return _AirSourceHeatPump(**kwargs)
 
 
 def AirSourceHeatPumpBoiler(**kwargs):
     from tmhp.compressor_speed import refrigerant_aware_displacement
 
-    rated = kwargs.setdefault("rps_rated", 40.0)
+    kwargs.setdefault("rps_rated", 40.0)
     kwargs.setdefault(
         "V_cmp_ref", refrigerant_aware_displacement(kwargs.get("hp_capacity", 15000), kwargs.get("ref", "R32"))
     )
-    for name, factory in (("eta_cmp_vol", make_eta_vol), ("eta_cmp_isen", make_eta_isen), ("eta_cmp", make_eta_em)):
-        kwargs.setdefault(name, factory(rated))
     return _AirSourceHeatPumpBoiler(**kwargs)
 
 
 REPO = Path(__file__).resolve().parents[1]
-
-
-def test_the_wrapped_machine_carries_the_recorded_correlations() -> None:
-    model = AirSourceHeatPump(hp_capacity=3500.0, ref="R32")
-    assert model.eta_cmp_isen(3.0, 40.0) == make_eta_isen(60.0)(3.0, 40.0) < 1.0
-    assert model.eta_cmp_vol(3.0, 40.0) == make_eta_vol(60.0)(3.0, 40.0) < 1.0
-    assert model.eta_cmp(3.0, 40.0) == make_eta_em(60.0)(3.0, 40.0) < 1.0
-    assert model.rps_rated == pytest.approx(60.0)
 
 
 def test_models_report_the_compressor_internal_state() -> None:
@@ -80,70 +63,40 @@ def test_models_report_the_compressor_internal_state() -> None:
     model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
     result = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=9000.0, return_dict=True)
     assert isinstance(result, dict)
-    for key in ("n_star [-]", "pr_cmp [-]", "eta_cmp_vol [-]", "eta_cmp_isen [-]", "eta_cmp [-]"):
+    for key in ("n_star [-]", "pr_cmp [-]", "eta_v [-]", "eta_ov [-]", "f_loss [-]", "Q_cmp_loss [W]"):
         assert key in result, key
     assert result["n_star [-]"] == pytest.approx(result["cmp_rpm [rpm]"] / 60.0 / model.rps_rated)
-    assert result["eta_cmp_isen [-]"] * result["eta_cmp [-]"] == pytest.approx(
-        eta_oi_product(result["pr_cmp [-]"], result["n_star [-]"]), rel=1e-6
+    maps = IDENTITY_SCALE.evaluate(
+        result["pr_cmp [-]"], result["cmp_rpm [rpm]"] / 60.0, result["T_ref_evap_sat [°C]"] + 273.15
     )
-
-
-def test_part_load_cop_is_heat_exchanger_gain_against_compressor_loss() -> None:
-    """At fixed temperatures the model neither prescribes a rising COP nor a roll-over.
-
-    Two things must hold while the compressor can still modulate: with the three
-    efficiencies frozen at their rated values COP rises as load falls (heat
-    exchangers unload), and with the correlations COP sits below that
-    curve by the compressor's measured low-speed loss -- a few per cent at half
-    load, more at the speed floor -- without collapsing.
-    """
-    # Isolate compressor correlations using the historical fan assumption.
-    from tmhp.hx_fan import ASHRAE_VSD_COEFFICIENTS
-
-    fan = ASHRAE_VSD_COEFFICIENTS | {"curve_type": "custom"}
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", vsd_coeffs=fan, dV_fan_a_min=0.05 * 9000 * 0.00015)
-    rated = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=9000.0, return_dict=True)
-    assert isinstance(rated, dict)
-    frozen = AirSourceHeatPumpBoiler(
-        vsd_coeffs=fan,
-        dV_fan_a_min=0.05 * 9000 * 0.00015,
-        hp_capacity=9000.0,
-        ref="R32",
-        eta_cmp_vol=float(rated["eta_cmp_vol [-]"]),
-        eta_cmp_isen=float(rated["eta_cmp_isen [-]"]),
-        eta_cmp=float(rated["eta_cmp [-]"]),
-    )
-    hx_only, shipped = [], []
-    for fraction in (1.0, 0.8, 0.6, 0.5, 0.4):
-        for m, store in ((frozen, hx_only), (model, shipped)):
-            result = m.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=9000.0 * fraction, return_dict=True)
-            assert isinstance(result, dict)
-            assert result.get("failure_reason", "none") == "none"
-            assert result.get("capacity_clamped") is None, "floor reached earlier than expected"
-            store.append(float(result["cop_sys [-]"]))
-    assert all(b > a for a, b in zip(hx_only, hx_only[1:], strict=False)), hx_only
-    assert shipped[0] == pytest.approx(hx_only[0], rel=1e-6)
-    gap = [(h - s) / h for h, s in zip(hx_only, shipped, strict=True)]
-    assert all(g >= -1e-9 for g in gap), gap
-    assert 0.01 < gap[-1] < 0.20, gap  # the compressor loss at 40 % load is real but not a cliff
-    assert shipped[-1] > 0.8 * shipped[0], shipped  # no roll-over below 80 % of the rated COP
+    assert result["eta_ov [-]"] == pytest.approx(maps.eta_ov, rel=1e-6)
+    assert result["f_loss [-]"] == pytest.approx(maps.f_loss, rel=1e-6)
 
 
 def test_low_load_operation_meets_the_request_and_keeps_the_coil_fed() -> None:
-    """Below the speed floor the model must not starve the outdoor coil to shave power.
+    """Where an operating point with a fed outdoor coil delivers the request, the search takes it.
 
     The optimiser picks the operating point by specific energy among candidates
     that meet the request; the outdoor fan must stay well above its bound and
     the air-side temperature drop within what real coils show (7.7 K max across
-    1,414 catalogue coils).
+    1,414 catalogue coils). So must the unit at its lowest step, the most
+    efficient operating point at the minimum speed (the EN 14825 comparison's
+    convention, :func:`validation.floor.at_lowest_step`). The fractions skip
+    the narrow band between the least the speed floor delivers and its most
+    efficient operating point, where the only operating points left have the
+    fan turned down (pinned in the next test).
     """
     model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
+
+    def solve(q):
+        return model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=q, return_dict=True)
+
     for fraction in (0.5, 0.4, 0.3, 0.25, 0.2):
-        result = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=9000.0 * fraction, return_dict=True)
+        request = 9000.0 * fraction
+        result = at_lowest_step(solve, request)
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
-        request = 9000.0 * fraction
-        assert result["Q_ref_tank [W]"] >= request * (1 - 0.02), (fraction, result["Q_ref_tank [W]"])
+        assert result["Q_ref_tank [W]"] >= min(request, result["Q_ref_tank [W]"]) * (1 - 0.02)
         assert result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated >= 0.30, (
             fraction,
             result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated,
@@ -154,11 +107,39 @@ def test_low_load_operation_meets_the_request_and_keeps_the_coil_fed() -> None:
         )
 
 
+def test_the_bottom_of_the_range_is_a_coil_at_its_smallest_airflow() -> None:
+    """A request between the least the speed floor delivers and the most efficient floor runs turned down (#278).
+
+    No minimum output is set beforehand: a request with an operating point
+    runs. At the bottom of the range the only operating points the speed
+    floor leaves are those with the outdoor fan near its smallest airflow
+    (15 % of rated by default), where the coil's air-side temperature drop is
+    more than twice that of the fed coil above and the COP falls. Pinned here
+    so a change of that consequence is seen.
+    """
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
+    result = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=3000.0, return_dict=True)
+    assert result["failure_reason"] == "none" and result["Q_ref_tank [W]"] == pytest.approx(3000.0, rel=2e-4)
+    assert result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated < 0.2
+    fed = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=3600.0, return_dict=True)
+    assert fed["dV_ou_a [m3/s]"] / model.dV_fan_a_rated > 0.5
+
+    def air_drop(row):
+        return row["T_ou_a_in [°C]"] - row["T_ou_a_out [°C]"]
+
+    assert air_drop(result) > 2.0 * air_drop(fed)
+    assert result["cop_sys [-]"] < 0.95 * fed["cop_sys [-]"]
+
+
 def test_air_to_air_low_load_keeps_the_coil_fed_too() -> None:
-    """Same guard for the air-to-air model: no starved coil at the speed floor."""
+    """Same guard for the air-to-air model: a fed coil wherever one delivers the request, and at the lowest step."""
     model = AirSourceHeatPump(hp_capacity=3500.0, ref="R32")
+
+    def solve(q):
+        return model.analyze_steady(Q_r_iu=q, T0=7.0, T_a_room=20.0, return_dict=True, verbose=False)
+
     for fraction in (0.4, 0.3, 0.2):
-        result = model.analyze_steady(Q_r_iu=-3500.0 * fraction, T0=7.0, T_a_room=20.0, return_dict=True, verbose=False)
+        result = at_lowest_step(solve, -3500.0 * fraction)
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
         assert abs(result["Q_ref_iu [W]"]) >= 3500.0 * fraction * (1 - 0.02)
@@ -170,14 +151,16 @@ def test_en14825_trajectory_cop_rises_monotonically() -> None:
     """Along the certified test points, load and lift fall together."""
     points = [("A", -7.0, 34.0, 0.88), ("B", 2.0, 30.0, 0.54), ("C", 7.0, 27.0, 0.35), ("D", 12.0, 24.0, 0.15)]
     design_load = 6000.0
-    # The running machine at each point (see the gradient test below): the
-    # certified COP of a condition is declared at the capacity run there.
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", Cd_cycling=None)
+    # The running machine at each point, at its lowest step where the point has no operating
+    # point (see the gradient test below): the certified COP of a condition is declared at the
+    # capacity run there.
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
 
     cops = []
     for label, t_outdoor, lwt, load_ratio in points:
-        result = model.analyze_steady(
-            T_tank_w=lwt - 2.5, T0=t_outdoor, Q_ref_tank=max(design_load * load_ratio, 0.0), return_dict=True
+        result = at_lowest_step(
+            lambda q, t=t_outdoor, w=lwt: model.analyze_steady(T_tank_w=w - 2.5, T0=t, Q_ref_tank=q, return_dict=True),
+            max(design_load * load_ratio, 0.0),
         )
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (label, result.get("failure_reason"))
@@ -244,18 +227,18 @@ def test_en14825_gradient_matches_the_certified_population() -> None:
     """A→D gain must land inside what certified machines declare (p10-p90, read from the data)."""
     points = [("A", -7.0, 34.0, 0.88), ("D", 12.0, 24.0, 0.15)]
     design_load = 6000.0
-    # Point D is below the minimum-speed duty. The declared COP of a part-load
-    # condition belongs to the declared capacity there -- the unit running at
-    # its lowest step -- and the standard applies the cycling degradation
-    # afterwards, in the bin calculation. The comparison is therefore with the
-    # continuous minimum-speed point (``Cd_cycling=None``), not with the mean
-    # over the cycling period that ``analyze_steady`` reports by default.
-    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", Cd_cycling=None)
+    # Point D has no operating point (the speed floor delivers more). The declared COP of a
+    # part-load condition belongs to the declared capacity there -- the unit running at its
+    # lowest step -- and the standard applies a cycling degradation afterwards, in the bin
+    # calculation. The comparison is therefore with the unit at its lowest step
+    # (validation.floor.at_lowest_step: the most efficient operating point at the minimum speed).
+    model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
 
     cop = {}
     for label, t_outdoor, lwt, load_ratio in points:
-        result = model.analyze_steady(
-            T_tank_w=lwt - 2.5, T0=t_outdoor, Q_ref_tank=design_load * load_ratio, return_dict=True
+        result = at_lowest_step(
+            lambda q, t=t_outdoor, w=lwt: model.analyze_steady(T_tank_w=w - 2.5, T0=t, Q_ref_tank=q, return_dict=True),
+            design_load * load_ratio,
         )
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", label

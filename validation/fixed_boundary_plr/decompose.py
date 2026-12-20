@@ -1,20 +1,16 @@
-"""Why the fixed-boundary COP moves with load: heat-exchanger relief against
-compressor low-speed loss (plan v3 Sec. 8), and before/after the refit.
+"""Why the fixed-boundary COP moves with load: the running cycle of the shipped compressor.
 
-For every case of the fixed-boundary sweep the same model is solved four ways:
+For every case of the fixed-boundary sweep the model is solved on its running
+cycle (``CYCLE_SETTINGS``: no on-off averaging, no frost) with the shipped
+maps (``tmhp.compressor_efficiency``), variant ``current``. Rows at the
+compressor speed floor are kept and flagged as in ``sweep.py``.
 
-``current``       shipped correlations (``tmhp.compressor_efficiency``)
-``hx_only``       the three efficiencies frozen at their PLR = 1 values of the
-                  ``current`` run -- what the heat exchangers alone do when
-                  the load falls (Effect A: lower lift at lower mass flow)
-``previous``      the frozen v2026-09-15b module
-                  (``validation/coefficients/v2026-09-15b/frozen_forms.py``)
-``previous_hx``   v2026-09-15b efficiencies frozen at their PLR = 1 values
-
-Effect B (compressor) at a given PLR is ``current - hx_only``; the refit's
-change is ``current - previous``.  Rows at the compressor speed floor are kept
-and flagged as in ``sweep.py``, and every model is built with its
-``CYCLE_SETTINGS`` (running cycle: no on-off averaging, no frost).
+Until #274 the same model was also solved with the three efficiencies frozen
+at their PLR = 1 values (``hx_only``: what the heat exchangers alone do) and
+with the frozen v2026-09-15b correlations (``previous``, ``previous_hx``).
+Since #274 a model takes no efficiencies of its own, only scale factors on the
+default maps, so those variants cannot be built; their last results are in the
+history before that change.
 
 Output: ``validation/data/fixed_boundary_plr/decomposition.csv`` with a
 ``variant`` column, in the layout of ``sweep.py`` so ``shape_metrics.py``
@@ -27,14 +23,12 @@ Run::
 
 from __future__ import annotations
 
-import importlib.util
 from pathlib import Path
 
 import pandas as pd
 
 from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import COEFFICIENT_VERSION
-from tmhp.compressor_speed import RATED_POINT_AIR_TO_AIR, RATED_POINT_AIR_TO_WATER
 from validation.fixed_boundary_plr.sweep import (
     ASHP_CASES,
     ASHPB_CASES,
@@ -46,32 +40,6 @@ from validation.fixed_boundary_plr.sweep import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO_ROOT / "validation" / "data" / "fixed_boundary_plr"
-PREVIOUS = REPO_ROOT / "validation" / "coefficients" / "v2026-09-15b" / "frozen_forms.py"
-
-
-def _previous_module():
-    spec = importlib.util.spec_from_file_location("tmhp_frozen_v20260915b", PREVIOUS)
-    mod = importlib.util.module_from_spec(spec)
-    assert spec.loader is not None
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def _previous_kwargs(rps_rated: float) -> dict:
-    prev = _previous_module()
-    return {
-        "eta_cmp_vol": prev.make_eta_vol(rps_rated),
-        "eta_cmp_isen": prev.eta_isen_default,
-        "eta_cmp": prev.make_eta_em(rps_rated),
-    }
-
-
-def _frozen_kwargs(row: dict) -> dict:
-    return {
-        "eta_cmp_vol": float(row["eta_vol"]),
-        "eta_cmp_isen": float(row["eta_isen"]),
-        "eta_cmp": float(row["eta_em"]),
-    }
 
 
 def _run_ashpb(cap, ref, t_out, t_tank, kwargs: dict, variant: str, version: str) -> list[dict]:
@@ -138,44 +106,27 @@ def _run_ashp(cap, ref, duty, t_out, t_room, kwargs: dict, variant: str, version
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     rows: list[dict] = []
-    prev_a2w = _previous_kwargs(RATED_POINT_AIR_TO_WATER.rps)
-    prev_a2a = _previous_kwargs(RATED_POINT_AIR_TO_AIR.rps)
     for cap, ref, t_out, t_tank in ASHPB_CASES:
-        cur = _run_ashpb(cap, ref, t_out, t_tank, {}, "current", COEFFICIENT_VERSION)
-        rows += cur
-        rows += _run_ashpb(cap, ref, t_out, t_tank, _frozen_kwargs(cur[0]), "hx_only", COEFFICIENT_VERSION)
-        prev = _run_ashpb(cap, ref, t_out, t_tank, prev_a2w, "previous", "v2026-09-15b")
-        rows += prev
-        rows += _run_ashpb(cap, ref, t_out, t_tank, _frozen_kwargs(prev[0]), "previous_hx", "v2026-09-15b")
+        rows += _run_ashpb(cap, ref, t_out, t_tank, {}, "current", COEFFICIENT_VERSION)
         print(f"ASHPB {ref} {t_out:g}/{t_tank:g} done")
     for cap, ref, duty, t_out, t_room in ASHP_CASES:
-        cur = _run_ashp(cap, ref, duty, t_out, t_room, {}, "current", COEFFICIENT_VERSION)
-        rows += cur
-        rows += _run_ashp(cap, ref, duty, t_out, t_room, _frozen_kwargs(cur[0]), "hx_only", COEFFICIENT_VERSION)
-        prev = _run_ashp(cap, ref, duty, t_out, t_room, prev_a2a, "previous", "v2026-09-15b")
-        rows += prev
-        rows += _run_ashp(cap, ref, duty, t_out, t_room, _frozen_kwargs(prev[0]), "previous_hx", "v2026-09-15b")
+        rows += _run_ashp(cap, ref, duty, t_out, t_room, {}, "current", COEFFICIENT_VERSION)
         print(f"ASHP {duty} {t_out:g}/{t_room:g} done")
     df = pd.DataFrame(rows)
     df.to_csv(OUT_DIR / "decomposition.csv", index=False)
-    # console summary: COP at the lowest common modulating PLR of each case
+    # console summary: COP at nameplate and at the lowest modulating PLR of each case
     pd.set_option("display.width", 250)
     summ = []
     for key, g in df.groupby(["model_class", "duty", "refrigerant", "t_outdoor_C", "t_sink_C"]):
         mod = g[(g.failure_reason == "none") & g.capacity_clamped.isna()]
-        plr_low = mod.groupby("variant").plr_request.min().max()
-        at = mod[mod.plr_request == plr_low].set_index("variant").cop_sys
-        top = mod[mod.plr_request == 1.0].set_index("variant").cop_sys
+        low = mod[mod.plr_request == mod.plr_request.min()].cop_sys
+        top = mod[mod.plr_request == 1.0].cop_sys
         summ.append(
             {
                 "case": " ".join(map(str, key)),
-                "plr_low": plr_low,
-                "cop_rated_current": top.get("current"),
-                "cop_low_current": at.get("current"),
-                "cop_low_hx_only": at.get("hx_only"),
-                "effect_B_compressor": at.get("current") - at.get("hx_only"),
-                "cop_low_previous": at.get("previous"),
-                "refit_change": at.get("current") - at.get("previous"),
+                "plr_low": mod.plr_request.min(),
+                "cop_rated": float(top.iloc[0]) if len(top) else float("nan"),
+                "cop_low": float(low.iloc[0]) if len(low) else float("nan"),
             }
         )
     print(pd.DataFrame(summ).to_string(index=False, float_format=lambda v: f"{v:.3f}"))

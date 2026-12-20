@@ -8,7 +8,7 @@ import pytest
 from .ci import check
 from .compare import Verdict
 from .receipt import build_receipt, default_run
-from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS
+from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS
 from .test_openmodelica_driver import FMI3_REFUSED
 from .test_simulink_driver import _discard_log, _status
 
@@ -47,13 +47,20 @@ def evidence(tmp_path):
         record["tmhp"]["commit"] = "current"
         stem = f"{host.lower()}-fmi3-{scenario}"
         if oms:
-            console = FMI3_REFUSED.replace("simulate.lua", f"{stem}.lua").replace(",Tmhp", ",fmu/Tmhp")
-            header = "$ returncode 1\ntmhp-compat newModel status 0\ninfo:    2 errors\n"
+            console = FMI3_REFUSED.replace("simulate.lua", f"{stem}.lua").replace("TmhpAshpb", "fmu/TmhpAshpb")
+            calls = ("setCommandLineOption", "setTempDirectory", "newModel", "addSystem")
+            header = "$ returncode 1\n" + "".join(f"tmhp-compat {call} status 0\n" for call in calls)
+            console = console.replace(
+                "error:   [NewComponent]", "info:    2 warnings\ninfo:    2 errors\n\nerror:   [NewComponent]"
+            )
             (tmp_path / f"{stem}.console.txt").write_text(header + console)
         else:
             (tmp_path / f"{stem}.log").write_text(_discard_log("fmi3"))
-            (tmp_path / f"{stem}.status.json").write_text(json.dumps(_status()))
-            table = pd.DataFrame({"time": range(0, 21601, 900), **dict.fromkeys((*OUTPUTS_REAL, *OUTPUTS_EXACT), 1)})
+            s3 = SCENARIOS["S3"]
+            status = _status(notes=[], block_parameters=[*s3.parameters, "preset"])
+            (tmp_path / f"{stem}.status.json").write_text(json.dumps(status))
+            table = s3.inputs.set_index("time").reindex(range(0, 21601, 900), method="ffill").reset_index()
+            table = table.assign(**dict.fromkeys((*OUTPUTS_REAL, *OUTPUTS_EXACT), 1))
             table["failure_reason"] = "none"
             table["T_tank_w"] = 50.0
             table.loc[table.time > 11700, "T_tank_w"] = 49.9
@@ -73,6 +80,8 @@ def evidence(tmp_path):
         "Log from FMU: [category:logStatusFatal, status:fmi3Fatal] simulation aborted",
         "ERROR: unexpected host failure",
         "fatal: simulation aborted",
+        "Simulation failed to initialize",
+        "Warning: solver failed to converge",
     ],
 )
 @pytest.mark.parametrize("host", ["Simulink", "OMSimulator"])
@@ -92,6 +101,8 @@ def test_additional_diagnostics_fail_even_with_the_expected_refusal(tmp_path, ev
     [
         ("2 errors", "3 errors"),
         ("newModel status 0", "newModel status 3"),
+        ("tmhp-compat newModel status 0\n", ""),
+        ("addSystem status 0", "addSystem status 0\ntmhp-compat addSubModel fmu status 0"),
         (".lua:9:", ".lua:9: fatal:"),
     ],
 )
@@ -103,6 +114,69 @@ def test_oms_rejects_contradictory_refusal_evidence(tmp_path, evidence, original
     log.write_text(log.read_text().replace(original, changed))
     with pytest.raises(ValueError, match="unexpected"):
         check(tmp_path, "OMSimulator", [f"{s}:1" for s in SCENARIOS], "current")
+
+
+@pytest.mark.parametrize("column", INPUTS)
+def test_simulink_requires_every_delivered_input(tmp_path, evidence, column):
+    """A receipt cannot substitute for a missing input port in the raw results."""
+    evidence("Simulink", "S3")
+    csv = tmp_path / "simulink-fmi3-S3.csv"
+    pd.read_csv(csv).drop(columns=column).to_csv(csv, index=False)
+    with pytest.raises(ValueError, match="unexpected"):
+        check(tmp_path, "Simulink", ["S3:1"], "current")
+
+
+@pytest.mark.parametrize(
+    ("time", "column", "value"),
+    [
+        (0, "T0", "-2"),
+        (10800, "RH_out", "0.8"),
+        (11700, "T_sup_w", "NaN"),
+        (12600, "dhw_draw", "5e-5"),
+        (12600, "T0", "inf"),
+        (19800, "dhw_draw", ""),
+        (20700, "T_sup_w", "11"),
+        (21600, "RH_out", "0.8"),
+    ],
+)
+def test_simulink_requires_s3_inputs_and_final_hold(tmp_path, evidence, time, column, value):
+    """Each step receives S3 inputs, and Simulink holds the last ones at the stop time."""
+    evidence("Simulink", "S3")
+    csv = tmp_path / "simulink-fmi3-S3.csv"
+    table = pd.read_csv(csv, dtype=str)
+    table.loc[table.time.astype(float) == time, column] = value
+    table.to_csv(csv, index=False)
+    with pytest.raises(ValueError, match="unexpected"):
+        check(tmp_path, "Simulink", ["S3:1"], "current")
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("notes", ["FMU logging not set: configuration failed"]),
+        ("notes", None),
+        ("error_id", None),
+        ("error_message", "simulation aborted"),
+        ("inports", 3),
+        ("outports", 7),
+        ("parameters", {**_status()["parameters"], "ref": "'R290'"}),
+        ("parameters", {**_status()["parameters"], "T_sur": "not set: configuration failed"}),
+        ("parameters", {**_status()["parameters"], "preset": "not set: configuration failed"}),
+        ("block_parameters", ["hp_capacity", "T_tank_w_init", "T_sur"]),
+    ],
+)
+def test_simulink_requires_clean_raw_setup(tmp_path, evidence, key, value):
+    """A failed setting or incomplete block setup disqualifies even a clean L0–L2 receipt."""
+    evidence("Simulink", "S3")
+    path = tmp_path / "simulink-fmi3-S3.status.json"
+    status = json.loads(path.read_text())
+    if value is None:
+        del status[key]
+    else:
+        status[key] = value
+    path.write_text(json.dumps(status))
+    with pytest.raises(ValueError, match="unexpected"):
+        check(tmp_path, "Simulink", ["S3:1"], "current")
 
 
 @pytest.mark.parametrize(

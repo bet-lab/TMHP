@@ -10,9 +10,10 @@ from pathlib import Path
 
 from .compare import normalize_exact
 from .hosts._common import FMU_NAMES
-from .hosts.simulink.run import l3_status, read_result, read_status
+from .hosts.openmodelica.run import calls_ok
+from .hosts.simulink.run import l0_status, l3_status, parameters_taken, read_result, read_status, written
 from .receipt import default_run, validate_receipt
-from .scenarios import OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS
+from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS
 
 OMS_VERSION = "2.1.3~9-ge3a3aeb4-linux-notlm-debug"
 SIM_VERSION = "26.2.0.3476561 (R2026b) Update 3"
@@ -22,26 +23,41 @@ DISCARD = (
     "RH_out must be a fraction from 0 to 1.1, or the start value -1, but was 1.5. "
     "The FMU state and outputs are unchanged."
 )
-_DIAGNOSTIC = re.compile(r"discard|error|fatal", re.IGNORECASE)
+_OMS_SETUP = ("setCommandLineOption", "setTempDirectory", "newModel", "addSystem")
 
 
 def _continued_after_refusal(out: Path) -> bool:
-    """Require healthy outputs throughout S3 and unchanged outputs on the refused step only."""
+    """Require the configured S3 run, with healthy outputs held only over the refused step."""
     scenario = SCENARIOS["S3"]
     status = read_status(out / "simulink-fmi3-S3.status.json")
     table = read_result(out / "simulink-fmi3-S3.csv")
     log = (out / "simulink-fmi3-S3.log").read_text()
-    if not status or status["release"] != SIM_VERSION or status["error_message"] or status["error_id"]:
+    if not status or status.get("release") != SIM_VERSION or l0_status(status) != "pass":
         return False
-    if status["simulated"] is not True or status["loaded"] is not True:
+    if status.get("simulated") is not True or not written(status) or not parameters_taken(scenario, status):
         return False
-    if table is None or [line.strip() for line in log.splitlines() if _DIAGNOSTIC.search(line)] != [DISCARD]:
+    if status.get("error_message") != "" or status.get("error_id") != "" or status.get("notes") != []:
+        return False
+    dialog = status.get("block_parameters")
+    if not isinstance(dialog, list) or not all(name in dialog for name in scenario.parameters):
+        return False
+    if status["parameters"].keys() != scenario.parameters.keys():
+        return False
+    if [line.strip() for line in log.splitlines() if line.strip()] != [
+        "# Debug Logging enabled for block tmhpCompat/FMU",
+        DISCARD,
+    ]:
+        return False
+    if table is None or set(table.columns) != {"time", *INPUTS, *OUTPUTS_REAL, *OUTPUTS_EXACT}:
         return False
     if scenario.reject_at_s is None or list(table.time) != [*scenario.inputs.time, scenario.stop_s]:
         return False
+    # MATLAB logs full-precision doubles and holds the last input at stop_s, without taking another step.
+    for name in INPUTS:
+        expected = scenario.inputs[name]
+        if table[name].dtype.kind not in "iuf" or list(table[name]) != [*expected, expected.iloc[-1]]:
+            return False
     # L2 only compares rows up to the refusal. Later temperatures and on/off states may still change.
-    if any(name not in table for name in (*OUTPUTS_REAL, *OUTPUTS_EXACT)):
-        return False
     for name in OUTPUTS_REAL:
         if table[name].dtype.kind not in "iuf" or not all(map(math.isfinite, table[name])):
             return False
@@ -55,6 +71,34 @@ def _continued_after_refusal(out: Path) -> bool:
     return l3_status(scenario, status, through_step, log, "fmi3") == "pass"
 
 
+def _oms_refusal(console: str, scenario: str) -> bool:
+    """Only the four setup calls may complete before the FMI 3 schema refusal."""
+    lines = [line.strip() for line in console.splitlines() if line.strip()]
+    if len(lines) != 1 + len(_OMS_SETUP) + 6 or lines[0] != "$ returncode 1":
+        return False
+    if not calls_ok("\n".join(lines[1:-6]), _OMS_SETUP):
+        return False
+    version, schema, warnings, errors, refusal, failed = lines[-6:]
+    return (
+        re.fullmatch(
+            r'warning: invalid "modeldescription\.xml" detected in file "fmu/TmhpAshpbFmi3Slave\.fmu" '
+            r"at line: \d+ column: \d+, attribute 'fmiVersion' has value '3\.0' that does not match its #FIXED value '2\.0'",
+            version,
+        )
+        is not None
+        and schema == 'warning: "modeldescription.xml" does not conform to the FMI-2.0 standard schema'
+        and warnings == "info:    2 warnings"
+        and errors == "info:    2 errors"
+        and refusal == REFUSAL
+        and re.fullmatch(
+            rf"error:   \[oms_RunFile\] omsimulator-fmi3-{re.escape(scenario)}\.lua:\d+: "
+            r"oms_addSubModel\(m\.root\.fmu,fmu/TmhpAshpbFmi3Slave\.fmu\) failed",
+            failed,
+        )
+        is not None
+    )
+
+
 def _known(out: Path, record: dict) -> bool:
     """Match the receipt and raw diagnostics to just the expected failure for this host."""
     levels = record["levels"]
@@ -63,28 +107,12 @@ def _known(out: Path, record: dict) -> bool:
     if record["host"]["name"] == "OMSimulator":
         scenario = record["scenario"]
         console = (out / f"omsimulator-fmi3-{scenario}.console.txt").read_text()
-        errors = []
-        for line in console.splitlines():
-            text = line.strip()
-            if text.startswith("tmhp-compat ") and not text.endswith(" status 0"):
-                return False
-            if _DIAGNOSTIC.search(text) and not re.fullmatch(r"info:\s+2 errors", text):
-                errors.append(text)
         return (
             levels == {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"}
             and record["blocked_reason"] == f"OMSimulator refused the archive: {REFUSAL}"
             and record["verdict"] is None
             and record["max_error"] == {}
-            and console.startswith("$ returncode 1\n")
-            and "attribute 'fmiVersion' has value '3.0' that does not match its #FIXED value '2.0'" in console
-            and len(errors) == 2
-            and errors[0] == REFUSAL
-            and re.fullmatch(
-                rf"error:   \[oms_RunFile\] omsimulator-fmi3-{re.escape(scenario)}\.lua:\d+: "
-                r"oms_addSubModel\(m\.root\.fmu,fmu/TmhpAshpbFmi3Slave\.fmu\) failed",
-                errors[1],
-            )
-            is not None
+            and _oms_refusal(console, scenario)
         )
     errors = record["max_error"]
     return (

@@ -33,8 +33,8 @@ behind a change are in its issue or pull request, not here.
   the DNI and DHI, and the plane irradiance made from them, in an hour with
   only one usable neighbour (on the other side the sun is below the horizon,
   at dawn and dusk, or the GHI is missing): pvlib 0.16.0 takes the stability
-  index there from that neighbour instead of halving it, and the hour changes
-  when the new index falls in another coefficient bin. With only pvlib
+  index there from that neighbour instead of halving it, and the new index can
+  select a different coefficient and so change the irradiance. With only pvlib
   changed, the erbs, disc and boland decompositions under each sky model and
   `plane_of_array_irradiance` are bit-identical in the cases compared. pvlib
   0.16 also deprecates the `king` sky model, so `transposition="king"` warns

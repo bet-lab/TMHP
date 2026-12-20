@@ -281,23 +281,29 @@ def test_a_width_too_large_for_a_float_is_an_input_error(name):
 
 
 def test_with_the_band_a_dry_cold_hour_of_a_unit_is_the_frost_free_hour():
-    """Outdoor -5 degC at 49 % relative humidity: with a frost-point band, the model with no frost model.
+    """Outdoor -5 degC at 35 % relative humidity: with a frost-point band, the model with no frost model.
 
-    The frost point of that air (-13 degC) is below the evaporating temperature
-    of the unit: the band leaves such a coil alone. The default (no band, the
-    EnergyPlus form) keeps the fixed frosted-coil losses there.
+    The frost point of that air (-16.7 degC) is below the evaporating temperature
+    of the unit (-11.3 degC): the band leaves such a coil alone. The default (no
+    band, the EnergyPlus form) keeps the fixed frosted-coil losses there.
+
+    The air was at 49 % (frost point -13.1 degC) before the rating-point LMTD
+    defaults (#311). The smaller default outdoor coil evaporates about 0.5 K
+    colder, and from about 41 % some candidates of the search lie in the band
+    below the frost point, so the search takes another path, to a state the same
+    to 6e-8 rather than to 1e-9; at 35 % none does.
     """
     kwargs = dict(Q_r_iu=-3000.0, T0=-5.0, T_a_room=20.0, return_dict=True, verbose=False)
     banded = AirSourceHeatPump(defrost=DefrostModel(frost_point_band_K=3.0))
-    dry = banded.analyze_steady(RH_out=0.49, **kwargs)
+    dry = banded.analyze_steady(RH_out=0.35, **kwargs)
     # The same air: the wet outdoor coil reads the humidity without a frost model too (#279).
-    free = AirSourceHeatPump(defrost=False).analyze_steady(RH_out=0.49, **kwargs)
-    assert frost_point(-5.0, humidity_ratio(-5.0, 0.49)) < dry["T_ref_evap_sat [°C]"]
+    free = AirSourceHeatPump(defrost=False).analyze_steady(RH_out=0.35, **kwargs)
+    assert frost_point(-5.0, humidity_ratio(-5.0, 0.35)) < dry["T_ref_evap_sat [°C]"]
     assert dry[FROST_CAPACITY_FACTOR_KEY] == 1.0 and dry[DEFROST_FRACTION_KEY] == 0.0
     assert dry["E_tot [W]"] == pytest.approx(free["E_tot [W]"], rel=1e-9)
     humid = banded.analyze_steady(RH_out=0.84, **kwargs)
     assert humid["E_tot [W]"] > 1.05 * free["E_tot [W]"]
-    default = AirSourceHeatPump().analyze_steady(RH_out=0.49, **kwargs)
+    default = AirSourceHeatPump().analyze_steady(RH_out=0.35, **kwargs)
     assert default[FROST_CAPACITY_FACTOR_KEY] == pytest.approx(0.875, abs=1e-3)
 
 

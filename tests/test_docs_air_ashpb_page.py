@@ -29,6 +29,7 @@ import tmhp.hx_fan
 from tests._docs_figures import NUMBER
 from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
+from tests._docs_figures import states as _states
 from tests._docs_figures import table as _table
 from tests._docs_figures import value as _value
 from tmhp.compressor_envelope import (
@@ -375,7 +376,9 @@ def _whole(cell: str) -> int:
 
 
 def _degrees(cell: str) -> list[list[int]]:
-    """The runs of whole degrees of a cell such as ``6 to 45 °C, −12 to −1 °C`` or ``2 °C``."""
+    """The runs of whole degrees of a cell such as ``6 to 45 °C, −12 to −1 °C`` or ``2 °C``; ``none`` has no runs."""
+    if cell == "none":
+        return []
     runs = []
     for part in cell.removesuffix(" °C").split(" °C, "):
         ends = [_whole(x) for x in part.split(" to ")]
@@ -778,10 +781,10 @@ TANK_HX = (
     "* - ``m_dot_w_rated`` - ``hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated`` {} K - Circulation flow through the "
     "plate [kg/s], ``c_w`` {} J/(kg·K): {} kg/s for the {} kW default. ``analyze_steady(..., m_dot_w=...)`` solves one "
     "call at another flow. ``0`` selects a coil without circulating water, working against the tank temperature, "
-    "whose ``UA_tank_hx`` you give. "
-    "* - ``UA_tank_hx`` - Leaving-end approach {} K [W/K] - Plate condenser at the rated circulation flow: the "
-    "conductance that reproduces the approach of the plate condensers of air-to-water units "
-    "(:doc:`/validation/defaults`), {} W/K for the {} kW default. "
+    "whose ``LMTD_tank_hx_rated`` you give. "
+    "* - ``LMTD_tank_hx_rated`` - {} K - Rating-point LMTD of the plate condenser at the rated circulation flow, where "
+    "it carries the nameplate. Its conductance is ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``, {} W/K for the {} "
+    "kW default. A smaller LMTD is a larger plate. "
     "* - ``K_tank_hx`` (property) - ``C_w (1 − exp(−UA_tank_hx / C_w))``, ``C_w = m_dot_w_rated · c_w`` - Heat the "
     "plate carries per kelvin of condensing temperature above the entering tank water [W/K]; ``UA_tank_hx`` itself "
     "without circulating water. {} W/K for the {} kW default, so its nameplate duty condenses {} K above the tank "
@@ -791,21 +794,22 @@ TANK_HX = (
 
 def test_the_tank_heat_exchanger(page: str) -> None:
     model = _boiler()
-    rise, specific_heat, flow, flow_capacity, approach, ua, ua_capacity, k_hx, k_capacity, lift = _read(page, TANK_HX)
+    rise, specific_heat, flow, flow_capacity, lmtd, ua, ua_capacity, k_hx, k_capacity, lift = _read(page, TANK_HX)
     for capacity in (flow_capacity, ua_capacity, k_capacity):
         assert 1000.0 * _value(capacity) == model.hp_capacity, capacity
     assert _value(specific_heat) == c_w
     assert _value(rise) == model.dT_w_rated
     assert model.m_dot_w_rated == pytest.approx(model.hp_capacity / (c_w * model.dT_w_rated))
     _quotes(flow, model.m_dot_w_rated, "ashpb.rst, rated circulation flow")
-    _quotes(approach, model.hp_capacity / model.K_tank_hx - model.dT_w_rated, "ashpb.rst, leaving-end approach")
+    _states(lmtd, model.LMTD_tank_hx_rated, "ashpb.rst, default LMTD_tank_hx_rated")
+    assert model.UA_tank_hx == pytest.approx(model.hp_capacity / model.LMTD_tank_hx_rated, rel=1e-12)
     _quotes(ua, model.UA_tank_hx, "ashpb.rst, UA_tank_hx")
     capacity_rate = model.m_dot_w_rated * c_w
     assert model.K_tank_hx == pytest.approx(capacity_rate * (1.0 - np.exp(-model.UA_tank_hx / capacity_rate)))
     _quotes(k_hx, model.K_tank_hx, "ashpb.rst, K_tank_hx")
     _quotes(lift, model.hp_capacity / model.K_tank_hx, "ashpb.rst, nameplate approach to the tank water")
     # Without circulating water the plate carries UA_tank_hx itself.
-    assert _boiler(m_dot_w_rated=0.0, UA_tank_hx=2000.0).K_tank_hx == 2000.0
+    assert _boiler(m_dot_w_rated=0.0, LMTD_tank_hx_rated=7.5).K_tank_hx == pytest.approx(2000.0, rel=1e-12)
     # Where nothing frosts the cycle condenses the delivered heat.
     rated = model.analyze_steady(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0)
     assert rated["T_tank_w [°C]"] == 45.0

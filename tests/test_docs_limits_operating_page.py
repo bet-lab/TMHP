@@ -341,7 +341,7 @@ def test_the_discharge_limit_with_and_without_the_suction_control(page: str) -> 
     # Control off: the set superheat; the approach minus dT_hx_min where that
     # is less; the page's floor where that difference is below it.
     cases = (
-        ("set", {"dT_superheat": 5.0}, 0.0),
+        ("set", {"dT_superheat": 3.0}, -2.0),
         ("capped", {"dT_superheat": 10.0}, 0.0),
         ("floor", {"dT_hx_min": 10.0}, -5.0),
     )
@@ -1557,7 +1557,7 @@ def test_the_lead_in_and_the_step_sizes_of_the_list(charging: str) -> None:
 
 _AIR_ITEMS = ("outdoor coil", "pressure ratio", "discharge limit", "speed ceiling")
 #: Of the outdoor-coil item: the step (by its place among the three) with the shortest and the longest run time.
-_RUN_TIME_ENDS = {0: "shortest", 1: "longest"}
+_RUN_TIME_ENDS = {1: "shortest", 2: "longest"}
 
 
 @pytest.mark.parametrize("index", [0, 1, 2])
@@ -1805,9 +1805,9 @@ def test_the_conditions_of_the_tables(charging: str) -> None:
         for verdict, ranges in verdicts[ref].items():
             T0 = ranges[0][1]
             assert _verdict(ref, T0, other_run=True)[0] == verdict == _verdict(ref, T0)[0], (ref, T0)
-        # The dry coil's edges are others: the coldest qualifying degree is not one there.
-        coldest = min(a for a, _ in verdicts[ref][None])
-        assert _verdict(ref, coldest, wet=False)[0] is not None, ref
+        # The dry coil's edges are others: the warm end of the coldest qualifying range is not one there.
+        _, coldest_range_end = min(verdicts[ref][None])
+        assert _verdict(ref, coldest_range_end, wet=False)[0] is not None, ref
 
 
 @pytest.mark.parametrize("ref", ["R290", "R32"])
@@ -2200,11 +2200,13 @@ def test_the_knee_speed_and_the_lower_speed_ceilings(charging: str) -> None:
         r"It does occur for a compressor given a lower ceiling \(``rps_max``\): the "
         rf"{_N} kW R290 unit with {_N} rev/s is withheld as ``\"compressor\"`` from {_N} to {_N} °C \({_N} kW at "
         rf"the knee at {_N} °C\), with {_N} rev/s from {_N} to {_N} °C \({_N} kW at {_N} °C\); in colder air the "
-        r"outdoor coil and then the pressure ratio hold it\.",
+        r"pressure ratio holds the first, and the outdoor coil and then the pressure ratio the second\.",
     )
     assert _build(tmhp.AirSourceHeatPumpBoiler, ref="R290").hp_capacity == value(capacity) * 1000.0
     ratio_warmest = _band_of(verdicts["R290"], BINDING_PRESSURE_RATIO)[1]
-    for ceiling, coldest, warmest, kW, at in (found[:5], found[5:]):
+    # The degree below each compressor band: the pressure ratio's for the first, the outdoor coil's for the second.
+    colder = (BINDING_PRESSURE_RATIO, "outdoor_coil")
+    for (ceiling, coldest, warmest, kW, at), below in zip((found[:5], found[5:]), colder, strict=True):
         rps = value(ceiling)
         assert rps < value(default) and value(coldest) < value(warmest) and value(at) == value(warmest)
         assert _verdict("R290", value(warmest) + 1.0, rps)[0] is None
@@ -2213,7 +2215,7 @@ def test_the_knee_speed_and_the_lower_speed_ceilings(charging: str) -> None:
             assert withheld == BINDING_COMPRESSOR, (rps, T0)
             assert cycle["cmp_rpm [rpm]"] / 60.0 == pytest.approx(rps), (rps, T0)
         _quotes(kW, _verdict("R290", value(warmest), rps)[1]["Q_ref_tank [W]"] / 1000.0, f"knee duty at {rps:g} rev/s")
-        assert _verdict("R290", value(coldest) - 1.0, rps)[0] == "outdoor_coil"
+        assert _verdict("R290", value(coldest) - 1.0, rps)[0] == below
         assert _verdict("R290", ratio_warmest, rps)[0] == BINDING_PRESSURE_RATIO
 
 
@@ -2336,15 +2338,16 @@ def test_wshpb_has_no_fan_and_sets_its_conductances_at_construction(page: str) -
         page,
         re.escape(
             "WSHPB has no fan, so none of these airflow limits apply to it: the conductances of its source-water and "
-            "tank heat exchangers are set at construction, from ``hp_capacity`` and the rated flows when they are not "
-            "given."
+            "tank heat exchangers are set at construction, as ``hp_capacity`` over their rating-point LMTDs "
+            "(``LMTD_water_rated`` and ``LMTD_tank_hx_rated``, defaults when they are not given)."
         ),
     )
     cls = tmhp.WaterSourceHeatPumpBoiler
     assert not [name for name in inspect.signature(cls).parameters if "fan" in name.lower()]
     small, large = _build(cls, hp_capacity=10000.0), _build(cls, hp_capacity=20000.0)
-    for name in ("UA_water", "UA_tank_hx"):
-        assert name in small.default_input_estimates
+    for name, lmtd in (("UA_water", "LMTD_water_rated"), ("UA_tank_hx", "LMTD_tank_hx_rated")):
+        assert lmtd in small.default_input_estimates  # a default when not given
+        assert getattr(small, name) == pytest.approx(small.hp_capacity / getattr(small, lmtd), rel=1e-12)
         assert getattr(large, name) == pytest.approx(2.0 * getattr(small, name), rel=1e-9)  # from hp_capacity
     conductances = (small.UA_water, small.UA_tank_hx)
     _steady(small, T_tank_w=45.0, Q_ref_tank=5000.0, T_source=12.0)

@@ -255,7 +255,7 @@ def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str
         page,
         "The default {} kW unit does not show this at {} °C outdoor and a {} °C room: it runs every duty from {} kW "
         "up to its ceiling of {} kW, and a smaller request is off with "
-        '``failure_reason == "{w}"``. That off row reports ``Q_min [W]`` as {} kW, above the smallest duty that runs.',
+        '``failure_reason == "{w}"``. That off row reports ``Q_min [W]`` as {} kW, the smallest duty that runs.',
     )
     unit = _unit()
     assert unit.hp_capacity == 1000.0 * _value(capacity)
@@ -284,7 +284,9 @@ def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str
     _quotes(floor, least / 1000.0, "ashp.rst, smallest duty that runs in the cold")
     start = 500.0 * _value(floor)
     assert not any(runs(start + f * (lo - start)) for f in (0.25, 0.5, 0.75, 1.0))  # smaller requests are off
-    assert off["Q_min [W]"] > least  # the off row's Q_min is above it
+    # The off row's Q_min is the smallest duty that runs, to the 1 W of the bisection (it was 20 W above it
+    # before the rating-point LMTD defaults of #311).
+    assert 0.0 <= off["Q_min [W]"] - least < 1.0
     # Every duty between the two runs as asked: no refusal below a duty that runs.
     n = 24
     for i in range(n + 1):
@@ -357,15 +359,16 @@ def test_a_cooling_request_just_under_the_ceiling_can_run_at_the_ceiling(page: s
 def test_a_request_refused_from_below_is_off_while_a_larger_one_runs(page: str) -> None:
     """With a room humidity, a cooling request the fans' smallest airflows refuse from below is off with
     ``hx_not_converged`` while a larger one runs: the default 4 kW unit at 0 degC outdoor and a 27 degC room at 2 %
-    humidity, the case the page quotes for the coil equation."""
+    humidity, the case the page quotes for the coil equation (1 150 W was refused before the rating-point LMTD
+    defaults of #311, whose smallest airflows refuse up to 1 138 W there)."""
     text = _flat(page)
     assert '``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``' in text
-    assert "from below) while 1 160 W runs" in text
+    assert "from below) while 1 140 W runs" in text
     unit = _unit()
-    refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
+    refused = unit.analyze_steady(1130.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
     assert refused["failure_reason"] == "hx_not_converged" and refused["capacity_clamped"] is None
-    assert refused["Q_ref_iu [W]"] == 0.0 and refused["Q_unmet [W]"] == pytest.approx(1150.0, rel=1e-12)
-    larger = unit.analyze_steady(1160.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
+    assert refused["Q_ref_iu [W]"] == 0.0 and refused["Q_unmet [W]"] == pytest.approx(1130.0, rel=1e-12)
+    larger = unit.analyze_steady(1140.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
     assert larger["failure_reason"] == "none" and larger["capacity_clamped"] is None
 
 
@@ -374,7 +377,7 @@ def test_code_searches_no_smaller_duty_for_a_request_refused_from_below(monkeypa
     (``AirSourceHeatPump._MIN_AIRFLOW``) the unit is off without a search of smaller duties
     (``_largest_deliverable_duty`` is never started under that request). The page states only the outcome; this
     keeps the exception in ``analyze_steady`` that leaves such a request out of the reduction. The case is the one
-    above: the default 4 kW unit, cooling 1,150 W at 0 degC outdoor and a 27 degC room at 2 % humidity."""
+    above: the default 4 kW unit, cooling 1,130 W at 0 degC outdoor and a 27 degC room at 2 % humidity."""
     unit = _unit()
     searched: list[float] = []
     search = AirSourceHeatPump._largest_deliverable_duty
@@ -384,9 +387,9 @@ def test_code_searches_no_smaller_duty_for_a_request_refused_from_below(monkeypa
         return search(self, sign, q_top, *args, **kwargs)
 
     monkeypatch.setattr(AirSourceHeatPump, "_largest_deliverable_duty", spy)
-    refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
+    refused = unit.analyze_steady(1130.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
     assert refused["failure_reason"] == "hx_not_converged" and not refused["hp_is_on"]
-    assert 1150.0 not in searched, f"a smaller duty was searched under the refused request: {searched}"
+    assert 1130.0 not in searched, f"a smaller duty was searched under the refused request: {searched}"
 
 
 def test_the_calibration_solves_water_heating_rows_by_default() -> None:

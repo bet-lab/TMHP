@@ -82,9 +82,10 @@ def test_weak_coil_ceiling_is_found_at_any_humidity(weak, humidity):
 
 def test_weak_coil_ceiling_at_high_humidity_is_the_reviewed_figure(weak):
     # What the compressor delivers flat out: 7 322.25 W on the efficiency models before #223,
-    # 7 131.47 W on the ln PR maps of ossorio-r290-te-2026-11-21 (#247).
+    # 7 131.47 W on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 7 126.78 W before the
+    # rating-point LMTD defaults of the outdoor coil (#311).
     ceiling = weak.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.8)
-    assert ceiling["Q_max [W]"] == pytest.approx(7126.78, abs=0.05)
+    assert ceiling["Q_max [W]"] == pytest.approx(7095.24, abs=0.05)
     assert 0.0 < ceiling["SHR_iu [-]"] < 1.0
 
 
@@ -122,9 +123,10 @@ def large_ceiling(large):
 def test_ceiling_is_above_every_duty_that_runs(large, large_ceiling):
     # 22.6 kW was reported with binding "cycle_invalid": the least-lift point of one
     # duty in the middle of the ladder was not found, and was taken for the ceiling
-    # (29.69 kW then, on the efficiency models before #223).
+    # (29.69 kW then, on the efficiency models before #223; 28.83 kW before the rating-point LMTD
+    # defaults of #311).
     assert large_ceiling["binding"] == "cycle"
-    assert large_ceiling["Q_max [W]"] == pytest.approx(28826.05, rel=2e-3)
+    assert large_ceiling["Q_max [W]"] == pytest.approx(28438.71, rel=2e-3)
     for duty in (22741.05, 26000.0, 0.999 * large_ceiling["Q_max [W]"]):
         row = large.analyze_steady(duty, **SATURATED_ROOM, verbose=False)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] is None, duty
@@ -141,14 +143,15 @@ def test_request_above_the_ceiling_runs_at_it(large, large_ceiling):
 
 
 def test_least_lift_point_on_the_pressure_ratio_floor_is_found(large):
-    # The outdoor coil at its largest airflow is 3.9 % short of this duty at the condensing
+    # The outdoor coil at its largest airflow is 5.5 % short of this duty at the condensing
     # temperature the pressure-ratio floor holds (41.4 degC, 21.4 K above the outdoor air),
-    # whatever smaller approach is asked for: the approach that closes the coil is 22.4 K.
+    # whatever smaller approach is asked for: the approach that closes the coil is 22.7 K
+    # (3.8 % and 22.4 K before the rating-point LMTD defaults of #311).
     with large._solving_with_room_humidity(1.0, 35.0, cooling=True):
         x, state, reason = large._largest_airflow_point(22741.05, 20.0, 35.0)
     assert reason is None and state is not None and x is not None
     assert state["Q_ref_iu [W]"] == pytest.approx(22741.05, rel=1e-9)
-    assert x[1] == pytest.approx(22.4, abs=0.1)
+    assert x[1] == pytest.approx(22.74, abs=0.1)
     assert state["pr_cmp [-]"] > large.PR_cycle_min
 
 
@@ -266,18 +269,21 @@ def test_fans_that_leave_no_continuous_duty_are_named_as_a_coil_limit(stiff):
     # In cold weather the coils carry more than any duty the compressor reaches, at every
     # approach: no larger duty runs either, and the ceiling is 0 W. The row says a coil cannot
     # carry the duty inside its flow range -- not that the cycle or the search failed.
-    assert stiff.max_capacity(-5.0, 27.0, mode="cooling", RH_room=0.9)["Q_max [W]"] == 0.0
+    # Outdoor -7 degC: with the smaller coils of the rating-point LMTD defaults (#311) duties up to
+    # 11.2 kW run at -5 degC, where none did before; from -7 degC down none runs again.
+    assert stiff.max_capacity(-7.0, 27.0, mode="cooling", RH_room=0.9)["Q_max [W]"] == 0.0
     for load in (200.0, 12000.0):
-        row = stiff.analyze_steady(load, -5.0, 27.0, RH_room=0.9, verbose=False)
+        row = stiff.analyze_steady(load, -7.0, 27.0, RH_room=0.9, verbose=False)
         assert row["failure_reason"] == "hx_not_converged", load
         assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == load and math.isnan(row["Q_min [W]"])
     # The dry coil does not run there either.
-    assert stiff.analyze_steady(200.0, -5.0, 27.0, verbose=False)["failure_reason"] != "none"
+    assert stiff.analyze_steady(200.0, -7.0, 27.0, verbose=False)["failure_reason"] != "none"
 
 
 def test_stiff_fans_run_only_above_twice_the_nameplate(stiff):
-    # At 5 degC the coils first balance at about 9.34 kW: a request below that has no operating
-    # point and is off for the coils; one above runs.
+    # At 5 degC the coils first balance at about 9.03 kW (9.34 kW before the rating-point LMTD
+    # defaults of #311): a request below that has no operating point and is off for the coils; one
+    # above runs.
     running = stiff.analyze_steady(10000.0, 5.0, 27.0, RH_room=0.9, verbose=False)
     assert running["failure_reason"] == "none" and running["capacity_clamped"] is None
     for load in (200.0, 9000.0):

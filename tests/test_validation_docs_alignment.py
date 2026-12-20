@@ -968,8 +968,9 @@ def test_defaults_summary_states_the_shipped_rules() -> None:
 
     # The page names the default version where it says how to regenerate it; neither it nor the maps' page links
     # anything private or names a removed model.
-    page = _flat("docs/source/validation/defaults.rst") + " " + _flat(MAPS_PAGE)
+    page = _flat(DEFAULTS_PAGE)
     assert f"The default compressor maps are version ``{COEFFICIENT_VERSION}``" in page
+    page += " " + _flat(MAPS_PAGE)
     assert "notion" not in page.lower()
     for removed in (
         "compressor_efficiency_legacy",

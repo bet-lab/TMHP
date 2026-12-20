@@ -1886,7 +1886,7 @@ wheels = [
 
 [[package]]
 name = "pvlib"
-version = "0.15.1"
+version = "0.16.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "h5py" },
@@ -1896,10 +1896,11 @@ dependencies = [
     { name = "pytz" },
     { name = "requests" },
     { name = "scipy" },
+    { name = "tzdata" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/84/21/e770846e7ff65e79c5f44df70a4ca80f4f1fdf417ac83f6a315c40700574/pvlib-0.15.1.tar.gz", hash = "sha256:b8824aa28fd4b70179b31888fc4bc9c9c17e1c99ff171a3fec5edc53f9347bcd", size = 38696804, upload-time = "2026-04-21T18:21:37.314Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/da/6c/c0a48f7af93351960bd5b6adcc36b83245aa104fb9dff62a897dbd110f71/pvlib-0.16.2.tar.gz", hash = "sha256:2d5d143935e9ef61fd3d5dc9a7e49907983dfdc997bd11b2c6574256a60ce32c", size = 38810231, upload-time = "2026-12-19T20:11:41.713Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9c/99/4ece93734300e55abb8b5935c805aa28a6d6eb7701ec3f8b3c011db9c9e4/pvlib-0.15.1-py3-none-any.whl", hash = "sha256:ebd41a93dbc215db8ca3b3ee7d69bde213a1aa861b8313d5d3be6f82fb74b6b8", size = 19353995, upload-time = "2026-04-21T18:21:33.976Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/6f/11e0861a56bbd4bffeda8f97ca2fbe96f8e108b34421a264ce44b19fbe79/pvlib-0.16.2-py3-none-any.whl", hash = "sha256:717e028713e63231329fbe3191ac50a358091c1001fc95a3561c8ba5e5a69ea3", size = 19378070, upload-time = "2026-12-19T20:11:38.457Z" },
 ]
 
 [[package]]
@@ -2816,7 +2817,7 @@ requires-dist = [
     { name = "matplotlib", specifier = ">=3.10.0" },
     { name = "numpy", specifier = ">=2.3.5" },
     { name = "pandas", specifier = ">=2.2.3" },
-    { name = "pvlib", specifier = ">=0.15.0" },
+    { name = "pvlib", specifier = ">=0.16.2" },
     { name = "pygfunction", specifier = ">=2.3.1" },
     { name = "pythonfmu", marker = "extra == 'integrations'", specifier = ">=0.7.0,<0.8" },
     { name = "pythonfmu3", marker = "extra == 'integrations'", specifier = ">=1.4.0,<2" },

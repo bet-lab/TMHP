@@ -26,6 +26,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- TMHP requires pvlib 0.16.2 or later instead of 0.15.0
+  ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20):
+  earlier releases read `DatetimeIndex.dayofyear`, which pandas 3.1
+  deprecates. With `decomposition="dirint"`, `decompose_ghi_to_poa` changes
+  the DNI and DHI, and the plane irradiance made from them, in an hour whose
+  neighbour on one side has the sun below the horizon: pvlib 0.16.0 takes the
+  stability index there from the one neighbour instead of halving it. Every
+  other result of `tmhp.weather` is bit-identical.
 - TMHP requires NumPy 2.3.5 or later instead of 2.2.3
   ([#365](https://github.com/bet-lab/TMHP/issues/365), merged 2026-12-20).
   NumPy 2.2.3 to 2.3.0 on macOS arm64 raise spurious `RuntimeWarning`s from
@@ -385,9 +393,9 @@ behind a change are in its issue or pull request, not here.
   for `dayofyear`; they and `tmhp.weather.decompose_ghi_to_poa` read
   `day_of_year`, which pandas 2.2 has too, and their results are unchanged
   ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20). A
-  run with warnings as errors stopped at its first step. Under pvlib 0.15,
-  `decompose_ghi_to_poa` still raises the warning from inside pvlib's
-  `get_extra_radiation`.
+  run with warnings as errors stopped at its first step. pvlib before 0.16.2
+  raised the same warning from inside `get_extra_radiation`, which
+  `decompose_ghi_to_poa` calls; TMHP now requires 0.16.2 (under *Changed*).
 - Run as an FMU, the adapters set `OPENBLAS_NUM_THREADS=1` before numpy
   loads unless the environment already sets it, and keep the error type of
   scipy's `_uarray` extension alive until the process ends

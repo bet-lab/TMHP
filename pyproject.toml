@@ -35,7 +35,8 @@ dependencies = [
     "scipy>=1.15.2",
     "pandas>=2.2.3",
     "matplotlib>=3.10.0",
-    "pvlib>=0.15.0",
+    # pvlib before 0.16.2 reads DatetimeIndex.dayofyear, which pandas 3.1 deprecates (bet-lab/TMHP#367).
+    "pvlib>=0.16.2",
     "pygfunction>=2.3.1",
     "tqdm>=4.67.1",
     "dartwork-mpl",

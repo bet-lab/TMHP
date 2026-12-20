@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and summary tables of a dynamic run. The print_* functions of tmhp.simulation_summary print their tables to stdout when you call them with a result frame; n..." />
 
-    <meta property="article:modified_time" content="2026-12-20T06:57:52+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T10:07:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -3604,7 +3604,7 @@ every operating point.</p>
 <p>What that assumes, and what it is not:</p>
 <ul class="simple">
 <li><p><strong>The constants are not refitted.</strong> EnergyPlus uses 0.01446, 0.875 and
-0.954 with the correlation’s coil temperature, and what they were fitted
+0.954 with its estimated coil temperature, and what they were fitted
 to is not known (#263); evaluating them at <code class="docutils literal notranslate"><span class="pre">T_e</span></code> is an extrapolation,
 not a calibrated model. Nothing here was adjusted to
 catalogue data.</p></li>
@@ -3612,10 +3612,10 @@ catalogue data.</p></li>
 and the fin’s own resistance, and the frost grows on the fin. Read at
 <code class="docutils literal notranslate"><span class="pre">T_e</span></code> the air is above saturation by more than at the fin, so the
 correction sees more frost than the surface collects. The default units
-evaporate warmer than the correlation’s coil all the same, by 3 to 5 K at
-2 degC: at 2 degC and 84 % relative humidity the COP multiplier is 0.917
-for a coil at or above the frost point of the air (-0.4 degC), 0.887 at
--2 degC and 0.823 at the correlation’s -6.9 degC.</p></li>
+evaporate warmer than the estimated coil temperature all the same, by 3 to
+5 K at 2 degC: at 2 degC and 84 % relative humidity the COP multiplier is
+0.917 for a coil at or above the frost point of the air (-0.4 degC), 0.887
+at -2 degC and 0.823 at the estimated -6.9 degC.</p></li>
 </ul>
 </section>
 <section id="searched-with-the-operating-point">
@@ -3655,7 +3655,7 @@ options of earlier releases remain:</p>
 <ul>
 <li><p><strong>Onset with the outdoor temperature</strong> (<code class="docutils literal notranslate"><span class="pre">transition_K</span></code>, default 0). In
 EnergyPlus the correction is a switch at <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>: with the
-correlation’s coil at 5.0 degC and the default humidity the capacity
+estimated coil temperature, at 5.0 degC and the default humidity the capacity
 multiplier is 0.771, at 5.1 degC it is 1. <code class="docutils literal notranslate"><span class="pre">transition_K</span></code> spreads the
 switch over a ramp below <code class="docutils literal notranslate"><span class="pre">T_out_max</span></code>, over which the correction applies to
 the share <code class="docutils literal notranslate"><span class="pre">w</span></code> of the runtime rising linearly from zero to one (the mean of
@@ -3667,8 +3667,9 @@ a unit that frosts for that share and runs frost-free for the rest):</p>
 <p>3 K (<a class="reference internal" href="#tmhp.defrost.FROST_TRANSITION_K" title="tmhp.defrost.FROST_TRANSITION_K"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_TRANSITION_K</span></code></a>) was the default before #280.</p>
 </li>
 <li><p><strong>Air too dry to frost the coil</strong> (<code class="docutils literal notranslate"><span class="pre">frost_point_band_K</span></code>, default None).
-The factors 0.875 and 0.954 are what a coil loses, on average, between two
-defrosts: the frost that builds up on it. EnergyPlus applies them
+The factors 0.875 and 0.954 are the fractions of capacity and power that a
+coil keeps, on average, between two defrosts; the rest, 12.5 % and 4.6 %, are
+the fixed losses of the frost that builds up on it. EnergyPlus applies them
 wherever the outdoor temperature is below the limit – also to air that
 cannot deposit on the coil, where <span class="math notranslate nohighlight">\(\Delta\omega\)</span> sits on its floor
 of 1e-6: at -5 degC and 50 % relative humidity the defrost time is 0.01 %
@@ -3701,7 +3702,7 @@ the EN 14511 rating condition A2 (dry bulb 2 degC, wet bulb 1 degC).</p></li>
 </ul>
 <p>The load weighting of earlier releases is gone (#280). It scaled the frost
 drive and the fixed losses with the load ratio of the coil (a share
-<code class="docutils literal notranslate"><span class="pre">phi(r)</span></code> of the rated-load correction) and solved the load ratio and the
+<code class="docutils literal notranslate"><span class="pre">phi(r)</span></code> of the unweighted correction) and solved the load ratio and the
 correction together; the evaporating temperature carries the load on the
 coil without it. <code class="docutils literal notranslate"><span class="pre">DefrostModel(load_weighted=...)</span></code> raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>;
 <code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=&quot;correlation&quot;,</span> <span class="pre">transition_K=3.0,</span>

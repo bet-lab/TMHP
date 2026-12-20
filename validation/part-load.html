@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A familiar assumption is that a real inverter heat pump peaks somewhere around a third of load and falls away below it, so a model whose COP climbs all the way down must be missing a penalty. The c..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T10:07:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -641,11 +641,11 @@ was used to fit the compressor maps or to choose their form.</p>
 </div>
 <p>Without the frost and defrost adjustment the same trajectory reads 3.41 at A,
 above the 90th percentile (3.35), and 4.71 at B. With the EnergyPlus
-adjustment at its own coil temperature (<code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code>:
+adjustment at its estimated coil temperature (<code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code>:
 from the outdoor air alone, whatever the load) it reads 2.92 at A
 and 3.79 at B, below the 10th percentile at B: the unit at B delivers
-3.83 kW frost-free and evaporates at −1.84 °C, where the correlation puts its
-coil at −6.95 °C. The adjustment is evaluated at the evaporating temperature
+3.83 kW frost-free and evaporates at −1.84 °C, where the estimated coil
+temperature is −6.95 °C. The adjustment is evaluated at the evaporating temperature
 of the operating point (<a class="reference internal" href="../concepts/shared/frost.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>): at A
 the unit keeps 0.86 of the correlation’s correction, at B 0.63 of it. No
 coefficient is adjusted to move any of this.</p>

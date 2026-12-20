@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="The default compressor efficiencies are three maps of one compressor, version ossorio-r290-2026-11-30( tmhp.compressor_efficiency): a 46 cm³/rev R290 scroll, measured at 134 operating points. The s..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T10:07:18+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -607,7 +607,7 @@ the same R32 trajectories sit at 92 / 70 / 28 / 36 and 87 / 83 / 70 / 64,
 and fourteen of the 15 low-temperature runs and two of the 15
 medium-temperature runs are above the 90th percentile at point A (one of the
 two also at point B); the other 14 runs pass. With
-the EnergyPlus adjustment at its own coil temperature
+the EnergyPlus adjustment at its estimated coil temperature
 (<code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code>: from the outdoor air alone, whatever
 the load) point B is below the 10th percentile in all 30 runs, no
 run passing. The adjustment is evaluated at the evaporating temperature of
@@ -627,7 +627,7 @@ from the hplib archive listed in <code class="docutils literal notranslate"><spa
 study writes <code class="docutils literal notranslate"><span class="pre">en14825_trend_verdict.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">en14825_trend_points.csv</span></code> and
 <code class="docutils literal notranslate"><span class="pre">coefficient_ablation_parity.csv</span></code> (the parity of the description, one row)
 under <code class="docutils literal notranslate"><span class="pre">validation/data/</span></code>. The figures without frost and with the
-correlation’s coil are not committed outputs: they were measured
+estimated coil temperature are not committed outputs: they were measured
 with the study’s own functions on models built with <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> and
 <code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=&quot;correlation&quot;)</span></code>.</p>
 </section>

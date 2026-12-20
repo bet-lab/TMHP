@@ -82,7 +82,7 @@ def ashp() -> AirSourceHeatPump:
 
 @pytest.fixture(scope="module")
 def ashp_correlation() -> AirSourceHeatPump:
-    """The default unit with EnergyPlus' coil temperature, the correlation's at every operating point."""
+    """The default unit with the coil temperature EnergyPlus estimates at every operating point."""
     return _build(AirSourceHeatPump, defrost=ENERGYPLUS)
 
 
@@ -105,7 +105,7 @@ ADJUSTMENT_TEXT = (
     "its floor: only the fixed losses remain (the COP multiplier {}), down to the frost point and through 0 °C. "
     "EnergyPlus corrects only a coil below 0 °C; at the evaporating temperature of every candidate that would put a "
     "step into the search's objective, so here the correction goes on, continuous in the coil temperature. {} °C is "
-    "the coil of the correlation at {} °C."
+    "the estimated coil temperature at {} °C."
 )
 
 
@@ -131,7 +131,7 @@ def test_ashp_table_of_the_adjustment_by_coil_temperature(frost_page: str) -> No
     # Continuous in the coil temperature at 0 degC, where EnergyPlus would switch.
     above, under = (_cop_multiplier(DEFAULT.frost_state(2.0, 0.84, T_coil_C=d)) for d in (1e-6, -1e-6))
     assert abs(above - under) < 1e-4
-    _quotes(coil, correlation, "frost.rst, ASHP coil of the correlation at 2 °C")
+    _quotes(coil, correlation, "frost.rst, ASHP estimated coil temperature at 2 °C")
 
 
 #: The load table: the unit and room, the caption's humidity and coil, and the paragraph after it.
@@ -151,10 +151,21 @@ LOAD_TEXT = (
 )
 
 
-def _fixed_losses_percent() -> tuple[float, float]:
-    """The fixed losses of a frosted coil, % of the capacity and of the power (a coil above the frost point)."""
+def _fixed_factors() -> tuple[float, float]:
+    """What a frosted coil keeps of its capacity and its power without the defrost time.
+
+    A coil above the frost point carries only the fixed losses and the defrost time of the humidity floor; the
+    multipliers are the fixed factors times ``1 - t_frac``, so dividing that out leaves the factors themselves.
+    """
     frost = DEFAULT.frost_state(2.0, 0.84, T_coil_C=2.0)
-    return 100.0 * (1.0 - frost.capacity_multiplier), 100.0 * (1.0 - frost.power_multiplier)
+    running = 1.0 - frost.defrost_fraction
+    return frost.capacity_multiplier / running, frost.power_multiplier / running
+
+
+def _fixed_losses_percent() -> tuple[float, float]:
+    """The fixed losses of a frosted coil, % of the capacity and of the power."""
+    capacity, power = _fixed_factors()
+    return 100.0 * (1.0 - capacity), 100.0 * (1.0 - power)
 
 
 #: The coil temperature of an averaged row, by the coil-temperature setting.
@@ -181,6 +192,24 @@ def test_fixed_losses_of_the_frosted_coil(frost_page: str) -> None:
     capacity_loss, power_loss = _sentence(frost_page, FIXED_LOSSES)
     for cell, loss in zip((capacity_loss, power_loss), _fixed_losses_percent(), strict=True):
         _quotes(cell, loss, "frost.rst, fixed losses of the frosted coil [%]")
+
+
+#: The dry-air paragraph: the frosted-coil multipliers are what a coil keeps; the fixed losses are the rest.
+DRY_AIR = (
+    "The frosted-coil multipliers {} and {} apply whenever the outdoor air is below the limit, whatever its "
+    "humidity, as in EnergyPlus. They are the fractions of capacity and power that a coil keeps, on average, with "
+    "the frost it carries between two defrosts; the rest, {} % and {} %, are the fixed losses."
+)
+
+
+def test_dry_air_paragraph_gives_what_a_frosted_coil_keeps_and_loses(frost_page: str) -> None:
+    """0.875 and 0.954 multiply the capacity and the power; 12.5 % and 4.6 % are what they take away."""
+    capacity, power, capacity_loss, power_loss = _sentence(frost_page, DRY_AIR)
+    fixed_capacity, fixed_power = _fixed_factors()
+    _quotes(capacity, fixed_capacity, "frost.rst, dry air, capacity factor")
+    _quotes(power, fixed_power, "frost.rst, dry air, power factor")
+    for cell, loss in zip((capacity_loss, power_loss), _fixed_losses_percent(), strict=True):
+        _quotes(cell, loss, "frost.rst, dry air, fixed losses [%]")
 
 
 def test_ashp_table_of_the_system_cop_by_load(
@@ -212,7 +241,7 @@ def test_ashp_table_of_the_system_cop_by_load(
             _quotes(cell, row[key], f"frost.rst, ASHP COP by load, {label} at {T0} °C")
             if model is ashp:
                 assert row["T_frost_coil [°C]"] == row["T_ref_evap_sat [°C]"]
-            else:  # the correlation's coil, whatever the row evaporates at (the averaged row)
+            else:  # the estimated coil temperature, whatever the row evaporates at (the averaged row)
                 assert row["T_frost_coil [°C]"] == pytest.approx(_correlation_coil(T0), abs=1e-12)
                 assert abs(row["T_frost_coil [°C]"] - row["T_ref_evap_sat [°C]"]) > 0.1, (label, T0)
             assert row["capacity_clamped"] is None, (label, T0)
@@ -231,10 +260,10 @@ def test_ashp_table_of_the_system_cop_by_load(
 #: The coil a unit at its capacity ceiling frosts at, by the coil-temperature setting, and the ceiling of each.
 CEILING_TEXT = (
     "A unit running at its capacity ceiling frosts, whatever was asked, at the evaporating temperature of the ceiling "
-    'machine by default, and at the correlation\'s coil with ``DefrostModel(coil_temperature="correlation")``. '
+    'machine by default, and at the estimated coil temperature with ``DefrostModel(coil_temperature="correlation")``. '
     ":meth:`~tmhp.AirSourceHeatPump.max_capacity` reports that ceiling (``Q_max [W]``, with the frost-free one as "
     "``Q_max_frost_free [W]`` and its coil as ``T_frost_coil [°C]``): at {} °C a mean of {} kW from a frost-free "
-    "{} kW, the coil at {} °C; with the correlation's coil, {} °C, a mean of {} kW."
+    "{} kW, the coil at {} °C; with the estimated coil temperature, {} °C, a mean of {} kW."
 )
 
 
@@ -242,7 +271,8 @@ def test_ashp_ceiling_under_frost(
     frost_page: str, ashp: AirSourceHeatPump, ashp_correlation: AirSourceHeatPump
 ) -> None:
     """The ceiling's coil by the coil-temperature setting: the ceiling machine's evaporating temperature by default,
-    the correlation's coil otherwise; a request above the ceiling runs there with that coil (whatever was asked)."""
+    the estimated coil temperature otherwise; a request above the ceiling runs there with that coil (whatever was
+    asked)."""
     T0, mean, frost_free, coil, correlation_coil, correlation_mean = _sentence(frost_page, CEILING_TEXT)
     T0 = _value(T0)
     # The default setting: the coil is the ceiling machine's own evaporating temperature.
@@ -252,14 +282,14 @@ def test_ashp_ceiling_under_frost(
     _quotes(frost_free, ceiling["Q_max_frost_free [W]"] / 1000.0, "frost.rst, ASHP frost-free heating ceiling at 2 °C")
     _quotes(coil, ceiling["T_frost_coil [°C]"], "frost.rst, ASHP coil of the heating ceiling at 2 °C")
     assert ceiling["T_frost_coil [°C]"] == ceiling["T_ref_evap_sat [°C]"]
-    # The correlation's coil: the same frost-free ceiling, frosted at 0.82 T_out - 8.589 instead of the
+    # The estimated coil temperature: the same frost-free ceiling, frosted at 0.82 T_out - 8.589 instead of the
     # ceiling machine's evaporating temperature.
     assert ashp_correlation.defrost.coil_temperature == "correlation"
     at_correlation = ashp_correlation.max_capacity(T0=T0, T_a_room=20.0, mode="heating")
     _quotes(
         frost_free,
         at_correlation["Q_max_frost_free [W]"] / 1000.0,
-        "frost.rst, ASHP frost-free heating ceiling at 2 °C, correlation's coil",
+        "frost.rst, ASHP frost-free heating ceiling at 2 °C, estimated coil temperature",
     )
     _quotes(correlation_coil, at_correlation["T_frost_coil [°C]"], "frost.rst, ASHP ceiling coil, correlation")
     assert at_correlation["T_frost_coil [°C]"] == pytest.approx(_correlation_coil(T0), abs=1e-12)
@@ -380,7 +410,7 @@ EIGHT_KW_ROWS = [
     "``defrost_fraction [-]``",
     "``T_ref_evap_sat [°C]``, frost-free",
     "``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)",
-    "Coil of the correlation [°C]",
+    "Estimated coil temperature [°C]",
 ]
 
 
@@ -419,13 +449,13 @@ def test_ashpb_table_by_outdoor_temperature(frost_page: str, boilers) -> None:
         _quotes(rows["``T_ref_evap_sat [°C]``, frost-free"][column], free["T_ref_evap_sat [°C]"], f"{where}, T_e")
         coil = rows["``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)"][column]
         _quotes(coil, default["T_ref_evap_sat [°C]"], f"{where}, T_e with frost")
-        correlation = rows["Coil of the correlation [°C]"][column]
+        correlation = rows["Estimated coil temperature [°C]"][column]
         if T0 > 5.0:
             # Above the outdoor limit nothing frosts: no coil temperature to quote.
             assert correlation == "—" and default["defrost_fraction [-]"] == 0.0
         else:
-            _quotes(correlation, 0.82 * T0 - 8.589, f"{where}, coil of the correlation")
-            # With the correlation the row's coil is the correlation's, not its evaporating temperature.
+            _quotes(correlation, 0.82 * T0 - 8.589, f"{where}, estimated coil temperature")
+            # With the correlation the row's coil is the estimated one, not its evaporating temperature.
             coil_row = solved["correlation"]
             assert coil_row["T_frost_coil [°C]"] == pytest.approx(_correlation_coil(T0), abs=1e-12)
             assert abs(coil_row["T_frost_coil [°C]"] - coil_row["T_ref_evap_sat [°C]"]) > 0.1, T0
@@ -527,38 +557,45 @@ def test_defrost_module_docstring_quotes_the_frost_model() -> None:
         return _sentence(text, template.replace("-", "−"))
 
     below, at_limit, above, past = read(
-        "In EnergyPlus the correction is a switch at ``T_out_max``: with the correlation's coil at {} degC and the "
-        "default humidity the capacity multiplier is {}, at {} degC it is {}."
+        "In EnergyPlus the correction is a switch at ``T_out_max``: with the estimated coil temperature, at {} degC "
+        "and the default humidity the capacity multiplier is {}, at {} degC it is {}."
     )
     below, above = _value(below), _value(above)
     assert below <= ENERGYPLUS.T_out_max < above  # the two sides of the switch
     _quotes(at_limit, ENERGYPLUS.frost_state(below).capacity_multiplier, "defrost.py, switch, below")
     assert not ENERGYPLUS.frost_state(above).active
     _quotes(past, ENERGYPLUS.frost_state(above).capacity_multiplier, "defrost.py, switch, above")
-    capacity_factor, power_factor, T_out, RH, share, multiplier = read(
-        "The factors {} and {} are what a coil loses, on average, between two defrosts: the frost that builds up on "
-        "it. EnergyPlus applies them wherever the outdoor temperature is below the limit -- also to air that cannot "
+    capacity_factor, power_factor, capacity_loss, power_loss, T_out, RH, share, multiplier = read(
+        "The factors {} and {} are the fractions of capacity and power that a coil keeps, on average, between two "
+        "defrosts; the rest, {} % and {} %, are the fixed losses of the frost that builds up on it. EnergyPlus "
+        "applies them wherever the outdoor temperature is below the limit -- also to air that cannot "
         "deposit on the coil, where :math:`\\Delta\\omega` sits on its floor of 1e-6: at {} degC and {} % relative "
         "humidity the defrost time is {} % of the runtime and the COP is still multiplied by {}."
     )
-    fixed = DEFAULT.frost_state(2.0, 0.84, T_coil_C=2.0)  # a coil above the frost point: the fixed losses alone
-    _quotes(capacity_factor, fixed.capacity_multiplier, "defrost.py, fixed capacity factor")
-    _quotes(power_factor, fixed.power_multiplier, "defrost.py, fixed power factor")
+    fixed_capacity, fixed_power = _fixed_factors()
+    _quotes(capacity_factor, fixed_capacity, "defrost.py, fixed capacity factor")
+    _quotes(power_factor, fixed_power, "defrost.py, fixed power factor")
+    for cell, loss in zip((capacity_loss, power_loss), _fixed_losses_percent(), strict=True):
+        _quotes(cell, loss, "defrost.py, fixed losses [%]")
     T_out, RH = _value(T_out), _value(RH) / 100.0
     dry = ENERGYPLUS.frost_state(T_out, RH)
     assert frost_point(T_out, humidity_ratio(T_out, RH)) < dry.T_coil_C  # the air cannot deposit on that coil
     _quotes(share, 100.0 * dry.defrost_fraction, "defrost.py, dry air defrost time [%]")
     _quotes(multiplier, _cop_multiplier(dry), "defrost.py, dry air COP multiplier")
     floor, point, at_two, at_correlation_cop, correlation = read(
-        "The default units evaporate warmer than the correlation's coil all the same, by 3 to 5 K at 2 degC: at 2 "
-        "degC and 84 % relative humidity the COP multiplier is {} for a coil at or above the frost point of the air "
-        "({} degC), {} at −2 degC and {} at the correlation's {} degC."
+        "The default units evaporate warmer than the estimated coil temperature all the same, by 3 to 5 K at 2 "
+        "degC: at 2 degC and 84 % relative humidity the COP multiplier is {} for a coil at or above the frost point "
+        "of the air ({} degC), {} at −2 degC and {} at the estimated {} degC."
     )
     _quotes(point, frost_point(2.0, humidity_ratio(2.0, 0.84)), "defrost.py, frost point at 2 degC / 84 %")
     _quotes(floor, _cop_multiplier(DEFAULT.frost_state(2.0, 0.84, T_coil_C=0.0)), "defrost.py, fixed losses alone")
     _quotes(at_two, _cop_multiplier(DEFAULT.frost_state(2.0, 0.84, T_coil_C=-2.0)), "defrost.py, coil at -2 degC")
-    _quotes(correlation, 0.82 * 2.0 - 8.589, "defrost.py, coil of the correlation at 2 degC")
-    _quotes(at_correlation_cop, _cop_multiplier(ENERGYPLUS.frost_state(2.0, 0.84)), "defrost.py, correlation coil")
+    _quotes(correlation, 0.82 * 2.0 - 8.589, "defrost.py, estimated coil temperature at 2 degC")
+    _quotes(
+        at_correlation_cop,
+        _cop_multiplier(ENERGYPLUS.frost_state(2.0, 0.84)),
+        "defrost.py, at the estimated coil temperature",
+    )
 
 
 def _correlation_coil(T0: float) -> float:
@@ -569,11 +606,11 @@ def _correlation_coil(T0: float) -> float:
 #: The ASHP's answer to the coil-temperature caveats.
 ASHP_COIL = (
     "At {} °C the default unit, delivering {} to {} kW to a {} °C room, evaporates {} to {} K warmer than the "
-    "correlation's coil."
+    "estimated coil temperature."
 )
 
 
-def test_ashp_evaporates_warmer_than_the_correlations_coil(frost_page: str, ashp: AirSourceHeatPump) -> None:
+def test_ashp_evaporates_warmer_than_the_estimated_coil_temperature(frost_page: str, ashp: AirSourceHeatPump) -> None:
     T0, least, most, room, low, high = (_value(figure) for figure in _sentence(frost_page, ASHP_COIL))
     coil = _correlation_coil(T0)
     assert coil == pytest.approx(0.82 * T0 - 8.589)
@@ -589,8 +626,8 @@ def test_ashp_evaporates_warmer_than_the_correlations_coil(frost_page: str, ashp
 ASHPB_FROST_FREE_DUTY = (
     "With frost the unit runs a frost-free duty of about {} kW to deliver the mean {} kW, yet evaporates no colder "
     "than the frost-free {} kW cycle near freezing: the search buys a lighter frost with more outdoor air. The "
-    "correlation's coil is {} to {} K colder than the evaporating temperature between {} and {} °C and collects much "
-    "more frost there; at {} °C the two are within {} K."
+    "estimated coil temperature is {} to {} K colder than the evaporating temperature between {} and {} °C, and a "
+    "coil that cold collects much more frost; at {} °C the two are within {} K."
 )
 
 
@@ -632,7 +669,9 @@ SOURCE_TEXTS = {
 }
 
 #: A sentence about the frost adjustment's constants, multipliers or frosting.
-FROST_TERMS = re.compile(r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost")
+FROST_TERMS = re.compile(
+    r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost|(?i:\bestimated coil)"
+)
 #: The correlation by name is the frost correlation unless the sentence is on the compressor's and does not name the
 #: coil: ``compressor-maps.rst`` also discusses the compressor maps and the correlations of 2024 they were compared
 #: with.
@@ -648,14 +687,23 @@ def _frost_subject(sentence: str) -> bool:
     return bool(re.search(r"\bcoil", sentence)) or not COMPRESSOR_CORRELATION.search(sentence)
 
 
-#: A sentence about the correlation's coil (with or without a word on frost).
-CORRELATION_COIL = re.compile(r"correlation|8\.589")
+#: A sentence about the coil EnergyPlus estimates from the outdoor air, the estimated coil temperature (with or
+#: without a word on frost).
+CORRELATION_COIL = re.compile(r"correlation|8\.589|estimated coil", re.IGNORECASE)
 #: What no source found supports (#263): the Engineering Reference cites the DOE-2.1E source code and an EPRI report
 #: that was not obtained, and no source examined says what the constants and the correlation were fitted to, or
 #: under what operating conditions.
 UNKNOWN = re.compile(r"not known|do(?:es)? not say|no source found|not obtained")
-#: The operating condition the correlation's coil was read as (a machine state no source gives).
-MACHINE_STATE = re.compile(r"flat[ -]out|\b(?:its|at) rated load|\bfull[ -]load")
+#: The operating condition the estimated coil temperature was read as (a machine state no source gives).
+MACHINE_STATE = re.compile(r"flat[ -]out|\brated[ -]load(?:s|ing)?\b|\bfull[ -]load", re.IGNORECASE)
+#: The machine-state rule as it stood before the coil was named the estimated coil temperature, kept whole so that the
+#: check refuses nothing less than it did: any correlation, case as written, "its/at rated load".
+CORRELATION_BEFORE = re.compile(r"correlation|8\.589")
+MACHINE_STATE_BEFORE = re.compile(r"flat[ -]out|\b(?:its|at) rated load|\bfull[ -]load")
+#: A compressor correlation named as such (the 2024 correlations the maps were compared with): the wider rule leaves it.
+COMPRESSOR_CORRELATION_NAMED = re.compile(
+    r"\b(?:(?:19|20)\d\d )?compressor correlations?\b|\b(?:19|20)\d\d correlations?\b", re.IGNORECASE
+)
 #: The units the multipliers were read as fitted to or taken from.
 FITTED_TO_UNITS = re.compile(r"(?:fitted to|come from|taken from|derived from) air-to-air")
 #: The multipliers read as standing for rating conditions (no source gives the humidity they were fitted at).
@@ -675,11 +723,14 @@ def _unsupported(sentence: str) -> str | None:
 
     A sentence on the constants, multipliers or correlation says they were fitted only to say that to what is not
     known, does not say they were fitted to or come from air-to-air units, and does not make them describe rating
-    conditions; a sentence on the correlation's coil gives it no machine state (flat out, its or at rated load, full
-    load). The band study's tables keep their name "at the rated load", which the frost page explains.
+    conditions; a sentence on the estimated coil temperature gives it no machine state (flat out, rated load, full
+    load). The wider rule leaves a compressor correlation named as such; the rule from before applies to it as before.
     """
-    if CORRELATION_COIL.search(sentence) and MACHINE_STATE.search(sentence):
-        return "the correlation's coil as a machine state"
+    on_the_coil = CORRELATION_COIL.search(COMPRESSOR_CORRELATION_NAMED.sub(" ", sentence))
+    if (on_the_coil and MACHINE_STATE.search(sentence)) or (
+        CORRELATION_BEFORE.search(sentence) and MACHINE_STATE_BEFORE.search(sentence)
+    ):
+        return "the estimated coil temperature as a machine state"
     if not _frost_subject(sentence):
         return None
     for fitted in FITTED.finditer(sentence):
@@ -715,6 +766,17 @@ def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
         ('With coil_temperature="correlation" (the coil of a unit at rated load) point B is below.', True),
         ('With coil_temperature="correlation" (the full-load coil temperature) point B is below.', True),
         ("At the coil of the correlation (a unit at its rated load) with the 3 K onset.", True),
+        ("At the estimated coil temperature (a unit at its rated load) with the 3 K onset.", True),
+        ("The estimated coil temperature is that of a unit running flat out.", True),
+        ("The estimated coil temperature is that of a unit at the rated load.", True),
+        ("Estimated coil temperature is that of a unit at full load.", True),
+        ("The estimated coil temperature corresponds to rated load.", True),
+        ("The estimated coil temperature is the rated-load coil temperature.", True),
+        ("The EnergyPlus correlation assumes the compressor runs at full load.", True),
+        ("The correlation gives the coil temperatures of units operating at rated loads.", True),
+        ("The EnergyPlus correlation gives the coil temperature at rated loading.", True),
+        ("The estimated coil temperature was fitted to air-to-air units.", True),
+        ("The estimated coil temperature represents the rating conditions.", True),
         ("The constants were fitted with the correlation's coil temperature, but the range is not known.", True),
         (
             "They are what a coil loses, on average, to the frost it carries between two defrosts, and the rating "
@@ -736,12 +798,12 @@ def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
         ),
         ("The constants are not refitted.", False),
         (
-            "At the coil of the correlation, which follows the outdoor air alone (the tables below call it the rated "
-            "load), with the 3 K onset.",
+            "At the estimated coil temperature, which follows the outdoor air alone, with the 3 K onset.",
             False,
         ),
         ("The 2024 correlation, fitted to the same tests, says the same.", False),
         ("The compressor correlation was fitted to the same tests.", False),
+        ("The 2024 compressor correlation predicts efficiency at the rated load.", False),
         ("The ceiling is the unit running flat out, both fans at their largest airflow.", False),
     ],
 )
@@ -759,7 +821,7 @@ def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_pag
         "and humidity the constants below were fitted to",
         "``T_coil = 0.82 T_out - 8.589``, whatever the load or the airflow; no source found says under what "
         "operating conditions it was fitted (#263).",
-        "EnergyPlus uses 0.01446, 0.875 and 0.954 with the correlation's coil temperature, and what they were fitted "
+        "EnergyPlus uses 0.01446, 0.875 and 0.954 with its estimated coil temperature, and what they were fitted "
         "to is not known (#263)",
     ):
         assert statement in module, statement
@@ -772,7 +834,7 @@ def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_pag
         ":math:`T_{coil} = 0.82\\,T_{out} - 8.589`, whatever the load or the airflow (no source found says under "
         "what operating conditions it was fitted).",
         # the coil temperature: the constants
-        "EnergyPlus uses the constants 0.01446, 0.875 and 0.954 with the correlation's coil temperature; what they "
+        "EnergyPlus uses the constants 0.01446, 0.875 and 0.954 with its estimated coil temperature; what they "
         "were fitted to is not known, and they are not refitted here",
         # dry air: the catalogue's conditions, apart from the multipliers
         "The conditions of a catalogue rating are humid (EN 14511 puts the wet bulb 1 K below the dry bulb",

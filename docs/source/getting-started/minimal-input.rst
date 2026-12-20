@@ -279,7 +279,7 @@ Each can be switched off to see the bare cycle.
         the evaporating temperature of the operating point
       - ``defrost=None``; ``RH_out`` per call, ``RH_out_schedule`` in a
         dynamic run; ``DefrostModel(coil_temperature="correlation")`` for
-        EnergyPlus' own coil temperature (:ref:`ASHP <ashp-frost>`,
+        EnergyPlus' estimated coil temperature (:ref:`ASHP <ashp-frost>`,
         :ref:`ASHPB <ashpb-frost>`)
     * - Dynamic borehole
       - GSHP and GSHPB resolve the heat capacity of fluid, pipe and grout

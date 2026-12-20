@@ -6,13 +6,14 @@ the EnergyPlus adjustment (12.5 % of the capacity, 4.6 % of the power) grow
 from nothing to their full size. No measurement fixes it. This study says what
 depends on it:
 
-1. ``multipliers.csv`` -- the rated-load capacity, power and COP multipliers
-   over outdoor dry bulb -30 ... 5 degC and relative humidity 30 ... 100 %,
-   for a band of 0, 3 and 6 K and without one (``frost_point_band_K=None``:
-   the fixed losses whatever the air can deposit, EnergyPlus' rule). The frost
-   model alone, no cycle, at the coil of the EnergyPlus correlation (from the
-   outdoor dry bulb alone, whatever the load; "rated load" in the names here)
-   with the 3 K transition between 2 and 5 degC: the defaults before #280.
+1. ``multipliers.csv`` -- the capacity, power and COP multipliers at the
+   estimated coil temperature over outdoor dry bulb -30 ... 5 degC and
+   relative humidity 30 ... 100 %, for a band of 0, 3 and 6 K and without one
+   (``frost_point_band_K=None``: the fixed losses whatever the air can
+   deposit, EnergyPlus' rule). The frost model alone, no cycle, at the coil
+   temperature EnergyPlus estimates from the outdoor dry bulb alone, whatever
+   the load, with the 3 K transition between 2 and 5 degC: the defaults before
+   #280.
    Only the band changes between the four.
 2. ``seasonal.csv`` and ``seasonal_by_temperature.csv`` -- a heating season of
    the default 4 kW air-to-air unit against a 20 degC room in three cold
@@ -103,11 +104,11 @@ SITES: dict[str, dict] = {
 T_CLASSES = ((-60.0, -20.0), (-20.0, -10.0), (-10.0, -5.0), (-5.0, 2.0), (2.0, 5.0), (5.0, T_BALANCE))
 
 
-def _rated_load_model(band: float | None) -> DefrostModel:
-    """The frost model alone at the rated load: the coil of the EnergyPlus correlation and the 3 K onset.
+def _estimated_coil_model(band: float | None) -> DefrostModel:
+    """The frost model alone at the estimated coil temperature (EnergyPlus' correlation) and the 3 K onset.
 
-    The defaults before #280; the multiplier table is that of the band at the correlation's coil, which follows the
-    outdoor dry bulb alone, whatever the load.
+    The defaults before #280; the multiplier table is that of the band at the estimated coil temperature, which
+    follows the outdoor dry bulb alone, whatever the load.
     """
     return DefrostModel(coil_temperature="correlation", transition_K=FROST_TRANSITION_K, frost_point_band_K=band)
 
@@ -118,10 +119,10 @@ def _model(band: float | None) -> DefrostModel:
 
 
 def multipliers() -> pd.DataFrame:
-    """Rated-load multipliers of the frost adjustment over the grid, for each band."""
+    """Multipliers of the frost adjustment at the estimated coil temperature over the grid, for each band."""
     rows = []
     for label, band in BANDS.items():
-        model = _rated_load_model(band)
+        model = _estimated_coil_model(band)
         for T_out in T_OUT_GRID:
             for RH in RH_GRID:
                 frost = model.frost_state(T_out, RH)
@@ -300,7 +301,8 @@ def main(argv: list[str] | None = None) -> None:
             "weather": "validation/frost_band_sensitivity/weather_bins.csv (NREL TMY3, hours per 1 K and 5 % bin)",
             "humidity_readings": list(HUMIDITY_READINGS),
         },
-        "how much the rated-load frost multipliers and a heating season in a cold climate depend on the frost-point band",
+        "how much the frost multipliers at the estimated coil temperature and a heating season in a cold climate "
+        "depend on the frost-point band",
         command="python -m validation.frost_band_sensitivity.study",
     )
     season = tables["seasonal.csv"]

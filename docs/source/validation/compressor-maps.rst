@@ -349,7 +349,7 @@ the same R32 trajectories sit at 92 / 70 / 28 / 36 and 87 / 83 / 70 / 64,
 and fourteen of the 15 low-temperature runs and two of the 15
 medium-temperature runs are above the 90th percentile at point A (one of the
 two also at point B); the other 14 runs pass. With
-the EnergyPlus adjustment at its own coil temperature
+the EnergyPlus adjustment at its estimated coil temperature
 (``coil_temperature="correlation"``: from the outdoor air alone, whatever
 the load) point B is below the 10th percentile in all 30 runs, no
 run passing. The adjustment is evaluated at the evaporating temperature of
@@ -370,6 +370,6 @@ from the hplib archive listed in ``validation/registry/sources.yaml``. The
 study writes ``en14825_trend_verdict.csv``, ``en14825_trend_points.csv`` and
 ``coefficient_ablation_parity.csv`` (the parity of the description, one row)
 under ``validation/data/``. The figures without frost and with the
-correlation's coil are not committed outputs: they were measured
+estimated coil temperature are not committed outputs: they were measured
 with the study's own functions on models built with ``defrost=False`` and
 ``DefrostModel(coil_temperature="correlation")``.

@@ -421,6 +421,40 @@ def test_a_gshpb_collector_variant_keeps_the_controller_state_inside_one_run(nam
     ) in _shared_page()
 
 
+def test_an_idle_ground_route_step_keeps_the_tank_limit_hold():
+    """A ground step on which the loop does not run keeps the tank's storage-limit hold.
+
+    The router sends steps 0, 1, 3 and 4 to the tank and step 2 to the ground,
+    where the sun is too weak for the loop to run. Step 0 fills the tank to its
+    85 °C limit and step 1 starts at the limit, so the tank is held. The idle
+    ground step used to write ``limit_hold=False`` while reporting its results,
+    so step 3 restarted the tank loop at 84.9 °C instead of waiting until the
+    tank was 2 K below the limit.
+    """
+    stc = SolarThermalCollector(A_stc=4.0, start_time="2026-06-21 11:00", preheat_start_hour=0.0, T_stc_lockout=None)
+    m = _model("GSHPB_STC_routed", stc)
+    asked: list[tuple[int, str]] = []
+
+    def router(*, hour_of_day: float, **_: object) -> str:
+        step = round(hour_of_day * 3600.0 / DT)
+        asked.append((step, "ground" if step == 2 else "tank"))
+        return asked[-1][1]
+
+    m._router = router
+    I_DN = np.array([850.0, 850.0, 40.0, 850.0, 850.0])
+    I_dH = np.array([110.0, 110.0, 10.0, 110.0, 110.0])
+    df = _run(m, 5, 84.5, T0=28.0, I_DN=I_DN, I_dH=I_dH)
+    on = df["stc_active [-]"].to_numpy(dtype=bool)
+    route = df["solar_route [-]"].tolist()
+    T = df["T_tank_w [°C]"].to_numpy()
+    limit = stc.T_stc_tank_max
+    assert on[0] and df["stc_runtime_fraction [-]"].iloc[0] < 1.0 and T[0] >= limit - TOL_K
+    assert (2, "ground") in asked, "step 2 must be sent to the ground, not held off before the router"
+    assert route[2] == "off" and df["Q_solar_ground [W]"].iloc[2] == 0.0, "the ground loop must not run"
+    assert limit - TANK_LIMIT_RESTART_K < T[2] < limit, "step 3 must start inside the restart band"
+    assert not on[1:].any(), "the tank loop restarted inside the restart band"
+
+
 def test_preheat_placement_has_no_lockout_and_reports_its_idle_temperature():
     stc = SolarThermalCollector(A_stc=4.0, start_time="2026-06-21 08:00", preheat_start_hour=0.0)
     m = _model("ASHPB_STC_preheat", stc)

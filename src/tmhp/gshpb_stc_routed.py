@@ -56,6 +56,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from . import calc_util as cu
 from ._stc_scenarios import STCScenario
+from .dynamic_context import SUBSYSTEM_STATE_KEY
 from .ground_source_heat_pump_boiler import GroundSourceHeatPumpBoiler
 from .subsystems import SolarThermalCollector, stc_result_columns
 
@@ -213,7 +214,10 @@ class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoiler):
             cols = stc_result_columns(sr, inlet, self._stc.loop_flow, 1.0 if active else 0.0)
             cols["Q_solar_tank [W]"] = 0.0
             if route == "off":
-                self._commit_controller(state, pump_on=False)
+                # Keep the storage-limit hold the step's loop committed: an
+                # inactive ground step has no tank flag of its own to write.
+                carried = state.get(SUBSYSTEM_STATE_KEY, {})
+                self._commit_controller(state, pump_on=False, limit_hold=carried.get("limit_hold"))
         r["solar_route [-]"] = route
         r["Q_solar_ground [W]"] = float(state.get("Q_solar_ground", 0.0))
         # The collector-loop pump is electricity the system draws.

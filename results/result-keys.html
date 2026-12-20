@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Look up a dictionary key from analyze_steady or a column from analyze_dynamic. The letters(s) and(d) mark keys that appear only in steady results or only in dynamic runs. Status and flags Electrica..." />
 
-    <meta property="article:modified_time" content="2026-12-19T23:52:13+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T01:36:14+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -104,6 +104,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
@@ -111,6 +112,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
@@ -138,9 +140,11 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
 </ul>
@@ -479,7 +483,7 @@ are an operating point, a reduced one, a time average, or an off row, with zero 
 </tr>
 <tr class="row-even" id="key-reduced_duty_withheld"><td><p><code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code></p></td>
 <td><p>ASHPB (d), GSHPB (d), WSHPB (d) with <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code></p></td>
-<td><p>Only on the rows of a boiler built with <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code>. Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the charging limit; that is checked once per source state, with three cycles (<a class="reference internal" href="operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging</span></a>). Where the condensing limit does not govern the whole stretch, the step is solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it. On the rows in which the nameplate cut-out then acted (<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>), this key names what withheld the charging:</p>
+<td><p>Only on the rows of a boiler built with <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code>. Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the charging limit; that is checked once per source state, with three cycles (<a class="reference internal" href="../concepts/shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging</span></a>). Where the condensing limit does not govern the whole stretch, the step is solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it. On the rows in which the nameplate cut-out then acted (<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>), this key names what withheld the charging:</p>
 <ul class="simple">
 <li><p>the <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> of the cycle that was held below the limit’s duty, for example <code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> (the speed ceiling);</p></li>
 <li><p>the <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> of the cycle that did not run, for example <code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>;</p></li>
@@ -1653,7 +1657,7 @@ without a running cycle carry NaN or 0.</p>
 <section id="keys-that-appear-only-in-some-results">
 <h2>Keys that appear only in some results<a class="headerlink" href="#keys-that-appear-only-in-some-results" title="Link to this heading">¶</a></h2>
 <p>These are not in every default result. Composed variants (solar thermal, PV
-and storage, UV lamp) add their own columns, described on <a class="reference internal" href="../concepts/models/ashpb.html"><span class="doc">ASHPB theory</span></a>
+and storage, UV lamp) add their own columns, described on <a class="reference internal" href="../concepts/shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>
 and <a class="reference internal" href="../concepts/models/gshpb.html"><span class="doc">GSHPB theory</span></a>.</p>
 <p>Check <code class="docutils literal notranslate"><span class="pre">row.keys()</span></code> or <code class="docutils literal notranslate"><span class="pre">df.columns</span></code> for the model, method and options
 you chose. Within a frame an unavailable value can be <code class="docutils literal notranslate"><span class="pre">None</span></code> or NaN,
@@ -1848,7 +1852,7 @@ leave demand unmet. See <a class="reference internal" href="failure-reasons.html
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1910,6 +1914,6 @@ leave demand unmet. See <a class="reference internal" href="failure-reasons.html
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=c244b56b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

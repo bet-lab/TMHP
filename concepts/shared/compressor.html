@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Compressor - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Frost and defrost" href="frost.html" /><link rel="prev" title="Shared submodels" href="index.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Compressor - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Charging at the condensing limit" href="condensing-limit-charging.html" /><link rel="prev" title="Shared submodels" href="index.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/shared/compressor.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Every compressor-based model – tmhp.AirSourceHeatPump, tmhp.GroundSourceHeatPump, tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler and the composed vari..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T01:36:14+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -104,6 +104,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
@@ -111,6 +112,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
@@ -138,9 +140,11 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2 current"><a class="reference internal" href="index.html">Shared submodels</a><ul class="current">
 <li class="toctree-l3 current"><a class="current reference internal" href="#">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
 </ul>
@@ -202,6 +206,12 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#rating-conditions">Rating conditions</a></li>
 <li><a class="reference internal" href="#how-it-is-solved">How it is solved</a></li>
 <li><a class="reference internal" href="#when-it-fails">When it fails</a></li>
+<li><a class="reference internal" href="#compressor-efficiency-baseline-and-speed">Compressor efficiency baseline and speed</a></li>
+<li><a class="reference internal" href="#discharge-temperature-control">Discharge-temperature control</a><ul>
+<li><a class="reference internal" href="#the-control-against-the-catalogues">The control against the catalogues</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#answering-a-point-outside-the-envelope">Answering a point outside the envelope</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -409,7 +419,7 @@ With another plate flow the inlet is the specified outlet minus
 <p>The full-duty W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> use a separate convention.
 ASHPB sets a flow for an 8 K rise, with water entering at 47 °C. GSHPB
 and WSHPB keep their rated flow and use a 50 °C inlet by default. See
-<a class="reference internal" href="../../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for the operating conditions.</p>
+<a class="reference internal" href="../../tutorials/standard-conditions.html"><span class="doc">Check a machine at the standard conditions</span></a> for the operating conditions.</p>
 <p>Secondary flows are each model’s own rated flows (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_ref</span></code>,
 <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code>) and both heat exchangers use their
 rated UA. The ground-loop points of GSHP (heating) and GSHPB are brine points:
@@ -509,10 +519,232 @@ temperature and the limit, because the nameplate capacity cannot be defined
 at a pressure the compressor is not built for. Enlarge the condenser, give
 the <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> of the actual compressor, or pass <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>.</p>
 </section>
+<section id="compressor-efficiency-baseline-and-speed">
+<h2>Compressor efficiency baseline and speed<a class="headerlink" href="#compressor-efficiency-baseline-and-speed" title="Link to this heading">¶</a></h2>
+<p>All five heat-pump models close the compressor with three quantities of the
+default maps of <a class="reference internal" href="../../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a> (coefficient set
+<code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>: one R290 scroll, the same maps for every
+refrigerant and compressor): the volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, the overall
+efficiency <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and the heat-loss share <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">m_dot</span>      <span class="o">=</span> <span class="n">V_cmp_ref</span> <span class="n">rho_1</span> <span class="n">eta_v</span> <span class="n">N</span>
+</span><span data-line="2"><span class="n">E_cmp</span>      <span class="o">=</span> <span class="n">m_dot</span> <span class="p">(</span><span class="n">h_2s</span> <span class="o">-</span> <span class="n">h_1</span><span class="p">)</span> <span class="o">/</span> <span class="n">eta_ov</span>
+</span><span data-line="3"><span class="n">Q_cmp_loss</span> <span class="o">=</span> <span class="n">f_loss</span> <span class="n">E_cmp</span>
+</span><span data-line="4"><span class="n">h_2</span>        <span class="o">=</span> <span class="n">h_1</span> <span class="o">+</span> <span class="p">(</span><span class="n">E_cmp</span> <span class="o">-</span> <span class="n">Q_cmp_loss</span><span class="p">)</span> <span class="o">/</span> <span class="n">m_dot</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> is fitted on the power of compressor and inverter together, so the
+compressor input is that at the inverter, with no separate drive model. No
+isentropic or electromechanical efficiency is defined: the discharge enthalpy
+follows from the energy balance, and it may lie below the isentropic one when
+the heat loss is large. A model takes no efficiencies of its own; its only
+compressor input is <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, a
+<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.CompressorMapScale</span></code></a> of level factors
+(<code class="docutils literal notranslate"><span class="pre">k_v</span></code>, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">k_f</span></code>) and shape factors of the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map
+(<code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, <code class="docutils literal notranslate"><span class="pre">w_N</span></code>, <code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code>). An evaluated quantity outside
+its range – <code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">&gt;</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">eta_ov</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">f_loss</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>
+– makes the operating point infeasible; nothing is clipped.</p>
+<p>The maps take the shaft speed <code class="docutils literal notranslate"><span class="pre">rps</span></code> [rev/s] as an absolute speed; nothing is
+read relative to <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code>. When omitted, the reference state solves the
+speed delivering <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> and its <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> at the family’s
+rating condition (<a class="reference internal" href="#rating-conditions">Rating conditions</a>). Explicit rated speed and
+refrigerant flow remain available. The reference solve does not change
+<code class="docutils literal notranslate"><span class="pre">rps_min</span></code>; an omitted <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> is derived from the rated speed it finds
+(see the operating envelope in <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>).</p>
+<p>The maps carry the domain of their fitting data (a
+<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.MapDomain" title="tmhp.compressor_efficiency.MapDomain"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.MapDomain</span></code></a>: the speeds 30–110 rev/s and the
+convex hull of the measured points in pressure ratio and evaporating
+temperature). Outside it the maps are followed as they are – nothing is held,
+clamped or refused there – and <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated(scale,</span> <span class="pre">PR,</span> <span class="pre">rps,</span>
+<span class="pre">T_evap_C)</span></code> reports whether a point lies outside it (the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map at its
+scaled coordinates).</p>
+<p>GSHP solves speed using <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">=</span> <span class="pre">V_cmp_ref</span> <span class="pre">*</span> <span class="pre">rho_suction</span> <span class="pre">*</span> <span class="pre">eta_v</span> <span class="pre">*</span> <span class="pre">rps</span></code> at
+each speed candidate, with the discharge enthalpy of the energy balance
+before calculating heat duty. The shell heat loss stays outside the
+refrigerant heat balance. The capacity clamp returned by the shared speed
+solver reports actual delivered duty. Coupled ground-flow operation rejects
+clamped points that cannot meet the requested duty. Its failed points retain
+unavailable COP/power semantics.</p>
+<p>An omitted GSHP displacement takes the same capacity-based default as the
+other models; a displacement you give is used as given.</p>
+<p>The efficiency models describe compressor modulation, not cycling losses or
+on-off duty averaging.</p>
+<p>At the pressure-ratio floor, GSHP recomputes permitted subcooling from the
+projected condenser temperature and its physical sink approach. Rejected trial
+approaches therefore cannot change the refrigerant liquid state at identical
+projected conditions. Coupled optimization explicitly includes the ground-HX
+duty-equality boundary at the PR floor.</p>
+</section>
+<section id="discharge-temperature-control">
+<h2>Discharge-temperature control<a class="headerlink" href="#discharge-temperature-control" title="Link to this heading">¶</a></h2>
+<p>The stages of the control and its inputs (<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>)
+are listed in <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>.</p>
+<p>Wet suction is a homogeneous two-phase state at the evaporating pressure
+(<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.refrigerant.calc_ref_state" title="tmhp.refrigerant.calc_ref_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.refrigerant.calc_ref_state()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">x_suction</span></code>): the evaporator outlet
+is two-phase, so the evaporator duty is <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">(h_1</span> <span class="pre">-</span> <span class="pre">h_4)</span></code> with the wet
+<code class="docutils literal notranslate"><span class="pre">h_1</span></code>; the swept mass flow uses the homogeneous density
+<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(x</span> <span class="pre">v_g</span> <span class="pre">+</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x)</span> <span class="pre">v_l)</span></code>; the isentropic work is that of the two-phase
+state. The cycle balance (condenser = evaporator + refrigerant work) closes
+exactly. The default efficiency forms were fitted to dry-suction data; using
+them for wet suction is an approximation (its size is discussed below). The quality floor is set per refrigerant
+(<code class="docutils literal notranslate"><span class="pre">X_SUCTION_MIN</span></code>), and a number passed as <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> takes precedence
+over it. Every value is 0.9, without a quantitative
+basis and not a reliability limit: two-phase suction is an experimentally used
+way to hold R32 discharge temperature (Wang et al., ICEC 2014, paper 1595;
+Zheng et al., IRACC 2016, paper 1766; Seong et al., Appl. Sci. 2017), and the
+published sources put a bound anywhere from quality 0.75 (a Daikin
+patent’s reliability rating for R32) to 0.84–0.91 (where the refrigerant flow
+of a 3.5 kW R32 unit collapsed). Running results report
+<code class="docutils literal notranslate"><span class="pre">dT_ref_superheat</span> <span class="pre">[K]</span></code>, <code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">discharge_control</span></code>
+(bool), the same names in all five families; the invariant suite allows a wet
+suction only on a controlled row and only down to <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>. Every
+discharge comparison uses the tolerance <code class="docutils literal notranslate"><span class="pre">DISCHARGE_TOL_K</span></code> = 0.01 K.</p>
+<p>The suction state at the limit is not searched with full cycle solves. At
+fixed suction and condensing pressure the discharge enthalpy follows from the
+suction state and the compressor’s <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> alone, so the
+suction state whose discharge is <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> is first computed from the
+fluid properties with the efficiencies of the state just solved; the cycle is then solved there, and
+the estimate corrected with the efficiencies that solve returned (it moves with
+the compressor speed, which a denser, wetter suction lowers). Two or three
+cycle solves close the control to 1e-5 K of the limit, and a point still above
+the limit at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> is recognised with one. Root finding on full
+cycle solves is kept as the fallback for a fluid without a property state or
+a candidate where a proposed suction state has no cycle.</p>
+<p>Known limit: the control itself is an assumption. Neither its order
+(superheat to 0 K, then suction quality, then a smaller duty), nor stopping at
+the driest suction state that meets <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, nor bounding the wet
+suction by its quality has been confirmed against a manufacturer’s control.
+One patent describes a similar order (Daikin, US 6,581,397 B1, FIG. 10) without
+naming the compressor type or the test; units also hold a discharge or
+discharge-superheat target with the expansion valve, and compressor makers
+bound liquid return by the oil or shell superheat rather than by the suction
+quality.</p>
+<p>Known limit: no efficiency penalty for wet suction. A controlled point uses
+the default efficiency maps unchanged, which is optimistic. Liquid in a
+compressor’s suction or compression chambers raises the compression power and
+lowers the compressor efficiency, by an amount that depends on the heat
+exchanged with the liquid and that is partly recovered in practice through
+cooler oil and walls (Dutta, Yanagisawa &amp; Fukuta, Int. J. Refrig. 24
+(2001) 577–587, for a scroll). No relation between suction quality and
+compression efficiency was found that could be applied to an unspecified
+compressor without a new input, so none is applied. The default maps do not
+see a wet suction at all: they take the pressure ratio, the speed and the
+evaporating temperature, so a wet suction changes the efficiency only through
+the operating point it leads to.</p>
+<p>How much such a penalty would change is not measured with the default maps.
+On the default boiler with R32 the control acts at full duty: it delivers its full
+15 kW at A−7 and A−10 against a 55 °C tank and at A−15 against a 50 °C tank,
+with suction qualities of 0.971, 0.950 and 0.934. A penalty would therefore
+act on points that run at full duty (an inference; not measured).</p>
+<section id="the-control-against-the-catalogues">
+<span id="discharge-control-against-catalogues"></span><h3>The control against the catalogues<a class="headerlink" href="#the-control-against-the-catalogues" title="Link to this heading">¶</a></h3>
+<p>Discharge control acts on 18 of the 153 catalogue points of the scored ASHPB
+units. It
+reduces superheat alone on 2 points, including 1 with R410A. The 16 wet-suction
+points all use R32, with suction quality from 0.937 to 1.000. One wet-suction
+point falls short of its published duty and is not evaluated.
+The other 15 average +3.4 % COP bias against the catalogue. The 2 points with
+reduced superheat average −6.0 %, and the 128 scored points without control
+average +1.0 %. These groups cover different operating conditions and units,
+so their biases describe agreement with the catalogues at those points.
+See <a class="reference internal" href="../../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a> (<em>Capacity</em>) for the errors by control state.</p>
+<p>Real units can limit discharge temperature by reducing suction superheat,
+using two-phase suction or injection where supported, and reducing compressor
+speed. For example, Panasonic lists 8.7 kW at −15 °C outdoors and 60 °C leaving
+water for its nominal 12 kW WH-MXC12J9E8. The model meets that published duty
+with wet suction. The wet-suction stage stays enabled by default. Its quality
+floor is a model input for a controller whose suction state is unspecified.</p>
+</section>
+</section>
+<section id="answering-a-point-outside-the-envelope">
+<h2>Answering a point outside the envelope<a class="headerlink" href="#answering-a-point-outside-the-envelope" title="Link to this heading">¶</a></h2>
+<p>How each family answers a point the control cannot hold:</p>
+<ul>
+<li><p><strong>ASHP, GSHP</strong> — the candidate is rejected inside the operating-point
+search, like a pressure-ratio ceiling, and the search moves to a smaller
+lift if one carries the duty. A request that no candidate carries either
+runs at a smaller duty, delivered short with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>
+and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> naming the limit, or is off with a
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. The smaller duty need not be the largest one that runs,
+and a request can be off although a smaller duty runs. A request can also be
+refused for being too <em>small</em>: at low speed the efficiency falls and the
+discharge runs hotter, so a duty can be refused while a larger one runs. No
+larger duty is run in its place (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>), as described for
+the boilers below.</p>
+<p>For ASHP, <a class="reference internal" href="../models/ashp.html#ashp-part-load"><span class="std std-ref">Part load: the bottom of the range and unmet load</span></a> states the outcomes for a refused request,
+among them a cooling request with a room humidity just under the ceiling,
+which can run at the ceiling, a little above the request. As for ASHPB
+below, the control also acts on a candidate whose coils do not carry the
+cycle, so the coil margins the search reads are those of the controlled
+cycle.</p>
+</li>
+<li><p><strong>ASHPB outdoor-approach search</strong> — a candidate outside the envelope (after
+the control) ranks after every solved candidate, including one short of the
+request at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>, and before an unphysical state, a coil that cannot
+carry the duty and no cycle; within that tier it is graded by how far
+outside it is <em>at the control’s last stage</em> (the suction at
+<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>), so the search moves to the smaller lift that may be
+inside. The control also acts on a candidate whose coil does not carry the
+cycle, so the band of approaches the fan can serve is that of the
+controlled cycle: wet suction adds to the evaporator duty (about 100 W of
+15 kW), which moves the band’s lower edge up by a few hundredths of a
+kelvin, and above the band the control runs out at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>.</p></li>
+<li><p><strong>ASHPB, GSHPB, WSHPB</strong> (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>) — the solved operating point is
+checked after <a class="reference internal" href="../../api/support/simulation.html#tmhp.dynamic_context.unphysical_cycle_detail" title="tmhp.dynamic_context.unphysical_cycle_detail"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.unphysical_cycle_detail()</span></code></a>. A
+request with no operating point for a reason a smaller duty cures – the
+discharge limit, the pressure-ratio ceiling, the source heat exchanger’s
+range (<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_envelope.duty_reduction_binding" title="tmhp.compressor_envelope.duty_reduction_binding"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_envelope.duty_reduction_binding()</span></code></a>) – is retried at
+80/60/40/25/10 % and the boundary is bisected to 1 % of the request; the
+duty this search finds is returned with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>,
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> naming the limit active at that point – the
+pressure-ratio ceiling, then the speed ceiling <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>,
+when the returned point already runs at it), then the limit the next larger
+duty ran into (<code class="docutils literal notranslate"><span class="pre">compressor_envelope._reduced_binding</span></code>; see
+<a class="reference internal" href="../../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>), <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code>. The limits are not monotone in the duty, so the duty
+the search finds need not be the largest one that runs. If it finds
+none the off state carries the request’s own
+reason (<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> instead when the smallest duty tried
+condenses above the limit, as every larger one then does),
+also for a request refused from <em>below</em> by the discharge limit:
+at a large lift the compressor efficiency falls towards low speed, the
+discharge runs hotter there, past <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even at
+<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, and such a request has no operating point; no larger
+duty is run in its place (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>). The search for the
+smallest duty that runs above a refused one
+(<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_envelope.raise_duty_within_envelope" title="tmhp.compressor_envelope.raise_duty_within_envelope"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_envelope.raise_duty_within_envelope()</span></code></a>: 5 to 200 % of
+the nameplate from the bottom, the boundary bisected to 0.5 %) serves only
+the boilers’ tank control, which needs the smallest duty that runs. The
+range that runs can be narrow: the 15 kW R32 boiler at A−20 against a
+60 °C tank runs from about 1.7 kW, where its speed floor sets the least
+duty, to 4.45 kW, where the pressure-ratio ceiling holds it.
+The limits are not monotone in the duty together: above the duties
+that run the pressure ratio or the heat exchanger refuses, below them the
+discharge temperature does (at low speed the efficiency falls). So when no
+rung runs, two neighbouring rungs refused for different reasons are
+bisected by reason, which finds a running range narrower than the ladder
+spacing (R1234yf at A−15 against a 65 °C tank: a 15 kW request runs at
+3.61 kW, below the 25 % rung, held by the pressure ratio). Three short
+cuts keep “no duty runs” cheap: a request refused by the pressure ratio,
+or by a coil short at full airflow, has its 10 % rung solved first, and if
+that is refused the same way nothing in between is tried (those limits
+only tighten with the duty); a rung at which every approach has the
+compressor on its speed floor ends the ladder (smaller requests are the
+same cycles); and a request with no cycle at all is not reduced.</p></li>
+<li><p><strong>Boiler dynamic steps</strong> answer the same way. Each step solves its cycle
+once (at the mean tank temperature of its run, see
+<a class="reference internal" href="../../api/support/simulation.html#tmhp.dynamic_context.resolve_step_operation" title="tmhp.dynamic_context.resolve_step_operation"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.resolve_step_operation()</span></code></a>): held by the control
+if possible, otherwise at the duty the same search finds, whose heat then
+sets the run time and the step-average rates (the tank reaches its upper
+bound later); a step for which the search finds no duty that runs is an
+off step with the reason. The start-temperature retry of that function applies the same
+reduction. A step that needs the reduction costs one cycle solve per
+ladder rung and bisection point.</p></li>
+</ul>
+</section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -526,10 +758,10 @@ the <code class="docutils literal notranslate"><span class="pre">T_cond_max</spa
         <span>Previous</span><div class="title">Shared submodels</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="frost.html">
+    <a href="condensing-limit-charging.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Frost and defrost</div>
+        <div class="title">Charging at the condensing limit</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -574,6 +806,6 @@ the <code class="docutils literal notranslate"><span class="pre">T_cond_max</spa
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=c244b56b"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

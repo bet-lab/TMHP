@@ -34,7 +34,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue operating points. 505 points are scored. 244 more, from two catalogues rated to another standard, are shown but not scored. Eig..." />
 
-    <meta property="article:modified_time" content="2026-12-19T23:52:13+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T01:36:14+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -105,6 +105,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
@@ -112,6 +113,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
@@ -139,9 +141,11 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
 </ul>
@@ -409,8 +413,8 @@ pooled across standards. The harness runs the two catalogues shown but not
 scored and writes their results, but no statistic of the scored units
 includes them. For every unit, the compressor efficiencies come from the same
 default compressor maps, <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>),
-applied unchanged inside the compressor operating envelope
-(<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>). Read every figure below and on the
+applied unchanged (<a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">Compressor</span></a>) inside the compressor
+operating envelope (<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>). Read every figure below and on the
 parity pages with three properties of those maps:</p>
 <ul class="simple">
 <li><p><strong>They are one compressor’s.</strong> The maps are fitted to 134 measured points
@@ -567,7 +571,7 @@ catalogues</em> (2025).</p></li>
 </section>
 <div class="moved-sections" hidden><a href="ashpb-parity.html" tabindex="-1"><span class="moved-anchor" id="capacity" data-hash="capacity"></span></a><a href="ashp-parity.html" tabindex="-1"><span class="moved-anchor" id="cooling-and-latent-load" data-hash="cooling-and-latent-load"></span><span class="moved-anchor" id="indoor-coil-conductance" data-hash="indoor-coil-conductance"></span><span class="moved-anchor" id="id3" data-hash="validation-residual-figure"></span><span class="moved-anchor" id="id4" data-hash="validation-daikin-wet-coil"></span><span class="moved-anchor" id="id5" data-hash="validation-fujitsu-wet-coil"></span><span class="moved-anchor" id="id6" data-hash="validation-implied-indoor-conductance"></span></a><a href="calibrated.html" tabindex="-1"><span class="moved-anchor" id="calibrated-parity" data-hash=""></span><span class="moved-anchor" id="validation-calibrated-parity" data-hash=""></span><span class="moved-anchor" id="id7" data-hash="validation-calibrated-cop"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -632,6 +636,6 @@ catalogues</em> (2025).</p></li>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=c244b56b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

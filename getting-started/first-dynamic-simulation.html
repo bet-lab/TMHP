@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For the ASHPB (air-to-water), analyze_dynamic solves the same refrigerant cycle as analyze_steady at every time step, coupled to a tank-energy balance and any active subsystems. This page walks thr..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T01:36:14+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -104,6 +104,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
@@ -111,6 +112,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
@@ -138,9 +140,11 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
 </ul>
@@ -507,11 +511,11 @@ In the others (a cold source that brings in the pressure-ratio ceiling, the
 freezing limit, a discharge-temperature limit or a low speed ceiling), the
 step is the one <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves, and <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> says why.
 Its value is <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> where a cycle did not run as required and gave no
-name; <a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a> lists what that can be. One of those
+name; <a class="reference internal" href="../concepts/shared/condensing-limit-charging.html"><span class="doc">Charging at the condensing limit</span></a> lists what that can be. One of those
 causes is a limit that the check of the source state did not see, and with
 such a limit the charge depends on the step size. See
 <a class="reference internal" href="../concepts/models/ashpb.html#ashpb-reduced-duty-charging"><span class="std std-ref">Charging past the cut-out at reduced duty</span></a> and
-<a class="reference internal" href="../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in Operating limits</span></a>.</p>
+<a class="reference internal" href="../concepts/shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>.</p>
 <p><code class="docutils literal notranslate"><span class="pre">hp_on_schedule</span></code> limits when the heat pump may run, as windows
 <code class="docutils literal notranslate"><span class="pre">[(start_h,</span> <span class="pre">end_h),</span> <span class="pre">...]</span></code> of the hour of day (<code class="docutils literal notranslate"><span class="pre">start_h</span> <span class="pre">&lt;=</span> <span class="pre">hour</span> <span class="pre">&lt;</span>
 <span class="pre">end_h</span></code>). <code class="docutils literal notranslate"><span class="pre">None</span></code> (the default) is always; an empty list has no window,
@@ -520,7 +524,7 @@ so the heat pump never runs, as <code class="docutils literal notranslate"><span
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -582,6 +586,6 @@ so the heat pump never runs, as <code class="docutils literal notranslate"><span
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=c244b56b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

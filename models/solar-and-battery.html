@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Add a solar thermal collector, or a photovoltaic (PV) array with a battery, to an ASHPB (air-to-water) or a GSHPB. Each variant is a subclass of its base boiler: it takes the base boiler’s argument..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T01:36:14+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -104,6 +104,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
@@ -111,6 +112,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
@@ -138,9 +140,11 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
 </ul>
@@ -370,7 +374,7 @@ those of the base boiler.</p></li>
 point, so use a dynamic run to see what a component adds.</p>
 <p>A UV lamp has no variant class: pass a <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a>
 as <code class="docutils literal notranslate"><span class="pre">uv=</span></code> to the base boiler or to a PV and battery variant (see the UV
-lamp section of <a class="reference internal" href="../concepts/models/ashpb.html"><span class="doc">ASHPB theory</span></a>). The collector variants do
+lamp section of <a class="reference internal" href="../concepts/shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>). The collector variants do
 not take <code class="docutils literal notranslate"><span class="pre">uv</span></code>.</p>
 <p>Both examples below run one clear March day in Seoul in 5-minute steps,
 with outdoor air at 5 °C and a tank that starts at 50 °C. At noon and at
@@ -561,7 +565,8 @@ without grid import.</p></td>
 <section id="theory-and-api">
 <h2>Theory and API<a class="headerlink" href="#theory-and-api" title="Link to this heading">¶</a></h2>
 <p>The collector model, the loop controller and its protections, and the PV
-and battery balances are in the Composed variants sections of
+and battery balances are in <a class="reference internal" href="../concepts/shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>; the variants
+of each family are in the Composed variants sections of
 <a class="reference internal" href="../concepts/models/ashpb.html"><span class="doc">ASHPB theory</span></a> and
 <a class="reference internal" href="../concepts/models/gshpb.html"><span class="doc">GSHPB theory</span></a>. For a collector in the mains
 line over a day, compared with the base boiler, see
@@ -573,7 +578,7 @@ in <a class="reference internal" href="../api/support/subsystems.html"><span cla
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -635,6 +640,6 @@ in <a class="reference internal" href="../api/support/subsystems.html"><span cla
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=c244b56b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

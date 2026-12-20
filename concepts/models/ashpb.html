@@ -34,7 +34,7 @@
 tank, and mixing valve." />
 <meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview:(air-to-water) solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T01:36:14+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -105,6 +105,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
@@ -112,6 +113,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
@@ -139,9 +141,11 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
 </ul>
@@ -206,10 +210,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#steady-state-below-the-minimum-capacity">Steady state below the minimum capacity</a></li>
 <li><a class="reference internal" href="#frost-and-defrost">Frost and defrost</a></li>
-<li><a class="reference internal" href="#default-compressor-efficiencies">Default compressor efficiencies</a><ul>
-<li><a class="reference internal" href="#calibrating-the-compressor-to-a-catalogue">Calibrating the compressor to a catalogue</a></li>
-</ul>
-</li>
+<li><a class="reference internal" href="#default-compressor-efficiencies">Default compressor efficiencies</a></li>
 <li><a class="reference internal" href="#source-side-mechanics">Source-side mechanics</a><ul>
 <li><a class="reference internal" href="#wet-outdoor-coil">Wet outdoor coil</a></li>
 </ul>
@@ -219,14 +220,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tank">Tank</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#composed-variants">Composed variants</a><ul>
-<li><a class="reference internal" href="#solar-inputs-and-the-collector-model">Solar inputs and the collector model</a></li>
-<li><a class="reference internal" href="#the-solar-preheat-circuit">The solar preheat circuit</a></li>
-<li><a class="reference internal" href="#the-solar-tank-loop">The solar tank loop</a></li>
-<li><a class="reference internal" href="#uv-lamp">UV lamp</a></li>
-<li><a class="reference internal" href="#solar-power-and-a-battery">Solar power and a battery</a></li>
-</ul>
-</li>
+<li><a class="reference internal" href="#composed-variants">Composed variants</a></li>
 <li><a class="reference internal" href="#validation">Validation</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -336,7 +330,7 @@ its high-pressure protection. An inverter unit slows its compressor there and
 keeps charging. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports that reduced duty against a hotter
 tank; on a frosting outdoor coil a dynamic run holds one frost correction over
 the whole stretch, so with the default frost correction its duty can lie below
-the steady one (<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in Operating limits</span></a>).
+the steady one (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>).
 <code class="docutils literal notranslate"><span class="pre">condensing_limit_control</span></code> chooses between the two:</p>
 <p>(The figures of this section are those of the dry outdoor coil,
 <code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>. With the default wet coil
@@ -381,7 +375,7 @@ point’s outdoor air (<code class="docutils literal notranslate"><span class="p
 with the time constant <code class="docutils literal notranslate"><span class="pre">C_tank</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code> (295 s for the default tank and
 a 15 kW unit), far shorter than an hourly step. The in-step thermostat follows
 it in closed form, so the charge below comes out the same at any step; see
-<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in Operating limits</span></a> for the method,
+<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a> for the method,
 its error, and where that stops holding (a tank that loses much of the
 compressor’s heat) or does not apply (another limit than the condensing one
 on the way, below). A row of such a run
@@ -472,12 +466,12 @@ is not capped again, so the call above the envelope stop stands. The three
 cycles are a sample of the stretch. Each step that charges on the limit also
 checks its own cycles the same way, at the mean of its own stretch, and is
 withheld alone if one fails (<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>, a value
-that names no limit and is written in other situations too; Operating limits
-lists them). So the verdict of an outdoor state does not depend on the step.
+that names no limit and is written in other situations too;
+<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a> lists them). So the verdict of an outdoor state does not depend on the step.
 Where another limit acts only between the three sampled tank temperatures,
 however, which steps are withheld does depend on the step size, and so does
-the charge: in the constructed case of <a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">reduced-duty charging in
-Operating limits</span></a> the heat differs by 4.8 % between
+the charge: in the constructed case of
+<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a> the heat differs by 4.8 % between
 60 s and 600 s steps. None of the default machines’ charges measured does
 this.</p>
 <p>Reduced-duty charging is withheld where another limit leaves less than the
@@ -544,7 +538,7 @@ R32, 15 kW, −15 °C outdoor, set points 60–62 °C, one hour from 57.5 °C:
 57.99 °C, 0.1296 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
 and 3600 s steps alike, the rows of <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> with
 <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;outdoor_coil&quot;</span></code>
-(<a class="reference internal" href="../../results/operating-limits.html#reduced-duty-charging"><span class="std std-ref">Operating limits</span></a> has the rule, the table of source
+(<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a> has the rule, the table of source
 states and the other cases).</p>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> is not changed by the option. The dynamic run’s floor is
 the least duty the speed floor delivers, the <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>
@@ -706,7 +700,7 @@ lowering the suction superheat and then letting the suction go wet down to
 two rows with a suction quality of 0.994 and 0.936. A
 request it cannot hold runs at the largest
 smaller duty that it can (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>), or is refused
-when there is none (see <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>).</p>
+when there is none (see <a class="reference internal" href="../shared/compressor.html"><span class="doc">Compressor</span></a>).</p>
 </div>
 <p>A model takes no efficiencies of its own. The maps are followed for a target
 machine by scaling them: <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code> takes a
@@ -715,107 +709,8 @@ the three quantities (<code class="docutils literal notranslate"><span class="pr
 and stretch the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map about its peak (<code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, <code class="docutils literal notranslate"><span class="pre">w_N</span></code>,
 <code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code>); <code class="docutils literal notranslate"><span class="pre">model.plot_compressor_map()</span></code> draws the scaled map
 against the default.</p>
-<section id="calibrating-the-compressor-to-a-catalogue">
-<span id="ashpb-compressor-calibration"></span><h3>Calibrating the compressor to a catalogue<a class="headerlink" href="#calibrating-the-compressor-to-a-catalogue" title="Link to this heading">¶</a></h3>
-<p><a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> finds the scale that makes a model follow a
-product’s published operating points. Give it a function that builds
-the model for a scale, and the catalogue as a table:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">,</span> <span class="n">calibrate_compressor</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="k">def</span><span class="w"> </span><span class="nf">make_model</span><span class="p">(</span><span class="n">scale</span><span class="p">):</span>
-</span><span data-line="5">    <span class="k">return</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span> <span class="n">hp_capacity</span><span class="o">=</span><span class="mf">9000.0</span><span class="p">,</span> <span class="n">V_cmp_ref</span><span class="o">=</span><span class="mf">42e-6</span><span class="p">,</span> <span class="n">compressor_scale</span><span class="o">=</span><span class="n">scale</span><span class="p">)</span>
-</span><span data-line="6">
-</span><span data-line="7"><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;catalogue.csv&quot;</span><span class="p">)</span>  <span class="c1"># outdoor air, leaving water, heating duty [W], COP</span>
-</span><span data-line="8"><span class="n">cal</span> <span class="o">=</span> <span class="n">calibrate_compressor</span><span class="p">(</span><span class="n">make_model</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;T0&quot;</span><span class="p">:</span> <span class="s2">&quot;air_C&quot;</span><span class="p">,</span> <span class="s2">&quot;T_w_out&quot;</span><span class="p">:</span> <span class="s2">&quot;water_C&quot;</span><span class="p">,</span> <span class="s2">&quot;Q&quot;</span><span class="p">:</span> <span class="s2">&quot;Q_W&quot;</span><span class="p">,</span> <span class="s2">&quot;cop&quot;</span><span class="p">:</span> <span class="s2">&quot;COP&quot;</span><span class="p">})</span>
-</span><span data-line="9"><span class="n">model</span> <span class="o">=</span> <span class="n">make_model</span><span class="p">(</span><span class="n">cal</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>          <span class="c1"># the calibrated machine</span>
-</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="n">cal</span><span class="o">.</span><span class="n">adopted_stage</span><span class="p">,</span> <span class="n">cal</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
-</span><span data-line="11"><span class="n">cal</span><span class="o">.</span><span class="n">plot_parity</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_stages</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">&quot;eta_ov&quot;</span><span class="p">)</span>
-</span></pre></div>
-</div>
-<p>Each row is solved with <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at the EN 14511 water boundary –
-the water enters the standard’s rise below the leaving temperature, at the
-flow that carries the published duty – as the validation harness and the
-EnergyPlus plugin do. <code class="docutils literal notranslate"><span class="pre">table=&quot;duty&quot;</span></code> (the default) reads rows at a published
-duty; <code class="docutils literal notranslate"><span class="pre">table=&quot;max_capacity&quot;</span></code> reads a maximum-capacity table. For each row
-the model is asked for 1.5 times the row’s duty and must stop at its capacity
-ceiling below that request; the row’s duty and COP are then compared with the
-ceiling’s. A published discharge temperature
-(<code class="docutils literal notranslate"><span class="pre">T_dis</span></code>) and compressor speed (<code class="docutils literal notranslate"><span class="pre">rps</span></code>) are used when the table has them.</p>
-<p>The factors are fitted in nested stages, each refitting all its free factors
-and judged against the last adopted one:</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 10.0%" />
-<col style="width: 40.0%" />
-<col style="width: 50.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Stage</p></th>
-<th class="head"><p>Free factors</p></th>
-<th class="head"><p>Free only when</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>L0</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> (and <code class="docutils literal notranslate"><span class="pre">k_v</span></code>)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">k_v</span></code>: the table gives the speed, or is a maximum-capacity table</p></td>
-</tr>
-<tr class="row-odd"><td><p>L1</p></td>
-<td><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">k_f</span></code></p></li>
-</ul>
-</td>
-<td><p>the table gives the discharge temperature (a heating COP sees
-<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> together)</p></td>
-</tr>
-<tr class="row-even"><td><p>M1, M2</p></td>
-<td><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, then + <code class="docutils literal notranslate"><span class="pre">w_N</span></code></p></li>
-</ul>
-</td>
-<td></td>
-</tr>
-<tr class="row-odd"><td><p>M3</p></td>
-<td><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code></p></li>
-</ul>
-</td>
-<td></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>A stage is adopted when its 5-fold cross-validated RMSE of
-<code class="docutils literal notranslate"><span class="pre">ln(COP_model</span> <span class="pre">/</span> <span class="pre">COP_catalogue)</span></code> drops by at least 10 % against the last
-adopted stage, each new factor’s 95 % interval excludes its identity, no two
-free factors correlate beyond <code class="docutils literal notranslate"><span class="pre">|rho|</span> <span class="pre">=</span> <span class="pre">0.95</span></code>, and no new factor rests on its
-search bound (<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a>). <strong>The
-thresholds of the rule have no study behind them</strong>; <code class="docutils literal notranslate"><span class="pre">rule=AdoptionRule(...)</span></code>
-sets others. The interval is
-the linearised one at the optimum (Student t on the residual degrees of
-freedom); read it as how flat the error valley is, not as a probability,
-since a catalogue’s residuals are mostly the model’s systematic gap. A factor
-the table cannot locate stays at its identity and is reported
-<code class="docutils literal notranslate"><span class="pre">&quot;unidentified&quot;</span></code>; one fitted in a stage that was not adopted is reported
-<code class="docutils literal notranslate"><span class="pre">&quot;not_adopted&quot;</span></code> with its estimate. Rows the default model cannot solve (a
-duty above its ceiling, a duty without an operating point) are left out before
-the fit and listed in <code class="docutils literal notranslate"><span class="pre">cal.excluded</span></code>; a row a candidate cannot solve counts
-with a fixed residual (<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.FAIL_RESIDUAL" title="tmhp.compressor_calibration.FAIL_RESIDUAL"><code class="xref py py-data docutils literal notranslate"><span class="pre">FAIL_RESIDUAL</span></code></a>).
-Diagnostics – a discharge below the isentropic one with the shell loss it
-implies, maps read outside their data – are reported per row and never
-reject a row or a candidate.</p>
-<p><code class="docutils literal notranslate"><span class="pre">cal.to_dict()</span></code> is a JSON-safe record and
-<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.CompressorCalibration.from_dict" title="tmhp.compressor_calibration.CompressorCalibration.from_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_dict()</span></code></a> reads it
-back; a record fitted on other default maps (another
-<code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span></code>) is refused, since the same factors on other maps
-describe another machine. Limitation: <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> move
-independently, so the shell heat loss is not tied to the overall efficiency.
-The validation harness has no catalogue adapter for ASHP (air-to-air;
-<a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>). The calibrated parity of the air-to-water catalogues is in
-<a class="reference internal" href="../../validation/calibrated.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a>.</p>
-</section>
+<p>To fit the scale to a product’s catalogue, see
+<a class="reference internal" href="../../tutorials/calibrate-compressor.html"><span class="doc">Calibrate the compressor to a catalogue</span></a>.</p>
 </section>
 <section id="source-side-mechanics">
 <h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
@@ -1003,7 +898,8 @@ duty condenses 7.01 K above the tank water.</p></td>
 </table>
 </div>
 <p>The pump that circulates this water is not modelled: <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is
-<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">+</span> <span class="pre">E_ou_fan</span></code> (plus <code class="docutils literal notranslate"><span class="pre">E_uv</span></code> with a UV lamp, below), and no pump heat
+<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">+</span> <span class="pre">E_ou_fan</span></code> (plus <code class="docutils literal notranslate"><span class="pre">E_uv</span></code> with a UV lamp, see
+<a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>), and no pump heat
 reaches the water.</p>
 </section>
 <section id="tank">
@@ -1120,174 +1016,8 @@ compressor and auxiliaries.</p>
 </div>
 </div>
 </div>
-<section id="solar-inputs-and-the-collector-model">
-<span id="ashpb-solar-inputs"></span><h3>Solar inputs and the collector model<a class="headerlink" href="#solar-inputs-and-the-collector-model" title="Link to this heading">¶</a></h3>
-<p><strong>Irradiance inputs.</strong> <code class="docutils literal notranslate"><span class="pre">I_DN_schedule</span></code> is the <strong>direct-normal</strong>
-irradiance (beam on a surface facing the sun) and <code class="docutils literal notranslate"><span class="pre">I_dH_schedule</span></code> the
-<strong>diffuse-horizontal</strong> irradiance, step averages in W/m². They are not
-added: the collector (and the PV array) transposes them to its own plane —
-beam <code class="docutils literal notranslate"><span class="pre">I_DN·cos</span> <span class="pre">θ</span></code>, sky diffuse (Perez by default) and ground reflection
-(<code class="docutils literal notranslate"><span class="pre">albedo</span></code> 0.2) — with the sun position of the step. For measured
-global-horizontal data (e.g. KMA hourly GHI) split it first with
-<a class="reference internal" href="../../api/support/demand-weather.html#tmhp.weather.decompose_ghi_to_poa" title="tmhp.weather.decompose_ghi_to_poa"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.weather.decompose_ghi_to_poa()</span></code></a>, whose <code class="docutils literal notranslate"><span class="pre">dni</span></code> / <code class="docutils literal notranslate"><span class="pre">dhi</span></code> columns
-are these two schedules.</p>
-<p><strong>Site and clock.</strong> The sun position needs where and when:
-<code class="docutils literal notranslate"><span class="pre">latitude</span></code> / <code class="docutils literal notranslate"><span class="pre">longitude</span></code> (default Seoul, 37.57 °N 126.98 °E),
-<code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> (default 9, KST) and <code class="docutils literal notranslate"><span class="pre">start_time</span></code>, the local standard
-time of simulation second 0 (default 00:00 on 20 March, a year-average sun
-path). Set <code class="docutils literal notranslate"><span class="pre">start_time</span></code> to the first timestamp of your weather data,
-at local midnight so that the boiler’s clock schedules agree. A beam given
-while the sun is below the horizon for a whole step is dropped with a
-warning: it means the site or the clock does not match the data.</p>
-<p><strong>Collector.</strong> <a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> uses the
-ISO 9806 / EN 12975 quasi-steady efficiency on the mean fluid temperature,
-<code class="docutils literal notranslate"><span class="pre">Q_u</span> <span class="pre">=</span> <span class="pre">A·[η0·(K_b·G_b</span> <span class="pre">+</span> <span class="pre">K_d·G_d)</span> <span class="pre">−</span> <span class="pre">a1·ΔT_m</span> <span class="pre">−</span> <span class="pre">a2·ΔT_m²]</span></code>, with the ASHRAE
-incidence-angle modifier <code class="docutils literal notranslate"><span class="pre">K_b</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">−</span> <span class="pre">b0·(1/cos</span> <span class="pre">θ</span> <span class="pre">−</span> <span class="pre">1)</span></code>. <code class="docutils literal notranslate"><span class="pre">A_stc</span></code> is the
-area the coefficients refer to. The defaults are a representative
-single-glazed flat plate (<code class="docutils literal notranslate"><span class="pre">eta0_stc</span></code> 0.78, <code class="docutils literal notranslate"><span class="pre">a1_stc</span></code> 3.6 W/(m²·K),
-<code class="docutils literal notranslate"><span class="pre">a2_stc</span></code> 0.015 W/(m²·K²), <code class="docutils literal notranslate"><span class="pre">b0_stc</span></code> 0.10; stagnation about 170 °C at
-1000 W/m²); take them from a datasheet for a given product. The pumped
-loops circulate the ISO test flow, 0.02 kg/(s·m²) of collector, unless
-<code class="docutils literal notranslate"><span class="pre">dV_stc_w</span></code> is set. The former construction parameters (<code class="docutils literal notranslate"><span class="pre">A_stc_pipe</span></code>,
-<code class="docutils literal notranslate"><span class="pre">alpha_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">h_o_stc</span></code> …) are accepted with a <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code>.</p>
-<p><strong>Loop control.</strong> A pumped loop is run by a differential controller. A
-stopped pump starts when the idle collector is <code class="docutils literal notranslate"><span class="pre">dT_stc_on</span></code> (6 K) above the
-sink and its running outlet would also be <code class="docutils literal notranslate"><span class="pre">dT_stc_off</span></code> (2 K) above it, so
-that the run would not stop at once; a running pump runs on while its outlet
-stays <code class="docutils literal notranslate"><span class="pre">dT_stc_off</span></code> above the sink. Either way the pump runs only while the
-heat it collects exceeds the pump power and the outlet stays below
-<code class="docutils literal notranslate"><span class="pre">T_stc_boil</span></code> (100 °C). Charging the tank
-stops at <code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code> (85 °C) within the step, and so does circulation
-once the outlet reaches <code class="docutils literal notranslate"><span class="pre">T_stc_boil</span></code> as the tank warms:
-<code class="docutils literal notranslate"><span class="pre">stc_runtime_fraction</span> <span class="pre">[-]</span></code> is the share of the step the loop ran, and the
-flow, pump power and delivered heat are step averages. After the tank has
-reached its limit the loop starts again only once the tank is 2 K below it.
-Every step closes <code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span> <span class="pre">=</span> <span class="pre">(Q_stc_w_out</span> <span class="pre">−</span> <span class="pre">Q_stc_w_in)</span> <span class="pre">+</span> <span class="pre">Q_l_stc</span></code> with
-<code class="docutils literal notranslate"><span class="pre">Q_stc_w_out</span> <span class="pre">−</span> <span class="pre">Q_stc_w_in</span> <span class="pre">=</span> <span class="pre">Q_solar_tank</span></code>.</p>
-<p>With the default flow (the ISO test flow) the running outlet is only a few
-kelvin above the inlet, so the 2 K stop threshold decides in both directions;
-the start threshold matters for low-flow loops (<code class="docutils literal notranslate"><span class="pre">dV_stc_w</span></code>).</p>
-<p><strong>Freeze protection.</strong> The collector carries water (tank water or mains
-water), so the system is a drain-back one: while the idle collector is below
-<code class="docutils literal notranslate"><span class="pre">T_stc_freeze</span></code> (4 °C) the loop does not run and the collector is drained.
-<code class="docutils literal notranslate"><span class="pre">stc_freeze_protected</span> <span class="pre">[-]</span></code> marks those steps (winter nights, and dull
-winter days). <code class="docutils literal notranslate"><span class="pre">T_stc_freeze=None</span></code> declares a loop filled with antifreeze
-and switches the protection off; a separate antifreeze loop with a heat
-exchanger is not modelled.</p>
-<p><strong>Stagnation lock-out.</strong> When the tank is at its limit the loop stops and the
-collector idles at its stagnation temperature (<code class="docutils literal notranslate"><span class="pre">T_stc_stag</span> <span class="pre">[°C]</span></code>, 130–160 °C
-on a clear day). Pumping tank water into an absorber that hot makes steam,
-so a loop that a protection holds off while its idle collector is at or above
-<code class="docutils literal notranslate"><span class="pre">T_stc_lockout</span></code> (130 °C) is locked out: it is not started again, even if a
-draw cools the tank, until the collector has cooled 10 K below the lock-out
-temperature. <code class="docutils literal notranslate"><span class="pre">stc_stagnation_lockout</span> <span class="pre">[-]</span></code> marks those steps. On a clear
-day that fills the tank before noon the loop therefore collects nothing in
-the afternoon; <code class="docutils literal notranslate"><span class="pre">T_stc_lockout=None</span></code> switches the lock-out off. The
-collector has no heat capacity in the model, so its idle temperature is the
-equilibrium one of the step.</p>
-<p>The pump latch, the limit hold and the lock-out are state of the run: they
-travel in <code class="docutils literal notranslate"><span class="pre">DynamicState.subsystem_state</span></code> between <code class="docutils literal notranslate"><span class="pre">step()</span></code> calls, and a
-run starts with all of them cleared.</p>
-</section>
-<section id="the-solar-preheat-circuit">
-<span id="stc-preheat"></span><span id="ashpb-stc-preheat"></span><h3>The solar preheat circuit<a class="headerlink" href="#the-solar-preheat-circuit" title="Link to this heading">¶</a></h3>
-<p>A <a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> sits in the mains line
-that feeds the tank: mains → collector → tank make-up inlet, while the
-mixing valve’s cold side takes mains water directly. Only the water that
-enters the tank passes the collector, so its flow is the tank’s make-up
-flow; it is solved together with the tank temperature and the preheated
-inflow is the reported <code class="docutils literal notranslate"><span class="pre">T_tank_w_in</span> <span class="pre">[°C]</span></code>. The collector is bypassed
-outside the <code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code>–<code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code> window, without a
-draw and when it would cool the feed; when its outlet reaches
-<code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code> at the flow the end-of-step tank draws, it is bypassed for
-the rest of the step. The mains pressure drives it: no pump power. The
-freeze protection applies (bypassed and drained below <code class="docutils literal notranslate"><span class="pre">T_stc_freeze</span></code>); the
-stagnation lock-out does not, there being no pump to hold off. Between draws
-the collector has no flow, so on a clear day it idles far above 100 °C
-(<code class="docutils literal notranslate"><span class="pre">T_stc_stag</span> <span class="pre">[°C]</span></code>) and the next draw passes through it: check that column
-before relying on this placement where draws are rare.</p>
-<p><a class="reference internal" href="../../tutorials/solar-preheat.html"><span class="doc">Preheat mains water with a solar collector</span></a> runs this variant through a clear day
-and compares its compressor electricity with the base boiler’s. See
-<a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_stc_preheat.ASHPB_STC_preheat" title="tmhp.ASHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_preheat</span></code></a> for the constructor parameters.</p>
-</section>
-<section id="the-solar-tank-loop">
-<span id="stc-tank-loop"></span><h3>The solar tank loop<a class="headerlink" href="#the-solar-tank-loop" title="Link to this heading">¶</a></h3>
-<p><a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_stc_tank.ASHPB_STC_tank" title="tmhp.ASHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_tank</span></code></a> circulates water through a solar collector to heat the tank.</p>
-</section>
-<section id="uv-lamp">
-<h3>UV lamp<a class="headerlink" href="#uv-lamp" title="Link to this heading">¶</a></h3>
-<p>A <a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a> (<code class="docutils literal notranslate"><span class="pre">uv=</span></code> on the base boilers and the PV +
-ESS variants; the STC variants do not simulate a lamp and refuse <code class="docutils literal notranslate"><span class="pre">uv=</span></code>)
-switches on <code class="docutils literal notranslate"><span class="pre">num_switching</span></code> times per <code class="docutils literal notranslate"><span class="pre">period_sec</span></code> for
-<code class="docutils literal notranslate"><span class="pre">exposure_sec</span></code> each. Each step reports the lamp’s step-average power
-<code class="docutils literal notranslate"><span class="pre">E_uv</span> <span class="pre">[W]</span></code> (the schedule integrated over the step, so a 12 s exposure is
-12 s of lamp energy at any <code class="docutils literal notranslate"><span class="pre">dt_s</span></code>) and the heat it gives the tank water,
-<code class="docutils literal notranslate"><span class="pre">Q_uv_tank</span> <span class="pre">=</span> <span class="pre">heat_to_water_fraction</span> <span class="pre">·</span> <span class="pre">E_uv</span></code>. The default fraction 0.9
-assumes the lamp in a quartz sleeve inside the tank (its UV, light and heat
-all end in the water) and its ballast (about 90 % efficient) in the control
-box outside; set 1.0 when both are inside the tank boundary.</p>
-<p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> includes the lamp: <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">=</span> <span class="pre">E_cmp</span> <span class="pre">+</span> <span class="pre">E_ou_fan</span> <span class="pre">+</span> <span class="pre">E_uv</span></code> on the
-base boiler (<code class="docutils literal notranslate"><span class="pre">E_pmp</span></code> in place of the fan on the ground- and water-source
-boilers). The PV + ESS variants route that <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>, so the lamp is counted
-once. COP columns (<code class="docutils literal notranslate"><span class="pre">cop_ref</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>) describe the heat-pump cycle and
-do not include the lamp.</p>
-</section>
-<section id="solar-power-and-a-battery">
-<span id="pv-ess"></span><h3>Solar power and a battery<a class="headerlink" href="#solar-power-and-a-battery" title="Link to this heading">¶</a></h3>
-<p><a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.PhotovoltaicSystem" title="tmhp.subsystems.PhotovoltaicSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code></a> generation feeds the
-compressor and auxiliaries; an <a class="reference internal" href="../../api/support/subsystems.html#tmhp.subsystems.EnergyStorageSystem" title="tmhp.subsystems.EnergyStorageSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">EnergyStorageSystem</span></code></a>
-buffers midday surplus for evening load; grid import covers
-whatever the two cannot supply.</p>
-<p><strong>No grid export.</strong> DC power that neither the heat pump nor the battery can
-take is discarded and reported as <code class="docutils literal notranslate"><span class="pre">E_dump</span> <span class="pre">[W]</span></code>; nothing is sold to the grid
-(a large array on a small load dumps a large share of its output).</p>
-<p><strong>Where the efficiencies act.</strong> The charge controller (<code class="docutils literal notranslate"><span class="pre">eta_ctrl</span></code>) sits between
-the array output <code class="docutils literal notranslate"><span class="pre">E_pv_out</span></code> and <code class="docutils literal notranslate"><span class="pre">E_ctrl_out</span></code>; the battery efficiencies
-(<code class="docutils literal notranslate"><span class="pre">eta_ess_chg</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_ess_dis</span></code>) act inside the battery; the inverter
-(<code class="docutils literal notranslate"><span class="pre">eta_inv</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">eta_inv</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code>) acts on the DC power that reaches it, i.e.
-PV direct plus battery discharge. Every loss is a result column, so each step
-closes (all in W):</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">E_pv_out</span>  <span class="o">=</span> <span class="n">Q_l_ctrl</span> <span class="o">+</span> <span class="n">E_pv_to_inv</span> <span class="o">+</span> <span class="n">E_ess_chg</span> <span class="o">+</span> <span class="n">E_dump</span>
-</span><span data-line="2"><span class="n">E_tot</span>     <span class="o">=</span> <span class="n">E_inv_out</span> <span class="o">+</span> <span class="n">E_grid_import</span>
-</span><span data-line="3"><span class="n">E_inv_out</span> <span class="o">=</span> <span class="n">eta_inv</span> <span class="o">*</span> <span class="p">(</span><span class="n">E_pv_to_inv</span> <span class="o">+</span> <span class="n">E_ess_dis</span><span class="p">),</span>   <span class="n">Q_l_inv</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">eta_inv</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">E_pv_to_inv</span> <span class="o">+</span> <span class="n">E_ess_dis</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">E_ess_chg</span> <span class="o">-</span> <span class="n">E_ess_dis</span> <span class="o">=</span> <span class="n">C_ess_max</span> <span class="o">*</span> <span class="n">dSOC_ess</span><span class="o">/</span><span class="n">dt</span> <span class="o">+</span> <span class="n">Q_l_ess</span>
-</span></pre></div>
-</div>
-<p><code class="docutils literal notranslate"><span class="pre">E_tot</span></code> is the whole electric draw of the system: compressor, <code class="docutils literal notranslate"><span class="pre">E_ou_fan</span></code>
-(outdoor fan) and the UV lamp <code class="docutils literal notranslate"><span class="pre">E_uv</span></code> when one is attached. <code class="docutils literal notranslate"><span class="pre">E_inv_out</span></code> is the
-AC power out of the inverter only (it excludes <code class="docutils literal notranslate"><span class="pre">E_grid_import</span></code>). <code class="docutils literal notranslate"><span class="pre">cop_grid</span></code> is
-<code class="docutils literal notranslate"><span class="pre">Q_tank_w_out</span> <span class="pre">/</span> <span class="pre">E_grid_import</span></code> and is NaN while the import is at most 1 mW
-(<code class="docutils literal notranslate"><span class="pre">tmhp.subsystems.GRID_IMPORT_FLOOR_W</span></code>): without a grid draw there is no
-meaningful ratio.</p>
-<p>The battery state of charge belongs to the run: every <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> starts
-from <code class="docutils literal notranslate"><span class="pre">ess.SOC_init</span></code> again, so the same model run twice gives the same result.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASHPB_PV_ESS</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnergyStorageSystem</span><span class="p">,</span> <span class="n">PhotovoltaicSystem</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">model</span> <span class="o">=</span> <span class="n">ASHPB_PV_ESS</span><span class="p">(</span>
-</span><span data-line="5">    <span class="n">pv</span>  <span class="o">=</span> <span class="n">PhotovoltaicSystem</span><span class="p">(),</span>
-</span><span data-line="6">    <span class="n">ess</span> <span class="o">=</span> <span class="n">EnergyStorageSystem</span><span class="p">(),</span>
-</span><span data-line="7">    <span class="n">ref</span> <span class="o">=</span> <span class="s2">&quot;R32&quot;</span><span class="p">,</span>
-</span><span data-line="8"><span class="p">)</span>
-</span><span data-line="9">
-</span><span data-line="10"><span class="c1"># Pass I_DN_schedule + I_dH_schedule to analyze_dynamic exactly</span>
-</span><span data-line="11"><span class="c1"># as you would for ASHPB_STC_preheat.</span>
-</span></pre></div>
-</div>
-<figure class="align-center" id="ashpb-pv-ess-balance">
-<a class="reference internal image-reference" href="../../_images/pv_ess_energy_balance.svg"><img alt="Two-panel daily energy balance for the PV + ESS scenario. Panel (a) is the timeseries of PV generation, HP load, and grid import. Panel (b) is the stacked-bar daily ledger of where PV ended up and where HP load came from." src="../../_images/pv_ess_energy_balance.svg" style="width: 100%;" />
-</a>
-<figcaption>
-<p><span class="caption-text">24-hour <code class="docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code> run with a clear-sky irradiance profile
-and default <code class="docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code> / <code class="docutils literal notranslate"><span class="pre">EnergyStorageSystem</span></code> sizes.
-Panel (b) makes the sizing tradeoff readable: shrinking the ESS
-column on the left would push more of the right-hand bar from
-“PV” to “Grid”. Reproduce:
-<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">scripts/visualization/pv_ess_energy_balance.py</span></code>.</span><a class="headerlink" href="#ashpb-pv-ess-balance" title="Link to this image">¶</a></p>
-</figcaption>
-</figure>
-<p>See <a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_pv_ess.ASHPB_PV_ESS" title="tmhp.ASHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code></a> for the constructor parameters.</p>
-</section>
+<p>The collector and its loops, the PV and battery balances and the UV lamp are
+described in <a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>.</p>
 </section>
 <section id="validation">
 <h2>Validation<a class="headerlink" href="#validation" title="Link to this heading">¶</a></h2>
@@ -1297,9 +1027,9 @@ harness: of the 17 units, 15 are scored (the Samsung EHS Mono HT Quiet R32
 plot, the per-unit results and the catalogues shown but not scored.</p>
 </section>
 </section>
-<div class="moved-sections" hidden><a href="../../tutorials/solar-preheat.html" tabindex="-1"><span class="moved-anchor" id="solar-preheat-example" data-hash=""></span></a><a href="../shared/frost.html" tabindex="-1"><span class="moved-anchor" id="ashpb-frost" data-hash="ashpb-frost"></span><span class="moved-anchor" id="ashpb-frost-example" data-hash="ashpb-frost-example"></span></a></div>
+<div class="moved-sections" hidden><a href="../../tutorials/solar-preheat.html" tabindex="-1"><span class="moved-anchor" id="solar-preheat-example" data-hash=""></span></a><a href="../shared/frost.html" tabindex="-1"><span class="moved-anchor" id="ashpb-frost" data-hash="ashpb-frost"></span><span class="moved-anchor" id="ashpb-frost-example" data-hash="ashpb-frost-example"></span></a><a href="../shared/subsystems.html" tabindex="-1"><span class="moved-anchor" id="ashpb-solar-inputs" data-hash="ashpb-solar-inputs"></span><span class="moved-anchor" id="solar-inputs-and-the-collector-model" data-hash="solar-inputs-and-the-collector-model"></span><span class="moved-anchor" id="ashpb-stc-preheat" data-hash="ashpb-stc-preheat"></span><span class="moved-anchor" id="stc-preheat" data-hash="stc-preheat"></span><span class="moved-anchor" id="the-solar-preheat-circuit" data-hash="the-solar-preheat-circuit"></span><span class="moved-anchor" id="stc-tank-loop" data-hash="stc-tank-loop"></span><span class="moved-anchor" id="the-solar-tank-loop" data-hash="the-solar-tank-loop"></span><span class="moved-anchor" id="uv-lamp" data-hash="uv-lamp"></span><span class="moved-anchor" id="pv-ess" data-hash="pv-ess"></span><span class="moved-anchor" id="solar-power-and-a-battery" data-hash="solar-power-and-a-battery"></span><span class="moved-anchor" id="ashpb-pv-ess-balance" data-hash="ashpb-pv-ess-balance"></span></a><a href="../../tutorials/calibrate-compressor.html" tabindex="-1"><span class="moved-anchor" id="ashpb-compressor-calibration" data-hash="ashpb-compressor-calibration"></span><span class="moved-anchor" id="calibrating-the-compressor-to-a-catalogue" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1364,6 +1094,6 @@ plot, the per-unit results and the catalogues shown but not scored.</p>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=c244b56b"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

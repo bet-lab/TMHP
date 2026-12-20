@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Standar..." />
 
-    <meta property="article:modified_time" content="2026-12-19T23:52:13+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T01:36:14+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -104,6 +104,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
@@ -111,6 +112,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
 </ul>
 </li>
@@ -138,9 +140,11 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
 </ul>
@@ -215,7 +219,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#each-limit-in-words-and-what-to-do">Each limit in words, and what to do</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#checking-the-standard-conditions-first-operating-range">Checking the standard conditions first: <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code></a></li>
 <li><a class="reference internal" href="#what-triggers-each-value">What triggers each value</a></li>
 <li><a class="reference internal" href="#off-mode-fallback">Off-mode fallback</a></li>
 <li><a class="reference internal" href="#where-this-is-defined-in-the-code">Where this is defined in the code</a></li>
@@ -266,7 +269,7 @@ off without reporting a failure.</p>
 </div><div class="reference-links docutils container">
 <p><a class="reference internal" href="#the-values">The values</a>
 <a class="reference internal" href="#how-to-branch-on-it">How to branch on it</a>
-<a class="reference internal" href="#operating-range"><span class="std std-ref">Standard conditions</span></a>
+<a class="reference internal" href="../tutorials/standard-conditions.html#operating-range"><span class="std std-ref">Standard conditions</span></a>
 <a class="reference internal" href="result-keys.html"><span class="doc">Result keys</span></a></p>
 </div>
 <section id="invalid-input-versus-an-unsolvable-point">
@@ -1011,196 +1014,10 @@ approach temperature the search admits.</p></td>
 </tbody>
 </table>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> reports these limits, in the same words, at the standard
+test conditions of a machine before a simulation is set up: see
+<a class="reference internal" href="../tutorials/standard-conditions.html"><span class="doc">Check a machine at the standard conditions</span></a>.</p>
 </section>
-</section>
-<section id="checking-the-standard-conditions-first-operating-range">
-<span id="operating-range"></span><h2>Checking the standard conditions first: <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code><a class="headerlink" href="#checking-the-standard-conditions-first-operating-range" title="Link to this heading">¶</a></h2>
-<p>Before a simulation is set up, <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> asks a machine the
-standard test conditions of its kind and returns one row per condition:
-whether the compressor runs (<code class="docutils literal notranslate"><span class="pre">runs</span></code>), whether it delivers the nameplate
-duty (<code class="docutils literal notranslate"><span class="pre">meets_request</span></code>) or a reduced one (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> with
-its <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>), the <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> of a point it does not run
-(<code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code> with <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> for a request the speed floor
-delivers more than), its <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code>, and the limit in the words of the
-<a class="reference internal" href="#operating-limit-warning"><span class="std std-ref">warnings</span></a> (<code class="docutils literal notranslate"><span class="pre">limit</span></code>). Every family has the
-method and the table has the same columns for all of them
-(<code class="docutils literal notranslate"><span class="pre">tmhp.standard_conditions.COLUMNS</span></code>).</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">tmhp</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="n">hp</span> <span class="o">=</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">table</span> <span class="o">=</span> <span class="n">hp</span><span class="o">.</span><span class="n">operating_range</span><span class="p">()</span>
-</span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="n">table</span><span class="p">[[</span><span class="s2">&quot;condition&quot;</span><span class="p">,</span> <span class="s2">&quot;T_tank_w [°C]&quot;</span><span class="p">,</span> <span class="s2">&quot;runs&quot;</span><span class="p">,</span> <span class="s2">&quot;meets_request&quot;</span><span class="p">,</span> <span class="s2">&quot;capacity_binding&quot;</span><span class="p">,</span> <span class="s2">&quot;failure_reason&quot;</span><span class="p">]])</span>
-</span><span data-line="6"><span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">table</span><span class="p">[</span><span class="s2">&quot;limit&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">dropna</span><span class="p">():</span>
-</span><span data-line="7">    <span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
-</span></pre></div>
-</div>
-<p>The default conditions follow the names and temperatures of EN 14511-2 (rating
-conditions) and EN 14825 (part-load conditions); the ground-loop cooling point
-follows ISO 13256-1. The source side comes first: <code class="docutils literal notranslate"><span class="pre">A</span></code> outdoor air (dry bulb),
-<code class="docutils literal notranslate"><span class="pre">B</span></code> brine and <code class="docutils literal notranslate"><span class="pre">W</span></code> water entering the heat pump; then the water leaving it
-(boilers) or the indoor air (space heat pumps). Each is requested at the
-nameplate duty <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 14.0%" />
-<col style="width: 30.0%" />
-<col style="width: 56.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Family</p></th>
-<th class="head"><p>Conditions</p></th>
-<th class="head"><p>Basis</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>ASHPB</p></td>
-<td><p>A7/W35, A2/W35, A-7/W35, A7/W55, A2/W55, A-7/W55, A-10/W55, A-15/W55</p></td>
-<td><p>EN 14511-2 standard rating (A7/W35, A7/W55) and application rating
-conditions; A-7 is EN 14825 condition A, A-10 the operation limit of
-the average climate (<code class="docutils literal notranslate"><span class="pre">tmhp.standard_conditions.AIR_TO_WATER</span></code>)</p></td>
-</tr>
-<tr class="row-odd"><td><p>ASHP</p></td>
-<td><p>A7/20, A2/20, A-7/20, A-15/20 (heating); A35/27 (cooling)</p></td>
-<td><p>EN 14511-2 standard rating (A7/20, A35/27) and application rating
-conditions (<code class="docutils literal notranslate"><span class="pre">AIR_TO_AIR</span></code>)</p></td>
-</tr>
-<tr class="row-even"><td><p>GSHPB</p></td>
-<td><p>B0/W35, B0/W55, B-5/W45</p></td>
-<td><p>EN 14511-2 brine-to-water conditions (<code class="docutils literal notranslate"><span class="pre">BRINE_TO_WATER</span></code>)</p></td>
-</tr>
-<tr class="row-odd"><td><p>WSHPB</p></td>
-<td><p>W10/W35, W10/W55</p></td>
-<td><p>EN 14511-2 water-to-water conditions (<code class="docutils literal notranslate"><span class="pre">WATER_TO_WATER</span></code>)</p></td>
-</tr>
-<tr class="row-even"><td><p>GSHP</p></td>
-<td><p>B0/20 (heating), B25/27 (cooling)</p></td>
-<td><p>EN 14511-2 brine-to-air heating; ISO 13256-1 ground-loop cooling
-(<code class="docutils literal notranslate"><span class="pre">BRINE_TO_AIR</span></code>)</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p><strong>Which model input a standard temperature is.</strong> The outdoor air is <code class="docutils literal notranslate"><span class="pre">T0</span></code>
-and its standard wet bulb, where one is given, the outdoor humidity
-<code class="docutils literal notranslate"><span class="pre">RH_out</span></code> (the frost correction). The brine or source water entering the heat
-pump is <code class="docutils literal notranslate"><span class="pre">T_source</span></code> of GSHPB and WSHPB; GSHP has no such argument (its source
-is the fluid leaving the borefield, the state <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span></code>), so its
-conditions are solved with <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span></code> at the brine temperature. A GSHP
-with ground-flow control solves its source from the borehole wall instead, so
-no brine temperature can be imposed and <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> refuses it
-(<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>) rather than report a condition it did not solve. The indoor
-air is <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code>.</p>
-<p>For a boiler, <strong>W55</strong> specifies a target of 55 °C for the water
-<em>leaving</em> the heat pump (<code class="docutils literal notranslate"><span class="pre">T_load_side</span> <span class="pre">[°C]</span></code>). The <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code>
-column gives the water <em>entering</em> the condenser. With the default
-plate condensers, <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> sets the inlet as follows.</p>
-<ul class="simple">
-<li><p>ASHPB adjusts the flow for the requested duty and the EN 14511 rise
-(<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_water_rise" title="tmhp.standard_conditions.en14511_water_rise"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_water_rise()</span></code></a>). W55 uses an
-8 K rise and a 47 °C inlet.</p></li>
-<li><p>GSHPB and WSHPB keep <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code>. Subtract the requested duty
-divided by <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">×</span> <span class="pre">c_w</span></code> from the target. At full duty
-the default rise is 5 K, so W55 uses a 50 °C inlet.</p></li>
-</ul>
-<p>The <a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">constructor reference point</span></a> uses
-rated flow for all three families. With no circulation
-(<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code>) the tank is at the named temperature.
-Set <code class="docutils literal notranslate"><span class="pre">sink_offset_K</span></code> to specify how far below the target to set the tank
-at rated flow. A value of zero holds the tank at the named temperature.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">tmhp</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="n">hp</span> <span class="o">=</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">leaving</span> <span class="o">=</span> <span class="n">hp</span><span class="o">.</span><span class="n">operating_range</span><span class="p">()</span>                 <span class="c1"># EN 14511: water enters the rise below the leaving water</span>
-</span><span data-line="5"><span class="n">tank</span> <span class="o">=</span> <span class="n">hp</span><span class="o">.</span><span class="n">operating_range</span><span class="p">(</span><span class="n">sink_offset_K</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>   <span class="c1"># tank water at the named temperature</span>
-</span><span data-line="6"><span class="nb">print</span><span class="p">(</span><span class="n">leaving</span><span class="p">[[</span><span class="s2">&quot;condition&quot;</span><span class="p">,</span> <span class="s2">&quot;T_tank_w [°C]&quot;</span><span class="p">,</span> <span class="s2">&quot;runs&quot;</span><span class="p">,</span> <span class="s2">&quot;failure_reason&quot;</span><span class="p">]])</span>
-</span><span data-line="7"><span class="nb">print</span><span class="p">(</span><span class="n">tank</span><span class="p">[[</span><span class="s2">&quot;condition&quot;</span><span class="p">,</span> <span class="s2">&quot;T_tank_w [°C]&quot;</span><span class="p">,</span> <span class="s2">&quot;runs&quot;</span><span class="p">,</span> <span class="s2">&quot;failure_reason&quot;</span><span class="p">]])</span>
-</span></pre></div>
-</div>
-<p><strong>Part load and other conditions.</strong> A condition is a
-<code class="docutils literal notranslate"><span class="pre">tmhp.StandardCondition</span></code>; <code class="docutils literal notranslate"><span class="pre">at_part_load</span></code> asks it at a share of the
-nameplate duty, and a list of one’s own replaces the defaults. The <code class="docutils literal notranslate"><span class="pre">inputs</span></code>
-column holds the keyword arguments each row was solved with, so a row can be
-reproduced with <code class="docutils literal notranslate"><span class="pre">hp.analyze_steady(**row[&quot;inputs&quot;])</span></code>.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">tmhp</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.standard_conditions</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIR_TO_WATER</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">hp</span> <span class="o">=</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">AirSourceHeatPumpBoiler</span><span class="p">()</span>
-</span><span data-line="5"><span class="n">mine</span> <span class="o">=</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">StandardCondition</span><span class="p">(</span><span class="s2">&quot;A-2/W45&quot;</span><span class="p">,</span> <span class="s2">&quot;heating&quot;</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">45.0</span><span class="p">,</span> <span class="n">outdoor_wet_bulb_C</span><span class="o">=-</span><span class="mf">3.0</span><span class="p">)</span>
-</span><span data-line="6"><span class="n">table</span> <span class="o">=</span> <span class="n">hp</span><span class="o">.</span><span class="n">operating_range</span><span class="p">([</span><span class="n">AIR_TO_WATER</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">at_part_load</span><span class="p">(</span><span class="mf">0.3</span><span class="p">),</span> <span class="n">mine</span><span class="p">])</span>
-</span><span data-line="7"><span class="n">row</span> <span class="o">=</span> <span class="n">table</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="8"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_request [W]&quot;</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_min [W]&quot;</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">])</span>
-</span></pre></div>
-</div>
-<p><strong>Quiet, and the model is unchanged.</strong> The solves issue no
-<code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code> (the <code class="docutils literal notranslate"><span class="pre">limit</span></code> column is the text a warning would
-carry) and they do not use up the once-per-model notice of a later
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> call. Each condition is solved on a shallow copy of the
-model, so what a solve writes on the model stays on the copy.</p>
-<p><strong>Why it is a method and not part of construction.</strong> It solves the cycle at
-every condition, which costs far more than building an air-source model.
-The times below are medians of three runs, each in a fresh process, on an
-Apple-silicon Mac that other jobs shared; read them as orders of magnitude.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 30.0%" />
-<col style="width: 14.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-<col style="width: 16.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Model (default constructor)</p></th>
-<th class="head"><p>Conditions</p></th>
-<th class="head"><p>Construction</p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">operating_range()</span></code></p></th>
-<th class="head"><p>Ratio</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>ASHPB (R290)</p></td>
-<td><p>8</p></td>
-<td><p>5.6 ms</p></td>
-<td><p>0.036 s</p></td>
-<td><p>6 ×</p></td>
-</tr>
-<tr class="row-odd"><td><p>ASHPB, <code class="docutils literal notranslate"><span class="pre">ref=&quot;R32&quot;</span></code></p></td>
-<td><p>8</p></td>
-<td><p>5.9 ms</p></td>
-<td><p>0.41 s</p></td>
-<td><p>69 ×</p></td>
-</tr>
-<tr class="row-even"><td><p>ASHP</p></td>
-<td><p>5</p></td>
-<td><p>3.9 ms</p></td>
-<td><p>0.12 s</p></td>
-<td><p>30 ×</p></td>
-</tr>
-<tr class="row-odd"><td><p>GSHPB</p></td>
-<td><p>3</p></td>
-<td><p>207 ms</p></td>
-<td><p>0.007 s</p></td>
-<td><p>0.03 ×</p></td>
-</tr>
-<tr class="row-even"><td><p>WSHPB</p></td>
-<td><p>2</p></td>
-<td><p>6.5 ms</p></td>
-<td><p>0.006 s</p></td>
-<td><p>0.9 ×</p></td>
-</tr>
-<tr class="row-odd"><td><p>GSHP</p></td>
-<td><p>2</p></td>
-<td><p>219 ms</p></td>
-<td><p>0.015 s</p></td>
-<td><p>0.07 ×</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>The air-source models would be built 6 to 70 times more slowly, and a sweep
-that builds a model per point would pay that every time, for a check most
-callers make once.</p>
 </section>
 <section id="what-triggers-each-value">
 <h2>What triggers each value<a class="headerlink" href="#what-triggers-each-value" title="Link to this heading">¶</a></h2>
@@ -1386,9 +1203,9 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
 </ul>
 </section>
 </section>
-
+<div class="moved-sections" hidden><a href="../tutorials/standard-conditions.html" tabindex="-1"><span class="moved-anchor" id="operating-range" data-hash="operating-range"></span><span class="moved-anchor" id="checking-the-standard-conditions-first-operating-range" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1445,11 +1262,12 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
       <script src="../_static/design-tabs.js?v=f930bc37"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
       <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=c244b56b"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

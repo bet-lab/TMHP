@@ -215,14 +215,8 @@ def test_the_install_page_points_to_the_checks() -> None:
     assert "ruff check" not in install and "check_docs_ui" not in install
 
 
-def test_the_pip_install_names_the_repository_and_the_dartwork_range_the_code_needs() -> None:
-    """The commands for an existing environment install this repository, with the range of dartwork-mpl it runs on.
-
-    ``compressor_plots`` calls ``figure_legend`` (dartwork-mpl 0.7.1 and later) and ``mollier_diagram`` calls
-    ``make_offset`` (gone in 0.8.0, issue #350), so only 0.7.1 runs both; ``pyproject.toml`` names no range yet,
-    so pip would take the newest release unless the command does. The two commands were run in a clean virtual
-    environment when this was written.
-    """
+def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> None:
+    """Both pip commands rely on TMHP to select a release with figure_legend and make_offset."""
     import tomllib
 
     install = (REPO_ROOT / "docs" / "source" / "getting-started" / "installation.rst").read_text(encoding="utf-8")
@@ -230,11 +224,10 @@ def test_the_pip_install_names_the_repository_and_the_dartwork_range_the_code_ne
     commands = [command for block in _bash_blocks(section) for command in block]  # every command, nothing between
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     repository = project["urls"]["Repository"]
-    pin = '"dartwork-mpl>=0.7.1,<0.8"'
     assert commands == [
-        f'python -m pip install "git+{repository}.git" {pin}',
+        f'python -m pip install "git+{repository}.git"',
         'python -c "from tmhp import AirSourceHeatPumpBoiler"',
-        f'python -m pip install "tmhp[integrations] @ git+{repository}.git" {pin}',
+        f'python -m pip install "tmhp[integrations] @ git+{repository}.git"',
     ]
     # The extra holds the three FMU tools: PythonFMU and PythonFMU3 build the archives, FMPy simulates them.
     from packaging.requirements import Requirement
@@ -247,25 +240,13 @@ def test_the_pip_install_names_the_repository_and_the_dartwork_range_the_code_ne
     integrations = REPO_ROOT / "src" / "tmhp" / "integrations"
     assert "from pythonfmu import (" in (integrations / "fmu.py").read_text(encoding="utf-8")
     assert "from pythonfmu3 import (" in (integrations / "fmu3.py").read_text(encoding="utf-8")
-    assert "dartwork-mpl" in project["dependencies"]  # no range of its own: the command carries it
-    source = {path.name: path.read_text(encoding="utf-8") for path in (REPO_ROOT / "src" / "tmhp").glob("*.py")}
-    assert "dm.figure_legend(" in source["compressor_plots.py"]  # the lower bound, 0.7.1
-    assert "dm.make_offset(" in source["mollier_diagram.py"]  # the upper bound, below 0.8
-    # Without the range pip keeps an installed release or takes the newest; the warning says both, word for word.
-    warning = " ".join(section.split("Keep the ``dartwork-mpl`` range.")[1].split("extra:")[0].split())
-    assert warning == (
-        "TMHP lists the package without a version, so without the range pip keeps a release the environment already "
-        "has, whatever its version, and installs the newest release where there is none. The plots need a release "
-        "in the range: on the newest release a P–h or T–h diagram of an operating point fails with "
-        "``AttributeError: module 'dartwork_mpl' has no attribute 'make_offset'`` "
-        "(`issue #350 <https://github.com/bet-lab/TMHP/issues/350>`_). To build or run the FMUs, add the "
-        "``integrations``"
-    )
+    assert "dartwork-mpl>=0.7.1,<0.8" in project["dependencies"]
+    assert "``dartwork-mpl>=0.7.1,<0.8``" in section
     requirements = " ".join(
         install.split("Requirements\n============\n")[1].split("Install into an existing environment\n")[0].split()
     )
     assert requirements == (
-        "- Python **3.11 – 3.14** - `Git <https://git-scm.com/>`_, which both ways of installing use to fetch the "
+        "- Python **3.12 – 3.14** - `Git <https://git-scm.com/>`_, which both ways of installing use to fetch the "
         "repository - pip, to install into an environment you already have, or the `uv <https://docs.astral.sh/uv/>`_ "
         "package manager, to work in a clone of the repository"
     )

@@ -43,7 +43,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, ParamSpec, Protocol, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 import numpy as np
 
@@ -355,10 +355,6 @@ class OperatingPoints:
         return cls(pr, rps, np.asarray(results["T_ref_evap_sat [°C]"], dtype=float))
 
 
-_P = ParamSpec("_P")
-_R = TypeVar("_R")
-
-
 def _plt():
     import matplotlib.pyplot as plt
 
@@ -499,11 +495,11 @@ def _add_colourbar(fig: Figure, ax: Axes, mappable: ScalarMappable, spec: AxisSp
     return cast("Axes", cax)
 
 
-def _in_figure_style(draw: Callable[_P, _R]) -> Callable[_P, _R]:
+def _in_figure_style[**P, R](draw: Callable[P, R]) -> Callable[P, R]:
     """Run ``draw`` inside the :data:`FIGURE_STYLE` preset; the caller's rcParams come back afterwards."""
 
     @functools.wraps(draw)
-    def styled(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+    def styled(*args: P.args, **kwargs: P.kwargs) -> R:
         with _dm().style.context(FIGURE_STYLE):
             return draw(*args, **kwargs)
 

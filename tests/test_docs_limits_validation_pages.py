@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import tomllib
 import warnings
 from pathlib import Path
 
@@ -153,11 +154,11 @@ def test_the_procedure_routes_through_a_full_parity_regeneration() -> None:
 
 
 def test_the_pages_name_the_environment_the_results_were_made_in() -> None:
-    """The regeneration environment the pages give is the one the committed manifest records."""
+    """Keep the recorded environment distinct from the supported interpreter for the next run."""
     manifest = json.loads((ROOT / "validation" / "results" / "manifest.json").read_text(encoding="utf-8"))
     page = _flat(_read(ADDING))
     platform, python, coolprop = re.search(
-        r"``validation/results/manifest\.json`` records it: (.+?), Python (\S+) and CoolProp (\S+), the version",
+        r"``validation/results/manifest\.json`` records (.+?), Python (\S+) and CoolProp (\S+) for the committed results",
         page,
     ).groups()
     assert {"Linux on x86-64": "Linux-x86_64"}[platform] == manifest["platform"]
@@ -165,14 +166,18 @@ def test_the_pages_name_the_environment_the_results_were_made_in() -> None:
     assert coolprop == manifest["coolprop"]
     lock = _read(ROOT / "uv.lock")
     assert re.search(rf'name = "coolprop"\nversion = "{re.escape(coolprop)}"', lock)
-    assert f"uv sync --locked --all-groups --python {python}" in page
+    config = tomllib.loads(_read(ROOT / "pyproject.toml"))
+    assert f"coolprop=={coolprop}" in config["tool"]["uv"]["constraint-dependencies"]
+    minimum = config["project"]["requires-python"].removeprefix(">=")
+    assert f"uv sync --locked --all-groups --python {minimum}" in page
     readme = _flat(_read(README))
     readme_platform, readme_python, readme_coolprop = re.search(
-        r"Regenerate on (.+?) with Python (\S+) and CoolProp (\S+), the environment `results/manifest\.json` records",
+        r"`results/manifest\.json` records (.+?), Python (\S+) and CoolProp (\S+) for the committed results",
         readme,
     ).groups()
     assert {"Linux x86-64": "Linux-x86_64"}[readme_platform] == manifest["platform"]
     assert (readme_python, readme_coolprop) == (python, manifest["coolprop"])
+    assert f"Regenerate on Linux x86-64 with Python {minimum} and CoolProp {coolprop}" in readme
     # No workflow regenerates the results, as the page says.
     assert "No CI job regenerates the results." in page
     for workflow in (ROOT / ".github" / "workflows").glob("*.yml"):

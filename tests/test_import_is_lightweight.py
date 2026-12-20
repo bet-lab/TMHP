@@ -56,7 +56,7 @@ def test_irradiance_functions_load_pvlib_on_demand():
 
 
 def test_mollier_diagram_names_stay_importable_and_draw_loads_plotting_lazily():
-    """The plotting names remain reachable without matplotlib, and drawing then imports it on demand."""
+    """Plotting imports stay lazy, and drawing offsets the suction label from its state point."""
     out = _run(
         "import sys, tmhp\n"
         "from tmhp.mollier_diagram import plot_ph_diagram\n"
@@ -66,8 +66,12 @@ def test_mollier_diagram_names_stay_importable_and_draw_loads_plotting_lazily():
         "matplotlib.use('Agg')\n"
         "import matplotlib.pyplot as plt\n"
         "fig, ax = plt.subplots()\n"
-        "plot_ph_diagram(ax, {}, 'R290')\n"
+        "result = {'P_ref_cmp_in [Pa]': 500_000.0, 'h_ref_cmp_in [J/kg]': 600_000.0}\n"
+        "plot_ph_diagram(ax, result, 'R290')\n"
         "assert 'dartwork_mpl' in sys.modules\n"
+        "label = next(t for t in ax.texts if t.get_text() == 'cmp,in')\n"
+        "point = label.get_position()\n"
+        "assert label.get_transform().transform(point)[0] > ax.transData.transform(point)[0]\n"
         "print('ok')"
     )
     assert out.strip() == "ok"

@@ -39,7 +39,7 @@ CI runs Ruff and mypy on Python 3.12.
    uv run ruff format --check src/tmhp tests scripts validation
    uv run mypy src/tmhp
 
-The test matrix runs on Python 3.11 through 3.14 for main pushes and pull
+The test matrix runs on Python 3.12 through 3.14 for main pushes and pull
 requests with changes beyond the root license file. It first checks that
 the package imports with its runtime dependencies alone. It then installs
 the development group and the integrations extra again and checks that the

@@ -862,7 +862,7 @@ def warn_if_operating_limited(df: Any, dt_s: float, who: str, model: Any = None)
     return summary
 
 
-def dynamic_notice(function: _F) -> _F:
+def dynamic_notice[F: Callable[..., Any]](function: F) -> F:
     """Decorate an ``analyze_dynamic``: no operating-limit warning per step, one summary at the end.
 
     The run is made inside :func:`silenced`; the returned frame then gets
@@ -884,4 +884,4 @@ def dynamic_notice(function: _F) -> _F:
             )
         return df
 
-    return cast(_F, wrapped)
+    return cast(F, wrapped)

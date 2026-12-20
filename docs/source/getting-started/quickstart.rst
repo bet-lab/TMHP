@@ -8,7 +8,7 @@ the heating request at 8 kW.
 
 .. container:: setup-command
 
-   **Install TMHP** with :doc:`uv and Python 3.11–3.14 <installation>`.
+   **Install TMHP** with :doc:`uv and Python 3.12–3.14 <installation>`.
    Skip this step if you already have the repository and its dependencies.
 
    .. code-block:: bash

@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.12"
 # dependencies = ["playwright>=1.50,<2"]
 # ///
 """Exercise a local Sphinx build as GitHub Pages under /TMHP/, without a server.

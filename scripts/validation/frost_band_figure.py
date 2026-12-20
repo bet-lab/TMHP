@@ -1,7 +1,7 @@
-"""Rated-load frost multipliers against the outdoor temperature, by frost-point band (#231).
+"""Frost multipliers at the estimated coil temperature against the outdoor temperature, by frost-point band (#231).
 
 Eight panels: the COP multiplier (top) and the capacity multiplier (bottom) of
-the frost adjustment at the rated load, at four outdoor humidities, for a
+the frost adjustment at the estimated coil temperature, at four outdoor humidities, for a
 frost-point band of 0, 3 (the default) and 6 K and without one (the fixed
 losses whatever the air deposits; the rest of the frost model unchanged).
 Reads what ``validation.frost_band_sensitivity.study`` wrote; no model runs

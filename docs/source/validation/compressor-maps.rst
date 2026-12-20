@@ -370,6 +370,6 @@ from the hplib archive listed in ``validation/registry/sources.yaml``. The
 study writes ``en14825_trend_verdict.csv``, ``en14825_trend_points.csv`` and
 ``coefficient_ablation_parity.csv`` (the parity of the description, one row)
 under ``validation/data/``. The figures without frost and with the
-correlation's coil are not committed outputs: they were measured
+estimated coil temperature are not committed outputs: they were measured
 with the study's own functions on models built with ``defrost=False`` and
 ``DefrostModel(coil_temperature="correlation")``.

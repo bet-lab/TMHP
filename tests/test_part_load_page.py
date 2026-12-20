@@ -807,7 +807,7 @@ def test_max_capacity_paragraph_describes_the_model(page: str, figure, sweep: pd
 def test_panel_b_frost_paragraph_is_what_the_model_returns(
     page: str, figure, trajectory: pd.DataFrame, band: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The trajectory without the frost adjustment and with it at the correlation's coil temperature, the
+    """The trajectory without the frost adjustment and with it at the estimated coil temperature, the
     frost-free duty and the evaporating temperature at B, and the share of the correlation's correction each
     point keeps."""
     from tmhp.defrost import DefrostModel

@@ -2,7 +2,7 @@
 
 ``validation/frost_band_sensitivity/`` asks how much depends on
 ``DefrostModel.frost_point_band_K`` (3 K, an input no measurement fixes): the
-rated-load multipliers over outdoor temperature and humidity, and a heating
+multipliers at the estimated coil temperature over outdoor temperature and humidity, and a heating
 season in three cold climates. ``docs/source/concepts/shared/frost.rst`` ("How much the
 band matters") quotes its tables. Here:
 
@@ -126,8 +126,11 @@ def test_weather_bins_cover_the_same_hours_under_both_readings() -> None:
 @pytest.mark.parametrize(
     "title, column",
     [
-        ("COP multiplier at the rated load with a frost-point band of 0 / 3 / 6 K", "cop_multiplier"),
-        ("Capacity multiplier at the rated load with a frost-point band of 0 / 3 / 6 K", "capacity_multiplier"),
+        ("COP multiplier at the estimated coil temperature with a frost-point band of 0 / 3 / 6 K", "cop_multiplier"),
+        (
+            "Capacity multiplier at the estimated coil temperature with a frost-point band of 0 / 3 / 6 K",
+            "capacity_multiplier",
+        ),
     ],
 )
 def test_page_tables_of_the_multipliers(page: str, multipliers: pd.DataFrame, title: str, column: str) -> None:
@@ -244,7 +247,7 @@ def test_page_statements_about_humidity_over_ice_and_the_onset(page: str) -> Non
     T = _value(T_cell)
     vapour = _value(over_water) / 100.0 * float(study._vapour_pressure_over_water(np.array([T]))[0])
     _quotes(over_ice, 100.0 * vapour / study._model_saturation_pressure(T), "frost.rst, relative humidity over ice")
-    (onset,) = _sentence(page, "the frost point reaches the coil of the correlation at {} % at 0 °C")
+    (onset,) = _sentence(page, "the frost point reaches the estimated coil temperature at {} % at 0 °C")
     coil = 0.82 * 0.0 - 8.589
     humidity = _value(onset) / 100.0
     # The quoted humidity, to its last digit, brackets the one whose frost point is the coil temperature.

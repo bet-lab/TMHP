@@ -1849,7 +1849,7 @@ def _defaults_count(mask: pd.Series) -> tuple[int, int]:
 
 
 def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
-    """The trajectory without the frost adjustment and with it at the correlation's coil, on the study's thirty cases."""
+    """The trajectory without the frost adjustment and with it at the estimated coil temperature, on the study's thirty cases."""
     from tmhp.defrost import DefrostModel
 
     committed = pd.read_csv(TREND_POINTS).query("variant == 'defaults'")

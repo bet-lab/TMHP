@@ -54,7 +54,7 @@ every operating point.
 What that assumes, and what it is not:
 
 * **The constants are not refitted.** EnergyPlus uses 0.01446, 0.875 and
-  0.954 with the correlation's coil temperature, and what they were fitted
+  0.954 with its estimated coil temperature, and what they were fitted
   to is not known (#263); evaluating them at ``T_e`` is an extrapolation,
   not a calibrated model. Nothing here was adjusted to
   catalogue data.
@@ -62,10 +62,10 @@ What that assumes, and what it is not:
   and the fin's own resistance, and the frost grows on the fin. Read at
   ``T_e`` the air is above saturation by more than at the fin, so the
   correction sees more frost than the surface collects. The default units
-  evaporate warmer than the correlation's coil all the same, by 3 to 5 K at
-  2 degC: at 2 degC and 84 % relative humidity the COP multiplier is 0.917
-  for a coil at or above the frost point of the air (-0.4 degC), 0.887 at
-  -2 degC and 0.823 at the correlation's -6.9 degC.
+  evaporate warmer than the estimated coil temperature all the same, by 3 to
+  5 K at 2 degC: at 2 degC and 84 % relative humidity the COP multiplier is
+  0.917 for a coil at or above the frost point of the air (-0.4 degC), 0.887
+  at -2 degC and 0.823 at the estimated -6.9 degC.
 
 Searched with the operating point
 ---------------------------------
@@ -105,7 +105,7 @@ options of earlier releases remain:
 
 * **Onset with the outdoor temperature** (``transition_K``, default 0). In
   EnergyPlus the correction is a switch at ``T_out_max``: with the
-  correlation's coil at 5.0 degC and the default humidity the capacity
+  estimated coil temperature, at 5.0 degC and the default humidity the capacity
   multiplier is 0.771, at 5.1 degC it is 1. ``transition_K`` spreads the
   switch over a ramp below ``T_out_max``, over which the correction applies to
   the share ``w`` of the runtime rising linearly from zero to one (the mean of
@@ -122,8 +122,9 @@ options of earlier releases remain:
   3 K (:data:`FROST_TRANSITION_K`) was the default before #280.
 
 * **Air too dry to frost the coil** (``frost_point_band_K``, default None).
-  The factors 0.875 and 0.954 are what a coil loses, on average, between two
-  defrosts: the frost that builds up on it. EnergyPlus applies them
+  The factors 0.875 and 0.954 are the shares of its capacity and power a coil
+  keeps, on average, between two defrosts; the rest, 12.5 % and 4.6 %, are the
+  fixed losses of the frost that builds up on it. EnergyPlus applies them
   wherever the outdoor temperature is below the limit -- also to air that
   cannot deposit on the coil, where :math:`\\Delta\\omega` sits on its floor
   of 1e-6: at -5 degC and 50 % relative humidity the defrost time is 0.01 %
@@ -160,7 +161,7 @@ Two more things differ from EnergyPlus, so that no input is added:
 
 The load weighting of earlier releases is gone (#280). It scaled the frost
 drive and the fixed losses with the load ratio of the coil (a share
-``phi(r)`` of the rated-load correction) and solved the load ratio and the
+``phi(r)`` of the unweighted correction) and solved the load ratio and the
 correction together; the evaporating temperature carries the load on the
 coil without it. ``DefrostModel(load_weighted=...)`` raises ``TypeError``;
 ``DefrostModel(coil_temperature="correlation", transition_K=3.0,

@@ -545,7 +545,7 @@ def test_heating_does_not_agree_with_the_conductance_of_the_ratio(committed):
     assert (change[[SMALL, "daikin_rxm25a"]] > 0.0).all()
     assert (change[["daikin_rxm35a", "daikin_rxm42a", LARGE]] < 0.0).all()
     # The heating bias ran less low for the larger units; with the conductance of the ratio it runs lower.
-    # (Since the frost correction at the evaporating temperature, #280; with the correlation's coil temperature
+    # (Since the frost correction at the evaporating temperature, #280; with the estimated coil temperature
     # the shipped conductance gave -10.1 to -5.8 % and the solved one -8.5 to -16.6 %.)
     assert [round(v, 1) for v in by_unit.cop_bias_pct_heat[list(study.UNITS)]] == [-8.5, -7.7, -5.0, -4.3, -3.8]
     assert [round(v, 1) for v in by_unit.cop_bias_pct_heat_ua_shr[list(study.UNITS)]] == [
@@ -601,7 +601,7 @@ def test_what_a_scan_of_the_conductance_reaches(committed):
     # the dry coil of the parity path is low for every unit,
     assert [round(v, 1) for v in best.cop_bias_pct["dry"][slugs]] == [-9.6, -9.9, -10.5, -6.6, -1.7]
     assert best.cop_bias_pct["dry", "all"] == pytest.approx(-7.67, abs=0.01)
-    # and so is heating (-4.0 % over all units with the correlation's coil temperature, before #280).
+    # and so is heating (-4.0 % over all units with the estimated coil temperature, before #280).
     assert [round(v, 1) for v in best.cop_bias_pct["heat"][slugs]] == [-3.2, -3.1, -1.8, -1.4, -1.7]
     assert best.cop_bias_pct["heat", "all"] == pytest.approx(-2.25, abs=0.01)
 

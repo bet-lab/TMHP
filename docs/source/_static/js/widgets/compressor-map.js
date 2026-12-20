@@ -287,7 +287,8 @@ export function mount(root, data) {
         const head = el("div", { class: "cmw-panel-title" }, box);
         head.innerHTML = rich(axisLabel(q));
         if (q === "eta_v") {
-            el("div", { class: "cmw-panel-note", text: "Dotted line at 1: η_v has no upper bound and is used as it is above 1." }, box);
+            el("div", { class: "cmw-panel-note" }, box).innerHTML =
+                "Dotted line at 1: η<sub>v</sub> has no upper bound and is used as it is above 1.";
         }
         const plot = el("div", { class: "cmw-plot" }, box);
         panels[q] = { box, plot, svg: null, x: null, y: null, m: null, cross: null };

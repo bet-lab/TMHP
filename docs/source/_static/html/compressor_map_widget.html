@@ -522,7 +522,7 @@
             ]);
             if (!response.ok) throw new Error("HTTP " + response.status);
             const data = await response.json();
-            if (data.schema !== 1) throw new Error("unexpected schema " + data.schema);
+            if (data.schema !== 2) throw new Error("unexpected schema " + data.schema);
             widget.mount(root, data);
         } catch (err) {
             root.innerHTML = "";

@@ -966,8 +966,9 @@ def test_defaults_summary_states_the_shipped_rules() -> None:
     limit = re.sub(r"\s+", " ", _list_table_row(table, "Pressure-ratio limit"))
     assert f"``PR_cycle_max`` {a2a.PR_cycle_max:g} for ASHP, {a2w.PR_cycle_max:g} for ASHPB (air-to-water)" in limit
 
-    # The page names the default version where it says how to regenerate it, and links nothing private.
-    page = _flat("docs/source/validation/defaults.rst")
+    # The page names the default version where it says how to regenerate it; neither it nor the maps' page links
+    # anything private or names a removed model.
+    page = _flat("docs/source/validation/defaults.rst") + " " + _flat(MAPS_PAGE)
     assert f"The default compressor maps are version ``{COEFFICIENT_VERSION}``" in page
     assert "notion" not in page.lower()
     for removed in (
@@ -1160,7 +1161,7 @@ def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None
 
     ablation = pd.read_csv(ABLATION).set_index("variant")
     assert list(ablation.index) == ["defaults"]
-    section = _defaults_section("Does the map survive both tests?")
+    section = _maps_section("Does the map survive both tests?")
     flat = re.sub(r"\s+", " ", section)
     assert "The default compressor maps were run through both, with the model code these pages document" in flat
     assert "Neither half was used to fit the maps or to choose their axes." in flat
@@ -1195,6 +1196,7 @@ def test_defaults_ablation_table_matches_the_study(points: pd.DataFrame) -> None
 
 
 DEFAULTS_PAGE = "docs/source/validation/defaults.rst"
+MAPS_PAGE = "docs/source/validation/compressor-maps.rst"
 DEFAULTS_ARCHIVE = REPO_ROOT / "validation" / "coefficients" / "ossorio-r290-2026-11-30"
 #: The archive the shipped one replaced (#247): same data, all three maps cubic in ln PR. It keeps the description
 #: of the source and the comparison of #218 that chose the axes (``comparison/``); the shipped README points to it.
@@ -1224,13 +1226,20 @@ _NUMBER_WORDS = (
 )
 
 
-def _defaults_section(title: str, underline: str = "-") -> str:
-    """The text of one section of defaults.rst, from its title to the next title of the same or a higher level."""
-    text = _read("docs/source/validation/defaults.rst")
+def _defaults_section(title: str, underline: str = "-", page: str = DEFAULTS_PAGE) -> str:
+    """The text of one section of a page (defaults.rst unless named), from its title to the next title of the same
+    or a higher level."""
+    text = _read(page)
     start = text.index(f"{title}\n{underline * len(title)}\n")
     levels = "=" if underline == "=" else "=-"
     following = re.search(rf"^[^\n]+\n[{levels}]{{3,}}\n", text[start + len(title) + 1 :], flags=re.MULTILINE)
     return text[start : start + len(title) + 1 + following.start()] if following else text[start:]
+
+
+def _maps_section(title: str, underline: str = "-") -> str:
+    """The text of one section of compressor-maps.rst, the page the compressor efficiency section of defaults.rst
+    became; its title is the page title."""
+    return _defaults_section(title, underline, MAPS_PAGE)
 
 
 def _defaults_cells(table: str, label: str) -> list[str]:
@@ -1250,7 +1259,7 @@ def test_defaults_page_names_the_archive_of_the_library() -> None:
     for name, coefficients in MAP_COEFFICIENTS.items():
         assert list(coefficients) == archive["maps"][name]["coefficients"], name
     assert [list(v) for v in MAP_DOMAIN["hull_PR_Te"]] == archive["domain"]["hull_PR_Te"]
-    section = re.sub(r"\s+", " ", _defaults_section("Compressor efficiency", "="))
+    section = re.sub(r"\s+", " ", _maps_section("Compressor efficiency maps", "="))
     assert f"version ``{COEFFICIENT_VERSION}``" in section
     assert f"``validation/coefficients/{COEFFICIENT_VERSION}/``, and its README" in section
 
@@ -1262,7 +1271,7 @@ def test_defaults_compressor_maps_quote_the_archive_and_the_library() -> None:
     from tmhp.compressor_efficiency import IDENTITY_SCALE
 
     archive = json.loads((DEFAULTS_ARCHIVE / "coefficients.json").read_text())
-    maps = _defaults_section("The maps")
+    maps = _maps_section("The maps")
     flat = re.sub(r"\s+", " ", maps)
     assert "the speed :math:`N` in rev/s and the evaporating saturation temperature :math:`T_e` in °C" in flat
     assert "no reference speed, no scale" in flat and "relative to the rated speed of the machine" in flat
@@ -1316,7 +1325,7 @@ def test_defaults_compressor_maps_quote_the_archive_and_the_library() -> None:
     assert f"{archive['cv']['folds']}-fold CV RMSE" in table
 
     # A model uses the three maps as they are, as the page says (#274).
-    modelled = re.sub(r"\s+", " ", _defaults_section("What is modelled, and where each loss sits"))
+    modelled = re.sub(r"\s+", " ", _maps_section("What is modelled, and where each loss sits"))
     assert (
         "A model uses the three maps as they are: :math:`\\eta_v` sets the mass flow, :math:`\\eta_{ov}` the "
         "electrical input and :math:`f_{loss}` the heat that leaves the shell"
@@ -1342,7 +1351,7 @@ def test_defaults_data_section_matches_the_archive() -> None:
     raw_name = "ossorio_thesis_r290_134.csv"
     raw = pd.read_csv(DEFAULTS_ARCHIVE / raw_name)
     derived = pd.read_csv(DEFAULTS_ARCHIVE / "points.csv")
-    flat = re.sub(r"\s+", " ", _defaults_section("The data")).replace("−", "-")
+    flat = re.sub(r"\s+", " ", _maps_section("The data")).replace("−", "-")
     assert len(raw) == len(derived) == archive["points"]
     speeds = sorted(int(s) for s in raw.speed_rps.unique())
     listed = ", ".join(str(s) for s in speeds[:-1]) + f" and {speeds[-1]}"
@@ -1403,7 +1412,7 @@ def test_defaults_te_term_and_axis_comparison_quote_the_archive() -> None:
     for name, key in (("eta_ov", "with"), ("eta_v", "with"), ("f_loss", "without")):
         assert scores[name, key][1] == pytest.approx(archive["maps"][name]["cv_rmse"], rel=1e-9), name
 
-    why = re.sub(r"\s+", " ", _defaults_section("Why the evaporating temperature")).replace("−", "-")
+    why = re.sub(r"\s+", " ", _maps_section("Why the evaporating temperature")).replace("−", "-")
     (eo_a, eo_b), (ev_a, ev_b) = ([scores[name, k][1] for k in ("without", "with")] for name in ("eta_ov", "eta_v"))
     assert (
         f"cross-validated RMSE falls from {eo_a:.3f} to {eo_b:.3f} for :math:`\\eta_{{ov}}` and from "
@@ -1429,7 +1438,7 @@ def test_defaults_te_term_and_axis_comparison_quote_the_archive() -> None:
     measured = comparison["measured_r290"]["scores"]
     a, b = measured["a_pr_n"], measured["b_pr_n_te"]
     assert a["cv_fl"] == b["cv_fl"]  # f_loss carries no T_e term in either candidate
-    section = _defaults_section("The comparison that chose the axes")
+    section = _maps_section("The comparison that chose the axes")
     flat = re.sub(r"\s+", " ", section)
     assert f"``comparison/`` of ``{EARLIER_ARCHIVE.name}/``" in flat
     catalogue = comparison["catalogue_fit"]["results"]
@@ -1467,7 +1476,7 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     """The limits are stated with the numbers of the library and of the committed results."""
     from tmhp.compressor_efficiency import DOMAIN, map_eta_ov, map_eta_v
 
-    flat = re.sub(r"\s+", " ", _defaults_section("Limits"))
+    flat = re.sub(r"\s+", " ", _maps_section("Limits"))
     for heading in (
         "**One R290 scroll for every machine.**",
         "**Uncalibrated, the defaults run low against the ASHP catalogues.**",
@@ -1490,7 +1499,7 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     assert f"a COP bias of {w} % for the ten ASHPB units and {a} % for the five ASHP units" in flat
     daikin = points[_daikin(points)]
     assert all(_stats(daikin[daikin["mode"] == m])[1] < 0 for m in ("cooling", "heating"))  # "cooling and heating"
-    intro = re.sub(r"\s+", " ", _defaults_section("Compressor efficiency", "="))
+    intro = re.sub(r"\s+", " ", _maps_section("Compressor efficiency maps", "="))
     assert f"bias of {w} % for the ASHPB units and {a} % for the" in intro
 
     # Over-compression: the map at a low and at a middle pressure ratio.
@@ -1628,7 +1637,7 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
     trend = pd.read_csv(TREND_POINTS)
     reference = pd.read_csv(KEYMARK_SUMMARY).set_index(["application", "point"])
     gradient = pd.read_csv(KEYMARK_GRADIENT).set_index("application")
-    flat = re.sub(r"\s+", " ", _defaults_section("Does the map survive both tests?"))
+    flat = re.sub(r"\s+", " ", _maps_section("Does the map survive both tests?"))
     key = ["application", "capacity_kW", "refrigerant", "oversizing"]
 
     def outside(variant: str) -> pd.DataFrame:
@@ -1743,7 +1752,7 @@ def test_defaults_figures_measured_on_a_model_are_what_the_library_returns() -> 
     from tmhp.compressor_efficiency import DOMAIN
 
     # Frost left out, the running machine: full load, 75 % and the speed floor at two conditions.
-    limits = re.sub(r"\s+", " ", _defaults_section("Limits")).replace("−", "-")
+    limits = re.sub(r"\s+", " ", _maps_section("Limits")).replace("−", "-")
     from validation.floor import at_lowest_step
 
     model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32", defrost=False)
@@ -1846,7 +1855,7 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
     shipped = committed.pivot_table(index=_TREND_KEY, columns="point", values="cop")
     without = _defaults_trend_cops(defrost=False)
     correlation = _defaults_trend_cops(defrost=DefrostModel(coil_temperature="correlation"))
-    flat = re.sub(r"\s+", " ", _defaults_section("Does the map survive both tests?"))
+    flat = re.sub(r"\s+", " ", _maps_section("Does the map survive both tests?"))
 
     # Frost acts on the two cold points only.
     for other in (without, correlation):

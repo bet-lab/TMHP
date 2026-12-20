@@ -413,7 +413,7 @@ and are evaluated at the pressure ratio, the shaft speed in rev/s and the
 evaporating saturation temperature. They are fitted on the power of
 compressor and inverter together, so ``E_cmp [W]`` is the inverter input;
 there is no separate drive model. The maps, their data and their limits are
-described in :doc:`/validation/defaults` and in the coefficient archive
+described in :doc:`/validation/compressor-maps` and in the coefficient archive
 ``validation/coefficients/ossorio-r290-2026-11-30/`` (its README).
 
 .. warning::

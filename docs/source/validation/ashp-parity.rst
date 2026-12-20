@@ -43,7 +43,7 @@ evaluated at the evaporating temperature of each operating point
 (:ref:`the coil temperature <ashp-frost-coil>`), which follows the
 load on the coil; these catalogues are rated at or near full load, so what
 the load changes shows in the part-load trajectory of :doc:`part-load` and
-:doc:`defaults`.
+:doc:`compressor-maps`.
 
 The Fujitsu offset is large in heating, where 95 of the 100 Fujitsu heating
 points run high. The box below separates its causes.

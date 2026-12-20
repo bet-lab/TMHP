@@ -264,8 +264,9 @@ Compressor efficiency baseline and speed
 All five heat-pump models close the compressor with three quantities of the
 default maps of :mod:`tmhp.compressor_efficiency` (coefficient set
 ``ossorio-r290-2026-11-30``: one R290 scroll, the same maps for every
-refrigerant and compressor): the volumetric efficiency ``eta_v``, the overall
-efficiency ``eta_ov`` and the heat-loss share ``f_loss``::
+refrigerant and compressor; :doc:`/validation/compressor-maps`): the volumetric
+efficiency ``eta_v``, the overall efficiency ``eta_ov`` and the heat-loss share
+``f_loss``::
 
     m_dot      = V_cmp_ref rho_1 eta_v N
     E_cmp      = m_dot (h_2s - h_1) / eta_ov

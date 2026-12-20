@@ -298,6 +298,20 @@ moved_sections = {
         "operating-range": "tutorials/standard-conditions#operating-range",
         "checking-the-standard-conditions-first-operating-range": "tutorials/standard-conditions",
     },
+    "validation/defaults": {
+        "compressor-efficiency": "validation/compressor-maps",
+        "what-is-modelled-and-where-each-loss-sits": "validation/compressor-maps#what-is-modelled-and-where-each-loss-sits",
+        "the-maps": "validation/compressor-maps#the-maps",
+        "the-data": "validation/compressor-maps#the-data",
+        "why-the-evaporating-temperature": "validation/compressor-maps#why-the-evaporating-temperature",
+        "the-comparison-that-chose-the-axes": "validation/compressor-maps#the-comparison-that-chose-the-axes",
+        "limits": "validation/compressor-maps#limits",
+        "does-the-map-survive-both-tests": "validation/compressor-maps#does-the-map-survive-both-tests",
+        # The two tables and the figure that left have their own names now; these were their numbered ids.
+        "id8": "validation/compressor-maps#compressor-maps-fit",
+        "id9": "validation/compressor-maps#compressor-maps-axis-candidates",
+        "id10": "validation/compressor-maps#compressor-maps-en14825-verdict",
+    },
 }
 
 # Headings renamed on a page that is still there, whose old id cannot be an explicit label: a label

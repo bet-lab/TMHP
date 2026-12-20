@@ -140,7 +140,7 @@ The refrigerant cycle
         temperature), often at ordinary points: every speed below 30 rev/s
         and every speed above 110 rev/s. Every family is rated inside the
         data with each of R32, R410A, R290, R134a, R1234yf and R600a.
-        :doc:`/validation/defaults`
+        :doc:`/validation/compressor-maps`
     * - Compressor losses as on one compressor
       - The share of the electrical input that leaves the shell as heat
         instead of reaching the gas (``f_loss``) is that of the measured R290

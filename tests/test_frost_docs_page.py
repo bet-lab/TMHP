@@ -695,7 +695,15 @@ CORRELATION_COIL = re.compile(r"correlation|8\.589|estimated coil", re.IGNORECAS
 #: under what operating conditions.
 UNKNOWN = re.compile(r"not known|do(?:es)? not say|no source found|not obtained")
 #: The operating condition the estimated coil temperature was read as (a machine state no source gives).
-MACHINE_STATE = re.compile(r"flat[ -]out|\brated[ -]load\b|\bfull[ -]load", re.IGNORECASE)
+MACHINE_STATE = re.compile(r"flat[ -]out|\brated[ -]load(?:s|ing)?\b|\bfull[ -]load", re.IGNORECASE)
+#: The machine-state rule as it stood before the coil was named the estimated coil temperature, kept whole so that the
+#: check refuses nothing less than it did: any correlation, case as written, "its/at rated load".
+CORRELATION_BEFORE = re.compile(r"correlation|8\.589")
+MACHINE_STATE_BEFORE = re.compile(r"flat[ -]out|\b(?:its|at) rated load|\bfull[ -]load")
+#: A compressor correlation named as such (the 2024 correlations the maps were compared with): the wider rule leaves it.
+COMPRESSOR_CORRELATION_NAMED = re.compile(
+    r"\b(?:(?:19|20)\d\d )?compressor correlations?\b|\b(?:19|20)\d\d correlations?\b", re.IGNORECASE
+)
 #: The units the multipliers were read as fitted to or taken from.
 FITTED_TO_UNITS = re.compile(r"(?:fitted to|come from|taken from|derived from) air-to-air")
 #: The multipliers read as standing for rating conditions (no source gives the humidity they were fitted at).
@@ -716,12 +724,15 @@ def _unsupported(sentence: str) -> str | None:
     A sentence on the constants, multipliers or correlation says they were fitted only to say that to what is not
     known, does not say they were fitted to or come from air-to-air units, and does not make them describe rating
     conditions; a sentence on the estimated coil temperature gives it no machine state (flat out, rated load, full
-    load). A sentence on the compressor's correlations is not on the frost adjustment.
+    load). The wider rule leaves a compressor correlation named as such; the rule from before applies to it as before.
     """
+    on_the_coil = CORRELATION_COIL.search(COMPRESSOR_CORRELATION_NAMED.sub(" ", sentence))
+    if (on_the_coil and MACHINE_STATE.search(sentence)) or (
+        CORRELATION_BEFORE.search(sentence) and MACHINE_STATE_BEFORE.search(sentence)
+    ):
+        return "the estimated coil temperature as a machine state"
     if not _frost_subject(sentence):
         return None
-    if CORRELATION_COIL.search(sentence) and MACHINE_STATE.search(sentence):
-        return "the estimated coil temperature as a machine state"
     for fitted in FITTED.finditer(sentence):
         # Fitting only as an indirect question ("what they were fitted to", "under what conditions it was fitted")
         # in a sentence that says the answer is not known: not "were fitted with the correlation's coil", whatever
@@ -761,6 +772,9 @@ def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
         ("Estimated coil temperature is that of a unit at full load.", True),
         ("The estimated coil temperature corresponds to rated load.", True),
         ("The estimated coil temperature is the rated-load coil temperature.", True),
+        ("The EnergyPlus correlation assumes the compressor runs at full load.", True),
+        ("The correlation gives the coil temperatures of units operating at rated loads.", True),
+        ("The EnergyPlus correlation gives the coil temperature at rated loading.", True),
         ("The estimated coil temperature was fitted to air-to-air units.", True),
         ("The estimated coil temperature represents the rating conditions.", True),
         ("The constants were fitted with the correlation's coil temperature, but the range is not known.", True),

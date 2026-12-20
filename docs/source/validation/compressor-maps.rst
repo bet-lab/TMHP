@@ -349,7 +349,7 @@ the same R32 trajectories sit at 92 / 70 / 28 / 36 and 87 / 83 / 70 / 64,
 and fourteen of the 15 low-temperature runs and two of the 15
 medium-temperature runs are above the 90th percentile at point A (one of the
 two also at point B); the other 14 runs pass. With
-the EnergyPlus adjustment at its own coil temperature
+the EnergyPlus adjustment at its estimated coil temperature
 (``coil_temperature="correlation"``: from the outdoor air alone, whatever
 the load) point B is below the 10th percentile in all 30 runs, no
 run passing. The adjustment is evaluated at the evaporating temperature of

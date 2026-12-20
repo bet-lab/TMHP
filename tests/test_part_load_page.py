@@ -844,7 +844,7 @@ def test_panel_b_frost_paragraph_is_what_the_model_returns(
     assert result["T_frost_coil [°C]"] == result["T_ref_evap_sat [°C]"]
     assert (
         f"the unit at B delivers {frost_free / 1000:.2f} kW frost-free and evaporates at "
-        f"{result['T_ref_evap_sat [°C]']:.2f} °C, where the correlation puts its coil at "
+        f"{result['T_ref_evap_sat [°C]']:.2f} °C, where the estimated coil temperature is "
         f"{0.82 * t_outdoor - 8.589:.2f} °C"
     ) in text
     assert f"machine that delivers {frost_free / 1000:.2f} kW frost-free" in text

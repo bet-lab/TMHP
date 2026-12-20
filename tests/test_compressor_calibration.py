@@ -308,8 +308,8 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
             f"{r.default_cv_ln_rmse:.3f} → {r.cal_cv_ln_rmse:.3f}",
         ], unit
 
-    # "Pooled over the 145 fitted rows, MAPE falls from 6.36 to 5.92 % and the bias goes from +1.16 to +0.45 %;
-    # the cross-validated ln-RMSE from 0.081 to 0.075." The cross-validated figure pools each unit's by its rows.
+    # "Pooled over the 145 fitted rows, MAPE falls from 6.55 to 5.98 % and the bias goes from +1.30 to +0.75 %;
+    # the cross-validated ln-RMSE from 0.084 to 0.076." The cross-validated figure pools each unit's by its rows.
     points = []
     for slug in summary["slug"]:
         cal = CompressorCalibration.from_dict(json.loads((root / "calibration" / f"{slug}.json").read_text()))
@@ -329,8 +329,8 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
         f"the cross-validated ln-RMSE from {cv('default_cv_ln_rmse'):.3f} to {cv('cal_cv_ln_rmse'):.3f}."
     ) in flat
     assert len(pooled) == summary["fitted"].sum()
-    # "Two units adopt the level k_ov alone (WH-MXC09J3E8, WH-UQ16HE8); WH-WXG16ME8 adopts a shift of the peak
-    # speed as well; the other seven keep the default maps", each unit named where the study puts it.
+    # "Three units adopt the level k_ov alone (WH-MXC09J3E8, WH-UQ09HE8, WH-UQ16HE8); WH-WXG16ME8 adopts a shift of
+    # the peak speed as well; the other six keep the default maps", each unit named where the study puts it.
     words = dict(enumerate(("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")))
     level_only = [u for u, r in summary.iterrows() if r.adopted_stage == "L0"]
     (shifted,) = (u for u, r in summary.iterrows() if r.delta_N_status == "adopted")
@@ -341,13 +341,13 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
         f"{words[len(level_only)].capitalize()} units adopt the level ``k_ov`` alone ({', '.join(level_only)}); "
         f"{shifted} adopts a shift of the peak speed as well; the other {words[kept]} keep the default maps"
     ) in flat
-    # "WH-MXC16J9E8, the outlier at +12.1 %, is among them": the unit furthest off on the default maps, kept on them.
+    # "WH-MXC16J9E8, the outlier at +12.7 %, is among them": the unit furthest off on the default maps, kept on them.
     outlier_unit = summary["default_bias_pct"].abs().idxmax()
     outlier = summary.loc[outlier_unit]
     assert outlier.adopted_stage == "default"
     assert f"{outlier_unit}, the outlier at {outlier.default_bias_pct:+.1f} %, is among them" in flat
-    # Its refused level stage: "A level k_ov of 1.36 fits its rows to 5.2 % MAPE, but its cross-validated
-    # ln-RMSE is above the default maps' (0.138 against 0.126)".
+    # Its refused level stage: "A level k_ov of 1.37 fits its rows to 5.3 % MAPE, but its cross-validated
+    # ln-RMSE is above the default maps' (0.139 against 0.130)".
     cal = CompressorCalibration.from_dict(json.loads((root / "calibration" / f"{outlier.slug}.json").read_text()))
     default, level = cal.stages[0], next(stage for stage in cal.stages if stage.label == "L0")
     assert not level.adopted and level.rmse_cv > default.rmse_cv
@@ -398,12 +398,16 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
     others = residuals[np.array(order) != row]
     without = float(np.sqrt(np.mean(others**2)))  # the score of the other rows
     alone = FAIL_RESIDUAL / math.sqrt(len(residuals))  # the score with every other residual zero
-    # "Which alone puts the cross-validated ln-RMSE above the default maps'": the other rows score below the
-    # default maps, the failed row's share of the score is above them on its own, and so is the whole score.
-    assert without < default.rmse_cv < alone <= level.rmse_cv
+    # "On its own gives ... nearly the default maps' ...; the other rows score ... without it, and the two together
+    # put the stage above the default maps'": the other rows score below the default maps, the failed row's share
+    # of the score is just below them on its own (since the rating-point LMTD defaults, #311), and the whole score
+    # is above them.
+    assert without < alone < default.rmse_cv < level.rmse_cv
     assert (
-        f"(``capacity_short``). The failed row takes the fixed residual of {FAIL_RESIDUAL:g}, which alone puts the "
-        "cross-validated ln-RMSE above the default maps'. Shift stages"
+        f"(``capacity_short``). The failed row takes the fixed residual of {FAIL_RESIDUAL:g}, which on its own gives "
+        f"a cross-validated ln-RMSE of {alone:.3f}, nearly the default maps' {default.rmse_cv:.3f}; the other "
+        f"{numbers[len(others)]} rows score {without:.3f} without it, and the two together put the stage above the "
+        "default maps'. Shift stages"
     ) in flat
 
 

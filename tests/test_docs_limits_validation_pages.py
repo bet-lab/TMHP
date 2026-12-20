@@ -348,7 +348,15 @@ def test_readme_names_the_approach_rule_as_the_outdoor_coil_default() -> None:
     _quotes(capacity, ashp.hp_capacity / 1000.0, "capacity")
     _quotes(ua, ashp.UA_ou_rated, "UA_ou_rated")
     _quotes(route, ashp.hp_capacity / divisor, "component-catalogue route")
-    assert "outdoor_coil|fin_tube|condensing" in ashp.default_input_estimates["UA_ou_rated"].key
+    # The default is the rating-point LMTD (#311); the approach rule is where its value came from.
+    estimate = ashp.default_input_estimates["LMTD_ou_cond_rated"]
+    assert "outdoor_coil|fin_tube|condensing" in estimate.key
+    assert ashp.UA_ou_rated == ashp.hp_capacity / ashp.LMTD_ou_cond_rated
+    condensing_lmtd, evaporating_lmtd = _sentence(
+        text, "takes a rating-point LMTD, {} K as a condenser (`LMTD_ou_cond_rated`) and {} K as an evaporator"
+    )
+    _quotes(condensing_lmtd, ashp.LMTD_ou_cond_rated, "LMTD_ou_cond_rated")
+    _quotes(evaporating_lmtd, ashp.LMTD_ou_evap_rated, "LMTD_ou_evap_rated")
 
 
 # ---------------------------------------------------------------------------

@@ -204,11 +204,12 @@ def test_net_matched_pass_delivers_the_published_capacity_net_of_the_fan_heat():
     (row,) = study.run_unit("daikin_rxm42a", point_ids=(23,)).itertuples()
     assert row.q_kW == 4.2 and row.shr_catalog == 0.74
     assert row.net_total_W_wet == pytest.approx(4177.71, abs=0.01) and row.cop_wet == pytest.approx(
-        4.23659, abs=1e-5
-    )  # 4.23667 on the ln PR maps (#247)
+        4.16152, abs=1e-5
+    )  # 4.23659 before the rating-point LMTD defaults (#311), 4.23667 on the ln PR maps (#247)
     assert row.q_request_W_wet_net == pytest.approx(4222.29, abs=0.01)
     assert row.net_total_W_wet_net == pytest.approx(4200.0, rel=study.NET_MATCH_TOL)
-    assert row.cop_wet_net == pytest.approx(4.22904, abs=1e-5)  # 4.22914 on the ln PR maps (#247)
+    # 4.22904 before the rating-point LMTD defaults (#311), 4.22914 on the ln PR maps (#247)
+    assert row.cop_wet_net == pytest.approx(4.15366, abs=1e-5)
     # The COP of a matched row is the published capacity over the model's input.
     assert row.cop_wet_net == pytest.approx(row.net_total_W_wet_net / (row.power_kW_wet_net * 1000.0), rel=1e-9)
     assert row.usable_wet_net and row.failure_wet_net == "none"
@@ -303,13 +304,15 @@ def test_what_the_study_found(committed):
     assert numbers["shr_correlation"] > 0.9 and 0.0 < numbers["shr_error_mean"] < 0.05
     assert numbers["shr_abs_error_mean"] < 0.06
     # ... and the wet coil has the higher COP over these rows: a warmer evaporator, less input on all
-    # of them (all but one on the ln PR maps of ossorio-r290-te-2026-11-21, #247).
+    # of them but one (all but one on the ln PR maps of ossorio-r290-te-2026-11-21, #247; all of them on the
+    # maps before the rating-point LMTD defaults of #311).
     assert numbers["T_evap_rise_wet_minus_dry_K_mean"] > 2.0 and numbers["power_change_wet_vs_dry_pct_mean"] < -8.0
-    assert numbers["rows_wet_draws_more_than_dry"] == 0
+    assert numbers["rows_wet_draws_more_than_dry"] == 1
     # The dry coil runs every row low (on the efficiency map of #223; before it the dry bias was within
-    # 3 % of zero and the wet one above +10 %). The wet coil is low on average still, and closer.
+    # 3 % of zero and the wet one above +10 %). The wet coil is low on average still, and closer (-15.3 and
+    # -5.4 %; -12.8 and -3.1 % before the rating-point LMTD defaults, #311).
     assert (committed.cop_dry < committed.cop_target).all()
-    assert numbers["cop_bias_pct_dry"] < -10.0 < -5.0 < numbers["cop_bias_pct_wet"] < 0.0
+    assert numbers["cop_bias_pct_dry"] < -10.0 < -6.0 < numbers["cop_bias_pct_wet"] < 0.0
     assert numbers["cop_MAPE_pct_wet"] < numbers["cop_MAPE_pct_dry"] == pytest.approx(-numbers["cop_bias_pct_dry"])
     assert numbers["bias_shr_correlation_wet"] < numbers["bias_shr_correlation_dry"] < 0.0
     # Not evenly: the gain grows with the latent load, past the catalogue where it is largest and
@@ -333,7 +336,7 @@ def test_what_matching_the_net_capacity_changes(committed):
     numbers = study.headline(committed)
     # The harness's request leaves the room about 20 W (0.6 %) short of the published capacity,
     # one row by more than 1 %.
-    assert numbers["net_delivery_short_of_published_W_mean_wet"] == pytest.approx(20.38, abs=0.01)
+    assert numbers["net_delivery_short_of_published_W_mean_wet"] == pytest.approx(20.47, abs=0.01)  # 20.38 before #311
     assert numbers["rows_net_delivery_short_by_more_than_1pct_wet"] == 1
     # Matched, the request is that much larger and the COP a fifth of a percent lower: the finding stands.
     assert numbers["request_above_published_W_mean_wet_net"] == pytest.approx(20.4, abs=0.2)
@@ -354,13 +357,15 @@ def test_what_the_held_units_show(committed, held):
     units = study.by_unit(held).set_index("slug")
     assert numbers["rows_scored_dry"] == numbers["rows_scored_wet"] == 144
     # The dry bias of the shipped (held) results, and a wet coil that adds to it: away from the
-    # catalogue here, where the dry bias is already above zero.
+    # catalogue here, where the dry bias is near zero or above it (-1.7 and +6.8 %; +0.4 and +8.5 % before
+    # the rating-point LMTD defaults, #311).
     assert units.cop_bias_pct_dry["fujitsu_asuh09lpas"] == pytest.approx(
-        0.39, abs=0.01
-    )  # 0.38 on the ln PR maps (#247)
-    assert units.cop_bias_pct_wet["fujitsu_asuh09lpas"] == pytest.approx(3.98, abs=0.05)
-    assert units.cop_bias_pct_dry["fujitsu_asuh12lpas"] == pytest.approx(8.47, abs=0.01)
-    assert units.cop_bias_pct_wet["fujitsu_asuh12lpas"] == pytest.approx(14.41, abs=0.05)
+        -1.73, abs=0.01
+    )  # 0.39 before #311, 0.38 on the ln PR maps (#247)
+    assert units.cop_bias_pct_wet["fujitsu_asuh09lpas"] == pytest.approx(2.04, abs=0.05)  # 3.98 before #311
+    assert units.cop_bias_pct_dry["fujitsu_asuh12lpas"] == pytest.approx(6.79, abs=0.01)  # 8.47 before #311
+    assert units.cop_bias_pct_wet["fujitsu_asuh12lpas"] == pytest.approx(12.82, abs=0.05)  # 14.41 before #311
+    assert abs(units.cop_bias_pct_wet["fujitsu_asuh09lpas"]) > abs(units.cop_bias_pct_dry["fujitsu_asuh09lpas"])
     assert numbers["cop_MAPE_pct_wet"] > numbers["cop_MAPE_pct_dry"]
     # No row publishes a ratio of 0.95 or more: that band is empty, and its statistics undefined.
     bands = study.by_band(held).set_index("shr_band")
@@ -625,7 +630,8 @@ def test_docs_prose_quotes_the_study(committed, held):
     assert below_minimum and inside_step
     gain = bands.cop_bias_pct_wet - bands.cop_bias_pct_dry
     low_band = bands.loc["0.95 and above"]
-    assert -17.5 < low_band.cop_bias_pct_dry < low_band.cop_bias_pct_wet < -15.0  # "15 to 17 % low with either coil"
+    # "18 to 20 % low with either coil" (15 to 17 % before the rating-point LMTD defaults, #311)
+    assert -20.5 < low_band.cop_bias_pct_dry < low_band.cop_bias_pct_wet < -18.0
     for sentence in (
         f"gives {numbers['shr_model_net_mean']:.2f} against the published {numbers['shr_catalog_mean']:.2f} on average, "
         f"with a mean absolute difference of {numbers['shr_abs_error_mean']:.3f} and a correlation of "

@@ -1,6 +1,6 @@
-===========================
-Compressor efficiency maps
-===========================
+=======================================
+How the compressor efficiency maps work
+=======================================
 
 Every cycle-resolved model in TMHP needs to know how well its compressor
 works at the operating point it is trying: how much refrigerant the

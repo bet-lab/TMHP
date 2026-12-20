@@ -1,6 +1,6 @@
-==========================
-Compressor efficiency maps
-==========================
+=============================
+Compressor map fit and scores
+=============================
 
 The default compressor efficiencies are three maps of one compressor, version
 ``ossorio-r290-2026-11-30`` (:mod:`tmhp.compressor_efficiency`): a
@@ -8,7 +8,9 @@ The default compressor efficiencies are three maps of one compressor, version
 every refrigerant and every compressor; the library has no compressor type to
 choose. To model a particular machine, calibrate the maps to its data
 (:func:`tmhp.calibrate_compressor`). This page says what the maps are,
-what they were fitted to, how their axes were chosen and where they are weak.
+what they were fitted to, how their axes were chosen and where they are weak;
+:doc:`/concepts/compressor-efficiency` explains what the cycle takes from
+them, with an interactive explorer.
 The authority for every statement is the archive,
 ``validation/coefficients/ossorio-r290-2026-11-30/``, and its README.
 

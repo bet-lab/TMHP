@@ -135,7 +135,7 @@
     form.hidden = false;
   }
 
-  /** Pair each documented failure with the advice from the operating-limit table. */
+  /** Pair each documented failure with the advice from the operating-limit table, or from its own row. */
   function enableReasons(panel) {
     const selector = panel.querySelector("select");
     const result = panel.querySelector(".reason-result");
@@ -177,7 +177,8 @@
       const fields = [
         ["Cause", limit ? limit.cells[1].textContent : row.cells[1].textContent],
         ["Result", row.cells[2]?.textContent || "The ground-coupled solve returns an off row with zero heat and power, NaN COP and converged = False."],
-        ["Next step", limit ? limit.cells[2].textContent : 'Check hp_is_on to see whether the unit ran and capacity_clamped == "max" for a reduced duty.'],
+        ["Next step", limit ? limit.cells[2].textContent : row.cells[3]?.textContent ||
+          'Check hp_is_on to see whether the unit ran and capacity_clamped == "max" for a reduced duty.'],
       ];
       for (const [title, value] of fields) {
         const term = document.createElement("dt");
@@ -208,7 +209,7 @@
   function labelTables() {
     for (const table of document.querySelectorAll(
       "#result-keys table, #failure-reasons table, .model-theory table, .yue:has(.model-navigation) table, " +
-        "table.constructor-parameters"
+        "table.constructor-parameters, table.stack-narrow"
     )) {
       const headers = table.tHead?.rows;
       if (headers?.length !== 1 || !table.tBodies.length) continue;

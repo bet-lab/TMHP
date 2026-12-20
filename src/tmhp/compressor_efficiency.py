@@ -99,7 +99,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, fields
 from functools import wraps
-from typing import Any, NamedTuple, TypeVar, cast
+from typing import Any, NamedTuple, cast
 
 # --- BEGIN GENERATED Ossorio map coefficients ---
 # Emitted by ``python -m validation.compressor_maps.ossorio_te.emit`` from
@@ -488,10 +488,7 @@ def efficiency_extrapolated(
     return resolve_scale(scale).extrapolated(pressure_ratio, rps, T_evap_C)
 
 
-_F = TypeVar("_F", bound=Callable)
-
-
-def reject_invalid_efficiency(function: _F) -> _F:
+def reject_invalid_efficiency[F: Callable](function: F) -> F:
     """Return an infeasible state (``None``) where a compressor quantity is out of range."""
 
     @wraps(function)
@@ -501,4 +498,4 @@ def reject_invalid_efficiency(function: _F) -> _F:
         except InvalidCompressorEfficiency:
             return None
 
-    return cast(_F, wrapped)
+    return cast(F, wrapped)

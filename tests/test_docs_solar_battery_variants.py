@@ -162,9 +162,9 @@ def test_the_page_links_the_theory_the_how_to_and_the_api():
     for family in ("ashpb", "gshpb"):
         theory = (DOCS / "concepts" / "models" / f"{family}.rst").read_text(encoding="utf-8")
         assert "\nComposed variants\n=================\n" in theory
-    ashpb_theory = (DOCS / "concepts" / "models" / "ashpb.rst").read_text(encoding="utf-8")
-    assert "\nUV lamp\n-------\n" in ashpb_theory
-    assert "the UV lamp section of :doc:`/concepts/models/ashpb`" in flat(page)
+    subsystems = (DOCS / "concepts" / "shared" / "subsystems.rst").read_text(encoding="utf-8")
+    assert "\nUV lamp\n-------\n" in subsystems
+    assert "the UV lamp section of :doc:`/concepts/shared/subsystems`" in flat(page)
 
 
 # ---------------------------------------------------------------------------

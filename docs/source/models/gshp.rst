@@ -1,6 +1,10 @@
-===================================================
-Ground-source heat pump (GSHP — space conditioning)
-===================================================
+.. The page's title before it was shortened: saved links to it keep working.
+
+.. _ground-source-heat-pump-gshp-space-conditioning:
+
+==============================
+Ground-source heat pump (GSHP)
+==============================
 
 .. |gshp| raw:: html
 
@@ -8,6 +12,9 @@ Ground-source heat pump (GSHP — space conditioning)
 
 |gshp| heats or cools a room using a borehole field. Specify a negative
 load for heating and a positive load for cooling.
+
+**Validation:** no catalogue comparison. The model solves the same refrigerant cycle as the ASHPB and
+the ASHP, and the test suite runs it at representative operating points (:doc:`/validation/index`).
 
 .. container:: model-navigation
 

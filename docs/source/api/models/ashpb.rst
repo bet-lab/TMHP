@@ -1,6 +1,10 @@
-=============================
-Air-source boiler API (ASHPB)
-=============================
+.. The page's title before it was shortened: saved links to it keep working.
+
+.. _air-source-boiler-api-ashpb:
+
+=========
+ASHPB API
+=========
 
 For a worked example, see the :doc:`ASHPB guide </models/ashpb>`.
 The solar and battery variants inherit the simulation methods of

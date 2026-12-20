@@ -54,8 +54,8 @@ HOLD_COLOR = "#8a8f98"
 HOLD_ALPHA = 0.55
 
 PANELS = (
-    ("ASHPB", "a", "Air-to-water (heating)"),
-    ("ASHP", "b", "Air-to-air (heating and cooling)"),
+    ("ASHPB", "a", "ASHPB (heating)"),
+    ("ASHP", "b", "ASHP (heating and cooling)"),
 )
 
 
@@ -179,7 +179,7 @@ def main() -> None:
                 )
             )
             refrigerants = "/".join(sorted(held.refrigerant.unique()))
-            labels.append(f"on hold, not scored ({refrigerants}, {held.slug.nunique()} units)")
+            labels.append(f"shown but not scored ({refrigerants}, {held.slug.nunique()} units)")
         ax.legend(handles, labels, loc="lower right", frameon=False, fontsize=dm.fs(-2), handletextpad=0.4)
         ax.set_title(title, loc="left", fontsize=dm.fs(0))
         _panels.append((ax, letter))

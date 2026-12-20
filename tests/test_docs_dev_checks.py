@@ -213,3 +213,41 @@ def test_the_install_page_points_to_the_checks() -> None:
     install = (REPO_ROOT / "docs" / "source" / "getting-started" / "installation.rst").read_text(encoding="utf-8")
     assert ":doc:`/contributing/dev-checks`" in install
     assert "ruff check" not in install and "check_docs_ui" not in install
+
+
+def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> None:
+    """Both pip commands rely on TMHP to select a release with figure_legend and make_offset."""
+    import tomllib
+
+    install = (REPO_ROOT / "docs" / "source" / "getting-started" / "installation.rst").read_text(encoding="utf-8")
+    section = install.split("Install into an existing environment\n")[1].split("Clone and install\n")[0]
+    commands = [command for block in _bash_blocks(section) for command in block]  # every command, nothing between
+    project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    repository = project["urls"]["Repository"]
+    assert commands == [
+        f'python -m pip install "git+{repository}.git"',
+        'python -c "from tmhp import AirSourceHeatPumpBoiler"',
+        f'python -m pip install "tmhp[integrations] @ git+{repository}.git"',
+    ]
+    # The extra holds the three FMU tools: PythonFMU and PythonFMU3 build the archives, FMPy simulates them.
+    from packaging.requirements import Requirement
+
+    entries = [Requirement(entry) for entry in project["optional-dependencies"]["integrations"]]
+    assert {entry.name for entry in entries} == {"fmpy", "pythonfmu", "pythonfmu3"}
+    assert all(entry.marker is None for entry in entries)  # on every Python and platform the extra installs all three
+    fmu_page = (REPO_ROOT / "docs" / "source" / "integrations" / "fmu.rst").read_text(encoding="utf-8")
+    assert "from fmpy import simulate_fmu" in fmu_page
+    integrations = REPO_ROOT / "src" / "tmhp" / "integrations"
+    assert "from pythonfmu import (" in (integrations / "fmu.py").read_text(encoding="utf-8")
+    assert "from pythonfmu3 import (" in (integrations / "fmu3.py").read_text(encoding="utf-8")
+    assert "dartwork-mpl>=0.7.1,<0.8" in project["dependencies"]
+    assert "``dartwork-mpl>=0.7.1,<0.8``" in section
+    requirements = " ".join(
+        install.split("Requirements\n============\n")[1].split("Install into an existing environment\n")[0].split()
+    )
+    assert requirements == (
+        "- Python **3.12 – 3.14** - `Git <https://git-scm.com/>`_, which both ways of installing use to fetch the "
+        "repository - pip, to install into an environment you already have, or the `uv <https://docs.astral.sh/uv/>`_ "
+        "package manager, to work in a clone of the repository"
+    )
+    assert "git clone https://github.com/bet-lab/TMHP.git" in install

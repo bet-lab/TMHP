@@ -36,8 +36,8 @@ The collector, its irradiance inputs (direct-normal ``I_DN`` and
 diffuse-horizontal ``I_dH``, transposed to the collector plane with the sun
 position from ``latitude``/``longitude``/``utc_offset_h``/``start_time``), the
 loop controller with its storage high limit and the preheat circuit are the
-same as for the ASHPB variants — see :doc:`ashpb`, "Solar inputs and the
-collector model". The STC scenario logic is shared by both families
+same as for the ASHPB variants — see :doc:`/concepts/shared/subsystems`,
+"Solar inputs and the collector model". The STC scenario logic is shared by both families
 (``tmhp._stc_scenarios``).
 
 .. _gshpb-defaults:
@@ -131,7 +131,7 @@ each step applies the stop of the ground as it finds it. The tank's approach
 to the limit is solved inside the step: one hour from 50 °C with set points
 70–72 °C ends within 0.03 K, 0.05 % of heat and 0.6 % of electricity with
 60 s, 600 s and 3600 s steps (see
-:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>` for where that
+:ref:`Charging at the condensing limit <reduced-duty-charging>` for where that
 stops holding, a tank that loses much heat; rows carry
 ``reduced_duty_fraction [-]``). It applies where the condensing limit governs
 the stretch from the cut-out to that stop, which every step that gets there
@@ -140,7 +140,7 @@ qualifies with undisturbed ground from 3 to 20 °C, the range tried). The
 three cycles sample the stretch; a step also checks its own cycle at the mean
 of its own stretch, so a limit that acts only between the three sampled tank
 temperatures withholds some steps and not others, and the charge then depends
-on the step size (:ref:`Operating limits <reduced-duty-charging>` has a measured case). Where
+on the step size (:ref:`Charging at the condensing limit <reduced-duty-charging>` has a measured case). Where
 another limit does -- the ground loop's freezing limit with a cold field -- reduced-duty
 charging is withheld: the step is solved exactly as ``"stop"`` solves it, and
 ``reduced_duty_withheld`` names the limit (``"source_fluid_freezing"``). The
@@ -666,9 +666,9 @@ Composed variants
 =================
 
 The tank-side variants are composed the same way as the ASHPB's
-(:doc:`ashpb`). The ground-side STC variants route collected solar
-heat into the borehole field instead of, or in exclusive alternation with,
-the tank. For a day run through a GSHPB with a routed collector, and the keys
+(:doc:`ashpb`), from the subsystems of :doc:`/concepts/shared/subsystems`.
+The ground-side STC variants route collected solar heat into the borehole
+field instead of, or in exclusive alternation with, the tank. For a day run through a GSHPB with a routed collector, and the keys
 the variants add to the results, see :doc:`/models/solar-and-battery`.
 
 .. tab-set::
@@ -765,18 +765,20 @@ the variants add to the results, see :doc:`/models/solar-and-battery`.
              N_1=1, N_2=1, H_b=150.0,
          )
 
-STC preheat
------------
+The solar preheat circuit
+-------------------------
 
 :class:`~tmhp.GSHPB_STC_preheat` heats the incoming mains water before it enters the tank.
 
-STC tank loop
--------------
+The solar tank loop
+-------------------
 
 :class:`~tmhp.GSHPB_STC_tank` circulates water through a solar collector to heat the tank.
 
-STC to ground loop
-------------------
+.. _stc-to-ground-loop:
+
+Solar heat to the ground loop
+-----------------------------
 
 Besides ``Q_solar_ground`` the result carries the collector columns of the tank
 variant (``Q_sol_stc``, ``Q_stc_w_in``, ``Q_stc_w_out``, ``Q_stc_pump_w_out``,
@@ -786,7 +788,7 @@ variant (``Q_sol_stc``, ``Q_stc_w_in``, ``Q_stc_w_out``, ``Q_stc_pump_w_out``,
 The loop runs inside the ``preheat_start_hour``–``preheat_end_hour`` window
 when the collector controller allows it (outlet at least ``dT_stc_off`` above
 the borehole wall, gain above the pump power). The freeze protection and the
-stagnation lock-out described in :doc:`ashpb` apply
+stagnation lock-out described in :doc:`/concepts/shared/subsystems` apply
 (``stc_freeze_protected [-]``, ``stc_stagnation_lockout [-]``): the loop does
 not run while the idle collector is below ``T_stc_freeze`` or the borehole
 wall is below 0 °C (the loop carries water; ``T_stc_freeze=None`` for an
@@ -795,8 +797,10 @@ the clock window was closed is not started until it has cooled.
 
 See :class:`~tmhp.GSHPB_STC_ground` for the constructor parameters.
 
-STC routed between tank and ground
-----------------------------------
+.. _stc-routed-between-tank-and-ground:
+
+Solar heat routed between tank and ground
+-----------------------------------------
 
 The result carries the same collector columns as :class:`~tmhp.GSHPB_STC_tank`.
 While the collector is active, every step closes
@@ -812,11 +816,11 @@ has cooled.
 
 See :class:`~tmhp.GSHPB_STC_routed` for the constructor parameters.
 
-PV + ESS
---------
+Solar power and a battery
+-------------------------
 
 Routing and balances are the same as for :class:`~tmhp.ASHPB_PV_ESS` (see
-:doc:`ashpb`): no grid export (surplus is ``E_dump``), every loss is a column
+:doc:`/concepts/shared/subsystems`): no grid export (surplus is ``E_dump``), every loss is a column
 (``Q_l_ctrl``, ``Q_l_inv``, ``Q_l_ess``) and each step closes
 ``E_pv_out = Q_l_ctrl + E_pv_to_inv + E_ess_chg + E_dump`` and
 ``E_tot = E_inv_out + E_grid_import`` with ``E_tot = E_cmp + E_pmp + E_uv``.

@@ -113,7 +113,7 @@ point, so use a dynamic run to see what a component adds.
 
 A UV lamp has no variant class: pass a :class:`~tmhp.subsystems.UVLamp`
 as ``uv=`` to the base boiler or to a PV and battery variant (see the UV
-lamp section of :doc:`/concepts/models/ashpb`). The collector variants do
+lamp section of :doc:`/concepts/shared/subsystems`). The collector variants do
 not take ``uv``.
 
 Both examples below run one clear March day in Seoul in 5-minute steps,
@@ -285,7 +285,8 @@ Theory and API
 ==============
 
 The collector model, the loop controller and its protections, and the PV
-and battery balances are in the Composed variants sections of
+and battery balances are in :doc:`/concepts/shared/subsystems`; the variants
+of each family are in the Composed variants sections of
 :doc:`ASHPB theory </concepts/models/ashpb>` and
 :doc:`GSHPB theory </concepts/models/gshpb>`. For a collector in the mains
 line over a day, compared with the base boiler, see

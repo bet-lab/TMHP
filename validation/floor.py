@@ -16,9 +16,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from typing import Any, TypeVar
-
-_R = TypeVar("_R")
+from typing import Any
 
 #: Factor above ``Q_min [W]`` at which the floor machine is asked for: a request
 #: at the least floor delivery itself can land a rounding below it.
@@ -45,7 +43,11 @@ def floor_duty(result: Mapping[str, Any], request: float) -> float | None:
 FLOOR_TRIES = 6
 
 
-def at_floor(solve: Callable[[float], _R], request: float, row: Callable[[_R], Mapping[str, Any]] = lambda r: r) -> _R:  # type: ignore[assignment,return-value]
+def at_floor[R](
+    solve: Callable[[float], R],
+    request: float,
+    row: Callable[[R], Mapping[str, Any]] = lambda r: r,  # type: ignore[assignment,return-value]
+) -> R:
     """``solve(request)``, or ``solve`` at the floor where the request is below it.
 
     ``solve(duty)`` returns whatever the caller's solve returns; ``row`` picks
@@ -75,11 +77,11 @@ def _runs(row: Mapping[str, Any]) -> bool:
     return bool(row.get("hp_is_on", False)) and row.get("failure_reason", "none") == "none"
 
 
-def at_lowest_step(
-    solve: Callable[[float], _R],
+def at_lowest_step[R](
+    solve: Callable[[float], R],
     request: float,
-    row: Callable[[_R], Mapping[str, Any]] = lambda r: r,  # type: ignore[assignment,return-value]
-) -> _R:
+    row: Callable[[R], Mapping[str, Any]] = lambda r: r,  # type: ignore[assignment,return-value]
+) -> R:
     """``solve(request)``, or, where the request has no operating point, the unit at its lowest step.
 
     For a comparison with EN 14825 declared data. A part-load point below the

@@ -9,6 +9,9 @@ Ground-source heat pump boiler (GSHPB)
 Use the |gshpb| to heat a domestic hot-water tank from a borehole field.
 A dynamic run tracks how earlier loads change the borehole temperature.
 
+**Validation:** no catalogue comparison. The model solves the same refrigerant cycle as the ASHPB and
+the ASHP, and the test suite runs it at representative operating points (:doc:`/validation/index`).
+
 .. container:: model-navigation
 
    `Base usage`_

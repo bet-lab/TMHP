@@ -91,7 +91,7 @@ its high-pressure protection. An inverter unit slows its compressor there and
 keeps charging. ``analyze_steady`` reports that reduced duty against a hotter
 tank; on a frosting outdoor coil a dynamic run holds one frost correction over
 the whole stretch, so with the default frost correction its duty can lie below
-the steady one (:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>`).
+the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`).
 ``condensing_limit_control`` chooses between the two:
 
 (The figures of this section are those of the dry outdoor coil,
@@ -128,7 +128,7 @@ Past the envelope stop the tank approaches ``T_reach`` as a first-order lag
 with the time constant ``C_tank / K_tank_hx`` (295 s for the default tank and
 a 15 kW unit), far shorter than an hourly step. The in-step thermostat follows
 it in closed form, so the charge below comes out the same at any step; see
-:ref:`reduced-duty charging in Operating limits <reduced-duty-charging>` for the method,
+:ref:`Charging at the condensing limit <reduced-duty-charging>` for the method,
 its error, and where that stops holding (a tank that loses much of the
 compressor's heat) or does not apply (another limit than the condensing one
 on the way, below). A row of such a run
@@ -209,12 +209,12 @@ is not capped again, so the call above the envelope stop stands. The three
 cycles are a sample of the stretch. Each step that charges on the limit also
 checks its own cycles the same way, at the mean of its own stretch, and is
 withheld alone if one fails (``reduced_duty_withheld == "cycle"``, a value
-that names no limit and is written in other situations too; Operating limits
-lists them). So the verdict of an outdoor state does not depend on the step.
+that names no limit and is written in other situations too;
+:ref:`Charging at the condensing limit <reduced-duty-charging>` lists them). So the verdict of an outdoor state does not depend on the step.
 Where another limit acts only between the three sampled tank temperatures,
 however, which steps are withheld does depend on the step size, and so does
-the charge: in the constructed case of :ref:`reduced-duty charging in
-Operating limits <reduced-duty-charging>` the heat differs by 4.8 % between
+the charge: in the constructed case of
+:ref:`Charging at the condensing limit <reduced-duty-charging>` the heat differs by 4.8 % between
 60 s and 600 s steps. None of the default machines' charges measured does
 this.
 
@@ -267,7 +267,7 @@ R32, 15 kW, −15 °C outdoor, set points 60–62 °C, one hour from 57.5 °C:
 57.99 °C, 0.1296 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
 and 3600 s steps alike, the rows of ``"stop"`` with
 ``reduced_duty_withheld == "outdoor_coil"``
-(:ref:`Operating limits <reduced-duty-charging>` has the rule, the table of source
+(:ref:`Charging at the condensing limit <reduced-duty-charging>` has the rule, the table of source
 states and the other cases).
 
 ``analyze_steady`` is not changed by the option. The dynamic run's floor is
@@ -437,7 +437,7 @@ described in :doc:`/validation/defaults` and in the coefficient archive
    two rows with a suction quality of 0.994 and 0.936. A
    request it cannot hold runs at the largest
    smaller duty that it can (``capacity_clamped == "max"``), or is refused
-   when there is none (see :doc:`/results/operating-limits`).
+   when there is none (see :doc:`/concepts/shared/compressor`).
 
 A model takes no efficiencies of its own. The maps are followed for a target
 machine by scaling them: ``compressor_scale`` takes a
@@ -447,90 +447,8 @@ and stretch the ``eta_ov`` map about its peak (``delta_N``, ``w_N``,
 ``delta_r``, ``w_r``); ``model.plot_compressor_map()`` draws the scaled map
 against the default.
 
-.. _ashpb-compressor-calibration:
-
-Calibrating the compressor to a catalogue
------------------------------------------
-
-:func:`tmhp.calibrate_compressor` finds the scale that makes a model follow a
-product's published operating points. Give it a function that builds
-the model for a scale, and the catalogue as a table::
-
-    import pandas as pd
-    from tmhp import AirSourceHeatPumpBoiler, calibrate_compressor
-
-    def make_model(scale):
-        return AirSourceHeatPumpBoiler(ref="R32", hp_capacity=9000.0, V_cmp_ref=42e-6, compressor_scale=scale)
-
-    table = pd.read_csv("catalogue.csv")  # outdoor air, leaving water, heating duty [W], COP
-    cal = calibrate_compressor(make_model, table, columns={"T0": "air_C", "T_w_out": "water_C", "Q": "Q_W", "cop": "COP"})
-    model = make_model(cal.scale)          # the calibrated machine
-    print(cal.adopted_stage, cal.scale)
-    cal.plot_parity(); cal.plot_stages(); cal.plot_map("eta_ov")
-
-Each row is solved with ``analyze_steady`` at the EN 14511 water boundary --
-the water enters the standard's rise below the leaving temperature, at the
-flow that carries the published duty -- as the validation harness and the
-EnergyPlus plugin do. ``table="duty"`` (the default) reads rows at a published
-duty; ``table="max_capacity"`` reads a maximum-capacity table. For each row
-the model is asked for 1.5 times the row's duty and must stop at its capacity
-ceiling below that request; the row's duty and COP are then compared with the
-ceiling's. A published discharge temperature
-(``T_dis``) and compressor speed (``rps``) are used when the table has them.
-
-The factors are fitted in nested stages, each refitting all its free factors
-and judged against the last adopted one:
-
-.. list-table::
-    :header-rows: 1
-    :widths: 10 40 50
-
-    * - Stage
-      - Free factors
-      - Free only when
-    * - L0
-      - ``k_ov`` (and ``k_v``)
-      - ``k_v``: the table gives the speed, or is a maximum-capacity table
-    * - L1
-      - + ``k_f``
-      - the table gives the discharge temperature (a heating COP sees
-        ``eta_ov`` and ``f_loss`` together)
-    * - M1, M2
-      - + ``delta_N``, then + ``w_N``
-      -
-    * - M3
-      - + ``delta_r``, ``w_r``
-      -
-
-A stage is adopted when its 5-fold cross-validated RMSE of
-``ln(COP_model / COP_catalogue)`` drops by at least 10 % against the last
-adopted stage, each new factor's 95 % interval excludes its identity, no two
-free factors correlate beyond ``|rho| = 0.95``, and no new factor rests on its
-search bound (:class:`~tmhp.compressor_calibration.AdoptionRule`). **The
-thresholds of the rule have no study behind them**; ``rule=AdoptionRule(...)``
-sets others. The interval is
-the linearised one at the optimum (Student t on the residual degrees of
-freedom); read it as how flat the error valley is, not as a probability,
-since a catalogue's residuals are mostly the model's systematic gap. A factor
-the table cannot locate stays at its identity and is reported
-``"unidentified"``; one fitted in a stage that was not adopted is reported
-``"not_adopted"`` with its estimate. Rows the default model cannot solve (a
-duty above its ceiling, a duty without an operating point) are left out before
-the fit and listed in ``cal.excluded``; a row a candidate cannot solve counts
-with a fixed residual (:data:`~tmhp.compressor_calibration.FAIL_RESIDUAL`).
-Diagnostics -- a discharge below the isentropic one with the shell loss it
-implies, maps read outside their data -- are reported per row and never
-reject a row or a candidate.
-
-``cal.to_dict()`` is a JSON-safe record and
-:meth:`~tmhp.compressor_calibration.CompressorCalibration.from_dict` reads it
-back; a record fitted on other default maps (another
-``COEFFICIENT_VERSION``) is refused, since the same factors on other maps
-describe another machine. Limitation: ``k_ov`` and ``k_f`` move
-independently, so the shell heat loss is not tied to the overall efficiency.
-The validation harness has no catalogue adapter for ASHP (air-to-air;
-:doc:`ashp`). The calibrated parity of the air-to-water catalogues is in
-:ref:`validation-calibrated-parity`.
+To fit the scale to a product's catalogue, see
+:doc:`/tutorials/calibrate-compressor`.
 
 Source-side mechanics
 =====================
@@ -703,7 +621,8 @@ would give 3.74 K); with ``m_dot_w=0.2`` kg/s it condenses 9,471 W over
         duty condenses 7.01 K above the tank water.
 
 The pump that circulates this water is not modelled: ``E_tot [W]`` is
-``E_cmp + E_ou_fan`` (plus ``E_uv`` with a UV lamp, below), and no pump heat
+``E_cmp + E_ou_fan`` (plus ``E_uv`` with a UV lamp, see
+:doc:`/concepts/shared/subsystems`), and no pump heat
 reaches the water.
 
 Tank
@@ -827,206 +746,8 @@ collector in the mains line, see :doc:`/tutorials/solar-preheat`.
              ref="R32",
          )
 
-.. _ashpb-solar-inputs:
-
-Solar inputs and the collector model
-------------------------------------
-
-**Irradiance inputs.** ``I_DN_schedule`` is the **direct-normal**
-irradiance (beam on a surface facing the sun) and ``I_dH_schedule`` the
-**diffuse-horizontal** irradiance, step averages in W/m². They are not
-added: the collector (and the PV array) transposes them to its own plane —
-beam ``I_DN·cos θ``, sky diffuse (Perez by default) and ground reflection
-(``albedo`` 0.2) — with the sun position of the step. For measured
-global-horizontal data (e.g. KMA hourly GHI) split it first with
-:func:`tmhp.weather.decompose_ghi_to_poa`, whose ``dni`` / ``dhi`` columns
-are these two schedules.
-
-**Site and clock.** The sun position needs where and when:
-``latitude`` / ``longitude`` (default Seoul, 37.57 °N 126.98 °E),
-``utc_offset_h`` (default 9, KST) and ``start_time``, the local standard
-time of simulation second 0 (default 00:00 on 20 March, a year-average sun
-path). Set ``start_time`` to the first timestamp of your weather data,
-at local midnight so that the boiler's clock schedules agree. A beam given
-while the sun is below the horizon for a whole step is dropped with a
-warning: it means the site or the clock does not match the data.
-
-**Collector.** :class:`~tmhp.subsystems.SolarThermalCollector` uses the
-ISO 9806 / EN 12975 quasi-steady efficiency on the mean fluid temperature,
-``Q_u = A·[η0·(K_b·G_b + K_d·G_d) − a1·ΔT_m − a2·ΔT_m²]``, with the ASHRAE
-incidence-angle modifier ``K_b = 1 − b0·(1/cos θ − 1)``. ``A_stc`` is the
-area the coefficients refer to. The defaults are a representative
-single-glazed flat plate (``eta0_stc`` 0.78, ``a1_stc`` 3.6 W/(m²·K),
-``a2_stc`` 0.015 W/(m²·K²), ``b0_stc`` 0.10; stagnation about 170 °C at
-1000 W/m²); take them from a datasheet for a given product. The pumped
-loops circulate the ISO test flow, 0.02 kg/(s·m²) of collector, unless
-``dV_stc_w`` is set. The former construction parameters (``A_stc_pipe``,
-``alpha_stc``, ``h_o_stc`` …) are accepted with a ``DeprecationWarning``.
-
-**Loop control.** A pumped loop is run by a differential controller. A
-stopped pump starts when the idle collector is ``dT_stc_on`` (6 K) above the
-sink and its running outlet would also be ``dT_stc_off`` (2 K) above it, so
-that the run would not stop at once; a running pump runs on while its outlet
-stays ``dT_stc_off`` above the sink. Either way the pump runs only while the
-heat it collects exceeds the pump power and the outlet stays below
-``T_stc_boil`` (100 °C). Charging the tank
-stops at ``T_stc_tank_max`` (85 °C) within the step, and so does circulation
-once the outlet reaches ``T_stc_boil`` as the tank warms:
-``stc_runtime_fraction [-]`` is the share of the step the loop ran, and the
-flow, pump power and delivered heat are step averages. After the tank has
-reached its limit the loop starts again only once the tank is 2 K below it.
-Every step closes ``Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc`` with
-``Q_stc_w_out − Q_stc_w_in = Q_solar_tank``.
-
-With the default flow (the ISO test flow) the running outlet is only a few
-kelvin above the inlet, so the 2 K stop threshold decides in both directions;
-the start threshold matters for low-flow loops (``dV_stc_w``).
-
-**Freeze protection.** The collector carries water (tank water or mains
-water), so the system is a drain-back one: while the idle collector is below
-``T_stc_freeze`` (4 °C) the loop does not run and the collector is drained.
-``stc_freeze_protected [-]`` marks those steps (winter nights, and dull
-winter days). ``T_stc_freeze=None`` declares a loop filled with antifreeze
-and switches the protection off; a separate antifreeze loop with a heat
-exchanger is not modelled.
-
-**Stagnation lock-out.** When the tank is at its limit the loop stops and the
-collector idles at its stagnation temperature (``T_stc_stag [°C]``, 130–160 °C
-on a clear day). Pumping tank water into an absorber that hot makes steam,
-so a loop that a protection holds off while its idle collector is at or above
-``T_stc_lockout`` (130 °C) is locked out: it is not started again, even if a
-draw cools the tank, until the collector has cooled 10 K below the lock-out
-temperature. ``stc_stagnation_lockout [-]`` marks those steps. On a clear
-day that fills the tank before noon the loop therefore collects nothing in
-the afternoon; ``T_stc_lockout=None`` switches the lock-out off. The
-collector has no heat capacity in the model, so its idle temperature is the
-equilibrium one of the step.
-
-The pump latch, the limit hold and the lock-out are state of the run: they
-travel in ``DynamicState.subsystem_state`` between ``step()`` calls, and a
-run starts with all of them cleared.
-
-.. _ashpb-stc-preheat:
-
-.. _stc-preheat:
-
-The solar preheat circuit
--------------------------
-
-A :class:`~tmhp.subsystems.SolarThermalCollector` sits in the mains line
-that feeds the tank: mains → collector → tank make-up inlet, while the
-mixing valve's cold side takes mains water directly. Only the water that
-enters the tank passes the collector, so its flow is the tank's make-up
-flow; it is solved together with the tank temperature and the preheated
-inflow is the reported ``T_tank_w_in [°C]``. The collector is bypassed
-outside the ``preheat_start_hour``–``preheat_end_hour`` window, without a
-draw and when it would cool the feed; when its outlet reaches
-``T_stc_tank_max`` at the flow the end-of-step tank draws, it is bypassed for
-the rest of the step. The mains pressure drives it: no pump power. The
-freeze protection applies (bypassed and drained below ``T_stc_freeze``); the
-stagnation lock-out does not, there being no pump to hold off. Between draws
-the collector has no flow, so on a clear day it idles far above 100 °C
-(``T_stc_stag [°C]``) and the next draw passes through it: check that column
-before relying on this placement where draws are rare.
-
-:doc:`/tutorials/solar-preheat` runs this variant through a clear day
-and compares its compressor electricity with the base boiler's. See
-:class:`~tmhp.ASHPB_STC_preheat` for the constructor parameters.
-
-.. _stc-tank-loop:
-
-The solar tank loop
--------------------
-
-:class:`~tmhp.ASHPB_STC_tank` circulates water through a solar collector to heat the tank.
-
-UV lamp
--------
-
-A :class:`~tmhp.subsystems.UVLamp` (``uv=`` on the base boilers and the PV +
-ESS variants; the STC variants do not simulate a lamp and refuse ``uv=``)
-switches on ``num_switching`` times per ``period_sec`` for
-``exposure_sec`` each. Each step reports the lamp's step-average power
-``E_uv [W]`` (the schedule integrated over the step, so a 12 s exposure is
-12 s of lamp energy at any ``dt_s``) and the heat it gives the tank water,
-``Q_uv_tank = heat_to_water_fraction · E_uv``. The default fraction 0.9
-assumes the lamp in a quartz sleeve inside the tank (its UV, light and heat
-all end in the water) and its ballast (about 90 % efficient) in the control
-box outside; set 1.0 when both are inside the tank boundary.
-
-``E_tot [W]`` includes the lamp: ``E_tot = E_cmp + E_ou_fan + E_uv`` on the
-base boiler (``E_pmp`` in place of the fan on the ground- and water-source
-boilers). The PV + ESS variants route that ``E_tot``, so the lamp is counted
-once. COP columns (``cop_ref``, ``cop_sys``) describe the heat-pump cycle and
-do not include the lamp.
-
-.. _pv-ess:
-
-Solar power and a battery
--------------------------
-
-:class:`~tmhp.subsystems.PhotovoltaicSystem` generation feeds the
-compressor and auxiliaries; an :class:`~tmhp.subsystems.EnergyStorageSystem`
-buffers midday surplus for evening load; grid import covers
-whatever the two cannot supply.
-
-**No grid export.** DC power that neither the heat pump nor the battery can
-take is discarded and reported as ``E_dump [W]``; nothing is sold to the grid
-(a large array on a small load dumps a large share of its output).
-
-**Where the efficiencies act.** The charge controller (``eta_ctrl``) sits between
-the array output ``E_pv_out`` and ``E_ctrl_out``; the battery efficiencies
-(``eta_ess_chg``, ``eta_ess_dis``) act inside the battery; the inverter
-(``eta_inv``, ``0 < eta_inv <= 1``) acts on the DC power that reaches it, i.e.
-PV direct plus battery discharge. Every loss is a result column, so each step
-closes (all in W)::
-
-   E_pv_out  = Q_l_ctrl + E_pv_to_inv + E_ess_chg + E_dump
-   E_tot     = E_inv_out + E_grid_import
-   E_inv_out = eta_inv * (E_pv_to_inv + E_ess_dis),   Q_l_inv = (1 - eta_inv) * (E_pv_to_inv + E_ess_dis)
-   E_ess_chg - E_ess_dis = C_ess_max * dSOC_ess/dt + Q_l_ess
-
-``E_tot`` is the whole electric draw of the system: compressor, ``E_ou_fan``
-(outdoor fan) and the UV lamp ``E_uv`` when one is attached. ``E_inv_out`` is the
-AC power out of the inverter only (it excludes ``E_grid_import``). ``cop_grid`` is
-``Q_tank_w_out / E_grid_import`` and is NaN while the import is at most 1 mW
-(``tmhp.subsystems.GRID_IMPORT_FLOOR_W``): without a grid draw there is no
-meaningful ratio.
-
-The battery state of charge belongs to the run: every ``analyze_dynamic`` starts
-from ``ess.SOC_init`` again, so the same model run twice gives the same result.
-
-.. code-block:: python
-
-   from tmhp import ASHPB_PV_ESS
-   from tmhp.subsystems import EnergyStorageSystem, PhotovoltaicSystem
-
-   model = ASHPB_PV_ESS(
-       pv  = PhotovoltaicSystem(),
-       ess = EnergyStorageSystem(),
-       ref = "R32",
-   )
-
-   # Pass I_DN_schedule + I_dH_schedule to analyze_dynamic exactly
-   # as you would for ASHPB_STC_preheat.
-
-.. figure:: ../../_static/pv_ess_energy_balance.svg
-    :name: ashpb-pv-ess-balance
-    :alt: Two-panel daily energy balance for the PV + ESS scenario.
-        Panel (a) is the timeseries of PV generation, HP load, and
-        grid import. Panel (b) is the stacked-bar daily ledger of
-        where PV ended up and where HP load came from.
-    :align: center
-    :width: 100%
-
-    24-hour ``ASHPB_PV_ESS`` run with a clear-sky irradiance profile
-    and default ``PhotovoltaicSystem`` / ``EnergyStorageSystem`` sizes.
-    Panel (b) makes the sizing tradeoff readable: shrinking the ESS
-    column on the left would push more of the right-hand bar from
-    "PV" to "Grid". Reproduce:
-    ``uv run python scripts/visualization/pv_ess_energy_balance.py``.
-
-See :class:`~tmhp.ASHPB_PV_ESS` for the constructor parameters.
+The collector and its loops, the PV and battery balances and the UV lamp are
+described in :doc:`/concepts/shared/subsystems`.
 
 Validation
 ==========

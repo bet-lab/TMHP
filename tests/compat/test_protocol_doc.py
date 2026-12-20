@@ -1,4 +1,7 @@
-"""The public protocol page states the numbers and names the protocol code uses, so neither drifts alone."""
+"""The public protocol page states the numbers and names the protocol code uses, so neither drifts alone.
+
+The page that runs the hosts (``contributing/host-tests.rst``) gives the fmusim example and the OMSimulator build.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +16,7 @@ from tests.compat.receipt import LEVELS, PROTOCOL
 from tests.compat.scenarios import PARAMETERS, SCENARIOS
 
 DOC = Path(__file__).resolve().parents[2] / "docs" / "source" / "integrations" / "compatibility.rst"
+HOST_TESTS = DOC.parents[1] / "contributing" / "host-tests.rst"
 
 
 @pytest.fixture(scope="module")
@@ -41,7 +45,8 @@ def test_protocol_doc_states_the_scenario_parameters(text: str) -> None:
         shown = f'"{value}"' if isinstance(value, str) else number_text(value)
         stated = re.findall(rf"``{name} = (\"[^\"]*\"|[0-9.]+)``", text)
         assert stated == [shown], f"the scenario paragraph gives {name} = {stated}, the scenarios {shown}"
-        started = re.findall(rf"--start-value {name}=(\S+)", text)
+        started = re.findall(rf"--start-value {name}=(\S+)", HOST_TESTS.read_text(encoding="utf-8"))
+        assert not re.findall(rf"--start-value {name}=", text), "the fmusim example moved to the host-tests page"
         assert started == [number_text(value)], f"the fmusim example sets {name}={started}, the scenarios {value}"
 
 
@@ -51,13 +56,16 @@ def test_protocol_doc_names_receipt_protocol(text: str) -> None:
 
 
 def test_omsimulator_package_is_pinned_where_the_page_says(text: str) -> None:
-    """Every ``apt-get install`` of omsimulator in the workflow takes ``OMSIMULATOR_APT``, the build the page names."""
+    """Every ``apt-get install`` of omsimulator in the workflow takes ``OMSIMULATOR_APT``, the build the page names.
+
+    The host-tests page, where the OMSimulator job is described, names it.
+    """
     import yaml
 
     workflow = DOC.parents[3] / ".github" / "workflows" / "compat.yml"
     loaded = yaml.safe_load(workflow.read_text(encoding="utf-8"))
     pin = loaded["env"]["OMSIMULATOR_APT"]
-    assert f"pinned to ``{pin}``" in text
+    assert f"pinned to ``{pin}``" in HOST_TESTS.read_text(encoding="utf-8")
     installs = [
         line
         for job in loaded["jobs"].values()
@@ -88,3 +96,39 @@ def test_every_verified_cell_gives_the_date_and_run_it_was_checked_in(text: str)
     )
     for cell in cells:
         assert bool(checked.search(cell)) == cell.startswith("Verified"), cell[:60]
+
+
+def test_each_matrix_row_links_the_procedure_for_its_own_host(text: str) -> None:
+    """The matrix links each host's procedure on the host-tests page, and each label sits on that host's heading."""
+    after = text.split("Host and path matrix", 1)[1]
+    after = after[after.index(".. list-table::") :]
+    table = re.split(r"\n\n(?=\S)", after, maxsplit=1)[0]
+    rows = re.split(r"^   \* - ", table, flags=re.MULTILINE)[2:]
+    links = {re.sub(r"\s+", " ", row.split("\n     - ")[0]): re.findall(r":ref:`([^`]+)`", row) for row in rows}
+    linked = {host: refs for host, refs in links.items() if refs}
+    assert {host.split(" ")[0].strip("`"): refs for host, refs in linked.items()} == {
+        "OpenModelica": ["compat-omsimulator", "compat-omsimulator"],
+        "Simulink": ["compat-simulink"],
+        "MATLAB": ["manual-hosts"],
+        "Dymola": ["manual-hosts"],
+    }
+    procedures = HOST_TESTS.read_text(encoding="utf-8")
+    for label, heading in (
+        ("compat-omsimulator", "Running OMSimulator"),
+        ("compat-simulink", "Running Simulink"),
+        ("manual-hosts", "Manual hosts"),
+    ):
+        assert re.search(rf"^\.\. _{label}:\n\n(?:\.\. _[\w-]+:\n\n)*{heading}\n[=\-]+\n", procedures, re.MULTILINE), (
+            label
+        )
+
+
+def test_the_host_tests_page_sends_the_reader_back_to_the_protocol() -> None:
+    """The procedures page opens by naming the compatibility page as the one that defines what a run is checked against."""
+    intro = re.sub(r"\s+", " ", HOST_TESTS.read_text(encoding="utf-8").split("Running the tests\n")[0])
+    assert intro.split("=== ")[-1].strip() == (
+        "Run a host of :doc:`/integrations/compatibility` on your own machine: the command line that writes a "
+        "scenario's inputs, the same-commit reference and the receipt, the job each CI host runs, and the procedure "
+        "for the hosts the CI cannot run. The levels, scenarios, tolerances and receipt format are defined on that "
+        "page, and its references give the sources."
+    )

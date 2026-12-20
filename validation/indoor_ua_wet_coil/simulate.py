@@ -1610,7 +1610,7 @@ def parity_gate(points: pd.DataFrame, name: str, results_dir: Path = REPO_ROOT /
     """Largest relative difference between one pass and the committed parity results (COP, row for row)."""
     worst = 0.0
     for slug, frame in points.groupby("slug", sort=False):
-        shipped = pd.read_csv(results_dir / f"{slug}.csv", float_precision="round_trip").set_index("point_id")
+        shipped = pd.read_csv(results_dir / f"{slug}.csv").set_index("point_id")
         for row in frame.itertuples():
             committed, computed = shipped.at[row.point_id, "cop_pred"], getattr(row, f"cop_{name}")
             if pd.isna(committed) or pd.isna(computed):

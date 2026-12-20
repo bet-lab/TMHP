@@ -69,7 +69,7 @@ def test_cli_check_fails_on_perturbed_copy(tmp_path):
     """One electricity value off by a relative 1e-6 fails L2 with exit code 1 and says where."""
     reference = tmp_path / "reference.csv"
     assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
-    table = pd.read_csv(reference, float_precision="round_trip")
+    table = pd.read_csv(reference)
     row = int((table["E_tot"] > 0).idxmax())
     table.loc[row, "E_tot"] *= 1 + 1e-6
     host = tmp_path / "host.csv"
@@ -113,7 +113,7 @@ def test_cli_check_fails_a_table_whose_time_is_not_a_finite_number(tmp_path, bad
     """A time cell that is not a finite number makes the table unreadable, in a receipt any JSON reader takes."""
     reference = tmp_path / "reference.csv"
     assert _cli("reference", "--scenario", "S2-3600", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
-    table = pd.read_csv(reference, float_precision="round_trip")
+    table = pd.read_csv(reference)
     table["time"] = table["time"].astype(object)
     table.loc[2, "time"] = bad
     host = tmp_path / "host.csv"
@@ -298,7 +298,7 @@ def test_cli_check_allows_extra_times_only_when_asked(tmp_path):
     """
     reference = tmp_path / "reference.csv"
     assert _cli("reference", "--scenario", "S3", "--fmi", "fmi2", "--out", str(reference)).returncode == 0
-    table = pd.read_csv(reference, float_precision="round_trip", keep_default_na=False)
+    table = pd.read_csv(reference, keep_default_na=False)
     host = tmp_path / "host.csv"
     pd.concat([table, table.iloc[[-1]].assign(time=11700.0)]).to_csv(
         host, index=False, float_format=lambda v: repr(float(v))

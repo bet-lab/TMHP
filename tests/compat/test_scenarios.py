@@ -105,5 +105,5 @@ def test_inputs_csv_round_trips(tmp_path):
     path = tmp_path / "in.csv"
     write_inputs_csv(scenario, path)
     assert path.read_text().splitlines()[0] == "time,T0,RH_out,dhw_draw,T_sup_w"
-    # pandas' default parser may round the last digit; the round-trip parser reads what C strtod reads.
-    pd.testing.assert_frame_equal(pd.read_csv(path, float_precision="round_trip"), scenario.inputs, check_exact=True)
+    # Since pandas 3.1 the default parser reads every float as C strtod does (the dev group requires it).
+    pd.testing.assert_frame_equal(pd.read_csv(path), scenario.inputs, check_exact=True)

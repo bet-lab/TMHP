@@ -10,6 +10,7 @@ is solved.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -255,19 +256,25 @@ def test_committed_parity_figure_states_the_adopted_statistics() -> None:
     )
     points = points[points.usable]
     svg = " ".join((root / "docs" / "source" / "_static" / "validation_parity.svg").read_text(encoding="utf-8").split())
+    # Each panel is one axes group of the SVG; its statistics have to sit under its own title.
+    axes = re.split(r'(?=<g id="axes_\d+")', svg)[1:]
+    assert len(axes) == 2, "two panels"
 
-    for model_class in ("ASHPB", "ASHP"):
+    for model_class, title in (("ASHPB", "ASHPB (heating)"), ("ASHP", "ASHP (heating and cooling)")):
+        (group,) = [g for g in axes if f">{title}<" in g]
+        texts = {" ".join(t.split()) for t in re.findall(r"<text\b[^>]*>([^<]*)</text>", group)}
         panel = points[points.model_class == model_class]
         scored = panel[panel.status == "adopted"]
-        assert f"{scored.slug.nunique()} units, {len(scored)} points" in svg, model_class
-        assert f"MAPE {scored.abs_pct_error.mean():.1f} %" in svg, model_class
-        assert f"{(scored.abs_pct_error <= 10.0).mean() * 100.0:.0f} % within" in svg, model_class
+        assert f"{scored.slug.nunique()} units, {len(scored)} points" in texts, (model_class, texts)
+        mae, mape = scored.abs_error.mean(), scored.abs_pct_error.mean()
+        assert f"MAE {mae:.2f} MAPE {mape:.1f} %" in texts, (model_class, texts)
+        assert f"{(scored.abs_pct_error <= 10.0).mean() * 100.0:.0f} % within ±10 %" in texts, (model_class, texts)
         pooled = f"{panel.slug.nunique()} units, {len(panel)} points"
         held = panel[panel.status == "hold"]
         if not held.empty:
-            assert pooled not in svg, f"{model_class}: catalogues on hold are pooled into the statistics"
+            assert pooled not in texts, f"{model_class}: catalogues on hold are pooled into the statistics"
             refrigerants = "/".join(sorted(held.refrigerant.unique()))
-            assert f"on hold, not scored ({refrigerants}, {held.slug.nunique()} units)" in svg
+            assert f"shown but not scored ({refrigerants}, {held.slug.nunique()} units)" in texts
 
 
 @pytest.mark.parametrize(

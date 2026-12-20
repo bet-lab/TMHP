@@ -62,7 +62,7 @@ Explore the library
 
 .. rst-class:: point-note
 
-   Python 3.11–3.14 · `MIT license <https://github.com/bet-lab/TMHP/blob/main/LICENSE>`_ ·
+   Python 3.12–3.14 · `MIT license <https://github.com/bet-lab/TMHP/blob/main/LICENSE>`_ ·
    `GitHub <https://github.com/bet-lab/TMHP>`_ ·
    Refrigerant properties from `CoolProp <https://coolprop.org/>`_
 

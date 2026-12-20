@@ -8,7 +8,7 @@ Put a solar collector in the mains line that refills the tank of an
 ASHPB (air-to-water). Then compare the compressor electricity with and
 without the collector over the same day and the same draws. The collector
 heats only the water that enters the tank, so it saves energy only while the
-sun is up and water is drawn. :ref:`ashpb-stc-preheat` in the ASHPB theory
+sun is up and water is drawn. :ref:`ashpb-stc-preheat` in the model theory
 shows where the collector sits in the line and when it is bypassed.
 
 Set up the collector

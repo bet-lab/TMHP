@@ -53,7 +53,6 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable
-from typing import TypeVar
 
 import CoolProp.CoolProp as CP
 from scipy.optimize import brentq
@@ -73,8 +72,6 @@ from .ground_defaults import (
 )
 from .operating_limits import OperatingLimitWarning
 from .pump import ASHRAE_PUMP_GRADE_W_PER_TON, WATT_PER_TON, default_ground_pump_power
-
-_Outcome = TypeVar("_Outcome")
 
 #: Stratum of the default tank heat exchanger (plate condenser with circulating water).
 TANK_HX_STRATUM = "water_condenser|bphe|condensing"
@@ -409,15 +406,15 @@ def close_tank_hx(
     return finish(closed)
 
 
-def close_source_temperature(
-    solve: Callable[[float], tuple[_Outcome, dict | None]],
+def close_source_temperature[Outcome](
+    solve: Callable[[float], tuple[Outcome, dict | None]],
     outlet_K: Callable[[dict], float],
     T_guess_K: float,
     T_unloaded_K: float,
     *,
     tol_K: float = SOURCE_CLOSURE_TOL_K,
     max_iter: int = 20,
-) -> tuple[_Outcome, dict | None]:
+) -> tuple[Outcome, dict | None]:
     """Solve the cycle against the source temperature its own extraction produces.
 
     ``solve(T_K)`` returns ``(outcome, result)`` for the heat pump fed with

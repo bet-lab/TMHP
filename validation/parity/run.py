@@ -502,9 +502,10 @@ def _read_unit_results(catalogs: list[Catalog], results_dir: Path) -> tuple[list
 
     frames, records = [], []
     for catalog in catalogs:
-        # round_trip: the default parser can be one ulp off, and the summary must
-        # be bit-identical whichever path wrote the CSVs.
-        df = pd.read_csv(results_dir / f"{catalog.slug}.csv", float_precision="round_trip")
+        # From pandas 3.1 (the dev group's floor) the default parser reads every
+        # float as C strtod does, so the summary is bit-identical whichever path
+        # wrote the CSVs.
+        df = pd.read_csv(results_dir / f"{catalog.slug}.csv")
         record = json.loads(_provenance_path(results_dir, catalog.slug).read_text())
         versions = set(df.coefficient_version.astype(str))
         if versions != {record.get("coefficient_version")}:

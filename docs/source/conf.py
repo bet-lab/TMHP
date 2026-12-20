@@ -243,6 +243,19 @@ moved_sections = {
         "solar-preheat-example": "tutorials/solar-preheat",
         "ashpb-frost": "concepts/shared/frost#ashpb-frost",
         "ashpb-frost-example": "concepts/shared/frost#ashpb-frost-example",
+        "ashpb-solar-inputs": "concepts/shared/subsystems#ashpb-solar-inputs",
+        "solar-inputs-and-the-collector-model": "concepts/shared/subsystems#solar-inputs-and-the-collector-model",
+        "ashpb-stc-preheat": "concepts/shared/subsystems#ashpb-stc-preheat",
+        "stc-preheat": "concepts/shared/subsystems#stc-preheat",
+        "the-solar-preheat-circuit": "concepts/shared/subsystems#the-solar-preheat-circuit",
+        "stc-tank-loop": "concepts/shared/subsystems#stc-tank-loop",
+        "the-solar-tank-loop": "concepts/shared/subsystems#the-solar-tank-loop",
+        "uv-lamp": "concepts/shared/subsystems#uv-lamp",
+        "pv-ess": "concepts/shared/subsystems#pv-ess",
+        "solar-power-and-a-battery": "concepts/shared/subsystems#solar-power-and-a-battery",
+        "ashpb-pv-ess-balance": "concepts/shared/subsystems#ashpb-pv-ess-balance",
+        "ashpb-compressor-calibration": "tutorials/calibrate-compressor#ashpb-compressor-calibration",
+        "calibrating-the-compressor-to-a-catalogue": "tutorials/calibrate-compressor",
     },
     "validation/index": {
         "capacity": "validation/ashpb-parity#capacity",
@@ -257,10 +270,48 @@ moved_sections = {
         "id6": "validation/ashp-parity#validation-implied-indoor-conductance",
         "id7": "validation/calibrated#validation-calibrated-cop",
     },
+    "integrations/compatibility": {
+        "running-the-tests": "contributing/host-tests#running-the-tests",
+        "running-fmusim": "contributing/host-tests#running-fmusim",
+        "compat-fmusim": "contributing/host-tests#compat-fmusim",
+        "running-fmpy": "contributing/host-tests#running-fmpy",
+        "running-omsimulator": "contributing/host-tests#running-omsimulator",
+        "compat-omsimulator": "contributing/host-tests#compat-omsimulator",
+        "coupling-with-modelica-buildings": "contributing/host-tests#coupling-with-modelica-buildings",
+        "running-simulink": "contributing/host-tests#running-simulink",
+        "compat-simulink": "contributing/host-tests#compat-simulink",
+        "manual-hosts": "contributing/host-tests#manual-hosts",
+    },
     "getting-started/installation": {
         "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",
         "building-the-docs-locally": "contributing/dev-checks#build-the-docs",
     },
+    "results/operating-limits": {
+        "compressor-efficiency-baseline-and-speed": "concepts/shared/compressor#compressor-efficiency-baseline-and-speed",
+        "reduced-duty-charging": "concepts/shared/condensing-limit-charging#reduced-duty-charging",
+        # The two verdict tables have their own names now; these were their numbered ids.
+        "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
+        "id2": "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
+        "discharge-control-against-catalogues": "concepts/shared/compressor#discharge-control-against-catalogues",
+    },
+    "results/failure-reasons": {
+        "operating-range": "tutorials/standard-conditions#operating-range",
+        "checking-the-standard-conditions-first-operating-range": "tutorials/standard-conditions",
+    },
+}
+
+# Headings renamed on a page that is still there, whose old id cannot be an explicit label: a label
+# names one place in the whole site, and each of these ids is a label or a heading on another page
+# too. Each old id, mapped to the id of the renamed heading, stays on the heading as a second id
+# (``_keep_renamed_ids``), so a bookmark of the heading still opens it.
+renamed_sections = {
+    "concepts/models/gshpb": {
+        "stc-preheat": "the-solar-preheat-circuit",
+        "stc-tank-loop": "the-solar-tank-loop",
+        "pv-ess": "solar-power-and-a-battery",
+    },
+    "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
+    "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
 }
 
 # -- 404 page -----------------------------------------------------------------
@@ -388,6 +439,19 @@ def _keep_moved_sections(app: Sphinx, doctree: nodes.document, docname: str) -> 
         html.append("</a>")
     html.append("</div>")
     doctree += nodes.raw("", "".join(html), format="html")
+
+
+def _keep_renamed_ids(app: Sphinx, doctree: nodes.document) -> None:
+    """Give each renamed heading of ``renamed_sections`` its old id as a second id."""
+    docname = app.env.docname
+    for old, new in renamed_sections.get(docname, {}).items():
+        section = doctree.ids.get(new)
+        if not isinstance(section, nodes.section):
+            raise ValueError(f"{docname}#{new} is not a heading; fix renamed_sections")
+        if old in doctree.ids:
+            raise ValueError(f"{docname}#{old} is still on the page; drop it from renamed_sections")
+        section["ids"].append(old)
+        doctree.ids[old] = section
 
 
 def _viewcode_definitions(_app: Sphinx, module: str, _fullname: str) -> str | None:
@@ -656,6 +720,7 @@ def setup(app: Sphinx) -> None:
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _index_result_keys)
+    app.connect("doctree-read", _keep_renamed_ids)
     app.connect("env-updated", _check_public_api)
     app.connect("doctree-resolved", _keep_model_bookmarks)
     app.connect("doctree-resolved", _keep_moved_sections)

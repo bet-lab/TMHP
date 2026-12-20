@@ -40,11 +40,11 @@ REF_COLOR = {"R32": COLORS["accent"], "R410A": COLORS["warm"], "R290": COLORS["e
 #: ``(label, model class, refrigerant)`` -- the rating standard is part of the
 #: label because it is the variable the panel exists to expose.
 ROWS = (
-    ("R410A\nA2W · EN 14511", "ASHPB", "R410A"),
-    ("R290\nA2W · EN 14511", "ASHPB", "R290"),
-    ("R32\nA2W · EN 14511", "ASHPB", "R32"),
-    ("R32\nA2A · EN 14511", "ASHP", "R32"),
-    ("R410A\nA2A · AHRI 210/240", "ASHP", "R410A"),
+    ("R410A\nASHPB · EN 14511", "ASHPB", "R410A"),
+    ("R290\nASHPB · EN 14511", "ASHPB", "R290"),
+    ("R32\nASHPB · EN 14511", "ASHPB", "R32"),
+    ("R32\nASHP · EN 14511", "ASHP", "R32"),
+    ("R410A\nASHP · AHRI 210/240", "ASHP", "R410A"),
 )
 
 

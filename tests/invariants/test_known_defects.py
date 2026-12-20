@@ -660,7 +660,7 @@ def test_t11_mains_temperature_matches_energyplus():
     monthly = np.array([-2.4, 0.4, 5.7, 12.5, 17.8, 22.2, 24.9, 25.7, 21.2, 14.8, 7.2, 0.4])  # Seoul-like
     df = pd.DataFrame({"T_avg": monthly})
     for date in ("2026-01-15", "2026-04-15", "2026-08-20", "2026-10-15"):
-        doy = pd.Timestamp(date).dayofyear
+        doy = pd.Timestamp(date).day_of_year
         ref = _energyplus_mains_temperature_C(monthly.mean(), monthly.max() - monthly.min(), doy)
         expect(calc_cold_water_temp(df, date) == pytest.approx(ref, abs=0.5), date)
 

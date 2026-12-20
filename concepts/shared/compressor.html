@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Every compressor-based model – tmhp.AirSourceHeatPump, tmhp.GroundSourceHeatPump, tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler and the composed vari..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -175,6 +175,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
 </ul>
 </li>
 </ul>
@@ -524,8 +525,9 @@ the <code class="docutils literal notranslate"><span class="pre">T_cond_max</spa
 <p>All five heat-pump models close the compressor with three quantities of the
 default maps of <a class="reference internal" href="../../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a> (coefficient set
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>: one R290 scroll, the same maps for every
-refrigerant and compressor): the volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, the overall
-efficiency <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and the heat-loss share <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>:</p>
+refrigerant and compressor; <a class="reference internal" href="../../validation/compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>): the volumetric
+efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, the overall efficiency <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and the heat-loss share
+<code class="docutils literal notranslate"><span class="pre">f_loss</span></code>:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">m_dot</span>      <span class="o">=</span> <span class="n">V_cmp_ref</span> <span class="n">rho_1</span> <span class="n">eta_v</span> <span class="n">N</span>
 </span><span data-line="2"><span class="n">E_cmp</span>      <span class="o">=</span> <span class="n">m_dot</span> <span class="p">(</span><span class="n">h_2s</span> <span class="o">-</span> <span class="n">h_1</span><span class="p">)</span> <span class="o">/</span> <span class="n">eta_ov</span>
 </span><span data-line="3"><span class="n">Q_cmp_loss</span> <span class="o">=</span> <span class="n">f_loss</span> <span class="n">E_cmp</span>

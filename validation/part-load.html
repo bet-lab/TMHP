@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A familiar assumption is that a real inverter heat pump peaks somewhere around a third of load and falls away below it, so a model whose COP climbs all the way down must be missing a penalty. The c..." />
 
-    <meta property="article:modified_time" content="2026-12-20T06:57:52+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -175,6 +175,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compressor-maps.html">Compressor efficiency maps</a></li>
 </ul>
 </li>
 </ul>
@@ -333,7 +334,7 @@ fixed would put three of the four points at the wrong boundary condition.)</p>
 <p>The model therefore adds no roll-over: it carries the low-speed loss that is
 measured, at the size it is measured, and this page says what is not modelled.
 The low-speed loss of the default compressor maps is that
-of one measured R290 scroll between 30 and 110 rev/s (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>); below
+of one measured R290 scroll between 30 and 110 rev/s (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>); below
 30 rev/s the maps are followed as they are, an extrapolation. The maps were
 fitted to those compressor measurements and their axes chosen on them;
 the certified trajectory below was used for neither.</p>
@@ -459,7 +460,7 @@ the model loses 8.0 % between the 9 kW duty and the speed floor (which delivers
 7/45 °C. At −7/45 °C it loses 8.6 % (COP 2.28 at the nameplate duty, 2.39 at
 75 % of it, 2.08 at the floor, which delivers 1.43 kW, 16 % of the nameplate).</p>
 <p>The dashed stretches are where the default compressor maps are evaluated
-outside their data (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>). The measured
+outside their data (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>). The measured
 R290 scroll behind the maps runs from 30 to 110 rev/s, and on these three curves
 the flag is clear from 28–30 % to 92 % of the maximum; both ends of every curve,
 the top speed and the last stretch above the speed floor, are the maps followed
@@ -508,7 +509,7 @@ frosted point runs at 15 rev/s and a pressure ratio of 5.3, with an overall
 efficiency (<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>) of 0.510 against 0.592 at the nameplate duty, and a
 larger share of its electrical input leaves the shell as heat (<code class="docutils literal notranslate"><span class="pre">f_loss</span></code>):
 0.190 against 0.110. The maps’ data start at 30 rev/s, and below that speed the maps
-are followed as they are (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>).</p>
+are followed as they are (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>).</p>
 <p>Two effects set the frost-free shapes: the heat exchangers grow large relative
 to the duty, which raises COP, and the compressor loses efficiency at low
 speed, which takes some of it back. Their balance is measured by
@@ -627,7 +628,7 @@ temperature of their operating points (<a class="reference internal" href="../co
 just above the 10th percentile at B.</p>
 <div class="note admonition">
 <p class="admonition-title">What the study’s 30 cases say</p>
-<p>The EN 14825 study behind <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a> runs this trajectory for 30
+<p>The EN 14825 study behind <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a> runs this trajectory for 30
 cases (capacity, refrigerant, sizing ratio, two applications). Its shape
 check counts the number of cases whose COP(D)/COP(A) lies inside the
 certified population’s p10–p90. On the study’s 30 cases the
@@ -830,7 +831,7 @@ read the certified band from the committed
 <div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <dl class="simple">
-<dt><a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a></dt><dd><p>The compressor efficiency maps and the data behind them.</p>
+<dt><a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a></dt><dd><p>The compressor efficiency maps and the data behind them.</p>
 </dd>
 </dl>
 </div>

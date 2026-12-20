@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A familiar assumption is that a real inverter heat pump peaks somewhere around a third of load and falls away below it, so a model whose COP climbs all the way down must be missing a penalty. The c..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T06:42:47+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -641,7 +641,7 @@ was used to fit the compressor maps or to choose their form.</p>
 <p>Without the frost and defrost adjustment the same trajectory reads 3.41 at A,
 above the 90th percentile (3.35), and 4.71 at B. With the EnergyPlus
 adjustment at its own coil temperature (<code class="docutils literal notranslate"><span class="pre">coil_temperature=&quot;correlation&quot;</span></code>:
-the coil of a unit running flat out, whatever the load) it reads 2.92 at A
+from the outdoor air alone, whatever the load) it reads 2.92 at A
 and 3.79 at B, below the 10th percentile at B: the unit at B delivers
 3.83 kW frost-free and evaporates at −1.84 °C, where the correlation puts its
 coil at −6.95 °C. The adjustment is evaluated at the evaporating temperature
@@ -838,7 +838,7 @@ read the certified band from the committed
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

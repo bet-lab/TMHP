@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Both air-source models account for the frost on their outdoor coil in heating: ASHP (air-to-air, tmhp.AirSourceHeatPump), which heats a room, and ASHPB (air-to-water, tmhp.AirSourceHeatPumpBoiler),..." />
 
-    <meta property="article:modified_time" content="2026-12-19T08:33:42+00:00" />
+    <meta property="article:modified_time" content="2026-12-20T06:42:47+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -267,8 +267,9 @@ defrost; the frost-free cycle the model solves is not such a mean.</p>
 <p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> and <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> therefore apply the frost
 adjustment EnergyPlus uses for its DX heating coils
 (<code class="docutils literal notranslate"><span class="pre">Coil:Heating:DX:SingleSpeed</span></code>, on-demand reverse-cycle defrost; from
-DOE-2.1E), with its published constants unchanged (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a>), at a
-coil temperature <span class="math notranslate nohighlight">\(T_{coil}\)</span>:</p>
+DOE-2.1E), with its published constants unchanged (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.defrost" title="tmhp.defrost"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.defrost</span></code></a> gives
+the sources; the EPRI report the Engineering Reference cites for the model was
+not obtained), at a coil temperature <span class="math notranslate nohighlight">\(T_{coil}\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[\Delta\omega = \max\left(10^{-6},\ \omega_{out} - \omega_{sat}(T_{coil})\right), \qquad
@@ -284,8 +285,9 @@ t_{frac} = \frac{1}{1 + 0.01446/\Delta\omega}\]</div>
 <section id="the-coil-temperature">
 <span id="ashp-frost-coil"></span><h2>The coil temperature<a class="headerlink" href="#the-coil-temperature" title="Link to this heading">¶</a></h2>
 <p>EnergyPlus estimates it from the outdoor air alone,
-<span class="math notranslate nohighlight">\(T_{coil} = 0.82\,T_{out} - 8.589\)</span>: the coil of a unit running flat
-out. Here it is the evaporating temperature <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code> of the
+<span class="math notranslate nohighlight">\(T_{coil} = 0.82\,T_{out} - 8.589\)</span>, whatever the load or the airflow
+(no source found says under what operating conditions it was fitted). Here
+it is the evaporating temperature <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code> of the
 operating point, which carries the load on the coil, the outdoor
 airflow and the wet coil’s latent heat.
 <code class="docutils literal notranslate"><span class="pre">DefrostModel(coil_temperature=&quot;correlation&quot;)</span></code> keeps EnergyPlus’ estimate at
@@ -305,9 +307,10 @@ unit of the mean heat they deliver. A warmer coil frosts less but costs more
 outdoor-fan power or a larger approach; the ranking weighs the two. No frost
 state is fixed before the cycle is solved, and there is no loop between the
 two.</p>
-<p>Two things to keep in mind. The constants 0.01446, 0.875 and 0.954 were
-fitted with the correlation’s coil temperature and are not refitted here:
-at the evaporating temperature they are an extrapolation. And the
+<p>Two things to keep in mind. EnergyPlus uses the constants 0.01446, 0.875
+and 0.954 with the correlation’s coil temperature; what they were fitted to
+is not known, and they are not refitted here, so at the evaporating
+temperature they are an extrapolation. And the
 evaporating temperature is colder than the fin surface the frost grows on,
 by the temperature drop across the refrigerant-side film and the fin. At that
 colder temperature the air is further above saturation, so the correction
@@ -447,7 +450,7 @@ the rest.</p>
 <p>The frosted-coil multipliers 0.875 and 0.954 apply whenever the
 outdoor air is below the limit, whatever its humidity, as in EnergyPlus. They
 are what a coil loses, on average, to the frost it carries between two
-defrosts, and the rating conditions they describe are humid (EN 14511 puts the
+defrosts. The conditions of a catalogue rating are humid (EN 14511 puts the
 wet bulb 1 K below the dry bulb: 84 % at 2 °C, 75 % at −7 °C). A frost-point
 band ends the correction where the frost does:
 <code class="docutils literal notranslate"><span class="pre">DefrostModel(frost_point_band_K=3.0)</span></code> does not
@@ -463,7 +466,8 @@ frost point is above it.</p>
 <p>The width of the frost-point band is an input
 without a measurement behind it. The study of it
 (<code class="docutils literal notranslate"><span class="pre">validation/frost_band_sensitivity/</span></code>) evaluates the frost model alone at
-the coil of the correlation (a unit at its rated load) with the 3 K onset.
+the coil of the correlation, which follows the outdoor air alone (the tables
+below call it the rated load), with the 3 K onset.
 The band changes the multipliers only where the frost
 point of the air is within its width of the coil: air drier than a rating
 condition, and humid air colder than about −20 °C. In air as humid as a test
@@ -953,8 +957,10 @@ frost-free figure. At 60 % it draws 3,737 W against 3,391 W with the band,
 and at the rating humidity, 84 %, 3,787 W either way.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The multipliers come from air-to-air DX coils; at the evaporating
-temperature they are an extrapolation (<a class="reference internal" href="#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>). The condenser approach, the discharge temperature
+<p>The multipliers are those EnergyPlus applies to air-to-air DX coils with
+its coil-temperature correlation, and what they were fitted to is not
+known; at the evaporating temperature they are an extrapolation
+(<a class="reference internal" href="#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>). The condenser approach, the discharge temperature
 and the envelope checks are those of the frost-free cycle at the larger
 duty, not of a coil with frost on it. See
 <a class="reference internal" href="../scope-and-limits.html"><span class="doc">Scope and limits</span></a>.</p>
@@ -963,7 +969,7 @@ duty, not of a coil with frost on it. See
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 20, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

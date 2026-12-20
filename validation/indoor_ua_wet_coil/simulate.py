@@ -1,7 +1,8 @@
 """The indoor coil's conductance read from the catalogues' sensible heat ratio, on the present compressor map.
 
-The air-to-air model's indoor coil defaults to ``UA_iu_rated = 0.16 W/K per W
-of nameplate`` (``INDOOR_UA_PER_CAPACITY``, a rule kept provisionally). With
+The air-to-air model's indoor coil defaults to a rating-point LMTD of 6.5 K,
+``UA_iu_rated = hp_capacity / 6.5`` (0.154 W/K per W of nameplate; the rule
+was 0.16 W/K per W before #311). With
 the wet indoor coil (``RH_room``, #205) the cooling rows of the adopted
 catalogues have a COP bias of -3.1 % where the dry coil gives -12.8 %, and it
 runs with the size of the unit, from -13.4 % (2.0 kW) to +12.6 % (5.0 kW)
@@ -488,7 +489,7 @@ def conductance_at_rating(ua_W_K: float, airflow_m3_s: float) -> float:
 
 def ua_by_unit(coils: pd.DataFrame) -> pd.DataFrame:
     """The units' conductances: the median of the solved rows, its spread and what it is per watt and per airflow."""
-    from tmhp.air_source_heat_pump import INDOOR_UA_PER_CAPACITY
+    from tmhp.default_inputs import RATED_LMTD_DEFAULTS_K, WALL_INDOOR_STRATUM
 
     rows = []
     for slug, frame in coils.groupby("slug", sort=False):
@@ -501,7 +502,7 @@ def ua_by_unit(coils: pd.DataFrame) -> pd.DataFrame:
         # The band of a row whose ratio plus half a digit is 1 has no upper end; its half-width is not taken.
         half_width = ((good.UA_hi_W_K - good.UA_lo_W_K) / 2.0 / good.UA_W_K).dropna()
         slope_out, slope_out_se, slope_in, slope_in_se = _log_slopes(good)
-        shipped = INDOOR_UA_PER_CAPACITY * nominal_W
+        shipped = nominal_W / RATED_LMTD_DEFAULTS_K[WALL_INDOOR_STRATUM]
         rows.append(
             {
                 "slug": slug,
@@ -681,7 +682,8 @@ def _model(catalog, mode: str, shipped, ua: float, as_shipped_compressor: bool):
         return None
     if ua == shipped.UA_iu_rated and not as_shipped_compressor:
         return shipped
-    overrides = {"UA_iu_rated": ua}
+    # The coil is given as its rating-point LMTD, the input that replaced the conductance (#311).
+    overrides = {"LMTD_iu_rated": float(shipped.hp_capacity) / ua}
     if as_shipped_compressor:
         overrides["rps_rated"] = shipped.rps_rated
     try:

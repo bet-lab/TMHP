@@ -186,7 +186,8 @@ about a host, and its receipts say which level failed or was blocked. Two
 jobs are red by design, as the rows above say: the Simulink FMI 3.0 S3 job
 fails L3 until Simulink ends the run on a refused step, and the OMSimulator
 FMI 3.0 job is blocked until OMSimulator loads FMI 3.0. For when the
-workflows run and how a status is updated, see :ref:`compat-ci-runs`.
+``Host compatibility`` workflow runs and how a status is updated, see
+:ref:`compat-ci-runs`.
 
 Scenarios
 =========

@@ -353,12 +353,18 @@ def test_the_sizing_page_gives_each_family_its_default_capacity_refrigerant_and_
         machine = model()
     assert f"({machine.hp_capacity / 1000:g} kW, {machine.ref})" in row[1]
     rating = RATING_STANDARDS[model._RATING_FAMILY][model._RATING_DEFAULT_MODE]
-    designation = re.sub(r"(?:-2)?:\d{4}", "", rating.standard.split(" (")[0])
-    assert row[2].startswith(designation), (row[2], designation)
+    # "ISO 5151:2017 T1 cooling (outdoor 35 °C DB, indoor 27 °C DB)" -> "ISO 5151 T1 cooling: outdoor 35 °C, ...".
+    designation, _, conditions = rating.standard.partition(" (")
+    designation = re.sub(r"(?:-2)?:\d{4}", "", designation)
     if model in (AirSourceHeatPump, GroundSourceHeatPump):
-        assert f"{rating.source_T_C:g} °C" in row[2] and f"indoor {rating.load_T_C:g} °C" in row[2]
+        assert row[2] == f"{designation}: {conditions.rstrip(')').replace(' DB', '')}"
+        temperatures = [float(t) for t in re.findall(r"(-?\d+(?:\.\d+)?) °C", row[2])]
+        assert temperatures == [rating.source_T_C, rating.load_T_C]
     else:
-        assert designation.endswith(f"{rating.source_T_C:g}/W{rating.load_T_C:g}")
+        # The boilers' cell is the designation alone, "EN 14511 A7/W55": source and leaving water.
+        assert row[2] == designation
+        source, leaving = re.fullmatch(r"EN 14511 [ABW](-?\d+)/W(\d+)", row[2]).groups()
+        assert (float(source), float(leaving)) == (rating.source_T_C, rating.load_T_C)
 
 
 def test_the_results_entry_names_the_hot_water_shortfall_and_its_run_totals() -> None:
@@ -380,7 +386,7 @@ def test_the_results_entry_names_the_hot_water_shortfall_and_its_run_totals() ->
     ):
         assert words in text, words
     assert issubclass(DHWUnmetWarning, tmhp.OperatingLimitWarning)
-    dt = 600
+    dt = 300
     draw = 6 / 60_000  # 6 L/min
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -392,6 +398,8 @@ def test_the_results_entry_names_the_hot_water_shortfall_and_its_run_totals() ->
             dhw_usage_schedule=np.full(3, draw),
             T0_schedule=np.full(3, 7.0),
         )
+    # Every step is short, and the run still warns once.
+    assert (frame["Q_dhw_unmet [W]"] > 0.0).all()
     assert len([w for w in caught if issubclass(w.category, DHWUnmetWarning)]) == 1
     assert "Q_dhw_request [W]" in frame
     unmet = float(frame["Q_dhw_unmet [W]"].sum()) * dt / 3.6e6

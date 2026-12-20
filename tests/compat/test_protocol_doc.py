@@ -175,5 +175,6 @@ def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> Non
     assert set(events["pull_request"]["paths"]) == paths
     assert set(events["push"]["paths"]) == paths
     assert events["push"]["branches"] == ["main"]
-    assert [entry["cron"].split()[4] for entry in events["schedule"]] == ["1"]  # day of week: Monday
+    # Every Monday: any day of the month, any month, day of week 1.
+    assert [entry["cron"].split()[2:] for entry in events["schedule"]] == [["*", "*", "1"]]
     assert yaml.safe_load((workflows / "energyplus.yml").read_text(encoding="utf-8"))["name"] == "EnergyPlus"

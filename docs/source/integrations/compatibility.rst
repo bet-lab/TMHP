@@ -182,12 +182,22 @@ workflow, the FMPy, fmusim, OpenModelica, Buildings and Simulink rows in its
 ``Host compatibility`` workflow; the remaining rows are manual.
 
 In a run of the ``Host compatibility`` workflow, a failing job is a finding
-about a host, and its receipts say which level failed or was blocked. Two
-jobs are red by design, as the rows above say: the Simulink FMI 3.0 S3 job
-fails L3 until Simulink ends the run on a refused step, and the OMSimulator
-FMI 3.0 job is blocked until OMSimulator loads FMI 3.0. For when the
-``Host compatibility`` workflow runs and how a status is updated, see
-:ref:`compat-ci-runs`.
+about a host, and its receipts say which level failed or was blocked. The
+drivers still return failure for each blocked or failed run. CI reports an
+expected limitation in the job summary only for these Linux x86-64 results
+from FMI 3.0.
+
+* OMSimulator 2.1.3 (``2.1.3~9-ge3a3aeb4-linux-notlm-debug``) refuses
+  the FMI version in all four scenarios, blocking L0 through L3.
+* Simulink R2026b Update 3 (``26.2.0.3476561``) passes L0 through L2 in
+  S3. It logs the refusal at 10,800 s and preserves the refused step's
+  outputs but continues to 21,600 s, failing L3.
+
+CI retains the raw receipts and logs. A missing receipt, a different
+failure, a changed build in those jobs or a recovery fails the check so
+maintainers can review the evidence and retire obsolete expectations. For
+when the ``Host compatibility`` workflow runs and how a status is updated,
+see :ref:`compat-ci-runs`.
 
 Scenarios
 =========

@@ -182,8 +182,8 @@ run ends within the refused step, and the rows after 10800 s repeat the
 outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
 when OMSimulator loads the archive without a complaint about its
 ``modelDescription.xml``. A refused archive gives ``blocked`` receipts and
-fails the job, so the OMSimulator FMI 3.0 job is red while OMSimulator
-cannot load FMI 3.0.
+a nonzero driver exit. CI recognizes only the exact FMI 3.0 refusal
+described in :doc:`/integrations/compatibility`.
 
 Coupling with Modelica Buildings
 --------------------------------
@@ -288,12 +288,13 @@ The FMPy, fmusim, OpenModelica, Buildings and Simulink rows run in the
 ``main`` pushes that touch ``src/tmhp/integrations/``, ``tests/compat/``, the
 FMU build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and every
 Monday so a new host image or package release shows up. That workflow is
-informational, not a required check. Two of its jobs are red by design (see
-:doc:`/integrations/compatibility`); any other red job is a regression. So
-that the two never hide a new failure, each FMI version of Simulink and the
-FMI 2.0 OMSimulator runs put S3 in a job of its own, apart from S1 and both
-S2 runs. The OMSimulator FMI 3.0 job keeps all four scenarios together, as
-every one of them is blocked.
+informational, not a required check. Its OMSimulator FMI 3.0 job and its
+Simulink FMI 3.0 S3 job pass only while they show exactly the expected
+limitations listed in :doc:`/integrations/compatibility`; any red job is a
+finding to review. So that an expected limitation never hides a new failure,
+each FMI version of Simulink and the FMI 2.0 OMSimulator runs put S3 in a
+job of its own, apart from S1 and both S2 runs. The OMSimulator FMI 3.0 job
+keeps all four scenarios together, as every one of them is blocked.
 
 The status column of the matrix is edited by hand in a pull request, from
 the receipts. A pull request that changes what a status says checks it

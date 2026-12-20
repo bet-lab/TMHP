@@ -157,7 +157,10 @@ def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> Non
         "on pull requests and ``main`` pushes that touch ``src/tmhp/integrations/``, ``tests/compat/``, the FMU "
         "build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday",
         "That workflow is informational, not a required check.",
-        "any other red job is a regression.",
+        "Its OMSimulator FMI 3.0 job and its Simulink FMI 3.0 S3 job pass only while they show exactly the expected "
+        "limitations listed in :doc:`/integrations/compatibility`; any red job is a finding to review.",
+        "each FMI version of Simulink and the FMI 2.0 OMSimulator runs put S3 in a job of its own, apart from S1 and "
+        "both S2 runs. The OMSimulator FMI 3.0 job keeps all four scenarios together",
         "The status column of the matrix is edited by hand in a pull request, from the receipts.",
         "A pull request that changes what a status says checks it against its own run and updates the date and the "
         "link.",
@@ -181,3 +184,24 @@ def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> Non
     # Every Monday: any day of the month, any month, day of week 1.
     assert [entry["cron"].split()[2:] for entry in events["schedule"]] == [["*", "*", "1"]]
     assert yaml.safe_load((workflows / "energyplus.yml").read_text(encoding="utf-8"))["name"] == "EnergyPlus"
+    # The jobs the section names: S3 alone except in OMSimulator FMI 3.0, and only the FMI 3.0 runs judged by
+    # the expected-limitation check.
+    jobs = {"OMSimulator": compat["jobs"]["openmodelica"], "Simulink": compat["jobs"]["simulink"]}
+    split: dict[tuple[str, str], list[tuple[str, ...]]] = {}
+    for host, job in jobs.items():
+        for row in job["strategy"]["matrix"]["include"]:
+            split.setdefault((host, row["fmi"]), []).append(tuple(row["scenarios"]))
+    assert split == {
+        ("OMSimulator", "fmi2"): [("S1", "S2-60", "S2-3600"), ("S3",)],
+        ("OMSimulator", "fmi3"): [("S1", "S2-60", "S2-3600", "S3")],
+        ("Simulink", "fmi2"): [("S1", "S2-60", "S2-3600"), ("S3",)],
+        ("Simulink", "fmi3"): [("S1", "S2-60", "S2-3600"), ("S3",)],
+    }
+    only = {
+        "OMSimulator": 'if [[ "${{ matrix.fmi }}" == fmi3 ]]; then',
+        "Simulink": 'if [[ "${{ matrix.fmi }}" == fmi3 && "${{ matrix.part }}" == S3 ]]; then',
+    }
+    for host, job in jobs.items():
+        judged = [step["run"] for step in job["steps"] if "tests.compat.ci" in step.get("run", "")]
+        assert len(judged) == 1, host
+        assert f"{only[host]}\n  printf" in judged[0] and f"python -m tests.compat.ci {host} " in judged[0], host

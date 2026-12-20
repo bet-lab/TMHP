@@ -68,6 +68,7 @@ def widget_terms() -> dict[str, list[str]]:
         raise SystemExit(f"map terms without a widget name: {unknown}")
     return {quantity: [_TERM_NAMES[name] for name in terms] for quantity, terms in MAP_TERMS.items()}
 
+
 SOURCES = {
     "data": "ossorio_thesis_appendix1",
     "same_tests": "ossorio_navarro_2023",

@@ -504,7 +504,7 @@ def test_driver_passes_a_run_that_crashes_after_every_call_and_notes_it(tmp_path
 
 @pytest.mark.parametrize("fmi", ["fmi2", "fmi3"])
 def test_driver_fails_when_omsimulator_refuses_the_archive(tmp_path, monkeypatch, fmi):
-    """A refused archive leaves blocked receipts and fails the job (spec §6), even for the known FMI 3.0 limit."""
+    """A refused archive leaves blocked receipts and fails the driver (spec §6), even for the known FMI 3.0 limit."""
     from .hosts.openmodelica import run
 
     out = tmp_path / "out"

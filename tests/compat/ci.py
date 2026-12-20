@@ -1,0 +1,117 @@
+"""CI policy for two known FMI 3 host limitations. Drivers and receipts stay strict."""
+
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+
+from .hosts._common import FMU_NAMES
+from .hosts.simulink.run import l3_status, read_result, read_status
+from .receipt import default_run, validate_receipt
+from .scenarios import OUTPUTS_REAL, SCENARIOS
+
+OMS_VERSION = "2.1.3~9-ge3a3aeb4-linux-notlm-debug"
+SIM_VERSION = "26.2.0.3476561 (R2026b) Update 3"
+REFUSAL = "error:   [NewComponent] upported FMI version:"
+DISCARD = (
+    "Log from FMU: [category:logStatusDiscard, status:fmi3Discard] doStep at t = 10800.0 s rejected: "
+    "RH_out must be a fraction from 0 to 1.1, or the start value -1, but was 1.5. "
+    "The FMU state and outputs are unchanged."
+)
+
+
+def _continued_after_refusal(out: Path) -> bool:
+    """The refused step itself must still preserve outputs. Only continued execution is expected."""
+    scenario = SCENARIOS["S3"]
+    status = read_status(out / "simulink-fmi3-S3.status.json")
+    table = read_result(out / "simulink-fmi3-S3.csv")
+    log = (out / "simulink-fmi3-S3.log").read_text()
+    if not status or status["release"] != SIM_VERSION or status["error_message"] or status["error_id"]:
+        return False
+    if status["simulated"] is not True or status["loaded"] is not True:
+        return False
+    if table is None or [line.strip() for line in log.splitlines() if "discard" in line.lower()] != [DISCARD]:
+        return False
+    if list(table.time) != [*scenario.inputs.time, scenario.stop_s]:
+        return False
+    through_step = table[table.time <= scenario.reject_at_s + scenario.step_s]
+    return l3_status(scenario, status, through_step, log, "fmi3") == "pass"
+
+
+def _known(out: Path, record: dict) -> bool:
+    levels = record["levels"]
+    if record["notes"] != [] or record["unrecorded_outputs"] != []:
+        return False
+    if record["host"]["name"] == "OMSimulator":
+        scenario = record["scenario"]
+        console = (out / f"omsimulator-fmi3-{scenario}.console.txt").read_text()
+        errors = [line.strip() for line in console.splitlines() if line.strip().startswith("error:")]
+        return (
+            levels == {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"}
+            and record["blocked_reason"] == f"OMSimulator refused the archive: {REFUSAL}"
+            and record["verdict"] is None
+            and record["max_error"] == {}
+            and console.startswith("$ returncode 1\n")
+            and "attribute 'fmiVersion' has value '3.0' that does not match its #FIXED value '2.0'" in console
+            and len(errors) == 2
+            and errors[0] == REFUSAL
+            and errors[1].startswith(f"error:   [oms_RunFile] omsimulator-fmi3-{scenario}.lua:")
+            and errors[1].endswith("oms_addSubModel(m.root.fmu,fmu/TmhpAshpbFmi3Slave.fmu) failed")
+        )
+    errors = record["max_error"]
+    return (
+        levels == {"L0": "pass", "L1": "pass", "L2": "pass", "L3": "fail", "L4": "n/a"}
+        and record["blocked_reason"] is None
+        and record["verdict"]["extra_times_allowed"] is False
+        and set(errors) == set(OUTPUTS_REAL)
+        and all(math.isfinite(pair[key]) and pair[key] >= 0 for pair in errors.values() for key in ("abs", "rel"))
+        and _continued_after_refusal(out)
+    )
+
+
+def check(out: Path, host: str, statuses: list[str], commit: str) -> str:
+    """Require an ordinary driver rejection and matching raw evidence for every expected scenario."""
+    oms = host == "OMSimulator"
+    scenarios = list(SCENARIOS) if oms else ["S3"]
+    files = {s: out / f"receipt-{host.lower()}-fmi3-{s}.json" for s in scenarios}
+    if set(files.values()) != set(out.glob("receipt-*.json")) or len(statuses) != len(files):
+        raise ValueError(f"{host} FMI 3.0: incomplete or unexpected scenario set")
+    fmu = FMU_NAMES["fmi3"]
+    digest = hashlib.sha256((out / "fmu" / fmu).read_bytes()).hexdigest()
+    version = OMS_VERSION if oms else SIM_VERSION
+    for (scenario, path), status in zip(files.items(), statuses, strict=True):
+        record = json.loads(path.read_text())
+        if status == f"{scenario}:0":
+            raise ValueError(f"{host} FMI 3.0 {scenario}: possible recovery! Review and retire the expectation.")
+        if (
+            status != f"{scenario}:1"
+            or validate_receipt(record)
+            or record["host"] != {"name": host, "version": version, "os": "linux", "arch": "x86_64"}
+            or record["scenario"] != scenario
+            or record["path"] != "fmi3-cs"
+            or record["artifact"] != {"file": fmu, "sha256": digest, "fmiVersion": "3.0"}
+            or record["tmhp"]["commit"] != commit
+            or record["run"] != default_run()
+            or not record["python_runtime"].startswith("3.12.")
+            or not _known(out, record)
+        ):
+            raise ValueError(f"{host} FMI 3.0 {scenario}: unexpected driver status, receipt or raw result ({status})")
+    reason = "FMI 3.0 unsupported, L0–L3 blocked" if oms else "L3 failed, ran on after rejection despite L0–L2 passing"
+    return f"Expected limitation — {host} {version} {', '.join(scenarios)}: {reason}."
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("host", choices=("OMSimulator", "Simulink"))
+    parser.add_argument("statuses", nargs="+")
+    args = parser.parse_args()
+    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
+        try:
+            message = check(Path("compat-out"), args.host, args.statuses, os.environ["GITHUB_SHA"])
+        except (ValueError, OSError, KeyError, TypeError) as error:
+            print(f"**Compatibility policy failed** — {error}", file=summary)
+            raise
+        print(f"**{message}**", file=summary)
+        print(f"::warning::{message}")

@@ -6,6 +6,7 @@ in *which job runs under which condition* can.
 """
 
 import argparse
+import json
 import os
 import shlex
 import subprocess
@@ -172,8 +173,8 @@ def test_compat_workflow_triggers_and_pins() -> None:
 
 
 @pytest.mark.parametrize("job_name", ["openmodelica", "simulink"])
-def test_compat_jobs_keep_red_by_design_apart(job_name: str) -> None:
-    """S3 runs in a matrix entry of its own, so a red that is there by design (Simulink FMI 3.0 fails L3 in
+def test_compat_jobs_keep_known_limitations_apart(job_name: str) -> None:
+    """S3 runs in a matrix entry of its own, so a known limitation (Simulink FMI 3.0 fails L3 in
     S3) never hides a new S1 or S2 failure; only the OMSimulator FMI 3.0 entry, blocked in every scenario,
     keeps them together. Every FMI version runs every scenario exactly once, and each Simulink run step
     runs only in the entries that hold its scenario.
@@ -196,7 +197,11 @@ def test_compat_jobs_keep_red_by_design_apart(job_name: str) -> None:
     assert loops and all(line == "for scenario in ${{ join(matrix.scenarios, ' ') }}; do" for line in loops), loops
     takes_matrix = [step["name"] for step in job["steps"] if "join(matrix.scenarios, ' ')" in step.get("run", "")]
     expected = ["Prepare the scenarios", "Judge the runs"] if job_name == "simulink" else ["Run the scenarios"]
-    assert takes_matrix == expected
+    assert takes_matrix == [*expected, "Summarize the receipts"]
+    assert f"python -m tests.compat.ci {'OMSimulator' if job_name == 'openmodelica' else 'Simulink'}" in commands
+    assert "|| code=$?" in commands
+    assert 'exit "$status"' in commands
+    assert "(( ${#receipts[@]} == ${#expected[@]} ))" in commands
     if job_name == "simulink":
         prepare = next(step for step in job["steps"] if step.get("name") == "Prepare the scenarios")["run"]
         assert prepare.rstrip().endswith("${{ join(matrix.scenarios, ' ') }}"), prepare
@@ -319,7 +324,12 @@ def test_pytest_matrix_is_gated_by_the_scope_job() -> None:
 
 
 def test_matrix_covers_every_supported_python_and_the_classifiers_agree() -> None:
-    versions = _job("test")["strategy"]["matrix"]["python-version"]
+    assert (
+        _job("test")["strategy"]["matrix"]["python-version"]
+        == "${{ fromJSON(needs.test-scope.outputs.python-versions) }}"
+    )
+    assert _job("test-scope")["outputs"]["python-versions"] == "${{ steps.changed-files.outputs.python-versions }}"
+    versions = json.loads(_scope_script().split("versions='", 1)[1].split("'", 1)[0])
     pyproject = _read("pyproject.toml")
 
     assert _job("test")["strategy"]["fail-fast"] is False
@@ -347,36 +357,53 @@ def _scope_script() -> str:
     return dedent(step["run"])
 
 
-# (changed path, event, whether the pytest matrix must run)
+FULL = 'python-versions=["3.12","3.13","3.14"]\nrun-matrix=true'
+ORDINARY = 'python-versions=["3.12","3.14"]\nrun-matrix=true'
+LICENSE_ONLY = FULL.replace("true", "false")
+
+# (changed path, event, exact pytest matrix decision)
 SCOPE_CASES = (
     # Everything pytest reads or imports triggers the matrix on a PR.
-    ("README.md", "pull_request", "true"),
-    ("THIRD_PARTY_NOTICES.md", "pull_request", "true"),
-    (".github/migration-notes.txt", "pull_request", "true"),
-    ("examples/result_columns.csv.gz", "pull_request", "true"),
-    ("notebooks/example.ipynb", "pull_request", "true"),
-    ("new-area/future-input", "pull_request", "true"),
-    ("LICENSE/reference.md", "pull_request", "true"),
-    ("src/unusual\nfilename.py", "pull_request", "true"),
-    ("src/tmhp/fixture.py", "pull_request", "true"),
-    ("tests/test_fixture.py", "pull_request", "true"),
-    ("scripts/fixture.py", "pull_request", "true"),
-    ("pyproject.toml", "pull_request", "true"),
-    ("uv.lock", "pull_request", "true"),
-    (".github/workflows/tests.yml", "pull_request", "true"),
+    ("README.md", "pull_request", ORDINARY),
+    ("THIRD_PARTY_NOTICES.md", "pull_request", ORDINARY),
+    (".github/migration-notes.txt", "pull_request", FULL),
+    ("examples/result_columns.csv.gz", "pull_request", FULL),
+    ("notebooks/example.ipynb", "pull_request", FULL),
+    ("new-area/future-input", "pull_request", FULL),
+    ("LICENSE/reference.md", "pull_request", FULL),
+    ("src/unusual\nfilename.py", "pull_request", FULL),
+    ("src/tmhp/fixture.py", "pull_request", FULL),
+    ("tests/test_fixture.py", "pull_request", ORDINARY),
+    ("scripts/fixture.py", "pull_request", FULL),
+    ("pyproject.toml", "pull_request", FULL),
+    ("uv.lock", "pull_request", FULL),
+    (".github/workflows/tests.yml", "pull_request", FULL),
     # test_ci_workflow_acceleration.py reads every workflow (hosted-runner guard).
-    (".github/workflows/docs.yml", "pull_request", "true"),
+    (".github/workflows/docs.yml", "pull_request", FULL),
     # tests/test_docs_alignment.py, test_docs_examples.py read docs/;
     # test_validation_docs_alignment.py reads validation/results/.
-    ("docs/source/index.rst", "pull_request", "true"),
-    ("docs/source/guide/page.rst", "pull_request", "true"),
-    ("validation/results/summary.csv", "pull_request", "true"),
-    ("validation/parity/run.py", "pull_request", "true"),
+    ("docs/source/index.rst", "pull_request", ORDINARY),
+    ("docs/source/guide/page.rst", "pull_request", ORDINARY),
+    ("validation/results/summary.csv", "pull_request", FULL),
+    ("validation/parity/run.py", "pull_request", FULL),
+    ("tests/compat/test_nested.py", "pull_request", ORDINARY),
+    ("docs/requirements.txt", "pull_request", FULL),
+    ("docs/source/conf.py", "pull_request", ORDINARY),
+    ("docs/source/_static/plot.svg", "pull_request", ORDINARY),
+    ("docs/source/_static/widgets/plot.js", "pull_request", ORDINARY),
+    ("scripts/check_docs_ui.py", "pull_request", ORDINARY),
+    ("CHANGELOG.md", "pull_request", ORDINARY),
+    ("tests/data/fixture.csv.gz", "pull_request", ORDINARY),
+    ("tests/unknown.bin", "pull_request", FULL),
+    (".github/dependabot.yml", "pull_request", FULL),
+    ("README.md", "workflow_dispatch", FULL),
+    ("README.md", "schedule", FULL),
+    ("README.md", "release", FULL),
     # Only the root license is exempt on a PR.
-    ("LICENSE", "pull_request", "false"),
+    ("LICENSE", "pull_request", LICENSE_ONLY),
     # Trusted pushes always run it.
-    ("LICENSE", "push", "true"),
-    ("docs/another.rst", "push", "true"),
+    ("LICENSE", "push", FULL),
+    ("docs/another.rst", "push", FULL),
 )
 
 
@@ -454,7 +481,7 @@ def test_matrix_scope_selects_tests_for_changed_paths(
     scope_git("commit", "-qm", "base advanced")
     scope_git("merge", "--no-ff", "-qm", "PR merge", "pr")
 
-    assert _run_scope(tmp_path, scope_environment, event) == (0, f"run-matrix={expected}")
+    assert _run_scope(tmp_path, scope_environment, event) == (0, expected)
 
 
 def test_matrix_scope_runs_when_a_test_input_is_renamed_to_the_license(
@@ -470,7 +497,23 @@ def test_matrix_scope_runs_when_a_test_input_is_renamed_to_the_license(
     scope_git("checkout", "-q", "base")
     scope_git("merge", "--no-ff", "-qm", "PR merge", "pr")
 
-    assert _run_scope(tmp_path, scope_environment, "pull_request") == (0, "run-matrix=true")
+    assert _run_scope(tmp_path, scope_environment, "pull_request") == (0, ORDINARY)
+
+
+def test_move_from_the_core_to_docs_keeps_all_versions(
+    tmp_path: Path, scope_environment: dict[str, str], scope_git: Callable[..., None]
+) -> None:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/core.py").write_text("original")
+    scope_git("add", "src/core.py")
+    scope_git("commit", "-qm", "base")
+    scope_git("checkout", "-qb", "pr")
+    (tmp_path / "docs").mkdir()
+    scope_git("mv", "src/core.py", "docs/example.rst")
+    scope_git("commit", "-qm", "move core")
+    scope_git("checkout", "-q", "base")
+    scope_git("merge", "--no-ff", "-qm", "PR merge", "pr")
+    assert _run_scope(tmp_path, scope_environment, "pull_request") == (0, FULL)
 
 
 def test_matrix_scope_fails_when_the_merge_base_parent_is_missing(

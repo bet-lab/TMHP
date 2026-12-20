@@ -39,9 +39,16 @@ CI runs Ruff and mypy on Python 3.12.
    uv run ruff format --check src/tmhp tests scripts validation
    uv run mypy src/tmhp
 
-The test matrix runs on Python 3.12 through 3.14 for main pushes and pull
-requests with changes beyond the root license file. It first checks that
-the package imports with its runtime dependencies alone. It then installs
+The test matrix runs on Python 3.12 through 3.14 for main pushes, weekly
+runs, manual runs and releases. Pull requests confined to the root README,
+changelog, third-party notices, the documentation tree ``docs/``, its UI checker,
+Python files and data fixtures under ``tests/`` and the root license run Python 3.12 and 3.14.
+A change to the root license alone skips pytest. All other changes,
+including dependencies, workflows, model code, validation data and
+unrecognized paths, run all three versions.
+
+Each job first checks that the package imports with its runtime
+dependencies alone. It then installs
 the development group and the integrations extra again and checks that the
 FMU tools import: the tests include the FMU adapters and executable
 documentation examples, and some of them are skipped without those tools.
@@ -61,6 +68,30 @@ coverage.
 
    COVERAGE_CORE=sysmon uv run pytest -q -n auto --dist loadgroup \
        --cov=tmhp --cov-report=term --cov-report=xml --cov-fail-under=88
+
+Review dependency updates
+=========================
+
+Dependabot groups uv updates in a monthly pull request for manual review.
+Keep the lock and the CoolProp 7.2.0 reproduction constraint until a
+reviewed change explains any effect on the published results. Each year,
+review the Python 3.12 minimum against upstream support, wheel availability
+and downstream users. Change the minimum, classifiers, lock, matrix and
+installation guide together if the minimum moves.
+
+Run **Scientific dependency regression** manually before accepting a
+scientific update. It also runs every Monday. On Python 3.12 it checks
+dependency consistency and reproduces every catalogue twice. The locked
+environment is compared with the published CSVs. A fresh consumer install
+selects the latest compatible stable packages, including CoolProp outside
+the repository constraint, and compares with both sets of results using
+the existing tolerances. Any difference fails the job. Inspect the
+``catalogue-comparison`` artifact for exact versions, outputs and differences.
+A failure is a reason to investigate before updating the lock.
+
+A separate Python 3.15 preflight requires wheels for the locked runtime
+dependencies and checks installation and import. Support remains verified
+through Python 3.14 until the full suite passes on a newer interpreter.
 
 Build the docs
 ==============

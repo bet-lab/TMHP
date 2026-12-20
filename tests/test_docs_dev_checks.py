@@ -10,6 +10,7 @@ coverage) and the conditions under which each job and listed step runs are read 
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
@@ -147,8 +148,7 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     page = " ".join(PAGE.read_text(encoding="utf-8").split())
     lint_python = re.search(r"CI runs Ruff and mypy on Python (\d+\.\d+)\.", page).group(1)
     major, first, last = re.search(
-        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes and pull requests with "
-        r"changes beyond the root license file\.",
+        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes, weekly runs, manual runs and releases\.",
         page,
     ).groups()
     coverage_python = re.search(r"On Python (\d+\.\d+), CI runs pytest with coverage and requires", page).group(1)
@@ -156,7 +156,13 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     workflow = _workflow()
     jobs = workflow["jobs"]
     # PyYAML reads the ``on:`` key as the boolean true.
-    assert workflow[True] == {"push": {"branches": ["main"]}, "pull_request": None}
+    assert workflow[True] == {
+        "push": {"branches": ["main"]},
+        "pull_request": None,
+        "schedule": [{"cron": "13 4 * * 1"}],
+        "workflow_dispatch": None,
+        "release": {"types": ["published"]},
+    }
     # Ruff and mypy run on the page's Python: the job sets it up, and its UV_PYTHON (its own, else the workflow's)
     # names the same one.
     (setup,) = [step for step in jobs["lint-type"]["steps"] if step.get("uses", "").startswith("actions/setup-python@")]
@@ -166,7 +172,14 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     # The matrix spans the page's versions, and uv runs each entry's interpreter. It has that one axis and no
     # ``include`` or ``exclude``, which would add or drop entries the version list does not show.
     assert set(jobs["test"]["strategy"]["matrix"]) == {"python-version"}
-    matrix = jobs["test"]["strategy"]["matrix"]["python-version"]
+    assert (
+        jobs["test"]["strategy"]["matrix"]["python-version"]
+        == "${{ fromJSON(needs.test-scope.outputs.python-versions) }}"
+    )
+    scope = next(step["run"] for step in jobs["test-scope"]["steps"] if step.get("id") == "changed-files")
+    matrix, ordinary = [json.loads(value) for value in re.findall(r"versions='([^']+)'", scope)]
+    assert ordinary == [matrix[0], matrix[-1]]
+    assert f"run Python {ordinary[0]} and {ordinary[1]}" in page
     assert matrix == [f"{major}.{minor}" for minor in range(int(first), int(last) + 1)]
     assert jobs["test"]["env"]["UV_PYTHON"] == "${{ matrix.python-version }}"
     assert coverage_python in matrix

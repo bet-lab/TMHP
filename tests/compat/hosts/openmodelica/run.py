@@ -495,7 +495,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         receipt.write_text(json.dumps(record, indent=2) + "\n")
         print(f"OMSimulator {args.fmi} {scenario.id}: blocked ({reason})")
-        # A blocked host fails the job (spec §6), so it does not look green: OMSimulator 2.1.3 loads FMI 2.0 only.
+        # CI checks the known FMI 3.0 limitation separately. The driver always fails a blocked run.
         return 1
 
     table = read_result(result)

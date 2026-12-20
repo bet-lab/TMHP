@@ -145,7 +145,10 @@ def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> Non
         "Each verified status ends with the date of the CI run it was checked against and a link to that run, "
         "whose job summaries and artifacts hold the receipts."
     ) in flat
-    assert "see :ref:`compat-ci-runs`." in flat
+    # The linked section gives the triggers of the host workflow only, so the link promises no more.
+    assert (
+        "For when the ``Host compatibility`` workflow runs and how a status is updated, see :ref:`compat-ci-runs`."
+    ) in flat
     procedures = re.sub(r"\s+", " ", HOST_TESTS.read_text(encoding="utf-8"))
     section = procedures.split(".. _compat-ci-runs: CI runs and the status column ===", 1)[1].split(".. _", 1)[0]
     for words in (

@@ -3,8 +3,8 @@ Where the defaults come from
 ============================
 
 TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it
-produces heat-exchanger conductances, a compressor displacement, a rated air
-flow and the efficiency model of a compressor. That convenience is the point of the
+produces heat-exchanger LMTDs (and from them conductances), a compressor
+displacement, a rated air flow and the efficiency model of a compressor. That convenience is the point of the
 library — but it is only worth having if each of those numbers can be traced to
 a published document rather than to somebody's judgement, and if you can rerun
 the step that produced it.
@@ -44,41 +44,53 @@ Summary
       - Default
       - Where it comes from
       - Reproduce
-    * - Outdoor coil conductance (per role)
-      - Leaving-end approach 2.73 K as a condenser (``UA_ou_rated`` of
-        ``AirSourceHeatPump``, air at 35 °C) and 2.82 K as an evaporator
-        (``UA_ou_evap_rated``, and ``UA_ou_rated`` of
-        ``AirSourceHeatPumpBoiler``, air at 7 °C), at the rated outdoor airflow
-      - Saturation temperature at the printed pressure of 120 / 87 operating
-        points (11 / 8 product lines, 4 / 2 manufacturers) of split and
-        air-to-water outdoor units; the law chosen by product-line hold-out
+    * - Outdoor coil (per role)
+      - Rating-point LMTD 5.0 K as a condenser (``LMTD_ou_cond_rated`` of
+        ``AirSourceHeatPump``) and 6.5 K as an evaporator
+        (``LMTD_ou_evap_rated``, and ``LMTD_ou_rated`` of
+        ``AirSourceHeatPumpBoiler``); ``UA = hp_capacity / LMTD`` at the
+        rated outdoor airflow
+      - The earlier default conductance at 5 to 16 kW, written as
+        ``hp_capacity / UA`` and rounded to 0.5 K. That conductance held a
+        leaving-end approach of 2.73 K as a condenser and 2.82 K as an
+        evaporator, from the saturation temperature at the printed pressure
+        of 120 / 87 operating points (11 / 8 product lines, 4 / 2
+        manufacturers) of split and air-to-water outdoor units
       - ``default_inputs.hx_approach``
-    * - Indoor coil conductance, ASHP (air-to-air)
-      - ``UA_iu_rated = 0.16 × hp_capacity``, not derived from data
-      - A fixed ratio to the capacity, not derived from the archive. The
+    * - Indoor coil, ASHP (air-to-air)
+      - Rating-point LMTD 6.5 K (``LMTD_iu_rated`` of ``AirSourceHeatPump``,
+        both modes); ``UA = hp_capacity / LMTD``
+      - The earlier fixed ratio of conductance to capacity, 6.25 K as
+        ``hp_capacity / UA``, rounded to 0.5 K; not derived from data. The
         wall-mounted indoor-coil rows come from one manufacturer and disagree
-        on the leaving approach, so no value is issued (`Heat-exchanger conductance`_)
+        on the leaving approach (`Heat-exchanger conductance`_)
       - ``default_inputs.hx_approach``
-    * - Indoor coil conductance, GSHP (water-to-air)
-      - Leaving-end approach 2.79 K at the rated indoor airflow
-        (``UA_iu_rated`` of ``GroundSourceHeatPump``, both modes)
-      - 113 operating points of water-to-air units (5 product lines, 2
-        manufacturers)
+    * - Indoor coil, GSHP (water-to-air)
+      - Rating-point LMTD 7.5 K (``LMTD_iu_rated`` of
+        ``GroundSourceHeatPump``, both modes) at the rated indoor airflow
+      - The earlier default conductance at 5 to 16 kW (leaving-end approach
+        2.79 K, from 113 operating points of water-to-air units, 5 product
+        lines, 2 manufacturers), as ``hp_capacity / UA``, rounded to 0.5 K
       - ``default_inputs.hx_approach``
-    * - Liquid–refrigerant exchanger conductance
-      - Leaving-end approach 4.06 K as a condenser and 3.47 K as an evaporator
-        at the rated loop flow (``UA_ground_rated`` / ``UA_ground_evap_rated``
-        of ``GroundSourceHeatPump``; the evaporating value is ``UA_ground`` and
-        ``UA_water`` of the liquid-source boilers)
-      - 117 / 118 operating points of the coaxial source exchangers of
-        water-to-air units (5 product lines, 2 manufacturers)
+    * - Liquid–refrigerant exchanger
+      - Rating-point LMTD 5.0 K as a condenser and 6.5 K as an evaporator at
+        the rated loop flow (``LMTD_ground_cond_rated`` /
+        ``LMTD_ground_evap_rated`` of ``GroundSourceHeatPump``; the
+        evaporating value is ``LMTD_ground_rated`` of
+        ``GroundSourceHeatPumpBoiler`` and ``LMTD_water_rated`` of
+        ``WaterSourceHeatPumpBoiler``)
+      - The earlier default conductance (leaving-end approach 4.06 K as a
+        condenser and 3.47 K as an evaporator, from 117 / 118 operating points
+        of the coaxial source exchangers of water-to-air units, 5 product
+        lines, 2 manufacturers), as ``hp_capacity / UA``, rounded to 0.5 K
       - ``default_inputs.hx_approach``
-    * - Plate condenser of the boilers (``UA_tank_hx``)
-      - Leaving-end approach 2.01 K with circulating water at
+    * - Plate condenser of the boilers (``LMTD_tank_hx_rated``)
+      - Rating-point LMTD 4.0 K with circulating water at
         ``m_dot_w_rated = hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated``
-        5 K
-      - 20 operating points of the plate condensers of air-to-water units (3
-        product lines, 2 manufacturers)
+        5 K; ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``
+      - The earlier default conductance (leaving-end approach 2.01 K, from 20
+        operating points of the plate condensers of air-to-water units, 3
+        product lines, 2 manufacturers), as ``hp_capacity / UA``, 4.0 K
       - ``default_inputs.hx_approach``
     * - Compressor displacement
       - ``V = Q̇ / (ρ₁ · Δh · η_vol·n)`` with ``η_vol·n`` = 53.2 rev/s, so it
@@ -129,7 +141,7 @@ Summary
       - Operating points above it are rejected. 11 is the hardware limit of a
         single-stage scroll (self-unloading), kept as the bound for every
         compressor; a default split unit delivering its nameplate heating
-        from −15 °C outdoor air reaches 5.9 to 6.7 (6.1 to 6.9 with the dry outdoor coil). Higher ratios are
+        from −15 °C outdoor air reaches 6.1 to 6.8 (6.3 to 7.0 with the dry outdoor coil). Higher ratios are
         two-stage or injection machines; the discharge-temperature limit
         (R32 150 °C, other refrigerants 135 °C, held first by suction
         control) binds before it almost everywhere
@@ -182,6 +194,19 @@ the ``README.md`` there lists them. The maps are described on their own page,
 
 Heat-exchanger conductance
 ==========================
+
+Each heat exchanger takes one input, its **rating-point LMTD**: the mean
+temperature difference that carries the nameplate duty at the rated flow of
+its fluid. The model computes the conductance from it,
+``UA = hp_capacity / LMTD_<hx>[_<role>]_rated``, stated at that rated flow
+(:func:`tmhp.default_inputs.estimate_rated_LMTD`). The defaults are one value
+per exchanger kind and refrigerant role
+(:data:`tmhp.default_inputs.RATED_LMTD_DEFAULTS_K`; `The rating-point LMTD
+the models take`_). Each is the conductance the models used before, which
+came from the approach temperatures of real machines, written as
+``hp_capacity / UA`` and rounded to 0.5 K. The subsections up to *What the
+archive says* describe that archive and the law it chose; they are the
+provenance of the values, not the rule the models now follow.
 
 The problem
 -----------
@@ -285,45 +310,45 @@ circulation flow of a plate condenser, each at its rating.
 What the archive says
 ---------------------
 
-.. list-table:: The strata the models use (``validation/default_inputs/hx_approach``)
+.. list-table:: The strata the default LMTDs come from (``validation/default_inputs/hx_approach``)
     :header-rows: 1
     :widths: 30 26 16 14 14
 
     * - Exchanger and role
-      - Used for
+      - Gave the default of
       - Rows / product lines / manufacturers
       - Leaving approach, median (p10–p90)
       - Inlet difference, median
     * - Outdoor coil, condensing
-      - ``AirSourceHeatPump`` ``UA_ou_rated``
+      - ``AirSourceHeatPump`` ``LMTD_ou_cond_rated``
       - 120 / 11 / 4
       - 2.73 K (0.9–3.9)
       - 9.4 K
     * - Outdoor coil, evaporating
-      - ``AirSourceHeatPump`` ``UA_ou_evap_rated``; ``AirSourceHeatPumpBoiler``
-        ``UA_ou_rated``
+      - ``AirSourceHeatPump`` ``LMTD_ou_evap_rated``;
+        ``AirSourceHeatPumpBoiler`` ``LMTD_ou_rated``
       - 87 / 8 / 2
       - 2.82 K (2.0–4.5)
       - 6.8 K
     * - Plate condenser of air-to-water units
-      - ``UA_tank_hx`` of the three boilers
+      - ``LMTD_tank_hx_rated`` of the three boilers
       - 20 / 3 / 2
       - 2.01 K (0.7–3.3)
       - 7.0 K
     * - Coaxial source exchanger, condensing
-      - ``GroundSourceHeatPump`` ``UA_ground_rated``
+      - ``GroundSourceHeatPump`` ``LMTD_ground_cond_rated``
       - 117 / 5 / 2
       - 4.06 K (1.6–6.5)
       - 10.2 K
     * - Coaxial source exchanger, evaporating
-      - ``GroundSourceHeatPump`` ``UA_ground_evap_rated``;
-        ``GroundSourceHeatPumpBoiler`` ``UA_ground``;
-        ``WaterSourceHeatPumpBoiler`` ``UA_water``
+      - ``GroundSourceHeatPump`` ``LMTD_ground_evap_rated``;
+        ``GroundSourceHeatPumpBoiler`` ``LMTD_ground_rated``;
+        ``WaterSourceHeatPumpBoiler`` ``LMTD_water_rated``
       - 118 / 5 / 2
       - 3.47 K (1.0–6.6)
       - 7.7 K
     * - Water-to-air indoor coil, condensing
-      - ``GroundSourceHeatPump`` ``UA_iu_rated``
+      - ``GroundSourceHeatPump`` ``LMTD_iu_rated``
       - 113 / 5 / 2
       - 2.79 K (1.5–6.6)
       - 15.9 K
@@ -342,22 +367,119 @@ own kind of indoor unit, where one exists.
 
 The same outdoor coil has a smaller effective conductance as an evaporator than
 as a condenser (a median ratio of 0.72 over the units printed in both modes),
-so each role takes the law of its own stratum: ``AirSourceHeatPump`` has
-``UA_ou_rated`` for cooling and ``UA_ou_evap_rated`` for heating, and
-``GroundSourceHeatPump`` ``UA_ground_rated`` and ``UA_ground_evap_rated``. A
-conductance you pass for the first and not the second serves both roles; a
-value you give is never split.
+so each role has its own value: ``AirSourceHeatPump`` has
+``LMTD_ou_cond_rated`` for cooling and ``LMTD_ou_evap_rated`` for heating, and
+``GroundSourceHeatPump`` ``LMTD_ground_cond_rated`` and
+``LMTD_ground_evap_rated``. An LMTD you pass for one role and not the other
+serves both roles; a value you give is never split.
 
-These values were not chosen by catalogue COP: the laws and their constants
-come from the archive and the hold-out rule alone, and the catalogue comparison
-of :doc:`index` was run only after they were fixed. With them the comparison
-still under-predicts, so the conductance is not where the remaining bias sits.
+The rating-point LMTD the models take
+-------------------------------------
 
-Every default conductance is recorded in
-``model.default_input_estimates["UA_…"]`` with its law, the spread of the
-population, the hold-out error, the sources and whether the duty lies outside
-the archive's range (``extrapolated``). A conductance you pass is used as given
-and has no entry there.
+.. list-table:: Default rating-point LMTD (:data:`tmhp.default_inputs.RATED_LMTD_DEFAULTS_K`)
+    :header-rows: 1
+    :widths: 34 40 26
+
+    * - Exchanger and role
+      - Input
+      - Rating-point LMTD
+    * - Outdoor coil, condensing
+      - ``AirSourceHeatPump`` ``LMTD_ou_cond_rated``
+      - 5.0 K
+    * - Outdoor coil, evaporating
+      - ``AirSourceHeatPump`` ``LMTD_ou_evap_rated``;
+        ``AirSourceHeatPumpBoiler`` ``LMTD_ou_rated``
+      - 6.5 K
+    * - Wall-mounted indoor coil
+      - ``AirSourceHeatPump`` ``LMTD_iu_rated``
+      - 6.5 K
+    * - Water-to-air indoor coil
+      - ``GroundSourceHeatPump`` ``LMTD_iu_rated``
+      - 7.5 K
+    * - Plate condenser of the boilers
+      - ``LMTD_tank_hx_rated`` of the three boilers
+      - 4.0 K
+    * - Coaxial source exchanger, condensing
+      - ``GroundSourceHeatPump`` ``LMTD_ground_cond_rated``
+      - 5.0 K
+    * - Coaxial source exchanger, evaporating
+      - ``GroundSourceHeatPump`` ``LMTD_ground_evap_rated``;
+        ``GroundSourceHeatPumpBoiler`` ``LMTD_ground_rated``;
+        ``WaterSourceHeatPumpBoiler`` ``LMTD_water_rated``
+      - 6.5 K
+
+Each value is the earlier default conductance at 5 to 16 kW nameplates,
+written as ``hp_capacity / UA`` and rounded to 0.5 K. That conductance moved a
+little with the capacity where it came from a leaving-end approach at the
+rated airflow, so one value stands for a range:
+
+.. list-table:: The earlier default conductance as ``hp_capacity / UA`` [K], 5 and 16 kW
+    :header-rows: 1
+    :widths: 52 16 16 16
+
+    * - Earlier conductance
+      - 5 kW
+      - 16 kW
+      - Rating-point LMTD
+    * - ``AirSourceHeatPump`` outdoor coil, condensing
+      - 4.57
+      - 4.97
+      - 5.0 K
+    * - ``AirSourceHeatPump`` outdoor coil, evaporating
+      - 5.68
+      - 6.09
+      - 6.5 K
+    * - ``AirSourceHeatPumpBoiler`` outdoor coil
+      - 6.27
+      - 6.93
+      - 6.5 K
+    * - ``AirSourceHeatPump`` indoor coil (a fixed ratio to the capacity)
+      - 6.25
+      - 6.25
+      - 6.5 K
+    * - ``GroundSourceHeatPump`` indoor coil
+      - 6.89
+      - 7.94
+      - 7.5 K
+    * - Plate condenser of the boilers
+      - 4.00
+      - 4.00
+      - 4.0 K
+    * - ``GroundSourceHeatPump`` source exchanger, condensing
+      - 5.13
+      - 5.13
+      - 5.0 K
+    * - ``GroundSourceHeatPump`` source exchanger, evaporating
+      - 6.09
+      - 6.09
+      - 6.5 K
+    * - Source exchanger of the liquid-source boilers
+      - 6.37
+      - 6.37
+      - 6.5 K
+
+The duty in ``UA = hp_capacity / LMTD`` is the nameplate for every exchanger.
+The value is therefore the exchanger's own LMTD at the rating point only where
+the exchanger carries the nameplate there, on the load side. A source-side
+exchanger carries its duty per nameplate times that
+(:func:`tmhp.default_inputs.hx_duty_per_nameplate`, 0.76 to 1.25 in the
+archive), and its LMTD at the rating point is that ratio times the value.
+Published rating-point LMTDs were not used to choose the values: they spread
+too widely to choose one temperature from them (#310).
+
+These values were not chosen by catalogue COP. They are the earlier
+conductances rounded, and they were not tuned to the comparison of
+:doc:`index` (#311). Against the earlier conductances the comparison
+under-predicts the ASHP units more, a COP bias of −11.5 % where it was
+−9.3 %, and the ASHPB bias moves from +1.2 % to +1.3 %.
+
+Every default LMTD is recorded in ``model.default_input_estimates["LMTD_…"]``
+with its value, the exchanger kind and role it stands for (``key``), the
+nameplates it was checked over (5 to 16 kW; a capacity outside them is flagged
+``extrapolated``) and the rule ``UA = hp_capacity / LMTD``. An LMTD you pass
+is used as given and has no entry there. The conductance arguments of earlier
+releases (``UA_ou_rated``, ``UA_iu_rated``, ``UA_tank_hx`` …) still work, are
+used as given and issue a ``DeprecationWarning``.
 
 What it means for a default machine
 -----------------------------------
@@ -371,99 +493,102 @@ What it means for a default machine
       - 8 kW
       - 15 kW
     * - ``AirSourceHeatPump`` ``UA_ou_rated`` (condensing)
-      - 801
-      - 1677
-      - 3025
+      - 700
+      - 1600
+      - 3000
     * - ``AirSourceHeatPump`` ``UA_ou_evap_rated`` (evaporating)
-      - 639
-      - 1360
-      - 2470
+      - 538
+      - 1231
+      - 2308
     * - ``AirSourceHeatPump`` ``UA_iu_rated``
-      - 560
-      - 1280
-      - 2400
+      - 538
+      - 1231
+      - 2308
     * - ``AirSourceHeatPumpBoiler`` ``UA_ou_rated``
-      - 586
-      - 1214
-      - 2173
+      - 538
+      - 1231
+      - 2308
     * - ``UA_tank_hx`` of the three boilers
       - 875
-      - 1999
-      - 3749
+      - 2000
+      - 3750
     * - ``GroundSourceHeatPump`` ``UA_ground_rated`` (condensing)
-      - 682
-      - 1559
-      - 2923
+      - 700
+      - 1600
+      - 3000
     * - ``GroundSourceHeatPump`` ``UA_ground_evap_rated`` (evaporating)
-      - 575
-      - 1314
-      - 2464
+      - 538
+      - 1231
+      - 2308
     * - ``GroundSourceHeatPump`` ``UA_iu_rated``
-      - 544
-      - 1082
-      - 1900
+      - 467
+      - 1067
+      - 2000
     * - ``UA_ground`` / ``UA_water`` of the liquid-source boilers
-      - 549
-      - 1255
-      - 2354
+      - 538
+      - 1231
+      - 2308
 
-An outdoor coil as an evaporator has about four fifths of its condensing
-value. For the boilers, what the cycle sees is not ``UA_tank_hx`` by itself
-but ``K_tank_hx`` (`The boilers' sink`_). Small machines get more outdoor
-conductance per watt than large ones because their rated airflow per watt is
-larger (the airflow laws have an intercept).
+Every conductance is proportional to the nameplate: its value per watt is
+one over the LMTD at every size. An outdoor coil as an evaporator has
+5.0 / 6.5 = 0.77 of its condensing conductance. For the boilers, what the
+cycle sees is not ``UA_tank_hx`` by itself but ``K_tank_hx`` (`The boilers'
+sink`_).
 
 .. admonition:: How wide the band is, and what that costs you
     :class: warning
 
-    The leaving approach of a stratum is a *median*. Between the 10th and 90th
-    percentile of the product lines it spans 0.9–3.9 K for outdoor coils as
-    condensers, 2.0–4.5 K as evaporators, 0.7–3.3 K for plate condensers,
-    1.0–6.6 K and 1.6–6.5 K for coaxial source exchangers as evaporators and
-    condensers, and 1.5–6.6 K for water-to-air indoor coils. That width is
-    real hardware, not measurement noise: at the same duty and flow, two
-    machines at either end of the outdoor condensing band condense about 3 K
-    apart. Even the best law misses the saturation temperature of a held-out
-    product line by 1.2 to 2.9 K (RMSE).
+    The values stand for a population. The leaving approach of the archive's
+    strata, from which they come, spans between the 10th and 90th percentile
+    of the product lines 0.9–3.9 K for outdoor coils as condensers, 2.0–4.5 K
+    as evaporators, 0.7–3.3 K for plate condensers, 1.0–6.6 K and 1.6–6.5 K
+    for coaxial source exchangers as evaporators and condensers, and
+    1.5–6.6 K for water-to-air indoor coils. That width is real hardware, not
+    measurement noise: at the same duty and flow, two machines at either end
+    of the outdoor condensing band condense about 3 K apart. Even the best law
+    misses the saturation temperature of a held-out product line by 1.2 to
+    2.9 K (RMSE).
 
     So a single vendor-neutral default describes a typical machine, and **will
     under-predict a high-efficiency product line and over-predict a
-    lower-efficiency one**. If you know the machine, pass its conductances
-    (``UA_ou_rated``, ``UA_ou_evap_rated``, ``UA_iu_rated``,
-    ``UA_tank_hx`` …). :doc:`ashp-parity` backs the conductance out of each
-    ASHP unit's own rating point, and decomposes the rest of the
+    lower-efficiency one**. If you know the machine, pass its rating-point
+    LMTDs (``LMTD_ou_cond_rated``, ``LMTD_ou_evap_rated``, ``LMTD_iu_rated``,
+    ``LMTD_tank_hx_rated`` …). :doc:`ashp-parity` backs the conductance out
+    of each ASHP unit's own rating point, and decomposes the rest of the
     residual, which is not all conductance.
 
     .. note::
 
-        Quote the band on the same basis as the rule. The archive's spread is
-        a spread of leaving approach; its spread in ``UA`` per watt also
-        carries the spread of airflow per watt, and is wider.
+        Quote the band on the same basis as the rule it came from. The
+        archive's spread is a spread of leaving approach; its spread in
+        ``UA`` per watt, and so in LMTD, also carries the spread of airflow
+        per watt, and is wider.
 
 .. admonition:: Where this does not apply
     :class: warning
 
-    * **Wall-mounted indoor coils.** No value is issued. Every row that gives
-      duty, airflow and pressure at one point comes from one manufacturer
-      (Mitsubishi Electric, six product lines), and the evidence disagrees
-      on the quantity the law uses: 6.8 K of leaving approach on the declared
-      duty and airflow, about 3.6 K on the discharge-air temperature the same
-      tables print, about 3.3 K from a second manufacturer's pipe temperatures
-      at an assumed rated load. The inlet difference agrees at 22 K. So
-      ``AirSourceHeatPump`` takes ``UA_iu_rated = 0.16 × hp_capacity``, a
-      fixed ratio to the capacity, and records it in
-      ``model.default_input_estimates["UA_iu_rated"]`` with the status
-      ``"provisional"`` and that reason.
+    * **Wall-mounted indoor coils.** The archive issues no value. Every row
+      that gives duty, airflow and pressure at one point comes from one
+      manufacturer (Mitsubishi Electric, six product lines), and the evidence
+      disagrees on the quantity the law uses: 6.8 K of leaving approach on
+      the declared duty and airflow, about 3.6 K on the discharge-air
+      temperature the same tables print, about 3.3 K from a second
+      manufacturer's pipe temperatures at an assumed rated load. The inlet
+      difference agrees at 22 K. So ``AirSourceHeatPump`` takes
+      ``LMTD_iu_rated`` = 6.5 K, the earlier fixed ratio of conductance to
+      capacity rounded to 0.5 K; it is not derived from data.
     * **Frosted operation.** Frosting rows are excluded; frost and defrost are
       handled by the defrost adjustment, not by the conductance.
     * **Microchannel coils.** The archive has none; the strata are
       fin-and-tube coils.
     * **Wet cooling coils.** Indoor coils run wet in cooling and TMHP's coils
-      are dry, so those rows are excluded. The indoor values come from the dry
-      condensing role and are used in both modes.
+      are dry, so those rows are excluded. The indoor
+      values come from the dry condensing role and are used in both modes.
     * **Immersed or wrapped tank coils.** No measured row pairs a condensing
       pressure with a tank temperature, so no value is issued. Build the
-      boiler with ``m_dot_w_rated=0`` and pass ``UA_tank_hx``.
+      boiler with ``m_dot_w_rated=0`` and pass ``LMTD_tank_hx_rated``, the
+      condensing temperature less the tank temperature at ``hp_capacity``;
+      without it the constructor refuses.
     * **Water-to-water machines.** The archive's water-to-water rows come from
       one manufacturer whose heating tables print suction pressures below
       their own low-pressure cut-out; the liquid-source boilers borrow the
@@ -482,7 +607,8 @@ the condenser. The rated circulation flow is
 condition: at A7/W55 the default flow still carries the nameplate duty at a
 5 K rise, where the standard's rise is 8 K (below). The heat the exchanger
 carries per kelvin of condensing temperature above the entering water is
-``K_tank_hx = C_w (1 − exp(−UA_tank_hx / C_w))``. ``AirSourceHeatPumpBoiler``
+``K_tank_hx = C_w (1 − exp(−UA_tank_hx / C_w))``, with
+``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``. ``AirSourceHeatPumpBoiler``
 takes a per-call ``m_dot_w``; the liquid-source boilers run at
 ``m_dot_w_rated``. ``m_dot_w_rated=0`` selects a sink without circulating
 water, ``UA_tank_hx`` working against the tank temperature directly.
@@ -569,23 +695,23 @@ delivers its nameplate at its rating condition — from the displacement:
     * - Machine
       - Rated speed
     * - ``AirSourceHeatPump``, 4 kW, R32
-      - 46.5
+      - 47.0
     * - ``AirSourceHeatPumpBoiler``, 15 kW, R290
-      - 57.7
+      - 57.3
     * - ``GroundSourceHeatPump``, 4 kW, R32
-      - 38.1
+      - 39.0
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R290
-      - 66.7
+      - 66.8
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R134a
-      - 71.8
+      - 72.0
     * - ``WaterSourceHeatPumpBoiler``, 8 kW, R290
-      - 50.6
+      - 50.8
 
 Every machine of the table is rated inside the speed range of the efficiency
 data, 30 to 110 rev/s (:doc:`compressor-maps`).
 
 One limit belongs to the rule. A GSHPB is rated high — at
-8 kW, 63.1 rev/s with R32, 65.5 with R410A, 66.7 with R290 and 71.8 with
+8 kW, 63.2 rev/s with R32, 65.7 with R410A, 66.8 with R290 and 72.0 with
 R134a, above the 60 rev/s the catalogue rows are published at —
 because its nameplate condition, B0/W55, is harsher than the catalogue rating
 point (7.2 / 54.4 °C) at which the rule reads the nameplate: a compressor
@@ -763,15 +889,15 @@ a case, below the smallest water-to-air row.
     dry, so the whole nameplate is sensible heat, and at that airflow the room
     air has to change by about 20 K: the refrigerant then stands 20 to 25 K
     from the room air at nameplate capacity (a 15 kW unit condenses at 42 °C
-    in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).
+    in a 20 °C room and evaporates at 4.5 °C in a 27 °C one).
 
     That is why the approach-temperature search box of ``AirSourceHeatPump``
     (``dT_approach_bounds``) is 1 to 30 K, the box the catalogue parity runs
     use. With it every default unit from 1.5 to 50 kW, of either indoor class
     and either rated duty, delivers its nameplate at both rating points. In
-    mild weather the ceiling of the default 4 kW unit is 189 % of the
+    mild weather the ceiling of the default 4 kW unit is 187 % of the
     nameplate at 7/20 °C, where a coil is at the edge of the search, and
-    166 % at 35/27 °C, where the compressor sets it.
+    164 % at 35/27 °C, where the compressor sets it.
 
 The air-to-water outdoor stratum is the weakest of the airflow laws and says
 so. It has 59 rows from 13 families and 6 manufacturers (Daikin, LG,

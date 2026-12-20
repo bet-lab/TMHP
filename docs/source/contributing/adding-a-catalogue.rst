@@ -82,7 +82,7 @@ parallel into a fresh staging directory, builds ``summary.csv`` and
 ``validation/results/<slug>.csv``, ``validation/results/provenance/`` and the
 two summary files as a whole.
 
-``validation/results/manifest.json`` records Linux on x86-64, Python 3.11
+``validation/results/manifest.json`` records Linux on x86-64, Python 3.13
 and CoolProp 7.2.0 for the committed results. For a new run on Linux x86-64,
 prepare Python 3.12 and the same CoolProp release with
 ``uv sync --locked --all-groups --python 3.12``. No CI job regenerates the

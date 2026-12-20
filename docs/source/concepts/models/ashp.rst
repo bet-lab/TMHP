@@ -507,7 +507,7 @@ coil carries more at a given evaporating temperature:
   assumes; where that point is refused by the fans' smallest airflows the
   duty is solved by the ordinary search before it counts as refused (default
   unit with its outdoor fan held at its largest flow, 15 °C outdoor and a
-  saturated 35 °C room: 13.68 kW, the outdoor coil at its widest approach).
+  saturated 35 °C room: 12.93 kW, the outdoor coil at its widest approach).
   Where the search finds no duty at all, the duty the low-load search of the
   same condition ends on (next item) runs, and the ceiling is searched
   upwards from it. And where a unit with a fan held at one flow runs flat out

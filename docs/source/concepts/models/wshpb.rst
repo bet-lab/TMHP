@@ -24,10 +24,12 @@ Default sizing
 
 As for :doc:`gshpb`, ``hp_capacity`` (default 8 kW) and the refrigerant are
 enough: a plate condenser with circulating water at
-``m_dot_w_rated = hp_capacity / (c_w · 5 K)`` whose ``UA_tank_hx`` reproduces
-a 2.01 K leaving-end approach, a source exchanger ``UA_water`` that reproduces
-the 3.47 K leaving-end approach of coaxial evaporators at the rated source
-flow (:doc:`/validation/defaults`, *Heat-exchanger conductance*), source-loop
+``m_dot_w_rated = hp_capacity / (c_w · 5 K)`` with a rating-point LMTD of
+4.0 K (``LMTD_tank_hx_rated``; ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``,
+2,000 W/K at 8 kW), a source exchanger with a rating-point LMTD of 6.5 K at
+the rated source flow (``LMTD_water_rated``; ``UA_water = hp_capacity /
+LMTD_water_rated``, 1,231 W/K at 8 kW) (:doc:`/validation/defaults`,
+*Heat-exchanger conductance*), source-loop
 flow ``dV_b_f_lpm = 0.75 × hp_capacity / (ρ c · 3 K)`` (3.58 L/min
 per kW) and ``E_pmp = 75 W/ton × hp_capacity`` (21.3 W per kW).
 The constructor solves the rated compressor speed at

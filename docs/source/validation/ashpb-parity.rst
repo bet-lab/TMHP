@@ -44,71 +44,71 @@ Every unit runs on the same maps:
       - R32
       - rotary
       - none
-      - 6.5 %
-      - −4.8 %
+      - 6.7 %
+      - −5.1 %
       - 15 / 15
     * - WH-MXC12J9E8
       - R32
       - rotary
       - none
-      - 5.2 %
-      - +1.7 %
+      - 5.3 %
+      - +2.0 %
       - 15 / 15
     * - WH-MXC16J9E8
       - R32
       - rotary
       - none
-      - 12.1 %
-      - +12.1 %
+      - 12.7 %
+      - +12.7 %
       - 15 / 15
     * - WH-UQ09HE8
       - R410A
       - rotary
       - none
-      - 3.6 %
-      - −2.3 %
+      - 3.9 %
+      - −2.9 %
       - 15 / 15
     * - WH-UQ12HE8
       - R410A
       - rotary
       - none
       - 4.5 %
-      - +1.2 %
+      - +1.4 %
       - 15 / 15
     * - WH-UQ16HE8
       - R410A
       - rotary
       - none
-      - 8.8 %
-      - +6.0 %
+      - 8.9 %
+      - +7.3 %
       - 18 / 18
     * - WH-WXG09ME8
       - R290
       - scroll
       - vapor
-      - 8.9 %
-      - −4.8 %
+      - 9.4 %
+      - −5.5 %
       - 15 / 15
     * - WH-WXG12ME8
       - R290
       - scroll
       - vapor
-      - 4.0 %
-      - −1.7 %
+      - 4.1 %
+      - −1.9 %
       - 15 / 15
     * - WH-WXG16ME8
       - R290
       - scroll
       - vapor
-      - 4.9 %
-      - +4.8 %
+      - 5.1 %
+      - +4.9 %
       - 12 / 15
     * - Samsung EHS Mono HT Quiet R32 14 kW
       - R32
       - scroll
       - flash
-      - 3.0 %
-      - −1.8 %
+      - 3.1 %
+      - −1.3 %
       - 10 / 15
 
 No validation machine has a scroll without injection, the compressor the
@@ -119,15 +119,15 @@ rotaries.
 The biases are stated here, not corrected. **ASHPB carries the same frost
 and defrost adjustment as ASHP (air-to-air) and runs lowest where it applies**
 (:ref:`ashpb-frost`):
-the bias is +5.6 % over the 63 points at +7 °C outdoor and above, where the
-coil does not frost, −2.2 % at +2 °C, −1.8 % at −7 °C and −2.9 % below
-−7 °C. Without the adjustment the same rows run +19.3 % at +2 °C, +15.5 % at
-−7 °C and +10.9 % below. The machines without injection run +7.3 %
-frost-free, −2.1 % at +2 °C, +0.1 % at −7 °C and −1.1 % below −7 °C. The
-machines with injection run +3.0 %, −2.4 %, −5.4 % and −7.0 % in the same
+the bias is +5.8 % over the 63 points at +7 °C outdoor and above, where the
+coil does not frost, −2.0 % at +2 °C, −1.6 % at −7 °C and −2.8 % below
+−7 °C. Without the adjustment the same rows run +19.4 % at +2 °C, +15.5 % at
+−7 °C and +11.0 % below. The machines without injection run +7.5 %
+frost-free, −1.6 % at +2 °C, +0.4 % at −7 °C and −0.9 % below −7 °C. The
+machines with injection run +2.9 %, −2.5 %, −5.7 % and −7.1 % in the same
 four groups. **The warm rows run
-high.** The frost-free figure is +2.1 % at +7 °C but +9.5 % over the 27
-points at +25 °C and +19.4 % over the three at +16 °C. The outdoor coil
+high.** The frost-free figure is +2.2 % at +7 °C but +9.6 % over the 27
+points at +25 °C and +20.4 % over the three at +16 °C. The outdoor coil
 is wet (:ref:`ashpb-wet-outdoor-coil`), and the
 harness gives no outdoor humidity, so every row is run at the default relative
 humidity of 0.84. At +25 °C that air holds three times the water it holds at
@@ -142,9 +142,9 @@ the load changes shows in the part-load trajectory of :doc:`part-load` and
 
 **The one ASHPB outlier turns out to be the same story as the Fujitsu
 offset** (:ref:`ASHP parity <validation-ashp-offset>`). The 16 kW R32
-unit runs +12.1 % optimistic where the set runs +1.2 % (its 9 and 12 kW
-siblings −4.8 and +1.7 %). Neither of its published inputs explains it:
-substituting its 12 kW sibling's rated air flow moves the bias by 2.0 points,
+unit runs +12.7 % optimistic where the set runs +1.3 % (its 9 and 12 kW
+siblings −5.1 and +2.0 %). Neither of its published inputs explains it:
+substituting its 12 kW sibling's rated air flow moves the bias by 1.3 points,
 and replacing its published displacement with the library default by
 1.8 points (all 15 points evaluated in each run).
 What explains it is the catalogue itself. At every one of the fifteen
@@ -226,9 +226,9 @@ results.
     * - ASHPB
       - Scored
       - 8 / 153
-      - 99.37 %
-      - 76.88 %
-      - 60 (125.39 %)
+      - 99.38 %
+      - 77.04 %
+      - 60 (125.66 %)
       - 92 (150 %)
       - 1
 
@@ -245,9 +245,9 @@ If the probe returns a lower duty than the ordinary solve within the same
 tolerance, the probe records the duty from the ordinary solve. A larger drop
 or a failed probe leaves the estimate missing.
 
-Among scored ASHPB points, COP MAPE and bias were 6.2 % and +1.0 %
-without discharge control (128 points), 6.0 % and −6.0 % with reduced
-superheat (2 points), and 8.1 % and +3.4 % with wet suction (15 points).
+Among scored ASHPB points, COP MAPE and bias were 6.3 % and +1.1 %
+without discharge control (129 points), 8.0 % and +0.6 % with reduced
+superheat (3 points), and 8.5 % and +3.3 % with wet suction (13 points).
 Scored points with a missing control flag, or with control active and
 missing suction quality, are counted in the ``unknown`` stratum.
 

@@ -426,7 +426,7 @@ described in :doc:`/validation/compressor-maps` and in the coefficient archive
    results. That is the case at every speed below 30 rev/s and above
    110 rev/s. Applied without calibration, the defaults come close to the
    air-to-water catalogues of :doc:`/validation/index` on average (COP bias
-   +1.2 %: low where the coil frosts, high in warm, humid air). With R32 the
+   +1.3 %: low where the coil frosts, high in warm, humid air). With R32 the
    default 15 kW unit runs at pressure ratios 7.34 and 9.61 in the A−7/W55
    and A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary:
    water entering at 47 °C and leaving at 55 °C at the nameplate duty), and

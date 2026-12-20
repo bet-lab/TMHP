@@ -2482,8 +2482,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         to: on the pressure-ratio floor the condensing temperature is held
         above the outdoor air by more than the approach asked for (room 35
         °C, outdoor 20 °C: 21.4 K whatever approach below it is asked), so a
-        coil that is short there -- by 3.9 % for a 10 kW unit at 22.7 kW --
-        needs that difference times duty over capacity, 22.3 K. Scaling the
+        coil that is short there -- by 5.7 % for a 10 kW unit at 22.7 kW --
+        needs that difference times duty over capacity, 22.7 K. Scaling the
         approach asked for instead moves it by that shortfall a step from
         wherever the search started, which need not arrive (it did not at
         the 0.8 % a step of the efficiency models before #223). Without

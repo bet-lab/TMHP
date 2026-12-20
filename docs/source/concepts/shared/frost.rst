@@ -352,7 +352,13 @@ The season is that of the default 4 kW ASHP heating a 20 °C room in three
 cold climates of the United States. The load, counted at the indoor coil, is
 a straight line from nothing at 16 °C outdoor to the nameplate capacity at
 the site's 99.6 % heating design temperature. Resistance heat makes up what
-the unit does not deliver. Each hour of the typical year (NREL TMY3) is taken
+the unit does not deliver. That includes the mildest hours, where the load
+line asks for less than the unit delivers at its speed floor and the study
+does not cycle the unit on and off: there resistance heat carries the whole
+load. With 3 K and the dew-point reading this is about 15 % of the season's
+load in Denver, 17 % in Helena and 11 % in Fairbanks, most of it above 2 °C
+outdoor. It hardly changes with the band, so it lowers the seasonal COPs
+below and narrows the differences between the bands. Each hour of the typical year (NREL TMY3) is taken
 at its own temperature and humidity, in bins of 1 K and 5 %.
 
 The humidity of such a file can be read in
@@ -376,29 +382,29 @@ first reading and 7 % under the second.
      - 6 K
    * - Denver, CO (5B, cool and dry)
      - 5,509 (117)
-     - 4.18 / 4.22
-     - +5.5 % / +6.4 %
-     - +1.2 % / +1.5 %
-     - −1.7 % / −1.5 %
+     - 2.75 / 2.77
+     - +3.4 % / +4.0 %
+     - +0.7 % / +0.9 %
+     - −1.1 % / −1.1 %
    * - Helena, MT (6B, cold and dry)
      - 6,624 (459)
-     - 3.92 / 3.97
-     - +4.6 % / +5.9 %
-     - +1.5 % / +2.2 %
-     - −2.1 % / −1.7 %
+     - 2.52 / 2.54
+     - +2.6 % / +3.3 %
+     - +0.9 % / +1.3 %
+     - −1.4 % / −1.3 %
    * - Fairbanks, AK (8, subarctic)
      - 7,441 (2,926)
-     - 2.83 / 2.95
-     - +2.7 % / +6.9 %
-     - +1.0 % / +3.9 %
-     - −3.4 % / −1.9 %
+     - 2.28 / 2.35
+     - +1.0 % / +3.7 %
+     - +0.1 % / +2.1 %
+     - −2.3 % / −1.6 %
 
 Within a site and a reading, a band of 0 or 6 K moves a season's electricity
-by −3.4 to +3.9 % against 3 K, and dropping the band (the fixed losses
-in any air below 5 °C, the default) by 2.7 to 6.9 %: the default is
+by −2.3 to +2.1 % against 3 K, and dropping the band (the fixed losses
+in any air below 5 °C, the default) by 1.0 to 4.0 %: the default is
 the most pessimistic of the four settings at every site and reading. The
-reading of the weather file's humidity moves it by as much: 1.0 % (Denver),
-1.4 % (Helena) and 4.2 % (Fairbanks) with 3 K.
+reading of the weather file's humidity moves it by as much: 0.8 % (Denver),
+0.8 % (Helena) and 2.9 % (Fairbanks) with 3 K.
 
 What the literature says about it. No measurement of capacity or COP against
 the excess of the frost point over a known coil temperature was found, so 3 K

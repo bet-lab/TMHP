@@ -15,26 +15,27 @@ briefs point to this file and do not restate it.
 | Page | `docs/source/concepts/compressor-efficiency.rst` |
 | Tests | `tests/test_docs_compressor_map_data.py` |
 
-## JSON (`schema: 1`)
+## JSON (`schema: 2`)
 
 Written with `scripts.data._common.write_json`; deterministic (no timestamps, no commit hashes); floats
 written by Python `repr` round-trip (full precision). No NaN: a value that does not exist is `null`.
 
 ```jsonc
 {
-  "schema": 1,
-  "coefficient_version": "ossorio-r290-te-2026-11-21",   // tmhp.compressor_efficiency.COEFFICIENT_VERSION
+  "schema": 2,
+  "coefficient_version": "ossorio-r290-2026-11-30",   // tmhp.compressor_efficiency.COEFFICIENT_VERSION
   "variables": {
-    "l": "natural log of the pressure ratio r_p = P_cmp,out / P_cmp,in",
+    "PR": "pressure ratio r_p = P_cmp,out / P_cmp,in",
+    "l": "natural log of the pressure ratio, ln r_p",
     "N": "shaft speed [rev/s], as is",
     "T_evap": "evaporating saturation temperature [degC], as is"
   },
-  "terms": {                                    // the order of the coefficients
-    "eta_v":  ["1", "l", "l^2", "l^3", "N", "N^2", "l*N", "T_evap"],
+  "terms": {                                    // MAP_TERMS in the widget's notation, the order of the coefficients
     "eta_ov": ["1", "l", "l^2", "l^3", "N", "N^2", "l*N", "T_evap"],
-    "f_loss": ["1", "l", "l^2", "l^3", "N", "N^2", "l*N"]
+    "eta_v":  ["1", "PR", "PR^2", "N", "N^2", "PR*N", "T_evap"],
+    "f_loss": ["1", "PR", "PR^2", "N", "N^2", "PR*N"]
   },
-  "coefficients": { "eta_v": [8 floats], "eta_ov": [8 floats], "f_loss": [7 floats] },  // MAP_COEFFICIENTS, unchanged
+  "coefficients": { "eta_ov": [8 floats], "eta_v": [7 floats], "f_loss": [6 floats] },  // MAP_COEFFICIENTS, unchanged
   "domain": {
     "N_rps": [30.0, 110.0],
     "hull_PR_Te": [[PR, T_evap], ...]            // tmhp.compressor_efficiency.DOMAIN.hull_PR_Te.vertices (CCW, as the library holds them)
@@ -47,7 +48,7 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
   ],
   "check_points": [                              // evaluated by the library; the JS evaluator must reproduce them
     { "PR": 3.785, "N_rps": 70.0, "T_evap_C": 0.0,
-      "eta_v": float, "eta_ov": float, "f_loss": float, "eta_is": float | null, "in_domain": true }
+      "eta_v": float, "eta_ov": float, "f_loss": float, "in_domain": true }
   ],
   "sources": {                                   // citation keys the page's References section resolves
     "data": "ossorio_thesis_appendix1",
@@ -59,12 +60,16 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
 
 ## Evaluation rules (Python is the reference; JS must agree)
 
-- `l = ln(PR)`; `t7 = [1, l, l*l, l*l*l, N, N*N, l*N]`.
-- `eta_v = c_v · [...t7, T_evap]`, `eta_ov = c_ov · [...t7, T_evap]`, `f_loss = c_f · t7`.
-- `eta_is = eta_ov / (1 - f_loss)`; `null` when `1 - f_loss <= 0`.
-- Raw map values are shown and checked **as they are**. The library's cycle rule (a value above 1 is set to 1,
-  a nonpositive value is infeasible; `_eval_eff`) is a separate fact the widget may annotate but never applies
-  silently to the numbers it reports.
+- Each map is its coefficients dotted with its terms, read by name from `terms` (the generator translates the
+  library's `MAP_TERMS` and stops on a name it does not know). Today, with `l = ln(PR)`:
+  `eta_v = c_v · [1, PR, PR², N, N², PR·N, T_evap]`, `f_loss = c_f · [1, PR, PR², N, N², PR·N]`,
+  `eta_ov = c_ov · [1, l, l², l³, N, N², l·N, T_evap]`.
+- No isentropic or electromechanical efficiency is derived: the cycle closes the compressor with the three maps
+  alone (#274).
+- Raw map values are shown and checked **as they are**. The library's range rule (`check_efficiencies`:
+  `eta_v > 0` with no upper bound, `0 < eta_ov <= 1`, `0 <= f_loss < 1`; a value outside makes the operating
+  point infeasible, nothing is clipped) is a separate fact the widget may annotate but never applies to the
+  numbers it reports.
 - `in_domain` = `N_rps` in `[30, 110]` **and** `(PR, T_evap)` inside the hull (library `MapDomain.contains`,
   `rtol = 0`). Points exactly on the boundary count as inside, as in the library.
 - `PR <= 0` or non-finite input: no value (the library raises); JS returns `null`.
@@ -74,7 +79,7 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
 | Case | Why it is there |
 |---|---|
 | (3.785, 70, 0) | the η_ov peak |
-| (1.5, 70, 25) | η_v > 1 (≈ 1.015): the widget must show it raw |
+| (1.5, 70, 25) | η_v > 1 (≈ 1.014): the widget must show it raw |
 | (1.0, 70, 0) | l = 0 |
 | (1.2, 70, 0) | inside the speed range, outside the hull |
 | (3.0, 15, 0) | below 30 rev/s (`rps_min` reaches here) |
@@ -99,7 +104,7 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
 
 - Pressure ratio is written `r_p` (never PR or Π) in labels and text; speed `N`; evaporating temperature `T_evap`.
 - Axis label = `Name (symbol) [unit]`; dimensionless quantities get no `[-]`.
-- Colour roles: violet = a map of (r_p, N, T_evap) (η_v, η_ov, η_is); teal = a map of (r_p, N) (f_loss);
+- Colour roles: violet = a map of (r_p, N, T_evap) (η_v, η_ov); teal = a map of (r_p, N) (f_loss);
   orange = outside the measured data range only; blue sequential = efficiency magnitude in a heatmap;
   black/foreground diamond = the η_ov peak. Speed lines within one quantity are a single-hue ordinal ramp.
 - Measured points sit at their measured coordinates, never jittered.
@@ -111,4 +116,5 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
 
 ## Out of scope for #253
 
-The calibration section and its sliders (λ_v, κ_ov, λ_f, shape transforms) wait for #189.
+Sliders for the scale factors of `CompressorMapScale` (`k_v`, `k_ov`, `k_f` and the shape factors; #189,
+`tmhp.calibrate_compressor`) are not part of this widget.

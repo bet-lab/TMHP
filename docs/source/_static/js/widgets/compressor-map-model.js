@@ -7,12 +7,12 @@
  * Python library (`tmhp.compressor_efficiency`) is the reference:
  *
  *   each map = its coefficients . its terms, the term names read from
- *   `data.terms` (today: l = ln r_p, [1, l, l^2, l^3, N, N^2, l*N] and, for
- *   eta_v and eta_ov, T_evap)
- *   eta_is = eta_ov / (1 - f_loss)    (null when 1 - f_loss <= 0)
+ *   `data.terms` (today: eta_v [1, PR, PR^2, N, N^2, PR*N, T_evap],
+ *   f_loss [1, PR, PR^2, N, N^2, PR*N] and, with l = ln r_p,
+ *   eta_ov [1, l, l^2, l^3, N, N^2, l*N, T_evap])
  *
- * Values are returned raw: the cycle's rule (values above 1 set to 1,
- * nonpositive values infeasible) is not applied here.
+ * Values are returned raw: the cycle's range rule (a value outside its range
+ * makes the operating point infeasible) is not applied here.
  */
 
 /**
@@ -117,9 +117,8 @@ export function inDomain(data, PR, N_rps, T_evap_C) {
 }
 
 /**
- * Evaluate all four quantities at (r_p, N [rev/s], T_evap [degC]).
- * @returns {{eta_v: number|null, eta_ov: number|null, f_loss: number|null,
- *            eta_is: number|null, in_domain: boolean}}
+ * Evaluate the three maps at (r_p, N [rev/s], T_evap [degC]).
+ * @returns {{eta_v: number|null, eta_ov: number|null, f_loss: number|null, in_domain: boolean}}
  */
 export function evaluate(data, PR, N_rps, T_evap_C) {
     const c = data.coefficients;
@@ -128,15 +127,7 @@ export function evaluate(data, PR, N_rps, T_evap_C) {
         const t = termVector(data.terms[q], PR, N_rps, T_evap_C);
         return t === null ? null : dot(c[q], t);
     };
-    const f_loss = value("f_loss");
-    const eta_v = value("eta_v");
-    const eta_ov = value("eta_ov");
-    if (f_loss === null) {
-        return { eta_v, eta_ov, f_loss: null, eta_is: null, in_domain };
-    }
-    const denom = 1 - f_loss;
-    const eta_is = eta_ov !== null && denom > 0 ? eta_ov / denom : null;
-    return { eta_v, eta_ov, f_loss, eta_is, in_domain };
+    return { eta_v: value("eta_v"), eta_ov: value("eta_ov"), f_loss: value("f_loss"), in_domain };
 }
 
 /**

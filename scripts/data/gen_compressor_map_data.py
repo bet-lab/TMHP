@@ -25,6 +25,7 @@ from tmhp.compressor_efficiency import (
     COEFFICIENT_VERSION,
     DOMAIN,
     MAP_COEFFICIENTS,
+    MAP_TERMS,
     map_eta_ov,
     map_eta_v,
     map_f_loss,
@@ -34,18 +35,39 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 POINTS_CSV = REPO_ROOT / "validation" / "coefficients" / COEFFICIENT_VERSION / "points.csv"
 OUTPUT = "compressor-maps.json"
 
-SCHEMA = 1
+SCHEMA = 2
 
 VARIABLES = {
-    "l": "natural log of the pressure ratio r_p = P_cmp,out / P_cmp,in",
+    "PR": "pressure ratio r_p = P_cmp,out / P_cmp,in",
+    "l": "natural log of the pressure ratio, ln r_p",
     "N": "shaft speed [rev/s], as is",
     "T_evap": "evaporating saturation temperature [degC], as is",
 }
-TERMS = {
-    "eta_v": ["1", "l", "l^2", "l^3", "N", "N^2", "l*N", "T_evap"],
-    "eta_ov": ["1", "l", "l^2", "l^3", "N", "N^2", "l*N", "T_evap"],
-    "f_loss": ["1", "l", "l^2", "l^3", "N", "N^2", "l*N"],
+# The library's term names (``MAP_TERMS``) in the widget's notation: a variable of ``VARIABLES``, a
+# power ``x^k`` or a product ``a*b``. A library name not listed here stops the generator, so a new map
+# basis cannot reach the widget unread.
+_TERM_NAMES = {
+    "1": "1",
+    "PR": "PR",
+    "PR^2": "PR^2",
+    "N": "N",
+    "N^2": "N^2",
+    "N PR": "PR*N",
+    "ln PR": "l",
+    "(ln PR)^2": "l^2",
+    "(ln PR)^3": "l^3",
+    "N ln PR": "l*N",
+    "T_e": "T_evap",
 }
+
+
+def widget_terms() -> dict[str, list[str]]:
+    """``MAP_TERMS`` in the widget's notation, map by map, in coefficient order."""
+    unknown = sorted({name for terms in MAP_TERMS.values() for name in terms} - set(_TERM_NAMES))
+    if unknown:
+        raise SystemExit(f"map terms without a widget name: {unknown}")
+    return {quantity: [_TERM_NAMES[name] for name in terms] for quantity, terms in MAP_TERMS.items()}
+
 SOURCES = {
     "data": "ossorio_thesis_appendix1",
     "same_tests": "ossorio_navarro_2023",
@@ -75,19 +97,14 @@ def _hull_vertices() -> list[list[float]]:
 
 
 def check_point(PR: float, N_rps: float, T_evap_C: float) -> dict[str, Any]:
-    """One point evaluated by the library; raw map values, ``eta_is`` null where 1 - f_loss <= 0."""
-    eta_v = map_eta_v(PR, N_rps, T_evap_C)
-    eta_ov = map_eta_ov(PR, N_rps, T_evap_C)
-    f_loss = map_f_loss(PR, N_rps)
-    eta_is = eta_ov / (1.0 - f_loss) if 1.0 - f_loss > 0.0 else None
+    """One point evaluated by the library: the raw map values, before the range rule."""
     return {
         "PR": PR,
         "N_rps": N_rps,
         "T_evap_C": T_evap_C,
-        "eta_v": eta_v,
-        "eta_ov": eta_ov,
-        "f_loss": f_loss,
-        "eta_is": eta_is,
+        "eta_v": map_eta_v(PR, N_rps, T_evap_C),
+        "eta_ov": map_eta_ov(PR, N_rps, T_evap_C),
+        "f_loss": map_f_loss(PR, N_rps),
         "in_domain": DOMAIN.contains(PR, N_rps, T_evap_C),
     }
 
@@ -165,7 +182,7 @@ def build_payload() -> dict[str, Any]:
         "schema": SCHEMA,
         "coefficient_version": COEFFICIENT_VERSION,
         "variables": VARIABLES,
-        "terms": TERMS,
+        "terms": widget_terms(),
         "coefficients": {name: list(values) for name, values in MAP_COEFFICIENTS.items()},
         "domain": {"N_rps": [float(n_lo), float(n_hi)], "hull_PR_Te": _hull_vertices()},
         "peak_eta_ov": peak,

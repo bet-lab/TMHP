@@ -1,7 +1,7 @@
 /**
  * Compressor efficiency map explorer (#253).
  *
- * Draws TMHP's default compressor maps (η_v, η_ov, f_loss, η_is) from
+ * Draws TMHP's default compressor maps (η_v, η_ov, f_loss) from
  * `_static/data/compressor-maps.json`, evaluated by the pure module
  * `compressor-map-model.js` (the same rules the agreement test checks).
  * Contract: docs/notes/compressor-map-widget-contract.md.
@@ -16,14 +16,13 @@ import { evaluate, inDomain, rpRangeAt, hullExtent } from "./compressor-map-mode
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const QUANTITIES = ["eta_ov", "eta_v", "f_loss", "eta_is"];
-const PANEL_ORDER = ["eta_v", "eta_ov", "f_loss", "eta_is"];
-const SYMBOL = { eta_v: "η_{v}", eta_ov: "η_{ov}", f_loss: "f_{loss}", eta_is: "η_{is}" };
+const QUANTITIES = ["eta_ov", "eta_v", "f_loss"];
+const PANEL_ORDER = ["eta_v", "eta_ov", "f_loss"];
+const SYMBOL = { eta_v: "η_{v}", eta_ov: "η_{ov}", f_loss: "f_{loss}" };
 const NAME = {
     eta_v: "Volumetric efficiency",
     eta_ov: "Overall efficiency",
-    f_loss: "Loss fraction",
-    eta_is: "Isentropic efficiency",
+    f_loss: "Heat-loss share",
 };
 const SPEEDS = [30, 50, 70, 90, 110];
 const T_MIN = -30, T_MAX = 25, T_DEFAULT = 0;
@@ -207,13 +206,11 @@ export function mount(root, data) {
     const ext = hullExtent(data);
     const [nLo, nHi] = data.domain.N_rps;
     const peak = data.peak_eta_ov;
-    // r_p axis: log scale (the maps are polynomials in ln r_p), wide enough
-    // for the whole hull so the axis does not jump as T_evap moves.
+    // r_p axis: log scale (η_ov is a polynomial in ln r_p and changes fastest
+    // at low r_p), wide enough for the whole hull so the axis does not jump as
+    // T_evap moves.
     const R_AXIS = [1.4, Math.max(8, Math.ceil(ext.PR[1] + 0.3))];
-    const measured = data.measured_points.map((p) => ({
-        ...p,
-        eta_is: 1 - p.f_loss > 0 ? p.eta_ov / (1 - p.f_loss) : null,
-    }));
+    const measured = data.measured_points;
 
     const state = { T: T_DEFAULT, q: "eta_ov", showMeasured: true, hoverR: null };
 
@@ -289,8 +286,8 @@ export function mount(root, data) {
         const box = el("div", { class: "cmw-panel" }, grid);
         const head = el("div", { class: "cmw-panel-title" }, box);
         head.innerHTML = rich(axisLabel(q));
-        if (q === "eta_v" || q === "eta_is") {
-            el("div", { class: "cmw-panel-note", text: "Dotted line at 1: the cycle sets values above 1 to 1." }, box);
+        if (q === "eta_v") {
+            el("div", { class: "cmw-panel-note", text: "Dotted line at 1: η_v has no upper bound and is used as it is above 1." }, box);
         }
         const plot = el("div", { class: "cmw-plot" }, box);
         panels[q] = { box, plot, svg: null, x: null, y: null, m: null, cross: null };
@@ -550,9 +547,9 @@ export function mount(root, data) {
                 '<svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" class="cmw-sw-point"/></svg>',
             );
         }
-        if ((q === "eta_v" || q === "eta_is") && hi > 1) {
+        if (q === "eta_v" && hi > 1) {
             const note = el("span", { class: "cmw-leg-item cmw-leg-note" }, heatLegend);
-            note.innerHTML = "Values above 1 are shown as they are; the cycle sets them to 1.";
+            note.innerHTML = "η<sub>v</sub> above 1 is used as it is: it is a measured ratio with no upper bound.";
         }
     }
 
@@ -594,7 +591,7 @@ export function mount(root, data) {
             const m = { l: 44, r: 10, t: 8, b: 38 };
             const x = logScale(R_AXIS[0], R_AXIS[1], m.l, W - m.r);
             let [lo, hi] = ranges[q];
-            if (q === "eta_v" || q === "eta_is") hi = Math.max(hi, 1);
+            if (q === "eta_v") hi = Math.max(hi, 1);
             const pad = (hi - lo) * 0.08;
             lo -= pad; hi += pad;
             const step = niceStep(hi - lo, 4);
@@ -611,7 +608,7 @@ export function mount(root, data) {
                 el("svg:clipPath", { id: clipId }, el("svg:defs", {}, svg)));
             const g = el("svg:g", { "clip-path": `url(#${clipId})` }, svg);
 
-            if (q === "eta_v" || q === "eta_is") {
+            if (q === "eta_v") {
                 el("svg:line", { class: "cmw-ref", x1: m.l, x2: W - m.r, y1: y(1), y2: y(1) }, g);
             }
             if (rr) {

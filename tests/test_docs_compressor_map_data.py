@@ -10,7 +10,7 @@ Item 3 assumes this interface of ``docs/source/_static/js/widgets/compressor-map
 owned by the widget worker)::
 
     export function evaluate(data, PR, N_rps, T_evap_C)
-        -> { eta_v, eta_ov, f_loss, eta_is, in_domain }      // null for a value that does not exist
+        -> { eta_v, eta_ov, f_loss, in_domain }      // null for a value that does not exist
 
 ``data`` is the parsed JSON. Skip rules: the whole item skips when the JS module is not present; once it is,
 a missing ``node`` skips locally but fails when ``CI`` is set (GitHub-hosted Ubuntu runners ship ``node``).
@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 from scripts.data import _common, gen_compressor_map_data
 
-from tmhp.compressor_efficiency import COEFFICIENT_VERSION, DOMAIN, MAP_COEFFICIENTS
+from tmhp.compressor_efficiency import COEFFICIENT_VERSION, DOMAIN, MAP_COEFFICIENTS, MAP_TERMS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA_JSON = REPO_ROOT / "docs" / "source" / "_static" / "data" / "compressor-maps.json"
@@ -60,8 +60,12 @@ def data() -> dict:
 
 
 def test_version_coefficients_and_domain_equal_the_library(data):
-    assert data["schema"] == 1
+    assert data["schema"] == 2
     assert data["coefficient_version"] == COEFFICIENT_VERSION
+    assert data["terms"] == gen_compressor_map_data.widget_terms()
+    assert {name: len(terms) for name, terms in data["terms"].items()} == {
+        name: len(terms) for name, terms in MAP_TERMS.items()
+    }
     assert data["coefficients"] == {name: list(values) for name, values in MAP_COEFFICIENTS.items()}
     assert {name: len(values) for name, values in data["coefficients"].items()} == {
         name: len(terms) for name, terms in data["terms"].items()
@@ -139,7 +143,7 @@ const out = data.check_points.map((p) => evaluate(data, p.PR, p.N_rps, p.T_evap_
 process.stdout.write(JSON.stringify(out));
 """
 
-_NUMERIC = ("eta_v", "eta_ov", "f_loss", "eta_is")
+_NUMERIC = ("eta_v", "eta_ov", "f_loss")
 
 
 def _close(got, want) -> bool:

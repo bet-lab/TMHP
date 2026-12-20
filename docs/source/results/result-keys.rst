@@ -214,8 +214,8 @@ Heat rates
 
 ``Q_ref_*`` are refrigerant-side duties named by *where* the heat exchanger is, always ≥ 0: in heating the
 indoor unit or tank is the condenser, in cooling the indoor unit is the evaporator. Stream keys
-(``Q_a_*``, ``Q_tank_w_*``, ``Q_mix_*``) are enthalpy flows ``ṁ c (T − T0)`` counted from the outdoor
-temperature of the row and can be negative; only their differences are heat rates.
+(``Q_a_*``, ``Q_tank_w_*``, ``Q_mix_*``) are enthalpy flows ``ṁ c (T − T0)`` counted from the row's
+reference temperature ``T0`` and can be negative; only their differences are heat rates.
 
 .. list-table::
     :class: key-index
@@ -427,7 +427,10 @@ Values of the running machine. On an off row speeds and flows are 0 and efficien
 Air side
 ========
 
-``T0`` is the outdoor (dead-state) temperature of the row.
+``T0`` is the reference (dead-state) temperature of the row, from which the enthalpy and exergy flows are
+counted. It is also the outdoor air at the outdoor coil of ASHP and ASHPB and around the collector or PV array
+of a solar or battery variant. On GSHP, GSHPB and WSHPB without such a subsystem it does not change ``cop_sys``
+or ``E_tot``.
 
 .. list-table::
     :class: key-index
@@ -439,7 +442,7 @@ Air side
       - Meaning
     * - ``T0 [°C]``
       - all
-      - Outdoor air temperature given for the row; also the reference temperature of enthalpy and exergy flows.
+      - ``T0`` given for the row: the reference temperature of the enthalpy and exergy flows, and the outdoor air at an outdoor coil (ASHP, ASHPB) or a solar collector or PV array.
     * - ``T_a_room [°C]``
       - ASHP, GSHP
       - Room air temperature given for the row.

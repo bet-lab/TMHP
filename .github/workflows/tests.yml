@@ -5,6 +5,11 @@ on:
     branches:
       - main
   pull_request:
+  schedule:
+    - cron: "13 4 * * 1"
+  workflow_dispatch:
+  release:
+    types: [published]
 
 concurrency:
   # Preserve every main push; only superseded checks for the same PR share a group.
@@ -50,6 +55,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       run-matrix: ${{ steps.changed-files.outputs.run-matrix }}
+      python-versions: ${{ steps.changed-files.outputs.python-versions }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         if: github.event_name == 'pull_request'
@@ -66,18 +72,33 @@ jobs:
           set -euo pipefail
 
           run_matrix=true
+          versions='["3.12","3.13","3.14"]'
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             # Compare the exact merge result tested by Actions with its base.
-            # Tests can read tracked files anywhere. [L] matches the root LICENSE
-            # exactly, even if a future PR creates a directory named LICENSE.
-            # --no-renames keeps both paths of a move visible to the comparison.
-            if git diff --quiet --no-renames HEAD^1 HEAD -- ':(top,glob,exclude)[L]ICENSE'; then
-              run_matrix=false
-            else
-              status=$?
-              [[ $status == 1 ]] || exit "$status"
-            fi
+            # Consume the entire NUL-delimited diff (including both sides of moves).
+            # pipefail propagates a missing parent or any other Git failure.
+            scope=$(git diff --name-only -z --no-renames HEAD^1 HEAD | (
+              scope=license
+              while IFS= read -r -d '' path; do
+                case "$path" in
+                  LICENSE) ;;
+                  */requirements*.txt|*/pyproject.toml|*/uv.lock|*/package*.json|*/constraints*.txt) scope=full ;;
+                  README.md|THIRD_PARTY_NOTICES.md|CHANGELOG.md|docs/*|scripts/check_docs_ui.py|\
+                  tests/*.py|tests/data/*.csv.gz|tests/energyplus/plant.idf|tests/energyplus/ENERGYPLUS-LICENSE.txt)
+                    if [[ $scope != full ]]; then scope=ordinary; fi ;;
+                  *) scope=full ;;
+                esac
+              done
+              echo "$scope"
+            ))
+            case "$scope" in
+              license) run_matrix=false ;;
+              ordinary) versions='["3.12","3.14"]' ;;
+              full) ;;
+              *) exit 1 ;;
+            esac
           fi
+          echo "python-versions=$versions" >> "$GITHUB_OUTPUT"
           echo "run-matrix=$run_matrix" >> "$GITHUB_OUTPUT"
 
   test:
@@ -89,7 +110,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13", "3.14"]
+        python-version: ${{ fromJSON(needs.test-scope.outputs.python-versions) }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 

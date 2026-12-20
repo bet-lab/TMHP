@@ -177,26 +177,27 @@ Host and path matrix
 
 Each verified status ends with the date of the CI run it was checked
 against and a link to that run, whose job summaries and artifacts hold the
-receipts. A pull request that changes what a status says checks it against
-its own run and updates the date and the link.
+receipts. The EnergyPlus plugin row is checked in TMHP's ``EnergyPlus``
+workflow, the FMPy, fmusim, OpenModelica, Buildings and Simulink rows in its
+``Host compatibility`` workflow; the remaining rows are manual.
 
-The EnergyPlus plugin row runs in ``energyplus.yml`` (one job per
-EnergyPlus release, each leaving a receipt). The FMPy, fmusim, OpenModelica,
-Buildings and Simulink rows run in the ``Host compatibility`` workflow
-(``compat.yml``): on
-pull requests and ``main`` pushes that touch
-``src/tmhp/integrations/``, ``tests/compat/``, the FMU build helper, the
-workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday so a new host
-image or package release shows up. That workflow is informational, not a
-required check. A failing job is a finding about a host, and its receipts
-say which level failed or was blocked. Two jobs are red by design: the
-Simulink FMI 3.0 S3 job fails L3 until Simulink ends the run on a refused
-step, and the OMSimulator FMI 3.0 job is blocked until OMSimulator loads
-FMI 3.0. So that they never hide a new failure, each FMI version of
-Simulink and the FMI 2.0 OMSimulator runs put S3 in a job of its own, apart
-from S1 and both S2 runs. The OMSimulator FMI 3.0 job keeps all four
-scenarios together, as every one of them is blocked. Any other red job is a
-regression. The remaining rows are manual.
+In a run of the ``Host compatibility`` workflow, a failing job is a finding
+about a host, and its receipts say which level failed or was blocked. The
+drivers still return failure for each blocked or failed run. CI reports an
+expected limitation in the job summary only for these Linux x86-64 results
+from FMI 3.0.
+
+* OMSimulator 2.1.3 (``2.1.3~9-ge3a3aeb4-linux-notlm-debug``) refuses
+  the FMI version in all four scenarios, blocking L0 through L3.
+* Simulink R2026b Update 3 (``26.2.0.3476561``) passes L0 through L2 in
+  S3. It logs the refusal at 10,800 s and preserves the refused step's
+  outputs but continues to 21,600 s, failing L3.
+
+CI retains the raw receipts and logs. A missing receipt, a different
+failure, a changed build in those jobs or a recovery fails the check so
+maintainers can review the evidence and retire obsolete expectations. For
+when the ``Host compatibility`` workflow runs and how a status is updated,
+see :ref:`compat-ci-runs`.
 
 Scenarios
 =========
@@ -322,8 +323,7 @@ failures, if ``unrecorded_outputs`` names something that is not an output, or
 if ``notes`` is not a list of strings. The CI uploads the receipts as
 artifacts and writes their summary table to the job summary, with the notes
 and the first line of each blocked receipt's reason listed under it; the
-summary refuses an invalid receipt. The status column above is edited by hand in a pull request, from
-those receipts.
+summary refuses an invalid receipt.
 
 References
 ==========

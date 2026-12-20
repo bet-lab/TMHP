@@ -6,10 +6,12 @@ from importlib.metadata import version
 from pathlib import Path
 
 import pandas as pd
-from tests.test_validation_results_current import _committed, _mismatches, _rerun, _slugs
 
 
 def reproduce(out: Path, baseline: Path | None) -> int:
+    """Write catalogue reruns and return 1 if any differ from a reference."""
+    from tests.test_validation_results_current import _committed, _mismatches, _rerun, _slugs
+
     slugs = _slugs()
     if not slugs:
         raise ValueError("No catalogues found")

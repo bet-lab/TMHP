@@ -6,6 +6,8 @@ import pytest
 import yaml
 from scripts import ci_catalogues as ci
 
+from tests import test_validation_results_current as validation_results
+
 GITHUB = Path(__file__).resolve().parents[1] / ".github"
 
 
@@ -34,10 +36,11 @@ def test_numerical_workflow_keeps_two_isolated_installs_and_a_separate_preflight
 
 
 def test_candidate_detects_drift_against_either_reference(tmp_path, monkeypatch):
+    """Reproduction reports drift against either reference and rejects missing inputs."""
     slug = "panasonic_wh_uq09he8"
-    monkeypatch.setattr(ci, "_slugs", lambda: [slug])
-    frame = ci._committed(slug)
-    monkeypatch.setattr(ci, "_rerun", lambda _: frame)
+    monkeypatch.setattr(validation_results, "_slugs", lambda: [slug])
+    frame = validation_results._committed(slug)
+    monkeypatch.setattr(validation_results, "_rerun", lambda _: frame)
     locked = tmp_path / "locked"
     assert ci.reproduce(locked, None) == 0
     assert ci.reproduce(tmp_path / "identical", locked) == 0
@@ -45,12 +48,12 @@ def test_candidate_detects_drift_against_either_reference(tmp_path, monkeypatch)
     changed.to_csv(locked / f"{slug}.csv", index=False)
     assert ci.reproduce(tmp_path / "baseline-drift", locked) == 1
     assert (tmp_path / "baseline-drift" / f"{slug}-vs-locked.txt").is_file()
-    monkeypatch.setattr(ci, "_rerun", lambda _: changed)
+    monkeypatch.setattr(validation_results, "_rerun", lambda _: changed)
     assert ci.reproduce(tmp_path / "shared-drift", locked) == 1
     assert (tmp_path / "shared-drift" / f"{slug}-vs-published.txt").is_file()
     with pytest.raises(FileNotFoundError):
         ci.reproduce(tmp_path / "incomplete", tmp_path / "absent")
-    monkeypatch.setattr(ci, "_slugs", list)
+    monkeypatch.setattr(validation_results, "_slugs", list)
     with pytest.raises(ValueError, match="No catalogues"):
         ci.reproduce(tmp_path / "empty", None)
 

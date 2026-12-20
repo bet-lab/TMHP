@@ -377,8 +377,7 @@ def test_the_results_entry_names_the_hot_water_shortfall_and_its_run_totals() ->
     text = _flat("docs/source/results/index.rst")
     assert "**The hot water ran short.**" in text
     for words in (
-        "(``Q_dhw_request [W]``)",
-        "(``Q_dhw_unmet [W]``)",
+        "the heat the draw schedule asked for (``Q_dhw_request [W]``) and the part not delivered (``Q_dhw_unmet [W]``)",
         "one ``tmhp.dhw.DHWUnmetWarning``",
         "``Q_dhw_unmet [kWh]``",
         '``df.attrs["operating_limits"]``',
@@ -401,7 +400,8 @@ def test_the_results_entry_names_the_hot_water_shortfall_and_its_run_totals() ->
     # Every step is short, and the run still warns once.
     assert (frame["Q_dhw_unmet [W]"] > 0.0).all()
     assert len([w for w in caught if issubclass(w.category, DHWUnmetWarning)]) == 1
-    assert "Q_dhw_request [W]" in frame
+    # The part not delivered is a part of what was asked for.
+    assert (frame["Q_dhw_unmet [W]"] < frame["Q_dhw_request [W]"]).all()
     unmet = float(frame["Q_dhw_unmet [W]"].sum()) * dt / 3.6e6
     assert unmet > 0.0
     assert frame.attrs["operating_limits"]["Q_dhw_unmet [kWh]"] == pytest.approx(unmet)

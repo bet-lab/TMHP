@@ -122,9 +122,9 @@ options of earlier releases remain:
   3 K (:data:`FROST_TRANSITION_K`) was the default before #280.
 
 * **Air too dry to frost the coil** (``frost_point_band_K``, default None).
-  The factors 0.875 and 0.954 are the shares of its capacity and power a coil
-  keeps, on average, between two defrosts; the rest, 12.5 % and 4.6 %, are the
-  fixed losses of the frost that builds up on it. EnergyPlus applies them
+  The factors 0.875 and 0.954 are the fractions of capacity and power that a
+  coil keeps, on average, between two defrosts; the rest, 12.5 % and 4.6 %, are
+  the fixed losses of the frost that builds up on it. EnergyPlus applies them
   wherever the outdoor temperature is below the limit -- also to air that
   cannot deposit on the coil, where :math:`\\Delta\\omega` sits on its floor
   of 1e-6: at -5 degC and 50 % relative humidity the defrost time is 0.01 %

@@ -205,7 +205,7 @@ Dry air
 
 The frosted-coil multipliers 0.875 and 0.954 apply whenever the
 outdoor air is below the limit, whatever its humidity, as in EnergyPlus. They
-are the shares of its capacity and power a coil keeps, on average, with the
+are the fractions of capacity and power that a coil keeps, on average, with the
 frost it carries between two defrosts; the rest, 12.5 % and 4.6 %, are the
 fixed losses. The conditions of a catalogue rating are humid (EN 14511 puts the
 wet bulb 1 K below the dry bulb: 84 % at 2 °C, 75 % at −7 °C). A frost-point
@@ -342,7 +342,7 @@ band of zero switches the whole fixed loss on at the frost point.
 
 Over a heating season the band matters less than these tables suggest: a
 part-loaded coil, at the evaporating temperature of its operating point, is
-warmer than the correlation's, and where the weather file's dew point is
+warmer than the estimated coil temperature, and where the weather file's dew point is
 taken at its word most cold hours are humid ones. The season below is the
 model's, with the correction at the evaporating temperature, run with each
 band; the default has none (the column *No band*), and every setting is
@@ -553,7 +553,7 @@ adds to the averaged row:
    AirSourceHeatPumpBoiler()                                   # frost and defrost, 84 % RH
    AirSourceHeatPumpBoiler(defrost=False)                      # the frost-free steady state
    AirSourceHeatPumpBoiler(defrost=DefrostModel(RH_out=0.70))  # another default humidity
-   AirSourceHeatPumpBoiler(defrost=DefrostModel(coil_temperature="correlation"))  # EnergyPlus' coil
+   AirSourceHeatPumpBoiler(defrost=DefrostModel(coil_temperature="correlation"))  # the estimated coil temperature
    AirSourceHeatPumpBoiler(defrost=DefrostModel(frost_point_band_K=3.0))  # no fixed losses in dry air
 
    # Humidity per call, per step, or as a schedule (fraction, 0-1):
@@ -631,8 +631,8 @@ With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
 mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
 freezing: the search buys a lighter frost with more outdoor air. The
 estimated coil temperature is 4 to 5 K colder than the evaporating temperature
-between 0 and 4 °C and collects much more frost there; at −15 °C the two are
-within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
+between 0 and 4 °C, and a coil that cold collects much more frost; at −15 °C
+the two are within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
 −1.14 °C, against 3.26 frost-free), and the fixed losses stay
 (:ref:`part load <ashp-frost-load>`). Frost also lowers what the unit can deliver:
 at A2 against a 35 °C tank the default unit reaches its speed ceiling at a

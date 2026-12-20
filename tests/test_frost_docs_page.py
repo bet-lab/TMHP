@@ -151,10 +151,21 @@ LOAD_TEXT = (
 )
 
 
-def _fixed_losses_percent() -> tuple[float, float]:
-    """The fixed losses of a frosted coil, % of the capacity and of the power (a coil above the frost point)."""
+def _fixed_factors() -> tuple[float, float]:
+    """What a frosted coil keeps of its capacity and its power without the defrost time.
+
+    A coil above the frost point carries only the fixed losses and the defrost time of the humidity floor; the
+    multipliers are the fixed factors times ``1 - t_frac``, so dividing that out leaves the factors themselves.
+    """
     frost = DEFAULT.frost_state(2.0, 0.84, T_coil_C=2.0)
-    return 100.0 * (1.0 - frost.capacity_multiplier), 100.0 * (1.0 - frost.power_multiplier)
+    running = 1.0 - frost.defrost_fraction
+    return frost.capacity_multiplier / running, frost.power_multiplier / running
+
+
+def _fixed_losses_percent() -> tuple[float, float]:
+    """The fixed losses of a frosted coil, % of the capacity and of the power."""
+    capacity, power = _fixed_factors()
+    return 100.0 * (1.0 - capacity), 100.0 * (1.0 - power)
 
 
 #: The coil temperature of an averaged row, by the coil-temperature setting.
@@ -186,17 +197,17 @@ def test_fixed_losses_of_the_frosted_coil(frost_page: str) -> None:
 #: The dry-air paragraph: the frosted-coil multipliers are what a coil keeps; the fixed losses are the rest.
 DRY_AIR = (
     "The frosted-coil multipliers {} and {} apply whenever the outdoor air is below the limit, whatever its "
-    "humidity, as in EnergyPlus. They are the shares of its capacity and power a coil keeps, on average, with the "
-    "frost it carries between two defrosts; the rest, {} % and {} %, are the fixed losses."
+    "humidity, as in EnergyPlus. They are the fractions of capacity and power that a coil keeps, on average, with "
+    "the frost it carries between two defrosts; the rest, {} % and {} %, are the fixed losses."
 )
 
 
 def test_dry_air_paragraph_gives_what_a_frosted_coil_keeps_and_loses(frost_page: str) -> None:
     """0.875 and 0.954 multiply the capacity and the power; 12.5 % and 4.6 % are what they take away."""
     capacity, power, capacity_loss, power_loss = _sentence(frost_page, DRY_AIR)
-    fixed = DEFAULT.frost_state(2.0, 0.84, T_coil_C=2.0)  # a coil above the frost point: the fixed losses alone
-    _quotes(capacity, fixed.capacity_multiplier, "frost.rst, dry air, capacity factor")
-    _quotes(power, fixed.power_multiplier, "frost.rst, dry air, power factor")
+    fixed_capacity, fixed_power = _fixed_factors()
+    _quotes(capacity, fixed_capacity, "frost.rst, dry air, capacity factor")
+    _quotes(power, fixed_power, "frost.rst, dry air, power factor")
     for cell, loss in zip((capacity_loss, power_loss), _fixed_losses_percent(), strict=True):
         _quotes(cell, loss, "frost.rst, dry air, fixed losses [%]")
 
@@ -555,15 +566,15 @@ def test_defrost_module_docstring_quotes_the_frost_model() -> None:
     assert not ENERGYPLUS.frost_state(above).active
     _quotes(past, ENERGYPLUS.frost_state(above).capacity_multiplier, "defrost.py, switch, above")
     capacity_factor, power_factor, capacity_loss, power_loss, T_out, RH, share, multiplier = read(
-        "The factors {} and {} are the shares of its capacity and power a coil keeps, on average, between two "
+        "The factors {} and {} are the fractions of capacity and power that a coil keeps, on average, between two "
         "defrosts; the rest, {} % and {} %, are the fixed losses of the frost that builds up on it. EnergyPlus "
         "applies them wherever the outdoor temperature is below the limit -- also to air that cannot "
         "deposit on the coil, where :math:`\\Delta\\omega` sits on its floor of 1e-6: at {} degC and {} % relative "
         "humidity the defrost time is {} % of the runtime and the COP is still multiplied by {}."
     )
-    fixed = DEFAULT.frost_state(2.0, 0.84, T_coil_C=2.0)  # a coil above the frost point: the fixed losses alone
-    _quotes(capacity_factor, fixed.capacity_multiplier, "defrost.py, fixed capacity factor")
-    _quotes(power_factor, fixed.power_multiplier, "defrost.py, fixed power factor")
+    fixed_capacity, fixed_power = _fixed_factors()
+    _quotes(capacity_factor, fixed_capacity, "defrost.py, fixed capacity factor")
+    _quotes(power_factor, fixed_power, "defrost.py, fixed power factor")
     for cell, loss in zip((capacity_loss, power_loss), _fixed_losses_percent(), strict=True):
         _quotes(cell, loss, "defrost.py, fixed losses [%]")
     T_out, RH = _value(T_out), _value(RH) / 100.0
@@ -599,7 +610,7 @@ ASHP_COIL = (
 )
 
 
-def test_ashp_evaporates_warmer_than_the_correlations_coil(frost_page: str, ashp: AirSourceHeatPump) -> None:
+def test_ashp_evaporates_warmer_than_the_estimated_coil_temperature(frost_page: str, ashp: AirSourceHeatPump) -> None:
     T0, least, most, room, low, high = (_value(figure) for figure in _sentence(frost_page, ASHP_COIL))
     coil = _correlation_coil(T0)
     assert coil == pytest.approx(0.82 * T0 - 8.589)
@@ -615,8 +626,8 @@ def test_ashp_evaporates_warmer_than_the_correlations_coil(frost_page: str, ashp
 ASHPB_FROST_FREE_DUTY = (
     "With frost the unit runs a frost-free duty of about {} kW to deliver the mean {} kW, yet evaporates no colder "
     "than the frost-free {} kW cycle near freezing: the search buys a lighter frost with more outdoor air. The "
-    "estimated coil temperature is {} to {} K colder than the evaporating temperature between {} and {} °C and "
-    "collects much more frost there; at {} °C the two are within {} K."
+    "estimated coil temperature is {} to {} K colder than the evaporating temperature between {} and {} °C, and a "
+    "coil that cold collects much more frost; at {} °C the two are within {} K."
 )
 
 
@@ -658,7 +669,9 @@ SOURCE_TEXTS = {
 }
 
 #: A sentence about the frost adjustment's constants, multipliers or frosting.
-FROST_TERMS = re.compile(r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost")
+FROST_TERMS = re.compile(
+    r"0\.01446|0\.875|0\.954|8\.589|\bconstants\b|\bmultipliers?\b|\bfrost|\bdefrost|(?i:\bestimated coil)"
+)
 #: The correlation by name is the frost correlation unless the sentence is on the compressor's and does not name the
 #: coil: ``compressor-maps.rst`` also discusses the compressor maps and the correlations of 2024 they were compared
 #: with.
@@ -676,13 +689,13 @@ def _frost_subject(sentence: str) -> bool:
 
 #: A sentence about the coil EnergyPlus estimates from the outdoor air, the estimated coil temperature (with or
 #: without a word on frost).
-CORRELATION_COIL = re.compile(r"correlation|8\.589|estimated coil")
+CORRELATION_COIL = re.compile(r"correlation|8\.589|estimated coil", re.IGNORECASE)
 #: What no source found supports (#263): the Engineering Reference cites the DOE-2.1E source code and an EPRI report
 #: that was not obtained, and no source examined says what the constants and the correlation were fitted to, or
 #: under what operating conditions.
 UNKNOWN = re.compile(r"not known|do(?:es)? not say|no source found|not obtained")
 #: The operating condition the estimated coil temperature was read as (a machine state no source gives).
-MACHINE_STATE = re.compile(r"flat[ -]out|\b(?:its|at) rated load|\bfull[ -]load")
+MACHINE_STATE = re.compile(r"flat[ -]out|\b(?:its|at(?: the)?) rated load|\bfull[ -]load", re.IGNORECASE)
 #: The units the multipliers were read as fitted to or taken from.
 FITTED_TO_UNITS = re.compile(r"(?:fitted to|come from|taken from|derived from) air-to-air")
 #: The multipliers read as standing for rating conditions (no source gives the humidity they were fitted at).
@@ -744,6 +757,10 @@ def test_no_unsupported_reading_of_the_frost_sources(name: str) -> None:
         ("At the coil of the correlation (a unit at its rated load) with the 3 K onset.", True),
         ("At the estimated coil temperature (a unit at its rated load) with the 3 K onset.", True),
         ("The estimated coil temperature is that of a unit running flat out.", True),
+        ("The estimated coil temperature is that of a unit at the rated load.", True),
+        ("Estimated coil temperature is that of a unit at full load.", True),
+        ("The estimated coil temperature was fitted to air-to-air units.", True),
+        ("The estimated coil temperature represents the rating conditions.", True),
         ("The constants were fitted with the correlation's coil temperature, but the range is not known.", True),
         (
             "They are what a coil loses, on average, to the frost it carries between two defrosts, and the rating "

@@ -58,7 +58,7 @@ that did not run at all reports a ``failure_reason`` instead; look it up in
       - The outdoor coil of the ASHPB (air-to-water) cannot absorb the
         evaporator duty at the fan's largest airflow.
       - Reduce the request, or give the outdoor coil and fan of the actual
-        unit (``UA_ou_rated``, ``dV_fan_a_max``).
+        unit (``LMTD_ou_rated``, ``dV_fan_a_max``).
     * - ``"source_heat_exchanger"``
       - The source heat exchanger cannot absorb the evaporator duty at the
         approach temperatures the search admits.
@@ -267,7 +267,9 @@ remains infeasible and cannot enter a finite optimization objective.
 
 WSHPB has no fan, so none of these airflow limits apply to it: the
 conductances of its source-water and tank heat exchangers are set at
-construction, from ``hp_capacity`` and the rated flows when they are not given.
+construction, as ``hp_capacity`` over their rating-point LMTDs
+(``LMTD_water_rated`` and ``LMTD_tank_hx_rated``, defaults when they are not
+given).
 
 Compressor operating envelope
 -----------------------------
@@ -316,7 +318,7 @@ of it.
       - Single-stage scroll hardware limit. Higher ratios are two-stage or
         injection machines. It binds at high lift inside the discharge
         limit: the default 15 kW ASHPB with R32, asked for 15 kW
-        at −20 °C outdoor against a 60 °C tank, is held at 4.45 kW by it.
+        at −20 °C outdoor against a 60 °C tank, is held at 4.59 kW by it.
     * - ``rps_max``
       - ``None``: ``max(120, 1.5 × rps_rated)``.
       - The rated speed is solved first over ``[rps_min, 150]``. 120 rev/s is
@@ -324,11 +326,11 @@ of it.
         the compressor, not of the nameplate
         (:func:`tmhp.compressor_envelope.default_rps_max`); the scored
         catalogues run at up to 2.12 × their rated speed (WH-WXG09ME8 at
-        −15 °C outdoor and 65 °C leaving water, 74.0 rev/s). A machine rated
+        −15 °C outdoor and 65 °C leaving water, 74.5 rev/s). A machine rated
         above 80 rev/s keeps 1.5 × its rated speed, the catalogue
         maximum-to-rated capacity ratio. No default machine is rated that
         high: the fastest is the GSHPB, rated at B0/W55 at
-        66.7 rev/s with its default R290 and 71.8 rev/s with R134a, so every
+        66.8 rev/s with its default R290 and 72.0 rev/s with R134a, so every
         default machine has ``rps_max`` = 120 rev/s. A user value is kept.
     * - ``rps_min``
       - 15 rev/s

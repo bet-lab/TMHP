@@ -15,7 +15,7 @@ Example
 
     model = GroundSourceHeatPump(
         ref="R410A", hp_capacity=8000, V_cmp_ref=1.2e-5,
-        UA_ground_rated=2000, UA_iu_rated=2000,
+        LMTD_ground_cond_rated=4.0, LMTD_iu_rated=4.0,
         N_1=2, N_2=2, H_b=100, B=6, Ts=16,
         ground_flow_ref_lpm=80, ground_flow_constant_lpm=80,
         ground_flow_min_lpm=16, ground_flow_max_lpm=96,
@@ -38,19 +38,20 @@ or validated refrigerant correlations. Supply values appropriate to the case.
 Physical HX sizing and compressor efficiencies
 ----------------------------------------------
 
-GSHP sizes its physical ground HX from the leaving-end approach of the coaxial
-exchangers of water-to-air units at the rated loop flow
-(:doc:`/validation/defaults`, *Heat-exchanger conductance*): one value as a
-condenser (``UA_ground_rated``, cooling, 4.06 K) and one as an evaporator
-(``UA_ground_evap_rated``, heating, 3.47 K) — 1559 and 1314 W/K for an 8 kW
-unit. ``ground_hx_ua_per_capacity`` is ``None`` by default, which keeps this
-approach-temperature sizing. Giving a value selects a proportional rule
-instead, ``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity`` for
-both roles (0.18 K^-1 gives 1440 W/K at 8 kW). An explicit ``UA_ground_rated``
-overrides either; given without ``UA_ground_evap_rated`` it serves both roles.
-The independent air-side ``UA_iu_rated`` reproduces the
-2.79 K leaving-end approach of water-to-air indoor coils at the rated indoor
-airflow, 1082 W/K at 8 kW. The physical UAs remain attached to the same
+GSHP sizes each physical exchanger from its rating-point LMTD, the mean
+temperature difference that carries the nameplate duty, so its conductance is
+``UA = hp_capacity / LMTD`` (:doc:`/validation/defaults`, *Heat-exchanger
+conductance*). The ground exchanger, at the rated loop flow, has one value as a
+condenser (``LMTD_ground_cond_rated``, cooling, 5.0 K) and one as an evaporator
+(``LMTD_ground_evap_rated``, heating, 6.5 K) — 1600 and 1231 W/K for an 8 kW
+unit. A value given for only one role serves both.
+``ground_hx_ua_per_capacity`` is ``None`` by default, which keeps these LMTDs.
+Giving a value (deprecated) selects a proportional rule instead,
+``UA = ground_hx_ua_per_capacity * hp_capacity`` for both roles, an LMTD of
+one over the coefficient (0.18 K^-1 gives 1440 W/K at 8 kW). An explicit
+``LMTD_ground_cond_rated`` overrides it. The indoor coil takes its own
+``LMTD_iu_rated`` (7.5 K) at the rated indoor
+airflow, 1067 W/K at 8 kW. The physical UAs remain attached to the same
 hardware in cooling and heating.
 The deprecated ``UA_cond``/``UA_evap`` inputs keep their cycle-role mapping
 only when explicitly supplied; physical inputs take precedence.

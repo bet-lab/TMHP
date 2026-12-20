@@ -27,8 +27,8 @@ held over the whole stretch: again a straight line in the tank temperature,
 ``m K_tank_hx (T_reach − T) − Q_defrost``. With the default frost correction
 (``DefrostModel(coil_temperature="evaporating")``) that line can lie below
 what ``analyze_steady`` delivers (R32 15 kW, −7 °C outdoor, the middle of the
-stretch at 60.14 °C: 8,592 W on the line, where ``analyze_steady`` asked for
-15 kW delivers 8,829 W and asked for 8,800 W delivers all of it). Without
+stretch at 60.15 °C: 8,596 W on the line, where ``analyze_steady`` asked for
+15 kW delivers 8,830 W and asked for 8,800 W delivers all of it). Without
 frost, above the cut-out the tank follows
 ``C_tank dT/dt = K_tank_hx (T_reach − T) + P(T)`` (``P``: draw,
 loss, subsystems): a first-order approach to ``T_reach`` with the time
@@ -77,7 +77,7 @@ changes little over a step, which is the kernel's property and the same with
      - 0.006 K, 0.004 %
    * - 4.6 W/K (38 h)
      - 0.010 K, 0.01 %
-     - 0.022 K, 0.02 %
+     - 0.023 K, 0.02 %
    * - 76.65 W/K (2.3 h)
      - 0.12 K, 0.3 %
      - 0.22 K, 1.8 %
@@ -101,7 +101,7 @@ duty above a probe the discharge limit refuses). The charging limit is the tank
 temperature at which that duty meets the line of *The limit as a duty*:
 ``T_reach − Q_min / K_tank_hx`` without frost,
 ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil's line
-(:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`: 62.28 °C
+(:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`: 62.27 °C
 for the R32 15 kW unit at 35 °C outdoor, found in three cycle solves). The
 search stays where a tank can be: for a refrigerant whose limit lies high
 enough (R600a in the 15 kW ASHPB at the rating point's 7 °C outdoor
@@ -139,12 +139,12 @@ stop, rest for ``min_off_time_s`` while the tank cools, restart (a counted
 start), run back along the limit. Run time, starts and timers then describe
 the same compressor (R32, 35 °C outdoor, set points 62–65 °C, kept as
 62.0–63.3 °C, both minimum times 1800 s, three 1200 s steps from 61.0 °C with
-a draw of 0.6 L/min of 40 °C mixed water: 135 s to the stop at 62.28 °C,
+a draw of 0.6 L/min of 40 °C mixed water: 133 s to the stop at 62.27 °C,
 1800 s of rest, a second run of 259 s; without minimum times the same case
-holds the tank at the stop, 786 s of run time from one start). A compressor on the limit near the stop runs at its lowest
+holds the tank at the stop, 782 s of run time from one start). A compressor on the limit near the stop runs at its lowest
 speed, and the cycle there can have a little more than the duty it is asked
-for (100 parts in a million for that unit at the stop: asked for 5,825.81 W,
-its cycle delivers 5,826.39 W). The row then takes
+for (100 parts in a million for that unit at the stop: asked for 5,848.85 W,
+its cycle delivers 5,849.43 W). The row then takes
 that cycle's rates -- heat, power, flows -- at the duty asked, with the
 cycle's COP and states, so that the tank gets what the events integrated and
 no more: a hold stays at the stop, and the run times are those of the
@@ -162,7 +162,7 @@ loses more at the stop than
 tank cools, the limit leaves it more, and the tank settles below the stop
 where the limit's duty is the loss (R32, 35 °C outdoor, set points
 62–65 °C, three 1200 s steps from 61.0 °C with a draw of 6 L/min of 40 °C
-mixed water: the stop is 62.28 °C with 5.83 kW, and the tank settles at
+mixed water: the stop is 62.27 °C with 5.85 kW, and the tank settles at
 60.1 °C, where the limit leaves 10.5 kW, with the compressor running
 throughout). Above the stop
 the compressor does not run at all, so on the limit it never delivers less
@@ -189,13 +189,13 @@ events have the tank lose more while it is warmer than the stop; the implicit
 balance that sets the end-of-step temperature takes the loss of the whole
 step at that temperature. With this heat the 15 kW R32 unit at 35 °C
 outdoor (set points 63–66 °C, kept as 63.0–63.3 °C, a draw of 0.6 L/min),
-cooling from 62.78 °C to its stop of 62.2778 °C, ends the step in
+cooling from 62.78 °C to its stop of 62.2675 °C, ends the step in
 which it gets there at the stop, and the run has one start, with 60 s, 600 s
 and 3600 s steps. That heat is the closing
 balance's, not the events', so it depends on the step length as that balance
 does: a long step takes the loss of the cooling at the stop's temperature, a
 run of short ones at the warmer temperatures the tank passes through. The
-hour of this case delivers 3624.79, 3624.72 and 3624.72 kJ with 60, 600 and
+hour of this case delivers 3618.24, 3618.17 and 3618.17 kJ with 60, 600 and
 3600 s steps -- 0.002 % apart -- and ends at the stop with all three. Where the tank reaches the stop in
 the last moments of a step, so that by the closing balance it is not there
 yet, the compressor starts in the next step. A step with reduced-duty
@@ -267,23 +267,23 @@ tolerance; the band is set on that model after it is built, because
 ``tests/test_docs_limits_operating_page.py``):
 
 - outdoor −15 °C, set points 60–62 °C. At the knee (56.8 °C) the outdoor
-  coil, at the fan's largest airflow, lets the cycle deliver 14.5 of the
+  coil, at the fan's largest airflow, lets the cycle deliver 14.8 of the
   15 kW the condensing limit would leave, so ``reduced_duty_withheld ==
   "outdoor_coil"``. The compressor runs to the nameplate cut-out and holds
   the tank there, 35.5 to 35.6 s of run time in the hour: 57.99 °C,
-  0.1296 kWh of heat and 0.081 kWh of electricity, the same to the last digit
+  0.1298 kWh of heat and 0.081 kWh of electricity, the same to the last digit
   shown with 60 s, 600 s and 3600 s steps;
-- outdoor −17 °C, set points 60–62 °C: at the knee (56.9 °C) the pressure
+- outdoor −18 °C, set points 60–62 °C: at the knee (56.9 °C) the pressure
   ratio is at its ceiling ``PR_cycle_max`` of 11 and the cycle delivers
-  11.3 kW (``"pressure_ratio"``); 57.99 °C, 0.1296 kWh and 0.081 kWh at the
+  10.0 kW (``"pressure_ratio"``); 57.99 °C, 0.1298 kWh and 0.082 kWh at the
   three step sizes;
 - outdoor −7 °C with ``T_dis_max = 115 °C``, set points 61–63.3 °C: the
-  discharge limit holds the cycle at the knee at 11.5 kW
-  (``"discharge_temperature"``); 57.99 °C, 0.1296 kWh and 0.071 kWh at the
+  discharge limit holds the cycle at the knee at 11.7 kW
+  (``"discharge_temperature"``); 57.99 °C, 0.1298 kWh and 0.071 kWh at the
   three step sizes;
 - outdoor −7 °C with a compressor ceiling of 80 rev/s (``rps_max=80``), set
-  points 60–62 °C: at its ceiling the compressor delivers 13.2 kW at the knee
-  (``"compressor"``); 57.99 °C, 0.1296 kWh and 0.073 kWh at the three step
+  points 60–62 °C: at its ceiling the compressor delivers 13.3 kW at the knee
+  (``"compressor"``); 57.99 °C, 0.1298 kWh and 0.073 kWh at the three step
   sizes;
 - the 8 kW R290 WSHPB with source water at 4 °C and
   ``T_dis_max = None``, set points 75–76 °C (kept as 71.8–72.8 °C, the charging limit at the
@@ -314,7 +314,7 @@ the run where the cycle has no operating point at that mean).
 None of the charges of the default machines measured here needed it
 (delivered over asked: 1.000000 where the compressor runs above its speed
 floor, and 1.000100 where it runs at the floor: at the stop, and on the first
-run of the case with a minimum rest, whose mean water temperature, 61.69 °C,
+run of the case with a minimum rest, whose mean water temperature, 61.68 °C,
 lies below the stop).
 
 That second check is made at the means of the step's own stretches, and
@@ -413,17 +413,17 @@ ranges or about other humidities. With the dry outdoor coil
      - R290
      - R32
    * - qualifies
-     - 6 to 45 °C, −13 to 2 °C
+     - 5 to 45 °C, −13 to 0 °C
      - 6 to 45 °C, −14 to 0 °C
    * - withheld, ``"condensing_temperature"``
-     - 3 to 5 °C
+     - 1 to 4 °C
      - 1 to 5 °C
    * - withheld, ``"pressure_ratio"``
-     - −20 to −16 °C
-     - −22 to −17 °C
+     - −20 to −15 °C
+     - −22 to −18 °C
    * - withheld, ``"outdoor_coil"``
-     - −15 to −14 °C
-     - −16 to −15 °C
+     - −14 °C
+     - −17 to −15 °C
    * - withheld, ``"pr_above_max"`` (no cycle at the knee)
      - −30 to −21 °C
      - −30 to −23 °C
@@ -433,16 +433,16 @@ the knee the cycle reaches the condensing limit at 14.97 to 14.98 of the
 15 kW, more than 0.1 % short of the nameplate duty, so the limit it names is
 the condensing one. With ``defrost=False`` both units qualify at every whole
 degree from −3 to 7 °C. In colder air the outdoor coil at its largest airflow
-holds the knee cycle below the nameplate duty (13.7 kW for R290 at −14 °C,
-14.5 kW for R32 at −15 °C), and colder still the pressure ratio at its
-ceiling does (10.2 kW for R290 at −16 °C, 11.3 kW for R32 at −17 °C).
+holds the knee cycle below the nameplate duty (14.0 kW for R290 at −14 °C,
+14.8 kW for R32 at −15 °C), and colder still the pressure ratio at its
+ceiling does (12.2 kW for R290 at −15 °C, 10.0 kW for R32 at −18 °C).
 Colder than that no cycle runs at the knee, and the verdict is that cycle's
 ``failure_reason``, ``"pr_above_max"``. Below the cut-out the pressure ratio
 then stops the compressor or keeps it off, and whether the tank gets to the
 cut-out first depends on the step. The R32 unit at −23 °C, set points
-60–62 °C, one hour from 50 °C without a draw, stops at 57.38 °C in 60 s
+60–62 °C, one hour from 50 °C without a draw, stops at 57.27 °C in 60 s
 steps, and its rows carry that ``failure_reason`` and no
-``reduced_duty_withheld``; in 300 s steps it reaches the cut-out of
+``reduced_duty_withheld``; in 900 s steps it reaches the cut-out of
 57.99 °C, and the rows on which the cut-out acted have
 ``reduced_duty_withheld == "pr_above_max"``. So has a tank above the cut-out,
 where the compressor stays off while the call stands.
@@ -470,7 +470,7 @@ air, source water or undisturbed ground at 10 °C the charge goes on to the
 upper set point, and the hour ends 4.0 K warmer and delivers 0.71 kWh more
 (15 kW units) or 0.47 kWh more (8 kW units). Where the stretch ends below the
 upper set point, as in warm air, it adds less: the R32 unit at 40 °C outdoor
-stops at the end of the stretch, 60.94 °C, and ends the hour 3.2 K warmer
+stops at the end of the stretch, 60.93 °C, and ends the hour 3.2 K warmer
 with 0.56 kWh more. Where it is withheld the run differs from that ``"stop"`` model only by
 the band it keeps. Where the compressor gets to the cut-out the call stands,
 and the compressor holds the tank there instead of letting it cool: 0.01 to
@@ -482,13 +482,13 @@ The qualification is strict about the knee. A compressor that falls short of
 the nameplate duty there by more than 0.1 % at its speed ceiling withholds the
 charging (``"compressor"``), although only the lower end of the stretch is
 affected. With the default ceiling of 120 rev/s that does not occur for the
-machines above: the knee cycle runs at 113.6 rev/s at most (R290 at
+machines above: the knee cycle runs at 113.1 rev/s at most (R290 at
 −13 °C), and in colder air the outdoor coil and the pressure ratio hold it
 first. It does occur for a compressor given a lower ceiling (``rps_max``):
 the 15 kW R290 unit with 100 rev/s is withheld as ``"compressor"`` from −14
-to −8 °C (14.7 kW at the knee at −8 °C), with 110 rev/s from −13 to −12 °C
-(14.8 kW at −12 °C); in colder air the outdoor coil and then the pressure
-ratio hold it. The reason for the strictness is the step size. Below the tank temperature at which the ceiling's duty meets the
+to −8 °C (14.8 kW at the knee at −8 °C), with 110 rev/s from −13 to −12 °C
+(14.9 kW at −12 °C); in colder air the pressure ratio holds the first, and
+the outdoor coil and then the pressure ratio the second. The reason for the strictness is the step size. Below the tank temperature at which the ceiling's duty meets the
 condensing limit a step has one duty for its whole full-duty stretch, the one
 its cycle delivers at that stretch's mean, while the ceiling's duty falls as
 the tank warms. A knee accepted there would make the time on the limit and

@@ -32,12 +32,12 @@ Temperatures are in °C and heat rates in watts.
 .. code-block:: text
 
    Suction 4.50 °C
-   Discharge 78.96 °C
-   System COP 2.48
+   Discharge 78.82 °C
+   System COP 2.49
    Heat to tank 8.00 kW
 
 R290 leaves the compressor hot enough to heat the tank. The compressor
-and outdoor fan draw **3.23 kW** together (``result["E_tot [W]"]`` in watts).
+and outdoor fan draw **3.21 kW** together (``result["E_tot [W]"]`` in watts).
 System COP is the heat delivered to the tank divided by that electrical
 input. Both rates include the effects of frost and defrost by default.
 For compressor power alone, read ``result["E_cmp [W]"]``.
@@ -67,17 +67,17 @@ enthalpy **h** (kJ/kg) and specific entropy **s** (kJ/(kg·K)).
    :class: cycle-state-output
 
    Point          T     P      h     s
-   Suction     4.50 0.487 582.17 2.394
-   Discharge  78.96 2.092 677.32 2.469
-   Cond. vap  59.43 2.092 627.10 2.322
-   Cond. liq  59.43 2.092 366.30 1.538
+   Suction     4.50 0.488 582.12 2.394
+   Discharge  78.82 2.092 677.02 2.468
+   Cond. vap  59.42 2.092 627.09 2.322
+   Cond. liq  59.42 2.092 366.27 1.537
    Valve in   55.50 2.092 353.51 1.499
-   Valve out   0.87 0.487 353.51 1.560
-   Evap. vap   0.87 0.487 575.82 2.371
+   Valve out   0.95 0.488 353.51 1.560
+   Evap. vap   0.95 0.488 575.91 2.371
 
 The condenser rows mark saturated vapour and saturated liquid. The last
 row marks saturated vapour in the evaporator. Across the expansion valve,
-pressure falls from **2.092 to 0.487 MPa** while enthalpy stays at
+pressure falls from **2.092 to 0.488 MPa** while enthalpy stays at
 **353.51 kJ/kg**. This is isenthalpic expansion.
 
 .. dropdown:: Print all seven states from the same result
@@ -133,12 +133,15 @@ delivered over frosting and defrost.
 Change the tank heat exchanger
 ==============================
 
-Lower the tank heat exchanger conductance from about 3,749 to 3,000 W/K.
-Append this to ``first.py`` to repeat the 8 kW request with just this change.
+Make the tank heat exchanger smaller: raise its rating-point LMTD
+(``LMTD_tank_hx_rated``, the mean temperature difference that carries the
+nameplate duty) from 4 to 5 K. Its conductance, the nameplate over the LMTD,
+falls from 3,750 to 3,000 W/K. Append this to ``first.py`` to repeat the 8 kW
+request with just this change.
 
 .. code-block:: python
 
-   smaller = AirSourceHeatPumpBoiler(UA_tank_hx=3_000)
+   smaller = AirSourceHeatPumpBoiler(LMTD_tank_hx_rated=5)
    trial = smaller.analyze_steady(
        T0=5, T_tank_w=55, Q_ref_tank=8_000
    )
@@ -148,7 +151,7 @@ Append this to ``first.py`` to repeat the 8 kW request with just this change.
    print(f"System COP {trial_cop:.2f}")
 
 At lower conductance the exchanger needs a larger temperature difference
-to deliver the same heat. Discharge temperature rises to **79.62 °C**
+to deliver the same heat. Discharge temperature rises to **79.49 °C**
 and system COP falls to **2.47**.
 
 Swapping the refrigerant

@@ -438,7 +438,7 @@ What the room-heating ``AirSourceHeatPump`` adds to the averaged row:
   cycle the row was solved at.
 
 At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates
-4 to 6 K warmer than the estimated coil temperature.
+3 to 6 K warmer than the estimated coil temperature.
 
 **By load.** The default 4 kW unit against a
 20 °C room:
@@ -454,62 +454,62 @@ At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates
      - −7 °C
      - −15 °C
    * - 3 kW
-     - 3.77
-     - 3.60
-     - 3.08
-     - 2.58
-   * - 2 kW
-     - 4.24
-     - 4.03
-     - 3.42
-     - 2.84
-   * - 2 kW, ``coil_temperature="correlation"``
-     - 3.90
-     - 3.76
-     - 3.30
-     - 2.81
-   * - 1 kW
-     - 4.68
-     - 4.43
-     - 3.70
+     - 3.69
+     - 3.53
      - 3.02
+     - 2.53
+   * - 2 kW
+     - 4.17
+     - 3.97
+     - 3.37
+     - 2.80
+   * - 2 kW, ``coil_temperature="correlation"``
+     - 3.85
+     - 3.71
+     - 3.26
+     - 2.78
+   * - 1 kW
+     - 4.63
+     - 4.38
+     - 3.66
+     - 3.00
    * - 0.5 kW
      - off
      - off
      - off
      - off
    * - ``T_frost_coil [°C]`` at 3 kW
-     - −2.73
-     - −4.79
-     - −11.93
-     - −19.87
+     - −3.15
+     - −5.13
+     - −12.31
+     - −20.30
    * - ``T_frost_coil [°C]`` at 1 kW
-     - −1.09
-     - −2.98
-     - −9.92
-     - −17.80
+     - −1.25
+     - −3.14
+     - −10.11
+     - −18.00
 
 A 0.5 kW request has no operating point at any of the four temperatures, so
 the unit is off for it (:mod:`tmhp.min_capacity`). The least heat the search
 finds the compressor to deliver at its speed floor, as the mean over its own
-frost (``Q_min [W]``), is 0.83, 0.79, 0.67 and 0.55 kW at 2, 0, −7 and
+frost (``Q_min [W]``), is 0.82, 0.78, 0.67 and 0.55 kW at 2, 0, −7 and
 −15 °C. A unit running at its capacity ceiling frosts, whatever was asked, at
 the evaporating temperature of the ceiling machine by default, and at the
 estimated coil temperature with ``DefrostModel(coil_temperature="correlation")``.
 :meth:`~tmhp.AirSourceHeatPump.max_capacity` reports that ceiling (``Q_max [W]``, with the frost-free one as
 ``Q_max_frost_free [W]`` and its coil as ``T_frost_coil [°C]``): at 2 °C a
-mean of 6.05 kW from a frost-free 7.55 kW, the coil at −5.53 °C; with the
-estimated coil temperature, −6.95 °C, a mean of 5.94 kW.
+mean of 5.94 kW from a frost-free 7.47 kW, the coil at −6.14 °C; with the
+estimated coil temperature, −6.95 °C, a mean of 5.88 kW.
 
-At the 5 °C onset the COP of the default unit steps from 3.56 to 4.56 between
+At the 5 °C onset the COP of the default unit steps from 3.46 to 4.50 between
 5.0 and 5.5 °C at nameplate capacity.
 
 **Dry air.** At −5 °C and
 50 % relative humidity the air cannot deposit on the coil of the default unit
-delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.1 °C —
+delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.5 °C —
 and the correction still applies its COP multiplier of 0.917, with a defrost
 time of 0.01 % of the runtime. The cycle then runs at the larger frost-free
-duty that mean needs, so the system COP falls further: 3.62 against 4.02
+duty that mean needs, so the system COP falls further: 3.57 against 3.97
 frost-free. With the band that unit draws the frost-free figure.
 
 What it leaves out: the room is not cooled in time during a defrost — its
@@ -578,47 +578,47 @@ coil, :ref:`ashpb-wet-outdoor-coil`):
       - −7 °C
       - −15 °C
     * - System COP, frost-free
-      - 3.64
+      - 3.65
       - 3.40
       - 3.25
-      - 3.10
-      - 2.64
+      - 3.11
+      - 2.65
       - 2.23
     * - System COP, with frost and defrost
-      - 3.64
-      - 2.96
-      - 2.84
-      - 2.71
-      - 2.35
-      - 2.01
+      - 3.65
+      - 2.98
+      - 2.85
+      - 2.73
+      - 2.36
+      - 2.02
     * - System COP, ``coil_temperature="correlation"``
-      - 3.64
-      - 2.72
+      - 3.65
+      - 2.73
       - 2.64
-      - 2.55
-      - 2.28
-      - 1.99
+      - 2.56
+      - 2.29
+      - 2.00
     * - ``defrost_fraction [-]``
       - 0
-      - 0.037
-      - 0.036
+      - 0.035
       - 0.034
-      - 0.022
+      - 0.033
+      - 0.021
       - 0.011
     * - ``T_ref_evap_sat [°C]``, frost-free
-      - 2.39
-      - −0.52
-      - −2.40
-      - −4.29
-      - −11.24
-      - −19.07
+      - 2.47
+      - −0.44
+      - −2.32
+      - −4.21
+      - −11.15
+      - −18.97
     * - ``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)
-      - 2.39
-      - −0.35
-      - −2.26
-      - −4.19
-      - −11.25
-      - −19.18
+      - 2.47
+      - −0.26
+      - −2.17
+      - −4.10
+      - −11.15
+      - −19.08
     * - Estimated coil temperature [°C]
       - —
       - −5.31
@@ -630,21 +630,21 @@ coil, :ref:`ashpb-wet-outdoor-coil`):
 With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
 mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
 freezing: the search buys a lighter frost with more outdoor air. The
-estimated coil temperature is 4 to 5 K colder than the evaporating temperature
+estimated coil temperature is 4.4 to 5.1 K colder than the evaporating temperature
 between 0 and 4 °C, and a coil that cold collects much more frost; at −15 °C
-the two are within 2 K. At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at
-−1.14 °C, against 3.26 frost-free), and the fixed losses stay
+the two are within 2 K. At 4 kW the unit frosts less (2.93 at 2 °C, evaporating at
+−1.09 °C, against 3.27 frost-free), and the fixed losses stay
 (:ref:`part load <ashp-frost-load>`). Frost also lowers what the unit can deliver:
 at A2 against a 35 °C tank the default unit reaches its speed ceiling at a
-frost-free 27.8 kW, a mean of 21.6 kW -- what a 25 kW request receives.
+frost-free 28.0 kW, a mean of 21.8 kW -- what a 25 kW request receives.
 
 **Dry air.** At −5 °C and 50 % relative
-humidity the default 15 kW unit delivering 10 kW to a 40 °C tank draws
-3,734 W, where the frost-free cycle draws 3,391 W; with a frost-point band
+humidity the default 15 kW unit delivering 11 kW to a 40 °C tank draws
+4,137 W, where the frost-free cycle draws 3,739 W; with a frost-point band
 (``DefrostModel(frost_point_band_K=3.0)``) the air,
 whose frost point is below the coil, is not corrected and the unit draws the
-frost-free figure. At 60 % it draws 3,737 W against 3,391 W with the band,
-and at the rating humidity, 84 %, 3,787 W either way.
+frost-free figure. At 60 % it draws 4,146 W against 3,740 W with the band,
+and at the rating humidity, 84 %, 4,208 W either way.
 
 .. note::
 

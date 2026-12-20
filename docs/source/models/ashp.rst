@@ -56,7 +56,7 @@ Key results
 ===========
 
 This point delivers 3,000 W (``Q_ref_iu [W]``) with a system COP of
-5.17. The model reports ``failure_reason == "none"`` and
+5.10. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes both fans. Check ``Q_unmet [W]`` for
 any part of the load the unit could not serve.

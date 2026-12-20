@@ -350,7 +350,7 @@ more than one is active, the first of these names it:
    ``rps_max``. Every larger duty asked for delivers this same point, so a
    refusal further up the search belongs to the request, not to the point
    (an 8 kW R290 ASHPB against a 55 °C tank at −12 °C outdoor air delivers
-   8,968 W at ``rps_max`` (120 rev/s) for a request of 12, 20 or 40 kW alike,
+   8,979 W at ``rps_max`` (120 rev/s) for a request of 12, 20 or 40 kW alike,
    and reports ``"compressor"`` for all three, although the 40 kW request was
    first refused by the pressure-ratio ceiling);
 3. the limit the next larger duty tried ran into -- the search closed on that
@@ -417,8 +417,8 @@ and smallest airflow; these values say why that band is empty.
       - At every outdoor approach the cycle reaches (up to the
         pressure-ratio ceiling or the 20 K search bound), the outdoor coil
         absorbs less than the evaporator duty even at the fan's largest
-        flow. A larger ``UA_ou_rated`` or ``dV_fan_a_max``, or a smaller
-        request, moves the point into range.
+        flow. A smaller ``LMTD_ou_rated`` (a larger coil), a larger
+        ``dV_fan_a_max``, or a smaller request moves the point into range.
     * - ``outdoor_coil_excess_at_min_airflow``
       - ``hx_not_converged`` (ASHPB)
       - At every outdoor approach, down to 1 K, the outdoor coil absorbs more
@@ -778,15 +778,15 @@ the recommended lever to pull when you hit each one.
     (:mod:`tmhp.compressor_envelope`). The share of the compressor input that
     leaves the shell instead of reaching the gas is that of the one compressor
     the default maps were measured on (:doc:`/validation/compressor-maps`). With the
-    default maps the default 15 kW R32 boiler runs at pressure ratios 7.40
-    and 9.68 in the A−7/W55 and A−15/W55 rows of ``operating_range()`` (the
+    default maps the default 15 kW R32 boiler runs at pressure ratios 7.34
+    and 9.61 in the A−7/W55 and A−15/W55 rows of ``operating_range()`` (the
     EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
     the nameplate duty), and without the control (``T_dis_max=None``) it
-    discharges at 160 and 191 °C there; the control holds 150 °C with a
-    suction quality of 0.994 and 0.936. At low speed the efficiency falls and
+    discharges at 160 and 190 °C there; the control holds 150 °C with a
+    suction quality of 0.996 and 0.938. At low speed the efficiency falls and
     the discharge runs hotter: the same boiler against a 55 °C tank at −24 °C
     holds the limit at suction quality 0.90 down to about 1.7 kW (15.7 rev/s)
-    and not below, and the pressure ratio caps it at about 2.9 kW. At
+    and not below, and the pressure ratio caps it at about 3.0 kW. At
     −24.8 °C no duty runs: requests of 0.5 and 1 kW are refused for the
     discharge temperature and those from 1.5 kW for the pressure ratio. Real
     units at such conditions use injection (liquid or vapour) or two-stage

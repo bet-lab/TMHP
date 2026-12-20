@@ -60,7 +60,7 @@ Key results
 ===========
 
 This point delivers 3,000 W (``Q_ref_iu [W]``) with a system COP of
-5.99. The model reports ``failure_reason == "none"`` and
+5.87. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the indoor fan and the loop pump.
 In a dynamic run, follow the fluid leaving the borehole in

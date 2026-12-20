@@ -1,8 +1,8 @@
 """The day-of-year paths run without a warning under the locked pandas.
 
 pandas 3.1 deprecates ``dayofyear`` on ``Timestamp``, ``DatetimeIndex`` and ``Series.dt``
-(``Pandas4Warning``) in favour of ``day_of_year``. ``start_day_of_year`` runs on every solar-position
-and plane-irradiance evaluation, so a run with warnings as errors would stop at its first step. pvlib before
+(``Pandas4Warning``) in favour of ``day_of_year``. The solar subsystem calls ``start_day_of_year`` at every
+step, so a run with warnings as errors would stop at its first step. pvlib before
 0.16.2 read ``DatetimeIndex.dayofyear`` inside ``get_extra_radiation``, which ``decompose_ghi_to_poa`` calls.
 """
 

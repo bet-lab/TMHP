@@ -140,7 +140,7 @@ DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
             "ground_hx_ua_per_capacity",
             "LMTD_ground_cond_rated",
             "LMTD_ground_evap_rated",
-            note="Give 1 / ground_hx_ua_per_capacity [K] as the LMTD; it then serves both roles.",
+            note="Give the inverse of the old value [K] as the LMTD; it then serves both roles.",
         ),
         _conductance("UA_iu_rated", "LMTD_iu_rated"),
         _alias("dV_iu_fan_a_design", "dV_iu_fan_a_rated"),

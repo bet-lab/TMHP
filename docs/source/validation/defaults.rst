@@ -378,6 +378,7 @@ The rating-point LMTD the models take
 
 .. list-table:: Default rating-point LMTD (:data:`tmhp.default_inputs.RATED_LMTD_DEFAULTS_K`)
     :header-rows: 1
+    :name: defaults-rated-lmtd
     :widths: 34 40 26
 
     * - Exchanger and role
@@ -415,6 +416,7 @@ rated airflow, so one value stands for a range:
 
 .. list-table:: The earlier default conductance as ``hp_capacity / UA`` [K], 5 and 16 kW
     :header-rows: 1
+    :name: defaults-earlier-conductance
     :widths: 52 16 16 16
 
     * - Earlier conductance

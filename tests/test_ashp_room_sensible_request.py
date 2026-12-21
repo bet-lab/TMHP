@@ -271,11 +271,12 @@ def test_the_example_of_the_issue(hp: AirSourceHeatPump) -> None:
     assert room["capacity_clamped"] is None
     # What it takes: the coil duty, its sensible share, and the electricity
     # (the wet operating point is the optimiser's, hence the 0.1 %). Before the rating-point LMTD
-    # defaults (#311): 5937.5 W, 0.6776, 1914.3 W and 1647.1 W.
+    # defaults (#311): 5937.5 W, 0.6776, 1914.3 W and 1647.1 W; 1717.6 W of electricity before the
+    # 5 K suction superheat (#357).
     assert room["Q_ref_iu [W]"] == pytest.approx(5972.3, rel=1e-3)
     assert room["SHR_iu [-]"] == pytest.approx(0.6736, rel=1e-3)
     assert room["Q_iu_latent [W]"] == pytest.approx(1949.2, rel=2e-3)
-    assert room["E_tot [W]"] == pytest.approx(1717.6, rel=1e-3)
+    assert room["E_tot [W]"] == pytest.approx(1724.1, rel=1e-3)
     assert room["E_tot [W]"] > 1.3 * coil["E_tot [W]"]
 
     # The dry coil: the fan's heat only.
@@ -822,17 +823,16 @@ def test_a_dynamic_row_is_the_steady_row_of_its_step(hp: AirSourceHeatPump, run:
 
 @pytest.mark.earlier_defaults  # the dry discharge floor exists on the earlier default machine: tests/conftest.py
 def test_a_request_under_the_dry_discharge_floor_is_off_alone_and_in_a_run() -> None:
-    """Where the envelope refuses small duties (R717, -30 degC) such a request is the unit off.
+    """Where the envelope refuses the duties (R717, -30 degC) such a request is the unit off.
 
     The discharge temperature refuses the request's own operating point: off with that reason,
-    on either basis, alone and in a run; no larger duty is run in its place (#278).
+    on either basis, alone and in a run; no larger duty is run in its place (#278). With the
+    suction dry at its superheat (#357) the limit refuses every duty there, a larger one too
+    (the former wet-suction control ran 1 kW: tests/test_discharge_floor.py).
     """
     arctic = AirSourceHeatPump(ref="R717", defrost=None)
     coil = _solve(arctic, -200.0, -30.0, 22.0)
     assert coil["failure_reason"] == "discharge_temp_above_max" and coil["capacity_clamped"] is None
-    larger = _solve(arctic, -1000.0, -30.0, 22.0)
-    assert larger["failure_reason"] == "none"
-    assert larger["cmp_rpm [rpm]"] / 60.0 > arctic.rps_min + 1.0
 
     loads = [-200.0, -300.0, -400.0]
     steady = [_solve(arctic, load, -30.0, 22.0, request_basis="sensible") for load in loads]

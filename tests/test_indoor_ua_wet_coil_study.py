@@ -17,6 +17,8 @@ candidate rules, and runs each rule as the default
 - the record: made by the script as it is, from a commit, all of its files;
 - what the study found, in the direction it is reported;
 - the figures ``docs/source/validation/ashp-parity.rst`` quotes from it.
+
+The pins of what the study found were re-recorded when the suction became dry at the set superheat (#357).
 """
 
 from __future__ import annotations
@@ -418,28 +420,28 @@ def test_what_the_conductance_of_the_ratio_does_in_cooling(committed):
     slugs = list(study.UNITS)
     # The shipped passes: the dry coil of the parity results and the wet pass of the wet-coil study (-12.85 and
     # -3.10 % before the rating-point LMTD defaults, #311, whose outdoor coil is smaller for these 2-5 kW units).
-    assert numbers["cop_bias_pct_dry"] == pytest.approx(-15.27, abs=0.01)
-    assert numbers["cop_bias_pct_wet"] == pytest.approx(-5.44, abs=0.01)
+    assert numbers["cop_bias_pct_dry"] == pytest.approx(-15.60, abs=0.01)
+    assert numbers["cop_bias_pct_wet"] == pytest.approx(-5.81, abs=0.01)
     assert numbers["scored_dry"] == numbers["scored_wet"] == numbers["scored_wet_ua_shr"] == 180
     # With the conductance of the published ratio the ratio is reproduced; the COP is lower, not closer on
     # average, and closer row by row.
     assert numbers["shr_abs_error_wet"] == pytest.approx(0.048, abs=1e-3)
     assert numbers["shr_abs_error_wet_ua_shr"] == pytest.approx(0.005, abs=1e-3)
-    assert numbers["cop_bias_pct_wet_ua_shr"] == pytest.approx(-8.30, abs=0.01)
+    assert numbers["cop_bias_pct_wet_ua_shr"] == pytest.approx(-8.66, abs=0.01)
     assert numbers["cop_bias_pct_points_moved_by_UA_of_shr"] == pytest.approx(-2.86, abs=0.01)
-    assert numbers["cop_MAPE_pct_wet_ua_shr"] == pytest.approx(9.65, abs=0.01)
+    assert numbers["cop_MAPE_pct_wet_ua_shr"] == pytest.approx(9.88, abs=0.01)
     assert numbers["cop_MAPE_pct_wet_ua_shr"] < numbers["cop_MAPE_pct_wet"]
     # The run of the bias with the size of the unit closes by two fifths, not wholly (41 % before the
     # rating-point LMTD defaults, #311; the unit biases were -13.4 to +12.6 % and -12.5 to +2.9 %).
-    assert [round(v, 1) for v in by_unit.cop_bias_pct_wet[slugs]] == [-16.6, -14.8, -7.2, 0.6, 10.9]
-    assert [round(v, 1) for v in by_unit.cop_bias_pct_wet_ua_shr[slugs]] == [-15.5, -14.1, -8.6, -4.7, 1.4]
+    assert [round(v, 1) for v in by_unit.cop_bias_pct_wet[slugs]] == [-17.0, -15.2, -7.6, 0.2, 10.4]
+    assert [round(v, 1) for v in by_unit.cop_bias_pct_wet_ua_shr[slugs]] == [-15.8, -14.5, -9.0, -5.1, 1.0]
     assert by_unit.cop_bias_pct_wet_ua_shr[slugs].is_monotonic_increasing
-    assert numbers["cop_bias_pct_spread_of_units_wet"] == pytest.approx(27.51, abs=0.01)
-    assert numbers["cop_bias_pct_spread_of_units_wet_ua_shr"] == pytest.approx(16.91, abs=0.01)
+    assert numbers["cop_bias_pct_spread_of_units_wet"] == pytest.approx(27.40, abs=0.01)
+    assert numbers["cop_bias_pct_spread_of_units_wet_ua_shr"] == pytest.approx(16.85, abs=0.01)
     assert numbers["cop_bias_spread_of_units_closed_by_UA_of_shr_pct"] == pytest.approx(38.5, abs=0.1)
     # It moves the two smaller units by about a point: their conductance rises by a quarter and a sixth.
     assert (by_unit.cop_bias_pct_wet_ua_shr[slugs[:2]] - by_unit.cop_bias_pct_wet[slugs[:2]]).between(0.4, 1.2).all()
-    assert by_unit.cop_bias_pct_wet_ua_shr_x200[slugs[:2]].between(-13.0, -11.5).all()
+    assert by_unit.cop_bias_pct_wet_ua_shr_x200[slugs[:2]].between(-13.5, -12.0).all()
     assert by_unit.shr_error_wet_ua_shr_x200[slugs[:2]].between(0.03, 0.07).all()
     assert numbers["cop_bias_pct_wet_ua_shr_x70"] < numbers["cop_bias_pct_wet_ua_shr"] < 0.0
     assert numbers["cop_bias_pct_wet_ua_shr"] < numbers["cop_bias_pct_wet_ua_shr_x140"] < 0.0
@@ -447,12 +449,12 @@ def test_what_the_conductance_of_the_ratio_does_in_cooling(committed):
     # Only the two larger units cross zero within the scales run: at 1.7 and 0.9 times their conductance (1.33
     # and 0.89 before the rating-point LMTD defaults, #311).
     assert by_unit.UA_scale_for_zero_cop_bias[slugs[:3]].isna().all()
-    assert by_unit.UA_scale_for_zero_cop_bias["daikin_rxm42a"] == pytest.approx(1.67, abs=0.01)
-    assert by_unit.UA_scale_for_zero_cop_bias[LARGE] == pytest.approx(0.94, abs=0.01)
+    assert by_unit.UA_scale_for_zero_cop_bias["daikin_rxm42a"] == pytest.approx(1.78, abs=0.01)
+    assert by_unit.UA_scale_for_zero_cop_bias[LARGE] == pytest.approx(0.96, abs=0.01)
     # Passing the conductance alone re-solves the rated speed (the rating point is solved on a dry coil) and
     # leaves every operating point where it was: the efficiency map takes the speed in rev/s.
-    assert by_unit.rps_rated[LARGE] == pytest.approx(51.9, abs=0.05)  # 51.5 before #311
-    assert by_unit.rps_rated_wet_ua_shr_rerated[LARGE] == pytest.approx(64.4, abs=0.05)  # 64.1 before #311
+    assert by_unit.rps_rated[LARGE] == pytest.approx(52.1, abs=0.05)  # 51.5 before #311
+    assert by_unit.rps_rated_wet_ua_shr_rerated[LARGE] == pytest.approx(64.6, abs=0.05)  # 64.1 before #311
     assert by_unit.T_evap_rated_C_wet_ua_shr_rerated[LARGE] == pytest.approx(1.3, abs=0.05)
     assert numbers["cop_max_abs_difference_rerated"] <= 1e-9
     assert numbers["T_evap_K_max_abs_difference_rerated"] <= 1e-9 and numbers["pr_max_abs_difference_rerated"] <= 1e-9
@@ -474,18 +476,18 @@ def test_where_the_bias_that_is_left_lies(committed):
     assert (outside.pr_wet_ua_shr < outside.map_pr_min_wet_ua_shr).all()
     # Those rows are not where the bias is: less low than the rows inside, 0.4 of the 8.3 points (0.2 of the 6.2
     # points before the rating-point LMTD defaults, #311).
-    assert numbers["cop_bias_pct_outside_map"] == pytest.approx(-6.21, abs=0.01)
-    assert numbers["cop_bias_pct_inside_map"] == pytest.approx(-8.45, abs=0.01)
-    assert numbers["cop_bias_pct_points_outside_map"] == pytest.approx(-0.41, abs=0.01)
-    assert numbers["cop_bias_pct_points_inside_map"] == pytest.approx(-7.89, abs=0.01)
-    # Along the pressure ratio the bias is level: no band above zero, none below -9.5 %, the floor included
+    assert numbers["cop_bias_pct_outside_map"] == pytest.approx(-6.64, abs=0.01)
+    assert numbers["cop_bias_pct_inside_map"] == pytest.approx(-8.81, abs=0.01)
+    assert numbers["cop_bias_pct_points_outside_map"] == pytest.approx(-0.44, abs=0.01)
+    assert numbers["cop_bias_pct_points_inside_map"] == pytest.approx(-8.22, abs=0.01)
+    # Along the pressure ratio the bias is level: no band above zero, none below -10 %, the floor included
     # (-2.5 to -7.5 % before the rating-point LMTD defaults, #311).
     bands = committed[study.BY_PR_NAME].set_index(["pass", "pressure_ratio_band"]).sort_index()
     five = ["on the floor", "floor to 1.7", "1.7 to 1.94", "1.94 to 2.3", "2.3 and above"]
     assert bands.rows["wet_ua_shr"][five].tolist() == [6, 16, 35, 61, 62]
-    assert bands.cop_bias_pct["wet_ua_shr"][five].between(-9.5, -4.5).all()
-    assert bands.cop_bias_pct["wet_ua_shr", "below 1.94"] == pytest.approx(-7.5, abs=0.05)
-    assert bands.cop_bias_pct["wet_ua_shr", "1.94 and above"] == pytest.approx(-8.7, abs=0.05)
+    assert bands.cop_bias_pct["wet_ua_shr"][five].between(-10.0, -4.5).all()
+    assert bands.cop_bias_pct["wet_ua_shr", "below 1.94"] == pytest.approx(-7.9, abs=0.05)
+    assert bands.cop_bias_pct["wet_ua_shr", "1.94 and above"] == pytest.approx(-9.0, abs=0.05)
     assert abs(numbers["bias_pr_correlation"]) < 0.1 and abs(numbers["bias_T_evap_correlation"]) < 0.1
     # The model's efficiency falls towards a low pressure ratio, and the input the published COP leaves for
     # the compressor follows it: the model draws 6 to 13 % more in every band (3 to 10 % before the
@@ -518,7 +520,8 @@ def test_where_the_bias_that_is_left_lies(committed):
     indoor = committed[study.BY_INDOOR_NAME].set_index(["pass", "slug", "t_sink_C"]).sort_index().cop_bias_pct
     all_units = indoor["wet_ua_shr", "all"]
     assert all_units.is_monotonic_increasing
-    assert all_units[20.0] == pytest.approx(-13.4, abs=0.05) and all_units[32.0] == pytest.approx(-2.2, abs=0.05)
+    assert all_units[20.0] == pytest.approx(-13.7, abs=0.05)
+    assert all_units[32.0] == pytest.approx(-2.6, abs=0.05)
     assert indoor["dry", "all"].between(-17.5, -13.0).all()
     for slug in slugs:
         assert indoor["wet_ua_shr", slug].is_monotonic_increasing, slug
@@ -536,21 +539,22 @@ def test_where_the_bias_that_is_left_lies(committed):
     assert by_unit.eta_overall_wet_ua_shr[slugs].between(0.57, 0.63).all()
     # The dry coil's bias runs with the size of the unit as well: the run is not the wet coil's alone.
     assert by_unit.cop_bias_pct_dry[slugs].is_monotonic_increasing
-    assert numbers["cop_bias_pct_spread_of_units_dry"] == pytest.approx(13.56, abs=0.01)  # 11.84 before #311
+    assert numbers["cop_bias_pct_spread_of_units_dry"] == pytest.approx(13.52, abs=0.01)  # 11.84 before #311
 
 
 def test_heating_does_not_agree_with_the_conductance_of_the_ratio(committed):
     numbers = _numbers(committed)
     by_unit = committed[study.HEATING_UNITS_NAME].set_index("slug")
     # (-5.85 % before the rating-point LMTD defaults, #311.)
-    assert numbers["cop_bias_pct_heat"] == pytest.approx(-7.80, abs=0.01) and numbers["scored_heat"] == 180
+    assert numbers["cop_bias_pct_heat"] == pytest.approx(-7.99, abs=0.01)
+    assert numbers["scored_heat"] == 180
     # A larger conductance moves the heating bias towards zero, a smaller one away from it ...
     assert numbers["cop_bias_pct_common_heat_ua_x50"] < numbers["cop_bias_pct_common_heat"] < 0.0
     assert numbers["cop_bias_pct_common_heat"] < numbers["cop_bias_pct_common_heat_ua_x200"] < 0.0
-    assert numbers["cop_bias_pct_heat_ua_x200"] == pytest.approx(-4.52, abs=0.01)
+    assert numbers["cop_bias_pct_heat_ua_x200"] == pytest.approx(-4.73, abs=0.01)
     # ... so the conductance of the ratio helps the two units it enlarges and hurts the three it reduces,
     # and seven rows of the two largest fall short of the published capacity with it.
-    assert numbers["cop_bias_pct_heat_ua_shr"] == pytest.approx(-10.89, abs=0.01)
+    assert numbers["cop_bias_pct_heat_ua_shr"] == pytest.approx(-11.06, abs=0.01)
     assert numbers["scored_heat_ua_shr"] == 173
     assert by_unit.scored_heat_ua_shr[["daikin_rxm42a", LARGE]].tolist() == [35, 30]
     change = by_unit.cop_bias_pct_heat_ua_shr - by_unit.cop_bias_pct_heat
@@ -560,13 +564,13 @@ def test_heating_does_not_agree_with_the_conductance_of_the_ratio(committed):
     # (Since the rating-point LMTD defaults, #311; before them the shipped conductance gave -8.5 to -3.8 % and
     # the solved one -6.9 to -14.1 %, and with the estimated coil temperature before the frost correction at the
     # evaporating temperature, #280, -10.1 to -5.8 % and -8.5 to -16.6 %.)
-    assert [round(v, 1) for v in by_unit.cop_bias_pct_heat[list(study.UNITS)]] == [-11.1, -9.9, -6.8, -6.0, -5.2]
+    assert [round(v, 1) for v in by_unit.cop_bias_pct_heat[list(study.UNITS)]] == [-11.3, -10.1, -7.0, -6.2, -5.3]
     assert [round(v, 1) for v in by_unit.cop_bias_pct_heat_ua_shr[list(study.UNITS)]] == [
-        -9.2,
-        -8.7,
-        -9.0,
-        -13.3,
-        -15.1,
+        -9.4,
+        -8.9,
+        -9.1,
+        -13.4,
+        -15.2,
     ]
 
 
@@ -612,13 +616,13 @@ def test_what_a_scan_of_the_conductance_reaches(committed):
         assert 0.0 <= best.best_minus_scale_5_and_above_pct_points_max[path, "all"] < 0.02, path
     # With every row at its best conductance of the scan (since the rating-point LMTD defaults, #311; 9 % low,
     # -7.67 % and -2.25 % before them): the wet coil leaves the two smaller units 12 % low,
-    assert [round(v, 1) for v in best.cop_bias_pct["wet"][slugs]] == [-12.4, -11.5, -5.1, 2.6, 12.6]
+    assert [round(v, 1) for v in best.cop_bias_pct["wet"][slugs]] == [-12.7, -11.9, -5.5, 2.2, 12.2]
     # the dry coil of the parity path is low for every unit,
-    assert [round(v, 1) for v in best.cop_bias_pct["dry"][slugs]] == [-12.7, -12.4, -12.4, -8.2, -3.0]
-    assert best.cop_bias_pct["dry", "all"] == pytest.approx(-9.74, abs=0.01)
+    assert [round(v, 1) for v in best.cop_bias_pct["dry"][slugs]] == [-13.0, -12.8, -12.7, -8.6, -3.4]
+    assert best.cop_bias_pct["dry", "all"] == pytest.approx(-10.09, abs=0.01)
     # and so is heating (-4.0 % over all units with the estimated coil temperature, before #280).
-    assert [round(v, 1) for v in best.cop_bias_pct["heat"][slugs]] == [-5.6, -5.1, -3.4, -2.9, -2.9]
-    assert best.cop_bias_pct["heat", "all"] == pytest.approx(-3.99, abs=0.01)
+    assert [round(v, 1) for v in best.cop_bias_pct["heat"][slugs]] == [-5.9, -5.3, -3.6, -3.1, -3.1]
+    assert best.cop_bias_pct["heat", "all"] == pytest.approx(-4.20, abs=0.01)
 
 
 def test_candidate_rules_out_of_sample(committed):
@@ -654,19 +658,19 @@ def test_candidate_rules_out_of_sample(committed):
         assert loo[rule]["cop_bias_pct_spread_of_units"] < loo["shipped"]["cop_bias_pct_spread_of_units"], rule
     assert loo["nameplate"]["cop_bias_pct_spread_of_units"] > loo["shipped"]["cop_bias_pct_spread_of_units"]
     # (18.5 points, -5.71 % and 8.85 % before the rating-point LMTD defaults, #311.)
-    assert loo["constant"]["cop_bias_pct_spread_of_units"] == pytest.approx(19.9, abs=0.05)
-    assert loo["constant"]["cop_bias_pct_mean_of_units"] == pytest.approx(-7.81, abs=0.01)
-    assert loo["constant"]["cop_MAPE_pct_mean_of_units"] == pytest.approx(10.20, abs=0.01)
+    assert loo["constant"]["cop_bias_pct_spread_of_units"] == pytest.approx(19.8, abs=0.05)
+    assert loo["constant"]["cop_bias_pct_mean_of_units"] == pytest.approx(-8.17, abs=0.01)
+    assert loo["constant"]["cop_MAPE_pct_mean_of_units"] == pytest.approx(10.39, abs=0.01)
     for rule in study.RULES:
         assert loo[rule]["rows_scored"] == 180
         assert loo[rule]["cop_bias_pct_mean_of_units"] < loo["shipped"]["cop_bias_pct_mean_of_units"] < 0.0, rule
     # Heating: every rule is about three points lower than the shipped one (2.7 to 3.4 points; 3 to 4 before the
     # rating-point LMTD defaults, #311, when the shipped heating bias was -5.85 %), and some rows fall short.
     shipped_heating = loo["shipped"]["heating_cop_bias_pct_mean_of_units"]
-    assert shipped_heating == pytest.approx(-7.80, abs=0.01)
+    assert shipped_heating == pytest.approx(-7.99, abs=0.01)
     for rule in study.RULES:
         assert 2.5 < shipped_heating - loo[rule]["heating_cop_bias_pct_mean_of_units"] < 3.5, rule
-    assert loo["constant"]["heating_cop_bias_pct_mean_of_units"] == pytest.approx(-10.80, abs=0.01)
+    assert loo["constant"]["heating_cop_bias_pct_mean_of_units"] == pytest.approx(-10.97, abs=0.01)
     assert loo["constant"]["heating_rows_scored"] == 179 and loo["conductance"]["heating_rows_scored"] == 170
     # Out of family the rules do not hold: the two held units' tables imply 145 and 226 W/K, the rules 315 to
     # 420 W/K, and the ratio is 0.11 to 0.12 off with any of them (0.13 with the shipped rule, 0.05 at best).
@@ -689,10 +693,10 @@ def test_no_rule_improves_the_shipped_parity_results_as_the_default(committed):
     # The shipped figures of the two parity paths of these units, and of the two together (-12.85, -5.85 and
     # -9.35 %, mean absolute error 10.12 %, before the rating-point LMTD defaults, #311).
     before = summary.xs(("constant", "all"), level=("rule", "slug"))
-    assert before.cop_bias_pct_shipped["dry"] == pytest.approx(-15.27, abs=0.01)
-    assert before.cop_bias_pct_shipped["heat"] == pytest.approx(-7.80, abs=0.01)
-    assert before.cop_bias_pct_shipped["parity"] == pytest.approx(-11.53, abs=0.01)
-    assert before.cop_MAPE_pct_shipped["parity"] == pytest.approx(12.06, abs=0.01)
+    assert before.cop_bias_pct_shipped["dry"] == pytest.approx(-15.60, abs=0.01)
+    assert before.cop_bias_pct_shipped["heat"] == pytest.approx(-7.99, abs=0.01)
+    assert before.cop_bias_pct_shipped["parity"] == pytest.approx(-11.79, abs=0.01)
+    assert before.cop_MAPE_pct_shipped["parity"] == pytest.approx(12.31, abs=0.01)
     assert before.scored_shipped["parity"] == before.points["parity"] == 360
     # ... which are those of the committed per-unit results.
     shipped = pd.concat([pd.read_csv(RESULTS / f"{slug}.csv") for slug in study.UNITS])
@@ -711,22 +715,26 @@ def test_no_rule_improves_the_shipped_parity_results_as_the_default(committed):
         assert of_rule.scored["dry"] <= 180 and of_rule.scored["wet"] == 180
     # (Before the rating-point LMTD defaults, #311: -18.11, -9.28 and -13.69 %, mean absolute error 14.24 %.)
     one = summary.xs(("constant", "all"), level=("rule", "slug"))
-    assert one.cop_bias_pct["dry"] == pytest.approx(-19.99, abs=0.01) and one.scored["dry"] == 179
-    assert one.cop_bias_pct["heat"] == pytest.approx(-10.84, abs=0.01) and one.scored["heat"] == 179
-    assert one.cop_bias_pct["parity"] == pytest.approx(-15.41, abs=0.01) and one.scored["parity"] == 358
-    assert one.cop_MAPE_pct["parity"] == pytest.approx(15.83, abs=0.01)
+    assert one.cop_bias_pct["dry"] == pytest.approx(-20.29, abs=0.01)
+    assert one.scored["dry"] == 179
+    assert one.cop_bias_pct["heat"] == pytest.approx(-11.01, abs=0.01)
+    assert one.scored["heat"] == 179
+    assert one.cop_bias_pct["parity"] == pytest.approx(-15.65, abs=0.01)
+    assert one.scored["parity"] == 358
+    assert one.cop_MAPE_pct["parity"] == pytest.approx(16.05, abs=0.01)
     # On the wet cooling path a rule lowers the bias as well, and the error with it for all but the nameplate rule
     # (-5.79 % and 8.70 % before #311).
-    assert one.cop_bias_pct["wet"] == pytest.approx(-7.89, abs=0.01)
-    assert one.cop_MAPE_pct["wet"] == pytest.approx(10.07, abs=0.01)
+    assert one.cop_bias_pct["wet"] == pytest.approx(-8.25, abs=0.01)
+    assert one.cop_MAPE_pct["wet"] == pytest.approx(10.27, abs=0.01)
     assert one.cop_MAPE_pct["wet"] < one.cop_MAPE_pct_shipped["wet"]
     # As the default the reference state is re-solved: the largest unit's rated speed rises from 52 to 61 rev/s
     # (51 to 60 rev/s before #311).
-    assert summary.rps_rated["constant", "dry", LARGE] == pytest.approx(60.7, abs=0.05)
+    assert summary.rps_rated["constant", "dry", LARGE] == pytest.approx(60.9, abs=0.05)
     # By unit, one conductance moves the smallest unit up and the three larger ones down, the largest by 10 points
     # (+2.06 and -10.93 points before #311).
     change = summary.cop_bias_pct["constant", "parity"] - summary.cop_bias_pct_shipped["constant", "parity"]
-    assert change[SMALL] == pytest.approx(2.45, abs=0.01) and change[LARGE] == pytest.approx(-10.44, abs=0.01)
+    assert change[SMALL] == pytest.approx(2.45, abs=0.01)
+    assert change[LARGE] == pytest.approx(-10.39, abs=0.01)
     assert (change[["daikin_rxm35a", "daikin_rxm42a", LARGE]] < -4.0).all()
 
 

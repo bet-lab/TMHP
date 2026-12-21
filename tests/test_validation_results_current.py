@@ -241,14 +241,14 @@ def test_committed_capacity_scores_match_the_point_rows() -> None:
             "q_pred_kW",
             "capacity_ratio",
             "capacity_binding",
-            "x_suction",
             "superheat_K",
-            "discharge_control",
             "t_discharge_C",
             "q_max_pred_kW",
             "capacity_headroom",
             "capacity_probe",
         } <= set(points)
+        # The suction is always dry (#357): no suction quality and no control flag are reported.
+        assert not {"x_suction", "discharge_control"} & set(points)
         pd.testing.assert_series_equal(points.capacity_ratio, points.q_pred_kW / points.q_kW, check_names=False)
         pd.testing.assert_series_equal(points.capacity_headroom, points.q_max_pred_kW / points.q_kW, check_names=False)
         short = points[points.failure_reason == "capacity_short"]
@@ -277,61 +277,6 @@ def test_committed_capacity_scores_match_the_point_rows() -> None:
             )
 
 
-def test_committed_discharge_strata_partition_scored_points() -> None:
-    """The control split uses point-weighted COP errors of scored adopted points."""
-    points = pd.concat([_committed(slug) for slug in _slugs()], ignore_index=True)
-    scored = points[points.usable & (points.status == "adopted")]
-    controlled = scored.discharge_control.eq(True)
-    expected = {
-        (model_class, standard, stratum): group
-        for stratum, mask in {
-            "no_control": scored.discharge_control.eq(False),
-            "reduced_superheat": controlled & (scored.x_suction >= 1),
-            "wet_suction": controlled & (scored.x_suction < 1),
-            "unknown": scored.discharge_control.isna() | (controlled & scored.x_suction.isna()),
-        }.items()
-        for (model_class, standard), group in scored[mask].groupby(["model_class", "rating_standard"])
-    }
-    actual = _load_manifest()["discharge_control_strata"]
-    assert sum(row["points_usable"] for row in actual) == len(scored)
-    assert len(actual) == len(expected)
-    for row in actual:
-        group = expected.pop((row["model_class"], row["rating_standard"], row["stratum"]))
-        assert row["points_usable"] == len(group)
-        assert row["cop_MAPE_pct"] == pytest.approx(group.abs_pct_error.mean())
-        bias = (group.cop_pred / group.cop_target - 1).mean() * 100
-        assert row["cop_bias_pct"] == pytest.approx(bias)
-
-
-def test_discharge_strata_include_scored_points_with_missing_control_information() -> None:
-    """Missing flags and missing controlled suction quality form the unknown stratum."""
-    from validation.parity.run import discharge_control_strata
-
-    points = pd.DataFrame(
-        [
-            {
-                "model_class": "ASHPB",
-                "rating_standard": "EN 14511",
-                "status": status,
-                "usable": usable,
-                "discharge_control": flag,
-                "x_suction": quality,
-                "cop_target": 4.0,
-                "cop_pred": 4.0,
-                "abs_pct_error": 0.0,
-            }
-            for flag, quality, status, usable in [
-                (False, None, "adopted", True),
-                (True, 1.0, "adopted", True),
-                (True, 0.95, "adopted", True),
-                (None, 1.0, "adopted", True),
-                (math.nan, 0.95, "adopted", True),
-                (True, math.nan, "adopted", True),
-                (None, None, "hold", True),
-                (None, None, "adopted", False),
-            ]
-        ]
-    )
-    counts = discharge_control_strata(points).set_index("stratum").points_usable
-    assert counts.sum() == (points.usable & points.status.eq("adopted")).sum()
-    assert counts.to_dict() == {"no_control": 1, "reduced_superheat": 1, "wet_suction": 1, "unknown": 3}
+def test_the_manifest_has_no_discharge_control_strata() -> None:
+    """The discharge-temperature control and its strata are gone (#357): every scored point has a dry suction."""
+    assert "discharge_control_strata" not in _load_manifest()

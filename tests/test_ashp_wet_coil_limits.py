@@ -83,9 +83,9 @@ def test_weak_coil_ceiling_is_found_at_any_humidity(weak, humidity):
 def test_weak_coil_ceiling_at_high_humidity_is_the_reviewed_figure(weak):
     # What the compressor delivers flat out: 7 322.25 W on the efficiency models before #223,
     # 7 131.47 W on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 7 126.78 W before the
-    # rating-point LMTD defaults of the outdoor coil (#311).
+    # rating-point LMTD defaults of the outdoor coil (#311), 7 095.24 W before the 5 K suction superheat (#357).
     ceiling = weak.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.8)
-    assert ceiling["Q_max [W]"] == pytest.approx(7095.24, abs=0.05)
+    assert ceiling["Q_max [W]"] == pytest.approx(7095.46, abs=0.05)
     assert 0.0 < ceiling["SHR_iu [-]"] < 1.0
 
 

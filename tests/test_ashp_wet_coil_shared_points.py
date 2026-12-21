@@ -31,8 +31,13 @@ import pytest
 
 from tmhp import AirSourceHeatPump
 
+#: The suction superheat these scenarios were found with [K]: the default before #357 (5 K now). The ceilings,
+#: and the conditions at which a request does or does not reach them, are tuned to it.
+SUPERHEAT_K = 3.0
+
 
 def _build(**kwargs) -> AirSourceHeatPump:
+    kwargs.setdefault("dT_superheat", SUPERHEAT_K)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return AirSourceHeatPump(**kwargs)

@@ -495,11 +495,15 @@ def test_drier_outdoor_air_costs_less(hp, frosted):
 
 
 def test_frost_lowers_the_capacity_ceiling(hp, frost_free):
-    cold = dict(T0=-15.0, T_a_room=20.0)
+    # -12 degC: the compressor flat out sets both ceilings, so the frost-free one is the same state. (-15 degC
+    # before the 5 K suction superheat, #357: the discharge limit sets the ceiling there now, and the two
+    # searches of it end apart by their tolerance.)
+    cold = dict(T0=-12.0, T_a_room=20.0)
     on, off = _solve(hp, -6000.0, **cold), _solve(frost_free, -6000.0, **cold)
     assert on["capacity_clamped"] == "max" and off["capacity_clamped"] == "max"
-    frost = _frost_of(on, -15.0)
-    q_defrost = DEFAULT.defrost_load(frost, -15.0, hp.hp_capacity)
+    assert on["capacity_binding"] == off["capacity_binding"] == "compressor"
+    frost = _frost_of(on, -12.0)
+    q_defrost = DEFAULT.defrost_load(frost, -12.0, hp.hp_capacity)
     assert on["Q_ref_iu_frost_free [W]"] == pytest.approx(off["Q_ref_iu [W]"], rel=1e-9)
     assert on["Q_ref_iu [W]"] == pytest.approx(frost.capacity_multiplier * off["Q_ref_iu [W]"] - q_defrost, rel=1e-9)
     assert on["Q_request [W]"] == -6000.0

@@ -186,12 +186,14 @@ def test_without_room_humidity_the_issue_example_is_the_dry_coil_of_before(dry):
     # 12.391192110216764 / 10.829430747886363 °C, 996.7479917389477 W, a COP of 3.989849399418827 and
     # -3976.8743762115623 W. On the map before #223 (main 5552d106): 931.50 W, a COP of 4.269.
     # Before the rating-point LMTD defaults (#311): 12.39147432353468 / 10.829715811157769 °C,
-    # 996.812871713086 W, a COP of 3.989588388166548 and -3976.873058161479 W.
-    assert dry["T_iu_a_mid [°C]"] == pytest.approx(12.391278186052034, rel=1e-9)
-    assert dry["T_ref_evap_sat [°C]"] == pytest.approx(10.665255760099058, rel=1e-9)
-    assert dry["E_tot [W]"] == pytest.approx(1018.8274373784282, rel=1e-9)
-    assert dry["cop_sys [-]"] == pytest.approx(3.9033832701431597, rel=1e-9)
-    assert dry["Q_a_iu_out [W]"] - dry["Q_a_iu_in [W]"] == pytest.approx(-3976.873974225784, rel=1e-9)
+    # 996.812871713086 W, a COP of 3.989588388166548 and -3976.873058161479 W. Before the 5 K suction
+    # superheat (#357; 3 K then): 12.391278186052034 / 10.665255760099058 °C, 1018.8274373784282 W, a COP of
+    # 3.9033832701431597 and -3976.873974225784 W.
+    assert dry["T_iu_a_mid [°C]"] == pytest.approx(12.391241065696022, rel=1e-9)
+    assert dry["T_ref_evap_sat [°C]"] == pytest.approx(10.66521811149812, rel=1e-9)
+    assert dry["E_tot [W]"] == pytest.approx(1022.5232284720738, rel=1e-9)
+    assert dry["cop_sys [-]"] == pytest.approx(3.8892751155802006, rel=1e-9)
+    assert dry["Q_a_iu_out [W]"] - dry["Q_a_iu_in [W]"] == pytest.approx(-3976.8741475991646, rel=1e-9)
     # ... and the new keys say so: all sensible, no water, no humidity known.
     assert dry["Q_iu_latent [W]"] == 0.0 and dry["m_dot_iu_condensate [kg/s]"] == 0.0 and dry["SHR_iu [-]"] == 1.0
     assert dry["Q_iu_sensible [W]"] == pytest.approx(dry["Q_ref_iu [W]"], rel=COIL_TOL)

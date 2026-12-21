@@ -36,6 +36,7 @@ UNIT = dict(
     dV_ou_fan_a_rated=0.6329143316922459,
     dV_iu_fan_a_rated=0.2233,
     dT_approach_bounds=(1.0, 30.0),
+    dT_superheat=3.0,  # the default the corners were found with (5 K since #357)
 )
 POINT = dict(Q_r_iu=4830.0, T0=41.0, T_a_room=32.0, verbose=False)
 
@@ -76,6 +77,7 @@ CORNER_UNIT = dict(
     dV_ou_fan_a_rated=0.7196365052574172,
     dV_iu_fan_a_rated=0.2467,
     dT_approach_bounds=(1.0, 30.0),
+    dT_superheat=3.0,  # the default the corners were found with (5 K since #357)
 )
 CORNER_POINT = dict(Q_r_iu=4900.0, T0=40.0, T_a_room=24.0, verbose=False)
 

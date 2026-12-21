@@ -67,7 +67,9 @@ def test_widget_matches_every_minute_of_the_example(payload: dict, tutorial: dic
     ):
         np.testing.assert_allclose(data[key], df[column] / scale, atol=1e-6, err_msg=key)
     assert data["limit"].fillna("").tolist() == df["capacity_binding"].fillna("").tolist()
-    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 4
+    # Ten minutes held by the discharge limit (four by the condensing limit before the dry suction of #357).
+    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 10
+    assert set(df["capacity_binding"].dropna()) == {"discharge_temperature"}
     assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 0
     assert payload["unmet_kwh"] == 0
 

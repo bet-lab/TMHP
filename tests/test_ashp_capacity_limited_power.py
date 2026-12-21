@@ -40,8 +40,9 @@ def test_a_limit_on_the_air_side_is_served_at_least_power():
 
 
 def test_a_compressor_that_is_flat_out_stays_at_its_ceiling(hp):
-    limited = _solve(hp, -6000.0, -15.0, 20.0)
-    assert limited["capacity_clamped"] == "max"
+    # -15 degC before the 5 K suction superheat (#357): the discharge limit sets the ceiling there now.
+    limited = _solve(hp, -6000.0, -12.0, 20.0)
+    assert limited["capacity_clamped"] == "max" and limited["capacity_binding"] == "compressor"
     assert limited["cmp_rpm [rpm]"] == pytest.approx(hp.rps_max * 60.0, rel=1e-6)
     assert limited["Q_ref_iu [W]"] < 6000.0
 

@@ -189,7 +189,7 @@ def test_strata_and_summary_print_without_air_to_water_units(capsys):
     assert strata.empty and list(strata.columns) == list(run.STRATA_COLUMNS)
     run._print_summary(
         summary,
-        {"capacity_by_status_and_model_class": {"adopted": {"ASHP": capacity}}, "discharge_control_strata": []},
+        {"capacity_by_status_and_model_class": {"adopted": {"ASHP": capacity}}},
     )
     printed = capsys.readouterr().out
     assert "by injection" not in printed

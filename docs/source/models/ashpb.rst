@@ -11,7 +11,7 @@ outdoor air. This is the model used in the
 :doc:`quick start </getting-started/quickstart>`.
 
 **Validation:** compared with the catalogues of 10 units, with the library's defaults: COP MAPE
-6.4 %, bias +1.2 %, 145 of 153 points evaluated (:doc:`/validation/ashpb-parity`).
+6.5 %, bias +1.3 %, 145 of 153 points evaluated (:doc:`/validation/ashpb-parity`).
 
 .. container:: model-navigation
 
@@ -56,7 +56,7 @@ Key results
 ===========
 
 This point delivers 8,000 W (``Q_ref_tank [W]``) with a system COP of
-2.95. The model reports ``failure_reason == "none"`` and
+2.96. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the outdoor fan. In dynamic results,
 read ``runtime_fraction [-]`` for the share of each step the compressor

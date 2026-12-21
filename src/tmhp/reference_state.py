@@ -81,9 +81,8 @@ from .constants import c_a, c_w, rho_a, rho_w
 from .default_inputs import (
     DefaultInputEstimate,
     estimate_displacement,
-    estimate_hx_UA,
     estimate_max_airflow,
-    hx_duty_per_nameplate,
+    estimate_rated_LMTD,
 )
 from .refrigerant import calc_ref_state
 
@@ -718,6 +717,35 @@ def _root_in_bracket(f: Callable[[float], float], bracket: tuple[float, float], 
     return float(brentq(f, *bracket, xtol=1e-12 * scale, rtol=1e-12))
 
 
+@dataclass(frozen=True)
+class ExchangerInput:
+    """One exchanger's rating-point LMTD input as a model constructor received it (#311).
+
+    ``name`` is the constructor argument of the LMTD [K] and ``LMTD_rated`` its
+    value (``None``: not given). ``stratum`` is the exchanger kind and
+    refrigerant role whose default stands in
+    (:data:`tmhp.default_inputs.RATED_LMTD_DEFAULTS_K`); ``None`` means the
+    exchanger has no default and ``missing`` says why. ``UA_name`` and ``UA``
+    are the deprecated conductance argument [W/K] and its value, after any
+    older alias was folded into it.
+    """
+
+    name: str
+    LMTD_rated: float | None
+    stratum: str | None
+    UA_name: str
+    UA: float | None = None
+    missing: str = ""
+
+
+def _positive_finite(name: str, value: float) -> float:
+    """``value`` as a float; ``ValueError`` naming the argument ``name`` unless it is positive and finite."""
+    number = float(value)
+    if not (0.0 < number < math.inf):
+        raise ValueError(f"{name} must be positive and finite, got {value!r}")
+    return number
+
+
 class ReferenceStateMixin:
     """Shared reference-state initialization for compressor-based models.
 
@@ -786,23 +814,61 @@ class ReferenceStateMixin:
         """
         return self._use_default_input(name, estimate_max_airflow(hp_capacity, side=side, product=product, mode=mode))
 
-    def _default_hx_UA(
-        self, name: str, stratum: str, *, nameplate: float, nameplate_mode: str | None, heat_capacity_rate: float
-    ) -> float:
-        """Effective conductance of an exchanger of ``stratum`` from real machines' approaches [W/K] (recorded).
+    def _rated_conductance(self, given: ExchangerInput, *, nameplate: float) -> tuple[float, float]:
+        """Rating-point LMTD [K] and conductance [W/K] of one exchanger: ``UA = nameplate / LMTD`` (#311).
 
-        ``name`` is the constructor argument it stands in for. The exchanger's
-        rating-point duty is the stratum's median duty per watt of the
-        ``nameplate_mode`` nameplate times ``nameplate`` [W]
-        (:func:`~tmhp.default_inputs.hx_duty_per_nameplate`); ``None`` takes the
-        duty as the nameplate itself (a stratum whose sources print no
-        nameplate). ``heat_capacity_rate`` [W/K] is that of the fluid at the
-        reference flow the conductance is stated at
-        (:func:`~tmhp.default_inputs.estimate_hx_UA`).
+        ``nameplate`` is the model's ``hp_capacity`` [W]. An LMTD the caller
+        gave is used; a conductance given through the deprecated argument is
+        used as given (the constructor warns that it is deprecated), and its LMTD is
+        ``nameplate / UA``. Otherwise the default of the input's stratum
+        (:func:`~tmhp.default_inputs.estimate_rated_LMTD`) stands in and is
+        recorded in :attr:`default_input_estimates` under the LMTD argument's
+        name.
+
+        Raises ``ValueError`` when both an LMTD and the deprecated conductance
+        are given, when a given value is not positive and finite, and when
+        nothing is given for an exchanger without a default (``stratum`` is
+        ``None``; ``missing`` says why).
         """
-        ratio = 1.0 if nameplate_mode is None else hx_duty_per_nameplate(stratum, nameplate_mode)
-        estimate = estimate_hx_UA(stratum, duty=ratio * nameplate, heat_capacity_rate=heat_capacity_rate)
-        return self._use_default_input(name, estimate)
+        if given.LMTD_rated is not None and given.UA is not None:
+            raise ValueError(
+                f"Give {given.name} [K] or the deprecated {given.UA_name} [W/K], not both "
+                f"(UA = hp_capacity / {given.name})"
+            )
+        if given.UA is not None:
+            # The constructor has already warned that the conductance argument is
+            # deprecated (tmhp._deprecated_arguments).
+            UA = _positive_finite(given.UA_name, given.UA)
+            return nameplate / UA, UA
+        if given.LMTD_rated is not None:
+            LMTD = _positive_finite(given.name, given.LMTD_rated)
+        elif given.stratum is None:
+            raise ValueError(f"Give {given.name} [K]: {given.missing}")
+        else:
+            LMTD = self._use_default_input(given.name, estimate_rated_LMTD(given.stratum, nameplate=nameplate))
+        return LMTD, nameplate / LMTD
+
+    def _rated_conductance_roles(
+        self, condensing: ExchangerInput, evaporating: ExchangerInput, *, nameplate: float
+    ) -> tuple[tuple[float, float], tuple[float, float]]:
+        """``(LMTD, UA)`` of one exchanger as a condenser and as an evaporator (:meth:`_rated_conductance`).
+
+        A value the caller gives for only one role serves both: a coil value
+        is not split into two roles. With nothing given, each role takes its
+        own default.
+        """
+        cond_given = condensing.LMTD_rated is not None or condensing.UA is not None
+        evap_given = evaporating.LMTD_rated is not None or evaporating.UA is not None
+        if cond_given and not evap_given:
+            cond = self._rated_conductance(condensing, nameplate=nameplate)
+            return cond, cond
+        if evap_given and not cond_given:
+            evap = self._rated_conductance(evaporating, nameplate=nameplate)
+            return evap, evap
+        return (
+            self._rated_conductance(condensing, nameplate=nameplate),
+            self._rated_conductance(evaporating, nameplate=nameplate),
+        )
 
     def _rating_side(self, role: str, mode: str, T_in_C: float) -> HXSide:
         """The model's own heat exchanger on ``role`` at its rated UA and reference flow."""

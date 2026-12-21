@@ -49,7 +49,7 @@ The three structural limits of curve fits
         below its critical temperature at the family's rating point and
         at the condensing temperatures the duty needs. With default
         settings the rating point condenses at about 57 °C in the water
-        heaters, 44 °C in ``AirSourceHeatPump`` and 33 °C in
+        heaters, 45 °C in ``AirSourceHeatPump`` and 33 °C in
         ``GroundSourceHeatPump``. R41 (critical temperature 44.1 °C) is
         therefore refused by the water heaters although their delivery
         set point is 40 °C; with these settings R744 (31.0 °C) is refused

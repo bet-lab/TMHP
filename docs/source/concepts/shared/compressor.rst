@@ -78,9 +78,9 @@ ones left as ``None`` are solved. With an explicit ``rps_rated`` and no
 speed that delivers ``hp_capacity`` at the rating condition is searched for,
 and ``m_dot_ref_rated`` is the mass flow at that speed. ``rps_rated`` stays as
 given and does not enter that solve, so the derived mass flow does not depend
-on it: the default ``AirSourceHeatPumpBoiler`` solves 57.69 rev/s and
-0.04471 kg/s, and with ``rps_rated`` 40 or 80 rev/s its ``m_dot_ref_rated``
-is the same 0.04471 kg/s. Where that state cannot be solved,
+on it: the default ``AirSourceHeatPumpBoiler`` solves 57.32 rev/s and
+0.04476 kg/s, and with ``rps_rated`` 40 or 80 rev/s its ``m_dot_ref_rated``
+is the same 0.04476 kg/s. Where that state cannot be solved,
 ``m_dot_ref_rated`` stays ``None`` and a ``RuntimeWarning`` says why.
 
 The compressor of every model is described by three maps fitted to 134
@@ -229,9 +229,9 @@ when
   displacement that does not match the capacity, e.g. a low-pressure fluid
   such as R600a on the displacement of the R32 machine
   (``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
-  9,359 W of its 15 kW at the speeds the search samples from ``rps_min``,
+  9,395 W of its 15 kW at the speeds the search samples from ``rps_min``,
   15 rev/s, to 150 rev/s; with ``rps_max=250`` it reaches 15 kW at
-  205.4 rev/s and builds; the default displacement follows the refrigerant,
+  205.2 rev/s and builds; the default displacement follows the refrigerant,
   203 cm³/rev for R600a, and builds);
 * the rating point requires a supercritical condenser,
 * the rated heat exchangers cannot carry the rated duty.
@@ -386,7 +386,7 @@ the operating point it leads to.
 How much such a penalty would change is not measured with the default maps.
 On the default boiler with R32 the control acts at full duty: it delivers its full
 15 kW at A−7 and A−10 against a 55 °C tank and at A−15 against a 50 °C tank,
-with suction qualities of 0.971, 0.950 and 0.934. A penalty would therefore
+with suction qualities of 0.973, 0.952 and 0.936. A penalty would therefore
 act on points that run at full duty (an inference; not measured).
 
 .. _discharge-control-against-catalogues:
@@ -394,14 +394,14 @@ act on points that run at full duty (an inference; not measured).
 The control against the catalogues
 ----------------------------------
 
-Discharge control acts on 18 of the 153 catalogue points of the scored ASHPB
+Discharge control acts on 17 of the 153 catalogue points of the scored ASHPB
 units. It
-reduces superheat alone on 2 points, including 1 with R410A. The 16 wet-suction
-points all use R32, with suction quality from 0.937 to 1.000. One wet-suction
+reduces superheat alone on 3 points, including 0 with R410A. The 14 wet-suction
+points all use R32, with suction quality from 0.937 to 0.999. One wet-suction
 point falls short of its published duty and is not evaluated.
-The other 15 average +3.4 % COP bias against the catalogue. The 2 points with
-reduced superheat average −6.0 %, and the 128 scored points without control
-average +1.0 %. These groups cover different operating conditions and units,
+The other 13 average +3.3 % COP bias against the catalogue. The 3 points with
+reduced superheat average +0.6 %, and the 129 scored points without control
+average +1.1 %. These groups cover different operating conditions and units,
 so their biases describe agreement with the catalogues at those points.
 See :doc:`/validation/ashpb-parity` (*Capacity*) for the errors by control state.
 
@@ -474,7 +474,7 @@ How each family answers a point the control cannot hold:
   the boilers' tank control, which needs the smallest duty that runs. The
   range that runs can be narrow: the 15 kW R32 boiler at A−20 against a
   60 °C tank runs from about 1.7 kW, where its speed floor sets the least
-  duty, to 4.45 kW, where the pressure-ratio ceiling holds it.
+  duty, to 4.59 kW, where the pressure-ratio ceiling holds it.
   The limits are not monotone in the duty together: above the duties
   that run the pressure ratio or the heat exchanger refuses, below them the
   discharge temperature does (at low speed the efficiency falls). So when no

@@ -258,10 +258,11 @@ def test_a_request_below_the_range_is_the_off_row_with_all_of_it_unmet(hp: AirSo
 def test_the_example_of_the_issue(hp: AirSourceHeatPump) -> None:
     """Default 4 kW unit, 35 degC outdoor, room 27 degC at 50 %: 4 kW of sensible cooling."""
     coil = _solve(hp, 4000.0, 35.0, 27.0, RH_room=0.5)
-    # Asked as the coil's heat, the room is 782 W short of 4 kW of sensible cooling.
+    # Asked as the coil's heat, the room is 799 W short of 4 kW of sensible cooling (782 W, 3241 W and
+    # 3218 W before the rating-point LMTD defaults, #311).
     assert coil["Q_ref_iu [W]"] == pytest.approx(4000.0, rel=1e-9)
-    assert coil["Q_iu_sensible [W]"] == pytest.approx(3241.0, abs=1.0)
-    assert coil["Q_room_sensible [W]"] == pytest.approx(3218.0, abs=1.0)
+    assert coil["Q_iu_sensible [W]"] == pytest.approx(3224.0, abs=1.0)
+    assert coil["Q_room_sensible [W]"] == pytest.approx(3201.0, abs=1.0)
 
     room = _solve(hp, 4000.0, 35.0, 27.0, RH_room=0.5, request_basis="sensible")
     assert room["Q_room_sensible [W]"] == pytest.approx(4000.0, rel=WET_TOL)
@@ -269,11 +270,12 @@ def test_the_example_of_the_issue(hp: AirSourceHeatPump) -> None:
     assert room["Q_unmet [W]"] == 0.0
     assert room["capacity_clamped"] is None
     # What it takes: the coil duty, its sensible share, and the electricity
-    # (the wet operating point is the optimiser's, hence the 0.1 %).
-    assert room["Q_ref_iu [W]"] == pytest.approx(5937.5, rel=1e-3)
-    assert room["SHR_iu [-]"] == pytest.approx(0.6776, rel=1e-3)
-    assert room["Q_iu_latent [W]"] == pytest.approx(1914.3, rel=2e-3)
-    assert room["E_tot [W]"] == pytest.approx(1647.1, rel=1e-3)
+    # (the wet operating point is the optimiser's, hence the 0.1 %). Before the rating-point LMTD
+    # defaults (#311): 5937.5 W, 0.6776, 1914.3 W and 1647.1 W.
+    assert room["Q_ref_iu [W]"] == pytest.approx(5972.3, rel=1e-3)
+    assert room["SHR_iu [-]"] == pytest.approx(0.6736, rel=1e-3)
+    assert room["Q_iu_latent [W]"] == pytest.approx(1949.2, rel=2e-3)
+    assert room["E_tot [W]"] == pytest.approx(1717.6, rel=1e-3)
     assert room["E_tot [W]"] > 1.3 * coil["E_tot [W]"]
 
     # The dry coil: the fan's heat only.
@@ -634,9 +636,13 @@ def test_the_warning_of_a_short_row_is_in_the_requested_basis() -> None:
 # ---------------------------------------------------------------------------
 
 #: A day of zone loads: (sensible load [W], T0, T_a_room, RH_room, RH_out).
+#: The second step was 1.5 kW until the rating-point LMTD defaults (#311). Near the speed floor the net sensible
+#: heat jumps along the coil duty as the wet coil's least-power point changes its indoor airflow, and a request
+#: in such a gap is answered from below with the rest unmet (section 4); with the coils of #311, 1.5 kW is one,
+#: and 1.37 kW, in a stretch the search meets in nine solves, is the step that runs and is met.
 STEPS = [
     (4000.0, 35.0, 27.0, 0.5, 0.5),
-    (1500.0, 30.0, 26.0, 0.6, 0.5),
+    (1370.0, 30.0, 26.0, 0.6, 0.5),
     (300.0, 26.0, 26.0, 0.7, 0.6),
     (7000.0, 38.0, 27.0, 0.5, 0.4),
     (0.0, 20.0, 22.0, 0.5, 0.7),
@@ -672,7 +678,7 @@ def test_a_dynamic_run_meets_the_zone_loads_with_a_humidity_schedule(run: pd.Dat
     assert list(run["Q_request [W]"]) == [s[0] for s in STEPS]
     short = {3, 7}
     # No operating point (the speed floor delivers more): the unit off, the whole load unmet
-    # (tmhp.min_capacity). 1.5 kW at 30/26 degC runs (it was off while the most efficient floor
+    # (tmhp.min_capacity). 1.37 kW at 30/26 degC runs (1.5 kW was off while the most efficient floor
     # machine set the bottom of the range, before #278 dropped it).
     below = {2, 6}
     for n, (load, *_rest) in enumerate(STEPS):

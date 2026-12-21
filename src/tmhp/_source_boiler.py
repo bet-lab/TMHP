@@ -12,22 +12,25 @@ Two things live here because both boilers need them identically:
 
 Default sizing rules
 --------------------
-Tank heat exchanger
+Tank heat exchanger (``LMTD_tank_hx_rated``)
     An external plate condenser fed with tank water at the rated circulation
     flow ``m_dot_w_rated = hp_capacity / (c_w dT_w_rated)`` (5 K rise by
     default; ``0`` selects a coil without circulating water, whose
-    ``UA_tank_hx`` must then be given), the tank water entering it. Its
-    ``UA_tank_hx`` reproduces the leaving-end approach of the plate condensers
-    of air-to-water units (``water_condenser|bphe|condensing``,
-    :func:`tmhp.default_inputs.estimate_hx_UA`), the rule of
+    ``LMTD_tank_hx_rated`` must then be given), the tank water entering it.
+    Its conductance is ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``, by
+    default 4.0 K (``water_condenser|bphe|condensing``,
+    :func:`tmhp.default_inputs.estimate_rated_LMTD`, #311), the rule of
     :class:`~tmhp.AirSourceHeatPumpBoiler`.
-Source heat exchanger (``UA_ground`` / ``UA_water``)
-    The leaving-end approach of the brine-to-refrigerant coaxial evaporators of
-    water-to-air units (``liquid_source_hx|water_to_air|coaxial|evaporating``)
-    at the rated source flow, sized for the duty they absorb per watt of
-    heating nameplate. It is the only liquid-source stratum the archive ships
-    (three manufacturers); the plate-exchanger and water-to-water strata are
-    not shipped, so a water-to-water machine borrows it.
+Source heat exchanger (``LMTD_ground_rated`` / ``LMTD_water_rated``)
+    The brine-to-refrigerant coaxial evaporator at the rated source flow,
+    ``UA = hp_capacity / LMTD``, by default 6.5 K
+    (``liquid_source_hx|water_to_air|coaxial|evaporating``): the value the
+    archive's coaxial evaporators of water-to-air units gave per watt of
+    heating nameplate. The plate-exchanger and water-to-water strata are not
+    shipped, so a water-to-water machine borrows it. The evaporator absorbs
+    less than the nameplate at the rating point (the nameplate minus the
+    compressor work), so its LMTD there is smaller than the input by that
+    ratio.
 source-loop flow ``= 0.75 * hp_capacity / (rho c * 3 K)``
     The rated source-side heat (0.75 of the condenser duty, i.e. COP 4) carried
     at a 3 K loop temperature difference: 3.58 L/min per kW of water. ``rho c``
@@ -58,7 +61,6 @@ import CoolProp.CoolProp as CP
 from scipy.optimize import brentq
 
 from .constants import c_w, mu_w, rho_w
-from .default_inputs import DefaultInputEstimate, estimate_hx_UA, hx_duty_per_nameplate
 from .ground_defaults import (
     BOREHOLE_DESIGN_LINEAR_LOAD,
     BOREHOLE_MAX_LINEAR_LOAD,
@@ -73,10 +75,6 @@ from .ground_defaults import (
 from .operating_limits import OperatingLimitWarning
 from .pump import ASHRAE_PUMP_GRADE_W_PER_TON, WATT_PER_TON, default_ground_pump_power
 
-#: Stratum of the default tank heat exchanger (plate condenser with circulating water).
-TANK_HX_STRATUM = "water_condenser|bphe|condensing"
-#: Stratum of the default source heat exchanger (liquid-to-refrigerant evaporator).
-SOURCE_HX_STRATUM = "liquid_source_hx|water_to_air|coaxial|evaporating"
 # The source-side sizing rules are those of :mod:`tmhp.ground_defaults` and
 # :func:`tmhp.pump.default_ground_pump_power` (one policy for the
 # space-conditioning and the boiler families); the names below are kept for
@@ -110,27 +108,6 @@ _CLOSURE_SECANT_STEPS = 8
 def rated_circulation_flow(hp_capacity: float, dT_w_rated: float, m_dot_w_rated: float | None) -> float:
     """Water flow through the tank heat exchanger [kg/s]: the caller's, or ``hp_capacity`` at a ``dT_w_rated`` rise."""
     return float(hp_capacity / (c_w * dT_w_rated) if m_dot_w_rated is None else m_dot_w_rated)
-
-
-def default_tank_hx_UA(hp_capacity: float, m_dot_w_rated: float) -> DefaultInputEstimate:
-    """Default tank heat-exchanger conductance: the plate condenser at the rated circulation flow.
-
-    Its duty is the heating nameplate. Without circulating water
-    (``m_dot_w_rated = 0``) the archive issues no value: ``ValueError`` asks
-    for ``UA_tank_hx``.
-    """
-    if not m_dot_w_rated > 0:
-        raise ValueError(
-            "m_dot_w_rated=0 selects a tank heat exchanger without circulating water (an immersed or wrapped "
-            "coil); the archive issues no conductance for one, so give its UA_tank_hx [W/K]"
-        )
-    return estimate_hx_UA(TANK_HX_STRATUM, duty=hp_capacity, heat_capacity_rate=m_dot_w_rated * c_w)
-
-
-def default_source_hx_UA(hp_capacity: float, heat_capacity_rate: float) -> DefaultInputEstimate:
-    """Default source-side evaporator conductance at the rated source flow (``heat_capacity_rate`` [W/K])."""
-    duty = hx_duty_per_nameplate(SOURCE_HX_STRATUM, "heating") * hp_capacity
-    return estimate_hx_UA(SOURCE_HX_STRATUM, duty=duty, heat_capacity_rate=heat_capacity_rate)
 
 
 def rated_source_heat(hp_capacity: float) -> float:
@@ -225,7 +202,7 @@ def warn_if_setpoint_unreachable(
             f"approach), at or above the critical temperature of {ref} ({T_crit_C:.1f} °C). No cycle exists "
             f"there: calls for heat with the tank above about {T_crit_C - approach:.0f} °C will fail "
             "(failure_reason='cycle_invalid') and the tank will not reach its set point. Lower "
-            "T_tank_w_upper_bound, enlarge UA_tank_hx, or use a refrigerant with a higher critical "
+            "T_tank_w_upper_bound, lower LMTD_tank_hx_rated (a larger tank heat exchanger), or use a refrigerant with a higher critical "
             "temperature (e.g. R134a, R290)",
             OperatingLimitWarning,
             stacklevel=4,

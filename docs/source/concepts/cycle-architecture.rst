@@ -51,7 +51,8 @@ running cycle before averaging over frost and defrost.
        <div data-panel="condenser" hidden>
          <strong>Condenser · 2 → 3</strong>
          <div>Condensing vapour heats the tank. <code>_calc_state</code> uses ε-NTU with
-           circulating water and <code>UA_tank_hx</code> without flow.</div>
+           circulating water and the conductance itself without flow, both with
+           <code>UA_tank_hx = hp_capacity / LMTD_tank_hx_rated</code>.</div>
          <div class="cy-equations">
            <code>Q_ref_tank [W] = m_dot_ref × (h₂ − h₃)</code>
            <code>dT_ref_tank [K] = Q_ref_tank / K_tank_hx</code>

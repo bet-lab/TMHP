@@ -1187,25 +1187,29 @@ def charge(request):
 
 def test_the_documented_start_and_end_of_the_stretch():
     """docs/source/models/ashpb.rst (#227): the R32 15 kW unit starts reducing at 57.99 degC and stops
-    where the least duty its speed floor delivers condenses on the limit: 63.76 / 63.04 / 62.28 degC at
+    where the least duty its speed floor delivers condenses on the limit: 63.76 / 63.03 / 62.27 degC at
     -7 / 15 / 35 degC. (63.63 / 62.64 / 61.30 degC while the floor was the most efficient floor machine,
     before #278 dropped the minimum output; 62.66 degC at 15 degC on the ln PR maps of
-    ossorio-r290-te-2026-11-21 (#247).)"""
+    ossorio-r290-te-2026-11-21 (#247); 63.76 / 63.04 / 62.28 degC before the rating-point LMTD
+    defaults (#311).)"""
     model = _quiet(tmhp.AirSourceHeatPumpBoiler, **ISSUE, condensing_limit_control="reduce_duty")
     T_reach, k_hx = condensing_tank_reach(model), model.K_tank_hx
     assert condensing_tank_cutout(model) == pytest.approx(57.99, abs=0.005)
     assert k_hx == pytest.approx(2140.0, rel=0.005)
-    for T0, T_stop in ((-7.0, 63.76), (15.0, 63.04), (35.0, 62.28)):
+    for T0, T_stop in ((-7.0, 63.76), (15.0, 63.03), (35.0, 62.27)):
         q_min = _quiet(smallest_duty_on_condensing_limit, model, model._frost_free_steady_floor(T0))
         assert T_reach - q_min / k_hx == pytest.approx(T_stop, abs=0.01), T0
 
 
 def test_the_issue_band_is_kept_with_reduced_duty_charging():
-    """60-62 degC, R32 15 kW: capped to 55.99-57.99 degC by default, kept when the duty is reduced."""
+    """60-62 degC, R32 15 kW: capped to 55.99-57.99 degC by default, kept when the duty is reduced.
+
+    (55.991-57.991 degC before the rating-point LMTD defaults, #311.)
+    """
     with pytest.warns(OperatingLimitWarning, match="at the nameplate duty"):
         stop = tmhp.AirSourceHeatPumpBoiler(**ISSUE)
     assert stop.condensing_limit_control == "stop"
-    assert (stop.T_tank_w_lower_bound, stop.T_tank_w_upper_bound) == pytest.approx((55.991, 57.991), abs=1e-3)
+    assert (stop.T_tank_w_lower_bound, stop.T_tank_w_upper_bound) == pytest.approx((55.992, 57.992), abs=1e-3)
     with warnings.catch_warnings():
         warnings.simplefilter("error", OperatingLimitWarning)
         reduce = tmhp.AirSourceHeatPumpBoiler(**ISSUE, condensing_limit_control="reduce_duty")
@@ -1565,7 +1569,8 @@ def test_the_search_for_the_smallest_duty_stays_below_the_boiling_point():
 def test_a_limit_met_above_the_boiling_point_constructs_and_keeps_the_band(family):
     """Review, blocker 2: R600a with ``T_cond_max=104``, set points 97-100 degC.
 
-    The default option caps the band at the nameplate cut-out (96.99 degC). With reduced duty the
+    The default option caps the band at the nameplate cut-out (96.99 degC; 96.991 before the rating-point
+    LMTD defaults, #311, 96.992 with them). With reduced duty the
     smallest duty meets the limit above 100 degC (the search handed ``analyze_steady`` a tank of
     103 degC and raised): the boiling point is the limit, and the band asked for is kept.
     """
@@ -1578,7 +1583,7 @@ def test_a_limit_met_above_the_boiling_point_constructs_and_keeps_the_band(famil
         "T_tank_w_upper_bound": 100.0,
     }
     stop = _quiet(cls, **kwargs)
-    assert stop.T_tank_w_upper_bound == pytest.approx(96.991, abs=1e-3)
+    assert stop.T_tank_w_upper_bound == pytest.approx(96.992, abs=1e-3)
     with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
         warnings.simplefilter("error", OperatingLimitWarning)
         m = cls(**kwargs, condensing_limit_control="reduce_duty")
@@ -1587,7 +1592,7 @@ def test_a_limit_met_above_the_boiling_point_constructs_and_keeps_the_band(famil
     df = _run(family, m, 600.0, T_init=96.5, horizon=600.0)
     row = df.iloc[0]
     assert row["failure_reason"] == "none" and row["hp_is_on"] and row["reduced_duty_fraction [-]"] > 0.0
-    assert 96.991 < row["T_tank_w [°C]"] <= T_WATER_BOIL_C + 1e-6
+    assert 96.992 < row["T_tank_w [°C]"] <= T_WATER_BOIL_C + 1e-6
     assert row["hp_stop_reason"] in (None, STOP_BOILING_LIMIT)
 
 
@@ -1630,7 +1635,8 @@ def test_run_time_and_compressor_state_agree_at_the_stop():
     Before (the review's case, on the compressor map of that time): run-time fractions 0.196 /
     0.175 / 0.175 with one start, and a final state "running for 3600 s" although the compressor
     had run 654 s. With a minimum rest time the stop is a real one. At 35 degC outdoor the stop
-    is at 62.28 degC (61.30 degC before #278); the runs start 0.3 K below it.
+    is at 62.27 degC (61.30 degC before #278, 62.28 degC before the rating-point LMTD defaults, #311);
+    the runs start 0.3 K below it.
     """
     m = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
@@ -1676,20 +1682,22 @@ def test_run_time_and_compressor_state_agree_at_the_stop():
         state, row = _quiet(hold.step, state, inputs, 1200.0)
         fractions.append(row["runtime_fraction [-]"])
         assert row["hp_stop_reason"] == STOP_CONDENSING_LIMIT and row["hp_starts [-]"] == (1 if i == 0 else 0)
-    assert fractions == pytest.approx([0.21333, 0.18794, 0.18794], abs=1e-4)
+    # 0.21333 / 0.18794 / 0.18794 before the rating-point LMTD defaults (#311)
+    assert fractions == pytest.approx([0.21168, 0.18720, 0.18720], abs=1e-4)
     assert state.hp_running_prev and state.hp_phase_age_s == 3600.0
 
 
 @pytest.mark.parametrize("dt, steps", [(60.0, 12), (600.0, 3), (3600.0, 2)])
 def test_a_tank_that_cools_to_the_stop_and_is_held_there_starts_once(dt, steps):
-    """Final review: the same unit from 62.78 degC, 0.5 K above its stop at 35 degC outdoor (62.2778 degC).
+    """Final review: the same unit from 62.78 degC, 0.5 K above its stop at 35 degC outdoor (62.2675 degC).
 
     The tank cools to the stop and the compressor holds it there. Before, the step in which it got
     there ended at 61.303528 degC (600 s), 1.3e-4 K above the stop, and the next step counted a
     stop and a second start; the same with 60 s and 3600 s steps. (The stop was 61.3034 degC then,
     on the ln PR maps of ossorio-r290-te-2026-11-21; #247. It is 62.2778 degC since #278 took the
     least duty the speed floor delivers for the smallest that runs; the set points moved up by 1 K
-    with it, so that the tank still starts below them and above the stop.)
+    with it, so that the tank still starts below them and above the stop. It is 62.2675 degC with the
+    rating-point LMTD defaults, #311.)
     """
     m = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
@@ -1710,18 +1718,21 @@ def test_a_tank_that_cools_to_the_stop_and_is_held_there_starts_once(dt, steps):
     started = next(i for i, row in enumerate(rows) if row["hp_starts [-]"])
     assert started == (4 if dt == 60.0 else 0)
     for row in rows[:started]:
-        # 61.3034 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 61.3035 before #278
-        assert not row["hp_is_on"] and row["T_tank_w [°C]"] > 62.2778
+        # 61.3034 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 61.3035 before #278,
+        # 62.2778 before the rating-point LMTD defaults (#311)
+        assert not row["hp_is_on"] and row["T_tank_w [°C]"] > 62.2675
     for row in rows[started:]:
         # Held at the stop from the step in which the tank got there, to the last digits of the balance.
-        # 61.303399 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 61.303506 before #278
-        assert row["T_tank_w [°C]"] == pytest.approx(62.277824, abs=1e-6)
+        # 61.303399 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 61.303506 before #278,
+        # 62.277824 before the rating-point LMTD defaults (#311)
+        assert row["T_tank_w [°C]"] == pytest.approx(62.267514, abs=1e-6)
         assert row["T_tank_w [°C]"] == pytest.approx(rows[-1]["T_tank_w [°C]"], abs=1e-9)
         assert row["hp_is_on"] and row["hp_stop_reason"] == STOP_CONDENSING_LIMIT
         assert row["reduced_duty_fraction [-]"] == row["runtime_fraction [-]"] > 0.0
         assert row["reduced_duty_withheld"] is None
-    # A step that is all hold runs the share of the time that covers the loss at the stop.
-    assert rows[-1]["runtime_fraction [-]"] == pytest.approx(0.18794, abs=1e-5)
+    # A step that is all hold runs the share of the time that covers the loss at the stop
+    # (0.18794 before the rating-point LMTD defaults, #311).
+    assert rows[-1]["runtime_fraction [-]"] == pytest.approx(0.18720, abs=1e-5)
     assert state.hp_running_prev and state.hp_phase_age_s < steps * dt
 
 
@@ -1732,8 +1743,8 @@ def test_the_heat_of_a_hold_after_cooling_depends_on_the_step_as_the_closing_bal
     that balance takes the loss of the whole step at its end temperature: a long step charges the
     cooling with the loss at the stop, short ones with the larger loss of the warmer tank. So the
     hour's heat is not the same number at every step size, as the heat of the events is; measured
-    3624.79, 3624.72 and 3624.72 kJ (66 J less with the long steps; 3624.29 and 3624.22 kJ before
-    #278, from 1 K lower).
+    3618.24, 3618.17 and 3618.17 kJ (69 J less with the long steps; 3624.29 and 3624.22 kJ before
+    #278, from 1 K lower; 3624.79 and 3624.72 kJ before the rating-point LMTD defaults, #311).
     """
     m = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
@@ -1754,9 +1765,10 @@ def test_the_heat_of_a_hold_after_cooling_depends_on_the_step_as_the_closing_bal
     assert [hour[dt][2] for dt in STEPS] == [1, 1, 1]
     for dt in STEPS:
         assert hour[dt][1] == pytest.approx(hour[60.0][1], abs=1e-9)
-        # 61.303399 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 61.303506 before #278
-        assert hour[dt][1] == pytest.approx(62.277824, abs=1e-6)
-        assert hour[dt][0] == pytest.approx(3.62475e6, rel=5e-5)
+        # 61.303399 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 61.303506 before #278,
+        # 62.277824 and 3.62475e6 J before the rating-point LMTD defaults (#311)
+        assert hour[dt][1] == pytest.approx(62.267514, abs=1e-6)
+        assert hour[dt][0] == pytest.approx(3.61820e6, rel=5e-5)
     # Not the same heat, and in the direction the closing balance gives: less with the longer steps.
     assert 30.0 < hour[60.0][0] - hour[600.0][0] < 130.0
     assert hour[3600.0][0] == pytest.approx(hour[600.0][0], abs=5.0)
@@ -1772,8 +1784,9 @@ def test_near_the_bound_of_the_scaling_the_row_is_still_one_cycle():
 
     The review's case had 0.098 % more than asked, against the 0.1 % allowed (5367.48 W asked,
     5372.76 W delivered). Since #278 the smallest duty found for the stop is the least the speed
-    floor delivers (4253.35 W), and the cycle there delivers 0.01 % more (4253.77 W): the scaling
-    is the same, its factor further from the bound.
+    floor delivers (4267.23 W), and the cycle there delivers 0.01 % more (4267.66 W): the scaling
+    is the same, its factor further from the bound. (4253.35 and 4253.77 W before the rating-point
+    LMTD defaults, #311.)
     """
     m = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
@@ -1797,19 +1810,21 @@ def test_near_the_bound_of_the_scaling_the_row_is_still_one_cycle():
     row, (asked, cycle) = rows[2], solved[-1]
     assert [r["hp_starts [-]"] for r in rows] == [1, 0, 0] and row["hp_stop_reason"] == STOP_CONDENSING_LIMIT
     assert row["reduced_duty_withheld"] is None and row["reduced_duty_fraction [-]"] == row["runtime_fraction [-]"]
-    # 62.484797 at 45 degC on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 62.491982 before #278
-    assert row["T_tank_w [°C]"] == pytest.approx(63.012575, abs=1e-5)
+    # 62.484797 at 45 degC on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 62.491982 before #278,
+    # 63.012575 before the rating-point LMTD defaults (#311)
+    assert row["T_tank_w [°C]"] == pytest.approx(63.006419, abs=1e-5)
     assert row["T_tank_w [°C]"] == pytest.approx(rows[1]["T_tank_w [°C]"], abs=1e-9)  # held at the stop
     # The cycle at the speed floor has more than asked, within what the tolerance lets through.
     delivered = cycle["Q_ref_tank [W]"]
     assert cycle["cmp_rpm [rpm]"] == pytest.approx(8.0 * 60.0)
-    assert asked == pytest.approx(4253.35, rel=1e-5) and delivered == pytest.approx(4253.77, rel=1e-5)
+    assert asked == pytest.approx(4267.23, rel=1e-5) and delivered == pytest.approx(4267.66, rel=1e-5)
     factor = asked / delivered
     assert 1.0 / (1.0 + DUTY_MATCH_RTOL) < factor < 1.0
     # Every rate of the row is the cycle's times that factor, averaged over the step.
     share = row["runtime_fraction [-]"]
-    # 0.20345 at 45 degC on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 0.20404 before #278
-    assert share == pytest.approx(0.25762, abs=1e-4)
+    # 0.20345 at 45 degC on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 0.20404 before #278,
+    # 0.25762 before the rating-point LMTD defaults (#311)
+    assert share == pytest.approx(0.25678, abs=1e-4)
     assert row["Q_ref_tank [W]"] == pytest.approx(share * asked, rel=1e-12)
     for key in ("Q_ref_tank [W]", "E_cmp [W]", "E_tot [W]", "E_ou_fan [W]", "m_dot_ref [kg/s]", "Q_ref_ou [W]"):
         assert row[key] == pytest.approx(share * factor * cycle[key], rel=1e-12), key
@@ -2107,13 +2122,15 @@ COMPETING = {
         600.0,
         "compressor",
     ),
-    # With the default wet outdoor coil the outdoor coil withholds the charging at -15 and -16 degC, before the
-    # pressure ratio does; from -17 degC it is the pressure ratio.
-    "pressure-ratio limit at -17 degC": (
+    # With the default wet outdoor coil the outdoor coil withholds the charging at -15 to -17 degC, before the
+    # pressure ratio does; from -18 degC it is the pressure ratio. (From -17 degC before the rating-point LMTD
+    # defaults, #311: the larger outdoor coil evaporates warmer, so the pressure ratio reaches its ceiling
+    # at the knee 1 K colder.)
+    "pressure-ratio limit at -18 degC": (
         tmhp.AirSourceHeatPumpBoiler,
         dict(R32_COLD, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0),
         57.0,
-        -17.0,
+        -18.0,
         None,
         600.0,
         "pressure_ratio",
@@ -2191,17 +2208,19 @@ def test_a_qualified_source_state_is_checked_once_with_three_cycles():
 def test_the_verdict_follows_the_source_state_of_each_step():
     """Outdoor air moving across the point where the pressure-ratio limit starts to hold the knee.
 
-    R32, 15 kW: at -8 degC the condensing limit governs the stretch; at -17 degC the pressure
-    ratio is at its ceiling at the knee, short of the nameplate duty (11.3 of 15 kW), and the
+    R32, 15 kW: at -8 degC the condensing limit governs the stretch; at -18 degC the pressure
+    ratio is at its ceiling at the knee, short of the nameplate duty (10.0 of 15 kW), and the
     charging is withheld. Every step is that of its own outdoor state: on the limit at -8 degC,
-    and at -17 degC the step a ``"stop"`` model with the same band takes from the same state.
-    At -15 and -16 degC the outdoor coil withholds the charging instead, before the pressure
-    ratio does.
+    and at -18 degC the step a ``"stop"`` model with the same band takes from the same state.
+    At -15 to -17 degC the outdoor coil withholds the charging instead, before the pressure
+    ratio does. (-17 degC and 11.3 kW before the rating-point LMTD defaults, #311, which give
+    the outdoor coil a larger conductance: it evaporates warmer, and the pressure ratio reaches
+    its ceiling at the knee 1 K colder.)
     """
     kwargs = dict(R32_COLD, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0)
     m = _quiet(tmhp.AirSourceHeatPumpBoiler, **kwargs, condensing_limit_control="reduce_duty")
     stop = _stop_model_with_the_band_of(tmhp.AirSourceHeatPumpBoiler, kwargs, m)
-    outdoor = [-8.0, -17.0, -17.0, -8.0, -17.0, -8.0, -8.0]
+    outdoor = [-8.0, -18.0, -18.0, -8.0, -18.0, -8.0, -8.0]
     state, rows = m.make_initial_state(57.0), []
     for i, T0 in enumerate(outdoor):
         inputs = dict(n=i, current_time_s=i * 120.0, T0=T0, dV_mix_w_out=0.0, T_sup_w=15.0, T_sur=20.0)
@@ -2313,8 +2332,9 @@ def test_the_three_points_of_the_check_do_not_see_a_limit_between_them(between_t
     """The stretch qualifies: knee, middle and stop each deliver the condensing limit's duty, under no other limit."""
     for dt in STEPS:
         _, _, cycles, (floor, reason), m = between_the_samples[dt]
-        # 2447.3 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247)
-        assert reason is None and floor == pytest.approx(2454.1, rel=1e-4), dt
+        # 2447.3 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 2454.1 before the rating-point
+        # LMTD defaults (#311)
+        assert reason is None and floor == pytest.approx(2452.56, rel=1e-4), dt
         knee, reach = condensing_tank_cutout(m), condensing_tank_reach(m)
         stop = reach - floor / m.K_tank_hx
         first = cycles[0][0]

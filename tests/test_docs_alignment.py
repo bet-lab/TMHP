@@ -217,12 +217,13 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
     cold_wall = request | {"T_bhe_wall": -10.0}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        small = GroundSourceHeatPump(UA_ground_evap_rated=40.0)
+        # A 40 W/K evaporator; the condenser keeps its default LMTD (a value given for one role alone sizes both).
+        small = GroundSourceHeatPump(LMTD_ground_evap_rated=100.0, LMTD_ground_cond_rated=5.0)
         off = small.analyze_steady(**request)
         prescribed = small.analyze_steady(**request, ground_flow_lpm=12.0)
         mapped_models = [
-            GroundSourceHeatPump(UA_ground_evap_rated=40.0, **mapping),
-            GroundSourceHeatPump(UA_ground_evap_rated=40.0, **map_alone),
+            GroundSourceHeatPump(LMTD_ground_evap_rated=100.0, LMTD_ground_cond_rated=5.0, **mapping),
+            GroundSourceHeatPump(LMTD_ground_evap_rated=100.0, LMTD_ground_cond_rated=5.0, **map_alone),
             GroundSourceHeatPumpBoiler(**mapping),
         ]
         mapped = [
@@ -238,7 +239,12 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
             {"dp_aux_ref": 200000.0},
             {"ground_flow_constant_lpm": 14.0},
         )
-        coupled = [GroundSourceHeatPump(UA_ground_evap_rated=40.0, **one).analyze_steady(**request) for one in settings]
+        coupled = [
+            GroundSourceHeatPump(LMTD_ground_evap_rated=100.0, LMTD_ground_cond_rated=5.0, **one).analyze_steady(
+                **request
+            )
+            for one in settings
+        ]
         refused = GroundSourceHeatPumpBoiler().analyze_steady(
             T_tank_w=40.0, T_source=-40.0, Q_ref_tank=4000.0, ground_flow_lpm=24.0
         )

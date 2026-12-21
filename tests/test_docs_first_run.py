@@ -46,7 +46,7 @@ def test_first_run_output_matches_both_the_plot_and_the_transcript(capsys):
     assert row["capacity_clamped"] is None
     assert row["T_tank_w [°C]"] == 55 and row["T0 [°C]"] == 5
     assert row["Q_ref_tank [W]"] == pytest.approx(8000)
-    assert row["cop_sys [-]"] == pytest.approx(2.48, abs=0.005)
+    assert row["cop_sys [-]"] == pytest.approx(2.49, abs=0.005)
     assert row["cop_ref [-]"] == pytest.approx(row["Q_ref_tank [W]"] / row["E_cmp [W]"])
     assert row["defrost_fraction [-]"] > 0
     output = capsys.readouterr().out.strip()
@@ -116,7 +116,7 @@ def test_quick_start_reduces_exchanger_conductance_at_fixed_duty(capsys):
         exec(_examples(guide)[2], scope)
     trial = scope["trial"]
     assert trial["failure_reason"] == "none" and trial["capacity_clamped"] is None
-    assert round(scope["result"]["UA_tank_hx [W/K]"]) == 3749
+    assert round(scope["result"]["UA_tank_hx [W/K]"]) == 3750
     assert trial["UA_tank_hx [W/K]"] == 3000
     for key in ("T0 [°C]", "T_tank_w [°C]", "Q_request [W]", "Q_ref_tank [W]"):
         assert trial[key] == pytest.approx(scope["result"][key])

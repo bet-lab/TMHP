@@ -51,6 +51,16 @@ VALUES = {
     "UA_evap_rated": 2500.0,
     "UA_cond": 2000.0,
     "UA_evap": 1500.0,
+    # Conductances [W/K] replaced by the exchanger's rating-point LMTD.
+    "UA_tank_hx": 3000.0,
+    "UA_ou_rated": 3000.0,
+    "UA_ou_evap_rated": 2500.0,
+    "UA_iu_rated": 1500.0,
+    "UA_ground_rated": 2000.0,
+    "UA_ground_evap_rated": 2000.0,
+    "ground_hx_ua_per_capacity": 0.18,
+    "UA_ground": 2000.0,
+    "UA_water": 2000.0,
     "n_cond": 0.6,
     "n_evap": 0.6,
     "dV_ou_fan_a_design": 2.0,
@@ -169,9 +179,11 @@ VARIANTS = {
 def test_a_variant_names_itself_and_points_past_its_constructor(cls) -> None:
     subsystems = {name: make() for name, make in VARIANTS[cls].items()}
     model, deprecations = _build(cls, **subsystems, UA_tank=3000.0)
-    assert [str(w.message) for w in deprecations] == [
-        f"{cls.__name__}(UA_tank=...) is deprecated; use UA_tank_hx instead."
-    ]
+    (older,) = (argument for argument in DEPRECATED_ARGUMENTS["ASHPB"] if argument.name == "UA_tank")
+    assert [str(w.message) for w in deprecations] == [deprecation_message(cls.__name__, older)]
+    assert str(deprecations[0].message).startswith(
+        f"{cls.__name__}(UA_tank=...) is deprecated; use LMTD_tank_hx_rated instead."
+    )
     assert deprecations[0].filename == __file__
     assert model.UA_tank_hx == 3000.0
 

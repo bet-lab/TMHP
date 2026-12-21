@@ -86,11 +86,11 @@ of being solved silently:
 * a borefield you sized that carries more than **80 W/m** at the rated
   source-side heat (attribute ``q_bhe_rated``).
 
-The default indoor coil (``UA_iu_rated``) is the effective conductance that,
-at the rated duty and this airflow, leaves the supply air 2.79 K from the
-condensing temperature: the leaving-end approach water-to-air units print at
-their rating point (:doc:`/validation/defaults`, *Heat-exchanger
-conductance*). The same value serves cooling (the coil is dry).
+The default indoor coil has a rating-point LMTD (``LMTD_iu_rated``) of 7.5 K:
+the mean temperature difference that carries the nameplate duty at this
+airflow. Its conductance is ``UA_iu_rated = hp_capacity / LMTD_iu_rated``
+(:doc:`/validation/defaults`, *Heat-exchanger conductance*). The same value
+serves cooling (the coil is dry).
 ``indoor_approach_max_K`` defaults to 25 K.
 
 The indoor coil takes the density of the room air it draws in, as the coils of
@@ -99,7 +99,7 @@ rated flow and limits are volumes at the coil inlet, and the coil NTU, the fan
 heat, the reported air energy flows and the air exergy all use the mass flow
 ``air_density(T_a_room) * dV_iu_a``. Room air at 20 to 27 °C is 1.7 to 4.0 %
 lighter than the 15 °C standard air (1.225 kg/m³). The default 4 kW unit at
-a 0 °C borehole wall and a 20 °C room has a system COP of 3.633 at nameplate.
+a 0 °C borehole wall and a 20 °C room has a system COP of 3.558 at nameplate.
 
 .. note::
 
@@ -143,7 +143,7 @@ the default runs:
    from tmhp import GroundSourceHeatPump
 
    gshp = GroundSourceHeatPump()                                        # 4 kW, 25 % ethylene glycol
-   gshp.analyze_steady(Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0)   # leaves at -6.6 °C, system COP 3.63
+   gshp.analyze_steady(Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0)   # leaves at -6.6 °C, system COP 3.56
    GroundSourceHeatPump(source_fluid="water").analyze_steady(
        Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0
    )                                                                    # off: source_fluid_freezing
@@ -218,22 +218,22 @@ diagnostic (NaN on every other row).
      - 1 000 W
    * - 1 065 W (just above ``Q_min``)
      - 1 065 W
-     - 362 W
-     - 2.95
-     - 750 W
+     - 356 W
+     - 3.00
+     - 755 W
      - 0 W
    * - 2 000 W
      - 2 000 W
-     - 505 W
-     - 4.00
-     - 1 569 W
+     - 511 W
+     - 3.96
+     - 1 565 W
      - 0 W
 
 The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
-borehole wall and 1.14 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-room) — 27 % and 29 % of the nameplate. Just above it the only operating
+borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
+room) — 27 % and 28 % of the nameplate. Just above it the only operating
 points turn the indoor fan down to its smallest airflow, and the COP falls
-(2.96 against 4.00 at 2 kW).
+(3.00 at 1 065 W against 3.96 at 2 kW).
 
 **In a dynamic run** a step without an operating point is an off step:
 it adds no load to the ground history, and the borehole recovers through it as

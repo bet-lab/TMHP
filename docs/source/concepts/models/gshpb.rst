@@ -53,7 +53,7 @@ takes in water at 50 °C and delivers it at 55 °C.
 For a lower-temperature example, the B0/W35 row of ``operating_range()``
 uses 30 °C entering water and 35 °C leaving water. With the default R290
 machine the condensing temperature is 2.0 K above the water outlet, the
-evaporating temperature is −6.6 °C and the cycle COP is 4.04. The loop
+evaporating temperature is −6.7 °C and the cycle COP is 4.04. The loop
 liquid leaves the heat pump at about −3 °C. This point requires an
 antifreeze such as the default 25 % ethylene glycol (see :ref:`source-fluid`).
 
@@ -68,17 +68,17 @@ antifreeze such as the default 25 % ethylene glycol (see :ref:`source-fluid`).
       - ``hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated`` 5 K
       - Circulation flow through the plate condenser (the EN 14511 30/35 °C
         rating). ``0`` selects a coil without circulating water, whose
-        ``UA_tank_hx`` you give.
-    * - ``UA_tank_hx``
-      - Leaving-end approach 2.01 K [W/K]
-      - Plate condenser at the rated circulation flow, the tank water entering
-        it: the effective conductance that reproduces the approach of the
-        plate condensers of ASHPB (air-to-water) units.
-    * - ``UA_ground``
-      - Leaving-end approach 3.47 K [W/K]
-      - Fluid-to-refrigerant evaporator at the rated loop flow, sized for the
-        heat it absorbs per watt of heating nameplate: the approach of the
-        coaxial evaporators of water-to-air units
+        ``LMTD_tank_hx_rated`` you give.
+    * - ``LMTD_tank_hx_rated``
+      - 4.0 K
+      - Rating-point LMTD of the plate condenser at the rated circulation
+        flow, the tank water entering it. Its conductance is
+        ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated`` (2,000 W/K at 8 kW).
+    * - ``LMTD_ground_rated``
+      - 6.5 K
+      - Rating-point LMTD of the fluid-to-refrigerant evaporator at the rated
+        loop flow. Its conductance is
+        ``UA_ground = hp_capacity / LMTD_ground_rated`` (1,231 W/K at 8 kW)
         (:doc:`/validation/defaults`, *Heat-exchanger conductance*).
     * - ``ground_flow_ref_lpm``
       - ``0.75 × hp_capacity / (ρ c · 3 K)``
@@ -271,8 +271,8 @@ liquid or any other limit.
 3 K. In heating the coldest liquid is the one leaving the evaporator
 (``T_bhe_f_in [°C]``). The 3 K is the distance between that liquid and the
 evaporator surface: with the default source heat exchanger and flow the
-refrigerant evaporates 3.1 K below the leaving liquid at the B0/W55 rating
-(3.6 K at B0/W35). The limit is checked on the leaving liquid only: where the
+refrigerant evaporates 3.2 K below the leaving liquid at the B0/W55 rating
+(3.7 K at B0/W35). The limit is checked on the leaving liquid only: where the
 evaporator approach is larger the evaporating refrigerant can sit below the
 freezing point (at ``T_tank_w=35``, ``T_source=-5.1`` and 8 kW the liquid leaves
 at -7.9 °C, 3.0 K above the freezing point of -10.97 °C, and the refrigerant
@@ -321,10 +321,9 @@ difference, the evaporator effectiveness and the default flow (which keeps the
 film inside the U-tube) and the laminar-flow warning. Five things do not
 follow it:
 
-- ``UA_ground`` is the conductance you give or the approach-temperature
-  default; it is not derated for the mixture's poorer film coefficient (the
-  default is stated at the mixture's own heat capacity rate, but its approach
-  comes from tables that do not name the liquid and are read as water). Pass a smaller value when
+- ``UA_ground``, ``hp_capacity / LMTD_ground_rated``, is not derated for the
+  mixture's poorer film coefficient: the default LMTD of 6.5 K does not name
+  a liquid. Give a larger ``LMTD_ground_rated`` (a smaller conductance) when
   you know it.
 - The default pump power is the ASHRAE grade B allowance for the capacity,
   whatever the liquid. A grade is a property of the whole installation, pipe
@@ -372,8 +371,8 @@ give a larger ``ground_flow_ref_lpm`` or a smaller pipe.
    The GSHPB and the GSHP default to 25 % ethylene glycol, which runs down
    to -8.0 °C, and a loop declared as water stops at 3 °C. The glycol's
    properties enter the results: the system COP of the default 4 kW
-   ``GroundSourceHeatPump`` against a 0 °C borehole wall is 3.633, and that of
-   this boiler (R290) is 3.722 at B0/W35 and 2.574 at B0/W55
+   ``GroundSourceHeatPump`` against a 0 °C borehole wall is 3.558, and that of
+   this boiler (R290) is 3.715 at B0/W35 and 2.569 at B0/W55
    (``operating_range()``). To run with the properties of water and no limit
    to speak of, pass a hand-built fluid:
 
@@ -569,7 +568,7 @@ In the multi-node modes the condenser is a coil immersed in the tank:
 ``K_tank_hx`` spread evenly over the nodes, or all of it at
 ``condenser_node`` (0 = top). ``K_tank_hx`` is the conductance of the tank
 heat exchanger at the circulation flow (1,141 W/K for the default machine);
-it equals ``UA_tank_hx`` (1,999 W/K) only for a coil without circulating
+it equals ``UA_tank_hx`` (2,000 W/K) only for a coil without circulating
 water (``m_dot_w_rated=0``). Heat flows only into water colder than the
 refrigerant:
 
@@ -597,7 +596,7 @@ refrigerant:
   the step (the level the run ends on when it warms its water), which is
   the one no heated water exceeds. A long step therefore pays for the
   condenser its run had: a coil over the whole tank, 55 to 65 °C without a
-  draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped
+  draw, takes 0.404 kWh at 60 s steps and 0.403 kWh at 600 s, as the lumped
   tank does.
 - The condensing temperature a step ends on is not taken above the
   condensing limit. A step whose heat would need more is held instead: the
@@ -628,8 +627,8 @@ refrigerant:
   one (``failure_reason == "none"``, ``hp_stop_reason ==
   "condensing_limit"``), and the condensing temperature never needs to go
   above the limit. With a top coil, R290, over 6 h the heat delivered agrees
-  from 60 s to 600 s steps (0.240 kWh), and so does the electricity (0.0888
-  and 0.0887 kWh).
+  from 60 s to 600 s steps (0.240 kWh), and so does the electricity (0.0889
+  and 0.0888 kWh).
 
 Results of a multi-node tank agree between 60 s and 600 s steps within
 about 2 % of heat and 5 % of electricity, the lumped tank's own margin

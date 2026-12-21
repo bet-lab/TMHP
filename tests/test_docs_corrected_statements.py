@@ -761,13 +761,13 @@ def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
     row = _quiet(boiler.analyze_steady, 40.0, 7.0, 9000.0)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
     assert row["capacity_binding"] == "outdoor_coil" and 0.0 < row["Q_ref_tank [W]"] < 9000.0
-    # Below the least the coil carries: ASHP's indoor fan held at its rated flow, 2.3 kW of cooling for a saturated
+    # Below the least the coil carries: ASHP's indoor fan held at its rated flow, 2 kW of cooling for a saturated
     # 27 °C room; ASHPB's 30 kW/K outdoor coil held at 10 m³/s (the detail is in the test above).
     default = _quiet(tmhp.AirSourceHeatPump)
     held = _quiet(
         tmhp.AirSourceHeatPump, dV_iu_fan_a_min=default.dV_iu_fan_a_rated, dV_iu_fan_a_max=default.dV_iu_fan_a_rated
     )
-    row = _quiet(held.analyze_steady, 2300.0, 15.0, 27.0, RH_room=1.0, verbose=False, postprocess=False)
+    row = _quiet(held.analyze_steady, 2000.0, 15.0, 27.0, RH_room=1.0, verbose=False, postprocess=False)
     assert row["failure_reason"] == "hx_not_converged" and row["Q_ref_iu [W]"] == 0.0
     assert row["capacity_clamped"] is None
 

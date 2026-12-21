@@ -63,7 +63,6 @@ from tmhp import (
     WaterSourceHeatPumpBoiler,
 )
 from tmhp._constructor_docs import parse_groups
-from tmhp.default_inputs import _hx_stratum, hx_duty_per_nameplate
 from tmhp.pump import calc_pipe_pressure_drop
 
 from ._docs_figures import NUMBER, Shown, decimals, flat, shown, states, states_clear, value
@@ -99,13 +98,6 @@ USES: dict[str, str] = {
         "the page itself: splits a constructor docstring into its entries, so that a row can read the figure under "
         "test, or another figure of the page it takes as an input (the source-side share of hp_capacity)"
     ),
-    "tmhp.default_inputs._hx_stratum": (
-        "the archive's leaving approach dT_out of an exchanger stratum, which the page names through estimate_hx_UA; "
-        "the figure checked is the air temperature or the 1 of the law, not dT_out"
-    ),
-    "tmhp.default_inputs.hx_duty_per_nameplate": (
-        "the archive's duty per watt of nameplate of a stratum, an input of the same law (not the figure checked)"
-    ),
     "tmhp.pump.calc_pipe_pressure_drop": (
         "the Darcy-Weisbach friction law the entry names but does not state; the figure checked enters only its "
         "arguments (the branch length, the bore)"
@@ -118,7 +110,6 @@ USES: dict[str, str] = {
     "tmhp.heat_exchanger.calc_UA_from_dV_fan": "spy: records the airflow and conductance a run passes",
     "tmhp.g_function.calc_submerged_coil_thermal_resistance": "spy: counts the constructor's calls",
     "tmhp.ground_defaults.calc_borehole_reynolds": "spy: records the viscosity and flow GSHP passes to its Reynolds check",
-    "tmhp._source_boiler.SOURCE_HX_STRATUM": "the key of the boiler source exchanger's stratum in the archive (a name)",
     "tmhp.dynamic_context.check_hp_schedule_active": (
         "spy: records the hour of the day each step of a run passes to the schedule check, and calls it"
     ),
@@ -441,18 +432,15 @@ def capped_floor(scope: str, floor: float) -> None:
     assert rated.E_cmp != pytest.approx(default(scope).reference_state.E_cmp, rel=1e-6), rated
 
 
-def ua_with_air(arg: str, stratum: str, mode: str | None, flow: str) -> Callable[..., None]:
-    """The default conductance ``arg`` is the leaving-approach law of ``stratum`` (``C ln(1 + Q / (C dT_out))``, as the
-    archive states it) for air at the figure [°C] at the rated airflow."""
+def default_lmtd(lmtd: str, ua: str) -> Callable[..., None]:
+    """Left out, ``lmtd`` is the figure [K]: the default model holds it, records it in ``default_input_estimates``,
+    and its conductance ``ua`` is ``hp_capacity`` divided by it."""
 
-    def rule(scope: str, T_air: float) -> None:
+    def rule(scope: str, figure: float) -> None:
         model = default(scope)
-        ratio = 1.0 if mode is None else hx_duty_per_nameplate(stratum, mode)
-        C = air_capacity_rate(getattr(model, flow), T_air)
-        law = _hx_stratum(stratum)[1]["law"]
-        assert law["kind"] == "leaving_approach", law
-        Q = ratio * model.hp_capacity
-        assert getattr(model, arg) == pytest.approx(C * math.log1p(Q / (C * law["dT_out_K"])), rel=1e-9), (arg, T_air)
+        assert getattr(model, lmtd) == figure, (lmtd, getattr(model, lmtd))
+        assert model.default_input_estimates[lmtd].value == figure, model.default_input_estimates[lmtd]
+        assert getattr(model, ua) == pytest.approx(model.hp_capacity / figure, rel=1e-12), (ua, getattr(model, ua))
 
     return rule
 
@@ -1639,7 +1627,10 @@ def pump_in_total(scope: str, per_ton: float) -> None:
         C = result["dV_bhe_f [m3/s]"] * fluid.rho * fluid.cp
         inlet = result["T_bhe_f_out [°C]"] + model.E_pmp / C
         share = (inlet - result["T_bhe_f_in [°C]"]) / (inlet - result["T_ref_evap_sat [°C]"])
-        assert share == pytest.approx(-math.expm1(-result["UA_ground [W/K]"] / C), rel=1e-6), (share, result)
+        # The loop-liquid temperatures close to the ground loop's fluid tolerance (1e-5 K,
+        # GroundSourceHeatPump._FLUID_TEMPERATURE_TOL_K): the share holds to ten times that over the approach.
+        tolerance = 10.0 * model._FLUID_TEMPERATURE_TOL_K / (inlet - result["T_ref_evap_sat [°C]"])
+        assert share == pytest.approx(-math.expm1(-result["UA_ground [W/K]"] / C), abs=tolerance), (share, result)
     C = result["dV_bhe_f [m3/s]"] * fluid.rho * fluid.cp
     evaporator = result["Q_ref_water [W]" if scope == "WSHPB" else "Q_ref_ground [W]"]
     heat = evaporator - C * (result["T_bhe_f_out [°C]"] - result["T_bhe_f_in [°C]"])
@@ -1732,40 +1723,6 @@ def always_scheduled(scope: str, start: float, end: float) -> None:
         )
     assert set(answers) == {k / 2.0 for k in range(n)}, sorted(answers)
     assert all(answers.values()), answers
-
-
-def liquid_rate(model: Any) -> float:
-    """The heat-capacity rate [W/K] of the model's ``source_fluid`` at ``ground_flow_ref_lpm``."""
-    fluid = model.source_fluid
-    return model.ground_flow_ref_lpm / 60_000.0 * fluid.rho * fluid.cp
-
-
-def air_rate(flow: str, where: tuple[str, str]) -> Callable[[str, Any], float]:
-    """The heat-capacity rate [W/K] of air at the model's ``flow`` and the temperature the entry ``where`` states."""
-    return lambda scope, model: air_capacity_rate(getattr(model, flow), page(scope, *where))
-
-
-def nameplate_duty(stratum: str) -> Callable[[str, Any], float]:
-    """The duty the archive's exchangers of ``stratum`` carry per watt of nameplate in the mode of the model's
-    ``rated_condition``, times ``hp_capacity``."""
-    return lambda scope, model: hx_duty_per_nameplate(stratum, model.reference_state.condition.mode) * model.hp_capacity
-
-
-def leaving_approach(
-    stratum: str, arg: str, rate: Callable[[str, Any], float], duty: Callable[[str, Any], float]
-) -> Callable[..., None]:
-    """The default ``arg`` of the model is ``C ln(one + Q / (C dT_out))``, the leaving-approach law of ``stratum``
-    (``dT_out`` the archive's approach), with the heat-capacity rate ``C`` and the duty ``Q`` computed from what the
-    entry names: ``rate(scope, model)`` and ``duty(scope, model)``."""
-
-    def rule(scope: str, one: float) -> None:
-        law = _hx_stratum(stratum)[1]["law"]
-        assert law["kind"] == "leaving_approach", law
-        model = default(scope)
-        C, Q = rate(scope, model), duty(scope, model)
-        assert getattr(model, arg) == pytest.approx(C * math.log(one + Q / (C * law["dT_out_K"])), rel=1e-12)
-
-    return rule
 
 
 def airflow_exponent(scope: str, exponent: float) -> None:
@@ -2425,7 +2382,10 @@ def search_bound(scope: str, ceiling: float) -> None:
     bound = rating_search_bound(scope)
     states(shown(ceiling), bound, f"{scope}: the speed bound of the rating solve")
     speed, factor = highest_rated_speed(scope)
-    assert bound * (1.0 - 1e-4) < speed <= bound, (speed, bound)
+    # A cooling rating brackets the condenser duty among duties whose speed lies inside the bound, so the
+    # last capacity it builds can stop a little short of the bound itself (the default GSHP at 149.98 rev/s,
+    # 1.3e-4 below 150 however finely the factor is bisected); 5e-4 of the bound is far below any other limit.
+    assert bound * (1.0 - 5e-4) < speed <= bound, (speed, bound)
     with pytest.raises(ValueError):
         rated_speed(scope, factor * 1.001)
 
@@ -2774,12 +2734,6 @@ BOUND: list[Bound] = [
         rule=charge_reference,
     ),
     Bound(
-        "ASHPB",
-        "rated_condition",
-        "is sized with air at {} °C whatever",
-        rule=ua_with_air("UA_ou_rated", "outdoor_coil|fin_tube|evaporating", "heating", "dV_fan_a_rated"),
-    ),
-    Bound(
         "ASHP",
         "rated_condition",
         "T1 cooling (outdoor air at {} °C, indoor air at {} °C)",
@@ -2790,17 +2744,6 @@ BOUND: list[Bound] = [
         "rated_condition",
         "H1 (outdoor air at {} °C, indoor air at {} °C)",
         result=lambda s: rated_state_point(s, "heating"),
-    ),
-    Bound(
-        "ASHP",
-        "rated_condition",
-        "take air at {} °C and {} °C whatever",
-        rule=lambda s, cooling, heating: (
-            ua_with_air("UA_ou_rated", "outdoor_coil|fin_tube|condensing", "cooling", "dV_ou_fan_a_rated")(s, cooling),
-            ua_with_air("UA_ou_evap_rated", "outdoor_coil|fin_tube|evaporating", "cooling", "dV_ou_fan_a_rated")(
-                s, heating
-            ),
-        ),
     ),
     Bound(
         "GSHP",
@@ -2841,37 +2784,30 @@ BOUND: list[Bound] = [
         )
     ],
     # --- heat exchangers ---
-    *each(BOILERS, "UA_tank_hx", "(``m_dot_w_rated`` {})", rule=lambda s, f: _coil_without_flow(s, f)),
+    *each(BOILERS, "LMTD_tank_hx_rated", "(``m_dot_w_rated`` {})", rule=lambda s, f: _coil_without_flow(s, f)),
     *each(
         BOILERS,
-        "UA_tank_hx",
+        "LMTD_tank_hx_rated",
         "when ``m_dot_w_rated`` is {}: None then raises",
         rule=lambda s, f: _no_flow_needs_ua(s, f),
     ),
     *each(BOILERS, "m_dot_w_rated", "{}: no circulating water", rule=lambda s, f: _coil_without_flow(s, f)),
+    # --- each exchanger's default rating-point LMTD and the conductance it gives ---
+    *each(BOILERS, "LMTD_tank_hx_rated", "None: {} K", rule=default_lmtd("LMTD_tank_hx_rated", "UA_tank_hx")),
+    Bound("ASHPB", "LMTD_ou_rated", "None: {} K", rule=default_lmtd("LMTD_ou_rated", "UA_ou_rated")),
+    Bound("GSHPB", "LMTD_ground_rated", "None: {} K", rule=default_lmtd("LMTD_ground_rated", "UA_ground")),
+    Bound("WSHPB", "LMTD_water_rated", "None: {} K", rule=default_lmtd("LMTD_water_rated", "UA_water")),
+    Bound("ASHP", "LMTD_ou_cond_rated", "None: {} K", rule=default_lmtd("LMTD_ou_cond_rated", "UA_ou_rated")),
+    Bound("ASHP", "LMTD_ou_evap_rated", "otherwise {} K", rule=default_lmtd("LMTD_ou_evap_rated", "UA_ou_evap_rated")),
+    *each(("ASHP", "GSHP"), "LMTD_iu_rated", "None: {} K", rule=default_lmtd("LMTD_iu_rated", "UA_iu_rated")),
     Bound(
-        "ASHPB",
-        "UA_ou_rated",
-        "with air at {} °C at",
-        rule=ua_with_air("UA_ou_rated", "outdoor_coil|fin_tube|evaporating", "heating", "dV_fan_a_rated"),
-    ),
-    Bound(
-        "ASHP",
-        "UA_ou_rated",
-        "rate of air at {} °C (the outdoor",
-        rule=ua_with_air("UA_ou_rated", "outdoor_coil|fin_tube|condensing", "cooling", "dV_ou_fan_a_rated"),
-    ),
-    Bound(
-        "ASHP",
-        "UA_ou_evap_rated",
-        "and air at {} °C (the outdoor",
-        rule=ua_with_air("UA_ou_evap_rated", "outdoor_coil|fin_tube|evaporating", "cooling", "dV_ou_fan_a_rated"),
+        "GSHP", "LMTD_ground_cond_rated", "None: {} K", rule=default_lmtd("LMTD_ground_cond_rated", "UA_ground_rated")
     ),
     Bound(
         "GSHP",
-        "UA_iu_rated",
-        "rate of air at {} °C at",
-        rule=ua_with_air("UA_iu_rated", "indoor_coil|water_to_air|fin_tube|condensing", None, "dV_iu_fan_a_rated"),
+        "LMTD_ground_evap_rated",
+        "otherwise {} K",
+        rule=default_lmtd("LMTD_ground_evap_rated", "UA_ground_evap_rated"),
     ),
     *each(("ASHPB", "ASHP"), "outdoor_wet_coil", "frozen below {} °C", value=highest_frozen),
     Bound("ASHP", "outdoor_wet_coil", "and {} with ``defrost`` off", rule=default_humidity),
@@ -3060,7 +2996,7 @@ BOUND: list[Bound] = [
         for name in ("B", "D_b", "r_b", "k_s", "c_s", "rho_s")
     ),
     # --- formulas in inline code ---
-    *each(BOILERS, "UA_tank_hx", "``K_tank_hx = C_w ({} - exp(-UA_tank_hx / C_w))``", rule=tank_hx_conductance),
+    *each(BOILERS, "LMTD_tank_hx_rated", "``K_tank_hx = C_w ({} - exp(-UA_tank_hx / C_w))``", rule=tank_hx_conductance),
     *each(BOILERS, "r0", "``pi r0^{} H``", rule=tank_volume),
     *each(BOILERS, "hp_on_schedule", "``{} <= start_hour <= end_hour <= {}``", rule=schedule_hours),
     *each(BOILERS, "hp_on_schedule", "None: ``[({}, {})]``", value=default_window, rule=always_scheduled),
@@ -3132,52 +3068,7 @@ BOUND: list[Bound] = [
         rule=fan_curve_form("_iu"),
     ),
     *each(("ASHP", "GSHP"), "vsd_coeffs_iu", COEFFICIENTS_IU, value=curve_values("vsd_coeffs_iu")),
-    Bound("ASHP", "UA_iu_rated", "None: ``{} hp_capacity``", lambda s: attr("UA_iu_rated")(s) / attr("hp_capacity")(s)),
-    Bound(
-        "ASHP",
-        "UA_ou_rated",
-        "``C ln({} + Q / (C dT_out))``",
-        rule=leaving_approach(
-            "outdoor_coil|fin_tube|condensing",
-            "UA_ou_rated",
-            air_rate("dV_ou_fan_a_rated", ("UA_ou_rated", "rate of air at {} °C (the outdoor")),
-            nameplate_duty("outdoor_coil|fin_tube|condensing"),
-        ),
-    ),
-    Bound(
-        "GSHP",
-        "UA_ground_rated",
-        "``C * ln({} + Q / (C * dT_out))``",
-        rule=leaving_approach(
-            "liquid_source_hx|water_to_air|coaxial|condensing",
-            "UA_ground_rated",
-            lambda s, model: liquid_rate(model),
-            nameplate_duty("liquid_source_hx|water_to_air|coaxial|condensing"),
-        ),
-    ),
-    Bound(
-        "GSHP",
-        "UA_iu_rated",
-        "``C * ln({} + Q / (C * dT_out))``",
-        rule=leaving_approach(
-            "indoor_coil|water_to_air|fin_tube|condensing",
-            "UA_iu_rated",
-            air_rate("dV_iu_fan_a_rated", ("UA_iu_rated", "rate of air at {} °C at")),
-            lambda s, model: model.hp_capacity,
-        ),
-    ),
-    Bound(
-        "GSHPB",
-        "UA_ground",
-        "``C ln({} + Q / (C dT_out))``",
-        rule=leaving_approach(
-            tmhp._source_boiler.SOURCE_HX_STRATUM,
-            "UA_ground",
-            lambda s, model: liquid_rate(model),
-            nameplate_duty(tmhp._source_boiler.SOURCE_HX_STRATUM),
-        ),
-    ),
-    Bound("GSHP", "UA_iu_rated", "(dV / dV_iu_fan_a_rated)**{}``", rule=airflow_exponent),
+    Bound("GSHP", "LMTD_iu_rated", "(dV / dV_iu_fan_a_rated)**{}``", rule=airflow_exponent),
     Bound(
         "GSHP",
         "indoor_approach_min_K",
@@ -3226,7 +3117,7 @@ BOUND: list[Bound] = [
     Bound("GSHPB", "boundary_condition", "``R_b ({} + eta^{} / {})``", rule=heat_flux_resistance),
     Bound("GSHP", "t_max_s", "``max({} * t_max_s, {})``", rule=grid_horizon),
     Bound("GSHPB", "t_max_s", "``max({} t_max_s, {})``", rule=grid_horizon),
-    Bound("WSHPB", "UA_water", "``eps = {} - exp(-UA_water / C)``", rule=source_hx_effectiveness),
+    Bound("WSHPB", "LMTD_water_rated", "``eps = {} - exp(-UA_water / C)``", rule=source_hx_effectiveness),
     Bound("WSHPB", "H_b", "``eps = {} - exp(-H_b / (R_b m c_p))``", rule=coil_effectiveness),
 ]
 
@@ -3252,9 +3143,9 @@ def _coil_without_flow(scope: str, flow: float) -> None:
 
 
 def _no_flow_needs_ua(scope: str, flow: float) -> None:
-    """Without circulating water the constructor asks for ``UA_tank_hx`` and takes the flow with it."""
-    rejects(scope, "give its UA_tank_hx", m_dot_w_rated=flow)
-    taken(scope, m_dot_w_rated=flow, UA_tank_hx=1000.0)
+    """Without circulating water the constructor asks for ``LMTD_tank_hx_rated`` and takes the flow with it."""
+    rejects(scope, r"Give LMTD_tank_hx_rated \[K\]: m_dot_w_rated=0", m_dot_w_rated=flow)
+    taken(scope, m_dot_w_rated=flow, LMTD_tank_hx_rated=8.0)
 
 
 EN = "the standard's name and part (EN 14511-2), not a value of the code"
@@ -3272,8 +3163,6 @@ EXEMPT: list[Exempt] = [
     *exempt(BOILERS, "rated_condition", "EN {}-{}", EN),
     Exempt("ASHP", "hp_capacity", "ISO {} T1", ISO_5151),
     Exempt("ASHP", "rated_condition", "ISO {} T1", ISO_5151),
-    Exempt("ASHP", "UA_ou_rated", "ISO {} T1", ISO_5151),
-    Exempt("ASHP", "UA_ou_evap_rated", "ISO {} H1", ISO_5151),
     Exempt(
         "GSHP", "rated_condition", "ISO {}-{}", "the standard's number and part (ISO 13256-1), not a value of the code"
     ),
@@ -3440,7 +3329,7 @@ def any_field_argument(scope: str, n: float) -> None:
 def outdoor_conductances(scope: str, n: float) -> None:
     """The air-to-air unit has ``n`` outdoor-coil conductances, and its runs solve the outdoor coil with them:
     ``UA_ou_rated`` as the condenser in cooling, ``UA_ou_evap_rated`` as the evaporator in heating."""
-    names = [name for name in inspect.signature(MODELS[scope].__init__).parameters if name.startswith("UA_ou")]
+    names = [name for name in inspect.signature(MODELS[scope].__init__).parameters if name.startswith("LMTD_ou")]
     assert len(names) == n, names
     model = default(scope)
     module = model_module(scope)
@@ -3840,11 +3729,11 @@ def ground_ua_calls(scope: str, model: Any) -> tuple[dict[str, list[tuple[Any, .
 
 
 def ground_ua_roles(scope: str, n: float) -> None:
-    """A ``ground_hx_ua_per_capacity`` alone sets the conductance the ground heat exchanger runs with in ``n`` roles:
-    the condenser of a cooling run and the evaporator of a heating run (by default the two differ). Each run reports
-    it as ``UA_ground [W/K]``, and the ground exchanger's heat it reports is the one that conductance carries
-    (:func:`ground_heat`)."""
-    model = build(scope, ground_hx_ua_per_capacity=0.05)
+    """An ``LMTD_ground_cond_rated`` alone sets the conductance the ground heat exchanger runs with in ``n`` roles,
+    ``hp_capacity / LMTD``: the condenser of a cooling run and the evaporator of a heating run (by default the two
+    differ). Each run reports it as ``UA_ground [W/K]``, and the ground exchanger's heat it reports is the one that
+    conductance carries (:func:`ground_heat`)."""
+    model = build(scope, LMTD_ground_cond_rated=20.0)
     results = ground_ua_calls(scope, model)[1]
     assert len(results) == n, results
     for mode, result in results.items():
@@ -3899,7 +3788,14 @@ def ground_ua_flows(scope: str, n: float) -> None:
             assert stated(UA_rated, r, m) != pytest.approx(value, rel=1e-3), (mode, flows)
         heat = ground_heat(model, result)
         assert heat == pytest.approx(result["Q_HX_available [W]"], rel=1e-9), (mode, heat)
-        assert heat == pytest.approx(result["Q_ref_ground [W]"], rel=1e-6), (mode, heat)
+        if scope == "GSHP":
+            # GSHP closes the loop liquid to its fluid tolerance (1e-5 K, _FLUID_TEMPERATURE_TOL_K): the heat it
+            # carries matches the refrigerant side to ten times that at the liquid's heat-capacity rate.
+            rate = result["ground_flow [m3/s]"] * model.source_fluid.rho * model.source_fluid.cp
+            closure = 10.0 * model._FLUID_TEMPERATURE_TOL_K * rate
+            assert heat == pytest.approx(result["Q_ref_ground [W]"], abs=closure), (mode, heat)
+        else:
+            assert heat == pytest.approx(result["Q_ref_ground [W]"], rel=1e-6), (mode, heat)
 
 
 def spacing_both_sides(scope: str, n: float) -> None:
@@ -3961,7 +3857,7 @@ WORDS: list[Words] = [
     *[Words(s, "ground_hx_fluid_fraction", "The {} fractions must sum", fractions_in_sum) for s in GROUND],
     *[Words(s, "source_fluid", "one of the first {} issues a UserWarning", first_options_warn) for s in GROUND],
     Words("GSHPB", "N_1", "When any of the {} is given", any_field_argument),
-    Words("ASHP", "rated_condition", "the {} conductances take air", outdoor_conductances),
+    Words("ASHP", "rated_condition", "the {} outdoor-coil conductances are", outdoor_conductances),
     *[Words(s, "D_s", "{} the distance between the centres of the {} U-tube legs", shank_spacing) for s in GROUND],
     Words("WSHPB", "D_s", "{} the distance between the centres of the coil's {} legs", shank_spacing),
     Words("WSHPB", "H_b", "a U-tube whose {} legs each run", leg_count),
@@ -3969,7 +3865,7 @@ WORDS: list[Words] = [
     Words("GSHPB", "tank_model", '``"lumped"``: {} fully mixed node', lumped_tank_nodes),
     Words("WSHPB", "N_1", "is that of {} coil of length ``H_b``", coils_at_whole_flow),
     *[
-        Words(s, "UA_iu_rated", "``dV_iu_fan_a_rated``, {} value in {} modes", indoor_conductances)
+        Words(s, "LMTD_iu_rated", "``dV_iu_fan_a_rated``, {} value in {} modes", indoor_conductances)
         for s in ("ASHP", "GSHP")
     ],
     *[Words(s, "hydraulic_pump", "Darcy-Weisbach loss of {} U-tube branch", branches_in_loss) for s in GROUND],
@@ -3987,7 +3883,7 @@ WORDS: list[Words] = [
     ],
     Words("GSHP", "m_dot_ref_rated", "are {} given nothing is solved", solved_unless_both),
     *[Words(s, "m_dot_ref_rated", "With {} given, nothing is solved", solved_unless_both) for s in NOT_GSHP],
-    Words("GSHP", "ground_hx_ua_per_capacity", "and {} roles use it", ground_ua_roles),
+    Words("GSHP", "LMTD_ground_cond_rated", "A value given alone serves {} roles", ground_ua_roles),
     *[Words(s, "variable_ground_hx_UA", "with {} flows through it", ground_ua_flows) for s in GROUND],
     *[Words(s, "B", "the same along {} sides", spacing_both_sides) for s in GROUND],
     Words("GSHPB", "T_tank_w_in", "use the schedule in {}.", schedule_in_both),

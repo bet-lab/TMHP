@@ -41,6 +41,18 @@ def _alias(name: str, *use: str, note: str = "") -> DeprecatedArgument:
     return DeprecatedArgument(name, use, note)
 
 
+#: What a caller moving from a conductance [W/K] to its rating-point LMTD [K] needs to know.
+_CONDUCTANCE_NOTE = (
+    "The replacement is a rating-point LMTD [K], and the conductance is UA = hp_capacity / LMTD. "
+    "A conductance given is still used as given."
+)
+
+
+def _conductance(name: str, *use: str, note: str = _CONDUCTANCE_NOTE) -> DeprecatedArgument:
+    """An older conductance argument [W/K], replaced by the rating-point LMTD of the same exchanger."""
+    return _alias(name, *use, note=note)
+
+
 _DISPLACEMENT = _alias("V_disp_cmp", "V_cmp_ref")
 
 
@@ -69,9 +81,11 @@ _GROUND_FLOW = tuple(
 DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
     "ASHPB": (
         _DISPLACEMENT,
-        _alias("UA_tank", "UA_tank_hx"),
-        _alias("UA_cond_design", "UA_tank_hx"),
-        _alias("UA_evap_design", "UA_ou_rated"),
+        _conductance("UA_tank_hx", "LMTD_tank_hx_rated"),
+        _conductance("UA_ou_rated", "LMTD_ou_rated"),
+        _conductance("UA_tank", "LMTD_tank_hx_rated"),
+        _conductance("UA_cond_design", "LMTD_tank_hx_rated"),
+        _conductance("UA_evap_design", "LMTD_ou_rated"),
         _alias("dV_ou_fan_a_design", "dV_fan_a_rated"),
         _alias("dP_ou_fan_design", "dP_fan_rated"),
         _alias("A_cross_ou", "A_cross"),
@@ -81,12 +95,19 @@ DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
     ),
     "ASHP": (
         _DISPLACEMENT,
-        _alias("UA_cond_rated", "UA_ou_rated"),
-        _alias("UA_evap_rated", "UA_iu_rated"),
+        *(
+            _conductance(
+                name,
+                "LMTD_ou_cond_rated",
+                "LMTD_ou_evap_rated",
+                note=_CONDUCTANCE_NOTE + " A value for one role of the outdoor coil serves both roles.",
+            )
+            for name in ("UA_ou_rated", "UA_cond_rated", "UA_cond_design")
+        ),
+        _conductance("UA_ou_evap_rated", "LMTD_ou_evap_rated"),
+        *(_conductance(name, "LMTD_iu_rated") for name in ("UA_iu_rated", "UA_evap_rated", "UA_evap_design")),
         _alias("n_cond", "n_ou"),
         _alias("n_evap", "n_iu"),
-        _alias("UA_cond_design", "UA_ou_rated"),
-        _alias("UA_evap_design", "UA_iu_rated"),
         _alias("dV_ou_fan_a_design", "dV_ou_fan_a_rated"),
         _alias("dP_ou_fan_design", "dP_ou_fan_rated"),
         _alias("eta_ou_fan_design", "eta_ou_fan_rated"),
@@ -99,15 +120,29 @@ DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
     "GSHP": (
         _DISPLACEMENT,
         *(
-            _alias(
+            _conductance(
                 name,
-                "UA_ground_rated",
-                "UA_iu_rated",
+                "LMTD_ground_cond_rated",
+                "LMTD_iu_rated",
                 note="These belong to the ground and the indoor heat exchanger in both modes; "
-                "the older names followed the condenser and evaporator roles.",
+                "the older names followed the condenser and evaporator roles. " + _CONDUCTANCE_NOTE,
             )
             for name in ("UA_cond", "UA_evap", "UA_cond_design", "UA_evap_design")
         ),
+        _conductance(
+            "UA_ground_rated",
+            "LMTD_ground_cond_rated",
+            "LMTD_ground_evap_rated",
+            note=_CONDUCTANCE_NOTE + " A value for one role of the ground heat exchanger serves both roles.",
+        ),
+        _conductance("UA_ground_evap_rated", "LMTD_ground_evap_rated"),
+        _conductance(
+            "ground_hx_ua_per_capacity",
+            "LMTD_ground_cond_rated",
+            "LMTD_ground_evap_rated",
+            note="Give the inverse of the old value [K] as the LMTD; it then serves both roles.",
+        ),
+        _conductance("UA_iu_rated", "LMTD_iu_rated"),
         _alias("dV_iu_fan_a_design", "dV_iu_fan_a_rated"),
         _alias("dP_iu_fan_design", "dP_iu_fan_rated"),
         _alias("eta_iu_fan_design", "eta_iu_fan_rated"),
@@ -118,18 +153,22 @@ DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
     "GSHPB": (
         _alias("refrigerant", "ref"),
         _DISPLACEMENT,
-        _alias("UA_tank", "UA_tank_hx"),
-        _alias("UA_cond_design", "UA_tank_hx"),
-        _alias("UA_evap_design", "UA_ground"),
+        _conductance("UA_tank_hx", "LMTD_tank_hx_rated"),
+        _conductance("UA_ground", "LMTD_ground_rated"),
+        _conductance("UA_tank", "LMTD_tank_hx_rated"),
+        _conductance("UA_cond_design", "LMTD_tank_hx_rated"),
+        _conductance("UA_evap_design", "LMTD_ground_rated"),
         *_GROUND_FLOW,
         _DP_COMMON,
     ),
     "WSHPB": (
         _alias("refrigerant", "ref"),
         _DISPLACEMENT,
-        _alias("UA_tank", "UA_tank_hx"),
-        _alias("UA_cond_design", "UA_tank_hx"),
-        _alias("UA_evap_design", "UA_water"),
+        _conductance("UA_tank_hx", "LMTD_tank_hx_rated"),
+        _conductance("UA_water", "LMTD_water_rated"),
+        _conductance("UA_tank", "LMTD_tank_hx_rated"),
+        _conductance("UA_cond_design", "LMTD_tank_hx_rated"),
+        _conductance("UA_evap_design", "LMTD_water_rated"),
     ),
 }
 

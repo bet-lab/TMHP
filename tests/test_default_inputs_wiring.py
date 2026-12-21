@@ -143,8 +143,8 @@ def test_the_rated_airflow_is_the_largest_the_fan_reaches():
 def test_supplied_airflows_are_used_as_given():
     ashp = AirSourceHeatPump(hp_capacity=3500.0, dV_ou_fan_a_rated=0.61, dV_iu_fan_a_rated=0.2067)
     assert (ashp.dV_ou_fan_a_rated, ashp.dV_iu_fan_a_rated) == (0.61, 0.2067)
-    # The conductances are defaults (stated at the supplied airflows): tests/test_hx_ua_defaults.py.
-    ua = {"UA_ou_rated", "UA_ou_evap_rated", "UA_iu_rated"}
+    # The rating-point LMTDs are defaults (UA = hp_capacity / LMTD): tests/test_hx_rated_lmtd.py.
+    ua = {"LMTD_ou_cond_rated", "LMTD_ou_evap_rated", "LMTD_iu_rated"}
     assert set(ashp.default_input_estimates) == {"V_cmp_ref", *ua}
     with pytest.warns(DeprecationWarning, match=r"dV_iu_fan_a_ref=\.\.\.\) is deprecated; use dV_iu_fan_a_rated"):
         only_indoor = AirSourceHeatPump(hp_capacity=3500.0, dV_iu_fan_a_ref=0.2067)
@@ -152,7 +152,7 @@ def test_supplied_airflows_are_used_as_given():
     assert set(only_indoor.default_input_estimates) == {"V_cmp_ref", "dV_ou_fan_a_rated", *ua}
     gshp = GroundSourceHeatPump(hp_capacity=8000.0, dV_iu_fan_a_rated=0.43, V_cmp_ref=2.4e-5)
     assert gshp.dV_iu_fan_a_rated == 0.43
-    assert set(gshp.default_input_estimates) == {"UA_ground_rated", "UA_ground_evap_rated", "UA_iu_rated"}
+    assert set(gshp.default_input_estimates) == {"LMTD_ground_cond_rated", "LMTD_ground_evap_rated", "LMTD_iu_rated"}
 
 
 def test_indoor_unit_type_selects_the_catalogue_class():
@@ -191,14 +191,14 @@ def test_ashpb_default_outdoor_airflow_is_the_air_to_water_catalogue_maximum(cap
     estimate = boiler.default_input_estimates["dV_fan_a_rated"]
     assert estimate == law and estimate.key == "airflow|heating|outdoor|air_to_water"
     assert estimate.source_ids and estimate.assumptions  # where it comes from, and its scatter
-    assert set(boiler.default_input_estimates) == {"V_cmp_ref", "dV_fan_a_rated", "UA_tank_hx", "UA_ou_rated"}
+    assert set(boiler.default_input_estimates) == {"V_cmp_ref", "dV_fan_a_rated", "LMTD_tank_hx_rated", "LMTD_ou_rated"}
 
 
 def test_a_published_outdoor_airflow_overrides_the_ashpb_default():
     boiler = AirSourceHeatPumpBoiler(hp_capacity=8000.0, dV_fan_a_rated=1.1)
     assert boiler.dV_fan_a_rated == 1.1
     # The conductances are defaults, the outdoor one stated at the published airflow.
-    assert set(boiler.default_input_estimates) == {"V_cmp_ref", "UA_tank_hx", "UA_ou_rated"}
+    assert set(boiler.default_input_estimates) == {"V_cmp_ref", "LMTD_tank_hx_rated", "LMTD_ou_rated"}
     # The earlier names of the argument are inputs too.
     with pytest.warns(DeprecationWarning, match=r"dV_ou_fan_a_design=\.\.\.\) is deprecated; use dV_fan_a_rated"):
         assert AirSourceHeatPumpBoiler(dV_ou_fan_a_design=2.0).dV_fan_a_rated == 2.0

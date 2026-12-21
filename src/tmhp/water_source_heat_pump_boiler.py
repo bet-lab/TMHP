@@ -43,8 +43,6 @@ from ._source_boiler import (
     close_tank_hx,
     default_pump_power,
     default_source_flow_lpm,
-    default_source_hx_UA,
-    default_tank_hx_UA,
     rated_circulation_flow,
     rated_source_heat,
     warn_if_field_overloaded,
@@ -96,6 +94,7 @@ from .compressor_envelope import (
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import solve_compressor_speed
 from .constants import c_w, rho_w
+from .default_inputs import LIQUID_SOURCE_EVAPORATING_STRATUM
 from .dhw import dhw_service_columns, warn_if_dhw_unmet
 from .dynamic_context import (
     REDUCED_DUTY_FRACTION_KEY,
@@ -121,11 +120,16 @@ from .enex_functions import (
     calc_mixing_valve_flows,
     calc_mixing_valve_temp,
 )
-from .heat_exchanger import calc_phase_change_hx_effectiveness, calc_tank_hx_conductance, tank_hx_rating_side
+from .heat_exchanger import (
+    calc_phase_change_hx_effectiveness,
+    calc_tank_hx_conductance,
+    tank_hx_input,
+    tank_hx_rating_side,
+)
 from .heat_transfer import calc_simple_tank_UA
 from .min_capacity import MIN_CAPACITY_KEY, is_below_min_capacity, steady_min_capacity, steady_part_load
 from .operating_limits import dynamic_notice, note_refusal, steady_notice
-from .reference_state import HXSide, RatingCondition, ReferenceStateMixin
+from .reference_state import ExchangerInput, HXSide, RatingCondition, ReferenceStateMixin
 from .refrigerant import (
     calc_ref_state,
     calc_ref_state_without_discharge,
@@ -174,12 +178,14 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     ``hp_capacity`` and ``ref`` are enough to build a machine; the sizes left
     as ``None`` follow the capacity (:mod:`tmhp._source_boiler`), so the rated
-    cycle is the same at every capacity: ``UA_tank_hx`` a plate condenser at
-    the rated circulation flow ``m_dot_w_rated = hp_capacity / (c_w
-    dT_w_rated)`` (5 K rise; the tank water enters it) and ``UA_water`` the
-    source evaporator at the rated source flow, both sized to the leaving-end
-    approach of real exchangers (:func:`tmhp.default_inputs.estimate_hx_UA`,
-    recorded in ``default_input_estimates``), source-loop flow ``dV_b_f_lpm =
+    cycle is the same at every capacity: ``LMTD_tank_hx_rated`` (4.0 K) a plate
+    condenser at the rated circulation flow ``m_dot_w_rated = hp_capacity /
+    (c_w dT_w_rated)`` (5 K rise; the tank water enters it) and
+    ``LMTD_water_rated`` (6.5 K) the source evaporator at the rated source
+    flow, each exchanger's conductance ``UA = hp_capacity / LMTD``
+    (:func:`tmhp.default_inputs.estimate_rated_LMTD`, #311, recorded in
+    ``default_input_estimates``; giving ``UA_tank_hx`` or ``UA_water`` instead
+    is deprecated), source-loop flow ``dV_b_f_lpm =
     0.75 * hp_capacity / (rho c * 3 K)`` (3.58 L/min per kW), ``E_pmp =
     75 W/ton * hp_capacity`` (21.3 W per kW), and a submerged coil ``H_b`` of
     200 m or as long as the rated source-side heat needs at 50 W/m. A value
@@ -332,6 +338,12 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         rps_min: float = 15.0,
         rps_max: float | None = None,
         *,
+        # Rating-point LMTD of each heat exchanger [K]; its conductance is
+        # UA = hp_capacity / LMTD (#311). None: the default of
+        # tmhp.default_inputs.estimate_rated_LMTD. Giving UA_tank_hx /
+        # UA_water (positional above) instead is deprecated.
+        LMTD_tank_hx_rated: float | None = None,
+        LMTD_water_rated: float | None = None,
         compressor_scale: CompressorMapScale | None = None,
         rps_rated: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
@@ -344,7 +356,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # across it at hp_capacity (EN 14511 30/35 degC rating), m_dot_w_rated
         # [kg/s] the circulation flow (None: hp_capacity / (c_w dT_w_rated);
         # 0.0: no flow, a coil working against the tank temperature, whose
-        # UA_tank_hx must then be given).
+        # LMTD_tank_hx_rated must then be given).
         dT_w_rated: float = 5.0,
         m_dot_w_rated: float | None = None,
         # Older names (deprecated):
@@ -482,14 +494,15 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Heat exchangers
         ---------------
-        UA_tank_hx [W/K]
-            Conductance of the tank heat exchanger, an external plate condenser fed with tank water by a circulation
-            pump (the tank water is the water entering it). Per kelvin of condensing temperature above the tank
+        LMTD_tank_hx_rated [K]
+            Rating-point LMTD of the tank heat exchanger, an external plate condenser fed with tank water by a
+            circulation pump (the tank water is the water entering it). Its conductance is ``UA_tank_hx = hp_capacity /
+            LMTD_tank_hx_rated`` [W/K], stated at ``m_dot_w_rated``; per kelvin of condensing temperature above the tank
             water it carries ``K_tank_hx = C_w (1 - exp(-UA_tank_hx / C_w))`` with ``C_w = m_dot_w_rated c_w``, or
-            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). None: the effective conductance
-            that reproduces the leaving-end approach of the plate condensers of air-to-water units at
-            ``hp_capacity`` and ``m_dot_w_rated`` (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in
-            ``default_input_estimates``. Give it when ``m_dot_w_rated`` is 0: None then raises ValueError.
+            ``UA_tank_hx`` itself without circulating water (``m_dot_w_rated`` 0). The condenser carries the nameplate
+            at the rating point, so this is its LMTD there. A smaller value is a larger exchanger. None: 4.0 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. Give it when
+            ``m_dot_w_rated`` is 0: None then raises ValueError. Must be positive and finite.
         dT_w_rated [K]
             Water temperature rise across the tank heat exchanger at ``hp_capacity``, used only for the default
             ``m_dot_w_rated``.
@@ -498,15 +511,17 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             with which the model runs, in ``analyze_steady`` and ``analyze_dynamic`` alike. None:
             ``hp_capacity / (c_w dT_w_rated)``. 0: no circulating water, a coil in or around the tank whose
             ``UA_tank_hx`` works against the tank temperature.
-        UA_water [W/K]
-            Conductance of the source-water heat exchanger, the evaporator between the loop liquid and the refrigerant.
-            It carries ``eps C (T_in - T_evap)`` with ``eps = 1 - exp(-UA_water / C)``, ``C`` the heat-capacity rate of
-            the loop liquid at ``dV_b_f_lpm`` and ``T_in`` the loop liquid entering it, warmed by the pump. None: the
-            effective conductance that reproduces the leaving-end approach of the coaxial evaporators of water-to-air
-            units, for the duty they absorb per watt of heating nameplate at ``hp_capacity``, with ``C`` as above
-            (:func:`tmhp.default_inputs.estimate_hx_UA`), recorded in ``default_input_estimates``. A duty it cannot
+        LMTD_water_rated [K]
+            Rating-point LMTD of the source-water heat exchanger, the evaporator between the loop liquid and the
+            refrigerant. Its conductance is ``UA_water = hp_capacity / LMTD_water_rated`` [W/K]. It carries ``eps C
+            (T_in - T_evap)`` with ``eps = 1 - exp(-UA_water / C)``, ``C`` the heat-capacity rate of the loop liquid at
+            ``dV_b_f_lpm`` and ``T_in`` the loop liquid entering it, warmed by the pump. The LMTD is the nameplate
+            divided by the conductance, so it is the exchanger's log-mean temperature difference at the rating point
+            only where the exchanger carries the nameplate there. The evaporator absorbs the nameplate less the
+            compressor work, so its LMTD at the rating point is smaller than this value by that ratio. None: 6.5 K
+            (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in ``default_input_estimates``. A duty it cannot
             carry at any approach is delivered short or leaves the unit off, as the introduction says (``failure_reason
-            == "hx_not_converged"`` when it leaves it off).
+            == "hx_not_converged"`` when it leaves it off). Must be positive and finite.
 
         Source-water loop
         -----------------
@@ -784,20 +799,26 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # No displacement given: the one a compressor catalogue gives for this capacity
             # and refrigerant (tmhp.default_inputs), recorded in default_input_estimates.
             V_cmp_ref = V_disp_cmp if V_disp_cmp is not None else self._default_displacement(hp_capacity, ref)
+        # Older aliases of the deprecated conductance inputs, folded into them.
         if UA_tank_hx is None:
             UA_tank_hx = UA_tank if UA_tank is not None else UA_cond_design
-        # Tank heat exchanger: the plate condenser at the rated circulation flow
-        # (tmhp._source_boiler); the tank water entering it is the tank temperature.
-        self.dT_w_rated: float = float(dT_w_rated)
-        self.m_dot_w_rated: float = rated_circulation_flow(hp_capacity, self.dT_w_rated, m_dot_w_rated)
-        if UA_tank_hx is None:
-            UA_tank_hx = self._use_default_input("UA_tank_hx", default_tank_hx_UA(hp_capacity, self.m_dot_w_rated))
         if UA_water is None:
             UA_water = UA_evap_design
-        if UA_water is None:
-            # The source evaporator at the rated source flow of the loop liquid.
-            C_source = dV_b_f_lpm / 60000 * fluid.rho * fluid.cp
-            UA_water = self._use_default_input("UA_water", default_source_hx_UA(hp_capacity, C_source))
+        # Heat exchangers from their rating-point LMTD, UA = hp_capacity / LMTD
+        # (#311). Tank: the plate condenser at the rated circulation flow
+        # (tmhp._source_boiler); the tank water entering it is the tank
+        # temperature. Source: the evaporator at the rated source flow.
+        self.dT_w_rated: float = float(dT_w_rated)
+        self.m_dot_w_rated: float = rated_circulation_flow(hp_capacity, self.dT_w_rated, m_dot_w_rated)
+        self.LMTD_tank_hx_rated, UA_tank_hx = self._rated_conductance(
+            tank_hx_input(LMTD_tank_hx_rated, UA_tank_hx, self.m_dot_w_rated), nameplate=hp_capacity
+        )
+        self.LMTD_water_rated, UA_water = self._rated_conductance(
+            ExchangerInput(
+                "LMTD_water_rated", LMTD_water_rated, LIQUID_SOURCE_EVAPORATING_STRATUM, "UA_water", UA_water
+            ),
+            nameplate=hp_capacity,
+        )
         warn_if_setpoint_unreachable(
             what="WaterSourceHeatPumpBoiler",
             ref=ref,

@@ -19,8 +19,8 @@ The authority for every statement is the archive,
       machine is given its efficiencies, whatever the refrigerant and the
       compressor of the machine (`Limits`_).
     * Uncalibrated, the defaults run **low** against the ASHP catalogues and
-      come close to the ASHPB ones on average: a COP bias of +1.2 % for the
-      ASHPB units and −9.3 % for the ASHP units (:doc:`index`). The ASHPB
+      come close to the ASHPB ones on average: a COP bias of +1.3 % for the
+      ASHPB units and −11.5 % for the ASHP units (:doc:`index`). The ASHPB
       mean is close because two errors offset: the COP runs low where the
       outdoor coil frosts and high in warm, humid air.
 
@@ -214,8 +214,8 @@ archive says how far another compressor sits from this one. Injection
 compressors are not modelled.
 
 **Uncalibrated, the defaults run low against the ASHP catalogues.**
-Applied unchanged, the defaults give a COP bias of +1.2 % for the ten
-ASHPB units and −9.3 % for the five ASHP units, low in cooling
+Applied unchanged, the defaults give a COP bias of +1.3 % for the ten
+ASHPB units and −11.5 % for the five ASHP units, low in cooling
 and in heating (:doc:`index`). The ASHPB mean is a balance, not a
 match: those units run low where the coil frosts and high in warm air, where
 the wet outdoor coil takes latent heat from air at the default relative
@@ -237,10 +237,10 @@ terms, a quadratic in :math:`n`, are followed as they are, and
 :math:`T_e` = 0 °C the map's :math:`\eta_{ov}` is 0.649 at 70 rev/s, 0.616 at
 30 and 0.582 at 15 rev/s, and 0.598 at 110 and 0.572 at 120 rev/s. In a
 machine, with frost left out, the default 9 kW R32 ASHPB at −7 °C
-outdoor air and 45 °C leaving water has a COP of 2.71 at full load, 2.75 at
+outdoor air and 45 °C leaving water has a COP of 2.72 at full load, 2.75 at
 75 % load and 2.62 at its lowest step (22 % of the nameplate); at +7 °C and
-35 °C it has 4.65, 4.74 and 4.75 (32 %), with the wet outdoor coil at 84 %
-outdoor humidity (2.63, 2.68 and 2.60; 4.34, 4.47 and 4.63 with the dry coil).
+35 °C it has 4.66, 4.74 and 4.76 (33 %), with the wet outdoor coil at 84 %
+outdoor humidity (2.64, 2.69 and 2.60; 4.35, 4.48 and 4.64 with the dry coil).
 The lowest step is the most efficient operating point at the speed floor
 (:func:`validation.floor.at_lowest_step`).
 
@@ -292,8 +292,8 @@ pages document. Neither half was used to fit the maps or to choose their axes.
     * - ``defaults``
       - what TMHP uses by default: the maps ``ossorio-r290-2026-11-30``, the
         same for every unit
-      - 6.4 %
-      - +1.2 %
+      - 6.5 %
+      - +1.3 %
       - 749
 
 The parity MAPE and bias are those of the ten scored ASHPB units; the Fujitsu
@@ -305,7 +305,7 @@ defaults. The row includes the ASHPB frost and defrost adjustment
 (:ref:`ashpb-frost`).
 
 **The compressor description carries most of the model.** The default maps
-come to 6.36 % with a +1.16 % bias. The case for these maps is the
+come to 6.55 % with a +1.30 % bias. The case for these maps is the
 compressor-level evidence of the previous subsections; this table neither
 adds to it nor takes from it.
 
@@ -315,25 +315,25 @@ runs of each application (96.9 % of the 9,062 certified low-temperature
 records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
 A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
 2.50 modelled against 2.63 certified for the low-temperature application and
-2.96 against 2.86 for the medium-temperature one. Frost lowers point A and so
+2.95 against 2.86 for the medium-temperature one. Frost lowers point A and so
 steepens both; without it the two medians are 2.19 and 2.61. The gradient
 criterion is not a sharp one: a compressor description with no speed
 dependence at all, its efficiencies frozen at their rated point, met it in
 every run, so a pass does not show that the compressor's dependence on speed
 is right.
 
-**The level passes in nineteen of the thirty runs.** Nineteen runs have all
-four points inside the certified p10–p90. In the other eleven, eight of the
+**The level passes in twenty of the thirty runs.** Twenty runs have all
+four points inside the certified p10–p90. In the other ten, seven of the
 low-temperature application and three of the medium-temperature one, point B
 is below the 10th percentile; no other point of any run is outside the band.
 The R410A runs miss in both applications, all six of them, and the R290 runs
-in neither; the R32 runs miss in five of the nine low-temperature runs and
+in neither; the R32 runs miss in four of the nine low-temperature runs and
 in none of the medium-temperature ones. Point B, at +2 °C outdoor, is where
 the frost correction weighs most (see the frost paragraph below). Read as
 percentiles of the certified population, the R32 9 kW low-temperature
 trajectory (design load two thirds of the nameplate) sits at the
-49 / 10 / 28 / 36th percentile at points A / B / C / D, and the
-medium-temperature one at 47 / 17 / 70 / 64. Nothing was adjusted to improve
+50 / 10 / 28 / 36th percentile at points A / B / C / D, and the
+medium-temperature one at 47 / 18 / 70 / 65. Nothing was adjusted to improve
 this count.
 
 The part-load points are the ones the compressor runs slowly at. At A it
@@ -345,18 +345,18 @@ level at B, C and D therefore rests on the maps followed below their data
 
 Certified COP is measured with defrost, and what the model does about frost
 decides this criterion as much as the compressor does. Without any adjustment
-the same R32 trajectories sit at 92 / 70 / 28 / 36 and 87 / 83 / 70 / 64,
-and fourteen of the 15 low-temperature runs and two of the 15
-medium-temperature runs are above the 90th percentile at point A (one of the
-two also at point B); the other 14 runs pass. With
+the same R32 trajectories sit at 92 / 71 / 28 / 36 and 87 / 87 / 70 / 65,
+and fifteen of the 15 low-temperature runs and two of the 15
+medium-temperature runs are above the 90th percentile at point A (both
+also at point B); the other 13 runs pass. With
 the EnergyPlus adjustment at its estimated coil temperature
 (``coil_temperature="correlation"``: from the outdoor air alone, whatever
 the load) point B is below the 10th percentile in all 30 runs, no
 run passing. The adjustment is evaluated at the evaporating temperature of
 the operating point (:ref:`the coil temperature <ashp-frost-coil>`; no
-constant added): point A keeps 0.77 to 0.89 of the correlation's correction
-and point B 0.56 to 0.66 of it, and point B is below the 10th percentile in
-11 of the 30 runs.
+constant added): point A keeps 0.77 to 0.88 of the correlation's correction
+and point B 0.56 to 0.65 of it, and point B is below the 10th percentile in
+10 of the 30 runs.
 
 Reproduce both halves with::
 

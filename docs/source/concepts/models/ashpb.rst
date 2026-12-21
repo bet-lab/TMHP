@@ -97,7 +97,7 @@ the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`)
 (The figures of this section are those of the dry outdoor coil,
 ``outdoor_wet_coil=False``. With the default wet coil
 (:ref:`ashpb-wet-outdoor-coil`) at 84 % outdoor humidity the stretch ends
-0.03 / 0.21 / 0.85 K lower: 63.73 / 62.83 / 61.43 °C at −7 / 15 / 35 °C outdoor.)
+0.03 / 0.21 / 0.85 K lower: 63.73 / 62.82 / 61.42 °C at −7 / 15 / 35 °C outdoor.)
 
 .. list-table::
    :header-rows: 1
@@ -159,8 +159,8 @@ draw:
      - 337 s
      - 589 s (252 s on the limit)
    * - heat / electricity
-     - 1.405 / 0.448 kWh (COP 3.13)
-     - 2.111 / 0.692 kWh (COP 3.05)
+     - 1.405 / 0.446 kWh (COP 3.15)
+     - 2.111 / 0.689 kWh (COP 3.07)
 
 With 60 s, 600 s and 3600 s steps the ``"reduce_duty"`` run ends the hour
 within 0.006 K, 0.005 % of heat and 0.11 % of electricity of one another. That is
@@ -172,7 +172,7 @@ steps (0.1 K and 0.3 % with ``"stop"``).
 
 The smallest continuous duty depends on the outdoor air: warmer air gives the
 compressor denser suction gas, so more duty at its lowest speed, and the limit
-is met at a colder tank (63.30 °C at 7 °C outdoor, 62.28 °C at 35 °C for the
+is met at a colder tank (63.30 °C at 7 °C outdoor, 62.27 °C at 35 °C for the
 machine above). The thermostat's cap is evaluated once, at the outdoor
 temperature of the rating point (``charge_limit_reference_C``); each step
 applies the stop of its own outdoor state, and where that lies below the set
@@ -189,7 +189,7 @@ lowered the stop, or the run starts there) cools to it first and is held from
 then on, as one start (the R32 unit with set points of 63–66 °C, capped with a
 warning to 63–63.30 °C at the rating point's 7 °C outdoor air, from 62.78 °C
 at 35 °C outdoor, with a draw of 0.6 L/min of 40 °C mixed water,
-``dV_mix_w_out`` 1e-5 m³/s: the stop is 62.28 °C, and the run has one start
+``dV_mix_w_out`` 1e-5 m³/s: the stop is 62.27 °C, and the run has one start
 with 60 s, 600 s and 3600 s steps; without the draw the tank cools only to
 62.50 °C in an hour and the compressor does not start). With a frosting coil
 the limit binds the frost-free cycle and
@@ -233,24 +233,24 @@ not covered.
       - R32, set points 60–62 °C
     * - qualifies
       - 6 to 45 °C, −12 to −1 °C
-      - 6 to 45 °C, −13 to −3 °C
+      - 6 to 45 °C, −14 to −2 °C
     * - withheld, ``"condensing_temperature"``
-      - 3 to 5 °C, 0 to 1 °C
+      - 0 to 5 °C
       - 1 to 5 °C
     * - withheld, ``"compressor"``
-      - 2 °C
-      - −2 to 0 °C
+      - none
+      - −1 to 0 °C
     * - withheld, ``"pressure_ratio"``
-      - −13 °C, −20 to −16 °C
-      - −14 °C, −22 to −17 °C
+      - −20 to −15 °C
+      - −22 to −18 °C
     * - withheld, ``"outdoor_coil"``
-      - −15 to −14 °C
-      - −16 to −15 °C
+      - −14 to −13 °C
+      - −17 to −15 °C
     * - no run (``"pr_above_max"``)
       - −30 to −21 °C
       - −30 to −23 °C
 
-Between −2 and 5 °C it is the frost correction that withholds it: the
+Between −1 and 5 °C it is the frost correction that withholds it: the
 condensing limit binds the frost-free cycle, and with ``defrost=False`` both
 units qualify at every whole degree from −3 to 7 °C. In colder air the
 pressure-ratio ceiling and the outdoor coil leave less than the nameplate
@@ -262,9 +262,9 @@ then has rows with ``failure_reason == "pr_above_max"`` and no
 while the call stands, has ``reduced_duty_withheld == "pr_above_max"``. A low discharge-temperature limit withholds the
 charging too (``"discharge_temperature"``), and so does the compressor's
 speed ceiling where that is lower than the default 120 rev/s (the R290 unit
-with ``rps_max=100``: ``"compressor"`` from −13 to −5 °C).
+with ``rps_max=100``: ``"compressor"`` from −14 to −6 °C).
 R32, 15 kW, −15 °C outdoor, set points 60–62 °C, one hour from 57.5 °C:
-57.99 °C, 0.1296 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
+57.99 °C, 0.1298 kWh of heat and 0.081 kWh of electricity with 60 s, 600 s
 and 3600 s steps alike, the rows of ``"stop"`` with
 ``reduced_duty_withheld == "outdoor_coil"``
 (:ref:`Charging at the condensing limit <reduced-duty-charging>` has the rule, the table of source
@@ -286,7 +286,7 @@ options are two kinds of control found in manufacturers' manuals:
   ``T_cond_max`` (57.99 °C for the R32 unit above, whatever the outdoor
   air), lowers the duty by ``K_tank_hx`` (2.14 kW) per kelvin of tank, and
   ends where the least duty the compressor's speed floor delivers condenses
-  on the limit (63.76 / 63.04 / 62.28 °C at −7 / 15 / 35 °C outdoor) or at
+  on the limit (63.76 / 63.04 / 62.27 °C at −7 / 15 / 35 °C outdoor) or at
   the set point.
 - ``"stop"`` is a fixed-speed unit, which its high-pressure switch stops, or
   a domestic-hot-water controller whose highest heat-pump tank temperature
@@ -309,7 +309,7 @@ The default is ``"stop"``. Before choosing ``"reduce_duty"``, weigh:
    15 kW R290 unit with the dry coil and set points of 70–72 °C, one hour
    from 60 °C, reaches
    72.00 °C with 2.114 kWh at −12 °C but stops at 67.99 °C with 1.456 kWh at
-   −13 °C (``reduced_duty_withheld == "pressure_ratio"``).
+   −13 °C (``reduced_duty_withheld == "outdoor_coil"``).
 2. The run time. A week of hourly steps of the R32 unit (set points
    60–62 °C) takes 17.6 s against 2.7 s with ``"stop"``.
 3. The start and the end move with the refrigerant's limits of the compressor
@@ -351,8 +351,8 @@ airflow). Among the operating points of a request the ranking is the least
 approach delivers runs there. Just above the least floor delivery the only
 operating points are such turned-down coils, and the COP falls. The default
 15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a
-45 °C tank: the least floor delivery is 3.94 kW, and 4.0 kW runs at a COP of
-3.41 with the outdoor fan at 0.27 m³/s, against 3.68 at 4.4 kW with the fan
+45 °C tank: the least floor delivery is 3.95 kW, and 4.0 kW runs at a COP of
+3.41 with the outdoor fan at 0.26 m³/s, against 3.68 at 4.4 kW with the fan
 at 0.78 m³/s.
 
 At a large lift the compressor efficiency falls towards low speed, and the
@@ -362,7 +362,7 @@ temperature, which the falling efficiency drives above ``T_dis_max`` even
 with the discharge-temperature control used up. The default 15 kW unit with
 R32 against a 55 °C tank at −24 °C outdoors runs down to about 1.7 kW
 (15.7 rev/s, suction quality 0.90 at the 150 °C limit) and no further; the
-pressure-ratio ceiling caps it at about 2.9 kW. A request refused
+pressure-ratio ceiling caps it at about 3.0 kW. A request refused
 from below has no operating point and is off with
 ``failure_reason == "discharge_temp_above_max"``; no larger duty is run in its
 place. Where the limits that refuse the duty from above (the pressure ratio,
@@ -426,15 +426,15 @@ described in :doc:`/validation/compressor-maps` and in the coefficient archive
    results. That is the case at every speed below 30 rev/s and above
    110 rev/s. Applied without calibration, the defaults come close to the
    air-to-water catalogues of :doc:`/validation/index` on average (COP bias
-   +1.2 %: low where the coil frosts, high in warm, humid air). With R32 the
-   default 15 kW unit runs at pressure ratios 7.40 and 9.68 in the A−7/W55
+   +1.3 %: low where the coil frosts, high in warm, humid air). With R32 the
+   default 15 kW unit runs at pressure ratios 7.34 and 9.61 in the A−7/W55
    and A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary:
    water entering at 47 °C and leaving at 55 °C at the nameplate duty), and
-   without the control (``T_dis_max=None``) it discharges at 160 and 191 °C
+   without the control (``T_dis_max=None``) it discharges at 160 and 190 °C
    there. The discharge-temperature control holds ``T_dis_max`` (150 °C) by
    lowering the suction superheat and then letting the suction go wet down to
    ``x_suction_min`` (by default 0.9 for every refrigerant): at those
-   two rows with a suction quality of 0.994 and 0.936. A
+   two rows with a suction quality of 0.996 and 0.938. A
    request it cannot hold runs at the largest
    smaller duty that it can (``capacity_clamped == "max"``), or is refused
    when there is none (see :doc:`/concepts/shared/compressor`).
@@ -454,7 +454,9 @@ Source-side mechanics
 =====================
 
 ASHPB models its outdoor coil as a variable-speed fan coupled to an
-ε-NTU heat exchanger. Fan electrical power follows the single-zone VAV
+ε-NTU heat exchanger. Its conductance at the rated airflow is
+``UA_ou_rated = hp_capacity / LMTD_ou_rated``, from the coil's
+rating-point LMTD (``LMTD_ou_rated``, 6.5 K by default). Fan electrical power follows the single-zone VAV
 part-load curve of PNNL-26917 (PRM Reference Manual, Table 50): a cubic in
 the ratio of the airflow to the rated airflow, with an electrical floor of
 10 % of the rated fan power. The coil's ``UA`` follows the airflow
@@ -513,7 +515,7 @@ coil and the frost correction see the same air.
 
 The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and
 defrost (each coil frosts at its own evaporating temperature, so the
-multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):
+multipliers differ: capacity 0.844 dry and 0.853 wet, power 0.921 and 0.930):
 
 .. list-table::
     :header-rows: 1
@@ -523,23 +525,23 @@ multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):
       - dry coil
       - wet coil (default)
     * - ``T_ref_evap_sat [°C]``
-      - −2.32
-      - −1.74
+      - −2.20
+      - −1.67
     * - ``dV_ou_a [m3/s]``
-      - 1.174
-      - 1.020
+      - 1.169
+      - 1.015
     * - ``E_ou_fan [W]``
-      - 109.9
-      - 71.4
+      - 108.1
+      - 70.2
     * - ``E_tot [W]``
-      - 2,173
-      - 2,083
+      - 2,161
+      - 2,075
     * - ``cop_sys [-]``
-      - 2.761
-      - 2.881
+      - 2.777
+      - 2.891
     * - ``Q_ou_sensible`` / ``Q_ou_latent [W]``
-      - 4,456 / 0
-      - 3,443 / 1,033
+      - 4,460 / 0
+      - 3,469 / 1,010
     * - ``w_ou_a_in`` → ``w_ou_a_out [g/kg]``
       - 3.68 → 3.68
       - 3.68 → 3.40
@@ -566,8 +568,10 @@ What the coil assumes, beyond the indoor wet coil's assumptions:
   describe what frost growth and defrost cost a coil relative to its own
   frost-free performance; the wet coil changes that frost-free performance.
   The check against ten catalogue units is in :mod:`tmhp.defrost`.
-- **Rating and defaults.** The reference state and the default ``UA_ou_rated``
-  are those of the dry coil; ``UA`` is the same wet and dry.
+- **Rating and defaults.** The reference state and the default
+  ``LMTD_ou_rated`` (6.5 K) are those of the dry coil; the conductance it
+  gives, ``UA_ou_rated = hp_capacity / LMTD_ou_rated``, is the same wet and
+  dry.
 - **Exergy.** The outdoor-air exergy flows are those of a dry air stream; the
   refrigerant side of the coil carries the latent heat and the air side only
   the temperature change, so ``Xc_ou_hx [W]`` of a wet row overstates the
@@ -590,9 +594,9 @@ heat is the frost-free cycle's, ``Q_ref_tank_frost_free [W]``, which is
 ``Q_ref_tank`` where nothing frosts; the conductance is ``K_tank_hx`` at
 ``m_dot_w_rated`` and is recomputed for a call that gives ``m_dot_w``. The
 default unit delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air
-condenses 9,516 W, 4.45 K above the tank water over 2,140 W/K (8 kW alone
-would give 3.74 K); with ``m_dot_w=0.2`` kg/s it condenses 9,471 W over
-828 W/K, 11.44 K above.
+condenses 9,500 W, 4.44 K above the tank water over 2,140 W/K (8 kW alone
+would give 3.74 K); with ``m_dot_w=0.2`` kg/s it condenses 9,456 W over
+828 W/K, 11.42 K above.
 
 .. list-table::
     :header-rows: 1
@@ -607,12 +611,13 @@ would give 3.74 K); with ``m_dot_w=0.2`` kg/s it condenses 9,471 W over
         0.717 kg/s for the 15 kW default. ``analyze_steady(...,
         m_dot_w=...)`` solves one call at another flow. ``0`` selects a coil
         without circulating water, working against the tank temperature,
-        whose ``UA_tank_hx`` you give.
-    * - ``UA_tank_hx``
-      - Leaving-end approach 2.01 K [W/K]
-      - Plate condenser at the rated circulation flow: the conductance that
-        reproduces the approach of the plate condensers of air-to-water units
-        (:doc:`/validation/defaults`), 3,749 W/K for the 15 kW default.
+        whose ``LMTD_tank_hx_rated`` you give.
+    * - ``LMTD_tank_hx_rated``
+      - 4.0 K
+      - Rating-point LMTD of the plate condenser at the rated circulation
+        flow, where it carries the nameplate. Its conductance is
+        ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``, 3,750 W/K for the
+        15 kW default. A smaller LMTD is a larger plate.
     * - ``K_tank_hx`` (property)
       - ``C_w (1 − exp(−UA_tank_hx / C_w))``, ``C_w = m_dot_w_rated · c_w``
       - Heat the plate carries per kelvin of condensing temperature above

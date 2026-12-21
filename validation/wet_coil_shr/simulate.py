@@ -38,8 +38,8 @@ Passes
 ``wet_ua50`` / ``wet_ua200``
              The wet pass with the indoor coil's rated conductance halved and
              doubled. A sensitivity, not a calibration: the default
-             (``INDOOR_UA_PER_CAPACITY``, 0.16 W/K per W of nameplate) is a
-             provisional rule that was not derived for a wet coil.
+             (a rating-point LMTD of 6.5 K, ``hp_capacity / 6.5``) was not
+             derived for a wet coil.
 
 In these four everything else is the harness's: the model of each unit is
 built by ``validation.parity.run._build_model`` (nameplate, refrigerant and
@@ -228,7 +228,8 @@ def _models(catalog) -> dict[str, object]:
     models = {1.0: reference}
     for _, scale in PASSES.values():
         if scale not in models:
-            models[scale] = _build_model(catalog, {"UA_iu_rated": reference.UA_iu_rated * scale}, "cooling")
+            # The scaled coil is given as its rating-point LMTD, the input that replaced the conductance (#311).
+            models[scale] = _build_model(catalog, {"LMTD_iu_rated": reference.LMTD_iu_rated / scale}, "cooling")
     return models
 
 

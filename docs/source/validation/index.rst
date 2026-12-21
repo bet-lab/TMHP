@@ -217,49 +217,49 @@ parity pages with three properties of those maps:
       - Evaluated
       - What it is
     * - ASHPB, 10 units
-      - 6.4 %
-      - +1.2 %
+      - 6.5 %
+      - +1.3 %
       - 145 / 153
       - Low at and below +2 °C, most below −7 °C, where frost and defrost are
         adjusted; high at +7 °C and above, most at +16 and +25 °C
     * - ASHPB, no injection, 6 units
-      - 6.9 %
-      - +2.4 %
+      - 7.1 %
+      - +2.7 %
       - 93 / 93
       - Rotary compressors without injection: the machines the single-stage
         cycle represents
     * - ASHPB, injection, 4 units
-      - 5.4 %
-      - −1.1 %
+      - 5.7 %
+      - −1.3 %
       - 52 / 60
       - Scroll compressors with vapour or flash injection, which the
         single-stage cycle does not represent; reported, not corrected
     * - ASHP, Daikin, 5 units
-      - 10.1 %
-      - −9.3 %
+      - 12.1 %
+      - −11.5 %
       - 360 / 360
       - EN 14511; low in cooling and in heating
     * - Daikin cooling
-      - 12.8 %
-      - −12.8 %
+      - 15.3 %
+      - −15.3 %
       - 180 / 180
       - Low at every outdoor temperature, least at 40 °C
     * - Daikin heating
-      - 7.4 %
-      - −5.9 %
+      - 8.9 %
+      - −7.8 %
       - 180 / 180
       - Low at every outdoor temperature but −15 °C, frosting or not
     * - Daikin heating at or below −7 °C
-      - 6.7 %
-      - −2.2 %
+      - 7.2 %
+      - −4.0 %
       - 60 / 60
       - Low at −10 °C, optimistic at −15 °C
     * - ASHP, Fujitsu, 2 units
-      - 23.7 %
-      - **+16.7 %**
+      - 21.6 %
+      - **+14.1 %**
       - 244 / 244
       - Shown but not scored: AHRI 210/240, COP boundary not stated;
-        +4.4 % in cooling, +34.4 % in heating
+        +2.5 % in cooling, +30.8 % in heating
 
 
 Scope

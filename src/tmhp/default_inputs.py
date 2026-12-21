@@ -20,10 +20,13 @@ return the inputs a manufacturer's catalogue would have given, with their eviden
   estimate's ``assumptions`` also state how far makers sit from the fitted law (each manufacturer held out and
   predicted from the others), because at equal capacity real airflows differ by maker; an airflow given for the
   actual unit takes precedence over the default.
+- **Rating-point LMTD** [K] per exchanger kind and refrigerant role (:func:`estimate_rated_LMTD`, issue #311).
+  The models take an exchanger's rating-point LMTD and compute its conductance as ``UA = hp_capacity / LMTD``;
+  this is the value they use when the caller gives none.
 - **Heat-exchanger conductance** [W/K] per exchanger kind and refrigerant role, from the leaving-end
   approach temperatures real machines print (:func:`estimate_hx_UA`), sized for the exchanger's own duty
-  (:func:`hx_duty_per_nameplate`). An exchanger whose stratum issues no value keeps an earlier rule, recorded
-  as provisional (:func:`kept_hx_UA`).
+  (:func:`hx_duty_per_nameplate`). The models no longer call it (#311); it stays as the evidence the
+  rating-point LMTD defaults were checked against. :func:`kept_hx_UA` records a value kept at an earlier rule.
 
 Values come from ``tmhp/data/*.json``, exported from the archives in ``validation/default_inputs`` (see the
 README there for collection and filtering rules). A basis or stratum that does not meet the shipping gate
@@ -35,9 +38,11 @@ Nothing here changes a constructor default; the models call these functions only
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from importlib import resources
+from types import MappingProxyType
 from typing import Any
 
 from ._hx_conductance import calc_UA_from_inlet_difference, calc_UA_from_leaving_approach
@@ -46,9 +51,18 @@ from .compressor_speed import RatedPoint, refrigerant_aware_displacement
 __all__ = [
     "DEFAULT_DISPLACEMENT_BASIS",
     "DefaultInputEstimate",
+    "LIQUID_SOURCE_CONDENSING_STRATUM",
+    "LIQUID_SOURCE_EVAPORATING_STRATUM",
+    "OUTDOOR_CONDENSING_STRATUM",
+    "OUTDOOR_EVAPORATING_STRATUM",
+    "RATED_LMTD_DEFAULTS_K",
+    "TANK_HX_STRATUM",
+    "WALL_INDOOR_STRATUM",
+    "WATER_TO_AIR_INDOOR_STRATUM",
     "estimate_displacement",
     "estimate_hx_UA",
     "estimate_max_airflow",
+    "estimate_rated_LMTD",
     "hx_duty_per_nameplate",
     "kept_hx_UA",
 ]
@@ -360,4 +374,100 @@ def kept_hx_UA(stratum: str, value: float, *, duty: float, rule: str, reason: st
         source_ids=tuple(entry["source_ids"]),
         assumptions=(rule, f"Provisional: {reason}"),
         status="provisional",
+    )
+
+
+#: Exchanger kinds and refrigerant roles the models take a rating-point LMTD for (keys of the archive's strata).
+#: Outdoor fin-and-tube coil of an air-source unit, as an evaporator and as a condenser.
+OUTDOOR_EVAPORATING_STRATUM = "outdoor_coil|fin_tube|evaporating"
+OUTDOOR_CONDENSING_STRATUM = "outdoor_coil|fin_tube|condensing"
+#: Indoor coil of a wall-mounted air-to-air split unit.
+WALL_INDOOR_STRATUM = "indoor_coil|wall_mounted|fin_tube|condensing"
+#: Indoor coil of a water-to-air unit.
+WATER_TO_AIR_INDOOR_STRATUM = "indoor_coil|water_to_air|fin_tube|condensing"
+#: Plate condenser fed with tank water at the rated circulation flow.
+TANK_HX_STRATUM = "water_condenser|bphe|condensing"
+#: Coaxial liquid-to-refrigerant exchanger of a liquid-source unit, as a condenser and as an evaporator.
+LIQUID_SOURCE_CONDENSING_STRATUM = "liquid_source_hx|water_to_air|coaxial|condensing"
+LIQUID_SOURCE_EVAPORATING_STRATUM = "liquid_source_hx|water_to_air|coaxial|evaporating"
+
+#: Default rating-point LMTD [K] per exchanger kind and refrigerant role (issue #311). The models compute an
+#: exchanger's conductance from it as ``UA = hp_capacity / LMTD`` (:func:`estimate_rated_LMTD`). Each value is
+#: the earlier default conductance at 5-16 kW nameplates -- archive-based (:func:`estimate_hx_UA`), except
+#: the wall indoor coil's fixed 0.16 W/K per watt -- written as ``hp_capacity / UA`` and rounded to 0.5 K. A tank coil without circulating water has no entry: its LMTD
+#: (condensing temperature minus tank temperature) depends on the installation and must be given.
+RATED_LMTD_DEFAULTS_K: Mapping[str, float] = MappingProxyType(
+    {
+        OUTDOOR_EVAPORATING_STRATUM: 6.5,
+        OUTDOOR_CONDENSING_STRATUM: 5.0,
+        WALL_INDOOR_STRATUM: 6.5,
+        WATER_TO_AIR_INDOOR_STRATUM: 7.5,
+        TANK_HX_STRATUM: 4.0,
+        LIQUID_SOURCE_CONDENSING_STRATUM: 5.0,
+        LIQUID_SOURCE_EVAPORATING_STRATUM: 6.5,
+    }
+)
+#: Where a default's value came from: the archive-based conductance, except the wall indoor coil's.
+_RATED_LMTD_VALUE_NOTE = (
+    "Value: the earlier default conductance (rated leaving-end approach of the archive's machines, "
+    "estimate_hx_UA) at 5-16 kW, as hp_capacity / UA, rounded to 0.5 K."
+)
+_RATED_LMTD_VALUE_NOTES: Mapping[str, str] = MappingProxyType(
+    {
+        WALL_INDOOR_STRATUM: (
+            "Value: the earlier default conductance of the wall indoor coil, the fixed ratio "
+            "UA = 0.16 W/K per watt of nameplate (not the archive), as hp_capacity / UA = 6.25 K, rounded to "
+            "0.5 K (up, to 6.5 K)."
+        ),
+    }
+)
+#: Nameplates [W] over which the defaults were checked against the earlier conductances.
+_RATED_LMTD_CHECKED_W = (5000.0, 16000.0)
+_RATED_LMTD_VERSION = "2026-12 (#311)"
+
+
+def estimate_rated_LMTD(stratum: str, *, nameplate: float) -> DefaultInputEstimate:
+    """Default rating-point LMTD [K] of an exchanger of ``stratum``, the input its conductance is computed from.
+
+    The model computes the exchanger's conductance as ``UA = nameplate / LMTD`` [W/K], stated at the reference
+    flow of the exchanger's fluid. The duty in that ratio is the nameplate ``hp_capacity`` for every exchanger,
+    so the value is the exchanger's LMTD at the rating point only where it carries the nameplate there (the
+    load-side exchanger); a source-side exchanger carries its duty per nameplate times that
+    (:func:`hx_duty_per_nameplate`, 0.76-1.25 in the archive), and its LMTD at the rating point is that ratio
+    times the value.
+
+    Parameters
+    ----------
+    stratum
+        Exchanger kind and refrigerant role, a key of :data:`RATED_LMTD_DEFAULTS_K`.
+    nameplate
+        The model's ``hp_capacity`` [W]; compared with the nameplates the defaults were checked over.
+
+    Raises
+    ------
+    ValueError
+        ``stratum`` has no default, or ``nameplate`` is not positive and finite.
+    """
+    capacity = _check_capacity(nameplate)
+    value = RATED_LMTD_DEFAULTS_K.get(stratum)
+    if value is None:
+        raise ValueError(f"No default rating-point LMTD for {stratum!r}; available: {sorted(RATED_LMTD_DEFAULTS_K)}")
+    low, high = _RATED_LMTD_CHECKED_W
+    return DefaultInputEstimate(
+        value=value,
+        unit="K",
+        quantity="rating-point LMTD",
+        version=_RATED_LMTD_VERSION,
+        key=stratum,
+        capacity_range_W=_RATED_LMTD_CHECKED_W,
+        extrapolated=not low <= capacity <= high,
+        source_ids=("bet-lab/TMHP#311", "bet-lab/TMHP#310"),
+        assumptions=(
+            "UA = hp_capacity / LMTD, at the reference flow of the exchanger's fluid; the duty in the ratio is the "
+            "nameplate for every exchanger.",
+            "A source-side exchanger carries its duty per nameplate (the archive median) times hp_capacity at the "
+            "rating point, so its LMTD there is that ratio times this value.",
+            "Published rating-point LMTDs spread too widely to choose one temperature from them (#310).",
+            _RATED_LMTD_VALUE_NOTES.get(stratum, _RATED_LMTD_VALUE_NOTE),
+        ),
     )

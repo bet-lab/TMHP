@@ -18,8 +18,8 @@ def test_validated_rule_set_values() -> None:
 
     assert set(kwargs) == {
         "V_cmp_ref",
-        "UA_tank_hx",
-        "UA_ou_rated",
+        "LMTD_tank_hx_rated",
+        "LMTD_ou_rated",
         "m_dot_w_rated",
         "dV_fan_a_rated",
         "dT_superheat",
@@ -31,8 +31,9 @@ def test_validated_rule_set_values() -> None:
         "PR_cycle_max",
     }
     assert kwargs["V_cmp_ref"] == pytest.approx(4.2e-5)
-    assert kwargs["UA_tank_hx"] == pytest.approx(1800.0)
-    assert kwargs["UA_ou_rated"] == pytest.approx(1260.0)
+    # UA_tank_hx = hp_capacity / 5 and UA_ou_rated = 0.7 of it, as rating-point LMTDs (#311).
+    assert kwargs["LMTD_tank_hx_rated"] == 5.0
+    assert kwargs["LMTD_ou_rated"] == pytest.approx(5.0 / 0.7)
     assert kwargs["m_dot_w_rated"] == 0.0  # the rule set's condenser has no circulating water of its own
     assert kwargs["dV_fan_a_rated"] == pytest.approx(1.153)
     assert kwargs["dT_superheat"] == 5.0

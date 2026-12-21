@@ -85,8 +85,8 @@ The families are ASHP
    row["failure_reason"]      # "none": the unit runs
    row["capacity_clamped"]    # "max": it delivers less than the 9 kW asked for
    row["capacity_binding"]    # "compressor": the speed ceiling stops it
-   row["Q_ref_iu [W]"]        # heat delivered, about 4.5 kW
-   row["Q_unmet [W]"]         # the rest of the request, about 4.5 kW
+   row["Q_ref_iu [W]"]        # heat delivered, about 4.4 kW
+   row["Q_unmet [W]"]         # the rest of the request, about 4.6 kW
 
 Status and flags
 ================

@@ -20,6 +20,7 @@ from tmhp import (
     WaterSourceHeatPumpBoiler,
     check_pr_envelope,
 )
+from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS, deprecation_message
 from tmhp.compressor_envelope import default_rps_max
 
 from ._expected_warnings import DEPRECATED_UA_CYCLE_ROLE, ENVELOPE_BELOW_SET_POINT, SET_POINT_AT_CRITICAL_POINT
@@ -62,24 +63,16 @@ def test_ashpb_default_compressor_efficiencies():
     assert ashpb.compressor_scale is IDENTITY_SCALE
 
 
-def test_ashpb_default_heat_exchanger_uas_follow_the_approach_archive():
-    """Plate condenser at the rated circulation flow (5 K rise), outdoor coil as an evaporator in A7 air."""
-    from tmhp.air_properties import air_heat_capacity_rate
+def test_ashpb_default_heat_exchanger_uas_follow_the_rated_lmtd_defaults():
+    """Plate condenser at the rated circulation flow (5 K rise) and outdoor coil: UA = hp_capacity / LMTD (#311)."""
     from tmhp.constants import c_w
-    from tmhp.default_inputs import estimate_hx_UA, hx_duty_per_nameplate
 
     ashpb = AirSourceHeatPumpBoiler(hp_capacity=9_000.0)
 
     assert ashpb.m_dot_w_rated == pytest.approx(9_000.0 / (c_w * 5.0))
-    condenser = estimate_hx_UA("water_condenser|bphe|condensing", duty=9_000.0, heat_capacity_rate=9_000.0 / 5.0)
-    assert ashpb.UA_tank_hx == pytest.approx(condenser.value)
-    evaporating = "outdoor_coil|fin_tube|evaporating"
-    outdoor = estimate_hx_UA(
-        evaporating,
-        duty=hx_duty_per_nameplate(evaporating, "heating") * 9_000.0,
-        heat_capacity_rate=air_heat_capacity_rate(ashpb.dV_fan_a_rated, 7.0),
-    )
-    assert ashpb.UA_ou_rated == pytest.approx(outdoor.value)
+    assert (ashpb.LMTD_tank_hx_rated, ashpb.LMTD_ou_rated) == (4.0, 6.5)
+    assert ashpb.UA_tank_hx == pytest.approx(9_000.0 / 4.0)
+    assert ashpb.UA_ou_rated == pytest.approx(9_000.0 / 6.5)
 
 
 def test_gshpb_analyze_steady():
@@ -218,10 +211,15 @@ def test_ashp_oldest_deprecated_design_params_emit_warning():
             UA_evap_design=2500.0,
         )
     dep_messages = [str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)]
+    older = {argument.name: argument for argument in DEPRECATED_ARGUMENTS["ASHP"]}
     assert dep_messages == [
-        "AirSourceHeatPump(UA_cond_design=...) is deprecated; use UA_ou_rated instead.",
-        "AirSourceHeatPump(UA_evap_design=...) is deprecated; use UA_iu_rated instead.",
+        deprecation_message("AirSourceHeatPump", older["UA_cond_design"]),
+        deprecation_message("AirSourceHeatPump", older["UA_evap_design"]),
     ]
+    assert dep_messages[0].startswith(
+        "AirSourceHeatPump(UA_cond_design=...) is deprecated; use LMTD_ou_cond_rated and LMTD_ou_evap_rated instead."
+    )
+    assert dep_messages[1].startswith("AirSourceHeatPump(UA_evap_design=...) is deprecated; use LMTD_iu_rated instead.")
 
 
 # ---------------------------------------------------------------------------

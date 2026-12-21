@@ -87,7 +87,7 @@ plate flow, water enters at 50 °C and gains 5 K at full duty.
        print(f"{name:6s} {row['failure_reason']:5s} COP {row['cop_sys [-]']:.2f}")
 
 Each call returns a running point (``failure_reason == "none"``) with a system
-COP of 4.60, 5.59, 3.15, 3.14 and 3.20 respectively. The keys of the result
+COP of 4.54, 5.48, 3.16, 3.13 and 3.19 respectively. The keys of the result
 are listed in :doc:`/results/result-keys`. A time series needs the same
 quantities as schedules; see :doc:`first-dynamic-simulation`.
 
@@ -96,7 +96,7 @@ What follows the capacity
 
 Leave these out and they scale with ``hp_capacity``; pass a value and it is
 used as given. The constructed model carries the result under the same name
-(``ashp.UA_ou_rated``, ``gshp.ground_flow_ref_lpm``, …), so a default can
+(``ashp.LMTD_ou_cond_rated``, ``gshp.ground_flow_ref_lpm``, …), so a default can
 always be read back.
 
 .. list-table::
@@ -120,31 +120,31 @@ always be read back.
       - :doc:`/concepts/shared/compressor`,
         :doc:`/results/operating-limits`
     * - Outdoor-coil conductance
-      - The effective ``UA`` [W/K] that reproduces the leaving-end approach
-        real outdoor coils print at their rating point, at the rated outdoor
-        airflow: 2.73 K as a condenser (ASHP ``UA_ou_rated``), 2.82 K as an
-        evaporator (ASHP ``UA_ou_evap_rated``, ASHPB ``UA_ou_rated``)
+      - ``hp_capacity`` over the coil's rating-point LMTD, the mean
+        temperature difference that carries the nameplate duty at the rated
+        outdoor airflow: 5.0 K as a condenser (ASHP ``LMTD_ou_cond_rated``),
+        6.5 K as an evaporator (ASHP ``LMTD_ou_evap_rated``, ASHPB
+        ``LMTD_ou_rated``)
       - ASHP, ASHPB
       - :doc:`/validation/defaults`, *Heat-exchanger conductance*
     * - Indoor-coil conductance
-      - ASHP: ``UA_iu_rated = 0.16 × hp_capacity``, a capacity rule (the
-        wall-mounted indoor coils of the archive disagree on the leaving-end
-        approach, so no approach law is used). GSHP: leaving-end approach
-        2.79 K at the rated indoor airflow
+      - ``hp_capacity`` over the rating-point LMTD ``LMTD_iu_rated`` at the
+        rated indoor airflow: 6.5 K for ASHP, 7.5 K for GSHP
       - ASHP, GSHP
       - :doc:`/validation/defaults`; :ref:`GSHP capacity defaults <gshp-defaults>`
-    * - Tank heat exchanger ``UA_tank_hx``
+    * - Tank heat exchanger ``LMTD_tank_hx_rated``
       - A plate condenser with circulating water at
         ``m_dot_w_rated = hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated``
-        5 K; ``UA_tank_hx`` reproduces a leaving-end approach of 2.01 K there.
-        ``m_dot_w_rated=0`` selects a coil without circulating water, whose
-        ``UA_tank_hx`` you give
+        5 K; its conductance is ``hp_capacity`` over a rating-point LMTD of
+        4.0 K. ``m_dot_w_rated=0`` selects a coil without circulating water,
+        whose ``LMTD_tank_hx_rated`` you give
       - ASHPB, GSHPB, WSHPB
       - :doc:`/validation/defaults`; :ref:`GSHPB default sizing <gshpb-defaults>`
     * - Source-side heat exchanger (liquid to refrigerant)
-      - Leaving-end approach at the rated loop flow: 3.47 K as an evaporator
-        (GSHP ``UA_ground_evap_rated``, GSHPB ``UA_ground``, WSHPB
-        ``UA_water``), 4.06 K as a condenser (GSHP ``UA_ground_rated``)
+      - ``hp_capacity`` over the rating-point LMTD at the rated loop flow:
+        6.5 K as an evaporator (GSHP ``LMTD_ground_evap_rated``, GSHPB
+        ``LMTD_ground_rated``, WSHPB ``LMTD_water_rated``), 5.0 K as a
+        condenser (GSHP ``LMTD_ground_cond_rated``)
       - GSHP, GSHPB, WSHPB
       - :ref:`GSHP <gshp-defaults>`, :ref:`GSHPB <gshpb-defaults>`, :ref:`WSHPB <wshpb-defaults>`
     * - Rated outdoor airflow
@@ -204,7 +204,7 @@ The size that the rules give for a machine can be checked in one line:
    print(gshp.N_1, gshp.N_2, gshp.H_b)   # 3 2 100.0  -> six 100 m boreholes
    print(gshp.ground_flow_ref_lpm)       # 115.3 L/min of 25 % ethylene glycol
    print(gshp.E_pmp)                     # 640 W
-   print(gshp.UA_ground_rated)           # 5845 W/K (condensing; 4927 W/K evaporating)
+   print(gshp.UA_ground_rated)           # 6000 W/K (condensing; 4615 W/K evaporating)
 
 The constructor warns (``UserWarning``) when a size you give contradicts the
 rest — a borefield above 80 W/m, a loop flow that is laminar in the U-tubes, a
@@ -225,7 +225,7 @@ What follows the refrigerant
         is kept when the refrigerant is swapped. The displacement follows the
         refrigerant in every family, so the rated speed moves little with the
         fluid: over R32, R290, R410A, R134a, R600a, R1234yf and R1234ze(E)
-        36–38 rev/s for the default GSHP, 46–47 ASHP, 49–53 WSHPB, 55–62
+        37–39 rev/s for the default GSHP, 47 ASHP, 49–53 WSHPB, 55–61
         ASHPB and 63–74 GSHPB (its rating point is B0/W55)
       - :doc:`/concepts/refrigerant-and-coolprop`
     * - Discharge-temperature limit ``T_dis_max``
@@ -336,7 +336,7 @@ the default size.
 When you know more
 ==================
 
-Any default can be replaced one at a time: a measured ``UA``, a catalogue
+Any default can be replaced one at a time: a rating-point LMTD, a catalogue
 airflow, scale factors on the compressor maps as
 ``compressor_scale``. The
 validation harness does exactly that with what manufacturers publish

@@ -34,10 +34,10 @@ DYNAMIC_BELOW_DUTY = (
 )
 #: ``<Model>: hot-water demand was not fully met on 1 of 4 draw steps ...``
 DHW_DEMAND_UNMET = "ignore:.*hot-water demand was not fully met on:tmhp.dhw.DHWUnmetWarning"
-#: ``GroundSourceHeatPump(UA_cond=...) is deprecated; use UA_ground_rated and UA_iu_rated instead. ...``
+#: ``GroundSourceHeatPump(UA_cond=...) is deprecated; use LMTD_ground_cond_rated and LMTD_iu_rated instead. ...``
 #: (``UA_evap``, ``UA_cond_design`` and ``UA_evap_design`` alike)
 DEPRECATED_UA_CYCLE_ROLE = (
-    r"ignore:\w+\(UA_(cond|evap)(_design)?=\.\.\.\) is deprecated; use UA_ground_rated and UA_iu_rated instead"
+    r"ignore:\w+\(UA_(cond|evap)(_design)?=\.\.\.\) is deprecated; use LMTD_ground_cond_rated and LMTD_iu_rated instead"
     ":DeprecationWarning"
 )
 #: ``dV_b_f_lpm/ground_flow_min_ratio/ground_flow_max_ratio are deprecated ...`` from the flow helper, and

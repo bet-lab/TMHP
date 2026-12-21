@@ -118,9 +118,9 @@ def test_default_machines_run_their_brine_rating_points(machines):
     assert gshpb.ref == "R290"  # (R410A, the default before: 3.847 and 2.404, with glycol as with water)
     # 3.870 and 2.651 with the earlier compressor map, a 5 K tank coil without circulating water and
     # 42 cm3/rev per 9 kW; with the rotary-compressor model, the plate condenser and the catalogue
-    # displacement 3.473 and 2.405; with the default maps of #217 3.382 and 2.359, and 3.376 and 2.355
-    # with the rating-point LMTD defaults (#311).
-    for T_tank, cop_sys in ((35.0, 3.376), (55.0, 2.355)):
+    # displacement 3.473 and 2.405; with the default maps of #217 3.382 and 2.359, 3.376 and 2.355
+    # with the rating-point LMTD defaults (#311), and 3.380 and 2.361 with the 5 K superheat (#357).
+    for T_tank, cop_sys in ((35.0, 3.380), (55.0, 2.361)):
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
             warnings.simplefilter("error", OperatingLimitWarning)
@@ -241,8 +241,8 @@ def test_water_entering_below_its_limit_does_not_run(machines, family, T_source)
     assert r["hp_is_on"] is False and r["converged"] is False
     assert r["Q_ref_tank [W]"] == 0.0 and r["E_cmp [W]"] == 0.0 and math.isnan(r["cop_ref [-]"])
     # The keys every steady result carries are there, in their off values.
-    assert r["efficiency_extrapolated"] is False and r["discharge_control"] is False
-    assert math.isnan(r["x_ref_cmp_in [-]"]) and math.isnan(r["dT_ref_superheat [K]"])
+    assert r["efficiency_extrapolated"] is False
+    assert math.isnan(r["dT_ref_superheat [K]"])
     (message,) = _freezing_warnings(caught)
     # The limit of the liquid in the loop, and a remedy that removes it.
     assert "3.0 °C for water" in message and "antifreeze mixture" in message

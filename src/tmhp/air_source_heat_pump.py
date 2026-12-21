@@ -31,7 +31,7 @@ from . import _air_exergy, _opt_utils
 from . import calc_util as cu
 from ._air_exergy import _NotARow
 from ._boiler_results import fill_missing, report_condenser_dew_point
-from ._deprecated_arguments import warn_deprecated_arguments
+from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._opt_utils import FLOOR_MATCH_RTOL, OBJ_ABOVE_REQUEST, over_delivers, specific_energy_objective
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
@@ -53,10 +53,9 @@ from .compressor_envelope import (
     PR_CYCLE_MAX_SINGLE_STAGE,
     RATED_SPEED_SEARCH_MAX,
     check_pr_envelope,
-    discharge_controlled,
+    envelope_checked,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
-    resolve_x_suction_min,
     steady_envelope,
 )
 from .compressor_plots import CompressorMapPlotMixin
@@ -498,7 +497,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # 1. Refrigerant / cycle / compressor -----------
         ref: str = "R32",
         V_cmp_ref: float | None = None,
-        dT_superheat: float = 3.0,
+        dT_superheat: float = 5.0,
         dT_subcool: float = 3.0,
         # 2. Heat exchanger UA ---------------------------
         UA_ou_rated: float | None = None,
@@ -596,7 +595,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # Frost on the outdoor coil and its defrost, heating only (None / False: off).
         defrost: DefrostModel | bool | None = True,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = "auto",
+        x_suction_min: float | Literal["auto"] | None = None,
         T_cond_max: float | Literal["auto"] | None = "auto",
         # Indoor-unit class whose catalogue airflow stands in for an omitted
         # dV_iu_fan_a_rated: "wall_mounted" or "floor_standing".
@@ -620,8 +619,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Compressor
         ----------
         ref
-            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
-            ``x_suction_min`` depend on it. The cycle is subcritical: a cycle that condenses or evaporates at or above
+            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max`` and ``T_dis_max``
+            depend on it. The cycle is subcritical: a cycle that condenses or evaporates at or above
             the critical temperature has no operating point, and a rating point that needs one is refused (see
             ``rps_rated``).
         V_cmp_ref [m³/rev]
@@ -631,8 +630,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet. It is capped at the evaporator approach less ``dT_hx_min``,
-            and the discharge-temperature control lowers it towards 0 when the discharge is above ``T_dis_max``.
+            Suction superheat at the evaporator outlet, capped at the evaporator approach less ``dT_hx_min``. The
+            suction is always dry, and a discharge above ``T_dis_max`` does not lower the superheat (see
+            ``T_dis_max``).
         dT_subcool [K]
             Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
         dT_hx_min [K]
@@ -711,16 +711,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             leaves it off).
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
-            135 for every other refrigerant. None: no limit and no control. A number must lie within [0, 300]. Above it
-            the discharge-temperature control lowers the suction superheat towards 0 and then the suction quality
-            towards ``x_suction_min``; an operating point the control cannot bring inside it is rejected, and a request
-            that needs one is delivered short or leaves the unit off, as the introduction says (``failure_reason ==
+            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. The suction state is
+            not changed to hold it: an operating point above it is rejected, and a request that needs one is
+            delivered short or leaves the unit off, as the introduction says (``failure_reason ==
             "discharge_temp_above_max"`` when this limit leaves it off).
-        x_suction_min
-            Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
-            compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
-            the superheat. None: no discharge-temperature control at all, so an operating point above
-            ``T_dis_max`` is rejected at once. A number must lie in (0, 1].
 
         Heat exchangers
         ---------------
@@ -879,9 +873,17 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Room air temperature at the indoor-coil inlet, used when a call gives none: by ``analyze_steady`` and
             ``max_capacity`` when their ``T_a_room`` is None and by ``analyze_dynamic`` when ``T_a_room_schedule``
             is None. It does not enter the rating condition, which has its own indoor temperature.
+
+        Arguments without effect
+        ------------------------
+        x_suction_min
+            Lowest suction vapour quality of the former discharge-temperature control, which wetted the suction to
+            hold ``T_dis_max``. The suction is always dry now, so no calculation uses it, and the model does not
+            store it. Giving it raises DeprecationWarning. Must be ``"auto"`` or a vapour quality in (0, 1].
         """
-        validate_ctor("ASHP", locals())
+        validate_ctor("ASHP", with_stored_values("ASHP", locals()))
         warn_deprecated_arguments("ASHP", locals())
+        resolve_arguments_without_effect("ASHP", locals())
 
         if dV_ou_fan_a_ref is not None:
             dV_ou_fan_a_rated = dV_ou_fan_a_ref
@@ -951,10 +953,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_dis_max: float | None = resolve_discharge_temp_max(T_dis_max, ref)
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
-        # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
-        #: Suction quality of the cycle being evaluated (< 1 only inside the control).
-        self._x_suction: float = 1.0
         self.dT_approach_bounds: tuple[float, float] = (
             float(dT_approach_bounds[0]),
             float(dT_approach_bounds[1]),
@@ -1326,7 +1324,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             self._frosted_row(perf, condition, frost, Q_r_iu)
         return perf
 
-    @discharge_controlled(reject=True)
+    @envelope_checked(reject=True)
     @reject_invalid_efficiency
     def _calc_cycle_state(
         self,
@@ -1479,7 +1477,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 self.ref,
                 mode=mode,
                 dT_superheat=actual_dT_superheat,
-                x_suction=self._x_suction,
                 dT_subcool=actual_dT_subcool,
             )
         except ValueError:
@@ -1523,7 +1520,6 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     self.ref,
                     mode=mode,
                     dT_superheat=actual_dT_superheat,
-                    x_suction=self._x_suction,
                     dT_subcool=actual_dT_subcool,
                 )
             except ValueError:
@@ -1687,9 +1683,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 "_ou_diag": ou_hx,
                 "_iu_diag": iu_hx,
                 # The cycle exists; only a coil does not carry it. The
-                # discharge-temperature control acts on it, so the coil margins
-                # the searches read are those of the controlled cycle -- the
-                # same cycle a candidate whose coils close is evaluated at.
+                # envelope check judges its discharge temperature, so a
+                # candidate above the limit is rejected whether or not its
+                # coils close.
                 CYCLE_KEY: reportable_state(cs),
                 "converged_rps": bool(converged_rps),
                 "capacity_clamped": capacity_clamped,

@@ -111,9 +111,8 @@ def test_c5_wshpb_does_not_report_degenerate_efficiency_as_success():
 
 # C6 fixed by the compressor operating envelope (T_dis_max, R32 150 °C): the point
 # discharged at 201.6 °C and was then discharge_temp_above_max (no smaller duty ran).
-# With the catalogue displacement and outdoor airflow (#86) the discharge-temperature
-# control holds it on the limit (wet suction, x = 0.93): the check is the limit with the
-# tolerance the control closes to.
+# With the suction always dry (#357) a point above the limit runs at a smaller duty or is
+# off: the check is the limit with the tolerance of the envelope check.
 def test_c6_ashpb_discharge_temperature_limit():
     _, r = FAMILIES["ASHPB"].run("R32", SteadyCase(T_source=0.0, T_demand=60.0, load_W=15000.0))
     T_dis = num(r, "T_ref_cmp_out [°C]")

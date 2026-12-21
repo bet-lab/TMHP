@@ -53,17 +53,14 @@ from .compressor_efficiency import (
 )
 from .compressor_envelope import (
     BINDING_DISCHARGE,
-    CONTROL_KEY,
     ENVELOPE_REJECTIONS,
     PR_CYCLE_MAX_SINGLE_STAGE,
-    QUALITY_KEY,
     RATED_SPEED_SEARCH_MAX,
     SUPERHEAT_KEY,
     check_pr_envelope,
-    discharge_controlled,
+    envelope_checked,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
-    resolve_x_suction_min,
     steady_envelope,
 )
 from .compressor_plots import CompressorMapPlotMixin
@@ -498,7 +495,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         dV_iu_fan_a_min: float | None = None,
         dV_iu_fan_a_max: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = "auto",
+        x_suction_min: float | Literal["auto"] | None = None,
         borehole_dynamics: bool | None = None,
         # Maximum condensing temperature of the compressor envelope [degC]
         # ("auto": by refrigerant; None: off). Keyword-only, after the
@@ -525,16 +522,16 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Compressor
         ----------
         ref
-            Refrigerant, as a CoolProp fluid name. Through ``"auto"`` it also selects the values of ``T_cond_max``,
-            ``T_dis_max`` and ``x_suction_min``.
+            Refrigerant, as a CoolProp fluid name. Through ``"auto"`` it also selects the values of ``T_cond_max``
+            and ``T_dis_max``.
         V_cmp_ref [m³/rev]
             Compressor displacement per revolution. None: the displacement compressor catalogues give for
             ``hp_capacity`` and ``ref``, ``hp_capacity / (rho_1 * dh * eta_v * N)`` at the catalogue rating point of
             inverter twin-rotary compressors, recorded in ``default_input_estimates["V_cmp_ref"]``.
         dT_superheat [K]
             Suction superheat at the evaporator outlet. The cycle uses
-            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``, and the discharge-temperature control
-            lowers it towards 0 K while the discharge is above ``T_dis_max``.
+            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``, with the suction always dry; a discharge
+            above ``T_dis_max`` does not lower it.
         dT_subcool [K]
             Liquid subcooling at the condenser outlet. The cycle uses
             ``min(dT_subcool, max(0, condenser approach - dT_hx_min))``.
@@ -604,13 +601,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             request leaves the unit off.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: 150 for R32 and 135 for every other refrigerant.
-            None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is
-            first controlled (superheat lowered towards 0 K, then a wet suction down to ``x_suction_min``); one
-            still above it is rejected.
-        x_suction_min
-            Lowest suction vapour quality the discharge-temperature control may use, in (0, 1]. ``"auto"``: 0.9 for
-            every refrigerant. 1 allows the superheat stage only. None switches the control off, so a candidate
-            above ``T_dis_max`` is rejected at once.
+            None switches the limit off. A number must lie within [0, 300]. A candidate above it is rejected; the
+            suction state is not changed to hold it.
 
         Heat exchangers
         ---------------
@@ -889,6 +881,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Time step kept with the g-function at construction, stored as ``dt_s``. No result depends on it:
             ``analyze_dynamic`` steps with the ``dt_s`` passed to it. None: the model stores 3600 s. Giving it raises DeprecationWarning. Must
             be positive and finite.
+        x_suction_min
+            Lowest suction vapour quality of the former discharge-temperature control, which wetted the suction to
+            hold ``T_dis_max``. The suction is always dry now, so no calculation uses it, and the model does not
+            store it. Giving it raises DeprecationWarning. Must be ``"auto"`` or a vapour quality in (0, 1].
         """
         validate_ctor("GSHP", with_stored_values("GSHP", locals()))
         warn_deprecated_arguments("GSHP", locals())
@@ -973,10 +969,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_dis_max: float | None = resolve_discharge_temp_max(T_dis_max, ref)
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
-        # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
-        #: Suction quality of the cycle being evaluated (< 1 only inside the control).
-        self._x_suction: float = 1.0
 
         # --- 3. Indoor unit fan ---
         # The rated airflow is the unit's largest: with none given it is the
@@ -1274,7 +1266,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Refrigerant cycle physics
     # =============================================================
 
-    @discharge_controlled(reject=True)
+    @envelope_checked(reject=True)
     @reject_invalid_efficiency
     def _calc_state(
         self,
@@ -1359,7 +1351,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 self.ref,
                 mode=mode,
                 dT_superheat=actual_dT_superheat,
-                x_suction=self._x_suction,
                 dT_subcool=actual_dT_subcool,
             )
         else:
@@ -1371,7 +1362,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 f_loss=0.0,
                 mode=mode,
                 dT_superheat=actual_dT_superheat,
-                x_suction=self._x_suction,
                 dT_subcool=actual_dT_subcool,
                 is_active=False,
             )
@@ -1404,7 +1394,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     self.ref,
                     mode=mode,
                     dT_superheat=actual_dT_superheat,
-                    x_suction=self._x_suction,
                     dT_subcool=actual_dT_subcool,
                 )
 
@@ -2233,12 +2222,12 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Adds what the row's path did not write (:attr:`_ROW_DEFAULTS`; with
         ``coupled`` the coupled solver's diagnostics too) and the suction
-        state keys of the discharge-temperature control, which a running
-        state has from the control and an off or failed row does not.
+        superheat key, which a running state has from the envelope check and
+        an off or failed row does not.
         ``T_ref_cond_sat_v [°C]`` becomes the dew point of the condensing
         pressure for a zeotropic blend
         (:func:`~tmhp._boiler_results.report_condenser_dew_point`); for a pure
-        refrigerant nothing changes. No cycle or control quantity is touched.
+        refrigerant nothing changes. No cycle quantity is touched.
         """
         fill_missing(result, self._ROW_DEFAULTS)
         if coupled:
@@ -2247,14 +2236,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         superheat = math.nan
         if running and "T_ref_cmp_in [°C]" in result and "T_ref_evap_sat [°C]" in result:
             superheat = max(0.0, float(result["T_ref_cmp_in [°C]"]) - float(result["T_ref_evap_sat [°C]"]))
-        fill_missing(
-            result,
-            {
-                SUPERHEAT_KEY: superheat,
-                QUALITY_KEY: 1.0 if math.isfinite(superheat) else math.nan,
-                CONTROL_KEY: False,
-            },
-        )
+        fill_missing(result, {SUPERHEAT_KEY: superheat})
         return report_condenser_dew_point(result, self.ref)
 
     def _balanced_cell(self, search: _IndoorSearch, a: float, b: float) -> tuple[float, float] | None:

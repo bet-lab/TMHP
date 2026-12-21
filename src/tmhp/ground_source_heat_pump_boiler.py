@@ -107,7 +107,7 @@ from .compressor_envelope import (
     condensing_stretch,
     condensing_tank_cutout,
     condensing_tank_reach,
-    discharge_controlled,
+    envelope_checked,
     envelope_violation,
     limit_tank_setpoints_to_charge_limit,
     limit_tank_setpoints_to_envelope,
@@ -116,7 +116,6 @@ from .compressor_envelope import (
     resolve_condensing_limit_control,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
-    resolve_x_suction_min,
     smallest_continuous_duty,
     smallest_duty_on_condensing_limit,
     steady_envelope,
@@ -440,7 +439,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         rho_s: float = 2000,
         E_pmp: float | None = None,
         # 6. Superheat / subcool
-        dT_superheat: float = 3.0,
+        dT_superheat: float = 5.0,
         dT_subcool: float = 3.0,
         # 7. Tank fluid limits
         tank_always_full: bool = True,
@@ -484,7 +483,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         compressor_scale: CompressorMapScale | None = None,
         rps_rated: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = "auto",
+        x_suction_min: float | Literal["auto"] | None = None,
         T_cond_max: float | Literal["auto"] | None = "auto",
         # Borehole heat capacity and fluid transit: None = on where the model
         # can use them, True = required, False = steady borehole. Keyword-only:
@@ -551,9 +550,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         Compressor
         ----------
         ref
-            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
-            ``x_suction_min`` depend on it. The cycle is subcritical, so a refrigerant whose critical temperature is not
-            above ``T_mix_w_out`` raises ValueError.
+            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max`` and ``T_dis_max``
+            depend on it. The cycle is subcritical, so a refrigerant whose critical temperature is not above
+            ``T_mix_w_out`` raises ValueError.
         V_cmp_ref [m³/rev]
             Swept displacement of the compressor per revolution: the refrigerant mass flow is
             ``V_cmp_ref rho_suc eta_v rps`` (suction density ``rho_suc``, volumetric efficiency ``eta_v``, speed
@@ -561,8 +560,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet. It is capped at the evaporator approach less ``dT_hx_min``,
-            and the discharge-temperature control lowers it towards 0 when the discharge is above ``T_dis_max``.
+            Suction superheat at the evaporator outlet, capped at the evaporator approach less ``dT_hx_min``. The
+            suction is always dry, and a discharge above ``T_dis_max`` does not lower the superheat (see
+            ``T_dis_max``).
         dT_subcool [K]
             Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
         dT_hx_min [K]
@@ -640,15 +640,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             tank set points are capped below it as ``condensing_limit_control`` says.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
-            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. Above it the
-            discharge-temperature control lowers the suction superheat towards 0 and then the suction quality towards
-            ``x_suction_min``. A state that the control cannot bring inside the limit is refused: the request is
-            delivered short or leaves the unit off, as the introduction says (``failure_reason ==
-            "discharge_temp_above_max"`` when this limit leaves it off).
-        x_suction_min
-            Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
-            compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
-            the superheat. None: no discharge-temperature control at all. A number must lie in (0, 1].
+            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. The suction state is
+            not changed to hold it: a state above it is refused, and the request is delivered short or leaves the
+            unit off, as the introduction says (``failure_reason == "discharge_temp_above_max"`` when this limit
+            leaves it off).
         condensing_limit_control
             What a dynamic run does where ``hp_capacity`` condenses on ``T_cond_max``, which happens with the tank
             at ``T_cond_max`` (the bubble point of that pressure for a blend) less ``hp_capacity / K_tank_hx``.
@@ -1052,6 +1047,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Largest hot-water flow at the mixing-valve outlet, stored as ``dV_mix_w_out_max``. No calculation uses
             it: the draw of a dynamic run is the ``dhw_usage_schedule`` of ``analyze_dynamic``. None: the model
             stores 0.0001. Giving it raises DeprecationWarning. Must be positive.
+        x_suction_min
+            Lowest suction vapour quality of the former discharge-temperature control, which wetted the suction to
+            hold ``T_dis_max``. The suction is always dry now, so no calculation uses it, and the model does not
+            store it. Giving it raises DeprecationWarning. Must be ``"auto"`` or a vapour quality in (0, 1].
         """
         validate_ctor("GSHPB", with_stored_values("GSHPB", locals()))
         warn_deprecated_arguments("GSHPB", locals())
@@ -1192,10 +1191,6 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
         limit_tank_setpoints_to_envelope(self, "GroundSourceHeatPumpBoiler")
-        # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
-        #: Suction quality of the cycle being evaluated (< 1 only inside the control).
-        self._x_suction: float = 1.0
         # Records the PR-envelope event of the most recent _calc_state call
         # (None | ("pr_below_min", pr, bound) | ("pr_above_max", pr, bound)).
         self._last_pr_event: tuple[str, float, float] | None = None
@@ -1494,7 +1489,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             )
         return tank_hx_rating_side(T_in_C, self.UA_tank_hx, self.m_dot_w_rated, self.hp_capacity)
 
-    @discharge_controlled(reject=False)
+    @envelope_checked(reject=False)
     @reject_invalid_efficiency
     def _calc_state(
         self,
@@ -1626,7 +1621,6 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 refrigerant=self.ref,
                 mode="heating",
                 dT_superheat=actual_dT_superheat,
-                x_suction=self._x_suction,
                 dT_subcool=actual_dT_subcool,
             )
             P_evap = cs_i["P_ref_cmp_in [Pa]"]
@@ -1655,7 +1649,6 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     refrigerant=self.ref,
                     mode="heating",
                     dT_superheat=actual_dT_superheat,
-                    x_suction=self._x_suction,
                     dT_subcool=actual_dT_subcool,
                 )
                 P_evap = cs_i["P_ref_cmp_in [Pa]"]
@@ -2474,8 +2467,6 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     _DYNAMIC_ROW_DEFAULTS: dict[str, Any] = {
         **{key: value for key, value in _STEADY_ROW_DEFAULTS.items() if key != "failure_detail"},
         "dT_ref_superheat [K]": math.nan,
-        "x_ref_cmp_in [-]": math.nan,
-        "discharge_control": False,
     }
 
     def _complete_dynamic_row(self, r: dict, ctx: StepContext) -> dict:

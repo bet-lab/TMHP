@@ -56,6 +56,7 @@ GIVEN = {
     "rho_s": 2100.0,
     "t_max_s": 86_400.0,
     "dt_s": 600.0,
+    "x_suction_min": 0.9,
 }
 
 #: Where the model keeps each argument, and how: ``None`` for one it does not store.
@@ -71,6 +72,7 @@ STORED_AS = {
     "dt_s": ("dt_s", float),
     "k_g": None,
     "t_max_s": None,
+    "x_suction_min": None,
 }
 
 CASES = [(scope, argument) for scope, arguments in ARGUMENTS_WITHOUT_EFFECT.items() for argument in arguments]
@@ -86,11 +88,23 @@ def _build(cls, **kwargs):
 
 def test_the_registry_holds_the_arguments_the_owner_deprecated() -> None:
     assert {scope: [a.name for a in arguments] for scope, arguments in ARGUMENTS_WITHOUT_EFFECT.items()} == {
-        "ASHPB": ["dV_mix_w_out_max"],
-        "ASHP": [],
-        "GSHP": ["dt_s"],
-        "GSHPB": ["T0", "dV_mix_w_out_max"],
-        "WSHPB": ["T0", "dV_mix_w_out_max", "B", "D_b", "r_b", "k_g", "k_s", "c_s", "rho_s", "t_max_s"],
+        "ASHPB": ["dV_mix_w_out_max", "x_suction_min"],
+        "ASHP": ["x_suction_min"],
+        "GSHP": ["dt_s", "x_suction_min"],
+        "GSHPB": ["T0", "dV_mix_w_out_max", "x_suction_min"],
+        "WSHPB": [
+            "T0",
+            "dV_mix_w_out_max",
+            "B",
+            "D_b",
+            "r_b",
+            "k_g",
+            "k_s",
+            "c_s",
+            "rho_s",
+            "t_max_s",
+            "x_suction_min",
+        ],
     }
 
 
@@ -164,6 +178,8 @@ def _run(scope: str, **kwargs) -> pd.DataFrame:
             return WaterSourceHeatPumpBoiler(**kwargs).analyze_dynamic(
                 n * dt, dt, 50.0, draw, np.full(n, 7.0), T_source_w_schedule=np.full(n, 10.0)
             )
+        if scope == "ASHP":
+            return AirSourceHeatPump(**kwargs).analyze_dynamic(n * dt, dt, np.full(n, -3000.0), np.full(n, 2.0))
         model = GroundSourceHeatPump(t_max_s=86_400.0, hp_capacity=8000.0, **kwargs)
         return model.analyze_dynamic(n * dt, dt, np.full(n, -3000.0), np.full(n, 2.0))
 

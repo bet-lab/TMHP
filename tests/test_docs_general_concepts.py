@@ -320,14 +320,15 @@ def test_a_mixture_with_a_displacement_still_fails() -> None:
 def test_the_two_source_units_differ_in_superheat_and_subcooling() -> None:
     page = _page("concepts/why-physics-based.rst")
     air, ground = AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler
-    sh_a, sc_a, both_g = _sentence(
+    sh_a, sc_a, sh_g, sc_g = _sentence(
         page,
-        "the air-source unit has {} K of superheat and {} K of subcooling, the ground-source unit {} K of each",
+        "the air-source unit has {} K of superheat and {} K of subcooling, the ground-source unit {} K of superheat "
+        "and {} K of subcooling",
     )
     _quotes(sh_a, _default(air, "dT_superheat"), "ASHPB superheat")
     _quotes(sc_a, _default(air, "dT_subcool"), "ASHPB subcooling")
-    _quotes(both_g, _default(ground, "dT_superheat"), "GSHPB superheat")
-    _quotes(both_g, _default(ground, "dT_subcool"), "GSHPB subcooling")
+    _quotes(sh_g, _default(ground, "dT_superheat"), "GSHPB superheat")
+    _quotes(sc_g, _default(ground, "dT_subcool"), "GSHPB subcooling")
     (limit,) = _sentence(page, "Giving the ground-source unit the air-source settings changes its COP by less than {},")
     settings = {"ref": "R290", "hp_capacity": 8000.0}
     shipped = GroundSourceHeatPumpBoiler(**settings)

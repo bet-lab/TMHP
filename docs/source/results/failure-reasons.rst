@@ -90,11 +90,10 @@ Common to all families
     * - ``discharge_temp_above_max``
       - The compressor discharge temperature exceeds ``T_dis_max``
         (default 150 °C for R32, 135 °C for every other refrigerant;
-        ``T_dis_max=None`` switches the check off) even under the
-        discharge-temperature control (suction superheat down to 0 K, then
-        wet suction down to ``x_suction_min``, by default 0.9 for every
-        refrigerant), at the requested duty and at every smaller
-        duty the model tried. A
+        ``T_dis_max=None`` switches the check off) at the set suction
+        superheat, at the requested duty and at every smaller duty the model
+        tried. The suction is not wetted and no liquid is injected to hold
+        it. A
         request for which the search finds a *smaller* duty that runs is not
         a failure: it returns that duty with ``capacity_clamped == "max"`` and
         ``capacity_binding == "discharge_temperature"``. A dynamic boiler step
@@ -576,8 +575,8 @@ named by ``capacity_binding`` (the quoted values marked *binding*).
       - What to do
     * - ``discharge_temp_above_max``, ``"discharge_temperature"`` (binding)
       - The compressor discharge temperature is above its protection limit
-        T_dis_max, even with the suction superheat taken to 0 K and wet
-        suction.
+        T_dis_max at the given suction superheat (the suction is not wetted
+        and no liquid is injected to hold it).
       - Reduce the temperature lift (a lower tank or supply temperature, or a
         warmer source), or use a refrigerant that discharges cooler (R290,
         R134a) or the efficiency map of the actual compressor. T_dis_max=<°C>
@@ -767,35 +766,30 @@ the recommended lever to pull when you hit each one.
     :color: danger
 
     The solved operating point (boilers) or every candidate the search
-    tried (ASHP, GSHP) discharges above ``T_dis_max`` even with the suction
-    superheat at 0 K and the suction quality at ``x_suction_min``, and the
-    search of smaller duties finds no duty inside the limit. This reason also applies when the
-    discharge limit rules out a low-speed request but a larger duty
-    would run. A point the control
-    *does* hold runs with
-    ``discharge_control == True``; its ``dT_ref_superheat [K]`` and
-    ``x_ref_cmp_in [-]`` say how. The defaults are compressor protection settings
-    (:mod:`tmhp.compressor_envelope`). The share of the compressor input that
-    leaves the shell instead of reaching the gas is that of the one compressor
-    the default maps were measured on (:doc:`/validation/compressor-maps`). With the
-    default maps the default 15 kW R32 boiler runs at pressure ratios 7.34
-    and 9.61 in the A−7/W55 and A−15/W55 rows of ``operating_range()`` (the
-    EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
-    the nameplate duty), and without the control (``T_dis_max=None``) it
-    discharges at 160 and 190 °C there; the control holds 150 °C with a
-    suction quality of 0.996 and 0.938. At low speed the efficiency falls and
-    the discharge runs hotter: the same boiler against a 55 °C tank at −24 °C
-    holds the limit at suction quality 0.90 down to about 1.7 kW (15.7 rev/s)
-    and not below, and the pressure ratio caps it at about 3.0 kW. At
-    −24.8 °C no duty runs: requests of 0.5 and 1 kW are refused for the
-    discharge temperature and those from 1.5 kW for the pressure ratio. Real
-    units at such conditions use injection (liquid or vapour) or two-stage
-    compression, which the single-stage cycle does not describe.
+    tried (ASHP, GSHP) discharges above ``T_dis_max`` at the set suction
+    superheat, and the search of smaller duties finds no duty inside the
+    limit. This reason also applies when the discharge limit rules out a
+    low-speed request but a larger duty would run. The suction is dry: the
+    superheat is not lowered and the suction is not wetted to hold the limit
+    (until #357 a discharge-temperature control did both). The defaults are
+    compressor protection settings (:mod:`tmhp.compressor_envelope`). The
+    share of the compressor input that leaves the shell instead of reaching
+    the gas is that of the one compressor the default maps were measured on
+    (:doc:`/validation/compressor-maps`). With the default maps the default
+    15 kW R32 boiler does not deliver its nameplate duty in the A−7/W55 and
+    A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water
+    entering at 47 °C and leaving at 55 °C at the nameplate duty): the limit
+    holds it at 12.1 and 3.0 kW, and without the limit (``T_dis_max=None``)
+    it discharges at 160 and 190 °C there. The same boiler against a 55 °C
+    tank runs at −9 °C from its speed floor (2.61 kW) to about 3.5 kW, and at
+    −10 °C no duty runs: every request from 0.5 to 15 kW is refused for the
+    discharge temperature. Real units at such conditions use injection
+    (liquid or vapour) or two-stage compression, which the single-stage cycle
+    does not describe.
 
     **What to do.** Treat the point as outside the single-stage envelope.
     For a sensitivity study, ``T_dis_max=None`` removes the discharge limit;
-    a different protection setting is ``T_dis_max=<°C>``, a wetter
-    allowed suction ``x_suction_min=<x>`` (``None`` switches the control off).
+    a different protection setting is ``T_dis_max=<°C>``.
 
 .. dropdown:: ``condensing_temp_above_max`` — condensing pressure above the envelope
     :icon: x-circle

@@ -135,7 +135,7 @@ MOVED_SECTIONS = {
     ("results/operating-limits", "id1"): "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
     ("results/operating-limits", "id2"): "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
     ("results/operating-limits", "discharge-control-against-catalogues"): (
-        "concepts/shared/compressor#discharge-control-against-catalogues"
+        "concepts/shared/compressor#discharge-limit-against-catalogues"
     ),
     ("results/failure-reasons", "operating-range"): "tutorials/standard-conditions#operating-range",
     ("results/failure-reasons", "checking-the-standard-conditions-first-operating-range"): (

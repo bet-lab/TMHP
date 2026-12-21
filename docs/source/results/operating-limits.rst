@@ -29,12 +29,11 @@ that did not run at all reports a ``failure_reason`` instead; look it up in
       - The limit it reached
       - What to change
     * - ``"discharge_temperature"``
-      - The compressor discharge temperature reached ``T_dis_max``. With the
-        suction control on (the default), the suction superheat is then
-        already at 0 K and the suction wetted down to ``x_suction_min``; with
-        ``x_suction_min=None`` the control is off and the limit is reached at
-        the set superheat ``dT_superheat``, capped at the evaporator approach
-        minus ``dT_hx_min`` and never below 0 K.
+      - The compressor discharge temperature reached ``T_dis_max``, at the
+        set superheat ``dT_superheat`` capped at the evaporator approach minus
+        ``dT_hx_min`` and never below 0 K. The suction stays dry: the
+        superheat is not lowered and the suction is not wetted to hold the
+        limit.
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
         R134a), or pass ``T_dis_max`` for a compressor with another limit.
@@ -306,19 +305,17 @@ of it.
         Only the R410A and R32 values rest on a protection value published
         for the fluid; the others are assumed.
     * - ``x_suction_min`` (constructor, keyword)
-      - ``"auto"``: the refrigerant's value in ``X_SUCTION_MIN``,
-        0.9 for every refrigerant (0.9 for a fluid outside the table).
-        A number given by the caller takes precedence; ``None`` switches
-        the discharge-temperature control off, ``1`` keeps its superheat
-        stage only.
-      - Lowest suction quality the discharge-temperature control may use
-        (below). The values have no quantitative basis per refrigerant.
+      - Without effect, and deprecated: giving it raises
+        ``DeprecationWarning``. It will be removed in a later release.
+      - Lowest suction quality of the former discharge-temperature control,
+        which wetted the suction to hold ``T_dis_max`` (below). The suction
+        is always dry now (#357).
     * - ``PR_cycle_max``
       - 11 for every family.
       - Single-stage scroll hardware limit. Higher ratios are two-stage or
         injection machines. It binds at high lift inside the discharge
-        limit: the default 15 kW ASHPB with R32, asked for 15 kW
-        at −20 °C outdoor against a 60 °C tank, is held at 4.59 kW by it.
+        limit: the default 15 kW ASHPB with R290, asked for 15 kW
+        at −20 °C outdoor against a 65 °C tank, is held at 5.72 kW by it.
     * - ``rps_max``
       - ``None``: ``max(120, 1.5 × rps_rated)``.
       - The rated speed is solved first over ``[rps_min, 150]``. 120 rev/s is
@@ -330,7 +327,7 @@ of it.
         above 80 rev/s keeps 1.5 × its rated speed, the catalogue
         maximum-to-rated capacity ratio. No default machine is rated that
         high: the fastest is the GSHPB, rated at B0/W55 at
-        66.8 rev/s with its default R290 and 72.0 rev/s with R134a, so every
+        66.6 rev/s with its default R290 and 71.8 rev/s with R134a, so every
         default machine has ``rps_max`` = 120 rev/s. A user value is kept.
     * - ``rps_min``
       - 15 rev/s
@@ -411,9 +408,7 @@ of ``CONDENSING_TOL_K`` = 0.01 K). For a zeotropic blend the envelope
 temperature is the dew point while the cycle's own condensing temperature is
 the bubble point, lower by the glide: R407C reaches the 65 °C limit when
 ``T_ref_cond_sat_l`` is 61.2 °C. It is judged before the discharge
-temperature, since it depends neither on the efficiency model nor on the
-discharge-temperature control (the suction state the control moves does not
-change the condensing pressure).
+temperature, since it does not depend on the efficiency model.
 
 The condensing temperature is the demand-side temperature plus the condenser
 approach, and the approach shrinks with the duty, so the limit is answered
@@ -507,28 +502,25 @@ dynamic run charges on past the cut-out at a duty that falls along a straight
 line in the tank temperature (:doc:`/concepts/shared/condensing-limit-charging`
 derives that line and says where it applies).
 
-Discharge-temperature control
------------------------------
+Suction state at the discharge limit
+------------------------------------
 
-Discharge-temperature control (``x_suction_min``, default ``"auto"``, 0.9 for
-every refrigerant; ``None`` switches it off, ``1`` keeps the superheat
-stage only) comes first. A running unit whose
-discharge runs hot opens its expansion valve and, if that is not enough, lets
-the suction go wet or injects liquid; it does not stop. So when the cycle at a
-candidate operating point discharges above ``T_dis_max``, the same candidate is
-solved again, compressor speed included:
+The suction is dry at the set superheat ``dT_superheat`` (5 K by default),
+capped at the evaporator approach minus ``dT_hx_min``, and nothing moves it to
+hold ``T_dis_max``: a candidate operating point whose discharge is above the
+limit is outside the envelope, and each family answers it as
+:doc:`/concepts/shared/compressor` describes (*Answering a point outside the
+envelope*): a smaller duty, or the unit off with
+``failure_reason == "discharge_temp_above_max"``. Liquid or vapour injection,
+a smaller superheat and a wet suction, by which real units also hold the
+limit, are not modelled.
 
-1. with the suction superheat reduced from its solved value -- the set
-   ``dT_superheat`` capped by the evaporator approach minus ``dT_hx_min``
-   (ASHP, ASHPB, GSHP; GSHPB and WSHPB use the set value) -- towards 0 K, to
-   the superheat at which the discharge temperature equals ``T_dis_max``;
-2. if 0 K is not enough, with a two-phase suction of quality ``x`` lowered
-   towards ``x_suction_min``, to the quality at which it equals the limit;
-3. if ``x_suction_min`` is not enough either, as :doc:`/concepts/shared/compressor`
-   describes for each family (*Answering a point outside the envelope*).
-
-The suction state the control uses, how it is solved, its known limits and the
-catalogue points it acts on are described in :doc:`/concepts/shared/compressor`.
+Until #357 a discharge-temperature control solved such a candidate again
+with the superheat lowered towards 0 K and then with a two-phase suction down
+to a quality ``x_suction_min`` (0.9), on compressor maps fitted to dry
+suction. The control and its result keys ``x_ref_cmp_in [-]`` and
+``discharge_control`` are gone; ``x_suction_min`` is accepted for one
+release with a ``DeprecationWarning`` and has no effect.
 
 Efficiency outside the map data
 -------------------------------

@@ -26,6 +26,19 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- **Breaking:** the suction stays dry at the set superheat in every model,
+  and the discharge-temperature control is gone
+  ([#357](https://github.com/bet-lab/TMHP/issues/357)). The superheat is
+  `dT_superheat`, capped at the evaporator approach less `dT_hx_min`; it is
+  no longer lowered towards 0 K, and the suction is no longer wetted, to hold
+  the discharge temperature. A point whose discharge is above `T_dis_max`
+  runs at a smaller duty (`capacity_binding="discharge_temperature"`) or is
+  off with `failure_reason="discharge_temp_above_max"`. The default
+  `dT_superheat` is 5 K in every model (ASHP and GSHPB had 3 K). Cold, hot-water
+  points of R32 units are the ones that move: on the ten scored air-to-water
+  catalogue units 129 of 153 points are evaluated instead of 145 (17 short
+  of the duty and 7 off, against 8 short), and the 4 kW ASHP's heating
+  ceiling at −25 °C outdoor is set by the discharge limit.
 - TMHP requires pvlib 0.16.2 or later instead of 0.15.0
   ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20):
   earlier releases read `DatetimeIndex.dayofyear`, which pandas 3.1
@@ -283,6 +296,10 @@ behind a change are in its issue or pull request, not here.
 
 ### Deprecated
 
+- `x_suction_min`, the lowest suction quality of the former
+  discharge-temperature control, raises `DeprecationWarning` when given and
+  has no effect ([#357](https://github.com/bet-lab/TMHP/issues/357)); it is
+  accepted for one release.
 - The constructor arguments that no calculation uses raise
   `DeprecationWarning` when given
   ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
@@ -309,6 +326,10 @@ behind a change are in its issue or pull request, not here.
 
 ### Removed
 
+- The result keys `x_ref_cmp_in [-]` and `discharge_control` with the
+  discharge-temperature control
+  ([#357](https://github.com/bet-lab/TMHP/issues/357)).
+  `dT_ref_superheat [K]` stays and reports the superheat the cycle ran at.
 - `tmhp.subsystems.warn_if_uv_ignored`, which only the solar-thermal boiler
   variants used ([#346](https://github.com/bet-lab/TMHP/pull/346), merged
   2026-12-19).

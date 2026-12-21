@@ -16,7 +16,7 @@ Follow the tank through the day
 .. figure:: ../_static/dynamic_24h_timeseries.svg
     :figclass: day-static
     :alt: Two draw peaks at 07:00 and 19:00, four bursts of heating
-        between 53 and 58 °C, and cumulative system COP ending at 2.38.
+        between 53 and 58 °C, and cumulative system COP ending at 2.43.
     :align: center
     :width: 100%
 
@@ -118,16 +118,17 @@ Inspecting the run
    print(limits["limited_steps [-]"], limits["limited_bindings"])
    print(limits["Q_dhw_unmet [kWh]"])
 
-The 100 L day delivers **3.65 kWh** to the tank and uses **1.53 kWh**
-of electricity for a **system COP of 2.38**. Each heat and power value
+The 100 L day delivers **3.66 kWh** to the tank and uses **1.51 kWh**
+of electricity for a **system COP of 2.43**. Each heat and power value
 already includes the fraction of the minute the compressor ran. Multiply
 the sum by the step duration once. A row's ``cop_sys [-]`` is defined
 only while the compressor runs. The cumulative ratio stays constant
 while the unit is off and is undefined before the first start.
 
-All 1,440 rows report ``failure_reason="none"``. During four minutes the
-compressor runs at reduced duty because it reaches its condensing
-temperature limit. The tank still meets the entire hot-water request,
+All 1,440 rows report ``failure_reason="none"``. During ten minutes of
+the cold morning the compressor runs at reduced duty because its
+discharge temperature reaches ``T_dis_max``
+(``capacity_binding="discharge_temperature"``). The tank still meets the entire hot-water request,
 so unmet DHW heat is 0 kWh. Compare :ref:`hot-water-service` and
 :doc:`/results/failure-reasons` for these two diagnostics.
 

@@ -438,7 +438,7 @@ MOVED_PAGES = (
     ),
     (
         "results/operating-limits.html#discharge-control-against-catalogues",
-        "concepts/shared/compressor.html#discharge-control-against-catalogues",
+        "concepts/shared/compressor.html#discharge-limit-against-catalogues",
     ),
     # The operating-limits page's own old address: the redirect keeps the anchor, then the page sends it on.
     (

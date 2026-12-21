@@ -1,10 +1,12 @@
-"""What the docs say about the discharge-temperature control against the catalogues.
+"""What the docs say about the discharge-temperature limit against the catalogues.
 
-``docs/source/concepts/shared/compressor.rst`` and the scope table
-quote how many catalogue points the
-control acts on, how wet their suction is and how their COP compares. The
+``docs/source/concepts/shared/compressor.rst`` and the scope table quote on
+how many catalogue points the limit binds, how many of them are delivered
+short and how many are off, and the COP bias of the scored points. The
 figures are those of the committed ``validation/results`` (which
-``tests/test_validation_results_current.py`` keeps the model's).
+``tests/test_validation_results_current.py`` keeps the model's). Until #357
+the pages quoted the points the discharge-temperature control held with a
+wet suction instead.
 """
 
 from __future__ import annotations
@@ -38,58 +40,49 @@ def points() -> pd.DataFrame:
     return frame
 
 
-def test_the_counts_and_the_suction_qualities(points: pd.DataFrame) -> None:
+def test_the_counts_of_short_and_off_points(points: pd.DataFrame) -> None:
     page = _flat("concepts/shared/compressor.rst")
-    controlled = points[points.discharge_control.eq(True)]
-    wet = controlled[controlled.x_suction < 1.0]
-    dry = controlled[controlled.x_suction.eq(1.0)]
-    assert len(wet) + len(dry) == len(controlled)
-    assert set(wet.refrigerant) == {"R32"}
+    short = points[points.capacity_binding.eq("discharge_temperature")]
+    off = points[points.failure_reason.eq("discharge_temp_above_max")]
+    assert not short.usable.any() and not off.usable.any()
+    assert (short.failure_reason == "capacity_short").all()
+    assert set(short.refrigerant) | set(off.refrigerant) == {"R32"}
     assert (
-        f"Discharge control acts on {len(controlled)} of the {len(points)} catalogue points of the scored ASHPB units."
-    ) in page
-    assert (
-        f"It reduces superheat alone on {len(dry)} points, including {dry.refrigerant.eq('R410A').sum()} with R410A."
-    ) in page
-    assert (
-        f"The {len(wet)} wet-suction points all use R32, with suction quality from "
-        f"{wet.x_suction.min():.3f} to {wet.x_suction.max():.3f}."
-    ) in page
-    # The harness checklist sends a contributor to the page that holds these counts.
-    checklist = " ".join((ROOT / "validation" / "README.md").read_text(encoding="utf-8").split())
-    assert "discharge-control counts on `docs/source/concepts/shared/compressor.rst`, until" in checklist
-
-
-def test_the_cop_against_the_catalogues(points: pd.DataFrame) -> None:
-    page = _flat("concepts/shared/compressor.rst")
-    controlled = points[points.discharge_control.eq(True)]
-    wet = controlled[controlled.x_suction < 1.0]
-    excluded = wet[~wet.usable]
-    assert len(excluded) == 1 and excluded.failure_reason.iat[0] == "capacity_short"
-    scored_wet = wet[wet.usable]
-    scored_dry = controlled[controlled.usable & controlled.x_suction.eq(1.0)]
-    free = points[points.usable & points.discharge_control.eq(False)]
-    assert (
-        f"One wet-suction point falls short of its published duty and is not evaluated. "
-        f"The other {len(scored_wet)} average {_pct(scored_wet.bias.mean())} % COP bias against the catalogue. "
-        f"The {len(scored_dry)} points with reduced superheat average {_pct(scored_dry.bias.mean())} %, "
-        f"and the {len(free)} scored points without control average {_pct(free.bias.mean())} %."
+        f"The discharge-temperature limit binds on {len(short) + len(off)} of the {len(points)} catalogue points of "
+        f"the scored ASHPB units, all of them R32. {len(short)} points are delivered short of their published duty "
+        f'with ``capacity_binding`` ``"discharge_temperature"``, and {len(off)} are off with ``failure_reason`` '
+        f'``"discharge_temp_above_max"``: the three Panasonic R32 units at −15 °C outdoors against 55 and 60 °C '
+        "leaving water."
     ) in page
     scope = _flat("concepts/scope-and-limits.rst")
     assert (
-        f"The {len(scored_wet)} scored air-to-water points with wet suction average "
-        f"{_pct(scored_wet.bias.mean())} % COP bias against the catalogues. The {len(free)} scored points "
-        f"without discharge control average {_pct(free.bias.mean())} %"
+        f"The limit binds on {len(short) + len(off)} of the {len(points)} air-to-water catalogue points of the "
+        f"scored units, all R32: {len(short)} are delivered short and {len(off)} are off. None of them is scored"
     ) in scope
+    assert set(off.slug) == {"panasonic_wh_mxc09j3e8", "panasonic_wh_mxc12j9e8", "panasonic_wh_mxc16j9e8"}
+    assert set(zip(off.t_source_C, off.t_sink_C, strict=True)) == {(-15.0, 55.0), (-15.0, 60.0)}
+    # The harness checklist sends a contributor to the page that holds these counts.
+    checklist = " ".join((ROOT / "validation" / "README.md").read_text(encoding="utf-8").split())
+    assert "discharge-limit counts on `docs/source/concepts/shared/compressor.rst`, until" in checklist
 
 
-def test_the_derated_catalogue_duty_quoted(points: pd.DataFrame) -> None:
+def test_the_cop_of_the_scored_points(points: pd.DataFrame) -> None:
+    scored = points[points.usable]
+    assert (
+        f"None of these points is scored; the {len(scored)} scored points average {_pct(scored.bias.mean())} % "
+        "COP bias against the catalogues."
+    ) in _flat("concepts/shared/compressor.rst")
+    # No scored point runs above the limit, and every one has a dry suction.
+    assert (scored.t_discharge_C <= 150.0 + 0.01).all()
+    assert (scored.superheat_K > 0.0).all()
+
+
+def test_the_published_duty_quoted_is_off(points: pd.DataFrame) -> None:
     (catalogue,) = load_all("panasonic_wh_mxc12j9e8")
     (point,) = [p for p in catalogue.points if (p.t_source_C, p.t_sink_C) == (-15, 60)]
     row = points[(points.slug == catalogue.slug) & (points.point_id == point.id)].iloc[0]
-    assert row.discharge_control and row.x_suction < 1.0
-    assert row.q_pred_kW == pytest.approx(point.q_kW)
+    assert row.failure_reason == "discharge_temp_above_max" and row.q_pred_kW == 0.0
     assert (
         f"For example, Panasonic lists {point.q_kW:g} kW at −15 °C outdoors and 60 °C leaving water "
-        f"for its nominal {catalogue.nominal_capacity_kW:g} kW WH-MXC12J9E8."
+        f"for its nominal {catalogue.nominal_capacity_kW:g} kW WH-MXC12J9E8, and the model leaves that point off."
     ) in _flat("concepts/shared/compressor.rst")

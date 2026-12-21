@@ -87,7 +87,7 @@ plate flow, water enters at 50 °C and gains 5 K at full duty.
        print(f"{name:6s} {row['failure_reason']:5s} COP {row['cop_sys [-]']:.2f}")
 
 Each call returns a running point (``failure_reason == "none"``) with a system
-COP of 4.54, 5.48, 3.16, 3.13 and 3.19 respectively. The keys of the result
+COP of 4.52, 5.48, 3.16, 3.14 and 3.19 respectively. The keys of the result
 are listed in :doc:`/results/result-keys`. A time series needs the same
 quantities as schedules; see :doc:`first-dynamic-simulation`.
 
@@ -261,11 +261,10 @@ Each can be switched off to see the bare cycle.
       - Switch
     * - Compressor envelope
       - A point outside it is not returned as running: pressure ratio above
-        11, discharge above ``T_dis_max`` (after suction control down to
-        quality 0.9) or condensing above ``T_cond_max``. A request that a
+        11, discharge above ``T_dis_max`` (the suction dry at the set
+        superheat) or condensing above ``T_cond_max``. A request that a
         smaller duty meets runs at that duty
-      - ``PR_cycle_max``, ``T_dis_max=None``, ``x_suction_min``,
-        ``T_cond_max=None``
+      - ``PR_cycle_max``, ``T_dis_max=None``, ``T_cond_max=None``
         (:doc:`/results/operating-limits`)
     * - Below the minimum speed
       - No on/off cycling and no minimum output set beforehand: a request no

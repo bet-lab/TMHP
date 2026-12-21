@@ -3,10 +3,10 @@ Validation
 ==========
 
 Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue
-operating points. 505 points are scored. 244 more, from two catalogues
-rated to another standard, are shown but not scored. Eight points are not
-evaluated: the model falls short of the published capacity there, so they
-have no comparable COP.
+operating points. 489 points are scored. 244 more, from two catalogues
+rated to another standard, are shown but not scored. 24 points are not
+evaluated: on 17 the model falls short of the published capacity and on 7 it
+does not run, so they have no comparable COP.
 
 .. container:: next-steps
 
@@ -146,7 +146,7 @@ Parity
     * - Manufacturers
       - Panasonic, Samsung, Daikin, Fujitsu
     * - Points
-      - 757 attempted, 749 evaluated
+      - 757 attempted, 733 evaluated
     * - Modes
       - Heating and cooling
     * - Source temperature
@@ -217,49 +217,49 @@ parity pages with three properties of those maps:
       - Evaluated
       - What it is
     * - ASHPB, 10 units
-      - 6.5 %
-      - +1.3 %
-      - 145 / 153
+      - 6.3 %
+      - +1.1 %
+      - 129 / 153
       - Low at and below +2 °C, most below −7 °C, where frost and defrost are
         adjusted; high at +7 °C and above, most at +16 and +25 °C
     * - ASHPB, no injection, 6 units
-      - 7.1 %
+      - 6.7 %
       - +2.7 %
-      - 93 / 93
+      - 78 / 93
       - Rotary compressors without injection: the machines the single-stage
         cycle represents
     * - ASHPB, injection, 4 units
-      - 5.7 %
+      - 5.8 %
       - −1.3 %
-      - 52 / 60
+      - 51 / 60
       - Scroll compressors with vapour or flash injection, which the
         single-stage cycle does not represent; reported, not corrected
     * - ASHP, Daikin, 5 units
-      - 12.1 %
-      - −11.5 %
+      - 12.3 %
+      - −11.8 %
       - 360 / 360
       - EN 14511; low in cooling and in heating
     * - Daikin cooling
-      - 15.3 %
-      - −15.3 %
+      - 15.6 %
+      - −15.6 %
       - 180 / 180
       - Low at every outdoor temperature, least at 40 °C
     * - Daikin heating
-      - 8.9 %
-      - −7.8 %
+      - 9.0 %
+      - −8.0 %
       - 180 / 180
       - Low at every outdoor temperature but −15 °C, frosting or not
     * - Daikin heating at or below −7 °C
-      - 7.2 %
-      - −4.0 %
+      - 7.3 %
+      - −4.2 %
       - 60 / 60
       - Low at −10 °C, optimistic at −15 °C
     * - ASHP, Fujitsu, 2 units
       - 21.6 %
-      - **+14.1 %**
+      - **+13.9 %**
       - 244 / 244
       - Shown but not scored: AHRI 210/240, COP boundary not stated;
-        +2.5 % in cooling, +30.8 % in heating
+        +2.3 % in cooling, +30.7 % in heating
 
 
 Scope

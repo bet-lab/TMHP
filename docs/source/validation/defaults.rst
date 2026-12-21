@@ -695,15 +695,15 @@ delivers its nameplate at its rating condition — from the displacement:
     * - Machine
       - Rated speed
     * - ``AirSourceHeatPump``, 4 kW, R32
-      - 47.0
+      - 47.2
     * - ``AirSourceHeatPumpBoiler``, 15 kW, R290
       - 57.3
     * - ``GroundSourceHeatPump``, 4 kW, R32
       - 39.0
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R290
-      - 66.8
+      - 66.6
     * - ``GroundSourceHeatPumpBoiler``, 8 kW, R134a
-      - 72.0
+      - 71.8
     * - ``WaterSourceHeatPumpBoiler``, 8 kW, R290
       - 50.8
 
@@ -711,7 +711,7 @@ Every machine of the table is rated inside the speed range of the efficiency
 data, 30 to 110 rev/s (:doc:`compressor-maps`).
 
 One limit belongs to the rule. A GSHPB is rated high — at
-8 kW, 63.2 rev/s with R32, 65.7 with R410A, 66.8 with R290 and 72.0 with
+8 kW, 63.3 rev/s with R32, 65.5 with R410A, 66.6 with R290 and 71.8 with
 R134a, above the 60 rev/s the catalogue rows are published at —
 because its nameplate condition, B0/W55, is harsher than the catalogue rating
 point (7.2 / 54.4 °C) at which the rule reads the nameplate: a compressor

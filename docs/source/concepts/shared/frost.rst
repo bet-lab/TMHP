@@ -382,29 +382,29 @@ first reading and 7 % under the second.
      - 6 K
    * - Denver, CO (5B, cool and dry)
      - 5,509 (117)
-     - 2.75 / 2.77
-     - +3.4 % / +4.0 %
-     - +0.7 % / +0.9 %
+     - 2.75 / 2.78
+     - +3.5 % / +4.0 %
+     - +0.8 % / +1.0 %
      - −1.1 % / −1.1 %
    * - Helena, MT (6B, cold and dry)
      - 6,624 (459)
      - 2.52 / 2.54
-     - +2.6 % / +3.3 %
-     - +0.9 % / +1.3 %
-     - −1.4 % / −1.3 %
+     - +2.6 % / +3.4 %
+     - +0.9 % / +1.4 %
+     - −1.5 % / −1.3 %
    * - Fairbanks, AK (8, subarctic)
      - 7,441 (2,926)
-     - 2.28 / 2.35
-     - +1.0 % / +3.7 %
-     - +0.1 % / +2.1 %
-     - −2.3 % / −1.6 %
+     - 2.22 / 2.29
+     - +1.2 % / +4.2 %
+     - +0.2 % / +2.3 %
+     - −2.5 % / −1.6 %
 
 Within a site and a reading, a band of 0 or 6 K moves a season's electricity
-by −2.3 to +2.1 % against 3 K, and dropping the band (the fixed losses
-in any air below 5 °C, the default) by 1.0 to 4.0 %: the default is
+by −2.5 to +2.3 % against 3 K, and dropping the band (the fixed losses
+in any air below 5 °C, the default) by 1.2 to 4.2 %: the default is
 the most pessimistic of the four settings at every site and reading. The
 reading of the weather file's humidity moves it by as much: 0.8 % (Denver),
-0.8 % (Helena) and 2.9 % (Fairbanks) with 3 K.
+0.9 % (Helena) and 3.1 % (Fairbanks) with 3 K.
 
 What the literature says about it. No measurement of capacity or COP against
 the excess of the frost point over a known coil temperature was found, so 3 K
@@ -461,19 +461,19 @@ At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates
      - −15 °C
    * - 3 kW
      - 3.69
-     - 3.53
+     - 3.52
      - 3.02
      - 2.53
    * - 2 kW
-     - 4.17
-     - 3.97
-     - 3.37
+     - 4.16
+     - 3.96
+     - 3.36
      - 2.80
    * - 2 kW, ``coil_temperature="correlation"``
-     - 3.85
+     - 3.84
      - 3.71
      - 3.26
-     - 2.78
+     - 2.77
    * - 1 kW
      - 4.63
      - 4.38
@@ -485,10 +485,10 @@ At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates
      - off
      - off
    * - ``T_frost_coil [°C]`` at 3 kW
-     - −3.15
-     - −5.13
-     - −12.31
-     - −20.30
+     - −3.13
+     - −5.10
+     - −12.28
+     - −20.23
    * - ``T_frost_coil [°C]`` at 1 kW
      - −1.25
      - −3.14
@@ -498,7 +498,7 @@ At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates
 A 0.5 kW request has no operating point at any of the four temperatures, so
 the unit is off for it (:mod:`tmhp.min_capacity`). The least heat the search
 finds the compressor to deliver at its speed floor, as the mean over its own
-frost (``Q_min [W]``), is 0.82, 0.78, 0.67 and 0.55 kW at 2, 0, −7 and
+frost (``Q_min [W]``), is 0.82, 0.78, 0.66 and 0.54 kW at 2, 0, −7 and
 −15 °C. A unit running at its capacity ceiling frosts, whatever was asked, at
 the evaporating temperature of the ceiling machine by default, and at the
 estimated coil temperature with ``DefrostModel(coil_temperature="correlation")``.
@@ -507,7 +507,7 @@ estimated coil temperature with ``DefrostModel(coil_temperature="correlation")``
 mean of 5.94 kW from a frost-free 7.47 kW, the coil at −6.14 °C; with the
 estimated coil temperature, −6.95 °C, a mean of 5.88 kW.
 
-At the 5 °C onset the COP of the default unit steps from 3.46 to 4.50 between
+At the 5 °C onset the COP of the default unit steps from 3.45 to 4.48 between
 5.0 and 5.5 °C at nameplate capacity.
 
 **Dry air.** At −5 °C and
@@ -515,7 +515,7 @@ At the 5 °C onset the COP of the default unit steps from 3.46 to 4.50 between
 delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.5 °C —
 and the correction still applies its COP multiplier of 0.917, with a defrost
 time of 0.01 % of the runtime. The cycle then runs at the larger frost-free
-duty that mean needs, so the system COP falls further: 3.57 against 3.97
+duty that mean needs, so the system COP falls further: 3.56 against 3.96
 frost-free. With the band that unit draws the frost-free figure.
 
 What it leaves out: the room is not cooled in time during a defrost — its

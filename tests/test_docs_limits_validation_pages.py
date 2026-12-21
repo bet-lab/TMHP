@@ -253,8 +253,7 @@ def test_what_the_standards_and_the_held_units_are_kept_apart_in() -> None:
     page = _flat(_read(ADDING))
     for sentence in (
         "so the COP statistics of the scored units are kept apart by standard: the harness prints one per model "
-        "class and standard, and Gate A's headline and the ASHPB injection and discharge-control strata are "
-        "split the same way.",
+        "class and standard, and Gate A's headline and the ASHPB injection strata are split the same way.",
         "The other figures do not separate standards: the harness's capacity statistics are per status and model "
         "class, the parity figure's panel statistics and Gate A's residual bins per model class, and the site "
         "summary's ``cop_mape_pct`` pools every unit.",
@@ -297,8 +296,7 @@ def test_what_the_standards_and_the_held_units_are_kept_apart_in() -> None:
     # The strata: per standard, adopted units only.
     strata = parity_run.injection_strata(summary)
     assert set(strata.rating_standard) <= set(adopted.rating_standard) and "rating_standard" in strata
-    for row in manifest["discharge_control_strata"]:
-        assert (row["model_class"], row["rating_standard"]) in {c[:2] for c in expected}
+    assert "discharge_control_strata" not in manifest  # no discharge-temperature control since #357
     # The site summary counts every unit, held ones included.
     site = json.loads((ROOT / "docs" / "source" / "_static" / "data" / "validation-summary.json").read_text())
     assert site["units"] == len(summary) and site["points"] == int(summary.points.sum())

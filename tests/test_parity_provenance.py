@@ -310,9 +310,7 @@ def test_boiler_capacity_probe_keeps_the_catalogue_water_conditions(
                 "cop_sys [-]": 3.0,
                 "E_tot [W]": 2_000.0,
                 "capacity_binding": "compressor",
-                "discharge_control": True,
-                "dT_ref_superheat [K]": 0.0,
-                "x_ref_cmp_in [-]": 0.95,
+                "dT_ref_superheat [K]": 2.5,
                 "T_ref_cmp_out [°C]": 140.0,
             }
 
@@ -325,9 +323,8 @@ def test_boiler_capacity_probe_keeps_the_catalogue_water_conditions(
     assert row.q_pred_kW == 8.0
     assert row.capacity_ratio == pytest.approx(8.0 / catalog.nominal_capacity_kW)
     assert row.capacity_binding == "compressor"
-    assert row.discharge_control
-    assert row.superheat_K == 0.0
-    assert row.x_suction == 0.95
+    assert row.superheat_K == 2.5
+    assert not {"x_suction", "discharge_control"} & set(row.index)
     assert row.t_discharge_C == 140.0
     assert row.capacity_probe == kind
     if expected_kW is None:

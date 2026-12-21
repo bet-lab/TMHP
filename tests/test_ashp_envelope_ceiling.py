@@ -62,13 +62,16 @@ def r32_cold_ceiling(r32) -> dict:
 
 
 def test_a_request_above_a_duty_that_runs_is_served_at_a_ceiling(r32, r32_cold_ceiling):
-    """-25 degC / 24 degC: 1.4 kW ran and 2.3 kW and more were ``pr_above_max``."""
+    """-25 degC / 24 degC: 1.4 kW ran and 2.3 kW and more were ``pr_above_max``.
+
+    With the suction dry at every duty (#357) the ceiling there is the discharge-temperature limit.
+    """
     low = _solve(r32, -1400.0, **COLD)
     assert low["failure_reason"] == "none" and low["capacity_clamped"] is None
     for request in (4000.0, 6000.0):
         out = _solve(r32, -request, **COLD)
         assert out["hp_is_on"] and out["failure_reason"] == "none"
-        assert out["capacity_clamped"] == "max" and out["capacity_binding"] == "compressor"
+        assert out["capacity_clamped"] == "max" and out["capacity_binding"] == BINDING_DISCHARGE
         # The ceiling belongs to the machine and the weather, not to the request.
         assert out["Q_ref_iu [W]"] == pytest.approx(r32_cold_ceiling["Q_max [W]"], rel=1e-9)
         assert out["Q_max [W]"] == pytest.approx(out["Q_ref_iu [W]"], rel=1e-12)
@@ -90,19 +93,19 @@ def _mid_speed_dip(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
 def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_a_smaller_duty_the_search_finds(r32):
     """The envelope is not monotone in the duty: at mid speed the discharge runs hotter than flat out.
 
-    2.0 kW has no operating point here although 2.6 kW has one. The unit runs
+    2.0 kW has no operating point here although 3.0 kW has one. The unit runs
     at the smaller duty its search finds, as the water-heating models do, and
     names the limit. The search is a ladder and a bisection, not a search of
-    every duty: here it lands no lower than 1.92 kW, a duty that runs as asked,
+    every duty: here it lands no lower than 1.05 kW, a duty that runs as asked,
     to the 0.1 % the search resolves.
 
     The shape is constructed: the compressor maps of 2026-11-21 do not
     produce it (#222), so the compressor is given (:func:`_mid_speed_dip`), and the outdoor fan is held at its largest
     airflow so that the duty fixes the evaporating temperature and with it
     the compressor speed (a fan free to slow reaches full speed at a colder
-    evaporator at any of these duties). With wet suction the discharge
-    reaches the 150 degC limit at a suction quality of 0.902 at 1.9 kW; from
-    about 1.92 to 2.5 kW it is above the limit at 0.9.
+    evaporator at any of these duties). With the suction dry (#357) the
+    discharge reaches the 150 degC limit at about 1.056 kW and stays above it
+    up to about 2.95 kW. (With the former wet suction, 1.92 to 2.6 kW ran.)
     """
     hp = build(
         AirSourceHeatPump,
@@ -119,14 +122,14 @@ def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_a_smaller_duty_th
     assert out["hp_is_on"] and out["failure_reason"] == "none"
     assert out["capacity_clamped"] == "max" and out["capacity_binding"] == BINDING_DISCHARGE
     assert out["Q_ref_iu [W]"] < request
-    # 1.92 kW still runs as asked, so the delivered duty is not below it (the duty search resolves 0.1 %).
-    feasible = _solve(hp, -1920.0, **COLD)
+    # 1.05 kW still runs as asked, so the delivered duty is not below it (the duty search resolves 0.1 %).
+    feasible = _solve(hp, -1050.0, **COLD)
     assert feasible["failure_reason"] == "none" and feasible["capacity_clamped"] is None
     assert out["Q_ref_iu [W]"] >= (1.0 - 1e-3) * feasible["Q_ref_iu [W]"]
     assert out["T_ref_cmp_out [°C]"] <= hp.T_dis_max + DISCHARGE_TOL_K
     assert out["cmp_rpm [rpm]"] < 0.9 * hp.rps_max * 60.0
     # A larger duty below the ceiling runs as asked, at a higher speed.
-    larger = _solve(hp, -2600.0, **COLD)
+    larger = _solve(hp, -3000.0, **COLD)
     assert larger["failure_reason"] == "none" and larger["capacity_clamped"] is None
     assert larger["cmp_rpm [rpm]"] > out["cmp_rpm [rpm]"]
 
@@ -204,12 +207,12 @@ def test_a_request_just_below_the_ceiling_is_met_and_one_above_is_not(r32):
 
 
 def test_the_binding_names_the_envelope_limit():
-    ammonia = AirSourceHeatPump(ref="R717", defrost=None)
-    hot = _solve(ammonia, -6000.0, T0=-25.0, T_a_room=24.0)
+    r32 = AirSourceHeatPump(ref="R32", defrost=None)
+    hot = _solve(r32, -6000.0, T0=-25.0, T_a_room=24.0)
     assert hot["capacity_clamped"] == "max" and hot["capacity_binding"] == BINDING_DISCHARGE
-    assert hot["T_ref_cmp_out [°C]"] == pytest.approx(ammonia.T_dis_max, abs=2 * DISCHARGE_TOL_K)
-    assert hot["x_ref_cmp_in [-]"] == pytest.approx(ammonia.x_suction_min, abs=2e-3)
-    assert hot["cmp_rpm [rpm]"] < ammonia.rps_max * 60.0
+    assert hot["T_ref_cmp_out [°C]"] == pytest.approx(r32.T_dis_max, abs=2 * DISCHARGE_TOL_K)
+    assert hot["dT_ref_superheat [K]"] > 0.0
+    assert hot["cmp_rpm [rpm]"] < r32.rps_max * 60.0
 
     lifted = AirSourceHeatPump(ref="R32", defrost=None, PR_cycle_max=5.0, T_dis_max=None)
     out = _solve(lifted, -6000.0, T0=-15.0, T_a_room=20.0)
@@ -239,20 +242,20 @@ def test_a_condition_without_any_operating_point_names_the_limit_at_the_least_li
 # ── the least-power search enters a thin feasible set ─────────────────────
 
 
-def test_the_search_is_not_left_on_the_flat_stretch_under_discharge_control():
+def test_the_search_is_not_left_on_the_flat_stretch_at_the_discharge_limit():
     """R410A, -25 degC / 20 degC: 1,131 W was returned at 2.25 kW where 929 W delivers the same heat.
 
-    Under the discharge-temperature control the input hardly depends on the
-    outdoor approach, and the refinement stopped there with the outdoor fan
-    at a quarter of its airflow -- or not, from one duty to the next: 1,149 W
-    at 2,300 W and 958 W at 2,304 W.
+    Under the former discharge-temperature control the input hardly depended
+    on the outdoor approach, and the refinement stopped there with the
+    outdoor fan at a quarter of its airflow -- or not, from one duty to the
+    next: 1,149 W at 2,300 W and 958 W at 2,304 W.
 
     On the compressor maps of 2026-11-21 (#222) R410A discharges at 95 degC
     there, far from its limit; the scenario is R32 at -25 degC / 26 degC,
-    where the control holds the discharge at 150 degC across these duties.
-    The least input at 2.25 kW is 1,069 W with the outdoor fan at 62 % of
-    its airflow (1,071 W on a 0.25 K grid of approaches); at a third of the
-    airflow it is 1,097 W.
+    where the least input runs at the 150 degC limit across these duties.
+    With the suction dry (#357) the least input at 2.25 kW is 1,084 W with
+    the outdoor fan at 86 % of its airflow; the best point on a 0.25 K grid
+    of approaches takes 1,103 W. (Under the control it was 1,069 W.)
     """
     hp = AirSourceHeatPump(ref="R32", defrost=None)
     power = []
@@ -262,7 +265,7 @@ def test_the_search_is_not_left_on_the_flat_stretch_under_discharge_control():
         assert out["T_ref_cmp_out [°C]"] == pytest.approx(hp.T_dis_max, abs=DISCHARGE_TOL_K)
         assert out["dV_ou_a [m3/s]"] > 0.6 * hp.dV_ou_fan_a_max
         power.append(out["E_tot [W]"])
-    assert power[1] < 1080.0
+    assert power[1] < 1090.0
     # More heat costs more, and 4 W more heat costs about 2 W.
     assert power[0] < power[1] < power[2] < power[3]
     assert power[3] - power[2] < 5.0

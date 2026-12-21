@@ -372,7 +372,7 @@ give a larger ``ground_flow_ref_lpm`` or a smaller pipe.
    to -8.0 °C, and a loop declared as water stops at 3 °C. The glycol's
    properties enter the results: the system COP of the default 4 kW
    ``GroundSourceHeatPump`` against a 0 °C borehole wall is 3.558, and that of
-   this boiler (R290) is 3.715 at B0/W35 and 2.569 at B0/W55
+   this boiler (R290) is 3.718 at B0/W35 and 2.575 at B0/W55
    (``operating_range()``). To run with the properties of water and no limit
    to speak of, pass a hand-built fluid:
 
@@ -596,7 +596,7 @@ refrigerant:
   the step (the level the run ends on when it warms its water), which is
   the one no heated water exceeds. A long step therefore pays for the
   condenser its run had: a coil over the whole tank, 55 to 65 °C without a
-  draw, takes 0.404 kWh at 60 s steps and 0.403 kWh at 600 s, as the lumped
+  draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped
   tank does.
 - The condensing temperature a step ends on is not taken above the
   condensing limit. A step whose heat would need more is held instead: the
@@ -627,8 +627,8 @@ refrigerant:
   one (``failure_reason == "none"``, ``hp_stop_reason ==
   "condensing_limit"``), and the condensing temperature never needs to go
   above the limit. With a top coil, R290, over 6 h the heat delivered agrees
-  from 60 s to 600 s steps (0.240 kWh), and so does the electricity (0.0889
-  and 0.0888 kWh).
+  from 60 s to 600 s steps (0.240 kWh), and so does the electricity (0.0886
+  and 0.0885 kWh).
 
 Results of a multi-node tank agree between 60 s and 600 s steps within
 about 2 % of heat and 5 % of electricity, the lumped tank's own margin

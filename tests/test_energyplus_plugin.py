@@ -1052,15 +1052,14 @@ def test_documented_refrigerant_comparison(monkeypatch):
 
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
-def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling(monkeypatch):
-    """R32 at A-2 with a 60 degC loop: the condensing temperature reaches ``T_cond_max``
-    (65 degC) at a reduced duty (``capacity_clamped='max'``), with the discharge-temperature
-    control holding 150 degC. The loop gets that duty, not the request, and the machine is
-    metered for all of it.
+def test_surrogate_with_real_model_at_the_discharge_temperature_ceiling(monkeypatch):
+    """R32 at A-2 with a 60 degC loop: the discharge temperature reaches ``T_dis_max``
+    (150 degC) at a reduced duty (``capacity_clamped='max'``). The loop gets that duty, not
+    the request, and the machine is metered for all of it.
 
-    Until #222 the scenario was the discharge-temperature ceiling; on the compressor maps of
-    2026-11-21 the control holds the discharge of this machine at 150 degC until the condensing
-    temperature or the pressure ratio binds.
+    Between #222 and #357 the scenario was the condensing-temperature ceiling: the wet-suction
+    control held the discharge of this machine at 150 degC until the condensing temperature
+    bound. With the suction always dry the discharge limit binds first again.
     """
     from tmhp.integrations import energyplus_plugin as plugin
 
@@ -1068,8 +1067,8 @@ def test_surrogate_with_real_model_at_the_condensing_temperature_ceiling(monkeyp
     plant = _real_surrogate(60.0, -2.0, 15000.0)
     full = plant.hp.analyze_steady(T_tank_w=60.0, T0=-2.0, Q_ref_tank=15000.0, m_dot_w=3.0)
     # scenario precondition
-    assert full["capacity_clamped"] == "max" and full["capacity_binding"] == "condensing_temperature"
-    assert full["discharge_control"] is True and full["Q_ref_tank [W]"] < 15000.0
+    assert full["capacity_clamped"] == "max" and full["capacity_binding"] == "discharge_temperature"
+    assert full["Q_ref_tank [W]"] < 15000.0
 
     assert plant.on_user_defined_component_model(object()) == 0
 

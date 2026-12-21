@@ -84,9 +84,9 @@ The families are ASHP
 
    row["failure_reason"]      # "none": the unit runs
    row["capacity_clamped"]    # "max": it delivers less than the 9 kW asked for
-   row["capacity_binding"]    # "compressor": the speed ceiling stops it
-   row["Q_ref_iu [W]"]        # heat delivered, about 4.4 kW
-   row["Q_unmet [W]"]         # the rest of the request, about 4.6 kW
+   row["capacity_binding"]    # "discharge_temperature": the discharge limit stops it
+   row["Q_ref_iu [W]"]        # heat delivered, about 4.3 kW
+   row["Q_unmet [W]"]         # the rest of the request, about 4.7 kW
 
 Status and flags
 ================
@@ -126,9 +126,6 @@ are an operating point, a reduced one, a time average, or an off row, with zero 
     * - ``efficiency_extrapolated``
       - ASHP, GSHP (s), ASHPB (s), GSHPB (s), WSHPB (s)
       - A default compressor efficiency is evaluated outside the data of its maps at this point: the speeds 30–110 rev/s and the convex hull of the measured points in pressure ratio and evaporating saturation temperature (``T_ref_evap_sat [°C]``), which spans PR 1.44–12.67 and −30.2 to 25.1 °C. Outside it the maps are followed as they are, nothing is held, so the flag is common at ordinary points: every speed below 30 rev/s, which is most of part load with the 15 rev/s floor, and every speed above 110 rev/s. With shape factors in ``compressor_scale`` the overall-efficiency map is checked at the transformed speed and pressure ratio.
-    * - ``discharge_control``
-      - all
-      - The discharge-temperature control acted: suction superheat reduced, then wet suction, to hold ``T_dis_max``. See ``dT_ref_superheat [K]`` and ``x_ref_cmp_in [-]``.
     * - ``pr_floor_active``
       - GSHP, ASHPB
       - The pressure ratio was raised to the floor ``PR_cycle_min`` and the cycle solved there.
@@ -419,10 +416,7 @@ Values of the running machine. On an off row speeds and flows are 0 and efficien
       - Refrigerant density at the compressor suction.
     * - ``dT_ref_superheat [K]``
       - all
-      - Suction superheat the cycle ran at: the set value, capped by the evaporator approach, or reduced by the discharge control. 0 with wet suction.
-    * - ``x_ref_cmp_in [-]``
-      - all
-      - Suction vapour quality: 1 for dry suction, below 1 (down to ``x_suction_min``) when the discharge control uses wet suction.
+      - Suction superheat the cycle ran at: the set value ``dT_superheat``, capped at the evaporator approach minus ``dT_hx_min`` and never below 0 K. The suction is always dry.
 
 Air side
 ========

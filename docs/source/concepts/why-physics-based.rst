@@ -70,8 +70,9 @@ ASHPB (air-to-water) and GSHPB, through the same three winter days. Both have th
 refrigerant (R290), nominal capacity (8 kW) and duty (6 kW into a
 50 °C tank). Otherwise each runs the defaults of its family, which
 differ: the air-source unit has 5 K of superheat and 5 K of subcooling,
-the ground-source unit 3 K of each. Giving the ground-source unit the
-air-source settings changes its COP by less than 0.1, so the difference
+the ground-source unit 5 K of superheat and 3 K of subcooling. Giving the
+ground-source unit the air-source settings changes its COP by less than 0.1,
+so the difference
 between their COP curves comes mainly from the temperature each one
 draws heat from. The outdoor air swings below freezing every
 night, and below about 5 °C the outdoor coil frosts and has to be

@@ -118,7 +118,9 @@ def _curve(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
     assert (off.q_request_W < off.q_min_W).all()
     assert low.q_request_W >= off.q_min_W.max() * (1.0 - 1e-3)
     top = rows.loc[rows.delivered_fraction_of_max.idxmax()]
-    assert top.delivered_fraction_of_max == pytest.approx(1.0, rel=1e-3) and top.rps == pytest.approx(120.0, rel=1e-3)
+    # The maximum is the top speed unless another limit holds the machine first: at −7/45 °C the discharge
+    # temperature reaches ``T_dis_max`` at 114 rev/s since the suction stays dry at the set superheat (#357).
+    assert top.delivered_fraction_of_max == pytest.approx(1.0, rel=1e-3) and top.rps <= 120.0 * (1.0 + 1e-6)
     near_75 = rows.loc[(rows.plr - 0.75).abs().idxmin()]
     running = rows[~rows.at_floor].sort_values("delivered_fraction_of_max", ascending=False)
     peak = rows.loc[rows.cop.idxmax()]
@@ -130,6 +132,7 @@ def _curve(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
         "nameplate_of_max_pct": NAMEPLATE_W / q_max * 100.0,
         "floor_of_nameplate_pct": float(low.q_delivered_W) / NAMEPLATE_W * 100.0,
         "top": float(top.cop),
+        "top_rps": float(top.rps),
         "at_nameplate": float(nameplate.cop),
         "nameplate_rps": float(nameplate.rps),
         "at_75": float(near_75.cop),
@@ -215,6 +218,13 @@ def test_panel_a_tables_quote_the_sweep(page: str, sweep: pd.DataFrame) -> None:
     assert (
         f"At -7 °C the maximum is {cold['q_max'] / 1000:.2f} kW against {w45['q_max'] / 1000:.2f} kW at +7 °C "
         "and the same water temperature"
+    ) in text, HINT
+    # At +7 °C the maximum is the top speed; at -7/45 °C the discharge limit holds the machine below it (#357).
+    assert w45["top_rps"] == pytest.approx(120.0) and _curve(sweep, 7.0, 35.0)["top_rps"] == pytest.approx(120.0)
+    assert cold["top_rps"] < 119.0
+    assert (
+        "At -7/45 °C the discharge temperature reaches ``T_dis_max`` (150 °C for R32) at "
+        f"{cold['top_rps']:.0f} rev/s, before the top speed"
     ) in text, HINT
 
 
@@ -983,7 +993,7 @@ def test_air_to_air_prose_quotes_the_sweep(page: str, ashp: pd.DataFrame, sweep:
     assert h2["top_binding"] == h7["top_binding"]
     assert (
         "The maximum is the top speed's, 120 rev/s, except in heating at +2 and +7 °C: there a coil reaches its "
-        f"largest airflow first and the ceiling is at {h2['top_rps']:.0f} and {h7['top_rps']:.0f} rev/s "
+        f"largest airflow first and the ceiling is at {h2['top_rps']:.1f} and {h7['top_rps']:.1f} rev/s "
         f'(``capacity_binding == "{h7["top_binding"]}"``)'
     ) in text
     air = ashp.q_air_delivered_W / ashp.q_delivered_W - 1.0

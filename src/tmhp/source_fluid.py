@@ -119,7 +119,7 @@ from dataclasses import dataclass
 from functools import wraps
 from typing import Any, TypeVar, cast
 
-from .compressor_envelope import CONTROL_KEY, QUALITY_KEY, SUPERHEAT_KEY
+from .compressor_envelope import SUPERHEAT_KEY
 from .constants import c_w, k_w, mu_w, rho_w, water_viscosity
 from .operating_limits import note_refusal
 
@@ -182,8 +182,6 @@ ENTERING_KEY = "T_bhe_f_out [°C]"
 _OFF_ANNOTATIONS: dict[str, Any] = {
     "efficiency_extrapolated": False,
     SUPERHEAT_KEY: math.nan,
-    QUALITY_KEY: math.nan,
-    CONTROL_KEY: False,
 }
 
 #: Antifreeze bases: name accepted in ``source_fluid`` -> (CoolProp incompressible

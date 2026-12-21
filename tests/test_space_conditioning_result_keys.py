@@ -175,9 +175,11 @@ def test_dynamic_frames_have_the_same_columns_whatever_the_run_does(family, ashp
     columns = list(frames["running"].columns)
     for label, frame in frames.items():
         assert set(frame.columns) == set(columns), (label, sorted(set(frame.columns) ^ set(columns)))
-    for key in ("capacity_binding", "Q_max [W]", "dT_ref_superheat [K]", "x_ref_cmp_in [-]", "discharge_control"):
+    for key in ("capacity_binding", "Q_max [W]", "dT_ref_superheat [K]"):
         assert key in columns, key
-    assert frames["off"]["discharge_control"].eq(False).all() and frames["off"]["dT_ref_superheat [K]"].isna().all()
+    for key in ("x_ref_cmp_in [-]", "discharge_control"):  # removed with the wet suction (#357)
+        assert key not in columns, key
+    assert frames["off"]["dT_ref_superheat [K]"].isna().all()
 
 
 # ---------------------------------------------------------------------------

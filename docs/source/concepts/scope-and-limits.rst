@@ -148,14 +148,15 @@ The refrigerant cycle
         overall efficiency: a scale that changes one leaves the other
       - Not flagged. ``T_ref_cmp_out [°C]`` follows the discharge
         temperatures of that compressor, not those of the machine modelled
-    * - Wet suction without an efficiency penalty
-      - When the discharge control lets the suction go wet, the efficiency
-        maps, fitted to dry-suction data, are used unchanged
-      - The 13 scored air-to-water points with wet suction average +3.3 %
-        COP bias against the catalogues. The 129 scored points without
-        discharge control average +1.1 %. The duty at the edge of the limit
-        is an upper estimate when liquid reduces compressor efficiency
-        (:ref:`discharge control against the catalogues <discharge-control-against-catalogues>`)
+    * - Discharge temperature held by the duty alone
+      - The suction stays dry at the set superheat. A point whose discharge is
+        above ``T_dis_max`` runs at a smaller duty or is off; a smaller
+        superheat, a wet suction and liquid or vapour injection, by which real
+        units also hold it, are not modelled
+      - The limit binds on 16 of the 153 air-to-water catalogue points of the
+        scored units, all R32: 10 are delivered short and 6 are off. None of
+        them is scored (:ref:`the limit against the catalogues
+        <discharge-limit-against-catalogues>`)
     * - No pressure drop
       - Heat exchangers and lines are isobaric and the expansion is
         isenthalpic; superheat and subcooling are set values, not the result
@@ -409,8 +410,8 @@ All three points are solved inside the data of the maps (pressure ratio,
 speed and evaporating temperature; ``efficiency_extrapolated`` is false at
 each), which reach a pressure ratio of 12.67 at an evaporating temperature
 of −30 °C. Of the machines without
-injection, the six rotaries of the parity set, the 18 points evaluated at
-−7 °C run +0.4 % on average (:doc:`/validation/ashpb-parity`).
+injection, the six rotaries of the parity set, the 12 points evaluated at
+−7 °C run −0.7 % on average (:doc:`/validation/ashpb-parity`).
 
 **Vapour injection, which the model does not have.** The Panasonic T-CAP M
 units (WH-WXG09/12/16, R290) are sold with an injection scroll; a
@@ -442,8 +443,8 @@ A short checklist for any result
 
 A request below the compressor's operating range leaves the unit off.
 For unmet demand, check ``Q_unmet [W]`` or ``Q_dhw_unmet [W]`` where available.
-Use ``efficiency_extrapolated`` and ``discharge_control`` to identify
-points at the edge of the compressor data. ``tmhp.OperatingLimitWarning`` says the
+Use ``efficiency_extrapolated`` to identify points outside the compressor
+data, and ``capacity_binding`` for the limit a reduced point is held by. ``tmhp.OperatingLimitWarning`` says the
 same things once, in words: at construction for a set point the compressor
 envelope does not reach, from ``analyze_steady`` for a point that does not run
 or runs below the request, and at the end of ``analyze_dynamic`` with the

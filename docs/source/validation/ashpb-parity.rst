@@ -10,20 +10,28 @@ each one with the properties of those maps in
 :ref:`validation-reading-the-residuals`, which also gives the group figures
 of both families.
 
-**8 ASHPB points are not evaluated, all of them because the model falls
-short of the published duty by more than 1 %** (``capacity_short``); their
-COP belongs to a smaller operating point and is not compared with the
-catalogue's full-load COP. Three run at the 120 rev/s speed ceiling and
+**24 ASHPB points are not evaluated: on 17 the model falls short of the
+published duty by more than 1 %** (``capacity_short``), **and on 7 it does not
+run.** The COP of a short point belongs to a smaller operating point and is
+not compared with the catalogue's full-load COP; a point that does not run
+has none. Three short points run at the 120 rev/s speed ceiling and
 deliver 95 to 98 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
 65 °C leaving water. All three meet the published duty with the frost and
 defrost adjustment switched off (:ref:`ashpb-frost`): the mean over frosting
-and defrost needs a larger frost-free duty than the ceiling allows. The other
-five are the Samsung unit at 65 °C leaving water, held at 77 to 88 % of the
-duty by the 65 °C condensing limit of R32
-(``capacity_binding == "condensing_temperature"``). No point stops on the
-discharge-temperature limit; other ASHPB points are evaluated under the
-discharge-temperature control, with wet suction or reduced superheat where
-it acts.
+and defrost needs a larger frost-free duty than the ceiling allows. Ten are
+held at 57 to 85 % of the duty by the discharge-temperature limit
+(``capacity_binding == "discharge_temperature"``): the three WH-MXC units at
+−15 °C outdoor with 45 °C leaving water and at −7 °C with 55 and 60 °C, and
+the Samsung unit at −10 °C with 50 °C. The other four are the Samsung unit at
+65 °C leaving water, held at 77 to 88 % of the duty by the 65 °C condensing
+limit of R32 (``capacity_binding == "condensing_temperature"``). Of the seven
+points that do not run, six are the three WH-MXC units at −15 °C outdoor with
+55 and 60 °C leaving water, above ``T_dis_max`` at every duty the search tries
+(``discharge_temp_above_max``), and one is the Samsung unit at −10 °C with
+65 °C, above the condensing limit (``condensing_temp_above_max``). The suction
+stays dry at the set superheat; the single-stage cycle has no means of
+lowering the discharge temperature at a given duty (no injection, no wet
+suction).
 
 The ASHPB headline by unit, with the compressor each catalogue
 publishes (``compressor_type``, ``injection``; :doc:`/contributing/adding-a-catalogue`).
@@ -44,23 +52,23 @@ Every unit runs on the same maps:
       - R32
       - rotary
       - none
-      - 6.7 %
-      - −5.1 %
-      - 15 / 15
+      - 6.4 %
+      - −4.0 %
+      - 10 / 15
     * - WH-MXC12J9E8
       - R32
       - rotary
       - none
-      - 5.3 %
-      - +2.0 %
-      - 15 / 15
+      - 4.6 %
+      - +1.4 %
+      - 10 / 15
     * - WH-MXC16J9E8
       - R32
       - rotary
       - none
-      - 12.7 %
-      - +12.7 %
-      - 15 / 15
+      - 12.5 %
+      - +12.5 %
+      - 10 / 15
     * - WH-UQ09HE8
       - R410A
       - rotary
@@ -107,9 +115,9 @@ Every unit runs on the same maps:
       - R32
       - scroll
       - flash
-      - 3.1 %
-      - −1.3 %
-      - 10 / 15
+      - 3.4 %
+      - −1.5 %
+      - 9 / 15
 
 No validation machine has a scroll without injection, the compressor the
 maps describe: the four scrolls of the set have vapour or flash injection,
@@ -120,11 +128,11 @@ The biases are stated here, not corrected. **ASHPB carries the same frost
 and defrost adjustment as ASHP (air-to-air) and runs lowest where it applies**
 (:ref:`ashpb-frost`):
 the bias is +5.8 % over the 63 points at +7 °C outdoor and above, where the
-coil does not frost, −2.0 % at +2 °C, −1.6 % at −7 °C and −2.8 % below
-−7 °C. Without the adjustment the same rows run +19.4 % at +2 °C, +15.5 % at
+coil does not frost, -2.0 % at +2 °C, -2.8 % at -7 °C and -6.4 % below
+-7 °C. Without the adjustment the same rows run +19.4 % at +2 °C, +15.5 % at
 −7 °C and +11.0 % below. The machines without injection run +7.5 %
-frost-free, −1.6 % at +2 °C, +0.4 % at −7 °C and −0.9 % below −7 °C. The
-machines with injection run +2.9 %, −2.5 %, −5.7 % and −7.1 % in the same
+frost-free, -1.6 % at +2 °C, -0.7 % at -7 °C and -5.0 % below -7 °C. The
+machines with injection run +2.9 %, -2.5 %, -5.7 % and -8.2 % in the same
 four groups. **The warm rows run
 high.** The frost-free figure is +2.2 % at +7 °C but +9.6 % over the 27
 points at +25 °C and +20.4 % over the three at +16 °C. The outdoor coil
@@ -142,8 +150,8 @@ the load changes shows in the part-load trajectory of :doc:`part-load` and
 
 **The one ASHPB outlier turns out to be the same story as the Fujitsu
 offset** (:ref:`ASHP parity <validation-ashp-offset>`). The 16 kW R32
-unit runs +12.7 % optimistic where the set runs +1.3 % (its 9 and 12 kW
-siblings −5.1 and +2.0 %). Neither of its published inputs explains it:
+unit runs +12.5 % optimistic where the set runs +1.1 % (its 9 and 12 kW
+siblings -4.0 and +1.4 %). Neither of its published inputs explains it:
 substituting its 12 kW sibling's rated air flow moves the bias by 1.3 points,
 and replacing its published displacement with the library default by
 1.8 points (all 15 points evaluated in each run).
@@ -225,15 +233,16 @@ results.
       - No estimate
     * - ASHPB
       - Scored
-      - 8 / 153
-      - 99.38 %
-      - 77.04 %
-      - 60 (125.66 %)
-      - 92 (150 %)
-      - 1
+      - 17 / 153
+      - 93.20 %
+      - 0.00 %
+      - 58 (119.05 %)
+      - 84 (150 %)
+      - 11
 
-Compressor speed binds three of the ASHPB points, and the condensing
-temperature limit binds five. Probe headroom is the probed duty divided by
+Compressor speed binds three of the ASHPB points, the discharge-temperature
+limit binds ten, and the condensing temperature limit binds four. The seven
+points that do not run count with a ratio of 0. Probe headroom is the probed duty divided by
 the published duty. For
 ASHPB, the probe requests 1.5 times the published duty at the same outdoor
 temperature, entering water temperature and water flow. The multiplier
@@ -245,11 +254,10 @@ If the probe returns a lower duty than the ordinary solve within the same
 tolerance, the probe records the duty from the ordinary solve. A larger drop
 or a failed probe leaves the estimate missing.
 
-Among scored ASHPB points, COP MAPE and bias were 6.3 % and +1.1 %
-without discharge control (129 points), 8.0 % and +0.6 % with reduced
-superheat (3 points), and 8.5 % and +3.3 % with wet suction (13 points).
-Scored points with a missing control flag, or with control active and
-missing suction quality, are counted in the ``unknown`` stratum.
+Every scored ASHPB point runs with the suction dry at the set superheat
+(``dT_ref_superheat [K]``): the model has no discharge-temperature control, so a
+point whose discharge would pass ``T_dis_max`` is run at a smaller duty or not
+at all, and is counted above.
 
 
 Citations

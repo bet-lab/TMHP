@@ -329,16 +329,18 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
         f"the cross-validated ln-RMSE from {cv('default_cv_ln_rmse'):.3f} to {cv('cal_cv_ln_rmse'):.3f}."
     ) in flat
     assert len(pooled) == summary["fitted"].sum()
-    # "Three units adopt the level k_ov alone (WH-MXC09J3E8, WH-UQ09HE8, WH-UQ16HE8); WH-WXG16ME8 adopts a shift of
-    # the peak speed as well; the other six keep the default maps", each unit named where the study puts it.
+    # "One unit adopts the level k_ov alone (WH-UQ09HE8); WH-WXG16ME8 adopts a shift of the peak speed as well; the
+    # other eight keep the default maps", each unit named where the study puts it. (Three units adopted k_ov alone
+    # before the dry suction of #357.)
     words = dict(enumerate(("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")))
     level_only = [u for u, r in summary.iterrows() if r.adopted_stage == "L0"]
     (shifted,) = (u for u, r in summary.iterrows() if r.delta_N_status == "adopted")
     assert summary.loc[shifted, "k_ov_status"] == "adopted"
     kept = int((summary["adopted_stage"] == "default").sum())
     assert len(level_only) + 1 + kept == len(summary)
+    adopt = "unit adopts" if len(level_only) == 1 else "units adopt"
     assert (
-        f"{words[len(level_only)].capitalize()} units adopt the level ``k_ov`` alone ({', '.join(level_only)}); "
+        f"{words[len(level_only)].capitalize()} {adopt} the level ``k_ov`` alone ({', '.join(level_only)}); "
         f"{shifted} adopts a shift of the peak speed as well; the other {words[kept]} keep the default maps"
     ) in flat
     # "WH-MXC16J9E8, the outlier at +12.7 %, is among them": the unit furthest off on the default maps, kept on them.
@@ -390,7 +392,7 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
     numbers |= {11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen"}
     assert (
         f"One of the {numbers[cal.rule.n_folds]} folds holds out the {condition} row with {numbers[n_test - 1]} "
-        f"others; the factor fitted on the remaining {numbers[n_train]} rows is {scale.k_ov:.2f}, and with it the "
+        f"{'other' if n_test == 2 else 'others'}; the factor fitted on the remaining {numbers[n_train]} rows is {scale.k_ov:.2f}, and with it the "
         "model falls short of the published duty on that row (``capacity_short``)."
     ) in flat
     failed_residual = ev.residuals(scale, [row])
@@ -398,16 +400,14 @@ def test_the_calibrated_page_prints_the_calibration_study() -> None:
     others = residuals[np.array(order) != row]
     without = float(np.sqrt(np.mean(others**2)))  # the score of the other rows
     alone = FAIL_RESIDUAL / math.sqrt(len(residuals))  # the score with every other residual zero
-    # "On its own gives ... nearly the default maps' ...; the other rows score ... without it, and the two together
-    # put the stage above the default maps'": the other rows score below the default maps, the failed row's share
-    # of the score is just below them on its own (since the rating-point LMTD defaults, #311), and the whole score
-    # is above them.
-    assert without < alone < default.rmse_cv < level.rmse_cv
+    # "On its own gives ... above the default maps' ...; the other rows score ... without it": the other rows score
+    # below the default maps, and the failed row's share of the score alone is above them. (Just below them, with
+    # the two together above, from the rating-point LMTD defaults, #311, to the dry suction, #357.)
+    assert without < default.rmse_cv < alone <= level.rmse_cv
     assert (
         f"(``capacity_short``). The failed row takes the fixed residual of {FAIL_RESIDUAL:g}, which on its own gives "
-        f"a cross-validated ln-RMSE of {alone:.3f}, nearly the default maps' {default.rmse_cv:.3f}; the other "
-        f"{numbers[len(others)]} rows score {without:.3f} without it, and the two together put the stage above the "
-        "default maps'. Shift stages"
+        f"a cross-validated ln-RMSE of {alone:.3f}, above the default maps' {default.rmse_cv:.3f}; the other "
+        f"{numbers[len(others)]} rows score {without:.3f} without it."
     ) in flat
 
 

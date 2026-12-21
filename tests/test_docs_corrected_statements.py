@@ -30,6 +30,7 @@ import tmhp
 from tests._docs_figures import flat, quotes, sentence, value
 from tests.test_docs_limits_operating_page import (
     _FROST_LINE_CASE,
+    _STRETCH_STEP,
     _line_terms,
     _r32_steps,
     _stop_of,
@@ -434,10 +435,10 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
     T_mid, asked_mid, _ = checked[1]
     steady = _quiet(warm.analyze_steady, T_tank_w=T_mid, T0=35.0, Q_ref_tank=warm.hp_capacity)
     assert steady["Q_ref_tank [W]"] == pytest.approx(asked_mid, rel=2e-3)
-    # On a frosting coil (−7 °C): one m and one Q_defrost over the stretch, the stop with both, and the line below
-    # the steady duty under the default frost correction.
-    capacity, T0 = _FROST_LINE_CASE
-    frosting, checked = _stretch_cycles(T0)
+    # On a frosting coil (R290, −7 °C): one m and one Q_defrost over the stretch, the stop with both, and the line
+    # below the steady duty under the default frost correction.
+    ref, capacity, T0 = _FROST_LINE_CASE
+    frosting, checked = _stretch_cycles(T0, ref)
     assert frosting.hp_capacity == 1000.0 * capacity
     assert frosting.defrost.coil_temperature == tmhp.DefrostModel().coil_temperature == "evaporating"
     m, q_defrost = _line_terms(frosting)
@@ -459,7 +460,8 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
         assert abs(cycle["T_ref_cond_sat_v [°C]"] - warm.T_cond_max) < _ON_LIMIT_K
     # The cycles a frosting step runs on the limit carry their own frost, lighter than the line's.
     ran: list[dict] = []
-    _r32_steps(62.0, 65.0, T0, 61.0, 1200.0, 1, 0.0, spy=lambda asked, cycle, T_C: ran.append(cycle))
+    start, low, high = _STRETCH_STEP[ref]
+    _r32_steps(low, high, T0, start, 1200.0, 1, 0.0, spy=lambda asked, cycle, T_C: ran.append(cycle), ref=ref)
     assert ran
     for cycle in ran:
         assert m < cycle["frost_capacity_factor [-]"] < 1.0
@@ -476,22 +478,24 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
 def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
     _once(_page("concepts", "models", "ashpb.rst"), REDUCE_DUTY_ROW)
     _once(_page("concepts", "shared", "condensing-limit-charging.rst"), LIMITS_CAP)
-    # A machine rated at −7 °C outdoor air, where the coil frosts: the cap is the frost-free stop there.
+    # A machine rated at −7 °C outdoor air, where the coil frosts: the cap is the frost-free stop there. (R290: with
+    # its suction dry at the set superheat, no R32 cycle runs at the knee at −7 °C since #357.)
+    _, low, high = _STRETCH_STEP["R290"]
     model = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
-        ref="R32",
+        ref="R290",
         outdoor_wet_coil=False,
         condensing_limit_control="reduce_duty",
         rated_condition={"source_T_C": -7.0},
-        T_tank_w_lower_bound=62.0,
-        T_tank_w_upper_bound=65.0,
+        T_tank_w_lower_bound=low,
+        T_tank_w_upper_bound=high,
     )
     assert model.charge_limit_reference_C == -7.0
     reach, K = condensing_tank_reach(model), model.K_tank_hx
     # The same machine without a frost model: its smallest duty at −7 °C gives the cap.
     dry = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
-        ref="R32",
+        ref="R290",
         outdoor_wet_coil=False,
         defrost=None,
         rated_condition={"source_T_C": -7.0},
@@ -499,7 +503,7 @@ def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
     frost_free = smallest_duty_on_condensing_limit(dry, steady_smallest_duty(dry, T0=-7.0))
     assert model.T_tank_w_upper_bound == pytest.approx(reach - frost_free / K, abs=1e-6)
     # A frosting step at that outdoor air stops elsewhere: the second formula.
-    frosting, checked = _stretch_cycles(-7.0)
+    frosting, checked = _stretch_cycles(-7.0, "R290")
     m, q_defrost = _line_terms(frosting)
     assert abs(checked[2][0] - model.T_tank_w_upper_bound) > 0.01
     assert checked[2][0] == pytest.approx(reach - (frosting._charge_stretch_cache[1] + q_defrost) / (m * K), abs=1e-9)
@@ -641,38 +645,41 @@ def _own_solve(model):
 
 
 def test_a_boiler_search_between_rungs_refused_by_different_limits() -> None:
-    model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32")
+    # R290 with a discharge limit of 110 degC: the default R32 unit had this at a 55 degC tank and -24 degC outdoors
+    # with the former discharge-temperature control; with the suction dry at the set superheat (#357) no default
+    # unit has a duty that runs between two rungs refused for different reasons.
+    model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", T_dis_max=110.0)
 
     def own(*args) -> dict:  # a duty's own solve, without the search
         return _quiet(_own_solve(model), model, *args)
 
     _once(_page("results", "failure-reasons.rst"), SEARCH_METHOD)
-    # 55 °C tank, −24 °C outdoor, 15 kW asked: no rung runs; the rungs of 25 % and 10 % are refused, the upper by the
+    # 50 °C tank, −30 °C outdoor, 15 kW asked: no rung runs; the rungs of 25 % and 10 % are refused, the upper by the
     # pressure ratio (a smaller duty cures it) and the lower by the discharge (a larger duty cures it).
     request = 15000.0
-    assert all(own(55.0, -24.0, f * request)["failure_reason"] != "none" for f in _REDUCTION_LADDER)
-    upper, lower = (own(55.0, -24.0, f * request) for f in _REDUCTION_LADDER[-2:])
+    assert all(own(50.0, -30.0, f * request)["failure_reason"] != "none" for f in _REDUCTION_LADDER)
+    upper, lower = (own(50.0, -30.0, f * request) for f in _REDUCTION_LADDER[-2:])
     assert upper["failure_reason"] == "pr_above_max" and lower["failure_reason"] == "discharge_temp_above_max"
     # Between them the search finds a duty that runs, and goes on from it: 1 % of the request above is refused.
-    found = _quiet(model.analyze_steady, 55.0, -24.0, request)
+    found = _quiet(model.analyze_steady, 50.0, -30.0, request)
     assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
     assert _REDUCTION_LADDER[-1] * request < found["Q_ref_tank [W]"] < _REDUCTION_LADDER[-2] * request
     first = 0.5 * sum(f * request for f in _REDUCTION_LADDER[-2:])
-    assert own(55.0, -24.0, first)["failure_reason"] == "none" and found["Q_ref_tank [W]"] > first
-    assert own(55.0, -24.0, found["Q_ref_tank [W]"] + _REDUCTION_REL_TOL * request)["failure_reason"] != "none"
-    # At −30 °C the smallest rung meets the pressure ratio too: the search stops there, and the off state keeps the
-    # request's own reason.
+    assert own(50.0, -30.0, first)["failure_reason"] == "none" and found["Q_ref_tank [W]"] > first
+    assert own(50.0, -30.0, found["Q_ref_tank [W]"] + _REDUCTION_REL_TOL * request)["failure_reason"] != "none"
+    # Against a 55 °C tank the smallest rung meets the pressure ratio too: the search stops there, and the off state
+    # keeps the request's own reason.
     assert own(55.0, -30.0, request)["failure_reason"] == "pr_above_max"
     assert own(55.0, -30.0, _REDUCTION_LADDER[-1] * request)["failure_reason"] == "pr_above_max"
     off, tried = _searched(model, 55.0, -30.0, request)
     assert off["failure_reason"] == "pr_above_max" and off["Q_ref_tank [W]"] == 0.0
     assert tried == [_REDUCTION_LADDER[-1] * request]
-    # It does not try below the smallest rung: at −24 °C, 37.5 kW asked, the rung of 3.75 kW meets the pressure ratio
-    # and the unit is off, though 2.625 kW runs.
-    off, tried = _searched(model, 55.0, -24.0, 37500.0)
+    # It does not try below the smallest rung: at 50 °C and −30 °C, 37.5 kW asked, the rung of 3.75 kW meets the
+    # pressure ratio and the unit is off, though 2.625 kW runs.
+    off, tried = _searched(model, 50.0, -30.0, 37500.0)
     assert off["failure_reason"] == "pr_above_max" and off["Q_ref_tank [W]"] == 0.0
     assert tried == [_REDUCTION_LADDER[-1] * 37500.0]
-    assert own(55.0, -24.0, 2625.0)["failure_reason"] == "none"
+    assert own(50.0, -30.0, 2625.0)["failure_reason"] == "none"
 
 
 def _searched(model, *args) -> tuple[dict, list[float]]:

@@ -22,13 +22,11 @@ PURE = ("R32", "R134a", "R410A", "R290", "HEOS::R32")
 MIXTURE = "R32[0.5]&R125[0.5]"
 
 
-def _reference_state(ref, T_evap, T_cond, superheat, subcool, x, eta_ov, f_loss):
+def _reference_state(ref, T_evap, T_cond, superheat, subcool, eta_ov, f_loss):
     """The four state points written with one ``CP.PropsSI`` call per property."""
     P1 = CP.PropsSI("P", "T", T_evap, "Q", 1, ref)
     P2 = CP.PropsSI("P", "T", T_cond, "Q", 0, ref)
-    if x < 1.0:
-        h1, s1, rho1 = (CP.PropsSI(k, "P", P1, "Q", x, ref) for k in "HSD")
-    elif abs(superheat) < 1e-6:
+    if abs(superheat) < 1e-6:
         h1, s1, rho1 = (CP.PropsSI(k, "T", T_evap, "Q", 1, ref) for k in "HSD")
     else:
         h1, s1, rho1 = (CP.PropsSI(k, "T", T_evap + superheat, "P", P1, ref) for k in "HSD")
@@ -56,13 +54,14 @@ def _reference_state(ref, T_evap, T_cond, superheat, subcool, x, eta_ov, f_loss)
     }
 
 
-SUCTION = ((0.0, 1.0), (5.0, 1.0), (1e-7, 1.0), (0.0, 0.92), (5.0, 0.97))
+#: Suction superheats [K]: saturated vapour, superheated, and one inside the saturation margin.
+SUPERHEATS = (0.0, 5.0, 1e-7)
 
 
 @pytest.mark.parametrize("ref", PURE)
 def test_cycle_state_is_bit_identical_to_propssi(ref):
     for T_evap, T_cond in ((253.15, 318.15), (268.15, 338.15), (283.15, 303.15)):
-        for superheat, x in SUCTION:
+        for superheat in SUPERHEATS:
             for subcool, eta_ov, f_loss in ((0.0, 1.0, 0.0), (3.0, 0.55, 0.15)):
                 state = calc_ref_state(
                     T_evap,
@@ -72,11 +71,10 @@ def test_cycle_state_is_bit_identical_to_propssi(ref):
                     f_loss=f_loss,
                     dT_superheat=superheat,
                     dT_subcool=subcool,
-                    x_suction=x,
                 )
-                expected = _reference_state(ref, T_evap, T_cond, superheat, subcool, x, eta_ov, f_loss)
+                expected = _reference_state(ref, T_evap, T_cond, superheat, subcool, eta_ov, f_loss)
                 for key, value in expected.items():
-                    assert state[key] == value, (key, T_evap, T_cond, superheat, x, subcool, eta_ov, f_loss)
+                    assert state[key] == value, (key, T_evap, T_cond, superheat, subcool, eta_ov, f_loss)
 
 
 def test_mixture_string_still_goes_through_propssi():
@@ -99,7 +97,7 @@ def test_pure_fluid_cycle_state_does_not_call_propssi(monkeypatch):
     monkeypatch.setattr(refrigerant.CP, "PropsSI", counted, raising=True)
     try:
         calc_ref_state(268.15, 338.15, "R32", eta_ov=0.6, f_loss=0.1, dT_superheat=5.0, dT_subcool=3.0)
-        calc_ref_state(268.15, 338.15, "R32", eta_ov=0.6, f_loss=0.1, x_suction=0.95)
+        calc_ref_state(268.15, 338.15, "R32", eta_ov=0.6, f_loss=0.1)
         assert props_si("H", "P", 2.0e6, "S", 2100.0, "R32") > 0.0
     finally:
         monkeypatch.undo()

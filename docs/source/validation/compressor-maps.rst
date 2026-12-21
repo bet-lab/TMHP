@@ -19,8 +19,8 @@ The authority for every statement is the archive,
       machine is given its efficiencies, whatever the refrigerant and the
       compressor of the machine (`Limits`_).
     * Uncalibrated, the defaults run **low** against the ASHP catalogues and
-      come close to the ASHPB ones on average: a COP bias of +1.3 % for the
-      ASHPB units and −11.5 % for the ASHP units (:doc:`index`). The ASHPB
+      come close to the ASHPB ones on average: a COP bias of +1.1 % for the
+      ASHPB units and −11.8 % for the ASHP units (:doc:`index`). The ASHPB
       mean is close because two errors offset: the COP runs low where the
       outdoor coil frosts and high in warm, humid air.
 
@@ -214,8 +214,8 @@ archive says how far another compressor sits from this one. Injection
 compressors are not modelled.
 
 **Uncalibrated, the defaults run low against the ASHP catalogues.**
-Applied unchanged, the defaults give a COP bias of +1.3 % for the ten
-ASHPB units and −11.5 % for the five ASHP units, low in cooling
+Applied unchanged, the defaults give a COP bias of +1.1 % for the ten
+ASHPB units and −11.8 % for the five ASHP units, low in cooling
 and in heating (:doc:`index`). The ASHPB mean is a balance, not a
 match: those units run low where the coil frosts and high in warm air, where
 the wet outdoor coil takes latent heat from air at the default relative
@@ -292,20 +292,20 @@ pages document. Neither half was used to fit the maps or to choose their axes.
     * - ``defaults``
       - what TMHP uses by default: the maps ``ossorio-r290-2026-11-30``, the
         same for every unit
-      - 6.5 %
-      - +1.3 %
-      - 749
+      - 6.3 %
+      - +1.1 %
+      - 733
 
 The parity MAPE and bias are those of the ten scored ASHPB units; the Fujitsu
 catalogues, shown but not scored, enter no headline statistic. The row is the
 ASHPB row of :doc:`index`: one compressor description on all ten units. A
-point at which the model cannot deliver the catalogue's duty is not
-evaluated: of the 153 points of the ten units, 145 are evaluated with the
-defaults. The row includes the ASHPB frost and defrost adjustment
+point at which the model cannot deliver the catalogue's duty, or does not
+run, is not evaluated: of the 153 points of the ten units, 129 are evaluated
+with the defaults. The row includes the ASHPB frost and defrost adjustment
 (:ref:`ashpb-frost`).
 
 **The compressor description carries most of the model.** The default maps
-come to 6.55 % with a +1.30 % bias. The case for these maps is the
+come to 6.32 % with a +1.11 % bias. The case for these maps is the
 compressor-level evidence of the previous subsections; this table neither
 adds to it nor takes from it.
 

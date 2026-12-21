@@ -150,10 +150,10 @@ it in full, with the catalogue schema. In short:
 6. **Update the figures quoted in the text** of
    `docs/source/validation/index.rst`, `ashpb-parity.rst`, `ashp-parity.rst`
    and `calibrated.rst` beside it, the repository `README.md` and the
-   discharge-control counts on
+   discharge-limit counts on
    `docs/source/concepts/shared/compressor.rst`, until
    `tests/test_validation_docs_alignment.py`,
-   `tests/test_discharge_control_page.py`,
+   `tests/test_discharge_limit_page.py`,
    `tests/test_validation_results_current.py` and
    `tests/test_study_results_current.py` pass.
 7. **Commit** `results/`, the regenerated

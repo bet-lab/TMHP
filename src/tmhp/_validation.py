@@ -328,6 +328,7 @@ _CYCLE = {
     "m_dot_ref_rated": "pos",
     # Compressor envelope (tmhp.compressor_envelope): "auto" or a temperature, None = off.
     "T_dis_max": "T_dis",
+    # Without effect since the suction is always dry (DeprecationWarning when given; tmhp._deprecated_arguments).
     "x_suction_min": "quality",
 }
 _BOREHOLE = {

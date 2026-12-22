@@ -229,7 +229,7 @@ def test_the_install_page_points_to_the_checks() -> None:
 
 
 def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> None:
-    """Both pip commands rely on TMHP to select a release with figure_legend and make_offset."""
+    """Both pip commands rely on TMHP to select a release the plots run on."""
     import tomllib
 
     install = (REPO_ROOT / "docs" / "source" / "getting-started" / "installation.rst").read_text(encoding="utf-8")

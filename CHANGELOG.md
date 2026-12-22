@@ -26,6 +26,13 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- `gfunc_boundary_condition` of `GroundSourceHeatPumpEmpirical` is keyword
+  only ([#366](https://github.com/bet-lab/TMHP/issues/366), merged
+  2026-12-22). It had been placed between `sim_hours` and `Q_r_iu`, so a model
+  built by position sent the load into it and failed with
+  `'float' object has no attribute 'upper'`. `Q_r_iu`, `T0` and `T_a_room`
+  follow `sim_hours` again. A call that passed the boundary condition by
+  position has to name it.
 - TMHP requires pvlib 0.16.2 or later instead of 0.15.0
   ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20):
   earlier releases read `DatetimeIndex.dayofyear`, which pandas 3.1
@@ -392,6 +399,13 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
+  no negative amount of it
+  ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The
+  radiation entropy `k·G^0.9` exceeded `G/T0` for diffuse light under about
+  1e-4 W/m², so `X_sol`, `X_c_pv` and `X_sol_stc` were below zero at dawn and
+  dusk. Beam or diffuse light under 1 W/m² now keeps the entropy per watt it
+  has at 1 W/m². Stronger light gives the same results.
 - A dynamic run of GSHPB or WSHPB with `T_sup_w_schedule` reports the mains
   water it was solved with
   ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-22).

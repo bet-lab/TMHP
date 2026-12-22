@@ -14,6 +14,7 @@ import pytest
 from scripts.data.figures import operating_map
 
 import tmhp
+from tests._docs_figures import flat, sentence, value
 from tmhp import operating_limits
 
 DOCS = Path(__file__).resolve().parents[1] / "docs/source"
@@ -163,3 +164,23 @@ def test_the_fan_and_condensing_charts_are_described_with_their_own_numbers() ->
     assert all(limit - cutout == pytest.approx(7, abs=0.11) for name, limit, cutout in rows if name != "R407C")
     below = [name for name, _, cutout in rows if cutout < 65]
     assert f"The cut-outs of {', '.join(below[:-1])} and {below[-1]} lie below the 65 °C upper set point" in alt
+
+
+def test_standard_conditions_says_what_the_rating_points_show() -> None:
+    """The opening of the page and the text of its chart, against the points of the file."""
+    page = (DOCS / "tutorials/standard-conditions.rst").read_text(encoding="utf-8")
+    points = {
+        (machine["name"], point["name"]): point
+        for machine in RATINGS["machines"]
+        for case in machine["cases"]
+        for point in case["points"]
+    }
+    assert "The five default machines run at all of theirs and deliver the nameplate duty" in flat(page)
+    assert len({machine for machine, _ in points}) == 5
+    assert all(point["status"] == "meets" for point in points.values())
+    warm, cold = sentence(page, "the default ASHPB with a system COP of {} at A7/W35 and {} at A−15/W55.")
+    assert value(warm) == points["ASHPB", "A7/W35"]["cop"]
+    assert value(cold) == points["ASHPB", "A−15/W55"]["cop"]
+    # The example's machine falls short "in one of the eight": the eight conditions of an ASHPB.
+    assert "falls short of its 15 kW in one of the eight" in flat(page)
+    assert len([machine for machine, _ in points if machine == "ASHPB"]) == 8

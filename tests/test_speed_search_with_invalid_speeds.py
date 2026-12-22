@@ -176,6 +176,12 @@ def test_the_largest_duty_near_zero_efficiency_is_not_the_clamp():
     assert solve_compressor_speed(_falls_then_rises(20000.0), LOW, HIGH) == (HIGH, True, CAPACITY_CLAMPED_MAX)
 
 
+@pytest.mark.parametrize("highest", [30.5, 34.0, 34.5])
+def test_the_root_near_zero_efficiency_is_not_taken_when_the_duty_only_falls(highest):
+    """The highest speed is below or at the turn: the falling branch still meets 5 kW at 30 rev/s."""
+    assert solve_compressor_speed(_falls_then_rises(5000.0), LOW, highest) == (highest, True, CAPACITY_CLAMPED_MAX)
+
+
 def test_a_request_below_the_least_duty_between_the_branches_is_not_converged():
     assert solve_compressor_speed(_falls_then_rises(4000.0), LOW, HIGH) == (LOW, False, None)
 

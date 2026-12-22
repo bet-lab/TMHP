@@ -485,13 +485,17 @@ How each family answers a point the control cannot hold:
   rung runs, two neighbouring rungs refused for different reasons are
   bisected by reason, which finds a running range narrower than the ladder
   spacing (R1234yf at A−15 against a 65 °C tank: a 15 kW request runs at
-  3.61 kW, below the 25 % rung, held by the pressure ratio). Three short
+  3.61 kW, below the 25 % rung, held by the pressure ratio). Two short
   cuts keep "no duty runs" cheap: a request refused by the pressure ratio,
-  or by a coil short at full airflow, has its 10 % rung solved first, and if
-  that is refused the same way nothing in between is tried (those limits
-  only tighten with the duty); a rung at which every approach has the
-  compressor on its speed floor ends the ladder (smaller requests are the
-  same cycles); and a request with no cycle at all is not reduced.
+  the condensing temperature, or a coil short at full airflow has its 10 %
+  rung solved first, and if that is refused by such a limit too nothing in
+  between is tried (those limits only tighten with the duty); a rung at which
+  every approach has the compressor on its speed floor ends the ladder
+  (smaller requests are the same cycles). A request with no cycle at all
+  condenses at or above the critical point. It is reduced onto the condensing
+  limit only: the R32 boiler at A10 against a 60 °C tank runs at 10,701 W,
+  condensing at 65.00 °C, for requests of 12 to 30 kW, and a request of 40 kW,
+  which has no cycle, ends just below the limit, at 10,375 W and 64.85 °C.
 * **Boiler dynamic steps** answer the same way. Each step solves its cycle
   once (at the mean tank temperature of its run, see
   :func:`tmhp.dynamic_context.resolve_step_operation`): held by the control

@@ -233,7 +233,7 @@ The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
 borehole wall and 1.14 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
 room) — 27 % and 29 % of the nameplate. Just above it the only operating
 points turn the indoor fan down to its smallest airflow, and the COP falls
-(2.96 against 4.00 at 2 kW).
+(2.95 against 4.00 at 2 kW).
 
 **In a dynamic run** a step without an operating point is an off step:
 it adds no load to the ground history, and the borehole recovers through it as

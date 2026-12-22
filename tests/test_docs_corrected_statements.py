@@ -543,6 +543,11 @@ NO_CYCLE_BY_THE_LADDER = (
     "A boiler request refused with ``condensing_temp_above_max`` ends exactly on the limit instead; one with no cycle "
     "at all ends just below it, within that {} %."
 )
+NO_CYCLE_ON_THE_COMPRESSOR_PAGE = (
+    "It is reduced onto the condensing limit only: the R32 boiler at A{} against a {} °C tank runs at {} W, condensing "
+    "at {} °C, for requests of {} to {} kW, and a request of {} kW, which has no cycle, ends just below the limit, at "
+    "{} W and {} °C."
+)
 CONSTANT_FAN = (
     "A request the coil cannot carry is answered as for a variable fan: the unit runs at a smaller duty when its "
     'search finds one that runs (``capacity_clamped == "max"``). ASHPB runs at the duty its search of smaller duties '
@@ -659,6 +664,17 @@ def test_a_request_with_no_cycle_closes_on_the_condensing_limit_from_below() -> 
     assert below["capacity_binding"] == on_limit["capacity_binding"] == "condensing_temperature"
     short = on_limit["Q_ref_tank [W]"] - below["Q_ref_tank [W]"]
     assert 0.0 < short <= value(step) / 100.0 * 40000.0
+    # The same two cases in the duty search of the theory page: such a request is reduced as well.
+    page = _page("concepts", "shared", "compressor.rst")
+    assert "no cycle at all is not reduced" not in flat(page)
+    outdoor, tank, duty, dew, least, most, beyond, ends, just_below = sentence(page, NO_CYCLE_ON_THE_COMPRESSOR_PAGE)
+    assert (value(outdoor), value(tank), value(beyond)) == (10.0, 60.0, 40.0)
+    for request in (value(least), value(most)):
+        row = _quiet(model.analyze_steady, 60.0, 10.0, 1000.0 * request)
+        quotes(duty.replace(",", ""), row["Q_ref_tank [W]"], f"duty on the limit, {request:g} kW asked")
+        quotes(dew, row["T_ref_cond_sat_v [°C]"], f"condensing temperature, {request:g} kW asked")
+    quotes(ends.replace(",", ""), below["Q_ref_tank [W]"], "duty of the request without a cycle")
+    quotes(just_below, below["T_ref_cond_sat_v [°C]"], "condensing temperature of the request without a cycle")
 
 
 def _own_solve(model):

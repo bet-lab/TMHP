@@ -372,6 +372,10 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     (floor,) = _sentence(gshp_page, "The least the speed floor delivers is about {} kW in heating from a 0 °C")
     off = gshp.analyze_steady(Q_r_iu=-200.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
     _quotes(floor, off["Q_min [W]"] / 1000.0, "gshp.rst, least delivery of the speed floor")
+    # The sentence under the table repeats two of its cells.
+    lowest, higher, at = _sentence(gshp_page, "and the COP falls ({} against {} at {} kW).")
+    assert at == "2"
+    assert (lowest, higher) == (rows["1 065 W (just above ``Q_min``)"][2], rows["2 000 W"][2])
 
 
 def test_gshp_t0_is_the_reference_temperature(gshp_page: str, gshp: GroundSourceHeatPump) -> None:

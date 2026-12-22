@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Preheat mains water with a solar collector" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/solar-preheat.html" />
@@ -242,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="preheat-mains-water-with-a-solar-collector">
-<span id="solar-preheat-example"></span><h1>Preheat mains water with a solar collector<a class="headerlink" href="#preheat-mains-water-with-a-solar-collector" title="Link to this heading">¶</a></h1>
+<span id="solar-preheat-example"></span><h1>Preheat mains water with a solar collector<a class="headerlink" href="#preheat-mains-water-with-a-solar-collector" title="Link to this heading">#</a></h1>
 <p>Put a solar collector in the mains line that refills the tank of an
 ASHPB (air-to-water). Then compare the compressor electricity with and
 without the collector over the same day and the same draws. The collector
@@ -250,7 +252,7 @@ heats only the water that enters the tank, so it saves energy only while the
 sun is up and water is drawn. <a class="reference internal" href="../concepts/shared/subsystems.html#ashpb-stc-preheat"><span class="std std-ref">The solar preheat circuit</span></a> in the model theory
 shows where the collector sits in the line and when it is bypassed.</p>
 <section id="set-up-the-collector">
-<h2>Set up the collector<a class="headerlink" href="#set-up-the-collector" title="Link to this heading">¶</a></h2>
+<h2>Set up the collector<a class="headerlink" href="#set-up-the-collector" title="Link to this heading">#</a></h2>
 <p>Give the collector its area and orientation, and the local time of
 simulation second 0 (<code class="docutils literal notranslate"><span class="pre">start_time</span></code>). The site defaults to Seoul; set
 <code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and <code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> for another one.</p>
@@ -280,7 +282,7 @@ the collector is bypassed even in full sun.</p>
 </div>
 </section>
 <section id="supply-the-sun-and-the-draws">
-<h2>Supply the sun and the draws<a class="headerlink" href="#supply-the-sun-and-the-draws" title="Link to this heading">¶</a></h2>
+<h2>Supply the sun and the draws<a class="headerlink" href="#supply-the-sun-and-the-draws" title="Link to this heading">#</a></h2>
 <p>Use the same 50–55 °C thermostat band in both runs. At noon, draw
 6 L/min of mixed water for 20 minutes (120 L in total). This gives
 the collector make-up water to heat while the sun is up. Supply
@@ -316,7 +318,7 @@ the two schedules.</p>
 </div>
 </section>
 <section id="compare-with-a-boiler-without-the-collector">
-<h2>Compare with a boiler without the collector<a class="headerlink" href="#compare-with-a-boiler-without-the-collector" title="Link to this heading">¶</a></h2>
+<h2>Compare with a boiler without the collector<a class="headerlink" href="#compare-with-a-boiler-without-the-collector" title="Link to this heading">#</a></h2>
 <p>Run the same schedules through a base <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>.
 Multiply each step’s mean compressor power by its duration and divide
 the total by 3.6 million to convert joules to kWh.</p>
@@ -342,7 +344,7 @@ electricity. Both tanks finish near 52.44 °C and meet the full draw.
 Moving the draw outside the preheat window removes that saving.</p>
 </section>
 <section id="check-the-collector-between-draws">
-<h2>Check the collector between draws<a class="headerlink" href="#check-the-collector-between-draws" title="Link to this heading">¶</a></h2>
+<h2>Check the collector between draws<a class="headerlink" href="#check-the-collector-between-draws" title="Link to this heading">#</a></h2>
 <p>The collector is bypassed whenever the clock is outside the
 <code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code>–<code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code> window or no water is drawn.
 Between draws it has no flow, so on a clear
@@ -394,9 +396,9 @@ where draws are rare, or circulate tank water through the collector with
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -409,9 +411,9 @@ where draws are rare, or circulate tank water through the collector with
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Adding a catalogue" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/contributing/adding-a-catalogue.html" />
@@ -242,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="adding-a-catalogue">
-<h1>Adding a catalogue<a class="headerlink" href="#adding-a-catalogue" title="Link to this heading">¶</a></h1>
+<h1>Adding a catalogue<a class="headerlink" href="#adding-a-catalogue" title="Link to this heading">#</a></h1>
 <p>Add a manufacturer catalogue to the validation set with the seven steps below.
 On the model side, a new machine needs only a transcription of its catalogue.
 Do not hard-code the unit in a script or retune a coefficient: the new grid
@@ -253,7 +255,7 @@ written by hand, and a test checks each one against the results. A new unit
 changes several of them, so the page edits belong to the same change as the
 catalogue.</p>
 <section id="the-steps">
-<h2>The steps<a class="headerlink" href="#the-steps" title="Link to this heading">¶</a></h2>
+<h2>The steps<a class="headerlink" href="#the-steps" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># 1-2. archive the document in validation/evidence/, register it</span>
 </span><span data-line="2"><span class="c1">#      (needs every archived document; see step 2)</span>
 </span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.extraction.build_registry
@@ -376,7 +378,7 @@ Run the four test files of step 6 until they pass.</p>
 edits. Pushing to <code class="docutils literal notranslate"><span class="pre">main</span></code> rebuilds the site.</p>
 </section>
 <section id="the-catalogue-file">
-<h2>The catalogue file<a class="headerlink" href="#the-catalogue-file" title="Link to this heading">¶</a></h2>
+<h2>The catalogue file<a class="headerlink" href="#the-catalogue-file" title="Link to this heading">#</a></h2>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nt">slug</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">daikin_rxm35a</span>
 </span><span data-line="2"><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">FTXM35A / RXM35A</span>
 </span><span data-line="3"><span class="nt">manufacturer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Daikin</span>
@@ -477,7 +479,7 @@ matched without adjusting something, that is a finding to report on
 </div>
 </section>
 <section id="choosing-a-source">
-<h2>Choosing a source<a class="headerlink" href="#choosing-a-source" title="Link to this heading">¶</a></h2>
+<h2>Choosing a source<a class="headerlink" href="#choosing-a-source" title="Link to this heading">#</a></h2>
 <p>Check a source against this table before transcribing it: not every published
 grid can be used.</p>
 <div class="table-wrapper colwidths-given docutils container">
@@ -535,7 +537,7 @@ verbatim before trusting the rest of its table, and the effectiveness check in
 the inversion catches most of what slips past that.</p>
 </section>
 <section id="latent-load">
-<h2>Latent load<a class="headerlink" href="#latent-load" title="Link to this heading">¶</a></h2>
+<h2>Latent load<a class="headerlink" href="#latent-load" title="Link to this heading">#</a></h2>
 <p>Cooling grids publish total capacity and sensible capacity; the difference is
 dehumidification. The parity harness runs the dry indoor coil, so a row with
 a low sensible heat ratio asks the model to carry as sensible heat a duty that
@@ -593,9 +595,9 @@ Report such rows; do not quietly drop them.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -608,9 +610,9 @@ Report such rows; do not quietly drop them.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

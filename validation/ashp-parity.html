@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="ASHP parity" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/ashp-parity.html" />
@@ -242,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="ashp-parity">
-<h1>ASHP parity<a class="headerlink" href="#ashp-parity" title="Link to this heading">¶</a></h1>
+<h1>ASHP parity<a class="headerlink" href="#ashp-parity" title="Link to this heading">#</a></h1>
 <p>See how the ASHP (air-to-air) units compare with their catalogues in cooling
 and heating: where the bias lies, what the offset is made of, the capacity
 the model reaches, and what the wet indoor coil and its conductance change.
@@ -411,7 +413,7 @@ look better placed in its population than it is.</p>
 </a>
 <figcaption>
 <p><span class="caption-text">Reproduce with <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">-m</span> <span class="pre">validation.analysis.residual_decomposition</span></code>
-and <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">-m</span> <span class="pre">scripts.validation.residual_figure</span></code>.</span><a class="headerlink" href="#validation-residual-figure" title="Link to this image">¶</a></p>
+and <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">-m</span> <span class="pre">scripts.validation.residual_figure</span></code>.</span><a class="headerlink" href="#validation-residual-figure" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <div class="note admonition">
@@ -450,7 +452,7 @@ over the system input; it is not the coil duty over the input
 (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>).</p>
 </div>
 <section id="capacity">
-<h2>Capacity<a class="headerlink" href="#capacity" title="Link to this heading">¶</a></h2>
+<h2>Capacity<a class="headerlink" href="#capacity" title="Link to this heading">#</a></h2>
 <p>The capacity ratio is the duty the model delivers at the catalogue request
 divided by the published duty. The capacity score includes short points.
 A point that falls more than 1 % short contributes to the capacity score and
@@ -509,7 +511,7 @@ Scored points with a missing control flag, or with control active and
 missing suction quality, are counted in the <code class="docutils literal notranslate"><span class="pre">unknown</span></code> stratum.</p>
 </section>
 <section id="cooling-and-latent-load">
-<h2>Cooling and latent load<a class="headerlink" href="#cooling-and-latent-load" title="Link to this heading">¶</a></h2>
+<h2>Cooling and latent load<a class="headerlink" href="#cooling-and-latent-load" title="Link to this heading">#</a></h2>
 <p>The parity results on this page are those of the dry indoor coil: the model
 carries the whole published cooling capacity as sensible heat. Manufacturer
 cooling grids publish total capacity, part of which is dehumidification, and
@@ -529,7 +531,7 @@ units, shown but not scored, are run the same way and reported apart, at the
 end of this section.</p>
 <div class="table-wrapper colwidths-given docutils container" id="validation-daikin-wet-coil">
 <table class="docutils align-default" id="validation-daikin-wet-coil">
-<caption><span class="caption-text">Daikin cooling points with the dry and the wet indoor coil, by published sensible heat ratio</span><a class="headerlink" href="#validation-daikin-wet-coil" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Daikin cooling points with the dry and the wet indoor coil, by published sensible heat ratio</span><a class="headerlink" href="#validation-daikin-wet-coil" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 22.0%" />
 <col style="width: 12.0%" />
@@ -638,7 +640,7 @@ its capacities are net of the indoor fan’s heat), and nothing of theirs
 enters a figure above.</p>
 <div class="table-wrapper colwidths-given docutils container" id="validation-fujitsu-wet-coil">
 <table class="docutils align-default" id="validation-fujitsu-wet-coil">
-<caption><span class="caption-text">Fujitsu cooling points, shown but not scored, with the dry and the wet indoor coil</span><a class="headerlink" href="#validation-fujitsu-wet-coil" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Fujitsu cooling points, shown but not scored, with the dry and the wet indoor coil</span><a class="headerlink" href="#validation-fujitsu-wet-coil" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 22.0%" />
 <col style="width: 12.0%" />
@@ -693,7 +695,7 @@ wet-coil study keeps its own results in
 <code class="docutils literal notranslate"><span class="pre">validation/results/wet_coil_shr_once/</span></code>.</p>
 </section>
 <section id="indoor-coil-conductance">
-<h2>Indoor coil conductance<a class="headerlink" href="#indoor-coil-conductance" title="Link to this heading">¶</a></h2>
+<h2>Indoor coil conductance<a class="headerlink" href="#indoor-coil-conductance" title="Link to this heading">#</a></h2>
 <p>The indoor coil’s rated conductance defaults to 0.16 W/K per watt of nameplate
 (<code class="docutils literal notranslate"><span class="pre">INDOOR_UA_PER_CAPACITY</span></code>), a fixed ratio not derived from data, nor for a
 wet coil. A one-off study reads that conductance from the catalogues instead
@@ -713,7 +715,7 @@ as the default. It changes no default; the two Fujitsu units, shown but not
 scored, are an out-of-family check of the ratio only.</p>
 <div class="table-wrapper colwidths-given docutils container" id="validation-implied-indoor-conductance">
 <table class="docutils align-default" id="validation-implied-indoor-conductance">
-<caption><span class="caption-text">Indoor conductance at which the model’s wet coil prints the published sensible heat ratio</span><a class="headerlink" href="#validation-implied-indoor-conductance" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Indoor conductance at which the model’s wet coil prints the published sensible heat ratio</span><a class="headerlink" href="#validation-implied-indoor-conductance" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 22.0%" />
 <col style="width: 11.0%" />
@@ -871,7 +873,7 @@ refrigerant temperature to test that with. The heating tables print nothing
 to solve a heating conductance from.</p>
 </section>
 <section id="citations">
-<h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">¶</a></h2>
+<h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Daikin, <em>RXM-A engineering data book</em>, EEDEN24-200.</p></li>
 </ul>
@@ -919,9 +921,9 @@ to solve a heating conductance from.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -934,9 +936,9 @@ to solve a heating conductance from.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

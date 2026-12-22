@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Ground-source heat pump (GSHP)" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/models/gshp.html" />
@@ -243,7 +245,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="ground-source-heat-pump-gshp">
-<span id="ground-source-heat-pump-gshp-space-conditioning"></span><h1>Ground-source heat pump (GSHP)<a class="headerlink" href="#ground-source-heat-pump-gshp" title="Link to this heading">¶</a></h1>
+<span id="ground-source-heat-pump-gshp-space-conditioning"></span><h1>Ground-source heat pump (GSHP)<a class="headerlink" href="#ground-source-heat-pump-gshp" title="Link to this heading">#</a></h1>
 <p><span class="glossary" data-term="gshp">GSHP</span> heats or cools a room using a borehole field. Specify a negative
 load for heating and a positive load for cooling.</p>
 <p><strong>Validation:</strong> no catalogue comparison. The model solves the same refrigerant cycle as the ASHPB and
@@ -257,7 +259,7 @@ the ASHP, and the test suite runs it at representative operating points (<a clas
 <a class="reference internal" href="../api/models/gshp.html"><span class="doc">API reference</span><span class="moved-anchor" id="ground-source-space-conditioning-api-gshp"></span><span class="moved-anchor" id="groundsourceheatpump"></span><span class="moved-anchor" id="module-tmhp.ground_source_heat_pump"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.WallTemperature"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.__init__"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.source_fluid"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.ref"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.V_cmp_ref"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.dT_superheat"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.dT_subcool"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.dT_hx_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.PR_cycle_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.PR_cycle_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.hp_capacity"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.rps_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.rps_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_dis_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_cond_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.x_suction_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.E_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.dP_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.eta_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.vsd_coeffs_iu"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.fan_params_iu"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.E_pmp"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.dV_b_f_m3s"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.q_bhe_rated"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.mu_bhe_f_design"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.Re_bhe_ref"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.R_b_local"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.R_a"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.Ts"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.Ts_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_a_room"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.dt_s"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.borehole_dynamics"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.borehole_dynamics_note"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.time"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.dt"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_bhe_f"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_bhe"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_bhe_f_in"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_bhe_f_in_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_bhe_f_out"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.T_bhe_f_out_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.Q_bhe"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.analyze_steady"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.analyze_dynamic"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.postprocess_exergy"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump.GroundSourceHeatPump.operating_range"></span><span class="moved-anchor" id="groundsourceheatpumpempirical"></span><span class="moved-anchor" id="module-tmhp.gshp_empirical"></span><span class="moved-anchor" id="tmhp.gshp_empirical.T_A_ROOM_DEFAULT"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.H_b"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.D_b"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.r_b"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.k_p"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.k_grout"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.r_out"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.r_in"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.D_s"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.k_g"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.c_g"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.rho_g"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.T_g"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.dV_f"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.Q_rated_cooling"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.Q_rated_heating"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.E_pmp"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.dP_iu_fan_design"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.eta_iu_fan_design"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.dt_hours"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.sim_hours"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.gfunc_boundary_condition"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.Q_r_iu"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.T0"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.T_a_room"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.system_update"></span><span class="moved-anchor" id="tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical.__init__"></span><span class="moved-anchor" id="deprecated-arguments"></span></a></p>
 </div>
 <section id="base-usage">
-<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">¶</a></h2>
+<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPump</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">gshp</span> <span class="o">=</span> <span class="n">GroundSourceHeatPump</span><span class="p">(</span>
@@ -275,7 +277,7 @@ the ASHP, and the test suite runs it at representative operating points (<a clas
 </div>
 </section>
 <section id="inputs">
-<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">¶</a></h2>
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is negative for heating, positive for cooling and zero for
 off. <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> is room air temperature in °C.</p></li>
@@ -288,7 +290,7 @@ depth of each borehole in metres.</p></li>
 </ul>
 </section>
 <section id="key-results">
-<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">¶</a></h2>
+<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">#</a></h2>
 <p>This point delivers 3,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>) with a system COP of
 5.99. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">is</span> <span class="pre">None</span></code>. Read <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> for electrical power.
@@ -299,7 +301,7 @@ In a dynamic run, follow the fluid leaving the borehole in
 <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">the seven refrigerant states</span></a> for cycle details.</p>
 </section>
 <section id="common-failures">
-<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">¶</a></h2>
+<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">source_fluid_freezing</span></code> means the loop fluid would fall below its
 operating limit. Check the <a class="reference internal" href="../concepts/models/gshpb.html#source-fluid"><span class="std std-ref">fluid choice</span></a> and
 <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">Ground-loop flow</span></a> settings. If <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>,
@@ -307,7 +309,7 @@ read <code class="docutils literal notranslate"><span class="pre">Q_unmet</span>
 <p>See <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for other limits.</p>
 </section>
 <section id="api-reference">
-<span id="gshp-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">¶</a></h2>
+<span id="gshp-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
 <p>See <a class="reference internal" href="../api/models/gshp.html"><span class="doc">GSHP classes and methods</span></a>
 for parameters, defaults and return types.</p>
 <p>See <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">Ground-loop flow</span></a> for opt-in flow-dependent component physics, optimal pump
@@ -357,9 +359,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -372,9 +374,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

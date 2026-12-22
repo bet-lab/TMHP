@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="ASHP theory" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/ashp.html" />
@@ -251,21 +253,21 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section class="model-theory" id="ashp-theory">
-<h1>ASHP theory<a class="headerlink" href="#ashp-theory" title="Link to this heading">¶</a></h1>
+<h1>ASHP theory<a class="headerlink" href="#ashp-theory" title="Link to this heading">#</a></h1>
 <p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/ashp.html"><span class="doc">ASHP guide</span></a>.</p>
 <section id="overview">
-<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
 <p><span class="glossary" data-term="ashp">ASHP</span> (air-to-air), the class <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, solves a refrigerant
 cycle between an outdoor coil and an indoor coil. Use <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> for the requested heat rate in watts.
 Both air temperatures are in °C.</p>
 </section>
 <section id="source-side-mechanics">
-<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">#</a></h2>
 <p>Outdoor coil with variable-speed fan and an ε-NTU air-side heat
 exchanger — the shared air-source environmental-side model.</p>
 </section>
 <section id="fan-flows-the-point-of-least-power">
-<span id="ashp-fan-control"></span><h2>Fan flows: the point of least power<a class="headerlink" href="#fan-flows-the-point-of-least-power" title="Link to this heading">¶</a></h2>
+<span id="ashp-fan-control"></span><h2>Fan flows: the point of least power<a class="headerlink" href="#fan-flows-the-point-of-least-power" title="Link to this heading">#</a></h2>
 <p>The model has no fan controller. At each call it searches the two approach
 temperatures for the operating point of least total electrical input
 (compressor and both fans) that carries the duty; each coil’s air flow
@@ -283,7 +285,7 @@ heating at 2 kW it stops at 0.229 m³/s, where the total input is within 0.1 W
 of the input at the largest flow, inside the tolerance of the search:</p>
 <div class="table-wrapper colwidths-given fan-flow-cop docutils container" id="ashp-fan-cop">
 <table class="fan-flow-cop docutils align-default" id="ashp-fan-cop">
-<caption><span class="caption-text">System COP by fan flow</span><a class="headerlink" href="#ashp-fan-cop" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">System COP by fan flow</span><a class="headerlink" href="#ashp-fan-cop" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 40.0%" />
 <col style="width: 15.0%" />
@@ -375,7 +377,7 @@ single call cannot set its own room airflow: for a building simulation that
 knows the room airflow of each hour, build one model for each airflow.</p>
 </section>
 <section id="air-density">
-<span id="ashp-air-density"></span><h2>Air density<a class="headerlink" href="#air-density" title="Link to this heading">¶</a></h2>
+<span id="ashp-air-density"></span><h2>Air density<a class="headerlink" href="#air-density" title="Link to this heading">#</a></h2>
 <p>A fan moves a volume of air and a coil exchanges heat with a mass of it. Both
 coils take the density of the air they draw in — outdoor air at <code class="docutils literal notranslate"><span class="pre">T0</span></code> for the
 outdoor coil, room air at <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> for the indoor coil — as dry air at one
@@ -469,14 +471,14 @@ summer conditions — and so is altitude (one standard atmosphere; 18 % less
 density at 1 600 m).</p>
 </section>
 <section id="sink-side-mechanics">
-<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">#</a></h2>
 <p>A zone temperature / load proxy stands in for the building. The
 caller supplies indoor-unit load as <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code>: positive values
 select cooling, negative values select heating, and zero values
 represent off operation. There is no tank energy balance.</p>
 </section>
 <section id="indoor-airflow">
-<span id="ashp-indoor-airflow"></span><h2>Indoor airflow<a class="headerlink" href="#indoor-airflow" title="Link to this heading">¶</a></h2>
+<span id="ashp-indoor-airflow"></span><h2>Indoor airflow<a class="headerlink" href="#indoor-airflow" title="Link to this heading">#</a></h2>
 <p>The rated indoor airflow defaults to the largest airflow wall-mounted indoor
 units of that capacity publish: <code class="docutils literal notranslate"><span class="pre">0.0320</span> <span class="pre">×</span> <span class="pre">kW</span> <span class="pre">+</span> <span class="pre">0.1035</span></code> m³/s for a
 cooling-rated unit, 0.232 m³/s (209 m³/h per kW) at the default 4 kW
@@ -513,7 +515,7 @@ at 8 kW and 137 % at 15 kW; a larger unit moves less air per kW.</p>
 </div>
 </section>
 <section id="wet-indoor-coil-cooling">
-<span id="ashp-wet-coil"></span><h2>Wet indoor coil (cooling)<a class="headerlink" href="#wet-indoor-coil-cooling" title="Link to this heading">¶</a></h2>
+<span id="ashp-wet-coil"></span><h2>Wet indoor coil (cooling)<a class="headerlink" href="#wet-indoor-coil-cooling" title="Link to this heading">#</a></h2>
 <p>Without a room humidity the indoor coil is dry: all of the coil heat is
 sensible and the model removes no moisture. Give the room’s relative humidity
 and a cooling coil that runs below the room air’s dew point also condenses
@@ -643,7 +645,7 @@ outdoor, shown but not scored).</p></li>
 </ul>
 <div class="table-wrapper colwidths-given docutils container" id="ashp-cooling-balance">
 <table class="docutils align-default" id="ashp-cooling-balance">
-<caption><span class="caption-text">Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat</span><a class="headerlink" href="#ashp-cooling-balance" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat</span><a class="headerlink" href="#ashp-cooling-balance" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 12.0%" />
 <col style="width: 12.0%" />
@@ -892,7 +894,7 @@ wet coil of its own (<a class="reference internal" href="#ashp-wet-outdoor-coil"
 </ul>
 </section>
 <section id="wet-outdoor-coil-heating">
-<span id="ashp-wet-outdoor-coil"></span><h2>Wet outdoor coil (heating)<a class="headerlink" href="#wet-outdoor-coil-heating" title="Link to this heading">¶</a></h2>
+<span id="ashp-wet-outdoor-coil"></span><h2>Wet outdoor coil (heating)<a class="headerlink" href="#wet-outdoor-coil-heating" title="Link to this heading">#</a></h2>
 <p>In heating the outdoor coil is the evaporator, below the outdoor air and, at
 most outdoor states, below its dew point or frost point. By default
 (<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=True</span></code>) it is solved as the wet indoor coil above is, with
@@ -992,7 +994,7 @@ outdoor-air exergy flows are those of a dry air stream: on a wet row
 overstates the coil’s destruction.</p>
 </section>
 <section id="part-load-the-bottom-of-the-range-and-unmet-load">
-<span id="ashp-part-load"></span><h2>Part load: the bottom of the range and unmet load<a class="headerlink" href="#part-load-the-bottom-of-the-range-and-unmet-load" title="Link to this heading">¶</a></h2>
+<span id="ashp-part-load"></span><h2>Part load: the bottom of the range and unmet load<a class="headerlink" href="#part-load-the-bottom-of-the-range-and-unmet-load" title="Link to this heading">#</a></h2>
 <p>The compressor modulates between <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. A request outside
 what the unit delivers over that range is still answered, and the row says how.</p>
 <p><strong>A request without an operating point</strong> is not run (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>).
@@ -1136,14 +1138,14 @@ search does not return such states.</p>
 while the unit is off, and the indoor fan is off with the compressor.</p>
 </section>
 <section id="frost-and-defrost">
-<h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h2>
+<h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">#</a></h2>
 <p>In heating, <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> reports each row as the mean over frosting
 and defrost of its outdoor coil: it solves the frost-free cycle at a larger
 duty and applies the EnergyPlus frost adjustment at the evaporating
 temperature of that cycle (<a class="reference internal" href="../shared/frost.html"><span class="doc">Frost and defrost</span></a>).</p>
 </section>
 <section id="a-request-on-the-room-s-sensible-load">
-<span id="ashp-sensible-request"></span><h2>A request on the room’s sensible load<a class="headerlink" href="#a-request-on-the-room-s-sensible-load" title="Link to this heading">¶</a></h2>
+<span id="ashp-sensible-request"></span><h2>A request on the room’s sensible load<a class="headerlink" href="#a-request-on-the-room-s-sensible-load" title="Link to this heading">#</a></h2>
 <p>By default, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is the heat of the indoor coil. A building simulation
 hands over something else: the zone’s <strong>sensible</strong> load, the heat its air
 node has to lose or gain. The two differ by the indoor fan’s heat in both
@@ -1307,7 +1309,7 @@ the off row with the whole request unmet, as on the total basis.</p></li>
 </ul>
 </section>
 <section id="cop-boundary">
-<h2>COP boundary<a class="headerlink" href="#cop-boundary" title="Link to this heading">¶</a></h2>
+<h2>COP boundary<a class="headerlink" href="#cop-boundary" title="Link to this heading">#</a></h2>
 <p>With the default <code class="docutils literal notranslate"><span class="pre">request_basis</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is the coil requirement before
 fan heat, not net room delivery (<a class="reference internal" href="#a-request-on-the-room-s-sensible-load">A request on the room’s sensible load</a>
 asks for the latter).
@@ -1343,7 +1345,7 @@ times timestep duration and divide by summed system electricity times duration;
 an arithmetic mean of hourly COP is a different statistic.</p>
 </section>
 <section id="references">
-<h2>References<a class="headerlink" href="#references" title="Link to this heading">¶</a></h2>
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
 <p>Braun, J. E., Klein, S. A., &amp; Mitchell, J. W. (1989). Effectiveness models
 for cooling towers and cooling coils. <em>ASHRAE Transactions</em>, 95(2), 164-174.</p>
 <p>Threlkeld, J. L. (1970). <em>Thermal Environmental Engineering</em> (2nd ed.).
@@ -1391,9 +1393,9 @@ Prentice-Hall.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -1406,9 +1408,9 @@ Prentice-Hall.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../../_static/js/core/model-links.js?v=b4bc3f3e"></script>

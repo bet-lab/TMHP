@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Refrigerants and CoolProp" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/refrigerant-and-coolprop.html" />
@@ -246,7 +248,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="refrigerants-and-coolprop">
-<h1>Refrigerants and CoolProp<a class="headerlink" href="#refrigerants-and-coolprop" title="Link to this heading">¶</a></h1>
+<h1>Refrigerants and CoolProp<a class="headerlink" href="#refrigerants-and-coolprop" title="Link to this heading">#</a></h1>
 <p>Choose a working fluid with the <code class="docutils literal notranslate"><span class="pre">ref</span></code> constructor argument. TMHP
 uses <a class="reference external" href="https://www.coolprop.org">CoolProp</a> to calculate the
 refrigerant properties at each state point.</p>
@@ -256,7 +258,7 @@ temperatures. Read the discharge pressure at point 2, then switch to
 <strong>T–s</strong> to compare discharge temperatures. For a complete boiler
 calculation, follow <a class="reference internal" href="../tutorials/swap-refrigerant.html"><span class="doc">Compare refrigerants</span></a>.</p>
 <section id="the-contract">
-<h2>The contract<a class="headerlink" href="#the-contract" title="Link to this heading">¶</a></h2>
+<h2>The contract<a class="headerlink" href="#the-contract" title="Link to this heading">#</a></h2>
 <p>A CoolProp pure or pseudo-pure refrigerant whose cycle stays subcritical
 (condensing temperature below the critical temperature) is usable out of
 the box:</p>
@@ -283,7 +285,7 @@ default compressor maps. The default 8 kW <code class="docutils literal notransl
 rated at B0/W55, takes 24 cm³/rev with R32, 45 with R290, 59 with R134a and
 108 with R600a, and is rated at 63 to 72 rev/s (R290 67).</p>
 <section id="not-supported">
-<h3>Not supported<a class="headerlink" href="#not-supported" title="Link to this heading">¶</a></h3>
+<h3>Not supported<a class="headerlink" href="#not-supported" title="Link to this heading">#</a></h3>
 <p>The cycle assumes subcritical single-stage compression. These are outside
 the supported set:</p>
 <ul>
@@ -326,7 +328,7 @@ working fluid without per-refrigerant curve refitting.</p>
 </section>
 </section>
 <section id="subcritical-operation-r32-r290-r410a-r134a">
-<h2>Subcritical operation (R32, R290, R410A, R134a, …)<a class="headerlink" href="#subcritical-operation-r32-r290-r410a-r134a" title="Link to this heading">¶</a></h2>
+<h2>Subcritical operation (R32, R290, R410A, R134a, …)<a class="headerlink" href="#subcritical-operation-r32-r290-r410a-r134a" title="Link to this heading">#</a></h2>
 <p>The cycle assumes a subcritical condensation pressure: condenser
 inlet is superheated vapour, condenser outlet is subcooled
 liquid, and the saturation dome is the relevant region for
@@ -337,7 +339,7 @@ typical condenser water temperatures (R32: ~78 °C critical, R290:
 DHW operating envelope.</p>
 </section>
 <section id="supercritical-transcritical-operation-r744-not-supported">
-<h2>Supercritical / transcritical operation (R744) — not supported<a class="headerlink" href="#supercritical-transcritical-operation-r744-not-supported" title="Link to this heading">¶</a></h2>
+<h2>Supercritical / transcritical operation (R744) — not supported<a class="headerlink" href="#supercritical-transcritical-operation-r744-not-supported" title="Link to this heading">#</a></h2>
 <p>R744 (CO₂) has a critical temperature near 31 °C. For DHW heating
 (condenser water at 50–65 °C) the high side would run <em>above</em> the
 critical point — a transcritical cycle. The cycle is written against a
@@ -364,7 +366,7 @@ designed so that swapping the high-side block in is a localised
 change, but TMHP has no such block.</p>
 </section>
 <section id="mapping-coolprop-errors-to-failure-reason">
-<h2>Mapping CoolProp errors to <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code><a class="headerlink" href="#mapping-coolprop-errors-to-failure-reason" title="Link to this heading">¶</a></h2>
+<h2>Mapping CoolProp errors to <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code><a class="headerlink" href="#mapping-coolprop-errors-to-failure-reason" title="Link to this heading">#</a></h2>
 <p>CoolProp raises when state queries fall outside the EOS
 envelope — for example, asking for a saturation pressure above
 the critical point, or asking for a property at a state that
@@ -385,7 +387,7 @@ doesn’t push so hard. See <a class="reference internal" href="../results/failu
 the branching pattern.</p>
 </section>
 <section id="why-coolprop-specifically">
-<h2>Why CoolProp specifically?<a class="headerlink" href="#why-coolprop-specifically" title="Link to this heading">¶</a></h2>
+<h2>Why CoolProp specifically?<a class="headerlink" href="#why-coolprop-specifically" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Coverage</strong> — every common refrigerant plus most blends, with
 the same call shape.</p></li>
@@ -442,9 +444,9 @@ adds, see <a class="reference internal" href="../api/support/refrigerant-thermo.
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -457,9 +459,9 @@ adds, see <a class="reference internal" href="../api/support/refrigerant-thermo.
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Why physics-based?" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/why-physics-based.html" />
@@ -242,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="why-physics-based">
-<h1>Why physics-based?<a class="headerlink" href="#why-physics-based" title="Link to this heading">¶</a></h1>
+<h1>Why physics-based?<a class="headerlink" href="#why-physics-based" title="Link to this heading">#</a></h1>
 <p>The name “Thermodynamic Models for Heat Pumps” describes <em>what</em>
 TMHP is — a library of thermodynamic cycle models. <em>How</em> those
 models are written is the part this page is about: every cycle is
@@ -254,7 +256,7 @@ the manufacturer’s test points. That approach is cheap and accurate
 <em>inside the calibration envelope</em>, but it carries three structural
 limitations that this library was built to remove.</p>
 <section id="the-three-structural-limits-of-curve-fits">
-<h2>The three structural limits of curve fits<a class="headerlink" href="#the-three-structural-limits-of-curve-fits" title="Link to this heading">¶</a></h2>
+<h2>The three structural limits of curve fits<a class="headerlink" href="#the-three-structural-limits-of-curve-fits" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -306,7 +308,7 @@ at every step.</p></td>
 </div>
 </section>
 <section id="two-sources-over-the-same-three-days">
-<h2>Two sources over the same three days<a class="headerlink" href="#two-sources-over-the-same-three-days" title="Link to this heading">¶</a></h2>
+<h2>Two sources over the same three days<a class="headerlink" href="#two-sources-over-the-same-three-days" title="Link to this heading">#</a></h2>
 <p>The figure below runs an air-source and a ground-source water heater,
 ASHPB (air-to-water) and GSHPB, through the same three winter days. Both have the same cycle structure,
 refrigerant (R290), nominal capacity (8 kW) and duty (6 kW into a
@@ -336,12 +338,12 @@ this. The outdoor air is a synthetic profile (a 5 K daily swing on
 a 3 K cold spell), and each COP is the steady state of the running
 machine at that hour’s source temperature — thermostat on and off
 cycles are not included. Reproduce:
-<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">scripts/visualization/source_cop_timeseries.py</span></code>.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">scripts/visualization/source_cop_timeseries.py</span></code>.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="what-gets-solved-at-every-time-step">
-<h2>What gets solved at every time step<a class="headerlink" href="#what-gets-solved-at-every-time-step" title="Link to this heading">¶</a></h2>
+<h2>What gets solved at every time step<a class="headerlink" href="#what-gets-solved-at-every-time-step" title="Link to this heading">#</a></h2>
 <p>Each model family couples a closed refrigerant cycle to its surrounding
 system. Boiler families target tank charge; ASHP (air-to-air) and GSHP
 target indoor-unit load, with positive <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> selecting cooling
@@ -400,7 +402,7 @@ the demand boundary (DHW tank or building load), and optional PV / STC /
 ESS subsystems.</p>
 </section>
 <section id="the-compute-trade-off">
-<h2>The compute trade-off<a class="headerlink" href="#the-compute-trade-off" title="Link to this heading">¶</a></h2>
+<h2>The compute trade-off<a class="headerlink" href="#the-compute-trade-off" title="Link to this heading">#</a></h2>
 <p>Solving an EOS state at every cycle node is more expensive than
 evaluating a polynomial, and nearly all of the cost is in the steps on
 which the compressor runs. On one core, a compressor-on step of an
@@ -462,9 +464,9 @@ bench data.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -477,9 +479,9 @@ bench data.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

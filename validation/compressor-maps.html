@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Compressor efficiency maps" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/compressor-maps.html" />
@@ -245,7 +247,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="compressor-efficiency-maps">
-<h1>Compressor efficiency maps<a class="headerlink" href="#compressor-efficiency-maps" title="Link to this heading">¶</a></h1>
+<h1>Compressor efficiency maps<a class="headerlink" href="#compressor-efficiency-maps" title="Link to this heading">#</a></h1>
 <p>The default compressor efficiencies are three maps of one compressor, version
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>): a
 46 cm³/rev R290 scroll, measured at 134 operating points. The same maps serve
@@ -269,7 +271,7 @@ outdoor coil frosts and high in warm, humid air.</p></li>
 </ul>
 </div>
 <section id="what-is-modelled-and-where-each-loss-sits">
-<h2>What is modelled, and where each loss sits<a class="headerlink" href="#what-is-modelled-and-where-each-loss-sits" title="Link to this heading">¶</a></h2>
+<h2>What is modelled, and where each loss sits<a class="headerlink" href="#what-is-modelled-and-where-each-loss-sits" title="Link to this heading">#</a></h2>
 <p>The maps are fitted on the power the compressor and its inverter draw
 together, <span class="math notranslate nohighlight">\(W\)</span>. Three quantities are computed from each measured point
 with CoolProp (propane):</p>
@@ -307,7 +309,7 @@ level factors for the three quantities and factors that move and stretch the
 overall efficiency: scaling one leaves the other.</p>
 </section>
 <section id="the-maps">
-<h2>The maps<a class="headerlink" href="#the-maps" title="Link to this heading">¶</a></h2>
+<h2>The maps<a class="headerlink" href="#the-maps" title="Link to this heading">#</a></h2>
 <p>With the pressure ratio <span class="math notranslate nohighlight">\(PR\)</span>, <span class="math notranslate nohighlight">\(l = \ln PR\)</span>, the speed <span class="math notranslate nohighlight">\(N\)</span>
 in rev/s and the evaporating saturation temperature <span class="math notranslate nohighlight">\(T_e\)</span> in °C, both
 as they are (no reference speed, no scale):</p>
@@ -334,7 +336,7 @@ archive’s <code class="docutils literal notranslate"><span class="pre">coeffic
 emitted from it.</p>
 <div class="table-wrapper colwidths-given docutils container" id="compressor-maps-fit">
 <table class="docutils align-default" id="compressor-maps-fit">
-<caption><span class="caption-text">Fit of the maps to the 134 points (<code class="docutils literal notranslate"><span class="pre">coefficients.json</span></code>)</span><a class="headerlink" href="#compressor-maps-fit" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Fit of the maps to the 134 points (<code class="docutils literal notranslate"><span class="pre">coefficients.json</span></code>)</span><a class="headerlink" href="#compressor-maps-fit" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 25.0%" />
 <col style="width: 25.0%" />
@@ -371,7 +373,7 @@ emitted from it.</p>
 the points at a time.</p>
 </section>
 <section id="the-data">
-<h2>The data<a class="headerlink" href="#the-data" title="Link to this heading">¶</a></h2>
+<h2>The data<a class="headerlink" href="#the-data" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">ossorio_thesis_r290_134.csv</span></code> holds 134 measured points of a 46 cm³/rev R290
 scroll compressor at 30, 50, 70, 90 and 110 rev/s with a superheat of about
 10 K, evaporating at −30.2 to 25.1 °C. They are extracted row by row from
@@ -387,7 +389,7 @@ Navarro-Peris (2024, Appl. Therm. Eng. 244:122666) were fitted to the same
 tests (133 points). Every input of the fit is committed.</p>
 </section>
 <section id="why-the-evaporating-temperature">
-<h2>Why the evaporating temperature<a class="headerlink" href="#why-the-evaporating-temperature" title="Link to this heading">¶</a></h2>
+<h2>Why the evaporating temperature<a class="headerlink" href="#why-the-evaporating-temperature" title="Link to this heading">#</a></h2>
 <p>The measured efficiencies depend on <span class="math notranslate nohighlight">\(T_e\)</span>. At one pressure ratio and
 speed the measured <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(\eta_v\)</span> differ with the
 evaporating temperature, and without the <span class="math notranslate nohighlight">\(T_e\)</span> term the residual
@@ -401,7 +403,7 @@ between <span class="math notranslate nohighlight">\(T_e\)</span> = −10 and 15
 <p><span class="math notranslate nohighlight">\(f_{loss}\)</span> does not need the term: one changes its error by 0.0001.</p>
 </section>
 <section id="the-comparison-that-chose-the-axes">
-<h2>The comparison that chose the axes<a class="headerlink" href="#the-comparison-that-chose-the-axes" title="Link to this heading">¶</a></h2>
+<h2>The comparison that chose the axes<a class="headerlink" href="#the-comparison-that-chose-the-axes" title="Link to this heading">#</a></h2>
 <p>Four candidates were compared (<code class="docutils literal notranslate"><span class="pre">comparison/</span></code> of
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21/</span></code>, whose three maps are all cubic in
 <span class="math notranslate nohighlight">\(\ln PR\)</span>): a PR–N quadratic fitted to the 2024 correlations; (a) the
@@ -414,7 +416,7 @@ three steps: no calibration, then the level <span class="math notranslate nohigh
 <span class="math notranslate nohighlight">\(\alpha_N\)</span>). The calibration is not in the library.</p>
 <div class="table-wrapper colwidths-given docutils container" id="compressor-maps-axis-candidates">
 <table class="docutils align-default" id="compressor-maps-axis-candidates">
-<caption><span class="caption-text">Candidates for the axes (<code class="docutils literal notranslate"><span class="pre">comparison/scores.json</span></code>)</span><a class="headerlink" href="#compressor-maps-axis-candidates" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Candidates for the axes (<code class="docutils literal notranslate"><span class="pre">comparison/scores.json</span></code>)</span><a class="headerlink" href="#compressor-maps-axis-candidates" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 34.0%" />
 <col style="width: 30.0%" />
@@ -467,7 +469,7 @@ compressor, so the calibration takes up gaps that are not the compressor’s
 (conductances, fans, frost and defrost, the power boundary of the catalogue).</p>
 </section>
 <section id="limits">
-<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">¶</a></h2>
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
 <p><strong>One R290 scroll for every machine.</strong> The maps are one compressor’s, and
 they are applied unchanged to every refrigerant, every compressor and every
 capacity: to the rotary and swing compressors of most of the validation set
@@ -509,7 +511,7 @@ evaporator (1.008 at a pressure ratio of 1.5, <span class="math notranslate nohi
 upper bound.</p>
 </section>
 <section id="does-the-map-survive-both-tests">
-<h2>Does the map survive both tests?<a class="headerlink" href="#does-the-map-survive-both-tests" title="Link to this heading">¶</a></h2>
+<h2>Does the map survive both tests?<a class="headerlink" href="#does-the-map-survive-both-tests" title="Link to this heading">#</a></h2>
 <p>A compressor description fitted on compressor measurements still has to work
 inside a heat pump. Whether it does is a question with two halves:</p>
 <ul class="simple">
@@ -528,7 +530,7 @@ pages document. Neither half was used to fit the maps or to choose their axes.</
 </a>
 <figcaption>
 <p><span class="caption-text"><strong>(a, b)</strong> The certified trajectory, low- and medium-temperature
-application. <strong>(c)</strong> Both requirements at once.</span><a class="headerlink" href="#compressor-maps-en14825-verdict" title="Link to this image">¶</a></p>
+application. <strong>(c)</strong> Both requirements at once.</span><a class="headerlink" href="#compressor-maps-en14825-verdict" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <div class="table-wrapper colwidths-given docutils container">
@@ -673,9 +675,9 @@ with the study’s own functions on models built with <code class="docutils lite
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -688,9 +690,9 @@ with the study’s own functions on models built with <code class="docutils lite
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>

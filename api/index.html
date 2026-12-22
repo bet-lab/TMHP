@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="API reference" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/index.html" />
@@ -237,13 +239,13 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="api-reference">
-<h1>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">¶</a></h1>
+<h1>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h1>
 <p>Import the model classes directly from <code class="docutils literal notranslate"><span class="pre">tmhp</span></code>. Each model page
 lists constructor parameters, simulation methods and return types.
 For a worked example, <a class="reference internal" href="../models/index.html"><span class="doc">choose a model</span></a> or
 <a class="reference internal" href="../tutorials/configuration-results.html"><span class="doc">set up a model and read results</span></a>.</p>
 <section id="model-classes">
-<h2>Model classes<a class="headerlink" href="#model-classes" title="Link to this heading">¶</a></h2>
+<h2>Model classes<a class="headerlink" href="#model-classes" title="Link to this heading">#</a></h2>
 <div class="next-steps docutils container">
 <p><strong>Hot water</strong> · <a class="reference internal" href="models/ashpb.html"><span class="doc">Air (ASHPB)</span></a> · <a class="reference internal" href="models/gshpb.html"><span class="doc">Ground (GSHPB)</span></a> · <a class="reference internal" href="models/wshpb.html"><span class="doc">Water (WSHPB)</span></a></p>
 <p><strong>Space conditioning</strong> · <a class="reference internal" href="models/ashp.html"><span class="doc">Air (ASHP)</span></a> · <a class="reference internal" href="models/gshp.html"><span class="doc">Ground (GSHP)</span></a> · <a class="reference internal" href="models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">Empirical</span> <span class="pre">ground</span> <span class="pre">model</span></code></a></p>
@@ -252,7 +254,7 @@ For a worked example, <a class="reference internal" href="../models/index.html">
 </div>
 </section>
 <section id="configuration-and-diagnostics">
-<h2>Configuration and diagnostics<a class="headerlink" href="#configuration-and-diagnostics" title="Link to this heading">¶</a></h2>
+<h2>Configuration and diagnostics<a class="headerlink" href="#configuration-and-diagnostics" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Grouped inputs and outputs</strong> · <a class="reference internal" href="configuration.html"><span class="doc">Configuration and results</span></a> in <code class="docutils literal notranslate"><span class="pre">tmhp.configuration</span></code></p></li>
 <li><p><strong>Operating points</strong> · <a class="reference internal" href="support/simulation.html#tmhp.standard_conditions.StandardCondition" title="tmhp.StandardCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">StandardCondition</span></code></a> · <a class="reference internal" href="support/simulation.html#tmhp.defrost.DefrostModel" title="tmhp.DefrostModel"><code class="xref py py-class docutils literal notranslate"><span class="pre">DefrostModel</span></code></a> · <a class="reference internal" href="models/gshpb.html#tmhp.gshpb_stc_routed.default_solar_router" title="tmhp.default_solar_router"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_solar_router()</span></code></a></p></li>
@@ -261,7 +263,7 @@ For a worked example, <a class="reference internal" href="../models/index.html">
 </ul>
 </section>
 <section id="support-modules">
-<h2>Support modules<a class="headerlink" href="#support-modules" title="Link to this heading">¶</a></h2>
+<h2>Support modules<a class="headerlink" href="#support-modules" title="Link to this heading">#</a></h2>
 <p>Lower-level building blocks used by the system models.</p>
 <div class="sd-container-fluid sd-sphinx-override sd-mb-4 docutils">
 <div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-1 sd-row-cols-md-2 sd-row-cols-lg-2 sd-g-3 sd-g-xs-3 sd-g-sm-3 sd-g-md-3 sd-g-lg-3 docutils">
@@ -392,9 +394,9 @@ Utilities &amp; constants</div>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -407,9 +409,9 @@ Utilities &amp; constants</div>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

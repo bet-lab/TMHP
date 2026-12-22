@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Run the host compatibility tests" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/contributing/host-tests.html" />
@@ -248,14 +250,14 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="run-the-host-compatibility-tests">
-<h1>Run the host compatibility tests<a class="headerlink" href="#run-the-host-compatibility-tests" title="Link to this heading">¶</a></h1>
+<h1>Run the host compatibility tests<a class="headerlink" href="#run-the-host-compatibility-tests" title="Link to this heading">#</a></h1>
 <p>Run a host of <a class="reference internal" href="../integrations/compatibility.html"><span class="doc">Host compatibility</span></a> on your own machine: the
 command line that writes a scenario’s inputs, the same-commit reference and
 the receipt, the job each CI host runs, and the procedure for the hosts the
 CI cannot run. The levels, scenarios, tolerances and receipt format are
 defined on that page, and its references give the sources.</p>
 <section id="running-the-tests">
-<h2>Running the tests<a class="headerlink" href="#running-the-tests" title="Link to this heading">¶</a></h2>
+<h2>Running the tests<a class="headerlink" href="#running-the-tests" title="Link to this heading">#</a></h2>
 <p>The comparator, scenarios and receipts are tested by the ordinary test
 suite. To run a host locally, install the environment with the FMU builders
 and use the protocol’s command line:</p>
@@ -287,7 +289,7 @@ refusing the one it does) fails L2 with an <code class="docutils literal notrans
 host table that cannot be read is named first. <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">tests.compat</span>
 <span class="pre">summary</span> <span class="pre">receipt-*.json</span></code> prints the table the CI shows.</p>
 <section id="running-fmusim">
-<span id="compat-fmusim"></span><h3>Running fmusim<a class="headerlink" href="#running-fmusim" title="Link to this heading">¶</a></h3>
+<span id="compat-fmusim"></span><h3>Running fmusim<a class="headerlink" href="#running-fmusim" title="Link to this heading">#</a></h3>
 <p>The fmusim job is <code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/fmusim/run.py</span></code>. It builds the FMU,
 runs <code class="docutils literal notranslate"><span class="pre">fmusim</span> <span class="pre">validate</span></code> (L0) and then:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">fmusim<span class="w"> </span>simulate<span class="w"> </span>--interface-type<span class="w"> </span>cs<span class="w"> </span>--start-time<span class="w"> </span><span class="m">0</span><span class="w"> </span>--stop-time<span class="w"> </span><span class="m">172800</span><span class="w"> </span><span class="se">\</span>
@@ -331,7 +333,7 @@ receipt of an earlier run before it starts, and builds the FMU again when a
 <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> source file, the builder version or the platform changed.</p>
 </section>
 <section id="running-fmpy">
-<h3>Running FMPy<a class="headerlink" href="#running-fmpy" title="Link to this heading">¶</a></h3>
+<h3>Running FMPy<a class="headerlink" href="#running-fmpy" title="Link to this heading">#</a></h3>
 <p>The FMPy job is <code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/fmpy/run.py</span></code>. FMPy loads the FMU into
 the driver’s own Python process, so the embedded interpreter needs no
 preload. L0 is <code class="docutils literal notranslate"><span class="pre">fmpy.validation.validate_fmu</span></code>. Each scenario then runs in a
@@ -355,7 +357,7 @@ and when every recorded output read after the refusal equals its value at
 job writes the call log next to the outputs.</p>
 </section>
 <section id="running-omsimulator">
-<span id="compat-omsimulator"></span><h3>Running OMSimulator<a class="headerlink" href="#running-omsimulator" title="Link to this heading">¶</a></h3>
+<span id="compat-omsimulator"></span><h3>Running OMSimulator<a class="headerlink" href="#running-omsimulator" title="Link to this heading">#</a></h3>
 <p>OpenModelica’s <code class="docutils literal notranslate"><span class="pre">importFMU</span></code> imports FMI 2.0 Model Exchange FMUs only, so
 the OpenModelica job runs the Co-Simulation FMU in OMSimulator, the
 co-simulation host that the <code class="docutils literal notranslate"><span class="pre">openmodelica/openmodelica:v1.26.3-minimal</span></code>
@@ -414,7 +416,7 @@ a nonzero driver exit. CI recognizes only the exact FMI 3.0 refusal
 described in <a class="reference internal" href="../integrations/compatibility.html"><span class="doc">Host compatibility</span></a>.</p>
 </section>
 <section id="coupling-with-modelica-buildings">
-<h3>Coupling with Modelica Buildings<a class="headerlink" href="#coupling-with-modelica-buildings" title="Link to this heading">¶</a></h3>
+<h3>Coupling with Modelica Buildings<a class="headerlink" href="#coupling-with-modelica-buildings" title="Link to this heading">#</a></h3>
 <p>The Buildings job exports
 <code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/openmodelica/TmhpBuildingsWeather.mo</span></code> with omc as an
 FMI 2.0 Co-Simulation FMU (<code class="docutils literal notranslate"><span class="pre">export_weather.mos</span></code>, Buildings 14.0.0, which
@@ -447,7 +449,7 @@ leaves out the last row.</p></li>
 </ul>
 </section>
 <section id="running-simulink">
-<span id="compat-simulink"></span><h3>Running Simulink<a class="headerlink" href="#running-simulink" title="Link to this heading">¶</a></h3>
+<span id="compat-simulink"></span><h3>Running Simulink<a class="headerlink" href="#running-simulink" title="Link to this heading">#</a></h3>
 <p>MATLAB is licensed on a public repository’s CI only inside the
 <code class="docutils literal notranslate"><span class="pre">matlab-actions/run-command</span></code> steps, so the Simulink job
 (<code class="docutils literal notranslate"><span class="pre">tests/compat/hosts/simulink/run.py</span></code>) has three parts. <code class="docutils literal notranslate"><span class="pre">run.py</span> <span class="pre">prepare</span></code>
@@ -499,7 +501,7 @@ after 10800 s repeats the outputs of 10800 s. L2 compares the rows up to
 </section>
 </section>
 <section id="ci-runs-and-the-status-column">
-<span id="compat-ci-runs"></span><h2>CI runs and the status column<a class="headerlink" href="#ci-runs-and-the-status-column" title="Link to this heading">¶</a></h2>
+<span id="compat-ci-runs"></span><h2>CI runs and the status column<a class="headerlink" href="#ci-runs-and-the-status-column" title="Link to this heading">#</a></h2>
 <p>The EnergyPlus plugin row of the compatibility matrix runs in
 <code class="docutils literal notranslate"><span class="pre">energyplus.yml</span></code>, one job per EnergyPlus release, each leaving a receipt.
 The FMPy, fmusim, OpenModelica, Buildings and Simulink rows run in the
@@ -519,7 +521,7 @@ the receipts. A pull request that changes what a status says checks it
 against its own run and updates the date and the link.</p>
 </section>
 <section id="manual-hosts">
-<span id="id1"></span><h2>Manual hosts<a class="headerlink" href="#manual-hosts" title="Link to this heading">¶</a></h2>
+<span id="id1"></span><h2>Manual hosts<a class="headerlink" href="#manual-hosts" title="Link to this heading">#</a></h2>
 <p>TRNSYS, Dymola and MATLAB’s <code class="docutils literal notranslate"><span class="pre">pyenv</span></code> cannot run in the public CI: they need
 a license or an interface the free CI license excludes. Their results use the
 same scenarios and the same <code class="docutils literal notranslate"><span class="pre">check</span></code> command, with <code class="docutils literal notranslate"><span class="pre">--run</span> <span class="pre">&quot;&lt;who&gt;,</span> <span class="pre">&lt;date&gt;&quot;</span></code>
@@ -583,9 +585,9 @@ starts, not through the FMU.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -598,9 +600,9 @@ starts, not through the FMU.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

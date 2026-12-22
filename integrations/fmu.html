@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="FMU export" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/integrations/fmu.html" />
@@ -252,7 +254,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="fmu-export">
-<h1>FMU export<a class="headerlink" href="#fmu-export" title="Link to this heading">¶</a></h1>
+<h1>FMU export<a class="headerlink" href="#fmu-export" title="Link to this heading">#</a></h1>
 <p>TMHP’s FMU wraps <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> (ASHPB) as an FMI
 Co-Simulation component. The FMI master owns the communication schedule;
 the FMU owns the ASHPB’s tank state and advances it through
@@ -262,7 +264,7 @@ co-simulation workflow, or when a non-Python master should drive a
 cycle-resolved ASHPB with explicit FMI variables. Only the ASHPB is
 exported as an FMU; run the other models in Python.</p>
 <section id="install-the-optional-fmu-tooling">
-<h2>Install the optional FMU tooling<a class="headerlink" href="#install-the-optional-fmu-tooling" title="Link to this heading">¶</a></h2>
+<h2>Install the optional FMU tooling<a class="headerlink" href="#install-the-optional-fmu-tooling" title="Link to this heading">#</a></h2>
 <p>The core TMHP package does not install PythonFMU or FMPy. Add the
 <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra when building or smoke-testing the FMU:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-dev<span class="w"> </span>--extra<span class="w"> </span>integrations
@@ -276,7 +278,7 @@ exported as an FMU; run the other models in Python.</p>
 </ul>
 </section>
 <section id="build-and-simulate">
-<h2>Build and simulate<a class="headerlink" href="#build-and-simulate" title="Link to this heading">¶</a></h2>
+<h2>Build and simulate<a class="headerlink" href="#build-and-simulate" title="Link to this heading">#</a></h2>
 <p>Run both commands from the repository root after installing the extra.
 The <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">.</span></code> option selects the current directory for output. A bare
 trailing dot would pass the entire directory as input files.</p>
@@ -335,7 +337,7 @@ outputs here. Both FMUs also expose the String output <code class="docutils lite
 Read it through an importer that supports String variables.</p>
 </section>
 <section id="fmi-and-fmu-in-one-minute">
-<h2>FMI and FMU in one minute<a class="headerlink" href="#fmi-and-fmu-in-one-minute" title="Link to this heading">¶</a></h2>
+<h2>FMI and FMU in one minute<a class="headerlink" href="#fmi-and-fmu-in-one-minute" title="Link to this heading">#</a></h2>
 <p>FMI, the Functional Mock-up Interface, is a Modelica Association standard
 for exchanging dynamic models between simulation tools. An FMU,
 Functional Mock-up Unit, is the packaged model artifact: a ZIP archive
@@ -371,7 +373,7 @@ reported 250 listed tools, including 178 Co-Simulation importers and 133
 Co-Simulation exporters (<a class="reference external" href="https://fmi-standard.org/news/2025-07-14-fmi-supported-by-250-tools/">FMI tools milestone</a>).</p>
 </section>
 <section id="what-becomes-possible">
-<h2>What becomes possible<a class="headerlink" href="#what-becomes-possible" title="Link to this heading">¶</a></h2>
+<h2>What becomes possible<a class="headerlink" href="#what-becomes-possible" title="Link to this heading">#</a></h2>
 <p>The FMU turns the ASHPB from a Python-only model into a reusable
 co-simulation component. That enables:</p>
 <ul class="simple">
@@ -391,7 +393,7 @@ temperature from the outputs. The FMU keeps the updated state for the
 next interval.</p>
 <div class="tmhp-diagram" data-diagram="fmu-example"></div></section>
 <section id="how-one-communication-step-works">
-<h2>How one communication step works<a class="headerlink" href="#how-one-communication-step-works" title="Link to this heading">¶</a></h2>
+<h2>How one communication step works<a class="headerlink" href="#how-one-communication-step-works" title="Link to this heading">#</a></h2>
 <p>Select any of the six messages to trace one communication step. The
 master sets the inputs, calls <code class="docutils literal notranslate"><span class="pre">do_step</span></code>, and reads the outputs. The
 adapter advances the ASHPB state with one <code class="docutils literal notranslate"><span class="pre">step()</span></code> call.</p>
@@ -403,7 +405,7 @@ communication step, which is what keeps the FMU output aligned with a native
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> run.</p>
 </section>
 <section id="runtime-contract">
-<span id="fmu-runtime-contract"></span><h2>Runtime contract<a class="headerlink" href="#runtime-contract" title="Link to this heading">¶</a></h2>
+<span id="fmu-runtime-contract"></span><h2>Runtime contract<a class="headerlink" href="#runtime-contract" title="Link to this heading">#</a></h2>
 <p>The FMU is a tool-coupling artifact, not a hermetic binary. Install Python,
 TMHP and its dependencies (CoolProp, NumPy, SciPy and the others) on every
 machine that runs the FMU, built for its operating system, architecture and
@@ -448,7 +450,7 @@ same scalar inputs and outputs as the FMI 2.0 adapter so regression tests can
 compare both FMUs against the same native <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> schedule.</p>
 </section>
 <section id="compatible-host-examples">
-<h2>Compatible host examples<a class="headerlink" href="#compatible-host-examples" title="Link to this heading">¶</a></h2>
+<h2>Compatible host examples<a class="headerlink" href="#compatible-host-examples" title="Link to this heading">#</a></h2>
 <p>An FMU is useful only if the importing environment can load both the FMI
 interface and the runtime dependencies of the packaged model. TMHP’s
 current PythonFMU-based FMU is therefore best treated as a transparent
@@ -532,7 +534,7 @@ co-simulation when it is exported as an FMU (EnergyPlusToFMU) or coupled
 through Spawn.</p>
 </section>
 <section id="inputs-and-outputs">
-<span id="input-output-boundary"></span><h2>Inputs and outputs<a class="headerlink" href="#inputs-and-outputs" title="Link to this heading">¶</a></h2>
+<span id="input-output-boundary"></span><h2>Inputs and outputs<a class="headerlink" href="#inputs-and-outputs" title="Link to this heading">#</a></h2>
 <p>At initialization, the master can set seven parameters that stay fixed
 for the run. At each communication step it can update four inputs and
 read eight outputs.</p>
@@ -544,7 +546,7 @@ outputs as initial unknowns. Under <code class="docutils literal notranslate"><s
 and ignores <code class="docutils literal notranslate"><span class="pre">V_cmp_disp_cc</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code>. To use
 <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code>, set both values to finite, positive numbers.</p>
 <section id="what-the-fmu-does-not-expose">
-<span id="fmu-fixed-settings"></span><h3>What the FMU does not expose<a class="headerlink" href="#what-the-fmu-does-not-expose" title="Link to this heading">¶</a></h3>
+<span id="fmu-fixed-settings"></span><h3>What the FMU does not expose<a class="headerlink" href="#what-the-fmu-does-not-expose" title="Link to this heading">#</a></h3>
 <p>The FMU builds the model as
 <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler(ref=ref,</span> <span class="pre">hp_capacity=hp_capacity)</span></code>, plus the
 preset’s arguments when <code class="docutils literal notranslate"><span class="pre">preset</span></code> is set. Every other constructor argument
@@ -678,7 +680,7 @@ compressor did not run (<code class="docutils literal notranslate"><span class="
 </section>
 </section>
 <section id="invalid-importer-inputs">
-<span id="fmu-invalid-inputs"></span><h2>Invalid importer inputs<a class="headerlink" href="#invalid-importer-inputs" title="Link to this heading">¶</a></h2>
+<span id="fmu-invalid-inputs"></span><h2>Invalid importer inputs<a class="headerlink" href="#invalid-importer-inputs" title="Link to this heading">#</a></h2>
 <p>Before advancing the internal state, the slave checks the step it is asked
 to take. A step it refuses changes nothing the importer can observe: the
 carried model state, the step counter, the time and every output keep the
@@ -743,7 +745,7 @@ FMPy’s <code class="docutils literal notranslate"><span class="pre">simulate_f
 error.</p>
 </section>
 <section id="relationship-to-native-python-simulation">
-<h2>Relationship to native Python simulation<a class="headerlink" href="#relationship-to-native-python-simulation" title="Link to this heading">¶</a></h2>
+<h2>Relationship to native Python simulation<a class="headerlink" href="#relationship-to-native-python-simulation" title="Link to this heading">#</a></h2>
 <p>The FMU path is intentionally aligned with native dynamic simulation:
 each <code class="docutils literal notranslate"><span class="pre">do_step</span></code> call maps to one public
 <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step" title="tmhp.AirSourceHeatPumpBoiler.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code></a> call. Inside that call the
@@ -757,7 +759,7 @@ same schedule, especially <code class="docutils literal notranslate"><span class
 <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>, and <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code>.</p>
 </section>
 <section id="api-reference">
-<h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">¶</a></h2>
+<h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
 <p>See <a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu" title="tmhp.integrations.fmu"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu</span></code></a> and <a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu3" title="tmhp.integrations.fmu3"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu3</span></code></a>.</p>
 </section>
 </section>
@@ -802,9 +804,9 @@ same schedule, especially <code class="docutils literal notranslate"><span class
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -817,9 +819,9 @@ same schedule, especially <code class="docutils literal notranslate"><span class
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

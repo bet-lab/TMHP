@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Run a day" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/first-dynamic-simulation.html" />
@@ -247,7 +249,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="run-a-day">
-<h1>Run a day<a class="headerlink" href="#run-a-day" title="Link to this heading">¶</a></h1>
+<h1>Run a day<a class="headerlink" href="#run-a-day" title="Link to this heading">#</a></h1>
 <p>For the ASHPB (air-to-water), <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> solves the same refrigerant cycle as
 <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at every time step, coupled to a tank-energy balance
 and any active subsystems. This page walks through the simplest possible
@@ -256,7 +258,7 @@ zero DHW draw — so you can see the shape of the per-step result before
 adding realistic schedules in the
 <a class="reference internal" href="../tutorials/index.html"><span class="doc">How-to guides</span></a>.</p>
 <section id="minimum-viable-example">
-<h2>Minimum viable example<a class="headerlink" href="#minimum-viable-example" title="Link to this heading">¶</a></h2>
+<h2>Minimum viable example<a class="headerlink" href="#minimum-viable-example" title="Link to this heading">#</a></h2>
 <p>As in <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a>, this first dynamic example uses the ASHPB.
 For a ground or water source, or for heating and cooling a room,
 <a class="reference internal" href="../models/index.html"><span class="doc">choose a model</span></a>.</p>
@@ -284,7 +286,7 @@ For a ground or water source, or for heating and cooling a room,
 </div>
 </section>
 <section id="adding-two-hot-water-draws">
-<h2>Adding two hot-water draws<a class="headerlink" href="#adding-two-hot-water-draws" title="Link to this heading">¶</a></h2>
+<h2>Adding two hot-water draws<a class="headerlink" href="#adding-two-hot-water-draws" title="Link to this heading">#</a></h2>
 <p>The guide <a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a>
 starts the tank at 55 °C, varies the outdoor temperature from −3 to
 13 °C and requests 100 L of hot water. Follow the four compressor
@@ -297,12 +299,12 @@ the demand rises and falls gradually.</p>
 <p><span class="caption-text">The R32 boiler uses the default controls, including frost and defrost.
 The R32 condensing temperature limit caps the default 60–65 °C
 thermostat band at 53–58 °C, shown by the dashed lines. Cumulative
-COP divides heat to the tank by total electricity since midnight.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+COP divides heat to the tank by total electricity since midnight.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="what-the-result-contains">
-<h2>What the result contains<a class="headerlink" href="#what-the-result-contains" title="Link to this heading">¶</a></h2>
+<h2>What the result contains<a class="headerlink" href="#what-the-result-contains" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> returns a <code class="docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code> with one row per
 time step. The available columns depend on the model and its options.
 Some quantities appear in both methods. Others are specific to a run,
@@ -366,7 +368,7 @@ not linear in temperature). <code class="docutils literal notranslate"><span cla
 <p>For the full column list, run a short simulation and read
 <code class="docutils literal notranslate"><span class="pre">df.columns.tolist()</span></code>.</p>
 <section id="was-the-hot-water-delivered">
-<span id="hot-water-service"></span><h3>Was the hot water delivered?<a class="headerlink" href="#was-the-hot-water-delivered" title="Link to this heading">¶</a></h3>
+<span id="hot-water-service"></span><h3>Was the hot water delivered?<a class="headerlink" href="#was-the-hot-water-delivered" title="Link to this heading">#</a></h3>
 <p>A draw schedule is a request, not a guarantee. The mixing valve blends tank
 water with mains water to the service set point (<code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>, 40 °C);
 once the tank is colder than the set point the valve passes tank water
@@ -392,7 +394,7 @@ the thermostat band lets the tank fall too far before the compressor starts
 — it is a result about the system, not a solver failure.</p>
 </section>
 <section id="did-the-heat-pump-run-when-it-was-called">
-<h3>Did the heat pump run when it was called?<a class="headerlink" href="#did-the-heat-pump-run-when-it-was-called" title="Link to this heading">¶</a></h3>
+<h3>Did the heat pump run when it was called?<a class="headerlink" href="#did-the-heat-pump-run-when-it-was-called" title="Link to this heading">#</a></h3>
 <p>Outside its operating range the compressor does not run however long the
 thermostat calls – a hot tank in very cold air, for one, can put the
 discharge temperature above the compressor’s limit. Such a step is an off row
@@ -413,7 +415,7 @@ warning into an exception with <code class="docutils literal notranslate"><span 
 </section>
 </section>
 <section id="common-next-moves">
-<h2>Common next moves<a class="headerlink" href="#common-next-moves" title="Link to this heading">¶</a></h2>
+<h2>Common next moves<a class="headerlink" href="#common-next-moves" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Pass real weather to <code class="docutils literal notranslate"><span class="pre">T0_schedule</span></code> (hourly data resampled to <code class="docutils literal notranslate"><span class="pre">dt_s</span></code>)
 and a realistic DHW profile to <code class="docutils literal notranslate"><span class="pre">dhw_usage_schedule</span></code>.</p></li>
@@ -429,7 +431,7 @@ documented under <a class="reference internal" href="../api/models/ashpb.html"><
 </ul>
 </section>
 <section id="time-step-and-the-thermostat">
-<span id="time-step-and-thermostat"></span><h2>Time step and the thermostat<a class="headerlink" href="#time-step-and-the-thermostat" title="Link to this heading">¶</a></h2>
+<span id="time-step-and-thermostat"></span><h2>Time step and the thermostat<a class="headerlink" href="#time-step-and-the-thermostat" title="Link to this heading">#</a></h2>
 <p>The ASHPB requests 60 and 65 °C as its lower and upper bounds.
 For the R32 boiler here, the condensing limit shifts both bounds down
 to about 53 and 58 °C. Read <code class="docutils literal notranslate"><span class="pre">ashpb.T_tank_w_lower_bound</span></code> and
@@ -564,9 +566,9 @@ so the heat pump never runs, as <code class="docutils literal notranslate"><span
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -579,9 +581,9 @@ so the heat pump never runs, as <code class="docutils literal notranslate"><span
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

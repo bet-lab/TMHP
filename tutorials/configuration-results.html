@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Set up a model and read results" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/configuration-results.html" />
@@ -241,13 +243,13 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="set-up-a-model-and-read-results">
-<h1>Set up a model and read results<a class="headerlink" href="#set-up-a-model-and-read-results" title="Link to this heading">¶</a></h1>
+<h1>Set up a model and read results<a class="headerlink" href="#set-up-a-model-and-read-results" title="Link to this heading">#</a></h1>
 <p>Use one ASHPB (air-to-water) to check a steady heating point and follow
 the tank temperature over an hour. The optional <a class="reference internal" href="../api/configuration.html#module-tmhp.configuration" title="tmhp.configuration"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.configuration</span></code></a>
 module groups constructor inputs by component and gives common results
 short names with units. You can use either feature on its own.</p>
 <section id="group-inputs-by-component">
-<h2>Group inputs by component<a class="headerlink" href="#group-inputs-by-component" title="Link to this heading">¶</a></h2>
+<h2>Group inputs by component<a class="headerlink" href="#group-inputs-by-component" title="Link to this heading">#</a></h2>
 <p>Start with a 9 kW boiler. Set its thermostat to start charging below 55 °C
 and stop at 65 °C. The example also sets the minimum compressor speed,
 the rated water temperature rise and the tank height.</p>
@@ -291,7 +293,7 @@ above, see <a class="reference internal" href="../api/models/ashpb.html#tmhp.air
 refrigerant and rating point of each family.</p>
 </section>
 <section id="read-a-steady-operating-point">
-<h2>Read a steady operating point<a class="headerlink" href="#read-a-steady-operating-point" title="Link to this heading">¶</a></h2>
+<h2>Read a steady operating point<a class="headerlink" href="#read-a-steady-operating-point" title="Link to this heading">#</a></h2>
 <p>Request 6 kW of heat with 45 °C water and outdoor air at 12 °C. Check the
 operating status before interpreting the COP.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">row</span> <span class="o">=</span> <span class="n">boiler</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mf">45.0</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mf">12.0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">6_000</span><span class="p">)</span>
@@ -308,7 +310,7 @@ zero or NaN keeps its original meaning. See <a class="reference internal" href="
 for the sign convention and <a class="reference internal" href="../results/index.html"><span class="doc">Results &amp; troubleshooting</span></a> for operating limits.</p>
 </section>
 <section id="follow-a-time-series">
-<h2>Follow a time series<a class="headerlink" href="#follow-a-time-series" title="Link to this heading">¶</a></h2>
+<h2>Follow a time series<a class="headerlink" href="#follow-a-time-series" title="Link to this heading">#</a></h2>
 <p>Simulate six ten-minute steps. Draw water at 1 L/min in the middle two
 steps. The grouped fields now return pandas Series with the frame’s index.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -377,9 +379,9 @@ step-average electrical power in watts over the six steps.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -392,9 +394,9 @@ step-average electrical power in watts over the six steps.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

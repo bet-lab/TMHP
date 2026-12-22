@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Configure a borehole field" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/borehole-field.html" />
@@ -242,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="configure-a-borehole-field">
-<h1>Configure a borehole field<a class="headerlink" href="#configure-a-borehole-field" title="Link to this heading">¶</a></h1>
+<h1>Configure a borehole field<a class="headerlink" href="#configure-a-borehole-field" title="Link to this heading">#</a></h1>
 <p>Match the borehole field of a ground-source model to a real one. Read the
 field the model sizes from the heat pump’s capacity, describe your own
 field, and compare what the field changes over a run. This page assumes you
@@ -252,7 +254,7 @@ use the GSHPB (<a class="reference internal" href="../api/models/gshpb.html#tmhp
 arguments with the same names and units, and makes the same 80 W/m check;
 its default boreholes are 100 m deep instead of 200 m.</p>
 <section id="read-the-default-field">
-<h2>Read the default field<a class="headerlink" href="#read-the-default-field" title="Link to this heading">¶</a></h2>
+<h2>Read the default field<a class="headerlink" href="#read-the-default-field" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">()</span>           <span class="c1"># 8 kW, R290, no field arguments</span>
@@ -280,7 +282,7 @@ than the count. <a class="reference internal" href="../concepts/models/gshpb.htm
 sizes that follow the capacity.</p>
 </section>
 <section id="describe-your-field">
-<h2>Describe your field<a class="headerlink" href="#describe-your-field" title="Link to this heading">¶</a></h2>
+<h2>Describe your field<a class="headerlink" href="#describe-your-field" title="Link to this heading">#</a></h2>
 <p>Give the geometry of the field and the properties of the ground. The units,
 in brackets, are those of the constructor’s docstring:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
@@ -306,7 +308,7 @@ in brackets, are those of the constructor’s docstring:</p>
 </div>
 <div class="table-wrapper colwidths-given docutils container" id="id1">
 <table class="docutils align-default" id="id1">
-<caption><span class="caption-text">Field arguments of GSHPB and GSHP</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Field arguments of GSHPB and GSHP</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 18.0%" />
 <col style="width: 12.0%" />
@@ -419,7 +421,7 @@ flow is laminar; give the flow of your loop as <code class="docutils literal not
 checks the constructor makes, is in the <a class="reference internal" href="../api/models/gshpb.html"><span class="doc">GSHPB API reference</span></a>.</p>
 </section>
 <section id="catch-a-field-that-is-too-small">
-<h2>Catch a field that is too small<a class="headerlink" href="#catch-a-field-that-is-too-small" title="Link to this heading">¶</a></h2>
+<h2>Catch a field that is too small<a class="headerlink" href="#catch-a-field-that-is-too-small" title="Link to this heading">#</a></h2>
 <p>The constructor checks a field you describe at the rated point. When the
 rated source-side heat is more than 80 W per metre of borehole, it issues a
 <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>. The default field never does, because it is sized for
@@ -446,7 +448,7 @@ field as given; the warning tells you what temperatures to expect, which the
 next section shows.</p>
 </section>
 <section id="compare-fields-over-a-run">
-<h2>Compare fields over a run<a class="headerlink" href="#compare-fields-over-a-run" title="Link to this heading">¶</a></h2>
+<h2>Compare fields over a run<a class="headerlink" href="#compare-fields-over-a-run" title="Link to this heading">#</a></h2>
 <p>A field shows its effect over time. Run the same hot-water load on three
 fields for four weeks: the default 200 m borehole, one of 100 m and the
 60 m borehole of the previous section, which warns again.</p>
@@ -487,7 +489,7 @@ fields for four weeks: the default 200 m borehole, one of 100 m and the
 <p>Rounded, the summary reads:</p>
 <div class="table-wrapper colwidths-given docutils container" id="id2">
 <table class="docutils align-default" id="id2">
-<caption><span class="caption-text">8 kW GSHPB, 4 L/min of hot water for 8 hours a day, four weeks in hourly steps</span><a class="headerlink" href="#id2" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">8 kW GSHPB, 4 L/min of hot water for 8 hours a day, four weeks in hourly steps</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 40.0%" />
 <col style="width: 20.0%" />
@@ -619,9 +621,9 @@ the steady borehole. See <em>Dynamic borehole model</em> in
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -634,9 +636,9 @@ the steady borehole. See <em>Dynamic borehole model</em> in
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>

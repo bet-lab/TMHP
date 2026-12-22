@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Install" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/installation.html" />
@@ -244,9 +246,9 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="install">
-<h1>Install<a class="headerlink" href="#install" title="Link to this heading">¶</a></h1>
+<h1>Install<a class="headerlink" href="#install" title="Link to this heading">#</a></h1>
 <section id="requirements">
-<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">¶</a></h2>
+<h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Python <strong>3.12 – 3.14</strong></p></li>
 <li><p><a class="reference external" href="https://git-scm.com/">Git</a>, which both ways of installing use to fetch
@@ -257,7 +259,7 @@ the repository</p></li>
 </ul>
 </section>
 <section id="install-into-an-existing-environment">
-<h2>Install into an existing environment<a class="headerlink" href="#install-into-an-existing-environment" title="Link to this heading">¶</a></h2>
+<h2>Install into an existing environment<a class="headerlink" href="#install-into-an-existing-environment" title="Link to this heading">#</a></h2>
 <p>TMHP is not on PyPI. Install it into an activated virtual environment from
 the repository:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;git+https://github.com/bet-lab/TMHP.git&quot;</span>
@@ -272,7 +274,7 @@ extra:</p>
 </div>
 </section>
 <section id="clone-and-install">
-<h2>Clone and install<a class="headerlink" href="#clone-and-install" title="Link to this heading">¶</a></h2>
+<h2>Clone and install<a class="headerlink" href="#clone-and-install" title="Link to this heading">#</a></h2>
 <p>Work in a clone to run the examples and tests or to change the code.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/bet-lab/TMHP.git
 </span><span data-line="2"><span class="nb">cd</span><span class="w"> </span>TMHP
@@ -285,7 +287,7 @@ Use <code class="docutils literal notranslate"><span class="pre">--no-dev</span>
 environment. By default, uv includes the development group.</p>
 </section>
 <section id="optional-dependency-groups">
-<h2>Optional dependency groups<a class="headerlink" href="#optional-dependency-groups" title="Link to this heading">¶</a></h2>
+<h2>Optional dependency groups<a class="headerlink" href="#optional-dependency-groups" title="Link to this heading">#</a></h2>
 <p>Choose the group for the task. The docs job in CI includes the default
 development tools and the docs group. The validation group adds tools
 for reading manufacturer catalogues.</p>
@@ -296,7 +298,7 @@ for reading manufacturer catalogues.</p>
 </div>
 </section>
 <section id="optional-integration-extras">
-<h2>Optional integration extras<a class="headerlink" href="#optional-integration-extras" title="Link to this heading">¶</a></h2>
+<h2>Optional integration extras<a class="headerlink" href="#optional-integration-extras" title="Link to this heading">#</a></h2>
 <p>The core package does not install co-simulation runtimes by default. Add the
 <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra when you need the FMI FMU adapters:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-dev<span class="w"> </span>--extra<span class="w"> </span>integrations
@@ -313,7 +315,7 @@ EnergyPlus Python package visible through <code class="docutils literal notransl
 simulator-specific wiring.</p>
 </section>
 <section id="what-s-installed">
-<h2>What’s installed<a class="headerlink" href="#what-s-installed" title="Link to this heading">¶</a></h2>
+<h2>What’s installed<a class="headerlink" href="#what-s-installed" title="Link to this heading">#</a></h2>
 <p>TMHP uses <a class="reference external" href="http://www.coolprop.org">CoolProp</a> for refrigerant properties.
 To reproduce the published catalogue results, use CoolProp 7.2.0. The
 repository pins this version for uv. With pip, add <code class="docutils literal notranslate"><span class="pre">&quot;coolprop==7.2.0&quot;</span></code> to
@@ -368,9 +370,9 @@ resolved versions in <code class="docutils literal notranslate"><span class="pre
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -383,9 +385,9 @@ resolved versions in <code class="docutils literal notranslate"><span class="pre
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

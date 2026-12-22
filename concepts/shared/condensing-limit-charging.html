@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Charging at the condensing limit" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/condensing-limit-charging.html" />
@@ -249,7 +251,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="charging-at-the-condensing-limit">
-<span id="reduced-duty-charging"></span><h1>Charging at the condensing limit<a class="headerlink" href="#charging-at-the-condensing-limit" title="Link to this heading">¶</a></h1>
+<span id="reduced-duty-charging"></span><h1>Charging at the condensing limit<a class="headerlink" href="#charging-at-the-condensing-limit" title="Link to this heading">#</a></h1>
 <p>With <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code> (ASHPB, GSHPB and WSHPB) a
 dynamic run charges the tank on past the nameplate cut-out, as an inverter
 unit does. <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a> gives the condensing limit, the
@@ -259,7 +261,7 @@ air-source figures below are those of the dry outdoor coil
 (<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=False</span></code>; see <a class="reference internal" href="../models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a> for the wet
 one).</p>
 <section id="the-limit-as-a-duty">
-<h2>The limit as a duty<a class="headerlink" href="#the-limit-as-a-duty" title="Link to this heading">¶</a></h2>
+<h2>The limit as a duty<a class="headerlink" href="#the-limit-as-a-duty" title="Link to this heading">#</a></h2>
 <p>The cycle condenses at the tank temperature plus <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>, so on the limit a cycle without frost on the outdoor coil
 delivers <code class="docutils literal notranslate"><span class="pre">Q_lim(T)</span> <span class="pre">=</span> <span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span></code>, with <code class="docutils literal notranslate"><span class="pre">T_reach</span></code> the bubble
 point of the limit pressure
@@ -281,7 +283,7 @@ unit. An explicit step that applies one cycle’s heat over an hour cannot
 follow that; this is why the default caps the thermostat at the cut-out.</p>
 </section>
 <section id="inside-the-step">
-<h2>Inside the step<a class="headerlink" href="#inside-the-step" title="Link to this heading">¶</a></h2>
+<h2>Inside the step<a class="headerlink" href="#inside-the-step" title="Link to this heading">#</a></h2>
 <p>The in-step thermostat
 (<a class="reference internal" href="../../api/support/simulation.html#tmhp.dynamic_context.simulate_thermostat_step" title="tmhp.dynamic_context.simulate_thermostat_step"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.simulate_thermostat_step()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">duty_limit</span></code>)
 already integrates a linear tank equation exactly between its events. The
@@ -341,7 +343,7 @@ loses a large part of the compressor’s heat (the last row: 3 of 15 kW) needs
 short steps with either option.</p>
 </section>
 <section id="where-the-charge-ends">
-<h2>Where the charge ends<a class="headerlink" href="#where-the-charge-ends" title="Link to this heading">¶</a></h2>
+<h2>Where the charge ends<a class="headerlink" href="#where-the-charge-ends" title="Link to this heading">#</a></h2>
 <p>The compressor has a smallest duty it runs at
 continuously: its speed floor, or the envelope’s lower side where the
 discharge runs too hot at low speed
@@ -456,7 +458,7 @@ charging withheld holds at its nameplate cut-out with the kernel of
 start.</p>
 </section>
 <section id="where-it-applies">
-<h2>Where it applies<a class="headerlink" href="#where-it-applies" title="Link to this heading">¶</a></h2>
+<h2>Where it applies<a class="headerlink" href="#where-it-applies" title="Link to this heading">#</a></h2>
 <p>The events take the condensing limit’s duty for the whole
 stretch from the nameplate cut-out (the knee) to the stop. That is the tank’s
 path only where the condensing limit is the limit that governs that stretch.
@@ -665,7 +667,7 @@ ranges or about other humidities. With the dry outdoor coil
 <a class="reference internal" href="../models/ashpb.html"><span class="doc">ASHPB theory</span></a> gives them.</p>
 <div class="table-wrapper colwidths-given docutils container" id="charging-verdicts-ashpb">
 <table class="docutils align-default" id="charging-verdicts-ashpb">
-<caption><span class="caption-text">The 15 kW ASHPB, outdoor air from −30 to 45 °C</span><a class="headerlink" href="#charging-verdicts-ashpb" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">The 15 kW ASHPB, outdoor air from −30 to 45 °C</span><a class="headerlink" href="#charging-verdicts-ashpb" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 40.0%" />
 <col style="width: 30.0%" />
@@ -721,7 +723,7 @@ steps, and its rows carry that <code class="docutils literal notranslate"><span 
 where the compressor stays off while the call stands.</p>
 <div class="table-wrapper colwidths-given docutils container" id="charging-verdicts-wshpb-gshpb">
 <table class="docutils align-default" id="charging-verdicts-wshpb-gshpb">
-<caption><span class="caption-text">The 8 kW R290 WSHPB and GSHPB</span><a class="headerlink" href="#charging-verdicts-wshpb-gshpb" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">The 8 kW R290 WSHPB and GSHPB</span><a class="headerlink" href="#charging-verdicts-wshpb-gshpb" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 36.0%" />
 <col style="width: 24.0%" />
@@ -777,7 +779,7 @@ the tank warms. A knee accepted there would make the time on the limit and
 the electricity of a charge depend on the length of the steps.</p>
 </section>
 <section id="electricity">
-<h2>Electricity<a class="headerlink" href="#electricity" title="Link to this heading">¶</a></h2>
+<h2>Electricity<a class="headerlink" href="#electricity" title="Link to this heading">#</a></h2>
 <p>Along the stretch on the limit the condensing pressure is the
 limit’s; only the duty changes, from <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> down to <code class="docutils literal notranslate"><span class="pre">Q_min</span></code>. A step
 that spends time there solves one more cycle, at the stretch’s mean tank
@@ -802,7 +804,7 @@ in every step that gets to the limit. A stretch that fails at the knee costs
 that one cycle and no search, and its steps then cost what <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> costs.</p>
 </section>
 <section id="the-row">
-<h2>The row<a class="headerlink" href="#the-row" title="Link to this heading">¶</a></h2>
+<h2>The row<a class="headerlink" href="#the-row" title="Link to this heading">#</a></h2>
 <p>A step with both stretches reports the run-time-weighted mean of
 their two cycles for every rate (heat, power, flow), <code class="docutils literal notranslate"><span class="pre">cop_ref</span></code> and
 <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> as the ratios of those means, and the state quantities
@@ -817,7 +819,7 @@ charging withheld is the row of <code class="docutils literal notranslate"><span
 applies</em> above).</p>
 </section>
 <section id="what-it-does-not-cover">
-<h2>What it does not cover<a class="headerlink" href="#what-it-does-not-cover" title="Link to this heading">¶</a></h2>
+<h2>What it does not cover<a class="headerlink" href="#what-it-does-not-cover" title="Link to this heading">#</a></h2>
 <p>Source states in which another limit than the
 condensing one governs somewhere between the nameplate cut-out and the stop:
 there the charge ends at the nameplate cut-out, as with <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>, although
@@ -875,9 +877,9 @@ The dynamic run stops at the least duty the speed floor delivers, the
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -890,9 +892,9 @@ The dynamic run stops at the least duty the speed floor delivers, the
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>

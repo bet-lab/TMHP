@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Water-source heat pump boiler (WSHPB)" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/models/wshpb.html" />
@@ -243,7 +245,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="water-source-heat-pump-boiler-wshpb">
-<h1>Water-source heat pump boiler (WSHPB)<a class="headerlink" href="#water-source-heat-pump-boiler-wshpb" title="Link to this heading">¶</a></h1>
+<h1>Water-source heat pump boiler (WSHPB)<a class="headerlink" href="#water-source-heat-pump-boiler-wshpb" title="Link to this heading">#</a></h1>
 <p>Use the <span class="glossary" data-term="wshpb">WSHPB</span> to heat a domestic hot-water tank when the
 source water temperature comes from a measurement or another simulation.</p>
 <p><strong>Validation:</strong> no catalogue comparison. The model solves the same refrigerant cycle as the ASHPB and
@@ -257,7 +259,7 @@ the ASHP, and the test suite runs it at representative operating points (<a clas
 <a class="reference internal" href="../api/models/wshpb.html"><span class="doc">API reference</span><span class="moved-anchor" id="water-source-boiler-api-wshpb"></span><span class="moved-anchor" id="watersourceheatpumpboiler"></span><span class="moved-anchor" id="module-tmhp.water_source_heat_pump_boiler"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.__init__"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.mu_bhe_f_design"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.charge_limit_reference_C"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.K_tank_hx"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_dynamic"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_steady"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.postprocess_exergy"></span><span class="moved-anchor" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.operating_range"></span><span class="moved-anchor" id="deprecated-arguments"></span></a></p>
 </div>
 <section id="base-usage">
-<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">¶</a></h2>
+<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">WaterSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">wshpb</span> <span class="o">=</span> <span class="n">WaterSourceHeatPumpBoiler</span><span class="p">()</span>
@@ -274,7 +276,7 @@ the ASHP, and the test suite runs it at representative operating points (<a clas
 </div>
 </section>
 <section id="inputs">
-<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">¶</a></h2>
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">T_source</span></code> is the loop fluid temperature before the pump adds heat.
 <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> is the tank temperature. Both are in °C.</p></li>
@@ -285,7 +287,7 @@ fluid temperature. Omitting this schedule uses <code class="docutils literal not
 </ul>
 </section>
 <section id="key-results">
-<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">¶</a></h2>
+<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">#</a></h2>
 <p>This point delivers 8,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>) with a system COP of
 3.21. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">is</span> <span class="pre">None</span></code>. Read <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> for electrical power.
@@ -296,7 +298,7 @@ for the heat the draw schedule requested but did not receive.</p>
 <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">the seven refrigerant states</span></a> for cycle details.</p>
 </section>
 <section id="common-failures">
-<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">¶</a></h2>
+<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">#</a></h2>
 <p>A water loop has a 3 °C lower operating limit. As it approaches the
 limit, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> can report <code class="docutils literal notranslate"><span class="pre">source_fluid_freezing</span></code>.
 If no duty is feasible, <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> reports it and the unit
@@ -304,7 +306,7 @@ stays off. Check the source temperature and <code class="docutils literal notran
 <p>See <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for other limits.</p>
 </section>
 <section id="api-reference">
-<span id="wshpb-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">¶</a></h2>
+<span id="wshpb-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
 <p>See <a class="reference internal" href="../api/models/wshpb.html"><span class="doc">WSHPB classes and methods</span></a>
 for parameters, defaults and return types.</p>
 <p>For a complete schedule, see <a class="reference internal" href="../tutorials/hot-water-from-a-loop.html"><span class="doc">Heat water from a ground or water loop</span></a>.
@@ -352,9 +354,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -367,9 +369,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

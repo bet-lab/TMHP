@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Frost and defrost" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/frost.html" />
@@ -251,7 +253,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section class="model-theory" id="frost-and-defrost">
-<h1>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h1>
+<h1>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">#</a></h1>
 <p>Both air-source models account for the frost on their outdoor coil in
 heating: ASHP (air-to-air, <a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump" title="tmhp.AirSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPump</span></code></a>), which heats a
 room, and ASHPB (air-to-water, <a class="reference internal" href="../../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPumpBoiler</span></code></a>), which
@@ -259,7 +261,7 @@ charges a tank (<a class="reference internal" href="../models/ashp.html"><span c
 They share the adjustment, the coil temperature it is evaluated at and the way
 a row is averaged over it; the last two sections give what each model adds.</p>
 <section id="the-adjustment">
-<h2>The adjustment<a class="headerlink" href="#the-adjustment" title="Link to this heading">¶</a></h2>
+<h2>The adjustment<a class="headerlink" href="#the-adjustment" title="Link to this heading">#</a></h2>
 <p>In heating the outdoor coil runs below the outdoor air. Below about 5 °C it is
 below freezing and colder than the air’s dew point, so frost begins to build on it,
 capacity and power fall, and the unit periodically stops heating to melt the
@@ -284,7 +286,7 @@ t_{frac} = \frac{1}{1 + 0.01446/\Delta\omega}\]</div>
 <p>at and below an outdoor temperature of 5 °C, and no correction above it.</p>
 </section>
 <section id="the-coil-temperature">
-<span id="ashp-frost-coil"></span><h2>The coil temperature<a class="headerlink" href="#the-coil-temperature" title="Link to this heading">¶</a></h2>
+<span id="ashp-frost-coil"></span><h2>The coil temperature<a class="headerlink" href="#the-coil-temperature" title="Link to this heading">#</a></h2>
 <p>EnergyPlus estimates it from the outdoor air alone,
 <span class="math notranslate nohighlight">\(T_{coil} = 0.82\,T_{out} - 8.589\)</span>, whatever the load or the airflow
 (no source found says under what operating conditions it was fitted). Here
@@ -320,7 +322,7 @@ assumes: the airflow over the coil is the one the search chooses for the
 frost-free cycle, and the frost layer does not change it.</p>
 <div class="table-wrapper colwidths-given docutils container" id="ashp-frost-adjustment">
 <table class="docutils align-default" id="ashp-frost-adjustment">
-<caption><span class="caption-text">Frost adjustment at 2 °C and 84 % relative humidity, by coil temperature</span><a class="headerlink" href="#ashp-frost-adjustment" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Frost adjustment at 2 °C and 84 % relative humidity, by coil temperature</span><a class="headerlink" href="#ashp-frost-adjustment" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 20.0%" />
 <col style="width: 20.0%" />
@@ -389,7 +391,7 @@ capacity, 4.6 % of the power) apply at every load; only the deposition follows
 the coil.</p>
 </section>
 <section id="the-averaged-row">
-<h2>The averaged row<a class="headerlink" href="#the-averaged-row" title="Link to this heading">¶</a></h2>
+<h2>The averaged row<a class="headerlink" href="#the-averaged-row" title="Link to this heading">#</a></h2>
 <p>A row under frost is the mean over frosting and defrost, and both models
 average it the same way:</p>
 <ul class="simple">
@@ -415,7 +417,7 @@ state points are those of the frost-free cycle.</p></li>
 </ul>
 </section>
 <section id="outdoor-humidity">
-<h2>Outdoor humidity<a class="headerlink" href="#outdoor-humidity" title="Link to this heading">¶</a></h2>
+<h2>Outdoor humidity<a class="headerlink" href="#outdoor-humidity" title="Link to this heading">#</a></h2>
 <p>The outdoor humidity is an optional input: <code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">RH_out=0.7)</span></code>
 and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic(...,</span> <span class="pre">RH_out_schedule=...)</span></code> take a relative humidity as a
 fraction. Without it the model uses the <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> of its
@@ -428,7 +430,7 @@ correction off, and a <a class="reference internal" href="../../api/support/simu
 coil temperature, the options below and the default humidity.</p>
 </section>
 <section id="what-differs-from-energyplus">
-<h2>What differs from EnergyPlus<a class="headerlink" href="#what-differs-from-energyplus" title="Link to this heading">¶</a></h2>
+<h2>What differs from EnergyPlus<a class="headerlink" href="#what-differs-from-energyplus" title="Link to this heading">#</a></h2>
 <p>Besides the coil temperature, three things differ from EnergyPlus:</p>
 <ul class="simple">
 <li><p>EnergyPlus asks for a curve of defrost power. Here the compressor draws the
@@ -447,7 +449,7 @@ linearly from nothing at 5 °C to all of it at 2 °C, and runs frost-free for
 the rest.</p>
 </section>
 <section id="dry-air">
-<span id="ashp-frost-dry"></span><h2>Dry air<a class="headerlink" href="#dry-air" title="Link to this heading">¶</a></h2>
+<span id="ashp-frost-dry"></span><h2>Dry air<a class="headerlink" href="#dry-air" title="Link to this heading">#</a></h2>
 <p>The frosted-coil multipliers 0.875 and 0.954 apply whenever the
 outdoor air is below the limit, whatever its humidity, as in EnergyPlus. They
 are the fractions of capacity and power that a coil keeps, on average, with the
@@ -464,7 +466,7 @@ step into the search’s objective where the coil crosses 0 °C in air whose
 frost point is above it.</p>
 </section>
 <section id="how-much-the-band-matters">
-<span id="ashp-frost-band"></span><h2>How much the band matters<a class="headerlink" href="#how-much-the-band-matters" title="Link to this heading">¶</a></h2>
+<span id="ashp-frost-band"></span><h2>How much the band matters<a class="headerlink" href="#how-much-the-band-matters" title="Link to this heading">#</a></h2>
 <p>The width of the frost-point band is an input
 without a measurement behind it. The study of it
 (<code class="docutils literal notranslate"><span class="pre">validation/frost_band_sensitivity/</span></code>) evaluates the frost model alone at
@@ -480,7 +482,7 @@ difference from 3 K is 0.08, with a band of 0 K at −18 °C and 60 %: there a
 band of zero switches the whole fixed loss on at the frost point.</p>
 <div class="table-wrapper colwidths-given docutils container" id="ashp-frost-band-cop">
 <table class="docutils align-default" id="ashp-frost-band-cop">
-<caption><span class="caption-text">COP multiplier at the estimated coil temperature with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#ashp-frost-band-cop" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">COP multiplier at the estimated coil temperature with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#ashp-frost-band-cop" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 16.0%" />
 <col style="width: 21.0%" />
@@ -544,7 +546,7 @@ band of zero switches the whole fixed loss on at the frost point.</p>
 </div>
 <div class="table-wrapper colwidths-given docutils container" id="ashp-frost-band-capacity">
 <table class="docutils align-default" id="ashp-frost-band-capacity">
-<caption><span class="caption-text">Capacity multiplier at the estimated coil temperature with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#ashp-frost-band-capacity" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Capacity multiplier at the estimated coil temperature with a frost-point band of 0 / 3 / 6 K</span><a class="headerlink" href="#ashp-frost-band-capacity" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 16.0%" />
 <col style="width: 21.0%" />
@@ -614,7 +616,7 @@ band of zero switches the whole fixed loss on at the frost point.</p>
 the fixed losses stay in air that deposits nothing, which is EnergyPlus’
 rule (the rest is the study’s frost model: the estimated coil temperature
 and the transition between 2 and 5 °C); a band of zero switches them at the
-frost point; 3 K and 6 K spread that step over the band.</span><a class="headerlink" href="#ashp-frost-band-figure" title="Link to this image">¶</a></p>
+frost point; 3 K and 6 K spread that step over the band.</span><a class="headerlink" href="#ashp-frost-band-figure" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>Over a heating season the band matters less than these tables suggest: a
@@ -639,7 +641,7 @@ Below −20 °C in Fairbanks 82 % of the hours are at 85 % or more under the
 first reading and 7 % under the second.</p>
 <div class="table-wrapper colwidths-given docutils container" id="ashp-frost-season-energy">
 <table class="docutils align-default" id="ashp-frost-season-energy">
-<caption><span class="caption-text">Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)</span><a class="headerlink" href="#ashp-frost-season-energy" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)</span><a class="headerlink" href="#ashp-frost-season-energy" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 28.0%" />
 <col style="width: 14.0%" />
@@ -710,7 +712,7 @@ defrosts on a timer loses more in dry air than this model says, with or
 without the band.</p>
 </section>
 <section id="ashp-heating-a-room-under-frost">
-<span id="ashp-frost"></span><h2>ASHP: heating a room under frost<a class="headerlink" href="#ashp-heating-a-room-under-frost" title="Link to this heading">¶</a></h2>
+<span id="ashp-frost"></span><h2>ASHP: heating a room under frost<a class="headerlink" href="#ashp-heating-a-room-under-frost" title="Link to this heading">#</a></h2>
 <p>What the room-heating <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> adds to the averaged row:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is the mean delivered heat — the request, unless the larger
@@ -728,7 +730,7 @@ cycle the row was solved at.</p></li>
 20 °C room:</p>
 <div class="table-wrapper colwidths-given docutils container" id="ashp-frost-load-cop">
 <table class="docutils align-default" id="ashp-frost-load-cop">
-<caption><span class="caption-text">System COP under frost, by load (84 % relative humidity), wet outdoor coil</span><a class="headerlink" href="#ashp-frost-load-cop" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">System COP under frost, by load (84 % relative humidity), wet outdoor coil</span><a class="headerlink" href="#ashp-frost-load-cop" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 28.0%" />
 <col style="width: 18.0%" />
@@ -814,7 +816,7 @@ frost-free. With the band that unit draws the frost-free figure.</p>
 effect is in the mean.</p>
 </section>
 <section id="ashpb-charging-a-tank-under-frost">
-<span id="ashpb-frost"></span><h2>ASHPB: charging a tank under frost<a class="headerlink" href="#ashpb-charging-a-tank-under-frost" title="Link to this heading">¶</a></h2>
+<span id="ashpb-frost"></span><h2>ASHPB: charging a tank under frost<a class="headerlink" href="#ashpb-charging-a-tank-under-frost" title="Link to this heading">#</a></h2>
 <p>The tank-charging <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> applies the adjustment by
 default, in <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in the cycle of every dynamic step. What it
 adds to the averaged row:</p>
@@ -860,7 +862,7 @@ humidity (<code class="docutils literal notranslate"><span class="pre">defrost=F
 coil, <a class="reference internal" href="../models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>):</p>
 <div class="table-wrapper colwidths-given docutils container" id="ashpb-frost-example">
 <table class="docutils align-default" id="ashpb-frost-example">
-<caption><span class="caption-text">The default 15 kW unit delivering 8 kW to a 45 °C tank</span><a class="headerlink" href="#ashpb-frost-example" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">The default 15 kW unit delivering 8 kW to a 45 °C tank</span><a class="headerlink" href="#ashpb-frost-example" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 29.4%" />
 <col style="width: 11.8%" />
@@ -1010,9 +1012,9 @@ duty, not of a coil with frost on it. See
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -1025,9 +1027,9 @@ duty, not of a coil with frost on it. See
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>

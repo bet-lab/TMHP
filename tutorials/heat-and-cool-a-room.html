@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Heat and cool a room over a day" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/heat-and-cool-a-room.html" />
@@ -239,7 +241,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="heat-and-cool-a-room-over-a-day">
-<h1>Heat and cool a room over a day<a class="headerlink" href="#heat-and-cool-a-room-over-a-day" title="Link to this heading">¶</a></h1>
+<h1>Heat and cool a room over a day<a class="headerlink" href="#heat-and-cool-a-room-over-a-day" title="Link to this heading">#</a></h1>
 <p>Run an ASHP (air-to-air) or a GSHP through a day of heating and
 cooling with a signed load schedule, and read the electricity of each mode.</p>
 <p>A negative <code class="docutils literal notranslate"><span class="pre">Q_r_iu_schedule</span></code> requests heating, a positive value requests
@@ -285,7 +287,7 @@ divide by 3.6 million to get kWh. Check <code class="docutils literal notranslat
 electricity use. If the unit falls short, inspect
 <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">failure reasons and capacity limits</span></a>.</p>
 <section id="ground-source-space-conditioning">
-<h2>Ground-source space conditioning<a class="headerlink" href="#ground-source-space-conditioning" title="Link to this heading">¶</a></h2>
+<h2>Ground-source space conditioning<a class="headerlink" href="#ground-source-space-conditioning" title="Link to this heading">#</a></h2>
 <p>Pass the same day to a GSHP. <code class="docutils literal notranslate"><span class="pre">Ts</span></code> sets the undisturbed
 ground temperature. Outdoor air supplies the exergy reference. The
 borehole exchanges heat with the ground according to the load history.</p>
@@ -339,9 +341,9 @@ call so the borehole retains the effects of earlier loads. Each new
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -354,9 +356,9 @@ call so the borehole retains the effects of earlier loads. Each new
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

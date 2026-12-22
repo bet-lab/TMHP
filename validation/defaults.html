@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Where the defaults come from" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/defaults.html" />
@@ -254,7 +256,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="where-the-defaults-come-from">
-<h1>Where the defaults come from<a class="headerlink" href="#where-the-defaults-come-from" title="Link to this heading">¶</a></h1>
+<h1>Where the defaults come from<a class="headerlink" href="#where-the-defaults-come-from" title="Link to this heading">#</a></h1>
 <p>TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it
 produces heat-exchanger conductances, a compressor displacement, a rated air
 flow and the efficiency model of a compressor. That convenience is the point of the
@@ -282,7 +284,7 @@ so the choice was made on the measured compressor
 (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>, <em>The comparison that chose the axes</em>).</p>
 </div>
 <section id="summary">
-<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading">¶</a></h2>
+<h2>Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -449,9 +451,9 @@ the <code class="docutils literal notranslate"><span class="pre">README.md</span
 <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>.</p>
 </section>
 <section id="heat-exchanger-conductance">
-<h2>Heat-exchanger conductance<a class="headerlink" href="#heat-exchanger-conductance" title="Link to this heading">¶</a></h2>
+<h2>Heat-exchanger conductance<a class="headerlink" href="#heat-exchanger-conductance" title="Link to this heading">#</a></h2>
 <section id="the-problem">
-<h3>The problem<a class="headerlink" href="#the-problem" title="Link to this heading">¶</a></h3>
+<h3>The problem<a class="headerlink" href="#the-problem" title="Link to this heading">#</a></h3>
 <p>Every model generates its heat-exchanger conductances from a single declared
 capacity, so what has to be established is a capacity-normalised rule for each
 exchanger — not any particular machine’s conductance. Real machines do not
@@ -463,7 +465,7 @@ it is what the cycle needs: the conductance is only the means by which the
 model arrives at the saturation temperature the compressor works against.</p>
 </section>
 <section id="what-the-conductance-means">
-<h3>What the conductance means<a class="headerlink" href="#what-the-conductance-means" title="Link to this heading">¶</a></h3>
+<h3>What the conductance means<a class="headerlink" href="#what-the-conductance-means" title="Link to this heading">#</a></h3>
 <p>Every refrigerant-side exchanger in TMHP is an isothermal refrigerant against
 a single-phase fluid, <code class="docutils literal notranslate"><span class="pre">ε</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">−</span> <span class="pre">exp(−UA/C)</span></code> and <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">=</span> <span class="pre">ε</span> <span class="pre">C</span> <span class="pre">|T_in</span> <span class="pre">−</span> <span class="pre">T_sat|</span></code>.
 There is no refrigerant pressure drop and no desuperheating or subcooling
@@ -475,7 +477,7 @@ Line and coil pressure drop and the single-phase zones are inside it; it is not
 the <code class="docutils literal notranslate"><span class="pre">U·A</span></code> one would compute from the coil geometry.</p>
 </section>
 <section id="which-approach-temperature-transfers">
-<h3>Which approach temperature transfers<a class="headerlink" href="#which-approach-temperature-transfers" title="Link to this heading">¶</a></h3>
+<h3>Which approach temperature transfers<a class="headerlink" href="#which-approach-temperature-transfers" title="Link to this heading">#</a></h3>
 <p>For one operating point, the inlet temperature difference
 <code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">=</span> <span class="pre">|T_in</span> <span class="pre">−</span> <span class="pre">T_sat|</span></code>, the leaving-end approach <code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">−</span> <span class="pre">Q/C</span></code>, the LMTD and
 <code class="docutils literal notranslate"><span class="pre">UA/Q</span></code> convert into each other exactly. The choice only matters when a value
@@ -489,7 +491,7 @@ duty. The rule, fixed before the data were collected: the simplest law within
 product lines and two manufacturers.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id1">
 <table class="docutils align-default" id="id1">
-<caption><span class="caption-text">Product-line hold-out error of the predicted saturation temperature (RMSE)</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Product-line hold-out error of the predicted saturation temperature (RMSE)</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 40.0%" />
 <col style="width: 20.0%" />
@@ -561,10 +563,10 @@ airflow of the coil (<a class="reference internal" href="#maximum-fan-airflow">M
 circulation flow of a plate condenser, each at its rating.</p>
 </section>
 <section id="what-the-archive-says">
-<h3>What the archive says<a class="headerlink" href="#what-the-archive-says" title="Link to this heading">¶</a></h3>
+<h3>What the archive says<a class="headerlink" href="#what-the-archive-says" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-given docutils container" id="id2">
 <table class="docutils align-default" id="id2">
-<caption><span class="caption-text">The strata the models use (<code class="docutils literal notranslate"><span class="pre">validation/default_inputs/hx_approach</span></code>)</span><a class="headerlink" href="#id2" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">The strata the models use (<code class="docutils literal notranslate"><span class="pre">validation/default_inputs/hx_approach</span></code>)</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 30.0%" />
 <col style="width: 26.0%" />
@@ -652,10 +654,10 @@ the archive’s range (<code class="docutils literal notranslate"><span class="p
 and has no entry there.</p>
 </section>
 <section id="what-it-means-for-a-default-machine">
-<h3>What it means for a default machine<a class="headerlink" href="#what-it-means-for-a-default-machine" title="Link to this heading">¶</a></h3>
+<h3>What it means for a default machine<a class="headerlink" href="#what-it-means-for-a-default-machine" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-given docutils container" id="id3">
 <table class="docutils align-default" id="id3">
-<caption><span class="caption-text">Default conductance [W/K] (<code class="docutils literal notranslate"><span class="pre">Q</span></code> = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>)</span><a class="headerlink" href="#id3" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Default conductance [W/K] (<code class="docutils literal notranslate"><span class="pre">Q</span></code> = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>)</span><a class="headerlink" href="#id3" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 46.0%" />
 <col style="width: 18.0%" />
@@ -780,7 +782,7 @@ water-to-air coaxial evaporator.</p></li>
 </div>
 </section>
 <section id="the-boilers-sink">
-<h3>The boilers’ sink<a class="headerlink" href="#the-boilers-sink" title="Link to this heading">¶</a></h3>
+<h3>The boilers’ sink<a class="headerlink" href="#the-boilers-sink" title="Link to this heading">#</a></h3>
 <p>The tank heat exchanger of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>,
 <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> and <code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code> is an
 external plate condenser fed with tank water by a circulation pump, the
@@ -804,7 +806,7 @@ carries the duty at that rise (<a class="reference internal" href="../api/suppor
 </section>
 </section>
 <section id="compressor-displacement">
-<h2>Compressor displacement<a class="headerlink" href="#compressor-displacement" title="Link to this heading">¶</a></h2>
+<h2>Compressor displacement<a class="headerlink" href="#compressor-displacement" title="Link to this heading">#</a></h2>
 <p>The machine has to move enough refrigerant to carry the nameplate duty at the
 nameplate condition:</p>
 <div class="math-wrapper docutils container">
@@ -839,7 +841,7 @@ whether the capacity lies outside that range (<code class="docutils literal notr
 documents. A <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> you pass is used as given and has no entry there.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id4">
 <table class="docutils align-default" id="id4">
-<caption><span class="caption-text">Default displacement [cm³/rev]</span><a class="headerlink" href="#id4" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Default displacement [cm³/rev]</span><a class="headerlink" href="#id4" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 20.0%" />
 <col style="width: 20.0%" />
@@ -881,7 +883,7 @@ documents. A <code class="docutils literal notranslate"><span class="pre">V_cmp_
 delivers its nameplate at its rating condition — from the displacement:</p>
 <div class="table-wrapper colwidths-given docutils container" id="id5">
 <table class="docutils align-default" id="id5">
-<caption><span class="caption-text">Rated speed of a default machine [rev/s]</span><a class="headerlink" href="#id5" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Rated speed of a default machine [rev/s]</span><a class="headerlink" href="#id5" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 60.0%" />
 <col style="width: 40.0%" />
@@ -925,7 +927,7 @@ brine at 0 °C. Its speed ceiling, 120 rev/s, lies above the 110 rev/s the
 efficiency data reach, as that of every default machine does. If you
 know the compressor of such a machine, pass <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>.</p>
 <section id="the-class-rating-points">
-<h3>The class rating points<a class="headerlink" href="#the-class-rating-points" title="Link to this heading">¶</a></h3>
+<h3>The class rating points<a class="headerlink" href="#the-class-rating-points" title="Link to this heading">#</a></h3>
 <p><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_speed.refrigerant_aware_displacement()</span></code> evaluates the same
 relation at any declared rating point and rated speed. Two are declared per
 equipment class — EN 14511 A7/W35 for ASHPB, ISO 5151 T1 for ASHP — and
@@ -990,7 +992,7 @@ deliver. If you know your machine’s displacement, pass <code class="docutils l
 </section>
 </section>
 <section id="maximum-fan-airflow">
-<h2>Maximum fan airflow<a class="headerlink" href="#maximum-fan-airflow" title="Link to this heading">¶</a></h2>
+<h2>Maximum fan airflow<a class="headerlink" href="#maximum-fan-airflow" title="Link to this heading">#</a></h2>
 <p>A fan default has to say <em>which</em> airflow it is. Catalogues print several fan
 steps, and the one the model needs is the largest: the rated airflow is where
 the fan stops (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_max</span></code> defaults to it), where the coil conductance
@@ -1003,7 +1005,7 @@ error is kept (<code class="xref py py-func docutils literal notranslate"><span 
 capacity in kW, the result m³/s).</p>
 <div class="table-wrapper colwidths-given docutils container" id="id6">
 <table class="docutils align-default" id="id6">
-<caption><span class="caption-text">Catalogue airflow laws the constructors use</span><a class="headerlink" href="#id6" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Catalogue airflow laws the constructors use</span><a class="headerlink" href="#id6" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 34.0%" />
 <col style="width: 22.0%" />
@@ -1088,7 +1090,7 @@ gets a value, flagged <code class="docutils literal notranslate"><span class="pr
 a case, below the smallest water-to-air row.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id7">
 <table class="docutils align-default" id="id7">
-<caption><span class="caption-text">Default rated (= maximum) airflow [m³/s]</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Default rated (= maximum) airflow [m³/s]</span><a class="headerlink" href="#id7" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 40.0%" />
 <col style="width: 20.0%" />
@@ -1158,7 +1160,7 @@ can differ from the default by about ±23 %); a published airflow passed as
 <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code> replaces it.</p>
 </section>
 <section id="provenance">
-<h2>Provenance<a class="headerlink" href="#provenance" title="Link to this heading">¶</a></h2>
+<h2>Provenance<a class="headerlink" href="#provenance" title="Link to this heading">#</a></h2>
 <p>The source documents are archived locally but <strong>not</strong> committed: publisher PDFs
 and supplementary datasets are not redistributable. The tracked half is
 <code class="docutils literal notranslate"><span class="pre">validation/registry/sources.yaml</span></code>, which records what each document is,
@@ -1230,9 +1232,9 @@ survive both tests?</em>) and the results on <a class="reference internal" href=
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -1245,9 +1247,9 @@ survive both tests?</em>) and the results on <a class="reference internal" href=
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>

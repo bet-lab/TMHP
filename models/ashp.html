@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Air-source heat pump (ASHP)" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/models/ashp.html" />
@@ -243,7 +245,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="air-source-heat-pump-ashp">
-<span id="air-source-heat-pump-ashp-space-conditioning"></span><h1>Air-source heat pump (ASHP)<a class="headerlink" href="#air-source-heat-pump-ashp" title="Link to this heading">¶</a></h1>
+<span id="air-source-heat-pump-ashp-space-conditioning"></span><h1>Air-source heat pump (ASHP)<a class="headerlink" href="#air-source-heat-pump-ashp" title="Link to this heading">#</a></h1>
 <p><span class="glossary" data-term="ashp">ASHP</span> (air-to-air) heats or cools a room using outdoor air. Specify a negative load
 for heating and a positive load for cooling.</p>
 <p><strong>Validation:</strong> compared with the catalogues of 5 Daikin units, with the library’s defaults: COP
@@ -258,7 +260,7 @@ are shown but not scored (<a class="reference internal" href="../validation/ashp
 <a class="reference internal" href="../api/models/ashp.html"><span class="doc">API reference</span><span class="moved-anchor" id="air-source-space-conditioning-api-ashp"></span><span class="moved-anchor" id="airsourceheatpump"></span><span class="moved-anchor" id="module-tmhp.air_source_heat_pump"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.OBJ_CAPACITY_LIMITED"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.OBJ_INFEASIBLE"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.NARROW_FAN_FLOW_RATIO"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.INDOOR_UNIT_TYPES"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.INDOOR_UA_PER_CAPACITY"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.INDOOR_UA_KEPT_REASON"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.REQUEST_BASIS_TOTAL"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.REQUEST_BASIS_SENSIBLE"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.REQUEST_BASIS_KEY"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.REQUEST_SOLVES_KEY"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.__init__"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.ref"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.V_cmp_ref"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_superheat"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_subcool"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_hx_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.rps_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.rps_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_dis_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_cond_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.x_suction_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_approach_bounds"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.hp_capacity"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.n_ou"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.n_iu"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.E_ou_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dP_ou_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.eta_ou_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_ou"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_ou"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.indoor_unit_type"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.E_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dP_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.eta_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_iu"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_iu"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_a_room"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.defrost"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.outdoor_wet_coil"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_dynamic"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.postprocess_exergy"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.operating_range"></span><span class="moved-anchor" id="deprecated-arguments"></span></a></p>
 </div>
 <section id="base-usage">
-<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">¶</a></h2>
+<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">ashp</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span>
@@ -273,7 +275,7 @@ are shown but not scored (<a class="reference internal" href="../validation/ashp
 </div>
 </section>
 <section id="inputs">
-<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">¶</a></h2>
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>By default, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is the indoor coil load in watts. Use −3,000 for 3 kW of
 heating, +3,000 for 3 kW of cooling and zero for off.</p></li>
@@ -284,7 +286,7 @@ heating, +3,000 for 3 kW of cooling and zero for off.</p></li>
 </ul>
 </section>
 <section id="key-results">
-<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">¶</a></h2>
+<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">#</a></h2>
 <p>This point delivers 3,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>) with a system COP of
 5.17. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">is</span> <span class="pre">None</span></code>. Read <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> for electrical power.
@@ -294,7 +296,7 @@ any part of the load the unit could not serve.</p>
 <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">the seven refrigerant states</span></a> for cycle details.</p>
 </section>
 <section id="common-failures">
-<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">¶</a></h2>
+<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code> means the requested load is too small for
 continuous operation. Check <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> for the smallest duty the
 search found. At high loads, check <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> for the
@@ -302,7 +304,7 @@ constraint on output.</p>
 <p>See <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for other limits.</p>
 </section>
 <section id="api-reference">
-<span id="ashp-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">¶</a></h2>
+<span id="ashp-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
 <p>See <a class="reference internal" href="../api/models/ashp.html"><span class="doc">ASHP classes and methods</span></a>
 for parameters, defaults and return types.</p>
 <p>For a complete schedule, see <a class="reference internal" href="../tutorials/heat-and-cool-a-room.html"><span class="doc">Heat and cool a room over a day</span></a>.
@@ -350,9 +352,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -365,9 +367,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

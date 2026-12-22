@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Result keys" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/results/result-keys.html" />
@@ -254,7 +256,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="result-keys">
-<h1>Result keys<a class="headerlink" href="#result-keys" title="Link to this heading">¶</a></h1>
+<h1>Result keys<a class="headerlink" href="#result-keys" title="Link to this heading">#</a></h1>
 <p>Look up a dictionary key from <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> or a column from
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. The letters <strong>(s)</strong> and <strong>(d)</strong> mark keys that appear only
 in steady results or only in dynamic runs.</p>
@@ -284,7 +286,7 @@ in steady results or only in dynamic runs.</p>
 <a class="reference internal" href="failure-reasons.html"><span class="doc">Diagnose a failure</span></a></p>
 </div>
 <section id="how-to-read-a-result">
-<h2>How to read a result<a class="headerlink" href="#how-to-read-a-result" title="Link to this heading">¶</a></h2>
+<h2>How to read a result<a class="headerlink" href="#how-to-read-a-result" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>The unit is in the key.</strong> <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code> is in watts, <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code> in
 degrees Celsius, <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code> in cubic metres per second. A key
@@ -335,7 +337,7 @@ The families are ASHP
 </div>
 </section>
 <section id="status-and-flags">
-<h2>Status and flags<a class="headerlink" href="#status-and-flags" title="Link to this heading">¶</a></h2>
+<h2>Status and flags<a class="headerlink" href="#status-and-flags" title="Link to this heading">#</a></h2>
 <p>Keys without a unit bracket are flags or names. Read these first: they say whether the numbers of the row
 are an operating point, a reduced one, a time average, or an off row, with zero delivered heat and operating power.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
@@ -417,7 +419,7 @@ are an operating point, a reduced one, a time average, or an off row, with zero 
 </div>
 </section>
 <section id="request-capacity-and-part-load">
-<h2>Request, capacity and part load<a class="headerlink" href="#request-capacity-and-part-load" title="Link to this heading">¶</a></h2>
+<h2>Request, capacity and part load<a class="headerlink" href="#request-capacity-and-part-load" title="Link to this heading">#</a></h2>
 <p>What was asked for, what was delivered, and how a request outside the modulation range was answered.
 <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> (boiler dynamic steps) tells a time-averaged row from a continuous one.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
@@ -499,7 +501,7 @@ are an operating point, a reduced one, a time average, or an off row, with zero 
 </div>
 </section>
 <section id="heat-rates">
-<h2>Heat rates<a class="headerlink" href="#heat-rates" title="Link to this heading">¶</a></h2>
+<h2>Heat rates<a class="headerlink" href="#heat-rates" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">Q_ref_*</span></code> are refrigerant-side duties named by <em>where</em> the heat exchanger is, always ≥ 0: in heating the
 indoor unit or tank is the condenser, in cooling the indoor unit is the evaporator. Stream keys
 (<code class="docutils literal notranslate"><span class="pre">Q_a_*</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_tank_w_*</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_mix_*</span></code>) are enthalpy flows <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">c</span> <span class="pre">(T</span> <span class="pre">−</span> <span class="pre">T0)</span></code> counted from the row’s
@@ -607,7 +609,7 @@ reference temperature <code class="docutils literal notranslate"><span class="pr
 </div>
 </section>
 <section id="electrical-power-and-cop">
-<h2>Electrical power and COP<a class="headerlink" href="#electrical-power-and-cop" title="Link to this heading">¶</a></h2>
+<h2>Electrical power and COP<a class="headerlink" href="#electrical-power-and-cop" title="Link to this heading">#</a></h2>
 <p>All <code class="docutils literal notranslate"><span class="pre">E_*</span></code> are electrical input, ≥ 0, and 0 on an off row. COPs are NaN on an off or failed row, never 0.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
 <table class="key-index docutils align-default">
@@ -672,7 +674,7 @@ reference temperature <code class="docutils literal notranslate"><span class="pr
 </div>
 </section>
 <section id="frost-and-defrost-ashp-ashpb">
-<h2>Frost and defrost (ASHP, ASHPB)<a class="headerlink" href="#frost-and-defrost-ashp-ashpb" title="Link to this heading">¶</a></h2>
+<h2>Frost and defrost (ASHP, ASHPB)<a class="headerlink" href="#frost-and-defrost-ashp-ashpb" title="Link to this heading">#</a></h2>
 <p>Present on every ASHP and ASHPB row; neutral (0 or 1) in cooling, above the frosting limit and with <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code>. In an ASHPB dynamic frame <code class="docutils literal notranslate"><span class="pre">E_defrost</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code> and the two frost-free rates are step averages like the other rates. See <a class="reference internal" href="../concepts/shared/frost.html"><span class="doc">Frost and defrost</span></a>.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
 <table class="key-index docutils align-default">
@@ -733,7 +735,7 @@ reference temperature <code class="docutils literal notranslate"><span class="pr
 </div>
 </section>
 <section id="compressor-and-cycle">
-<h2>Compressor and cycle<a class="headerlink" href="#compressor-and-cycle" title="Link to this heading">¶</a></h2>
+<h2>Compressor and cycle<a class="headerlink" href="#compressor-and-cycle" title="Link to this heading">#</a></h2>
 <p>Values of the running machine. On an off row speeds and flows are 0 and efficiencies NaN.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
 <table class="key-index docutils align-default">
@@ -794,7 +796,7 @@ reference temperature <code class="docutils literal notranslate"><span class="pr
 </div>
 </section>
 <section id="air-side">
-<h2>Air side<a class="headerlink" href="#air-side" title="Link to this heading">¶</a></h2>
+<h2>Air side<a class="headerlink" href="#air-side" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">T0</span></code> is the reference (dead-state) temperature of the row, from which the enthalpy and exergy flows are
 counted. It is also the outdoor air at the outdoor coil of ASHP and ASHPB and around the collector or PV array
 of a solar or battery variant. On GSHP, GSHPB and WSHPB without such a subsystem it does not change <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>
@@ -938,7 +940,7 @@ or <code class="docutils literal notranslate"><span class="pre">E_tot</span></co
 </div>
 </section>
 <section id="ground-and-source-water-loop">
-<h2>Ground and source-water loop<a class="headerlink" href="#ground-and-source-water-loop" title="Link to this heading">¶</a></h2>
+<h2>Ground and source-water loop<a class="headerlink" href="#ground-and-source-water-loop" title="Link to this heading">#</a></h2>
 <p>The loop fluid is named from the borehole’s side: <code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span></code> <em>enters the borehole</em>, i.e. leaves the heat
 pump (the coldest fluid in heating); <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span></code> leaves the borehole and enters the heat pump. WSHPB
 reuses these names for its source-water coil.</p>
@@ -1125,7 +1127,7 @@ runs the requested point: then the value of the diagnostic row it reports
 </div>
 </section>
 <section id="tank-and-hot-water">
-<h2>Tank and hot water<a class="headerlink" href="#tank-and-hot-water" title="Link to this heading">¶</a></h2>
+<h2>Tank and hot water<a class="headerlink" href="#tank-and-hot-water" title="Link to this heading">#</a></h2>
 <p>Boiler families. Flows are step means in a dynamic row. A stream that does not flow reports 0 for its flow, its
 enthalpy flow and its exergy flow, and NaN for its temperature (there is no water to have one), in the three
 boilers alike: on a step without a draw <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_mix_w_out</span></code> and <code class="docutils literal notranslate"><span class="pre">X_mix_w_out</span></code> are 0 and
@@ -1207,7 +1209,7 @@ include this column.</p></td>
 </div>
 </section>
 <section id="time">
-<h2>Time<a class="headerlink" href="#time" title="Link to this heading">¶</a></h2>
+<h2>Time<a class="headerlink" href="#time" title="Link to this heading">#</a></h2>
 <p>Every dynamic frame carries the time of its rows; the index stays the step number. Row <code class="docutils literal notranslate"><span class="pre">i</span></code> covers
 <code class="docutils literal notranslate"><span class="pre">i·dt_s</span></code> to <code class="docutils literal notranslate"><span class="pre">(i+1)·dt_s</span></code>.</p>
 <div class="table-wrapper colwidths-given key-index docutils container">
@@ -1237,7 +1239,7 @@ include this column.</p></td>
 </div>
 </section>
 <section id="refrigerant-state-points">
-<h2>Refrigerant state points<a class="headerlink" href="#refrigerant-state-points" title="Link to this heading">¶</a></h2>
+<h2>Refrigerant state points<a class="headerlink" href="#refrigerant-state-points" title="Link to this heading">#</a></h2>
 <p>Every family reports the same seven points of the cycle, in <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in every dynamic row.
 An off or failed row carries NaN. For a zeotropic blend the condenser’s dew and bubble points differ by
 the glide (R407C: about 4.5 K; R410A: 0.1 K). Every family reports the dew point under
@@ -1313,7 +1315,7 @@ evaporating pressure, the pressure the cycle is fixed at; a blend enters the eva
 </div>
 </section>
 <section id="exergy">
-<h2>Exergy<a class="headerlink" href="#exergy" title="Link to this heading">¶</a></h2>
+<h2>Exergy<a class="headerlink" href="#exergy" title="Link to this heading">#</a></h2>
 <p>Exergy columns are added by post-processing, with the row’s <code class="docutils literal notranslate"><span class="pre">T0</span> <span class="pre">[°C]</span></code> as the dead state.
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> adds them in every family; <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> adds them for ASHP only
 (<code class="docutils literal notranslate"><span class="pre">postprocess=True</span></code>, the default). <code class="docutils literal notranslate"><span class="pre">X_*</span></code> is an exergy flow or the exergy of a heat or power,
@@ -1659,7 +1661,7 @@ without a running cycle carry NaN or 0.</p>
 </div>
 </section>
 <section id="keys-that-appear-only-in-some-results">
-<h2>Keys that appear only in some results<a class="headerlink" href="#keys-that-appear-only-in-some-results" title="Link to this heading">¶</a></h2>
+<h2>Keys that appear only in some results<a class="headerlink" href="#keys-that-appear-only-in-some-results" title="Link to this heading">#</a></h2>
 <p>These are not in every default result. Composed variants (solar thermal, PV
 and storage, UV lamp) add their own columns, described on <a class="reference internal" href="../concepts/shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>
 and <a class="reference internal" href="../concepts/models/gshpb.html"><span class="doc">GSHPB theory</span></a>.</p>
@@ -1725,7 +1727,7 @@ apply).</p></td>
 </div>
 </section>
 <section id="renamed-keys">
-<h2>Renamed keys<a class="headerlink" href="#renamed-keys" title="Link to this heading">¶</a></h2>
+<h2>Renamed keys<a class="headerlink" href="#renamed-keys" title="Link to this heading">#</a></h2>
 <p>Each quantity has one key in every family, and the compressor reports the
 three quantities of its maps. The table lists the keys that older code may
 still read, with the key that replaces each. The results carry only the new
@@ -1839,7 +1841,7 @@ it: the share of the step the tank thermostat kept the compressor on.</p></td>
 </div>
 </section>
 <section id="checking-a-result-in-code">
-<h2>Checking a result in code<a class="headerlink" href="#checking-a-result-in-code" title="Link to this heading">¶</a></h2>
+<h2>Checking a result in code<a class="headerlink" href="#checking-a-result-in-code" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ok</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;none&quot;</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">]</span>
 </span><span data-line="2"><span class="n">running</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;hp_is_on&quot;</span><span class="p">]</span>
 </span><span data-line="3"><span class="n">below_range</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;compressor_min_speed&quot;</span>   <span class="c1"># off: the speed floor delivers more</span>
@@ -1895,9 +1897,9 @@ leave demand unmet. See <a class="reference internal" href="failure-reasons.html
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -1910,9 +1912,9 @@ leave demand unmet. See <a class="reference internal" href="failure-reasons.html
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

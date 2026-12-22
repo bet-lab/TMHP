@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Simulate a day of hot water use" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/realistic-dynamic-simulation.html" />
@@ -243,13 +245,13 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="simulate-a-day-of-hot-water-use">
-<h1>Simulate a day of hot water use<a class="headerlink" href="#simulate-a-day-of-hot-water-use" title="Link to this heading">¶</a></h1>
+<h1>Simulate a day of hot water use<a class="headerlink" href="#simulate-a-day-of-hot-water-use" title="Link to this heading">#</a></h1>
 <p>Run an ASHPB (air-to-water) for one day. The tank
 starts at 55 °C and supplies 100 L of domestic hot water (DHW) in
 two draws. The compressor starts four times. Why does it sometimes
 reduce its output even though every draw is met?</p>
 <section id="follow-the-tank-through-the-day">
-<h2>Follow the tank through the day<a class="headerlink" href="#follow-the-tank-through-the-day" title="Link to this heading">¶</a></h2>
+<h2>Follow the tank through the day<a class="headerlink" href="#follow-the-tank-through-the-day" title="Link to this heading">#</a></h2>
 <link rel="stylesheet" href="../_static/css/day-explorer.css">
 <div id="day-explorer" class="tmhp-day" role="region" aria-label="24-hour simulation" hidden>
   <div class="day-controls">
@@ -290,7 +292,7 @@ reduce its output even though every draw is met?</p>
 <p><span class="caption-text">The R32 ASHPB uses its default controls, including frost and defrost.
 Dashed lines mark the effective thermostat bounds. Cumulative system
 COP divides heat delivered to the tank by total electricity since
-midnight.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+midnight.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>At <strong>06:15</strong> the condensing temperature limit reduces the heat rate.
@@ -307,7 +309,7 @@ uses peaks of 12 and 8 L/min at 07:00 and 20:00. It starts at 50 °C
 and the air ranges from 1 to 13 °C.</p>
 </section>
 <section id="the-schedule-arrays">
-<h2>The schedule arrays<a class="headerlink" href="#the-schedule-arrays" title="Link to this heading">¶</a></h2>
+<h2>The schedule arrays<a class="headerlink" href="#the-schedule-arrays" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">simulation_period_sec</span> <span class="o">=</span> <span class="mi">24</span> <span class="o">*</span> <span class="mi">3600</span>
@@ -337,7 +339,7 @@ and the air ranges from 1 to 13 °C.</p>
 </div>
 </section>
 <section id="running-and-saving">
-<h2>Running and saving<a class="headerlink" href="#running-and-saving" title="Link to this heading">¶</a></h2>
+<h2>Running and saving<a class="headerlink" href="#running-and-saving" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">ashpb</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">)</span>
@@ -357,7 +359,7 @@ the same shape as the returned object — convenient for piping
 into pandas / Excel without re-running the simulation.</p>
 </section>
 <section id="inspecting-the-run">
-<h2>Inspecting the run<a class="headerlink" href="#inspecting-the-run" title="Link to this heading">¶</a></h2>
+<h2>Inspecting the run<a class="headerlink" href="#inspecting-the-run" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Energy balance over the day</span>
 </span><span data-line="2"><span class="n">E_cmp_kWh</span>   <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">*</span> <span class="n">dt_s</span> <span class="o">/</span> <span class="mf">3.6e6</span>
 </span><span data-line="3"><span class="n">E_tot_kWh</span>   <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">*</span> <span class="n">dt_s</span> <span class="o">/</span> <span class="mf">3.6e6</span>
@@ -392,7 +394,7 @@ so unmet DHW heat is 0 kWh. Compare <a class="reference internal" href="../getti
 <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for these two diagnostics.</p>
 </section>
 <section id="where-to-go-next">
-<h2>Where to go next<a class="headerlink" href="#where-to-go-next" title="Link to this heading">¶</a></h2>
+<h2>Where to go next<a class="headerlink" href="#where-to-go-next" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Replace the synthetic outdoor schedule with real weather data
 resampled to your <code class="docutils literal notranslate"><span class="pre">dt_s</span></code>.</p></li>
@@ -444,9 +446,9 @@ passing the longer <code class="docutils literal notranslate"><span class="pre">
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -459,9 +461,9 @@ passing the longer <code class="docutils literal notranslate"><span class="pre">
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

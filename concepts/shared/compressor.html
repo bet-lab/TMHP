@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Compressor" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/compressor.html" />
@@ -252,7 +254,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="compressor">
-<h1>Compressor<a class="headerlink" href="#compressor" title="Link to this heading">¶</a></h1>
+<h1>Compressor<a class="headerlink" href="#compressor" title="Link to this heading">#</a></h1>
 <p>Every compressor-based model – <a class="reference internal" href="../../api/models/ashp.html#tmhp.air_source_heat_pump.AirSourceHeatPump" title="tmhp.AirSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPump</span></code></a>,
 <a class="reference internal" href="../../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPump</span></code></a>, <a class="reference internal" href="../../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.AirSourceHeatPumpBoiler</span></code></a>,
 <a class="reference internal" href="../../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpBoiler</span></code></a>, <a class="reference internal" href="../../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.WaterSourceHeatPumpBoiler</span></code></a>
@@ -294,7 +296,7 @@ estimate is kept in <code class="docutils literal notranslate"><span class="pre"
 speed and the refrigerant mass flow of the reference state are then solved
 self-consistently at the model’s rating condition.</p>
 <section id="what-each-symbol-means">
-<h2>What each symbol means<a class="headerlink" href="#what-each-symbol-means" title="Link to this heading">¶</a></h2>
+<h2>What each symbol means<a class="headerlink" href="#what-each-symbol-means" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -354,7 +356,7 @@ a catalogue by <a class="reference internal" href="../../api/support/refrigerant
 evaluates the scaled maps at each candidate shaft speed.</p>
 </section>
 <section id="rating-conditions">
-<h2>Rating conditions<a class="headerlink" href="#rating-conditions" title="Link to this heading">¶</a></h2>
+<h2>Rating conditions<a class="headerlink" href="#rating-conditions" title="Link to this heading">#</a></h2>
 <p>The constructor uses a reference point to size the compressor. A simulation
 can use different temperatures and loads. The reference calculation uses
 dry air coils and the density at the rating inlet temperature
@@ -452,7 +454,7 @@ pass a complete <a class="reference internal" href="../../api/support/refrigeran
 the heat exchanger inlets already set.</p>
 </section>
 <section id="how-it-is-solved">
-<h2>How it is solved<a class="headerlink" href="#how-it-is-solved" title="Link to this heading">¶</a></h2>
+<h2>How it is solved<a class="headerlink" href="#how-it-is-solved" title="Link to this heading">#</a></h2>
 <p>At the rating point the load-side duty is <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>, so the load-side
 saturation temperature follows from that heat exchanger directly. In heating,
 the solver tries actual speeds inside <code class="docutils literal notranslate"><span class="pre">[rps_min,</span> <span class="pre">rps_max]</span></code>. At each speed it
@@ -481,7 +483,7 @@ with the smallest or largest duty sampled); the same caveat applies to a
 scaled map.</p>
 </section>
 <section id="when-it-fails">
-<h2>When it fails<a class="headerlink" href="#when-it-fails" title="Link to this heading">¶</a></h2>
+<h2>When it fails<a class="headerlink" href="#when-it-fails" title="Link to this heading">#</a></h2>
 <p>A rated capacity the machine cannot reach is an inconsistent machine
 definition, not a numerical event. With <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> omitted, the
 constructor raises <a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateError" title="tmhp.reference_state.ReferenceStateError"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.reference_state.ReferenceStateError</span></code></a> (a
@@ -521,7 +523,7 @@ at a pressure the compressor is not built for. Enlarge the condenser, give
 the <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> of the actual compressor, or pass <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>.</p>
 </section>
 <section id="compressor-efficiency-baseline-and-speed">
-<h2>Compressor efficiency baseline and speed<a class="headerlink" href="#compressor-efficiency-baseline-and-speed" title="Link to this heading">¶</a></h2>
+<h2>Compressor efficiency baseline and speed<a class="headerlink" href="#compressor-efficiency-baseline-and-speed" title="Link to this heading">#</a></h2>
 <p>All five heat-pump models close the compressor with three quantities of the
 default maps of <a class="reference internal" href="../../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a> (coefficient set
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>: one R290 scroll, the same maps for every
@@ -577,7 +579,7 @@ projected conditions. Coupled optimization explicitly includes the ground-HX
 duty-equality boundary at the PR floor.</p>
 </section>
 <section id="discharge-temperature-control">
-<h2>Discharge-temperature control<a class="headerlink" href="#discharge-temperature-control" title="Link to this heading">¶</a></h2>
+<h2>Discharge-temperature control<a class="headerlink" href="#discharge-temperature-control" title="Link to this heading">#</a></h2>
 <p>The stages of the control and its inputs (<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>)
 are listed in <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>.</p>
 <p>Wet suction is a homogeneous two-phase state at the evaporating pressure
@@ -638,7 +640,7 @@ On the default boiler with R32 the control acts at full duty: it delivers its fu
 with suction qualities of 0.971, 0.950 and 0.934. A penalty would therefore
 act on points that run at full duty (an inference; not measured).</p>
 <section id="the-control-against-the-catalogues">
-<span id="discharge-control-against-catalogues"></span><h3>The control against the catalogues<a class="headerlink" href="#the-control-against-the-catalogues" title="Link to this heading">¶</a></h3>
+<span id="discharge-control-against-catalogues"></span><h3>The control against the catalogues<a class="headerlink" href="#the-control-against-the-catalogues" title="Link to this heading">#</a></h3>
 <p>Discharge control acts on 18 of the 153 catalogue points of the scored ASHPB
 units. It
 reduces superheat alone on 2 points, including 1 with R410A. The 16 wet-suction
@@ -658,7 +660,7 @@ floor is a model input for a controller whose suction state is unspecified.</p>
 </section>
 </section>
 <section id="answering-a-point-outside-the-envelope">
-<h2>Answering a point outside the envelope<a class="headerlink" href="#answering-a-point-outside-the-envelope" title="Link to this heading">¶</a></h2>
+<h2>Answering a point outside the envelope<a class="headerlink" href="#answering-a-point-outside-the-envelope" title="Link to this heading">#</a></h2>
 <p>How each family answers a point the control cannot hold:</p>
 <ul>
 <li><p><strong>ASHP, GSHP</strong> — the candidate is rejected inside the operating-point
@@ -785,9 +787,9 @@ ladder rung and bisection point.</p></li>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -800,9 +802,9 @@ ladder rung and bisection point.</p></li>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>

@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="GSHP theory" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/gshp.html" />
@@ -245,10 +247,10 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section class="model-theory" id="gshp-theory">
-<h1>GSHP theory<a class="headerlink" href="#gshp-theory" title="Link to this heading">¶</a></h1>
+<h1>GSHP theory<a class="headerlink" href="#gshp-theory" title="Link to this heading">#</a></h1>
 <p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/gshp.html"><span class="doc">GSHP guide</span></a>.</p>
 <section id="overview">
-<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> solves the refrigerant cycle and the response
 of the ground loop. Use <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> for the requested heat rate in watts.
 <code class="docutils literal notranslate"><span class="pre">T0</span></code> is the reference (dead-state) temperature in °C for exergy and for the
@@ -259,7 +261,7 @@ EnergyPlus EquationFit COP model with the same borehole-response
 backbone.</p>
 </section>
 <section id="defaults-that-follow-the-capacity">
-<span id="gshp-defaults"></span><h2>Defaults that follow the capacity<a class="headerlink" href="#defaults-that-follow-the-capacity" title="Link to this heading">¶</a></h2>
+<span id="gshp-defaults"></span><h2>Defaults that follow the capacity<a class="headerlink" href="#defaults-that-follow-the-capacity" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump(hp_capacity=...,</span> <span class="pre">ref=...)</span></code> is a complete machine.
 Everything on the ground side and the indoor airflow is sized from the
 capacity, so the rating-point COP is the same from 1 to 100 kW:</p>
@@ -350,7 +352,7 @@ replaced are in the <a class="reference external" href="https://github.com/bet-l
 </div>
 </section>
 <section id="source-side-mechanics">
-<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">#</a></h2>
 <p>Same g-function-based borehole as <a class="reference internal" href="gshpb.html"><span class="doc">GSHPB theory</span></a>. See that page for the
 detailed mechanic and the g-function figure. As there, the borehole is
 dynamic by default (heat capacity of fluid, pipe and grout, fluid transit;
@@ -404,14 +406,14 @@ evaporating temperature below the fluid and a cooling row its condensing
 temperature above it.</p>
 </section>
 <section id="sink-side-mechanics">
-<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">#</a></h2>
 <p>A zone temperature / load proxy stands in for the building, as in
 <a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>. The indoor-unit load <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> selects operating mode:
 positive values are cooling, negative values are heating, and zero
 values are off operation.</p>
 </section>
 <section id="part-load-the-bottom-of-the-range-and-unmet-load">
-<h2>Part load: the bottom of the range and unmet load<a class="headerlink" href="#part-load-the-bottom-of-the-range-and-unmet-load" title="Link to this heading">¶</a></h2>
+<h2>Part load: the bottom of the range and unmet load<a class="headerlink" href="#part-load-the-bottom-of-the-range-and-unmet-load" title="Link to this heading">#</a></h2>
 <p>The compressor modulates between <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. A request
 outside what the unit delivers over that range is still answered, and the row
 says how — the same convention as <a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>.</p>
@@ -426,7 +428,7 @@ is off with the compressor), NaN COP — with <code class="docutils literal notr
 diagnostic (NaN on every other row).</p>
 <div class="table-wrapper colwidths-given docutils container" id="gshp-heating-example">
 <table class="docutils align-default" id="gshp-heating-example">
-<caption><span class="caption-text">4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall</span><a class="headerlink" href="#gshp-heating-example" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall</span><a class="headerlink" href="#gshp-heating-example" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 20.0%" />
 <col style="width: 16.0%" />
@@ -514,7 +516,7 @@ and <code class="docutils literal notranslate"><span class="pre">Q_min</span> <s
 that runs the request continuously at some flow runs there.</p>
 </section>
 <section id="cop-boundary">
-<h2>COP boundary<a class="headerlink" href="#cop-boundary" title="Link to this heading">¶</a></h2>
+<h2>COP boundary<a class="headerlink" href="#cop-boundary" title="Link to this heading">#</a></h2>
 <p>The physics-based GSHP uses the same final indoor-air delivery definition as
 <a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>: <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span> <span class="pre">=</span> <span class="pre">abs(Q_a_iu_out</span> <span class="pre">-</span> <span class="pre">Q_a_iu_in)</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>.
 The actual airflow and common outdoor reference temperature define both
@@ -531,7 +533,7 @@ system electricity, separately by mode. The empirical alternative and DHW
 models keep their own COP definitions.</p>
 </section>
 <section id="empirical-alternative">
-<h2>Empirical alternative<a class="headerlink" href="#empirical-alternative" title="Link to this heading">¶</a></h2>
+<h2>Empirical alternative<a class="headerlink" href="#empirical-alternative" title="Link to this heading">#</a></h2>
 <p><a class="reference internal" href="../../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpEmpirical</span></code></a> uses the ClimateMaster TCH072
 ground-loop curves of the EnergyPlus dataset <code class="docutils literal notranslate"><span class="pre">WaterToAirHeatPumps.idf</span></code>. The
 curves give full-load capacity and power at the rated air flow and have no
@@ -600,9 +602,9 @@ at the initial ground temperature <code class="docutils literal notranslate"><sp
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -615,9 +617,9 @@ at the initial ground temperature <code class="docutils literal notranslate"><sp
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>

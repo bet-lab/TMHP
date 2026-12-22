@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -26,7 +27,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Thermodynamic cycle architecture" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/cycle-architecture.html" />
@@ -244,13 +246,13 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="thermodynamic-cycle-architecture">
-<h1>Thermodynamic cycle architecture<a class="headerlink" href="#thermodynamic-cycle-architecture" title="Link to this heading">¶</a></h1>
+<h1>Thermodynamic cycle architecture<a class="headerlink" href="#thermodynamic-cycle-architecture" title="Link to this heading">#</a></h1>
 <p>Air-, ground- and water-source heat pumps share a refrigerant loop.
 The source supplies heat to the evaporator. The condenser delivers
 heat to the sink. The two boundary models determine which temperatures
 and flows the refrigerant sees.</p>
 <section id="the-shared-core">
-<h2>The shared core<a class="headerlink" href="#the-shared-core" title="Link to this heading">¶</a></h2>
+<h2>The shared core<a class="headerlink" href="#the-shared-core" title="Link to this heading">#</a></h2>
 <p>Select a component to see its equations, source code and API. The state
 numbers follow the refrigerant in heating mode and match those of
 <a class="reference internal" href="../tutorials/visualize-the-cycle.html#cycle-explorer"><span class="std std-ref">Explore the cycle</span></a>. The examples use ASHPB
@@ -432,7 +434,7 @@ keep their physical location labels.</p>
 <figcaption>
 <p><span class="caption-text">Model-family view of TMHP. The refrigerant-cycle core stays fixed;
 the model families swap the environmental medium, demand
-boundary, and optional subsystems around that core.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+boundary, and optional subsystems around that core.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>The cycle solves for the inlet and outlet states of the compressor and
@@ -447,7 +449,7 @@ live on each model’s page under <a class="reference internal" href="../models/
 boundary (DHW tank or building load) is documented the same way.</p>
 </section>
 <section id="composed-subsystems">
-<h2>Composed subsystems<a class="headerlink" href="#composed-subsystems" title="Link to this heading">¶</a></h2>
+<h2>Composed subsystems<a class="headerlink" href="#composed-subsystems" title="Link to this heading">#</a></h2>
 <p>ASHPB and GSHPB variants reuse the same cycle and add subsystems.</p>
 <ul class="simple">
 <li><p><strong>Solar thermal collector (STC) preheat</strong> heats the mains water that
@@ -464,7 +466,7 @@ tank without subsystems. ASHPB has no <code class="docutils literal notranslate"
 <p>These are documented under <a class="reference internal" href="../api/support/subsystems.html"><span class="doc">Subsystems</span></a>.</p>
 </section>
 <section id="why-the-structure-matters">
-<h2>Why the structure matters<a class="headerlink" href="#why-the-structure-matters" title="Link to this heading">¶</a></h2>
+<h2>Why the structure matters<a class="headerlink" href="#why-the-structure-matters" title="Link to this heading">#</a></h2>
 <p>Because the refrigerant-cycle core is reused across the cycle-resolved
 families, a parameter sweep across refrigerants, source types, or
 subsystem combinations doesn’t require re-implementing the
@@ -517,9 +519,9 @@ source/sink boundary are matched.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -532,9 +534,9 @@ source/sink boundary are matched.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/widgets/architecture.js?v=b15e7fea"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

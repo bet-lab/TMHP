@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Solar and battery variants" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/models/solar-and-battery.html" />
@@ -248,7 +250,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="solar-and-battery-variants">
-<h1>Solar and battery variants<a class="headerlink" href="#solar-and-battery-variants" title="Link to this heading">¶</a></h1>
+<h1>Solar and battery variants<a class="headerlink" href="#solar-and-battery-variants" title="Link to this heading">#</a></h1>
 <p>Add a solar thermal collector, or a photovoltaic (PV) array with a
 battery, to an ASHPB (air-to-water) or a GSHPB. Each variant is a
 subclass of its base boiler: it takes the base boiler’s arguments and a
@@ -262,7 +264,7 @@ component object, and its dynamic results carry the component’s keys.</p>
 <a class="reference internal" href="#theory-and-api">Theory and API</a></p>
 </div>
 <section id="variants">
-<h2>Variants<a class="headerlink" href="#variants" title="Link to this heading">¶</a></h2>
+<h2>Variants<a class="headerlink" href="#variants" title="Link to this heading">#</a></h2>
 <p>Each variant needs a component object and, for a dynamic run, the
 irradiance schedules <code class="docutils literal notranslate"><span class="pre">I_DN_schedule</span></code> and <code class="docutils literal notranslate"><span class="pre">I_dH_schedule</span></code>.</p>
 <div class="table-wrapper colwidths-given docutils container">
@@ -347,7 +349,7 @@ grid supplies the rest.</p></td>
 </div>
 </section>
 <section id="build-a-variant">
-<h2>Build a variant<a class="headerlink" href="#build-a-variant" title="Link to this heading">¶</a></h2>
+<h2>Build a variant<a class="headerlink" href="#build-a-variant" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
 <li><p>Make the component. <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a>
 is a 2 m² flat-plate collector and
@@ -412,7 +414,7 @@ with outdoor air at 5 °C and a tank that starts at 50 °C. At noon and at
 </div>
 </section>
 <section id="ashpb-with-pv-and-a-battery">
-<h2>ASHPB with PV and a battery<a class="headerlink" href="#ashpb-with-pv-and-a-battery" title="Link to this heading">¶</a></h2>
+<h2>ASHPB with PV and a battery<a class="headerlink" href="#ashpb-with-pv-and-a-battery" title="Link to this heading">#</a></h2>
 <p>Run the day through an ASHPB with the default array and battery.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASHPB_PV_ESS</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnergyStorageSystem</span><span class="p">,</span> <span class="n">PhotovoltaicSystem</span>
@@ -438,7 +440,7 @@ each draw and is empty before the draw ends. The grid supplies the remaining 3.4
 output is discarded (<code class="docutils literal notranslate"><span class="pre">E_dump</span> <span class="pre">[W]</span></code>).</p>
 </section>
 <section id="gshpb-with-a-routed-collector">
-<h2>GSHPB with a routed collector<a class="headerlink" href="#gshpb-with-a-routed-collector" title="Link to this heading">¶</a></h2>
+<h2>GSHPB with a routed collector<a class="headerlink" href="#gshpb-with-a-routed-collector" title="Link to this heading">#</a></h2>
 <p>Run the same day through a GSHPB with the default collector.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_STC_routed</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolarThermalCollector</span>
@@ -470,12 +472,12 @@ and <code class="docutils literal notranslate"><span class="pre">T0</span></code
 <code class="docutils literal notranslate"><span class="pre">&quot;ground&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;off&quot;</span></code>.</p>
 </section>
 <section id="read-the-results">
-<h2>Read the results<a class="headerlink" href="#read-the-results" title="Link to this heading">¶</a></h2>
+<h2>Read the results<a class="headerlink" href="#read-the-results" title="Link to this heading">#</a></h2>
 <p>These are the main keys the variants add to the rows of
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. For the keys of the base boilers, see
 <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>.</p>
 <section id="collector-keys">
-<h3>Collector keys<a class="headerlink" href="#collector-keys" title="Link to this heading">¶</a></h3>
+<h3>Collector keys<a class="headerlink" href="#collector-keys" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -522,7 +524,7 @@ idle collector.</p></td>
 </div>
 </section>
 <section id="pv-and-battery-keys">
-<h3>PV and battery keys<a class="headerlink" href="#pv-and-battery-keys" title="Link to this heading">¶</a></h3>
+<h3>PV and battery keys<a class="headerlink" href="#pv-and-battery-keys" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -564,7 +566,7 @@ without grid import.</p></td>
 </section>
 </section>
 <section id="theory-and-api">
-<h2>Theory and API<a class="headerlink" href="#theory-and-api" title="Link to this heading">¶</a></h2>
+<h2>Theory and API<a class="headerlink" href="#theory-and-api" title="Link to this heading">#</a></h2>
 <p>The collector model, the loop controller and its protections, and the PV
 and battery balances are in <a class="reference internal" href="../concepts/shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>; the variants
 of each family are in the Composed variants sections of
@@ -618,9 +620,9 @@ in <a class="reference internal" href="../api/support/subsystems.html"><span cla
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -633,9 +635,9 @@ in <a class="reference internal" href="../api/support/subsystems.html"><span cla
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

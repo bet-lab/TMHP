@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Compare refrigerants" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/swap-refrigerant.html" />
@@ -246,7 +248,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="compare-refrigerants">
-<h1>Compare refrigerants<a class="headerlink" href="#compare-refrigerants" title="Link to this heading">¶</a></h1>
+<h1>Compare refrigerants<a class="headerlink" href="#compare-refrigerants" title="Link to this heading">#</a></h1>
 <p>Compare four refrigerants in an ASHPB (air-to-water)
 delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure
 levels, electrical input and system COP all come from the same steady
@@ -266,7 +268,7 @@ before sizing — these tables are screening tools, not design
 data.</p>
 </div>
 <section id="sweep">
-<h2>Sweep<a class="headerlink" href="#sweep" title="Link to this heading">¶</a></h2>
+<h2>Sweep<a class="headerlink" href="#sweep" title="Link to this heading">#</a></h2>
 <p>Keep the model defaults for the wet outdoor coil, frost and defrost.
 At this outdoor temperature the defrost fraction is positive for
 all four fluids. A constructor warning for R32 or R410A concerns the
@@ -309,7 +311,7 @@ below fixes the tank temperature at 55 °C.</p>
 </div>
 </section>
 <section id="the-cycles-side-by-side">
-<h2>The cycles, side by side<a class="headerlink" href="#the-cycles-side-by-side" title="Link to this heading">¶</a></h2>
+<h2>The cycles, side by side<a class="headerlink" href="#the-cycles-side-by-side" title="Link to this heading">#</a></h2>
 <p>Read the upper horizontal segment of each cycle against the common
 logarithmic pressure scale. The condensing pressures are <strong>3.88 MPa
 for R32</strong>, <strong>2.09 MPa for R290</strong>, <strong>3.79 MPa for R410A</strong> and <strong>1.66 MPa
@@ -322,12 +324,12 @@ has the lowest pressure on both sides of this cycle.</p>
 <p><span class="caption-text">ASHPB at 5 °C outdoors, 55 °C tank water and 8 kW of heat to the
 tank. The dashed paths join the running refrigerant states. The
 system COP above each panel includes the default frost and defrost
-corrections.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+corrections.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="compare-two-cycle-diagrams">
-<h2>Compare two cycle diagrams<a class="headerlink" href="#compare-two-cycle-diagrams" title="Link to this heading">¶</a></h2>
+<h2>Compare two cycle diagrams<a class="headerlink" href="#compare-two-cycle-diagrams" title="Link to this heading">#</a></h2>
 <p>The explorer uses a separate 14 kW cycle with fixed heat exchanger
 conductances. Use it to study how the state points move with source and
 sink temperature. For the 8 kW boiler COP, use the sweep above.</p>
@@ -386,7 +388,7 @@ sink temperature. For the 8 kW boiler COP, use the sweep above.</p>
 <script src="../_static/js/widgets/cycle.js"></script>
 </section>
 <section id="reading-the-result">
-<h2>Reading the result<a class="headerlink" href="#reading-the-result" title="Link to this heading">¶</a></h2>
+<h2>Reading the result<a class="headerlink" href="#reading-the-result" title="Link to this heading">#</a></h2>
 <p>A few things to look for:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> — should be <code class="docutils literal notranslate"><span class="pre">none</span></code> for all four at
@@ -405,7 +407,7 @@ the heat exchangers are identical.</p></li>
 </ul>
 </section>
 <section id="refrigerant-properties">
-<span id="reference-table"></span><h2>Refrigerant properties<a class="headerlink" href="#refrigerant-properties" title="Link to this heading">¶</a></h2>
+<span id="reference-table"></span><h2>Refrigerant properties<a class="headerlink" href="#refrigerant-properties" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given refrigerant-table docutils container">
 <table class="refrigerant-table docutils align-default">
 <colgroup>
@@ -538,11 +540,11 @@ matters for evaporator design and for fractionation behaviour on
 a leak-and-recharge cycle.</p>
 </section>
 <section id="refrigerant-catalogue">
-<h2>Refrigerant catalogue<a class="headerlink" href="#refrigerant-catalogue" title="Link to this heading">¶</a></h2>
+<h2>Refrigerant catalogue<a class="headerlink" href="#refrigerant-catalogue" title="Link to this heading">#</a></h2>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-0">
-R32</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" for="sd-tab-item-0">
+R32</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <p><strong>Difluoromethane</strong> · single-component HFC</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">A2L low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 675</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 78 °C</span></p>
@@ -561,8 +563,8 @@ an oil cooler or liquid injection may be needed.</p>
 in most markets.</p>
 </div>
 <input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-1">
-R290</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" for="sd-tab-item-1">
+R290</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <p><strong>Propane</strong> · natural hydrocarbon refrigerant</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">A3 flammable</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 3</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 97 °C</span></p>
@@ -581,8 +583,8 @@ outdoor units with a hydronic loop into the building.</p>
 commercial DHW heat pumps, EU residential.</p>
 </div>
 <input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-2">
-R600a</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" for="sd-tab-item-2">
+R600a</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <p><strong>Isobutane</strong> · natural hydrocarbon refrigerant</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">A3 flammable</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 3</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 135 °C</span></p>
@@ -599,8 +601,8 @@ a few hundred watts. A3 flammability charge limits apply.</p>
 very-small (&lt;300 W) heat-pump products.</p>
 </div>
 <input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-3">
-R454B</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" for="sd-tab-item-3">
+R454B</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <p><strong>R32 / R1234yf zeotropic blend</strong> (68.9 / 31.1) · HFC/HFO</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">A2L low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">GWP 466</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 78 °C</span></p>
@@ -620,8 +622,8 @@ and heat pumps in markets where R410A is being retired
 (US, EU).</p>
 </div>
 <input id="sd-tab-item-4" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-4">
-R134a</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" for="sd-tab-item-4">
+R134a</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <p><strong>1,1,1,2-Tetrafluoroethane</strong> · single-component HFC</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">A1 non-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">GWP 1430</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 101 °C</span></p>
@@ -639,8 +641,8 @@ centrifugal chillers, transport refrigeration. Newer
 designs increasingly use R513A or R1234ze(E) instead.</p>
 </div>
 <input id="sd-tab-item-5" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-5">
-R513A</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" for="sd-tab-item-5">
+R513A</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 <p><strong>R1234yf / R134a azeotropic blend</strong> (56 / 44) · HFC/HFO</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">A1 non-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">GWP 631</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 94 °C</span></p>
@@ -657,8 +659,8 @@ Slightly lower volumetric capacity than R134a.</p>
 heat pumps where the A1 rating is required.</p>
 </div>
 <input id="sd-tab-item-6" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-6">
-R410A</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" for="sd-tab-item-6">
+R410A</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
 <p><strong>R32 / R125 zeotropic blend</strong> (50 / 50) · legacy HFC</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">A1 non-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">GWP 2088</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 72 °C</span></p>
@@ -677,8 +679,8 @@ applications.</p>
 legacy service. Not recommended for new system design.</p>
 </div>
 <input id="sd-tab-item-7" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-7">
-R1234ze(E)</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" for="sd-tab-item-7">
+R1234ze(E)</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
 <p><strong>trans-1,3,3,3-Tetrafluoropropene</strong> · single-component HFO</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">A2L low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP &lt;1</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 109 °C</span></p>
@@ -697,8 +699,8 @@ heating / industrial water-to-water heat pumps producing
 80–95 °C LWT.</p>
 </div>
 <input id="sd-tab-item-8" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-8">
-R744</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-8-content" class="sd-tab-label" for="sd-tab-item-8">
+R744</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
 <p><strong>Carbon dioxide</strong> · natural inorganic refrigerant</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">A1 non-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 1</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 31 °C — transcritical</span></p>
@@ -729,8 +731,8 @@ commercial / supermarket refrigeration, transport
 refrigeration.</p>
 </div>
 <input id="sd-tab-item-9" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-9">
-R717</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" for="sd-tab-item-9">
+R717</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
 <p><strong>Ammonia (NH:sub:`3`)</strong> · natural inorganic refrigerant</p>
 <p><span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">B2L toxic, low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 0</span>
 <span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 132 °C</span></p>
@@ -755,7 +757,7 @@ recovered industrial heat.</p>
 </div>
 </section>
 <section id="picking-by-application">
-<h2>Picking by application<a class="headerlink" href="#picking-by-application" title="Link to this heading">¶</a></h2>
+<h2>Picking by application<a class="headerlink" href="#picking-by-application" title="Link to this heading">#</a></h2>
 <p>Use the sweep above as a screening step against the constraints
 that actually matter for your application. A rough decision
 guide:</p>
@@ -795,7 +797,7 @@ with realistic schedules — see
 <a class="reference internal" href="realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a>.</p>
 </section>
 <section id="screening-criteria-summary">
-<h2>Screening criteria summary<a class="headerlink" href="#screening-criteria-summary" title="Link to this heading">¶</a></h2>
+<h2>Screening criteria summary<a class="headerlink" href="#screening-criteria-summary" title="Link to this heading">#</a></h2>
 <p>To recap the levers when picking from the table:</p>
 <ul class="simple">
 <li><p><strong>Operating-point COP</strong> — what the sweep above reports. The
@@ -861,9 +863,9 @@ implications.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -876,9 +878,9 @@ implications.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

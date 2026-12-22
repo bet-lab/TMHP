@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Integrations" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/integrations/index.html" />
@@ -240,7 +242,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="integrations">
-<h1>Integrations<a class="headerlink" href="#integrations" title="Link to this heading">¶</a></h1>
+<h1>Integrations<a class="headerlink" href="#integrations" title="Link to this heading">#</a></h1>
 <p>Only <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> (ASHPB) runs inside another
 program. In EnergyPlus, a Python plugin answers each heating request with
 its <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady" title="tmhp.AirSourceHeatPumpBoiler.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>, and reuses the
@@ -250,7 +252,7 @@ an FMU. Run the other models in Python.</p>
 <p>The adapters are optional. <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">tmhp</span></code> loads none of them, and the FMU
 tooling comes with the <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra.</p>
 <section id="can-i">
-<span id="integrations-can-i"></span><h2>Can I…?<a class="headerlink" href="#can-i" title="Link to this heading">¶</a></h2>
+<span id="integrations-can-i"></span><h2>Can I…?<a class="headerlink" href="#can-i" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -314,7 +316,7 @@ extra. This path has not been tested (<a class="reference internal" href="compat
 </div>
 </section>
 <section id="how-energyplus-and-an-fmi-master-run-the-ashpb">
-<span id="model-core-and-adapter-seams"></span><h2>How EnergyPlus and an FMI master run the ASHPB<a class="headerlink" href="#how-energyplus-and-an-fmi-master-run-the-ashpb" title="Link to this heading">¶</a></h2>
+<span id="model-core-and-adapter-seams"></span><h2>How EnergyPlus and an FMI master run the ASHPB<a class="headerlink" href="#how-energyplus-and-an-fmi-master-run-the-ashpb" title="Link to this heading">#</a></h2>
 <p>Every model runs directly in Python. EnergyPlus and an FMI master each
 call a different method of the ASHPB.</p>
 <div class="tmhp-diagram" data-diagram="hero"></div><p>Choose a path to see which tool supplies the inputs, which TMHP
@@ -333,7 +335,7 @@ communication step at a time, while the master owns the schedule.</p></li>
 second. Do not model the same tank in both.</p>
 </section>
 <section id="what-integrations-enable">
-<h2>What integrations enable<a class="headerlink" href="#what-integrations-enable" title="Link to this heading">¶</a></h2>
+<h2>What integrations enable<a class="headerlink" href="#what-integrations-enable" title="Link to this heading">#</a></h2>
 <div class="sd-container-fluid sd-sphinx-override sd-mb-4 docutils">
 <div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-2 sd-row-cols-md-2 sd-row-cols-lg-3 sd-g-3 sd-g-xs-3 sd-g-sm-3 sd-g-md-3 sd-g-lg-3 docutils">
 <div class="sd-col sd-d-flex-row docutils">
@@ -400,7 +402,7 @@ TMHP provides separate FMI 2.0 and FMI 3.0 artifacts.</p>
 </div>
 </section>
 <section id="integration-vocabulary">
-<h2>Integration vocabulary<a class="headerlink" href="#integration-vocabulary" title="Link to this heading">¶</a></h2>
+<h2>Integration vocabulary<a class="headerlink" href="#integration-vocabulary" title="Link to this heading">#</a></h2>
 <p><strong>EnergyPlus</strong> is a whole-building energy simulation program. Its Python
 Plugin interface lets EnergyPlus call user-defined Python classes at specific
 points during a run; a plugin is just a class derived from
@@ -427,7 +429,7 @@ that TMHP’s PythonFMU-based package needs, but the interface is standard
 FMI, not a TMHP-specific protocol.</p>
 </section>
 <section id="which-path-should-i-use">
-<h2>Which path should I use?<a class="headerlink" href="#which-path-should-i-use" title="Link to this heading">¶</a></h2>
+<h2>Which path should I use?<a class="headerlink" href="#which-path-should-i-use" title="Link to this heading">#</a></h2>
 <p>Use <a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a> when EnergyPlus already owns the plant loop,
 schedule, and tank objects, and you want TMHP to replace an empirical
 heat-pump curve with a refrigerant-cycle-resolved answer.</p>
@@ -437,7 +439,7 @@ step. This path is best for tool-to-tool coupling, and for comparing the
 FMU’s dynamic run with a native Python <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> run.</p>
 </section>
 <section id="examples-of-fmu-host-workflows">
-<h2>Examples of FMU host workflows<a class="headerlink" href="#examples-of-fmu-host-workflows" title="Link to this heading">¶</a></h2>
+<h2>Examples of FMU host workflows<a class="headerlink" href="#examples-of-fmu-host-workflows" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -546,9 +548,9 @@ experiments while keeping the heat-pump physics in the FMU.</p></td>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -561,9 +563,9 @@ experiments while keeping the heat-pump physics in the FMU.</p></td>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

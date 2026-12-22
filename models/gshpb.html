@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Ground-source heat pump boiler (GSHPB)" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/models/gshpb.html" />
@@ -243,7 +245,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="ground-source-heat-pump-boiler-gshpb">
-<h1>Ground-source heat pump boiler (GSHPB)<a class="headerlink" href="#ground-source-heat-pump-boiler-gshpb" title="Link to this heading">¶</a></h1>
+<h1>Ground-source heat pump boiler (GSHPB)<a class="headerlink" href="#ground-source-heat-pump-boiler-gshpb" title="Link to this heading">#</a></h1>
 <p>Use the <span class="glossary" data-term="gshpb">GSHPB</span> to heat a domestic hot-water tank from a borehole field.
 A dynamic run tracks how earlier loads change the borehole temperature.</p>
 <p><strong>Validation:</strong> no catalogue comparison. The model solves the same refrigerant cycle as the ASHPB and
@@ -257,7 +259,7 @@ the ASHP, and the test suite runs it at representative operating points (<a clas
 <a class="reference internal" href="../api/models/gshpb.html"><span class="doc">API reference</span><span class="moved-anchor" id="ground-source-boiler-api-gshpb"></span><span class="moved-anchor" id="groundsourceheatpumpboiler"></span><span class="moved-anchor" id="module-tmhp.ground_source_heat_pump_boiler"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_TANK_MODELS"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_DRAW_TOL_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_RUN_INTERVALS"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_HOLD_INTERVALS"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.COIL_PEAK_KEY"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_MIN_RUN_SHARE"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.ENVELOPE_STOP_TOL_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.ENVELOPE_STOP_TIME_TOL_S"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_SETPOINT_TIE_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.__init__"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.condensing_limit_control"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.source_fluid"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.dT_w_rated"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.m_dot_w_rated"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.V_tank_full"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.min_on_time_s"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.min_off_time_s"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.dT_hx_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.PR_cycle_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.PR_cycle_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.rps_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.rps_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_dis_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_cond_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.x_suction_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.mu_bhe_f_design"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.stc"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.pv"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.Q_tank_LOAD_OFF_TOL"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.dt_s"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.borehole_dynamics"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.borehole_dynamics_note"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.time"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.dt"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_bhe_f"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_bhe"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_bhe_f_out"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_bhe_f_out_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.Q_bhe"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.charge_limit_reference_C"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.K_tank_hx"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.step"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_dynamic"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_steady"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.postprocess_exergy"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.operating_range"></span><span class="moved-anchor" id="gshpb-stc-preheat"></span><span class="moved-anchor" id="usage"></span><span class="moved-anchor" id="module-tmhp.gshpb_stc_preheat"></span><span class="moved-anchor" id="tmhp.gshpb_stc_preheat.GSHPB_STC_preheat"></span><span class="moved-anchor" id="gshpb-stc-tank"></span><span class="moved-anchor" id="id1"></span><span class="moved-anchor" id="module-tmhp.gshpb_stc_tank"></span><span class="moved-anchor" id="tmhp.gshpb_stc_tank.GSHPB_STC_tank"></span><span class="moved-anchor" id="gshpb-stc-ground"></span><span class="moved-anchor" id="physical-configuration"></span><span class="moved-anchor" id="implementation"></span><span class="moved-anchor" id="module-tmhp.gshpb_stc_ground"></span><span class="moved-anchor" id="tmhp.gshpb_stc_ground.GSHPB_STC_ground"></span><span class="moved-anchor" id="tmhp.gshpb_stc_ground.GSHPB_STC_ground.__init__"></span><span class="moved-anchor" id="gshpb-stc-routed"></span><span class="moved-anchor" id="routing-as-a-control-input"></span><span class="moved-anchor" id="energy-accounting"></span><span class="moved-anchor" id="module-tmhp.gshpb_stc_routed"></span><span class="moved-anchor" id="tmhp.gshpb_stc_routed.default_solar_router"></span><span class="moved-anchor" id="tmhp.gshpb_stc_routed.GSHPB_STC_routed"></span><span class="moved-anchor" id="tmhp.gshpb_stc_routed.GSHPB_STC_routed.__init__"></span><span class="moved-anchor" id="gshpb-pv-ess"></span><span class="moved-anchor" id="module-tmhp.gshpb_pv_ess"></span><span class="moved-anchor" id="tmhp.gshpb_pv_ess.GSHPB_PV_ESS"></span><span class="moved-anchor" id="tmhp.gshpb_pv_ess.GSHPB_PV_ESS.__init__"></span><span class="moved-anchor" id="api-gshpb-deprecated-arguments"></span><span class="moved-anchor" id="deprecated-arguments"></span></a></p>
 </div>
 <section id="base-usage">
-<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">¶</a></h2>
+<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">gshpb</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span>
@@ -277,7 +279,7 @@ the ASHP, and the test suite runs it at representative operating points (<a clas
 </div>
 </section>
 <section id="inputs">
-<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">¶</a></h2>
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">T_source</span></code> is the ground-loop fluid temperature in °C before the
 pump adds heat. <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> is the tank temperature in °C.</p></li>
@@ -290,7 +292,7 @@ Only the base boiler without subsystems supports an always-full
 </ul>
 </section>
 <section id="key-results">
-<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">¶</a></h2>
+<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">#</a></h2>
 <p>This point delivers 8,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>) with a system COP of
 2.86. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">is</span> <span class="pre">None</span></code>. Read <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> for electrical power.
@@ -301,7 +303,7 @@ to check the hot water delivered.</p>
 <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">the seven refrigerant states</span></a> for cycle details.</p>
 </section>
 <section id="common-failures">
-<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">¶</a></h2>
+<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">source_fluid_freezing</span></code> means the loop liquid would fall below its
 operating limit. Check the <a class="reference internal" href="../concepts/models/gshpb.html#source-fluid"><span class="std std-ref">loop fluid</span></a> and
 <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">Ground-loop flow</span></a> settings. A <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code> clamp can indicate that a
@@ -309,7 +311,7 @@ smaller duty met the temperature limit.</p>
 <p>See <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for other limits.</p>
 </section>
 <section id="api-reference">
-<span id="gshpb-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">¶</a></h2>
+<span id="gshpb-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
 <p>See <a class="reference internal" href="../api/models/gshpb.html"><span class="doc">GSHPB classes and methods</span></a>
 for parameters, defaults and return types.</p>
 <p>See <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">Ground-loop flow</span></a> for opt-in flow-dependent component physics, optimal pump
@@ -359,9 +361,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -374,9 +376,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

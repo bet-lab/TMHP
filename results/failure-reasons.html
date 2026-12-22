@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Failure reasons" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/results/failure-reasons.html" />
@@ -258,7 +260,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="failure-reasons">
-<h1>Failure reasons<a class="headerlink" href="#failure-reasons" title="Link to this heading">¶</a></h1>
+<h1>Failure reasons<a class="headerlink" href="#failure-reasons" title="Link to this heading">#</a></h1>
 <p>Read <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> together with <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code>. A unit can run below the requested duty or remain
 off without reporting a failure.</p>
@@ -274,7 +276,7 @@ off without reporting a failure.</p>
 <a class="reference internal" href="result-keys.html"><span class="doc">Result keys</span></a></p>
 </div>
 <section id="invalid-input-versus-an-unsolvable-point">
-<h2>Invalid input versus an unsolvable point<a class="headerlink" href="#invalid-input-versus-an-unsolvable-point" title="Link to this heading">¶</a></h2>
+<h2>Invalid input versus an unsolvable point<a class="headerlink" href="#invalid-input-versus-an-unsolvable-point" title="Link to this heading">#</a></h2>
 <p>The two are kept apart. An input outside its physical range — NaN or infinity,
 a negative capacity, UA, flow or load, an efficiency outside (0, 1], a
 temperature that cannot be °C (a kelvin value such as <code class="docutils literal notranslate"><span class="pre">Ts=300</span></code>), a lower tank
@@ -287,13 +289,13 @@ load (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</s
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>; a negative or NaN one is invalid.</p>
 </section>
 <section id="the-values">
-<h2>The values<a class="headerlink" href="#the-values" title="Link to this heading">¶</a></h2>
+<h2>The values<a class="headerlink" href="#the-values" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports why a requested point could not be solved.
 The first two tables cover the five model families: ASHPB (air-to-water),
 GSHPB, WSHPB, ASHP (air-to-air) and GSHP. The others cover specific models and
 the ground-coupled solve path.</p>
 <section id="common-to-all-families">
-<h3>Common to all families<a class="headerlink" href="#common-to-all-families" title="Link to this heading">¶</a></h3>
+<h3>Common to all families<a class="headerlink" href="#common-to-all-families" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-given reason-index docutils container">
 <table class="reason-index docutils align-default">
 <colgroup>
@@ -391,7 +393,7 @@ request is <code class="docutils literal notranslate"><span class="pre">cycle_in
 </div>
 </section>
 <section id="a-request-without-an-operating-point-at-the-speed-floor-all-families">
-<span id="compressor-min-speed"></span><h3>A request without an operating point at the speed floor (all families)<a class="headerlink" href="#a-request-without-an-operating-point-at-the-speed-floor-all-families" title="Link to this heading">¶</a></h3>
+<span id="compressor-min-speed"></span><h3>A request without an operating point at the speed floor (all families)<a class="headerlink" href="#a-request-without-an-operating-point-at-the-speed-floor-all-families" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-given reason-index docutils container">
 <table class="reason-index docutils align-default">
 <colgroup>
@@ -423,7 +425,7 @@ for ASHP and GSHP. The search determines <code class="docutils literal notransla
 A boiler’s tank thermostat still controls how long it runs in a dynamic step.</p>
 </section>
 <section id="liquid-source-families-gshp-gshpb-wshpb">
-<h3>Liquid-source families (GSHP, GSHPB, WSHPB)<a class="headerlink" href="#liquid-source-families-gshp-gshpb-wshpb" title="Link to this heading">¶</a></h3>
+<h3>Liquid-source families (GSHP, GSHPB, WSHPB)<a class="headerlink" href="#liquid-source-families-gshp-gshpb-wshpb" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-given reason-index docutils container">
 <table class="reason-index docutils align-default">
 <colgroup>
@@ -459,7 +461,7 @@ antifreeze mixture, or a stronger one
 </div>
 </section>
 <section id="ashpb-only">
-<h3>ASHPB only<a class="headerlink" href="#ashpb-only" title="Link to this heading">¶</a></h3>
+<h3>ASHPB only<a class="headerlink" href="#ashpb-only" title="Link to this heading">#</a></h3>
 <div class="table-wrapper colwidths-given reason-index docutils container">
 <table class="reason-index docutils align-default">
 <colgroup>
@@ -487,7 +489,7 @@ state.</p></td>
 </div>
 </section>
 <section id="ground-coupled-solve-path-gshp-and-gshpb-with-an-active-ground-loop">
-<h3>Ground-coupled solve path (GSHP and GSHPB with an active ground loop)<a class="headerlink" href="#ground-coupled-solve-path-gshp-and-gshpb-with-an-active-ground-loop" title="Link to this heading">¶</a></h3>
+<h3>Ground-coupled solve path (GSHP and GSHPB with an active ground loop)<a class="headerlink" href="#ground-coupled-solve-path-gshp-and-gshpb-with-an-active-ground-loop" title="Link to this heading">#</a></h3>
 <p>When the ground loop is solved jointly with the cycle (the ground-flow and
 approach solvers in <code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code>), a point that cannot be met is
 returned as a <em>failed requested point</em>: <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>,
@@ -538,7 +540,7 @@ duty at any approach temperature in the search band.</p></td>
 </div>
 </section>
 <section id="curve-fit-gshp-groundsourceheatpumpempirical">
-<h3>Curve-fit GSHP (<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpEmpirical</span></code>)<a class="headerlink" href="#curve-fit-gshp-groundsourceheatpumpempirical" title="Link to this heading">¶</a></h3>
+<h3>Curve-fit GSHP (<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpEmpirical</span></code>)<a class="headerlink" href="#curve-fit-gshp-groundsourceheatpumpempirical" title="Link to this heading">#</a></h3>
 <p>The curve-fit ground-source model has no <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>. Each
 <code class="docutils literal notranslate"><span class="pre">system_update()</span></code> call sets <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>,
 <code class="docutils literal notranslate"><span class="pre">converged</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> as attributes of the model, and
@@ -590,7 +592,7 @@ condition that fails repeatedly.</p></td>
 </div>
 </section>
 <section id="a-request-above-a-limit">
-<h3>A request above a limit<a class="headerlink" href="#a-request-above-a-limit" title="Link to this heading">¶</a></h3>
+<h3>A request above a limit<a class="headerlink" href="#a-request-above-a-limit" title="Link to this heading">#</a></h3>
 <p>An inverter unit asked for more than an
 operating limit allows does not stop: its controller lowers the compressor
 frequency until the limit holds. This applies to the boilers (asked for a
@@ -694,7 +696,7 @@ failure: the largest smaller duty would sit on the critical point itself, a
 state no machine runs at.</p>
 </section>
 <section id="failure-details">
-<span id="failure-detail"></span><h3>Failure details<a class="headerlink" href="#failure-details" title="Link to this heading">¶</a></h3>
+<span id="failure-detail"></span><h3>Failure details<a class="headerlink" href="#failure-details" title="Link to this heading">#</a></h3>
 <p>When available, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the check that rejected the point.</p>
 <p>A boiler (ASHPB, GSHPB, WSHPB) <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> result whose cycle the
 solver accepted but which is not an operating point is reported as
@@ -773,7 +775,7 @@ every family <code class="docutils literal notranslate"><span class="pre">pr_cmp
 </section>
 </section>
 <section id="how-to-branch-on-it">
-<h2>How to branch on it<a class="headerlink" href="#how-to-branch-on-it" title="Link to this heading">¶</a></h2>
+<h2>How to branch on it<a class="headerlink" href="#how-to-branch-on-it" title="Link to this heading">#</a></h2>
 <p>The safest pattern depends on which question you’re asking.</p>
 <p><strong>“Is this step physically meaningful?”</strong> Use the cycle output
 directly. Off-mode rows have <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span> <span class="pre">==</span> <span class="pre">0</span></code>:</p>
@@ -806,7 +808,7 @@ the converged flag with the failure reason:</p>
 </div>
 </section>
 <section id="being-told-operatinglimitwarning">
-<span id="operating-limit-warning"></span><h2>Being told: <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code><a class="headerlink" href="#being-told-operatinglimitwarning" title="Link to this heading">¶</a></h2>
+<span id="operating-limit-warning"></span><h2>Being told: <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code><a class="headerlink" href="#being-told-operatinglimitwarning" title="Link to this heading">#</a></h2>
 <p>A reason in a result key is easy to miss, so the models also say it. Every
 notice that the machine did not do what it was asked is one warning category,
 <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> (a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>):</p>
@@ -882,7 +884,7 @@ does not warn):</p>
 them, and <code class="docutils literal notranslate"><span class="pre">tmhp.operating_limits.warn_if_operating_limited(df,</span> <span class="pre">dt_s,</span> <span class="pre">who,</span>
 <span class="pre">model)</span></code> gives a frame of <code class="docutils literal notranslate"><span class="pre">step()</span></code> rows the report <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> gives.</p>
 <section id="each-limit-in-words-and-what-to-do">
-<h3>Each limit in words, and what to do<a class="headerlink" href="#each-limit-in-words-and-what-to-do" title="Link to this heading">¶</a></h3>
+<h3>Each limit in words, and what to do<a class="headerlink" href="#each-limit-in-words-and-what-to-do" title="Link to this heading">#</a></h3>
 <p>The warnings take their wording from this table
 (<code class="docutils literal notranslate"><span class="pre">tmhp.operating_limits.LIMITS</span></code>). A limit that stops a point is named by
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>; the same limit on a point that runs at a reduced duty is
@@ -1021,7 +1023,7 @@ test conditions of a machine before a simulation is set up: see
 </section>
 </section>
 <section id="what-triggers-each-value">
-<h2>What triggers each value<a class="headerlink" href="#what-triggers-each-value" title="Link to this heading">¶</a></h2>
+<h2>What triggers each value<a class="headerlink" href="#what-triggers-each-value" title="Link to this heading">#</a></h2>
 <p>These are implementation details and may shift between releases —
 treat the values themselves as the stable contract, not the
 mechanism. Expand the cards below for the trigger conditions and
@@ -1183,7 +1185,7 @@ the name points at (<code class="docutils literal notranslate"><span class="pre"
 </div>
 </details></section>
 <section id="off-mode-fallback">
-<h2>Off-mode fallback<a class="headerlink" href="#off-mode-fallback" title="Link to this heading">¶</a></h2>
+<h2>Off-mode fallback<a class="headerlink" href="#off-mode-fallback" title="Link to this heading">#</a></h2>
 <p>When <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> differs from <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, the unit is off.
 <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> and <code class="docutils literal notranslate"><span class="pre">converged</span></code> are false, delivered heat and power are zero,
 and COP is NaN. The row retains the requested duty and any diagnostics
@@ -1192,7 +1194,7 @@ such as <code class="docutils literal notranslate"><span class="pre">Q_min</span
 keeps one row per step and reports the failures together at the end.</p>
 </section>
 <section id="where-this-is-defined-in-the-code">
-<h2>Where this is defined in the code<a class="headerlink" href="#where-this-is-defined-in-the-code" title="Link to this heading">¶</a></h2>
+<h2>Where this is defined in the code<a class="headerlink" href="#where-this-is-defined-in-the-code" title="Link to this heading">#</a></h2>
 <p>All five models report <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> in <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in
 each step of <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. See the model docstrings.</p>
 <ul class="simple">
@@ -1245,9 +1247,9 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -1260,9 +1262,9 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

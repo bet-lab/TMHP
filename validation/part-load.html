@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Part-load behaviour" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/part-load.html" />
@@ -246,7 +248,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="part-load-behaviour">
-<h1>Part-load behaviour<a class="headerlink" href="#part-load-behaviour" title="Link to this heading">¶</a></h1>
+<h1>Part-load behaviour<a class="headerlink" href="#part-load-behaviour" title="Link to this heading">#</a></h1>
 <p>A familiar assumption is that a real inverter heat pump peaks somewhere around
 a third of load and falls away below it, so a model whose COP climbs all the
 way down must be missing a penalty. The certified data do not support it.</p>
@@ -339,7 +341,7 @@ of one measured R290 scroll between 30 and 110 rev/s (<a class="reference intern
 fitted to those compressor measurements and their axes chosen on them;
 the certified trajectory below was used for neither.</p>
 <section id="two-different-curves">
-<h2>Two different curves<a class="headerlink" href="#two-different-curves" title="Link to this heading">¶</a></h2>
+<h2>Two different curves<a class="headerlink" href="#two-different-curves" title="Link to this heading">#</a></h2>
 <figure class="align-center" id="id1">
 <a class="reference internal image-reference" href="../_images/validation_part_load.svg"><img alt="Left, system COP against the heat delivered as a share of the maximum at the same temperatures, for three conditions, from the compressor's top speed (left) to its speed floor (right). Each curve rises towards the floor (the two +7 °C curves peak above it), a diamond on each marks where the 9 kW nameplate duty falls, and the stretches outside the compressor-map data are dashed. Right, the EN 14825 test-point trajectory against the certified Keymark band." src="../_images/validation_part_load.svg" style="width: 100%;" />
 </a>
@@ -349,11 +351,11 @@ delivered over the maximum the same machine delivers at those temperatures,
 the diamonds mark the 9 kW nameplate, and dashed stretches lie outside the
 compressor maps’ data. <strong>(b)</strong> Load and flow temperature fall together, as
 the certification standard specifies, over the design heating demand. These
-are not the same question and they do not have the same answer.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+are not the same question and they do not have the same answer.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <section id="panel-a-fixed-temperatures">
-<h3>Panel (a) — fixed temperatures<a class="headerlink" href="#panel-a-fixed-temperatures" title="Link to this heading">¶</a></h3>
+<h3>Panel (a) — fixed temperatures<a class="headerlink" href="#panel-a-fixed-temperatures" title="Link to this heading">#</a></h3>
 <p>Hold the source and sink where they are and move the load over the machine’s
 whole speed range, from the compressor’s speed floor (15 rev/s) to its top speed
 (120 rev/s). The horizontal axis is the heat the machine delivers as a share of
@@ -568,7 +570,7 @@ serve from the coil’s capacity margins at the fan flow limits.</p>
 </div>
 </section>
 <section id="panel-b-the-certification-trajectory">
-<h3>Panel (b) — the certification trajectory<a class="headerlink" href="#panel-b-the-certification-trajectory" title="Link to this heading">¶</a></h3>
+<h3>Panel (b) — the certification trajectory<a class="headerlink" href="#panel-b-the-certification-trajectory" title="Link to this heading">#</a></h3>
 <p>This is the curve that has to match. The modelled trajectory rises
 monotonically A → D and sits inside the certified band at all four points.
 Points A and B carry the frost and defrost adjustment at the evaporating
@@ -663,7 +665,7 @@ from the speed floor alone; nothing was added to produce it.</p>
 </div>
 </section>
 <section id="ashp-fixed-temperatures">
-<span id="air-to-air-fixed-temperatures"></span><h3>ASHP — fixed temperatures<a class="headerlink" href="#ashp-fixed-temperatures" title="Link to this heading">¶</a></h3>
+<span id="air-to-air-fixed-temperatures"></span><h3>ASHP — fixed temperatures<a class="headerlink" href="#ashp-fixed-temperatures" title="Link to this heading">#</a></h3>
 <figure class="align-center" id="id2">
 <a class="reference internal image-reference" href="../_images/validation_ashp_part_load.svg"><img alt="System COP (heating, left) and EER (cooling, right) of the 3.5 kW ASHP against the refrigerant-side coil duty as a share of its maximum at the same temperatures, at three outdoor temperatures each, with a diamond on each curve where the 3.5 kW nameplate falls and the stretches outside the compressor-map data dashed." src="../_images/validation_ashp_part_load.svg" style="width: 100%;" />
 </a>
@@ -671,7 +673,7 @@ from the speed floor alone; nothing was added to produce it.</p>
 <p><span class="caption-text">The 3.5 kW R32 ASHP at fixed temperatures, heating (indoor air
 20 °C) and cooling (27 °C), from the maximum capacity (right) to the speed
 floor (left end of each curve). Diamonds mark the 3.5 kW nameplate; dashed
-stretches lie outside the compressor maps’ data.</span><a class="headerlink" href="#id2" title="Link to this image">¶</a></p>
+stretches lie outside the compressor maps’ data.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>ASHP (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, 3.5 kW R32) is swept the same way by
@@ -773,7 +775,7 @@ the rise to the peak and the fall after it, is extrapolated.</p>
 </section>
 </section>
 <section id="what-is-not-modelled">
-<h2>What is not modelled<a class="headerlink" href="#what-is-not-modelled" title="Link to this heading">¶</a></h2>
+<h2>What is not modelled<a class="headerlink" href="#what-is-not-modelled" title="Link to this heading">#</a></h2>
 <div class="warning admonition">
 <p class="admonition-title">No on/off operation below the floor</p>
 <p>Below its modulation floor a real machine cycles on and off. Every start
@@ -813,7 +815,7 @@ three conditions of panel (a), so “full load” on a nameplate axis is not the
 of the machine’s range.</p>
 </section>
 <section id="reproduce">
-<h2>Reproduce<a class="headerlink" href="#reproduce" title="Link to this heading">¶</a></h2>
+<h2>Reproduce<a class="headerlink" href="#reproduce" title="Link to this heading">#</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.extraction.keymark_declared<span class="w">     </span><span class="c1"># the certified band</span>
 </span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>scripts.validation.part_load_figure<span class="w">        </span><span class="c1"># both panels, and validation/data/part_load_figure/</span>
 </span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.analysis.ashp_trend<span class="w">             </span><span class="c1"># air-to-air sweep, validation/data/ashp_part_load_sweep.csv</span>
@@ -878,9 +880,9 @@ read the certified band from the committed
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -893,9 +895,9 @@ read the certified band from the committed
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

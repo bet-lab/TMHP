@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Air-source heat pump boiler (ASHPB)" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/models/ashpb.html" />
@@ -243,7 +245,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="air-source-heat-pump-boiler-ashpb">
-<h1>Air-source heat pump boiler (ASHPB)<a class="headerlink" href="#air-source-heat-pump-boiler-ashpb" title="Link to this heading">¶</a></h1>
+<h1>Air-source heat pump boiler (ASHPB)<a class="headerlink" href="#air-source-heat-pump-boiler-ashpb" title="Link to this heading">#</a></h1>
 <p>Use the <span class="glossary" data-term="ashpb">ASHPB</span> (air-to-water) to heat a domestic hot-water tank from
 outdoor air. This is the model used in the
 <a class="reference internal" href="../getting-started/quickstart.html"><span class="doc">quick start</span></a>.</p>
@@ -258,7 +260,7 @@ outdoor air. This is the model used in the
 <a class="reference internal" href="../api/models/ashpb.html"><span class="doc">API reference</span><span class="moved-anchor" id="air-source-boiler-api-ashpb"></span><span class="moved-anchor" id="airsourceheatpumpboiler"></span><span class="moved-anchor" id="module-tmhp.air_source_heat_pump_boiler"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.BINDING_OUTDOOR_COIL"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.__init__"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.condensing_limit_control"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.defrost"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.outdoor_wet_coil"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.ref"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.V_cmp_ref"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dT_superheat"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dT_subcool"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dT_hx_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.PR_cycle_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.PR_cycle_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.rps_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.rps_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_dis_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_cond_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.x_suction_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.hp_capacity"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.n_ou"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.E_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dP_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.eta_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.vsd_coeffs"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.fan_params"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dT_w_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.m_dot_w_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.tank_physical"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.UA_tank_wall"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_sur_K"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.V_tank_full"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.C_tank"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dV_mix_w_out_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_tank_w_upper_bound"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_tank_w_lower_bound"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_sup_w"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_sup_w_K"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_tank_w_in"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_mix_w_out"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_tank_w_in_K"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.T_mix_w_out_K"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.tank_always_full"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.tank_level_lower_bound"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.tank_level_upper_bound"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dV_tank_w_in_refill"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.prevent_simultaneous_flow"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.hp_on_schedule"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.min_on_time_s"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.min_off_time_s"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.stc"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.pv"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dV_tank_w_in"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dV_tank_w_out"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dV_mix_sup_w_in"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.dV_mix_w_out"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.charge_limit_reference_C"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.K_tank_hx"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.make_initial_state"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_dynamic"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.postprocess_exergy"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.operating_range"></span><span class="moved-anchor" id="ashpb-stc-preheat"></span><span class="moved-anchor" id="usage"></span><span class="moved-anchor" id="module-tmhp.ashpb_stc_preheat"></span><span class="moved-anchor" id="tmhp.ashpb_stc_preheat.ASHPB_STC_preheat"></span><span class="moved-anchor" id="ashpb-stc-tank"></span><span class="moved-anchor" id="id1"></span><span class="moved-anchor" id="module-tmhp.ashpb_stc_tank"></span><span class="moved-anchor" id="tmhp.ashpb_stc_tank.ASHPB_STC_tank"></span><span class="moved-anchor" id="ashpb-pv-ess"></span><span class="moved-anchor" id="module-tmhp.ashpb_pv_ess"></span><span class="moved-anchor" id="tmhp.ashpb_pv_ess.ASHPB_PV_ESS"></span><span class="moved-anchor" id="tmhp.ashpb_pv_ess.ASHPB_PV_ESS.__init__"></span><span class="moved-anchor" id="tmhp.ashpb_pv_ess.ASHPB_PV_ESS.make_initial_state"></span><span class="moved-anchor" id="deprecated-arguments"></span></a></p>
 </div>
 <section id="base-usage">
-<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">¶</a></h2>
+<h2>Base usage<a class="headerlink" href="#base-usage" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">ashpb</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">()</span>
@@ -276,7 +278,7 @@ outdoor air. This is the model used in the
 </div>
 </section>
 <section id="inputs">
-<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">¶</a></h2>
+<h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> is the tank water entering the condenser in °C. <code class="docutils literal notranslate"><span class="pre">T0</span></code>
 is outdoor air temperature in °C.</p></li>
@@ -288,7 +290,7 @@ returns it to this tank.</p></li>
 </ul>
 </section>
 <section id="key-results">
-<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">¶</a></h2>
+<h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">#</a></h2>
 <p>This point delivers 8,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>) with a system COP of
 2.95. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">is</span> <span class="pre">None</span></code>. Read <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> for electrical power.
@@ -299,7 +301,7 @@ ran and <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet
 <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">the seven refrigerant states</span></a> for cycle details.</p>
 </section>
 <section id="common-failures">
-<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">¶</a></h2>
+<h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">#</a></h2>
 <p>With R32 or R410A the controller lowers the tank limits from 60–65 °C
 to about 53–58 °C and says so in an
 <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-warning"><span class="std std-ref">OperatingLimitWarning</span></a>. If <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>
@@ -308,7 +310,7 @@ compressor’s condensing limit.</p>
 <p>See <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for other limits.</p>
 </section>
 <section id="api-reference">
-<span id="ashpb-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">¶</a></h2>
+<span id="ashpb-api"></span><h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
 <p>See <a class="reference internal" href="../api/models/ashpb.html"><span class="doc">ASHPB classes and methods</span></a>
 for parameters, defaults and return types.</p>
 <p>For a complete schedule, see <a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a> and <a class="reference internal" href="../tutorials/solar-preheat.html#solar-preheat-example"><span class="std std-ref">Preheat mains water with a solar collector</span></a>.
@@ -356,9 +358,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -371,9 +373,9 @@ For the equations and assumptions, see <a class="reference internal" href="../co
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

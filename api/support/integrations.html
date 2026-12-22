@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Integrations" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/support/integrations.html" />
@@ -207,24 +209,24 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#adapter-package">Adapter package</a></li>
 <li><a class="reference internal" href="#module-tmhp.integrations.fmu">FMI 2.0 co-simulation</a><ul>
 <li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.author"><code class="docutils literal notranslate">author</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.description"><code class="docutils literal notranslate">description</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.to_xml"><code class="docutils literal notranslate">to_xml()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.exit_initialization_mode"><code class="docutils literal notranslate">exit_initialization_mode()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.do_step"><code class="docutils literal notranslate">do_step()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.author"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.author</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.description"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.description</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.__init__"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.to_xml"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.to_xml()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.exit_initialization_mode"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.exit_initialization_mode()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu.TmhpAshpbSlave.do_step"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.do_step()</span></code></a></li>
 </ul>
 </li>
 </ul>
 </li>
 <li><a class="reference internal" href="#module-tmhp.integrations.fmu3">FMI 3.0 co-simulation</a><ul>
 <li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.author"><code class="docutils literal notranslate">author</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.description"><code class="docutils literal notranslate">description</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.to_xml"><code class="docutils literal notranslate">to_xml()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.exit_initialization_mode"><code class="docutils literal notranslate">exit_initialization_mode()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.do_step"><code class="docutils literal notranslate">do_step()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.author"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.author</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.description"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.description</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.__init__"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.to_xml"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.to_xml()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.exit_initialization_mode"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.exit_initialization_mode()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.do_step"><code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.do_step()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -238,15 +240,15 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.metered_heat_and_power"><code class="docutils literal notranslate"><span class="pre">metered_heat_and_power()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.replay_line"><code class="docutils literal notranslate"><span class="pre">replay_line()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit"><code class="docutils literal notranslate"><span class="pre">TmhpPlantInit</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.h"><code class="docutils literal notranslate">h</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.on_user_defined_component_model"><code class="docutils literal notranslate">on_user_defined_component_model()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.__init__"><code class="docutils literal notranslate"><span class="pre">TmhpPlantInit.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.h"><code class="docutils literal notranslate"><span class="pre">TmhpPlantInit.h</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.on_user_defined_component_model"><code class="docutils literal notranslate"><span class="pre">TmhpPlantInit.on_user_defined_component_model()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate"><code class="docutils literal notranslate"><span class="pre">TmhpPlantSurrogate</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.h"><code class="docutils literal notranslate">h</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.on_user_defined_component_model"><code class="docutils literal notranslate">on_user_defined_component_model()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.__init__"><code class="docutils literal notranslate"><span class="pre">TmhpPlantSurrogate.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.h"><code class="docutils literal notranslate"><span class="pre">TmhpPlantSurrogate.h</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.on_user_defined_component_model"><code class="docutils literal notranslate"><span class="pre">TmhpPlantSurrogate.on_user_defined_component_model()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -254,9 +256,9 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#ground-response-from-geolink">Ground response from geolink</a><ul>
 <li><a class="reference internal" href="#two-routes-from-geolink-to-a-tmhp-model">Two routes from geolink to a tmhp model</a></li>
 <li><a class="reference internal" href="#tmhp.integrations.geolink.ResponseMatrixGFunction"><code class="docutils literal notranslate"><span class="pre">ResponseMatrixGFunction</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.__init__"><code class="docutils literal notranslate">__init__()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.ensure_horizon"><code class="docutils literal notranslate">ensure_horizon()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.step_mean"><code class="docutils literal notranslate">step_mean()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.__init__"><code class="docutils literal notranslate"><span class="pre">ResponseMatrixGFunction.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.ensure_horizon"><code class="docutils literal notranslate"><span class="pre">ResponseMatrixGFunction.ensure_horizon()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.step_mean"><code class="docutils literal notranslate"><span class="pre">ResponseMatrixGFunction.step_mean()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#tmhp.integrations.geolink.geolink_gfunction"><code class="docutils literal notranslate"><span class="pre">geolink_gfunction()</span></code></a></li>
@@ -301,7 +303,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="integrations">
-<h1>Integrations<a class="headerlink" href="#integrations" title="Link to this heading">¶</a></h1>
+<h1>Integrations<a class="headerlink" href="#integrations" title="Link to this heading">#</a></h1>
 <p>Optional adapters for coupling TMHP to building-energy simulators and
 co-simulation masters. These modules are intentionally kept out of the
 top-level package import path so the core package remains usable without the
@@ -316,7 +318,7 @@ adapter-specific runtimes.</p>
 <p>The EnergyPlus adapter is different: <code class="docutils literal notranslate"><span class="pre">pyenergyplus</span></code> is supplied by an
 EnergyPlus installation and is not a PyPI dependency.</p>
 <section id="interoperability-contracts">
-<h2>Interoperability contracts<a class="headerlink" href="#interoperability-contracts" title="Link to this heading">¶</a></h2>
+<h2>Interoperability contracts<a class="headerlink" href="#interoperability-contracts" title="Link to this heading">#</a></h2>
 <p>FMI co-simulation is exposed through separate FMI 2.0 and FMI 3.0 adapters.
 FMI 2.0 uses PythonFMU; FMI 3.0 uses PythonFMU3 1.x. The generated FMUs are
 tool-coupling artifacts: Python, TMHP, CoolProp, NumPy, and SciPy must be
@@ -347,7 +349,7 @@ that declare only <code class="docutils literal notranslate"><span class="pre">t
 treated as a joule sink.</p>
 </section>
 <section id="adapter-package">
-<h2>Adapter package<a class="headerlink" href="#adapter-package" title="Link to this heading">¶</a></h2>
+<h2>Adapter package<a class="headerlink" href="#adapter-package" title="Link to this heading">#</a></h2>
 <p>The adapter classes are documented once, in the module sections below; the
 package re-exports them when their optional runtime is installed.</p>
 <p id="module-tmhp.integrations">Building-energy-simulation co-simulation adapters.</p>
@@ -373,7 +375,7 @@ pip-installable).</p></li>
 </ul>
 </section>
 <section id="module-tmhp.integrations.fmu">
-<span id="fmi-2-0-co-simulation"></span><h2>FMI 2.0 co-simulation<a class="headerlink" href="#module-tmhp.integrations.fmu" title="Link to this heading">¶</a></h2>
+<span id="fmi-2-0-co-simulation"></span><h2>FMI 2.0 co-simulation<a class="headerlink" href="#module-tmhp.integrations.fmu" title="Link to this heading">#</a></h2>
 <p>FMI 2.0 co-simulation FMU wrapping the tmhp ASHPB <code class="docutils literal notranslate"><span class="pre">step()</span></code> kernel.</p>
 <p>The slave advances <a class="reference internal" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> one communication
 step at a time through the public <code class="docutils literal notranslate"><span class="pre">step()</span></code> seam, so any FMI master (fmpy,
@@ -407,41 +409,41 @@ The step solves scalar equations, and OMSimulator aborted at exit in 9 of
 </div>
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu.TmhpAshpbSlave">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.fmu.</span></span><span class="sig-name descname"><span class="pre">TmhpAshpbSlave</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.fmu.</span></span><span class="sig-name descname"><span class="pre">TmhpAshpbSlave</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Fmi2Slave</span></code></p>
 <p>ASHPB single-timestep co-simulation kernel (FMI 2.0).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
+<dd class="field-odd"><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
 </dd>
 </dl>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu.TmhpAshpbSlave.author">
-<span class="sig-name descname"><span class="pre">author</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'BET</span> <span class="pre">Lab'</span></span><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.author" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">author</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'BET</span> <span class="pre">Lab'</span></span><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.author" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu.TmhpAshpbSlave.description">
-<span class="sig-name descname"><span class="pre">description</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'tmhp</span> <span class="pre">ASHPB</span> <span class="pre">one-dt</span> <span class="pre">co-simulation</span> <span class="pre">kernel</span> <span class="pre">(FMI</span> <span class="pre">2.0)'</span></span><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.description" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">description</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'tmhp</span> <span class="pre">ASHPB</span> <span class="pre">one-dt</span> <span class="pre">co-simulation</span> <span class="pre">kernel</span> <span class="pre">(FMI</span> <span class="pre">2.0)'</span></span><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.description" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu.TmhpAshpbSlave.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
+<dd class="field-odd"><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu.TmhpAshpbSlave.to_xml">
-<span class="sig-name descname"><span class="pre">to_xml</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave.to_xml"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.to_xml" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">to_xml</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave.to_xml"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.to_xml" title="Link to this definition">#</a></dt>
 <dd><p>Build a static FMI 2.0 model description for PythonFMU.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>model_options</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>] | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p>
+<dd class="field-odd"><p><strong>model_options</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Element</span></code></span></p>
@@ -451,17 +453,17 @@ The step solves scalar equations, and OMSimulator aborted at exit in 9 of
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu.TmhpAshpbSlave.exit_initialization_mode">
-<span class="sig-name descname"><span class="pre">exit_initialization_mode</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave.exit_initialization_mode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.exit_initialization_mode" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">exit_initialization_mode</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave.exit_initialization_mode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.exit_initialization_mode" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu.TmhpAshpbSlave.do_step">
-<span class="sig-name descname"><span class="pre">do_step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">current_time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave.do_step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.do_step" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">do_step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">current_time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu.html#TmhpAshpbSlave.do_step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu.TmhpAshpbSlave.do_step" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -479,7 +481,7 @@ The step solves scalar equations, and OMSimulator aborted at exit in 9 of
 
 </section>
 <section id="module-tmhp.integrations.fmu3">
-<span id="fmi-3-0-co-simulation"></span><h2>FMI 3.0 co-simulation<a class="headerlink" href="#module-tmhp.integrations.fmu3" title="Link to this heading">¶</a></h2>
+<span id="fmi-3-0-co-simulation"></span><h2>FMI 3.0 co-simulation<a class="headerlink" href="#module-tmhp.integrations.fmu3" title="Link to this heading">#</a></h2>
 <p>FMI 3.0 co-simulation FMU wrapping the TMHP ASHPB <code class="docutils literal notranslate"><span class="pre">step()</span></code> kernel.</p>
 <p>This adapter mirrors <a class="reference internal" href="#module-tmhp.integrations.fmu" title="tmhp.integrations.fmu"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu</span></code></a> at the TMHP boundary but uses
 <code class="docutils literal notranslate"><span class="pre">pythonfmu3</span></code> and the FMI 3.0 <code class="docutils literal notranslate"><span class="pre">Fmi3StepResult</span></code> return contract. It targets
@@ -498,41 +500,41 @@ numpy, this script sets <code class="docutils literal notranslate"><span class="
 environment already sets it, as <a class="reference internal" href="#module-tmhp.integrations.fmu" title="tmhp.integrations.fmu"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu</span></code></a> does (#315).</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu3.TmhpAshpbFmi3Slave">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.fmu3.</span></span><span class="sig-name descname"><span class="pre">TmhpAshpbFmi3Slave</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.fmu3.</span></span><span class="sig-name descname"><span class="pre">TmhpAshpbFmi3Slave</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Fmi3Slave</span></code></p>
 <p>ASHPB single-timestep co-simulation kernel (FMI 3.0).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
+<dd class="field-odd"><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
 </dd>
 </dl>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.author">
-<span class="sig-name descname"><span class="pre">author</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'BET</span> <span class="pre">Lab'</span></span><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.author" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">author</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'BET</span> <span class="pre">Lab'</span></span><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.author" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.description">
-<span class="sig-name descname"><span class="pre">description</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'TMHP</span> <span class="pre">ASHPB</span> <span class="pre">one-dt</span> <span class="pre">co-simulation</span> <span class="pre">kernel</span> <span class="pre">(FMI</span> <span class="pre">3.0)'</span></span><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.description" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">description</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'TMHP</span> <span class="pre">ASHPB</span> <span class="pre">one-dt</span> <span class="pre">co-simulation</span> <span class="pre">kernel</span> <span class="pre">(FMI</span> <span class="pre">3.0)'</span></span><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.description" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
+<dd class="field-odd"><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.to_xml">
-<span class="sig-name descname"><span class="pre">to_xml</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave.to_xml"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.to_xml" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">to_xml</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave.to_xml"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.to_xml" title="Link to this definition">#</a></dt>
 <dd><p>Build a static FMI 3.0 model description for PythonFMU3.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>model_options</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>] | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>)</p>
+<dd class="field-odd"><p><strong>model_options</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Element</span></code></span></p>
@@ -542,18 +544,18 @@ environment already sets it, as <a class="reference internal" href="#module-tmhp
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.exit_initialization_mode">
-<span class="sig-name descname"><span class="pre">exit_initialization_mode</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave.exit_initialization_mode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.exit_initialization_mode" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">exit_initialization_mode</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave.exit_initialization_mode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.exit_initialization_mode" title="Link to this definition">#</a></dt>
 <dd><p>Finalize parameters and initialize the carried ASHPB state.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.do_step">
-<span class="sig-name descname"><span class="pre">do_step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">current_time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave.do_step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.do_step" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">do_step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">current_time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step_size</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/fmu3.html#TmhpAshpbFmi3Slave.do_step"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.fmu3.TmhpAshpbFmi3Slave.do_step" title="Link to this definition">#</a></dt>
 <dd><p>Advance the FMU by one FMI 3.0 communication step.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -572,7 +574,7 @@ environment already sets it, as <a class="reference internal" href="#module-tmhp
 
 </section>
 <section id="module-tmhp.integrations.energyplus_plugin">
-<span id="energyplus-python-plugin"></span><h2>EnergyPlus Python Plugin<a class="headerlink" href="#module-tmhp.integrations.energyplus_plugin" title="Link to this heading">¶</a></h2>
+<span id="energyplus-python-plugin"></span><h2>EnergyPlus Python Plugin<a class="headerlink" href="#module-tmhp.integrations.energyplus_plugin" title="Link to this heading">#</a></h2>
 <p>EnergyPlus Python Plugin adapter for the tmhp ASHPB.</p>
 <p>Surrogates <a class="reference internal" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> inside EnergyPlus as a
 <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> device. Each plant-solver call hands the plugin
@@ -582,7 +584,7 @@ refrigerant cycle with the public <code class="docutils literal notranslate"><sp
 outlet-temperature and mass-flow actuators, routing the system’s electricity
 to a metered output.</p>
 <section id="metered-electricity-and-delivered-heat-what-crosses-the-energyplus-boundary">
-<h3>Metered electricity and delivered heat (what crosses the EnergyPlus boundary)<a class="headerlink" href="#metered-electricity-and-delivered-heat-what-crosses-the-energyplus-boundary" title="Link to this heading">¶</a></h3>
+<h3>Metered electricity and delivered heat (what crosses the EnergyPlus boundary)<a class="headerlink" href="#metered-electricity-and-delivered-heat-what-crosses-the-energyplus-boundary" title="Link to this heading">#</a></h3>
 <p>The metered power is the <strong>system total</strong> <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> of the solved cycle —
 compressor <strong>plus outdoor-fan</strong> power (the plugin globals keep their
 <code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp*</span></code> names for IDF compatibility). The heat handed to the plant loop
@@ -678,7 +680,7 @@ variables <code class="docutils literal notranslate"><span class="pre">&quot;...
 </section>
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.REPLAY_LOG_LIMIT">
-<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">REPLAY_LOG_LIMIT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">24</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.REPLAY_LOG_LIMIT" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">REPLAY_LOG_LIMIT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">24</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.REPLAY_LOG_LIMIT" title="Link to this definition">#</a></dt>
 <dd><p>the first dispatched call of each hour
 outside warmup, so one design day is sampled whole.</p>
 <dl class="field-list simple">
@@ -690,7 +692,7 @@ outside warmup, so one design day is sampled whole.</p>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.REPLAY_RESULT_KEYS">
-<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">REPLAY_RESULT_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('E_tot</span> <span class="pre">[W]',</span> <span class="pre">'E_cmp</span> <span class="pre">[W]',</span> <span class="pre">'Q_ref_tank</span> <span class="pre">[W]',</span> <span class="pre">'converged',</span> <span class="pre">'failure_reason')</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.REPLAY_RESULT_KEYS" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">REPLAY_RESULT_KEYS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('E_tot</span> <span class="pre">[W]',</span> <span class="pre">'E_cmp</span> <span class="pre">[W]',</span> <span class="pre">'Q_ref_tank</span> <span class="pre">[W]',</span> <span class="pre">'converged',</span> <span class="pre">'failure_reason')</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.REPLAY_RESULT_KEYS" title="Link to this definition">#</a></dt>
 <dd><p>what the plugin acts on.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
@@ -701,7 +703,7 @@ outside warmup, so one design day is sampled whole.</p>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.GUARD_TRIP_REASON">
-<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">GUARD_TRIP_REASON</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'t_cond_below_t_in'</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.GUARD_TRIP_REASON" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">GUARD_TRIP_REASON</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'t_cond_below_t_in'</span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.GUARD_TRIP_REASON" title="Link to this definition">#</a></dt>
 <dd><p>the cycle would condense at or below the loop inlet, so the plugin stops the flow.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
@@ -712,7 +714,7 @@ outside warmup, so one design day is sampled whole.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.delivered_heat_and_power">
-<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">delivered_heat_and_power</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">res</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">q_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cp</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#delivered_heat_and_power"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.delivered_heat_and_power" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">delivered_heat_and_power</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">res</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">q_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cp</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#delivered_heat_and_power"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.delivered_heat_and_power" title="Link to this definition">#</a></dt>
 <dd><p>Heat put into the loop [W] and the electricity metered for it [W].</p>
 <p><code class="docutils literal notranslate"><span class="pre">q_request</span></code> is the load EnergyPlus asked for (capped at the nominal capacity).
 The solved cycle delivers <code class="docutils literal notranslate"><span class="pre">Q_cycle</span></code> at <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>; the loop receives
@@ -738,7 +740,7 @@ continuous duty among them – gives <code class="docutils literal notranslate">
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.metered_heat_and_power">
-<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">metered_heat_and_power</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">res</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">q_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cp</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#metered_heat_and_power"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.metered_heat_and_power" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">metered_heat_and_power</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">res</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">q_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_in</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cp</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#metered_heat_and_power"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.metered_heat_and_power" title="Link to this definition">#</a></dt>
 <dd><p>Heat the plugin hands the loop [W] and the electricity it meters [W] for one solved result.</p>
 <p><a class="reference internal" href="#tmhp.integrations.energyplus_plugin.delivered_heat_and_power" title="tmhp.integrations.energyplus_plugin.delivered_heat_and_power"><code class="xref py py-func docutils literal notranslate"><span class="pre">delivered_heat_and_power()</span></code></a> of a usable cycle; nothing when the condenser guard trips or the
 result has no positive heat and electricity to act on.</p>
@@ -760,7 +762,7 @@ result has no positive heat and electricity to act on.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.replay_line">
-<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">replay_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">res</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#replay_line"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.replay_line" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">replay_line</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">res</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#replay_line"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.replay_line" title="Link to this definition">#</a></dt>
 <dd><p>The <code class="docutils literal notranslate"><span class="pre">[replay]</span></code> log line of one dispatched call.</p>
 <p>It holds the simulation <code class="docutils literal notranslate"><span class="pre">time</span></code>, the <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> arguments and the results the plugin uses,
 and the arguments of <a class="reference internal" href="#tmhp.integrations.energyplus_plugin.metered_heat_and_power" title="tmhp.integrations.energyplus_plugin.metered_heat_and_power"><code class="xref py py-func docutils literal notranslate"><span class="pre">metered_heat_and_power()</span></code></a> with the heat and electricity the plugin handed
@@ -784,24 +786,24 @@ the very call.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.TmhpPlantInit">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">TmhpPlantInit</span></span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantInit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">TmhpPlantInit</span></span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantInit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">EnergyPlusPlugin</span></code></p>
 <p>One-shot sizing actuators so the plant loop dispatches load to the ASHPB.</p>
 <p>Bind to the <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> <em>initialization</em> program-calling
 manager (E+ runs it once before plant sizing).</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.TmhpPlantInit.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantInit.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantInit.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.__init__" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.TmhpPlantInit.h">
-<span class="sig-name descname"><span class="pre">h</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.h" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">h</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.h" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.TmhpPlantInit.on_user_defined_component_model">
-<span class="sig-name descname"><span class="pre">on_user_defined_component_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantInit.on_user_defined_component_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.on_user_defined_component_model" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">on_user_defined_component_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantInit.on_user_defined_component_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantInit.on_user_defined_component_model" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>state</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p>
@@ -816,7 +818,7 @@ manager (E+ runs it once before plant sizing).</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">TmhpPlantSurrogate</span></span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantSurrogate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.energyplus_plugin.</span></span><span class="sig-name descname"><span class="pre">TmhpPlantSurrogate</span></span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantSurrogate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">EnergyPlusPlugin</span></code></p>
 <p>Per-call ASHPB driver: read loop inlet + outdoor, solve, actuate.</p>
 <p>Bind to the <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> <em>simulation</em> program-calling
@@ -828,17 +830,17 @@ manager. Meters the system electricity – compressor plus outdoor fan,
 output. The <code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp*</span></code> names are kept for IDF compatibility.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantSurrogate.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantSurrogate.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.__init__" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.h">
-<span class="sig-name descname"><span class="pre">h</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.h" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">h</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.h" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.on_user_defined_component_model">
-<span class="sig-name descname"><span class="pre">on_user_defined_component_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantSurrogate.on_user_defined_component_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.on_user_defined_component_model" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">on_user_defined_component_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/energyplus_plugin.html#TmhpPlantSurrogate.on_user_defined_component_model"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate.on_user_defined_component_model" title="Link to this definition">#</a></dt>
 <dd><p>Solve a dispatched heating load, actuate the plant, and log the model result.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -854,7 +856,7 @@ output. The <code class="docutils literal notranslate"><span class="pre">tmhp_E_
 
 </section>
 <section id="ground-response-from-geolink">
-<h2>Ground response from geolink<a class="headerlink" href="#ground-response-from-geolink" title="Link to this heading">¶</a></h2>
+<h2>Ground response from geolink<a class="headerlink" href="#ground-response-from-geolink" title="Link to this heading">#</a></h2>
 <p>Optional. <code class="docutils literal notranslate"><span class="pre">geolink</span></code> is a separate package and is imported only when
 <a class="reference internal" href="#tmhp.integrations.geolink.geolink_gfunction" title="tmhp.integrations.geolink.geolink_gfunction"><code class="xref py py-func docutils literal notranslate"><span class="pre">geolink_gfunction()</span></code></a> is called; see
 <a class="reference internal" href="../../concepts/shared/ground-response.html"><span class="doc">Ground response</span></a>.</p>
@@ -885,7 +887,7 @@ chain (step-mean superposition, borehole resistance,
 <a class="reference internal" href="#tmhp.integrations.geolink.geolink_gfunction" title="tmhp.integrations.geolink.geolink_gfunction"><code class="xref py py-func docutils literal notranslate"><span class="pre">geolink_gfunction()</span></code></a>; <a class="reference internal" href="#tmhp.integrations.geolink.ResponseMatrixGFunction" title="tmhp.integrations.geolink.ResponseMatrixGFunction"><code class="xref py py-class docutils literal notranslate"><span class="pre">ResponseMatrixGFunction</span></code></a> itself needs
 nothing but the method above.</p>
 <section id="two-routes-from-geolink-to-a-tmhp-model">
-<h3>Two routes from geolink to a tmhp model<a class="headerlink" href="#two-routes-from-geolink-to-a-tmhp-model" title="Link to this heading">¶</a></h3>
+<h3>Two routes from geolink to a tmhp model<a class="headerlink" href="#two-routes-from-geolink-to-a-tmhp-model" title="Link to this heading">#</a></h3>
 <p><strong>The g-function route</strong> (this module) reduces the response matrix to one
 field g-function and leaves the superposition to tmhp. It is the default
 choice. Every borehole carries the same load per metre; the first hour is
@@ -939,7 +941,7 @@ the g-function route (20 W/m, <code class="docutils literal notranslate"><span c
 </section>
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.integrations.geolink.ResponseMatrixGFunction">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.geolink.</span></span><span class="sig-name descname"><span class="pre">ResponseMatrixGFunction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">response</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">soil</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">points_per_decade</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">24.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#ResponseMatrixGFunction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.ResponseMatrixGFunction" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.integrations.geolink.</span></span><span class="sig-name descname"><span class="pre">ResponseMatrixGFunction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">response</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">soil</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">points_per_decade</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">24.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#ResponseMatrixGFunction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.ResponseMatrixGFunction" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Field g-function <code class="docutils literal notranslate"><span class="pre">g(t)</span></code> [m.K/W] from a response-matrix provider.</p>
 <p>Every borehole carries the same load per metre <code class="docutils literal notranslate"><span class="pre">q'</span></code> (the field load
@@ -984,7 +986,7 @@ earlier geolink versions and for other providers.</p>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.geolink.ResponseMatrixGFunction.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">response</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">soil</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">points_per_decade</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">24.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#ResponseMatrixGFunction.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">response</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">soil</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">points_per_decade</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">24.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#ResponseMatrixGFunction.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.__init__" title="Link to this definition">#</a></dt>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1001,21 +1003,21 @@ earlier geolink versions and for other providers.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.geolink.ResponseMatrixGFunction.ensure_horizon">
-<span class="sig-name descname"><span class="pre">ensure_horizon</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">t</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#ResponseMatrixGFunction.ensure_horizon"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.ensure_horizon" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">ensure_horizon</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">t</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#ResponseMatrixGFunction.ensure_horizon"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.ensure_horizon" title="Link to this definition">#</a></dt>
 <dd><p>Recompute the grid so that it covers time <code class="docutils literal notranslate"><span class="pre">t</span></code> [s] (no-op if it already does).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>t</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.integrations.geolink.ResponseMatrixGFunction.step_mean">
-<span class="sig-name descname"><span class="pre">step_mean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tau</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#ResponseMatrixGFunction.step_mean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.step_mean" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">step_mean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tau</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#ResponseMatrixGFunction.step_mean"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.ResponseMatrixGFunction.step_mean" title="Link to this definition">#</a></dt>
 <dd><p>Mean of <code class="docutils literal notranslate"><span class="pre">g</span></code> over <code class="docutils literal notranslate"><span class="pre">[tau,</span> <span class="pre">tau</span> <span class="pre">+</span> <span class="pre">dt]</span></code> [m.K/W], exact for the interpolated <code class="docutils literal notranslate"><span class="pre">g</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1034,7 +1036,7 @@ earlier geolink versions and for other providers.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.integrations.geolink.geolink_gfunction">
-<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.geolink.</span></span><span class="sig-name descname"><span class="pre">geolink_gfunction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_b</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groundwater_velocity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groundwater_direction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dispersivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">response</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#geolink_gfunction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.geolink_gfunction" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.integrations.geolink.</span></span><span class="sig-name descname"><span class="pre">geolink_gfunction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_b</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groundwater_velocity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">groundwater_direction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dispersivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">response</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/integrations/geolink.html#geolink_gfunction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.integrations.geolink.geolink_gfunction" title="Link to this definition">#</a></dt>
 <dd><p>Field g-function computed by <code class="docutils literal notranslate"><span class="pre">geolink</span></code> for boreholes at <code class="docutils literal notranslate"><span class="pre">(x,</span> <span class="pre">y)</span></code>.</p>
 <p>Without groundwater it is geolink’s native finite line source
 (boreholes may have different lengths). With <code class="docutils literal notranslate"><span class="pre">groundwater_velocity</span></code>
@@ -1054,9 +1056,9 @@ which needs equal lengths and the ground heat capacity.</p>
 <li><p><strong>groundwater_velocity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Darcy velocity of the groundwater [m/s]; 0 (default) is pure conduction.</p></li>
 <li><p><strong>groundwater_direction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Flow direction [rad], counter-clockwise from the x axis.</p></li>
 <li><p><strong>dispersivity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Longitudinal thermal dispersivity [m] (isotropic in geolink).</p></li>
-<li><p><strong>rho_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Ground density [kg/m3] and specific heat [J/(kg K)]; required with
+<li><p><strong>rho_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Ground density [kg/m3] and specific heat [J/(kg K)]; required with
 groundwater flow (they set the thermal front velocity).</p></li>
-<li><p><strong>c_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Ground density [kg/m3] and specific heat [J/(kg K)]; required with
+<li><p><strong>c_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Ground density [kg/m3] and specific heat [J/(kg K)]; required with
 groundwater flow (they set the thermal front velocity).</p></li>
 <li><p><strong>response</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>) – A geolink response model to use instead of the two above.</p></li>
 </ul>
@@ -1113,9 +1115,9 @@ groundwater flow (they set the thermal front velocity).</p></li>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -1128,9 +1130,9 @@ groundwater flow (they set the thermal front velocity).</p></li>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>

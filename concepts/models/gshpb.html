@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="GSHPB theory" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/gshpb.html" />
@@ -257,10 +259,10 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section class="model-theory" id="gshpb-theory">
-<h1>GSHPB theory<a class="headerlink" href="#gshpb-theory" title="Link to this heading">¶</a></h1>
+<h1>GSHPB theory<a class="headerlink" href="#gshpb-theory" title="Link to this heading">#</a></h1>
 <p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/gshpb.html"><span class="doc">GSHPB guide</span></a>.</p>
 <section id="overview">
-<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
 <p><span class="glossary" data-term="gshpb">GSHPB</span> solves the closed refrigerant cycle against a borehole heat
 exchanger characterised by a precomputed <strong>g-function</strong>. The class is
 <a class="reference internal" href="../../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpBoiler</span></code></a>. Composed variants
@@ -288,7 +290,7 @@ same as for the ASHPB variants — see <a class="reference internal" href="../sh
 (<code class="docutils literal notranslate"><span class="pre">tmhp._stc_scenarios</span></code>).</p>
 </section>
 <section id="default-sizing">
-<span id="gshpb-defaults"></span><h2>Default sizing<a class="headerlink" href="#default-sizing" title="Link to this heading">¶</a></h2>
+<span id="gshpb-defaults"></span><h2>Default sizing<a class="headerlink" href="#default-sizing" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (default 8 kW) and the refrigerant set the component
 sizes. The constructor uses <a class="reference internal" href="../shared/compressor.html"><span class="doc">B0/W55</span></a> to solve
 the rated compressor speed. At the default flow the plate condenser
@@ -419,7 +421,7 @@ With <code class="docutils literal notranslate"><span class="pre">ref=&quot;R410
 to 57.9 °C with an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>.</p>
 </section>
 <section id="cycle-closures">
-<h2>Cycle closures<a class="headerlink" href="#cycle-closures" title="Link to this heading">¶</a></h2>
+<h2>Cycle closures<a class="headerlink" href="#cycle-closures" title="Link to this heading">#</a></h2>
 <p>Two relations hold in every running result (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and each
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> row).</p>
 <ul class="simple">
@@ -440,7 +442,7 @@ exchanger already carries the duty at 1 K (a compressor at low speed against
 an evaporator sized for the full capacity), down to 0.05 K.</p>
 </section>
 <section id="ground-loop-liquid-and-its-freezing-limit">
-<span id="source-fluid"></span><h2>Ground-loop liquid and its freezing limit<a class="headerlink" href="#ground-loop-liquid-and-its-freezing-limit" title="Link to this heading">¶</a></h2>
+<span id="source-fluid"></span><h2>Ground-loop liquid and its freezing limit<a class="headerlink" href="#ground-loop-liquid-and-its-freezing-limit" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> says what circulates between the borefield and the
 evaporator (<a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.source_fluid" title="tmhp.source_fluid"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.source_fluid</span></code></a>). The same argument and the same rule
 apply to <a class="reference internal" href="../../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPump</span></code></a> and
@@ -650,7 +652,7 @@ to speak of, pass a hand-built fluid:</p>
 </div>
 </section>
 <section id="steady-state-a-request-without-an-operating-point">
-<span id="boiler-steady-min-capacity"></span><h2>Steady state: a request without an operating point<a class="headerlink" href="#steady-state-a-request-without-an-operating-point" title="Link to this heading">¶</a></h2>
+<span id="boiler-steady-min-capacity"></span><h2>Steady state: a request without an operating point<a class="headerlink" href="#steady-state-a-request-without-an-operating-point" title="Link to this heading">#</a></h2>
 <p>A request without an operating point is not run, as in <a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a> and
 <a class="reference internal" href="gshp.html"><span class="doc">GSHP theory</span></a> (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>). With the source flow and the tank
 temperature given, the operating point of a request is the one approach at
@@ -669,7 +671,7 @@ runs at <code class="docutils literal notranslate"><span class="pre">hp_capacity
 is added to the off time.</p>
 </section>
 <section id="dynamic-operation">
-<h2>Dynamic operation<a class="headerlink" href="#dynamic-operation" title="Link to this heading">¶</a></h2>
+<h2>Dynamic operation<a class="headerlink" href="#dynamic-operation" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> follows the tank thermostat (<code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code>
 / <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code>, 55 / 65 °C) inside each step: a step reports
 the fraction of it the compressor ran (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), its
@@ -708,7 +710,7 @@ within its bounds, but they average hot-water draws over the hour; use
 10–15 min steps or shorter when the draw profile matters.</p>
 </section>
 <section id="source-side-mechanics">
-<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">#</a></h2>
 <p>For the GSHPB and the GSHP, the source-side dynamics are encoded in a
 <strong>g-function</strong> — the dimensionless thermal response of a borehole
 field to a unit heat-extraction step. TMHP precomputes the
@@ -742,12 +744,12 @@ All of this is described in <a class="reference internal" href="../shared/ground
 geometries. The 1 × 1 field is the single-borehole baseline;
 2 × 2 and 4 × 4 diverge as borehole-to-borehole thermal
 interference accumulates over the multi-year horizon. Generated
-by <code class="docutils literal notranslate"><span class="pre">scripts/visualization/g_function_curve.py</span></code>.</span><a class="headerlink" href="#gshpb-g-function-figure" title="Link to this image">¶</a></p>
+by <code class="docutils literal notranslate"><span class="pre">scripts/visualization/g_function_curve.py</span></code>.</span><a class="headerlink" href="#gshpb-g-function-figure" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="sink-side-mechanics">
-<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">#</a></h2>
 <p>Single-node DHW tank, implicit per-step solve — the same demand-side
 sink used by the ASHPB and the WSHPB. A step whose
 implicit solve returns no root is solved again with the same energy balance
@@ -780,7 +782,7 @@ are the ones the step’s energy balance was solved with.
 <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_unmet</span> <span class="pre">[m3/s]</span></code> the demand the tank could not supply. Such a
 run starts with <code class="docutils literal notranslate"><span class="pre">tank_level_init</span></code> of at least <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>.</p>
 <section id="tank-backends">
-<span id="gshpb-tank-backends"></span><h3>Tank backends<a class="headerlink" href="#tank-backends" title="Link to this heading">¶</a></h3>
+<span id="gshpb-tank-backends"></span><h3>Tank backends<a class="headerlink" href="#tank-backends" title="Link to this heading">#</a></h3>
 <p>The base GSHPB supports three values of <code class="docutils literal notranslate"><span class="pre">tank_model</span></code>. Only <code class="docutils literal notranslate"><span class="pre">&quot;lumped&quot;</span></code>
 takes a subsystem: a model with an <code class="docutils literal notranslate"><span class="pre">stc</span></code>, <code class="docutils literal notranslate"><span class="pre">pv</span></code> or <code class="docutils literal notranslate"><span class="pre">uv</span></code> argument, and
 the solar and battery variants, refuse the multi-node tanks
@@ -915,7 +917,7 @@ evaluated at the mean temperature.</p>
 </section>
 </section>
 <section id="composed-variants">
-<h2>Composed variants<a class="headerlink" href="#composed-variants" title="Link to this heading">¶</a></h2>
+<h2>Composed variants<a class="headerlink" href="#composed-variants" title="Link to this heading">#</a></h2>
 <p>The tank-side variants are composed the same way as the ASHPB’s
 (<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>), from the subsystems of <a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>.
 The ground-side STC variants route collected solar heat into the borehole
@@ -923,8 +925,8 @@ field instead of, or in exclusive alternation with, the tank. For a day run thro
 the variants add to the results, see <a class="reference internal" href="../../models/solar-and-battery.html"><span class="doc">Solar and battery variants</span></a>.</p>
 <div class="sd-tab-set composition-tabs docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-0">
-Base</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" for="sd-tab-item-0">
+Base</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <p>The standalone GSHPB: borehole-field g-function source, R290 cycle,
 DHW tank charge.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
@@ -943,8 +945,8 @@ DHW tank charge.</p>
 </div>
 </div>
 <input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-1">
-+ STC preheat</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" for="sd-tab-item-1">
++ STC preheat</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <p>Adds a flat-plate STC that preheats mains water entering the
 tank. Reduces the tank-charge duty the heat pump has to deliver.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_STC_preheat</span>
@@ -956,8 +958,8 @@ tank. Reduces the tank-charge duty the heat pump has to deliver.</p>
 </div>
 </div>
 <input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-2">
-+ STC tank loop</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" for="sd-tab-item-2">
++ STC tank loop</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <p>A pumped collector loop draws tank water, heats it and returns it,
 under a differential controller with a storage high limit
 (<code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code>, 85 °C).</p>
@@ -970,8 +972,8 @@ under a differential controller with a storage high limit
 </div>
 </div>
 <input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-3">
-+ STC ground</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" for="sd-tab-item-3">
++ STC ground</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <p>STC injects collected heat into the borehole loop for seasonal
 ground charging; the DHW tank balance remains heat-pump-only.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_STC_ground</span>
@@ -983,8 +985,8 @@ ground charging; the DHW tank balance remains heat-pump-only.</p>
 </div>
 </div>
 <input id="sd-tab-item-4" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-4">
-+ STC routed</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" for="sd-tab-item-4">
++ STC routed</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <p>A per-step router sends solar heat either to the tank or to the
 borehole field. The default policy serves a cold tank first, then
 charges the ground.</p>
@@ -997,8 +999,8 @@ charges the ground.</p>
 </div>
 </div>
 <input id="sd-tab-item-5" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-5">
-+ PV / ESS</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" for="sd-tab-item-5">
++ PV / ESS</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
 <p>Photovoltaic generation + ESS preferentially feeds the
 compressor and auxiliaries.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_PV_ESS</span>
@@ -1015,15 +1017,15 @@ compressor and auxiliaries.</p>
 </div>
 </div>
 <section id="the-solar-preheat-circuit">
-<span id="stc-preheat"></span><h3>The solar preheat circuit<a class="headerlink" href="#the-solar-preheat-circuit" title="Link to this heading">¶</a></h3>
+<span id="stc-preheat"></span><h3>The solar preheat circuit<a class="headerlink" href="#the-solar-preheat-circuit" title="Link to this heading">#</a></h3>
 <p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_preheat.GSHPB_STC_preheat" title="tmhp.GSHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_preheat</span></code></a> heats the incoming mains water before it enters the tank.</p>
 </section>
 <section id="the-solar-tank-loop">
-<span id="stc-tank-loop"></span><h3>The solar tank loop<a class="headerlink" href="#the-solar-tank-loop" title="Link to this heading">¶</a></h3>
+<span id="stc-tank-loop"></span><h3>The solar tank loop<a class="headerlink" href="#the-solar-tank-loop" title="Link to this heading">#</a></h3>
 <p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a> circulates water through a solar collector to heat the tank.</p>
 </section>
 <section id="solar-heat-to-the-ground-loop">
-<span id="stc-to-ground-loop"></span><h3>Solar heat to the ground loop<a class="headerlink" href="#solar-heat-to-the-ground-loop" title="Link to this heading">¶</a></h3>
+<span id="stc-to-ground-loop"></span><h3>Solar heat to the ground loop<a class="headerlink" href="#solar-heat-to-the-ground-loop" title="Link to this heading">#</a></h3>
 <p>Besides <code class="docutils literal notranslate"><span class="pre">Q_solar_ground</span></code> the result carries the collector columns of the tank
 variant (<code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_w_in</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_pump_w_out</span></code>,
 <code class="docutils literal notranslate"><span class="pre">Q_l_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">T_stc_*</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">E_stc_pump</span></code>), so the collector balance
@@ -1041,7 +1043,7 @@ the clock window was closed is not started until it has cooled.</p>
 <p>See <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_ground.GSHPB_STC_ground" title="tmhp.GSHPB_STC_ground"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_ground</span></code></a> for the constructor parameters.</p>
 </section>
 <section id="solar-heat-routed-between-tank-and-ground">
-<span id="stc-routed-between-tank-and-ground"></span><h3>Solar heat routed between tank and ground<a class="headerlink" href="#solar-heat-routed-between-tank-and-ground" title="Link to this heading">¶</a></h3>
+<span id="stc-routed-between-tank-and-ground"></span><h3>Solar heat routed between tank and ground<a class="headerlink" href="#solar-heat-routed-between-tank-and-ground" title="Link to this heading">#</a></h3>
 <p>The result carries the same collector columns as <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a>.
 While the collector is active, every step closes
 <code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span> <span class="pre">=</span> <span class="pre">(Q_stc_w_out</span> <span class="pre">-</span> <span class="pre">Q_stc_w_in)</span> <span class="pre">+</span> <span class="pre">Q_l_stc</span></code> and
@@ -1056,7 +1058,7 @@ has cooled.</p>
 <p>See <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed" title="tmhp.GSHPB_STC_routed"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_routed</span></code></a> for the constructor parameters.</p>
 </section>
 <section id="solar-power-and-a-battery">
-<span id="pv-ess"></span><h3>Solar power and a battery<a class="headerlink" href="#solar-power-and-a-battery" title="Link to this heading">¶</a></h3>
+<span id="pv-ess"></span><h3>Solar power and a battery<a class="headerlink" href="#solar-power-and-a-battery" title="Link to this heading">#</a></h3>
 <p>Routing and balances are the same as for <a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_pv_ess.ASHPB_PV_ESS" title="tmhp.ASHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code></a> (see
 <a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>): no grid export (surplus is <code class="docutils literal notranslate"><span class="pre">E_dump</span></code>), every loss is a column
 (<code class="docutils literal notranslate"><span class="pre">Q_l_ctrl</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_inv</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_ess</span></code>) and each step closes
@@ -1107,9 +1109,9 @@ has cooled.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -1122,9 +1124,9 @@ has cooled.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>

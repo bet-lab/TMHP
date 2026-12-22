@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="WSHPB theory" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/wshpb.html" />
@@ -244,16 +246,16 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section class="model-theory" id="wshpb-theory">
-<h1>WSHPB theory<a class="headerlink" href="#wshpb-theory" title="Link to this heading">¶</a></h1>
+<h1>WSHPB theory<a class="headerlink" href="#wshpb-theory" title="Link to this heading">#</a></h1>
 <p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/wshpb.html"><span class="doc">WSHPB guide</span></a>.</p>
 <section id="overview">
-<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code> (<span class="glossary" data-term="wshpb">WSHPB</span>) uses a prescribed water-loop
 inlet temperature in °C. Set <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> to the heat rate requested
 by the tank in watts.</p>
 </section>
 <section id="default-sizing">
-<span id="wshpb-defaults"></span><h2>Default sizing<a class="headerlink" href="#default-sizing" title="Link to this heading">¶</a></h2>
+<span id="wshpb-defaults"></span><h2>Default sizing<a class="headerlink" href="#default-sizing" title="Link to this heading">#</a></h2>
 <p>As for <a class="reference internal" href="gshpb.html"><span class="doc">GSHPB theory</span></a>, <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (default 8 kW) and the refrigerant are
 enough: a plate condenser with circulating water at
 <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(c_w</span> <span class="pre">·</span> <span class="pre">5</span> <span class="pre">K)</span></code> whose <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> reproduces
@@ -319,7 +321,7 @@ thermostat switches the compressor, which runs at <code class="docutils literal 
 a step.</p>
 </section>
 <section id="loop-liquid-and-its-freezing-limit">
-<h2>Loop liquid and its freezing limit<a class="headerlink" href="#loop-liquid-and-its-freezing-limit" title="Link to this heading">¶</a></h2>
+<h2>Loop liquid and its freezing limit<a class="headerlink" href="#loop-liquid-and-its-freezing-limit" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> is the liquid circulating between the heat pump and the coil
 in the source water: <code class="docutils literal notranslate"><span class="pre">&quot;water&quot;</span></code> (default) or an antifreeze mixture such as
 <code class="docutils literal notranslate"><span class="pre">&quot;MPG-25%&quot;</span></code>. The rule is that of <a class="reference internal" href="gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a> on the GSHPB page: the
@@ -339,7 +341,7 @@ the default source loop leaves at about 7 °C, safely above this limit. For wint
 </div>
 </section>
 <section id="dynamic-operation">
-<h2>Dynamic operation<a class="headerlink" href="#dynamic-operation" title="Link to this heading">¶</a></h2>
+<h2>Dynamic operation<a class="headerlink" href="#dynamic-operation" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> follows the tank thermostat (<code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code>
 / <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code>, 55 / 65 °C) inside each step: a step reports
 the fraction of it the compressor ran (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), its
@@ -356,7 +358,7 @@ row has no refrigerant state: the cycle
 state-point columns are NaN.</p>
 </section>
 <section id="source-side-mechanics">
-<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">#</a></h2>
 <p>A single ε-NTU heat exchanger between the refrigerant evaporator
 and the source-side water loop. No borehole transient — in
 <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> the loop inlet temperature is whatever the user
@@ -369,7 +371,7 @@ fluid returns at <code class="docutils literal notranslate"><span class="pre">T_
 heat from (0.4 K below it for the default 8 kW machine, <code class="docutils literal notranslate"><span class="pre">NTU</span></code> 2.2).</p>
 </section>
 <section id="sink-side-mechanics">
-<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">#</a></h2>
 <p>Shared DHW tank sink with an implicit per-step energy balance.</p>
 <p>Every step reports the hot-water service: <code class="docutils literal notranslate"><span class="pre">Q_dhw_request</span> <span class="pre">[W]</span></code> is the
 scheduled draw at the set point <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code> counted from the mains
@@ -435,9 +437,9 @@ supply is <code class="docutils literal notranslate"><span class="pre">dV_mix_w_
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -450,9 +452,9 @@ supply is <code class="docutils literal notranslate"><span class="pre">dV_mix_w_
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>

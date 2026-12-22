@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Demand & weather" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/support/demand-weather.html" />
@@ -265,14 +267,14 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="demand-weather">
-<h1>Demand &amp; weather<a class="headerlink" href="#demand-weather" title="Link to this heading">¶</a></h1>
+<h1>Demand &amp; weather<a class="headerlink" href="#demand-weather" title="Link to this heading">#</a></h1>
 <p>Outdoor-air temperature utilities and domestic hot water demand profiles
 consumed by the dynamic simulation entry points.</p>
 <section id="module-tmhp.weather">
-<span id="weather"></span><h2>Weather<a class="headerlink" href="#module-tmhp.weather" title="Link to this heading">¶</a></h2>
+<span id="weather"></span><h2>Weather<a class="headerlink" href="#module-tmhp.weather" title="Link to this heading">#</a></h2>
 <p>Weather data processing and irradiance calculations.</p>
 <section id="irradiance-convention-of-the-dynamic-models">
-<h3>Irradiance convention of the dynamic models<a class="headerlink" href="#irradiance-convention-of-the-dynamic-models" title="Link to this heading">¶</a></h3>
+<h3>Irradiance convention of the dynamic models<a class="headerlink" href="#irradiance-convention-of-the-dynamic-models" title="Link to this heading">#</a></h3>
 <p>The <code class="docutils literal notranslate"><span class="pre">I_DN_schedule</span></code> / <code class="docutils literal notranslate"><span class="pre">I_dH_schedule</span></code> inputs of the boiler models are the
 <strong>direct-normal</strong> irradiance (DNI, beam on a surface facing the sun) and the
 <strong>diffuse-horizontal</strong> irradiance (DHI), step averages in W/m². A collector or
@@ -285,7 +287,7 @@ irradiance (GHI, e.g. KMA data) is split into DNI and DHI with
 </section>
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.weather.decompose_ghi_to_poa">
-<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">decompose_ghi_to_poa</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ghi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tilt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">altitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Asia/Seoul'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decomposition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'erbs'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transposition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'perez'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#decompose_ghi_to_poa"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.decompose_ghi_to_poa" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">decompose_ghi_to_poa</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ghi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tilt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">altitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Asia/Seoul'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decomposition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'erbs'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transposition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'perez'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#decompose_ghi_to_poa"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.decompose_ghi_to_poa" title="Link to this definition">#</a></dt>
 <dd><p>Decompose GHI to POA (Plane of Array) total irradiance.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -317,7 +319,7 @@ dynamic models.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.weather.load_kma_T0_sol_hourly_csv">
-<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">load_kma_T0_sol_hourly_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">csv_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'euc-kr'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#load_kma_T0_sol_hourly_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.load_kma_T0_sol_hourly_csv" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">load_kma_T0_sol_hourly_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">csv_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'euc-kr'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#load_kma_T0_sol_hourly_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.load_kma_T0_sol_hourly_csv" title="Link to this definition">#</a></dt>
 <dd><p>Load KMA hourly temperature and solar irradiance CSV.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -337,7 +339,7 @@ dynamic models.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.weather.load_kma_solar_csv">
-<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">load_kma_solar_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">csv_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'euc-kr'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#load_kma_solar_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.load_kma_solar_csv" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">load_kma_solar_csv</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">csv_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoding</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'euc-kr'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#load_kma_solar_csv"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.load_kma_solar_csv" title="Link to this definition">#</a></dt>
 <dd><p>Load a Korea Meteorological Administration (KMA, 기상청) 1-minute
 cumulative solar irradiance CSV.</p>
 <dl class="field-list simple">
@@ -358,7 +360,7 @@ cumulative solar irradiance CSV.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.weather.plane_of_array_irradiance">
-<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">plane_of_array_irradiance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dni</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dhi</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">zenith</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tilt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">surface_azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">albedo</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sky_model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'perez'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">day_of_year</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">79.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#plane_of_array_irradiance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.plane_of_array_irradiance" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">plane_of_array_irradiance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dni</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dhi</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">zenith</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tilt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">surface_azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">albedo</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sky_model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'perez'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">day_of_year</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">79.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#plane_of_array_irradiance"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.plane_of_array_irradiance" title="Link to this definition">#</a></dt>
 <dd><p>Irradiance on a tilted plane [W/m²] from DNI and DHI and the sun position.</p>
 <p>Beam <code class="docutils literal notranslate"><span class="pre">DNI·cos</span> <span class="pre">θ</span></code> (zero with the sun below the horizon or behind the
 plane), sky diffuse from <code class="docutils literal notranslate"><span class="pre">sky_model</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;perez&quot;</span></code> (default, as
@@ -390,7 +392,7 @@ and the sky diffuse is isotropic.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.weather.solar_position">
-<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">solar_position</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">day_of_year</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">37.57</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">126.98</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">utc_offset_h</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">9.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#solar_position"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.solar_position" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.weather.</span></span><span class="sig-name descname"><span class="pre">solar_position</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">day_of_year</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">37.57</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">126.98</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">utc_offset_h</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">9.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#solar_position"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.solar_position" title="Link to this definition">#</a></dt>
 <dd><p>Solar zenith and azimuth [deg] at a fractional day of year (local standard time).</p>
 <p><code class="docutils literal notranslate"><span class="pre">day_of_year</span></code> counts from 1 at 1 January 00:00 local standard time
 (<code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> hours ahead of UTC); its fraction is the clock time.
@@ -416,7 +418,7 @@ NREL SPA over a year at Seoul, without atmospheric refraction. Azimuth is clockw
 
 </section>
 <section id="module-tmhp.dhw">
-<span id="domestic-hot-water-demand"></span><h2>Domestic hot water demand<a class="headerlink" href="#module-tmhp.dhw" title="Link to this heading">¶</a></h2>
+<span id="domestic-hot-water-demand"></span><h2>Domestic hot water demand<a class="headerlink" href="#module-tmhp.dhw" title="Link to this heading">#</a></h2>
 <p>Domestic Hot Water (DHW) load modeling.</p>
 <p>Besides the draw-schedule helpers, this module holds the hot-water service
 accounting the boiler models share: what a step was asked to deliver, what it
@@ -425,7 +427,7 @@ did not deliver (<a class="reference internal" href="#tmhp.dhw.dhw_service_colum
 (<a class="reference internal" href="#tmhp.dhw.warn_if_dhw_unmet" title="tmhp.dhw.warn_if_dhw_unmet"><code class="xref py py-func docutils literal notranslate"><span class="pre">warn_if_dhw_unmet()</span></code></a>).</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.dhw.DHW_REQUEST_KEY">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">DHW_REQUEST_KEY</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Q_dhw_request</span> <span class="pre">[W]'</span></span><a class="headerlink" href="#tmhp.dhw.DHW_REQUEST_KEY" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">DHW_REQUEST_KEY</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Q_dhw_request</span> <span class="pre">[W]'</span></span><a class="headerlink" href="#tmhp.dhw.DHW_REQUEST_KEY" title="Link to this definition">#</a></dt>
 <dd><p>hot-water heat a step was asked to deliver [W].</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
@@ -436,7 +438,7 @@ did not deliver (<a class="reference internal" href="#tmhp.dhw.dhw_service_colum
 
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.dhw.DHW_SETPOINT_TOL_K">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">DHW_SETPOINT_TOL_K</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.01</span></span><a class="headerlink" href="#tmhp.dhw.DHW_SETPOINT_TOL_K" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">DHW_SETPOINT_TOL_K</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.01</span></span><a class="headerlink" href="#tmhp.dhw.DHW_SETPOINT_TOL_K" title="Link to this definition">#</a></dt>
 <dd><p>Width of the service set point [K].</p>
 <p>A delivery whose shortfall is no more than the requested flow cooled by this
 much counts as met (<code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> is 0). The mixing valve of a
@@ -447,7 +449,7 @@ last digits; neither is a hot-water shortfall. 0.01 K is 0.04 % of a 25 K lift.<
 
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.dhw.DHW_UNMET_KEY">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">DHW_UNMET_KEY</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Q_dhw_unmet</span> <span class="pre">[W]'</span></span><a class="headerlink" href="#tmhp.dhw.DHW_UNMET_KEY" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">DHW_UNMET_KEY</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Q_dhw_unmet</span> <span class="pre">[W]'</span></span><a class="headerlink" href="#tmhp.dhw.DHW_UNMET_KEY" title="Link to this definition">#</a></dt>
 <dd><p>part of <code class="docutils literal notranslate"><span class="pre">Q_dhw_request</span> <span class="pre">[W]</span></code> a step did not deliver [W].</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
@@ -458,7 +460,7 @@ last digits; neither is a hot-water shortfall. 0.01 K is 0.04 % of a 25 K lift.<
 
 <dl class="py exception">
 <dt class="sig sig-object py" id="tmhp.dhw.DHWUnmetWarning">
-<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">DHWUnmetWarning</span></span><a class="reference internal" href="../../_modules/tmhp/dhw.html#DHWUnmetWarning"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.DHWUnmetWarning" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">DHWUnmetWarning</span></span><a class="reference internal" href="../../_modules/tmhp/dhw.html#DHWUnmetWarning"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.DHWUnmetWarning" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.operating_limits.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a></p>
 <p>A dynamic run delivered less hot water than its draw schedule asked for.</p>
 <p>A <a class="reference internal" href="simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code></a> (itself a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>): a filter
@@ -468,7 +470,7 @@ compressor that did not run or ran below the request.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.dhw.build_dhw_usage_ratio">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">build_dhw_usage_ratio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_array</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#build_dhw_usage_ratio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.build_dhw_usage_ratio" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">build_dhw_usage_ratio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_array</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#build_dhw_usage_ratio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.build_dhw_usage_ratio" title="Link to this definition">#</a></dt>
 <dd><p>Build schedule ratio array from schedule entries for each timestep.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -489,7 +491,7 @@ times in hours, hours:minutes or hours:minutes:seconds.</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.dhw.calc_cold_water_temp">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">calc_cold_water_temp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_date_str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#calc_cold_water_temp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.calc_cold_water_temp" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">calc_cold_water_temp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_date_str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#calc_cold_water_temp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.calc_cold_water_temp" title="Link to this definition">#</a></dt>
 <dd><p>Mains water temperature [°C] by the EnergyPlus <code class="docutils literal notranslate"><span class="pre">Site:WaterMainsTemperature</span></code> correlation.</p>
 <p>The correlation of Burch &amp; Christensen (NREL; Hendron et al. 2004) as
 EnergyPlus evaluates it (Engineering Reference, “Water Mains
@@ -515,7 +517,7 @@ SimBuild 2004, IBPSA-USA. EnergyPlus Engineering Reference, Water Systems.</p>
 <li><p><strong>df</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span>) – The twelve monthly mean outdoor temperatures [°C] in a column whose
 name contains <code class="docutils literal notranslate"><span class="pre">T_avg</span></code> (or <code class="docutils literal notranslate"><span class="pre">기온</span></code>, <code class="docutils literal notranslate"><span class="pre">temp</span></code>, <code class="docutils literal notranslate"><span class="pre">T0</span></code>, <code class="docutils literal notranslate"><span class="pre">°C</span></code>, <code class="docutils literal notranslate"><span class="pre">℃</span></code>).</p></li>
 <li><p><strong>target_date_str</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – Target date string in ‘YYYY-MM-DD’ format.</p></li>
-<li><p><strong>latitude</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span>) – Site latitude [°]; negative flips the season. <code class="docutils literal notranslate"><span class="pre">None</span></code>: northern hemisphere.</p></li>
+<li><p><strong>latitude</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Site latitude [°]; negative flips the season. <code class="docutils literal notranslate"><span class="pre">None</span></code>: northern hemisphere.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -529,7 +531,7 @@ name contains <code class="docutils literal notranslate"><span class="pre">T_avg
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.dhw.calc_total_water_use_from_schedule">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">calc_total_water_use_from_schedule</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peak_load_m3s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info_unit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'L'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#calc_total_water_use_from_schedule"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.calc_total_water_use_from_schedule" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">calc_total_water_use_from_schedule</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">peak_load_m3s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">info_unit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'L'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#calc_total_water_use_from_schedule"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.calc_total_water_use_from_schedule" title="Link to this definition">#</a></dt>
 <dd><p>Calculate total daily water use from a schedule.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -552,7 +554,7 @@ in hours, hours:minutes or hours:minutes:seconds.</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.dhw.dhw_service_columns">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">dhw_service_columns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dV_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_delivered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_delivered_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_set_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sup_w_K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#dhw_service_columns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.dhw_service_columns" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">dhw_service_columns</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dV_request</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_delivered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_delivered_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_set_K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sup_w_K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#dhw_service_columns"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.dhw_service_columns" title="Link to this definition">#</a></dt>
 <dd><p>Hot-water heat a step was asked for and the part it did not deliver.</p>
 <p>The request is the scheduled mixed-water flow at the service set point,
 counted from the mains temperature:</p>
@@ -595,7 +597,7 @@ point (nothing to heat).</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.dhw.make_dhw_schedule_from_Annex_42_profile">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">make_dhw_schedule_from_Annex_42_profile</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">flow_rate_array</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_time_step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">simulation_time_step</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#make_dhw_schedule_from_Annex_42_profile"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.make_dhw_schedule_from_Annex_42_profile" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">make_dhw_schedule_from_Annex_42_profile</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">flow_rate_array</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">df_time_step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">simulation_time_step</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#make_dhw_schedule_from_Annex_42_profile"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.make_dhw_schedule_from_Annex_42_profile" title="Link to this definition">#</a></dt>
 <dd><p>Generate DHW schedule list from flow profile data.</p>
 <p>Treat each input rate as constant over its sample interval. Each output
 fraction is the time-weighted mean rate over the interval divided by the
@@ -625,7 +627,7 @@ include seconds for boundaries that do not fall on a whole minute.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.dhw.summarize_dhw_service">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">summarize_dhw_service</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#summarize_dhw_service"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.summarize_dhw_service" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">summarize_dhw_service</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#summarize_dhw_service"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.summarize_dhw_service" title="Link to this definition">#</a></dt>
 <dd><p>Hot-water service totals of a dynamic result.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -659,7 +661,7 @@ with a draw (NaN without a draw or without the column).</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.dhw.warn_if_dhw_unmet">
-<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">warn_if_dhw_unmet</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">who</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_set_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#warn_if_dhw_unmet"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.warn_if_dhw_unmet" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.dhw.</span></span><span class="sig-name descname"><span class="pre">warn_if_dhw_unmet</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">who</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_set_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#warn_if_dhw_unmet"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.warn_if_dhw_unmet" title="Link to this definition">#</a></dt>
 <dd><p>Warn once (<a class="reference internal" href="#tmhp.dhw.DHWUnmetWarning" title="tmhp.dhw.DHWUnmetWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">DHWUnmetWarning</span></code></a>) if a run left hot-water demand unmet.</p>
 <p>Called at the end of each boiler <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. Silent when every
 draw was delivered at the set point, and on frames without the hot-water
@@ -674,7 +676,7 @@ columns.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -722,9 +724,9 @@ columns.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -737,9 +739,9 @@ columns.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>

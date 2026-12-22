@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="ASHPB theory" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/ashpb.html" />
@@ -258,10 +260,10 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section class="model-theory" id="ashpb-theory">
-<h1>ASHPB theory<a class="headerlink" href="#ashpb-theory" title="Link to this heading">¶</a></h1>
+<h1>ASHPB theory<a class="headerlink" href="#ashpb-theory" title="Link to this heading">#</a></h1>
 <p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/ashpb.html"><span class="doc">ASHPB guide</span></a>.</p>
 <section id="overview">
-<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
+<h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
 <p><span class="glossary" data-term="ashpb">ASHPB</span> (air-to-water) solves the closed refrigerant cycle every step against an
 outdoor coil (ε-NTU air-side) and an external plate condenser through which
 tank water is circulated (<a class="reference internal" href="#ashpb-tank-hx"><span class="std std-ref">Tank heat exchanger</span></a>). The
@@ -282,12 +284,12 @@ electricity to the compressor and auxiliaries before drawing grid.</p></li>
 <p><span class="caption-text">The ASHPB system: outdoor unit, refrigerant loop, hot-water tank and
 mixing valve. ASHPB is the family compared with air-to-water
 catalogues; the other TMHP source and demand-side families reuse the
-same compressor / expander / heat-exchanger cycle core.</span><a class="headerlink" href="#ashpb-system-diagram" title="Link to this image">¶</a></p>
+same compressor / expander / heat-exchanger cycle core.</span><a class="headerlink" href="#ashpb-system-diagram" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="tank-thermostat">
-<h2>Tank thermostat<a class="headerlink" href="#tank-thermostat" title="Link to this heading">¶</a></h2>
+<h2>Tank thermostat<a class="headerlink" href="#tank-thermostat" title="Link to this heading">#</a></h2>
 <p>The <a class="reference internal" href="../../getting-started/quickstart.html#first-cycle-warning"><span class="std std-ref">R32 thermostat warning</span></a> is expected.
 To simulate a changing demand, follow the <a class="reference internal" href="../../getting-started/first-dynamic-simulation.html"><span class="doc">24-hour example</span></a>.</p>
 <p>In a dynamic run the compressor cycles between <code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code>
@@ -324,7 +326,7 @@ near 57.99 °C with both 60 s and 600 s steps in the
 same (a collector may still heat the tank beyond the stop, up to its own
 storage limit).</p>
 <section id="charging-past-the-cut-out-at-reduced-duty">
-<span id="ashpb-reduced-duty-charging"></span><h3>Charging past the cut-out at reduced duty<a class="headerlink" href="#charging-past-the-cut-out-at-reduced-duty" title="Link to this heading">¶</a></h3>
+<span id="ashpb-reduced-duty-charging"></span><h3>Charging past the cut-out at reduced duty<a class="headerlink" href="#charging-past-the-cut-out-at-reduced-duty" title="Link to this heading">#</a></h3>
 <p>Stopping where the <em>nameplate</em> duty meets the condensing limit is the
 behaviour of a fixed-speed unit, or of one whose controller ends the charge on
 its high-pressure protection. An inverter unit slows its compressor there and
@@ -482,7 +484,7 @@ degree from −30 to 45 °C outdoor for two 15 kW units with the dry coil
 not covered.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id1">
 <table class="docutils align-default" id="id1">
-<caption><span class="caption-text">Reduced-duty charging of the 15 kW units with the dry coil, by outdoor temperature</span><a class="headerlink" href="#id1" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">Reduced-duty charging of the 15 kW units with the dry coil, by outdoor temperature</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 40.0%" />
 <col style="width: 30.0%" />
@@ -592,7 +594,7 @@ the start and end by outdoor temperature) are in
 </section>
 </section>
 <section id="steady-state-below-the-minimum-capacity">
-<h2>Steady state below the minimum capacity<a class="headerlink" href="#steady-state-below-the-minimum-capacity" title="Link to this heading">¶</a></h2>
+<h2>Steady state below the minimum capacity<a class="headerlink" href="#steady-state-below-the-minimum-capacity" title="Link to this heading">#</a></h2>
 <p>A request without an operating point is not run, as in <a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a>
 (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>). There is no minimum output set beforehand: each
 request is searched for an operating point that delivers it, at or above
@@ -656,7 +658,7 @@ tank stores what the compressor delivers, so no request without an operating
 point arises there. This control is not part of the rule above.</p>
 </section>
 <section id="frost-and-defrost">
-<h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">¶</a></h2>
+<h2>Frost and defrost<a class="headerlink" href="#frost-and-defrost" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> charges the tank under the frost adjustment that
 both air-source models share (<a class="reference internal" href="../shared/frost.html"><span class="doc">Frost and defrost</span></a>). Each steady row,
 and the running cycle of each dynamic step, is the mean over frosting and
@@ -664,7 +666,7 @@ defrost of the outdoor coil, with the adjustment evaluated by default at the
 evaporating temperature of the operating point.</p>
 </section>
 <section id="default-compressor-efficiencies">
-<h2>Default compressor efficiencies<a class="headerlink" href="#default-compressor-efficiencies" title="Link to this heading">¶</a></h2>
+<h2>Default compressor efficiencies<a class="headerlink" href="#default-compressor-efficiencies" title="Link to this heading">#</a></h2>
 <p>A bare <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> takes its compressor from the default maps
 of <a class="reference internal" href="../../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a> (coefficient set
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>): the volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> sets the
@@ -714,7 +716,7 @@ against the default.</p>
 <a class="reference internal" href="../../tutorials/calibrate-compressor.html"><span class="doc">Calibrate the compressor to a catalogue</span></a>.</p>
 </section>
 <section id="source-side-mechanics">
-<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">#</a></h2>
 <p>ASHPB models its outdoor coil as a variable-speed fan coupled to an
 ε-NTU heat exchanger. Fan electrical power follows the single-zone VAV
 part-load curve of PNNL-26917 (PRM Reference Manual, Table 50): a cubic in
@@ -739,7 +741,7 @@ nameplate capacity is 0.2 % higher at A7/W35 and 0.2 to 0.7 % higher at −7 °C
 from 25 to 45 °C outdoors it is typically 0.2 to 0.5 % lower. See <a class="reference internal" href="ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a> for what is left on
 the volume flow and what is left out.</p>
 <section id="wet-outdoor-coil">
-<span id="ashpb-wet-outdoor-coil"></span><h3>Wet outdoor coil<a class="headerlink" href="#wet-outdoor-coil" title="Link to this heading">¶</a></h3>
+<span id="ashpb-wet-outdoor-coil"></span><h3>Wet outdoor coil<a class="headerlink" href="#wet-outdoor-coil" title="Link to this heading">#</a></h3>
 <p>The outdoor coil runs below the outdoor air, and at most outdoor states below
 its dew point (or frost point): it takes water out of the air as well as heat.
 By default (<code class="docutils literal notranslate"><span class="pre">outdoor_wet_coil=True</span></code>) the coil is the wet coil of
@@ -845,9 +847,9 @@ coil’s destruction.</p></li>
 </section>
 </section>
 <section id="sink-side-mechanics">
-<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">¶</a></h2>
+<h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">#</a></h2>
 <section id="tank-heat-exchanger">
-<span id="ashpb-tank-hx"></span><h3>Tank heat exchanger<a class="headerlink" href="#tank-heat-exchanger" title="Link to this heading">¶</a></h3>
+<span id="ashpb-tank-hx"></span><h3>Tank heat exchanger<a class="headerlink" href="#tank-heat-exchanger" title="Link to this heading">#</a></h3>
 <p>The condenser is an external plate heat exchanger. Water drawn from the tank
 passes through the plate and returns to the tank.
 <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> is the temperature of the water entering the plate; the
@@ -904,7 +906,7 @@ duty condenses 7.01 K above the tank water.</p></td>
 reaches the water.</p>
 </section>
 <section id="tank">
-<h3>Tank<a class="headerlink" href="#tank" title="Link to this heading">¶</a></h3>
+<h3>Tank<a class="headerlink" href="#tank" title="Link to this heading">#</a></h3>
 <p>ASHPB and all its variants use a single, fully mixed DHW tank.
 <code class="docutils literal notranslate"><span class="pre">ASHPB_STC_tank</span></code> pumps water through the collector and returns it to
 the same tank. ASHPB has no <code class="docutils literal notranslate"><span class="pre">tank_model</span></code> argument. The multi-node
@@ -952,14 +954,14 @@ point that does not run or runs reduced (<a class="reference internal" href="../
 </section>
 </section>
 <section id="composed-variants">
-<h2>Composed variants<a class="headerlink" href="#composed-variants" title="Link to this heading">¶</a></h2>
+<h2>Composed variants<a class="headerlink" href="#composed-variants" title="Link to this heading">#</a></h2>
 <p>For a day run through an ASHPB with PV and a battery, and the keys the
 variants add to the results, see <a class="reference internal" href="../../models/solar-and-battery.html"><span class="doc">Solar and battery variants</span></a>; for the
 collector in the mains line, see <a class="reference internal" href="../../tutorials/solar-preheat.html"><span class="doc">Preheat mains water with a solar collector</span></a>.</p>
 <div class="sd-tab-set composition-tabs docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-0">
-Base</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" for="sd-tab-item-0">
+Base</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <p>The standalone ASHPB: outdoor coil ε-NTU evaporator, R32 cycle,
 DHW tank charge.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
@@ -974,8 +976,8 @@ DHW tank charge.</p>
 </div>
 </div>
 <input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-1">
-+ STC preheat</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" for="sd-tab-item-1">
++ STC preheat</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <p>Adds a flat-plate STC that preheats mains water entering the
 tank. Reduces the tank-charge duty the heat pump has to deliver.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASHPB_STC_preheat</span>
@@ -987,8 +989,8 @@ tank. Reduces the tank-charge duty the heat pump has to deliver.</p>
 </div>
 </div>
 <input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-2">
-+ STC tank loop</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" for="sd-tab-item-2">
++ STC tank loop</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <p>A pumped collector loop draws tank water, heats it and returns it,
 under a differential controller with a storage high limit
 (<code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code>, 85 °C).</p>
@@ -1001,8 +1003,8 @@ under a differential controller with a storage high limit
 </div>
 </div>
 <input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-3">
-+ PV / ESS</label><div class="sd-tab-content docutils">
+<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" for="sd-tab-item-3">
++ PV / ESS</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <p>Photovoltaic generation + ESS preferentially feeds the
 compressor and auxiliaries.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASHPB_PV_ESS</span>
@@ -1021,7 +1023,7 @@ compressor and auxiliaries.</p>
 described in <a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>.</p>
 </section>
 <section id="validation">
-<h2>Validation<a class="headerlink" href="#validation" title="Link to this heading">¶</a></h2>
+<h2>Validation<a class="headerlink" href="#validation" title="Link to this heading">#</a></h2>
 <p>ASHPB and ASHP are compared with manufacturer catalogues in one parity
 harness: of the 17 units, 15 are scored (the Samsung EHS Mono HT Quiet R32
 14 kW unit is one of them). See <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> for the parity
@@ -1069,9 +1071,9 @@ plot, the per-unit results and the catalogues shown but not scored.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -1084,9 +1086,9 @@ plot, the per-unit results and the catalogues shown but not scored.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../../_static/js/core/model-links.js?v=b4bc3f3e"></script>

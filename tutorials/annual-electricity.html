@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Calculate annual electricity and COP" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/annual-electricity.html" />
@@ -239,7 +241,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="calculate-annual-electricity-and-cop">
-<span id="annual-electricity"></span><h1>Calculate annual electricity and COP<a class="headerlink" href="#calculate-annual-electricity-and-cop" title="Link to this heading">¶</a></h1>
+<span id="annual-electricity"></span><h1>Calculate annual electricity and COP<a class="headerlink" href="#calculate-annual-electricity-and-cop" title="Link to this heading">#</a></h1>
 <p>Run a unit through a year of hourly loads, then sum its heating and
 cooling electricity and work out its COP over the year. This page reuses
 <code class="docutils literal notranslate"><span class="pre">run_hours</span></code> and the imports from <a class="reference internal" href="heat-and-cool-a-room.html"><span class="doc">Heat and cool a room over a day</span></a>.</p>
@@ -264,7 +266,7 @@ has separate positive heating and cooling loads, compute
 <code class="docutils literal notranslate"><span class="pre">load_W</span> <span class="pre">=</span> <span class="pre">cooling_W</span> <span class="pre">-</span> <span class="pre">heating_W</span></code> for hours with just one active load.
 Model simultaneous loads on separate units.</p>
 <section id="cop-over-the-year">
-<h2>COP over the year<a class="headerlink" href="#cop-over-the-year" title="Link to this heading">¶</a></h2>
+<h2>COP over the year<a class="headerlink" href="#cop-over-the-year" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> times <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is the heat the room air received or
 gave up in a step. Sum it over the hours of one mode and divide by the
 electricity of those hours.</p>
@@ -326,9 +328,9 @@ short count with what it delivered.</p>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -341,9 +343,9 @@ short count with what it delivered.</p>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

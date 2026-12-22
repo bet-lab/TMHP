@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Plot the refrigerant cycle" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/visualize-the-cycle.html" />
@@ -247,13 +249,13 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="plot-the-refrigerant-cycle">
-<h1>Plot the refrigerant cycle<a class="headerlink" href="#plot-the-refrigerant-cycle" title="Link to this heading">¶</a></h1>
+<h1>Plot the refrigerant cycle<a class="headerlink" href="#plot-the-refrigerant-cycle" title="Link to this heading">#</a></h1>
 <p>Follow the refrigerant through a compressor, condenser, expansion
 valve and evaporator. A pressure–enthalpy (P–h) diagram shows where
 work enters the cycle. Switching to temperature–enthalpy (T–h) or
 temperature–entropy (T–s) keeps the same state points in view.</p>
 <section id="explore-the-cycle">
-<span id="cycle-explorer"></span><h2>Explore the cycle<a class="headerlink" href="#explore-the-cycle" title="Link to this heading">¶</a></h2>
+<span id="cycle-explorer"></span><h2>Explore the cycle<a class="headerlink" href="#explore-the-cycle" title="Link to this heading">#</a></h2>
 <p>Select <strong>Expansion valve</strong> on the P–h plot. The highlighted line
 runs straight down because the refrigerant loses pressure at constant
 enthalpy. Switch to <strong>T–s</strong> and compare points 3 and 4. Entropy rises
@@ -313,7 +315,7 @@ even though the temperature falls.</p>
 <script src="../_static/js/widgets/cycle.js"></script>
 </section>
 <section id="how-to-read-it">
-<h2>How to read it<a class="headerlink" href="#how-to-read-it" title="Link to this heading">¶</a></h2>
+<h2>How to read it<a class="headerlink" href="#how-to-read-it" title="Link to this heading">#</a></h2>
 <p>The shaded region contains liquid and vapour. Its left edge marks
 saturated liquid and its right edge saturated vapour. Open circles
 mark saturation states. Filled circles mark the four component
@@ -334,7 +336,7 @@ axis limits. Compare pressure, temperature and <em>changes</em> in enthalpy
 and entropy. Absolute enthalpy and entropy depend on the fluid’s
 reference state.</p>
 <section id="what-the-explorer-calculates">
-<h3>What the explorer calculates<a class="headerlink" href="#what-the-explorer-calculates" title="Link to this heading">¶</a></h3>
+<h3>What the explorer calculates<a class="headerlink" href="#what-the-explorer-calculates" title="Link to this heading">#</a></h3>
 <p>The explorer reads precomputed, steady-state cycles from
 <a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/scripts/data/gen_refrigerant_data.py">the grid solver</a>.
 It sets the condenser duty to 14 kW and fixes the heat exchanger
@@ -356,7 +358,7 @@ you code to run the same calculation for the selected fluids from a TMHP checkou
 </section>
 </section>
 <section id="plot-a-solved-boiler-cycle">
-<h2>Plot a solved boiler cycle<a class="headerlink" href="#plot-a-solved-boiler-cycle" title="Link to this heading">¶</a></h2>
+<h2>Plot a solved boiler cycle<a class="headerlink" href="#plot-a-solved-boiler-cycle" title="Link to this heading">#</a></h2>
 <p>For a separate 8 kW operating point, call
 <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler.analyze_steady</span></code> with R32, outdoor air at
 12 °C and a 60 °C tank. Set <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> to examine the running
@@ -376,12 +378,12 @@ realistic DHW operating point —
 Filled circles are the four cycle states (cmp,in / cmp,out /
 exp,in / exp,out). Open circles mark the saturation-envelope
 crossings. Panel (b) overlays the tank-water and outdoor-air
-temperatures, the heat sink and the heat source.</span><a class="headerlink" href="#id1" title="Link to this image">¶</a></p>
+temperatures, the heat sink and the heat source.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="the-t-s-companion-view">
-<h2>The T-s companion view<a class="headerlink" href="#the-t-s-companion-view" title="Link to this heading">¶</a></h2>
+<h2>The T-s companion view<a class="headerlink" href="#the-t-s-companion-view" title="Link to this heading">#</a></h2>
 <figure class="align-center" id="id2">
 <a class="reference internal image-reference" href="../_images/mollier_ts_R32.svg"><img alt="Temperature-entropy diagram for the same R32 cycle, with the saturation dome and the four cycle nodes." src="../_images/mollier_ts_R32.svg" style="width: 100%;" />
 </a>
@@ -389,12 +391,12 @@ temperatures, the heat sink and the heat source.</span><a class="headerlink" hre
 <p><span class="caption-text">Same cycle, plotted on a T-s plane. Compression (1→2) is a
 near-vertical climb (the cycle is close to isentropic), while
 isenthalpic expansion (3→4) generates entropy and sits visibly to
-the right of point 3 on the saturation dome.</span><a class="headerlink" href="#id2" title="Link to this image">¶</a></p>
+the right of point 3 on the saturation dome.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="the-script">
-<h2>The script<a class="headerlink" href="#the-script" title="Link to this heading">¶</a></h2>
+<h2>The script<a class="headerlink" href="#the-script" title="Link to this heading">#</a></h2>
 <p>The complete script lives at
 <a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/scripts/visualization/mollier_cycle_R32.py">scripts/visualization/mollier_cycle_R32.py</a>.
 The core is a saturation-envelope sweep via CoolProp for each panel
@@ -460,7 +462,7 @@ is byte-identical across runs — the same convention used by the validation
 figures in <code class="docutils literal notranslate"><span class="pre">scripts/validation/</span></code>.</p>
 </section>
 <section id="going-further">
-<h2>Going further<a class="headerlink" href="#going-further" title="Link to this heading">¶</a></h2>
+<h2>Going further<a class="headerlink" href="#going-further" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Other refrigerants</strong> — change <code class="docutils literal notranslate"><span class="pre">REF</span></code> (and re-run
 <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> with the same operating point) to compare
@@ -518,9 +520,9 @@ outdoor temperatures or different LWT set-points.</p></li>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -533,9 +535,9 @@ outdoor temperatures or different LWT set-points.</p></li>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>

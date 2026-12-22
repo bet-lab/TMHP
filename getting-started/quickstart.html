@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Quick start" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/quickstart.html" />
@@ -249,7 +251,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="quick-start">
-<h1>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">¶</a></h1>
+<h1>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">#</a></h1>
 <p>Trace R290 through an ASHPB (air-to-water), then change the tank
 heat exchanger. Keep the outdoor air at 5 °C, the tank at 55 °C and
 the heating request at 8 kW.</p>
@@ -263,7 +265,7 @@ Skip this step if you already have the repository and its dependencies.</p>
 </div>
 </div>
 <section id="run-the-example">
-<span id="a-single-steady-state-operating-point"></span><h2>Run the example<a class="headerlink" href="#run-the-example" title="Link to this heading">¶</a></h2>
+<span id="a-single-steady-state-operating-point"></span><h2>Run the example<a class="headerlink" href="#run-the-example" title="Link to this heading">#</a></h2>
 <p>Save this as <code class="docutils literal notranslate"><span class="pre">first.py</span></code> in the TMHP directory and run <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">--no-dev</span> <span class="pre">python</span> <span class="pre">first.py</span></code>.
 Temperatures are in °C and heat rates in watts.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
@@ -305,7 +307,7 @@ See <a class="reference internal" href="../results/result-keys.html"><span class
 as column names.</p>
 </section>
 <section id="follow-the-seven-refrigerant-states">
-<span id="first-cycle-states"></span><h2>Follow the seven refrigerant states<a class="headerlink" href="#follow-the-seven-refrigerant-states" title="Link to this heading">¶</a></h2>
+<span id="first-cycle-states"></span><h2>Follow the seven refrigerant states<a class="headerlink" href="#follow-the-seven-refrigerant-states" title="Link to this heading">#</a></h2>
 <p>Read down the rows from compressor suction to discharge, through the
 condenser and expansion valve, then back through the evaporator.
 The columns give temperature <strong>T</strong> (°C), pressure <strong>P</strong> (MPa), specific
@@ -353,7 +355,7 @@ include units. Convert Pa to MPa and joules to kilojoules for display.</p>
 </div>
 </div>
 </details><section id="check-the-heat-delivered-to-the-tank">
-<h3>Check the heat delivered to the tank<a class="headerlink" href="#check-the-heat-delivered-to-the-tank" title="Link to this heading">¶</a></h3>
+<h3>Check the heat delivered to the tank<a class="headerlink" href="#check-the-heat-delivered-to-the-tank" title="Link to this heading">#</a></h3>
 <p>Multiply refrigerant mass flow by the enthalpy drop from compressor
 discharge to valve inlet. Append these lines to <code class="docutils literal notranslate"><span class="pre">first.py</span></code> to compare
 the result with the reported tank heat rate, using unrounded values.</p>
@@ -371,7 +373,7 @@ delivered over frosting and defrost.</p>
 </section>
 </section>
 <section id="change-the-tank-heat-exchanger">
-<span id="first-cycle-tuning"></span><h2>Change the tank heat exchanger<a class="headerlink" href="#change-the-tank-heat-exchanger" title="Link to this heading">¶</a></h2>
+<span id="first-cycle-tuning"></span><h2>Change the tank heat exchanger<a class="headerlink" href="#change-the-tank-heat-exchanger" title="Link to this heading">#</a></h2>
 <p>Lower the tank heat exchanger conductance from about 3,749 to 3,000 W/K.
 Append this to <code class="docutils literal notranslate"><span class="pre">first.py</span></code> to repeat the 8 kW request with just this change.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">smaller</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">UA_tank_hx</span><span class="o">=</span><span class="mi">3_000</span><span class="p">)</span>
@@ -389,7 +391,7 @@ to deliver the same heat. Discharge temperature rises to <strong>79.62 °C</stro
 and system COP falls to <strong>2.47</strong>.</p>
 </section>
 <section id="swapping-the-refrigerant">
-<h2>Swapping the refrigerant<a class="headerlink" href="#swapping-the-refrigerant" title="Link to this heading">¶</a></h2>
+<h2>Swapping the refrigerant<a class="headerlink" href="#swapping-the-refrigerant" title="Link to this heading">#</a></h2>
 <p>Change the refrigerant in the constructor. TMHP recalculates the rated
 compressor speed for the new fluid. Any CoolProp pure or pseudo-pure refrigerant whose cycle stays
 subcritical works at a suitable <a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">rating condition</span></a>. R744 and
@@ -403,7 +405,7 @@ user-defined <code class="docutils literal notranslate"><span class="pre">HEOS::
 </span></pre></div>
 </div>
 <section id="why-r32-and-r410a-warn">
-<span id="why-you-see-a-warning"></span><span id="first-cycle-warning"></span><h3>Why R32 and R410A warn<a class="headerlink" href="#why-r32-and-r410a-warn" title="Link to this heading">¶</a></h3>
+<span id="why-you-see-a-warning"></span><span id="first-cycle-warning"></span><h3>Why R32 and R410A warn<a class="headerlink" href="#why-r32-and-r410a-warn" title="Link to this heading">#</a></h3>
 <p>Creating the R32 or the R410A boiler shows an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>.
 At rated duty the default tank heat exchanger needs a 7 K temperature
 difference. The compressor’s 65 °C condensing limit then leaves about
@@ -414,7 +416,7 @@ R134a keep the 60–65 °C range.</p>
 </section>
 </section>
 <section id="next-steps">
-<h2>Next steps<a class="headerlink" href="#next-steps" title="Link to this heading">¶</a></h2>
+<h2>Next steps<a class="headerlink" href="#next-steps" title="Link to this heading">#</a></h2>
 <div class="next-steps docutils container">
 <p><a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a day</span></a> and follow the tank temperature through hot-water use.</p>
 <p>Reuse the ASHPB in the <a class="reference internal" href="../integrations/energyplus-python.html"><span class="doc">EnergyPlus plant plugin</span></a>
@@ -466,9 +468,9 @@ for steady calls with an EnergyPlus tank. For FMI co-simulation,
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -481,9 +483,9 @@ for steady calls with an EnergyPlus tank. For FMI co-simulation,
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

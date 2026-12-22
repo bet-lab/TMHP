@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Size your machine" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/minimal-input.html" />
@@ -244,7 +246,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="size-your-machine">
-<h1>Size your machine<a class="headerlink" href="#size-your-machine" title="Link to this heading">¶</a></h1>
+<h1>Size your machine<a class="headerlink" href="#size-your-machine" title="Link to this heading">#</a></h1>
 <p>TMHP is meant to run from a nameplate, not from a component datasheet. For
 every model family three statements describe a machine:</p>
 <ol class="arabic simple">
@@ -259,7 +261,7 @@ the machine follow the capacity, so a 3 kW and a 30 kW unit of one family are
 the same machine at two scales. This page says what each family needs from
 you, what it fills in, and where each rule comes from.</p>
 <section id="what-you-give">
-<h2>What you give<a class="headerlink" href="#what-you-give" title="Link to this heading">¶</a></h2>
+<h2>What you give<a class="headerlink" href="#what-you-give" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -346,7 +348,7 @@ are listed in <a class="reference internal" href="../results/result-keys.html"><
 quantities as schedules; see <a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a day</span></a>.</p>
 </section>
 <section id="what-follows-the-capacity">
-<h2>What follows the capacity<a class="headerlink" href="#what-follows-the-capacity" title="Link to this heading">¶</a></h2>
+<h2>What follows the capacity<a class="headerlink" href="#what-follows-the-capacity" title="Link to this heading">#</a></h2>
 <p>Leave these out and they scale with <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>; pass a value and it is
 used as given. The constructed model carries the result under the same name
 (<code class="docutils literal notranslate"><span class="pre">ashp.UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">gshp.ground_flow_ref_lpm</span></code>, …), so a default can
@@ -484,7 +486,7 @@ rest — a borefield above 80 W/m, a loop flow that is laminar in the U-tubes, a
 tank set point the refrigerant cannot reach — instead of solving it silently.</p>
 </section>
 <section id="what-follows-the-refrigerant">
-<h2>What follows the refrigerant<a class="headerlink" href="#what-follows-the-refrigerant" title="Link to this heading">¶</a></h2>
+<h2>What follows the refrigerant<a class="headerlink" href="#what-follows-the-refrigerant" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -532,7 +534,7 @@ water-heating families (ASHPB with a 60–65 °C tank band, GSHPB and WSHPB with
 55–65 °C).</p>
 </section>
 <section id="what-is-on-by-default">
-<h2>What is on by default<a class="headerlink" href="#what-is-on-by-default" title="Link to this heading">¶</a></h2>
+<h2>What is on by default<a class="headerlink" href="#what-is-on-by-default" title="Link to this heading">#</a></h2>
 <p>These defaults describe how a real unit behaves at the edges of its range.
 Each can be switched off to see the bare cycle.</p>
 <div class="table-wrapper colwidths-given docutils container">
@@ -599,7 +601,7 @@ switching inside a step; no minimum run or rest time</p></td>
 </div>
 </section>
 <section id="what-does-not-follow-the-capacity">
-<h2>What does not follow the capacity<a class="headerlink" href="#what-does-not-follow-the-capacity" title="Link to this heading">¶</a></h2>
+<h2>What does not follow the capacity<a class="headerlink" href="#what-does-not-follow-the-capacity" title="Link to this heading">#</a></h2>
 <p>A few defaults describe an installation rather than a machine and stay where
 they are when <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> changes. Check them when your case is far from
 the default size.</p>
@@ -647,7 +649,7 @@ single U-tube in a 160 mm borehole</p></td>
 </div>
 </section>
 <section id="when-you-know-more">
-<h2>When you know more<a class="headerlink" href="#when-you-know-more" title="Link to this heading">¶</a></h2>
+<h2>When you know more<a class="headerlink" href="#when-you-know-more" title="Link to this heading">#</a></h2>
 <p>Any default can be replaced one at a time: a measured <code class="docutils literal notranslate"><span class="pre">UA</span></code>, a catalogue
 airflow, scale factors on the compressor maps as
 <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>. The
@@ -698,9 +700,9 @@ the pattern. What the models leave out altogether is listed in
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -713,9 +715,9 @@ the pattern. What the models leave out altogether is listed in
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

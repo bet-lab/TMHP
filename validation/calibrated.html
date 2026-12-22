@@ -7,10 +7,11 @@
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
-    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=44020203" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
     <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
@@ -23,7 +24,8 @@
   --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
 }
 </style>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta property="og:title" content="Calibrated parity" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/calibrated.html" />
@@ -239,7 +241,7 @@ data-aria-dark="Switch to auto color mode">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
           <section id="calibrated-parity">
-<span id="validation-calibrated-parity"></span><h1>Calibrated parity<a class="headerlink" href="#calibrated-parity" title="Link to this heading">¶</a></h1>
+<span id="validation-calibrated-parity"></span><h1>Calibrated parity<a class="headerlink" href="#calibrated-parity" title="Link to this heading">#</a></h1>
 <p><a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> and <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> run the default maps unchanged. To
 model a particular machine, calibrate the maps to its catalogue
 (<a class="reference internal" href="../tutorials/calibrate-compressor.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrate the compressor to a catalogue</span></a>). <code class="docutils literal notranslate"><span class="pre">validation/calibration/run.py</span></code>
@@ -251,7 +253,7 @@ tables print no discharge temperature and no speed, so only <code class="docutil
 shape factors are free; <code class="docutils literal notranslate"><span class="pre">k_v</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> are unidentified on every unit.</p>
 <div class="table-wrapper colwidths-given docutils container" id="validation-calibrated-cop">
 <table class="docutils align-default" id="validation-calibrated-cop">
-<caption><span class="caption-text">COP after calibration, on the rows the default maps solve (MAPE and bias in %, ln-RMSE cross-validated 5-fold)</span><a class="headerlink" href="#validation-calibrated-cop" title="Link to this table">¶</a></caption>
+<caption><span class="caption-text">COP after calibration, on the rows the default maps solve (MAPE and bias in %, ln-RMSE cross-validated 5-fold)</span><a class="headerlink" href="#validation-calibrated-cop" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 24.0%" />
 <col style="width: 8.0%" />
@@ -376,7 +378,7 @@ not calibrated here: the harness has no calibration adapter for them. The rows a
 not solve (a published duty above its ceiling) are left out, as in the parity
 tables.</p>
 <section id="citations">
-<h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">¶</a></h2>
+<h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p>Samsung Electronics, <em>EHS Mono HT Quiet R32 Technical Data Book</em> (2024).</p></li>
 <li><p>Panasonic, <em>Aquarea WH-MXC / WH-WXG / WH-UQ service manuals and compressor
@@ -426,9 +428,9 @@ catalogues</em> (2025).</p></li>
   </p>
 </div>
       <div class="sy-foot-socials">
-<a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
-  <iconify-icon icon="simple-icons:github"></iconify-icon>
-</a></div>
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
     </div>
   </div>
 </footer>
@@ -441,9 +443,9 @@ catalogues</em> (2025).</p></li>
       <script>let toggleHintHide = 'Click to hide';</script>
       <script>let toggleOpenOnPrint = 'true';</script>
       <script src="../_static/togglebutton.js?v=b8b12719"></script>
-      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
-      <script src="../_static/shibuya.js?v=cac61aee"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>

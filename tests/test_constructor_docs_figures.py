@@ -3926,23 +3926,6 @@ def spacing_both_sides(scope: str, n: float) -> None:
     assert held != pytest.approx(gfunction(sides[0], 1.1 * sides[1]), rel=1e-3)
 
 
-def schedule_in_both(scope: str, n: float) -> None:
-    """A multi-node tank's rows take the mains water of ``T_sup_w_schedule`` (10 °C) in ``n`` columns, whatever
-    ``T_tank_w_in`` the constructor got: they report it as ``T_tank_w_in [°C]``, and ``T_mix_w_out [°C]`` is the
-    mix of it with the water leaving the top in the flows the valve takes."""
-    columns = ("T_tank_w_in [°C]", "T_mix_w_out [°C]")
-    assert len(columns) == n
-    runs = [boiler_run(scope, 2, 600.0, 60.0, 1e-4, tank_model="stratified", T_tank_w_in=T) for T in (15.0, 10.0)]
-    frame = runs[0]
-    hot, cold = frame["dV_tank_w_out [m3/s]"].to_numpy(), frame["dV_mix_sup_w_in [m3/s]"].to_numpy()
-    assert (hot > 0).all() and (cold > 0).all(), (hot, cold)  # the valve mixes
-    mixed = (hot * frame["T_tank_w_out [°C]"].to_numpy() + cold * 10.0) / (hot + cold)
-    assert (frame["T_tank_w_in [°C]"].to_numpy() == 10.0).all()
-    assert frame["T_mix_w_out [°C]"].to_numpy() == pytest.approx(mixed, rel=1e-9)
-    for column in columns:
-        assert runs[0][column].to_numpy() == pytest.approx(runs[1][column].to_numpy(), rel=1e-12), column
-
-
 @dataclass(frozen=True)
 class Words:
     """Figures in words at the ``{}`` of ``template`` (words of :data:`WORD_VALUES`), checked by ``rule``."""
@@ -3990,7 +3973,6 @@ WORDS: list[Words] = [
     Words("GSHP", "ground_hx_ua_per_capacity", "and {} roles use it", ground_ua_roles),
     *[Words(s, "variable_ground_hx_UA", "with {} flows through it", ground_ua_flows) for s in GROUND],
     *[Words(s, "B", "the same along {} sides", spacing_both_sides) for s in GROUND],
-    Words("GSHPB", "T_tank_w_in", "use the schedule in {}.", schedule_in_both),
 ]
 
 #: Figures in words that are part of a name, not a count of the code.

@@ -177,6 +177,7 @@ RENAMED_SECTIONS = {
     ("concepts/models/gshpb", "stc-preheat"): "the-solar-preheat-circuit",
     ("concepts/models/gshpb", "stc-tank-loop"): "the-solar-tank-loop",
     ("concepts/models/gshpb", "pv-ess"): "solar-power-and-a-battery",
+    ("concepts/shared/ground-response", "contents"): "the-steady-model",
     ("integrations/energyplus-python", "input-output-boundary"): "inputs-and-outputs",
     ("integrations/fmu", "input-output-boundary"): "inputs-and-outputs",
 }

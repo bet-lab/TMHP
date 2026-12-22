@@ -1,6 +1,6 @@
-==================================
+===================================
 Bore fields and pipe configurations
-==================================
+===================================
 
 The ground-source models take a rectangular ``N_1 × N_2`` field of equal single U-tube
 boreholes (:doc:`/tutorials/borehole-field`). Any other field is set up with
@@ -64,8 +64,7 @@ What the layout changes
    year minus what is rejected, as a mean rate.
 
 For about a month the boreholes do not feel each other, and the size of the field does not matter.
-After that a constant load per metre cools the middle of a large field much further than a single
-borehole: after 30 years 4.5 times as far in a 5 × 5 field.
+After that a constant load per metre cools a large field much further than a single borehole: after 30 years 4.5 times as far in a 5 × 5 field.
 
 .. drawing:: field-load-shares
    :name: field-load-shares

@@ -55,7 +55,7 @@ A run that covers part of a step
 
 When the compressor runs for the first share of every step, the models take the response over the
 run itself (:ref:`how it works <a-compressor-that-runs-part-of-a-step>`). Its error against the marched loop is
-much smaller than with the step-average load, and the first run is exact.
+much smaller than with the step-average load, and next to nothing in the first run.
 
 .. list-table:: Largest error of the mean outlet rise while running, per unit load, as a fraction of :math:`R_b^*`: default borehole, several hours of steps
     :header-rows: 1

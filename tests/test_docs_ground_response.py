@@ -1,8 +1,9 @@
 """The numbers of the ground response, bore field and ground response check pages are the library's.
 
 Pages: ``docs/source/concepts/shared/ground-response.rst``, ``bore-fields.rst`` and
-``docs/source/validation/ground-response.rst``. Their charts are computed by modules of ``scripts/data/figures``; ``tests/test_docs_figures.py`` keeps their
-files current. Here the sentences and tables of the pages are read off them and compared with those files or with the library.
+``docs/source/validation/ground-response.rst``. Their charts are computed by modules of ``scripts/data/figures``;
+``tests/test_docs_figures.py`` keeps their files current. Here the sentences and tables of the pages are read and
+compared with those files or with the library.
 """
 
 from __future__ import annotations

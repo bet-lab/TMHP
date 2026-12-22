@@ -586,8 +586,8 @@ holds twice the heat of the soil it replaces.
       - −0.12
       - −0.04
     * - 110 mm borehole in rock (k_s 3.0, 2.2 MJ/(m³·K)), grout 3.4
-      - −0.79
-      - −0.16
+      - −0.71
+      - −0.17
       - −0.05
       - −0.01
 
@@ -604,99 +604,32 @@ than 40 % water by volume. Pass ``rhoc_g`` when the grout is known; between
 What changes in a run
 ---------------------
 
-.. figure:: /_static/ground_cycling_outlet.svg
-    :alt: Borehole outlet temperature over two hours of 10 minutes on, 20
-        minutes off. The steady model jumps between 10.9 and 14.4 degrees
-        Celsius at every switch; the dynamic model stays between 12.7 and
-        13.7.
-    :align: center
-    :width: 80%
+A heat pump that starts and stops runs on a borehole that has not settled. With the
+dynamic borehole the fluid that enters it is warmer in heating and cooler in cooling than
+the steady borehole gives, and the COP is higher.
 
-    ``GroundSourceHeatPumpBoiler`` (8 kW defaults with a water loop, 24 L/min
-    through the borehole) with 60 s steps, 10 min on / 20 min off, second day of
-    operation. The steady model puts the outlet 3.5 K lower the moment the
-    compressor starts. In the dynamic model the outlet holds for
-    one transit and then falls by under 1 K. While the compressor is off the
-    reported outlet is that of a loop that keeps circulating (the cold fluid
-    of the last run is still on its way out); the model does not use it.
+.. chart:: run-chart
+   :data: ground-cycling
+   :name: ground-cycling-chart
+   :alt: Fluid entering the heat pump and COP over three hours of cycling, with the steady and the dynamic borehole. In heating with 10 minutes on and 20 minutes off the steady model drops the fluid to about 11 °C at every start; the dynamic model keeps it near 14 °C.
 
-.. list-table:: 8 kW GSHPB (defaults with ``source_fluid="water"``, 24 L/min through the borehole), steady against dynamic response
-    :header-rows: 1
-    :widths: 34 12 18 18 18
+   The default machines in one-minute steps, the last three of twelve hours of cycling; the
+   compressor runs in the shaded periods. Hot water is the 8 kW GSHPB on a 500 L tank with a
+   draw of 1.4 L/min, which keeps the tank between 52 and 62 °C. Heating and cooling are the
+   4 kW GSHP at full load, with the room at 20 °C and 5 °C outdoors, or at 26 °C and 32 °C
+   outdoors. The COP counts the compressor, the pump and the fans.
 
-    * - Case
-      - Model
-      - Outlet while running [°C]
-      - Lowest outlet while running [°C]
-      - COP (heat / compressor + pump)
-    * - 10 min on / 20 min off, 60 s steps, day 2
-      - steady
-      - 10.76
-      - 10.61
-      - 5.81
-    * -
-      - dynamic
-      - 13.43
-      - 12.96
-      - 6.21
-    * - 1 h on / 2 h off, 60 s steps, day 2
-      - steady
-      - 10.97
-      - 10.64
-      - 4.82
-    * -
-      - dynamic
-      - 12.73
-      - 11.66
-      - 4.99
-    * - DHW draws morning and evening, 600 s steps, 48 h
-      - steady
-      - 12.12
-      - 11.22
-      - 3.46
-    * -
-      - dynamic
-      - 13.76
-      - 12.17
-      - 3.54
+The steady model moves the fluid the moment the compressor starts. In the dynamic model the
+fluid holds until the first pass through the U-tube returns, and the run ends long before the
+borehole has caught up. While the compressor is off, the curves are the fluid of a loop that
+keeps circulating; the model does not use them.
 
-("Outlet while running" is ``T_bhe_f_out_running``, the fluid the compressor
-sees; "steady" is ``borehole_dynamics=False``.) The compressor sees a source
-1.6 to 2.7 K warmer while it runs, and the COP is 2 to 7 % higher, most for
-the shortest runs. The difference shrinks with longer runs: the first hours
-of any run are warmer than the steady model says, the days after are the
-same.
-
-.. list-table:: 4 kW ``GroundSourceHeatPump`` (defaults with ``source_fluid="water"``: one 100 m borehole, 14.3 L/min), full load 20 min on / 40 min off, 600 s steps, day 2
-    :header-rows: 1
-    :widths: 30 14 28 28
-
-    * - Case
-      - Model
-      - Outlet while running [°C]
-      - COP (load / compressor + pump)
-    * - Heating, ground at 16 °C
-      - steady
-      - 10.64
-      - 3.92
-    * -
-      - dynamic
-      - 12.66
-      - 4.05
-    * - Cooling, ground at 16 °C
-      - steady
-      - 24.66
-      - 4.82
-    * -
-      - dynamic
-      - 21.24
-      - 5.40
-
-In cooling the heat goes into the ground and the steady model *raises* the
-source at once; the borehole's heat capacity lowers the condensing
-temperature of short runs by more than it raises the evaporating temperature
-in heating, because the rejected heat (load plus compressor) is larger than
-the extracted heat.
+With 10 min on and 20 min off, the fluid entering the running heat pump is on average 2.5 K
+warmer for hot water, 3.1 K warmer in heating and 4.3 K cooler in cooling, and the COP is 5,
+7 and 14 % higher. With 1 h on and 2 h off the COP is 3, 5 and 10 % higher. A day of the
+default boiler and its 101 L tank, with 4 L/min drawn from 6 to 9 h and from 17 to 22 h, gains
+1.3 K and 2 %. Cooling gains the most because the ground then takes up the load and the heat of
+the compressor, while in heating it gives only the load less that heat.
 
 
 Limits
@@ -712,9 +645,9 @@ Limits
   flow) is accepted with variable flow but is not a default: the loop
   temperature difference is then not cancelled, and in a run of the default
   boiler with ``ground_flow_control="optimal_power"`` (the controller
-  settles at half the rated loop flow) the fluid entering the heat pump is up
-  to 2.2 K *above* the undisturbed ground while heat is extracted. The steady
-  borehole is 1.8 K below it at that moment, on the conservative side. A
+  settles at about half the rated loop flow) the fluid entering the heat pump starts
+  *above* the undisturbed ground while heat is extracted. The steady
+  borehole is below it at that moment, on the conservative side. A
   response that follows the flow needs a time-marched loop.
 - **Runs inside a step.** The history holds step-average loads. A run that
   covers part of a step is resolved for that step only (see "A compressor
@@ -725,7 +658,7 @@ Limits
   time-marched loop that circulates agrees with the kernel within 1 % of
   :math:`R_b`. A pump that stops leaves the fluid standing, and the outlet
   then moves less than the model says: over 10 min on / 20 min off the mean
-  over a run is 2.5 to 4.4 % of :math:`R_b` smaller from the second run on
+  over a run is 2.4 to 4.3 % of :math:`R_b` smaller from the second run on
   (still growing at the sixth), and 12 % smaller (0.5 K at 27 W/m) in the
   first minute after a restart. The model is on the cold side for extraction
   (``tests/test_borehole_capacity.py``).
@@ -870,7 +803,9 @@ over 200 m: the inner pipe is not insulated from the annulus.
       - 0.1607
 
 For a rectangle the field route reproduces the models' own g-function to
-:math:`10^{-12}`, and a boiler built either way gives the same run. ``MIFT``
+:math:`10^{-12}`, and a boiler built either way gives the same run when both describe the same
+liquid. ``FieldGroundResponse`` takes water at 20 °C; a model takes its ``source_fluid``, by
+default 25 % ethylene glycol. ``MIFT``
 differs from ``UBWT`` by 1 % after 30 years for the 2 × 2 field. In the
 three-borehole field the 200 m borehole carries 45 % of the load after 30
 years against 44 % of the length, and the 100 m one 22.0 % against 22.2 %; in
@@ -881,8 +816,8 @@ boreholes in series at half the flow have a higher resistance (0.186 against
 Three things to know:
 
 - **Flow is per field.** ``m_flow_total`` is shared by the circuits, and the
-  resistance depends on it strongly: four boreholes sharing the single-bore
-  default of 24 L/min run laminar and have :math:`R = 0.306` instead of
+  resistance depends on it strongly: four boreholes sharing the 24 L/min of one
+  borehole run laminar and have :math:`R = 0.306` instead of
   0.164 m·K/W at 96 L/min. The rectangular arguments of the models behave the
   same way.
 - **One flow.** The field resistance and a ``MIFT`` g-function hold for the

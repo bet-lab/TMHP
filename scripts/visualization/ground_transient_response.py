@@ -1,6 +1,6 @@
 """Short-time ground response: steady borehole model against the dynamic one.
 
-Two figures for ``docs/source/concepts/shared/ground-response.rst``:
+A figure for ``docs/source/concepts/shared/ground-response.rst``:
 
 ``ground_step_response.svg``
     Temperature drop of the borehole wall and of the fluid leaving the
@@ -8,11 +8,6 @@ Two figures for ``docs/source/concepts/shared/ground-response.rst``:
     ten days. The steady model (line source, instantaneous borehole
     resistance) is compared with the dynamic model (cylindrical wall
     response, heat capacity of fluid, pipe and grout, fluid transit).
-
-``ground_cycling_outlet.svg``
-    Borehole outlet temperature of ``GroundSourceHeatPumpBoiler`` running
-    10 minutes on / 20 minutes off, with the steady borehole
-    (``borehole_dynamics=False``) and with the dynamic one (the default).
 
 Default 8 kW GSHPB borehole (200 m, r_b 80 mm, DN32 single U-tube) at 24 L/min.
 """
@@ -40,7 +35,6 @@ Q_LINE = 27.0  # W/m, extraction per metre of borehole
 FLOW_LPM = 24.0  # L/min through the borehole (the 8 kW default is 28.7)
 LABEL_STEADY = r"steady: $R_b^*$ + FLS $g$"
 LABEL_DYNAMIC = "default: with borehole dynamics"
-ON_MIN, OFF_MIN = 10, 20
 
 
 def _models(**kwargs) -> tuple[GroundSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler]:
@@ -109,60 +103,9 @@ def step_response_figure() -> None:
     print(f"wrote {out}.svg")
 
 
-def cycling_figure() -> None:
-    dt = 60.0
-    period_h = (ON_MIN + OFF_MIN) / 60.0
-    schedule = [(k * period_h, k * period_h + ON_MIN / 60.0) for k in range(int(24 / period_h))]
-    steady, dynamic = _models(dt_s=dt, t_max_s=4 * 86400.0, hp_on_schedule=schedule)
-    n = int(26 * 3600 / dt)
-    draw = np.full(n, 4.0 / 60000.0)  # a steady 4 L/min draw keeps the tank calling
-    outdoor = np.full(n, 5.0)
-    frames = []
-    for model in (steady, dynamic):
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            frames.append(model.analyze_dynamic(n * dt, dt, 55.0, draw, outdoor))
-    start = int(24 * 3600 / dt)
-    window = slice(start, start + int(2 * 3600 / dt) + 1)
-    minutes = (np.arange(n)[window] - start) * dt / 60.0
-
-    fig, ax = plt.subplots(figsize=dm.figsize("13cm", "standard"))
-    for k in range(4):
-        ax.axvspan(
-            k * (ON_MIN + OFF_MIN), k * (ON_MIN + OFF_MIN) + ON_MIN, color=COLORS["ink"], alpha=0.06, linewidth=0
-        )
-    ax.axhline(steady.Ts, color=COLORS["ink"], linewidth=HAIRLINE, linestyle=(0, (1, 2)))
-    ax.text(
-        119, steady.Ts + 0.08, "undisturbed ground", ha="right", va="bottom", fontsize=dm.fs(-2), color=COLORS["ink"]
-    )
-    for frame, label, color, width in (
-        (frames[0], LABEL_STEADY, COLORS["ink"], dm.lw(0)),
-        (frames[1], LABEL_DYNAMIC, COLORS["accent"], dm.lw(1)),
-    ):
-        ax.plot(
-            minutes,
-            frame["T_bhe_f_out [°C]"].to_numpy()[window],
-            color=color,
-            linewidth=width,
-            label=label,
-            drawstyle="steps-post",
-        )
-    ax.set_xlabel(f"time [min] (shaded: compressor on, {ON_MIN} min on / {OFF_MIN} min off)")
-    ax.set_ylabel("borehole outlet temperature [°C]")
-    ax.set_xlim(0, 120)
-    ax.grid(True, alpha=0.25, linewidth=GRIDLINE)
-    ax.legend(loc="lower right", frameon=False, fontsize=dm.fs(-1))
-
-    out = static_path("ground_cycling_outlet.svg").with_suffix("")
-    finalize(fig, out, formats=("svg", "png"))
-    plt.close(fig)
-    print(f"wrote {out}.svg")
-
-
 def main() -> None:
     apply_style("report", hashsalt="tmhp.visualization.ground-transient-response")
     step_response_figure()
-    cycling_figure()
 
 
 if __name__ == "__main__":

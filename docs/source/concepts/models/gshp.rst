@@ -116,8 +116,8 @@ Same g-function-based borehole as :doc:`gshpb`. See that page for the
 detailed mechanic and the g-function figure. As there, the borehole is
 dynamic by default (heat capacity of fluid, pipe and grout, fluid transit;
 ``borehole_dynamics=False`` gives the steady borehole, see
-:doc:`/concepts/shared/ground-response`): with 20 min on / 40 min off the fluid entering the
-heat pump is 2.0 K warmer in heating and 3.4 K cooler in cooling than the
+:doc:`/concepts/shared/ground-response`): with 10 min on / 20 min off the fluid entering the
+heat pump is 3.1 K warmer in heating and 4.3 K cooler in cooling than the
 steady borehole gives, and ``T_bhe [°C]`` is the physical borehole wall.
 
 ``source_fluid`` names the ground-loop liquid (:ref:`source-fluid`): 25 %

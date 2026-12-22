@@ -22,6 +22,11 @@ outdoor air. This is the model used in the
    :doc:`Model theory </concepts/models/ashpb>`
    :doc:`API reference </api/models/ashpb>`
 
+.. system-diagram:: ashpb
+
+   The machine at the operating point of the example below. Tinted values are given, the others are what
+   TMHP finds. Choose a part to see the arguments that set it and the results that describe it.
+
 Base usage
 ==========
 

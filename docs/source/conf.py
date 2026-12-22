@@ -50,6 +50,7 @@ extensions = [
     "sphinx_reredirects",
     "charts",
     "drawings",
+    "system_diagram",
 ]
 
 autosummary_generate = True
@@ -701,8 +702,8 @@ def _check_public_api(app: Sphinx, env: BuildEnvironment) -> None:
 
 
 def _index_result_keys(app: Sphinx, doctree: nodes.document) -> None:
-    """Give the result dictionary static row anchors and searchable, unit-bearing names."""
-    if app.env.docname != "results/result-keys":
+    """Give the tables of result keys static row anchors and searchable, unit-bearing names."""
+    if app.env.docname not in ("results/result-keys", "models/solar-and-battery"):
         return
     standard = app.env.get_domain("std")
     for table in doctree.findall(nodes.table):

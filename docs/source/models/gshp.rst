@@ -25,6 +25,12 @@ the ASHP, and the test suite runs it at representative operating points (:doc:`/
    :doc:`Model theory </concepts/models/gshp>`
    :doc:`API reference </api/models/gshp>`
 
+.. system-diagram:: gshp gshp-cooling
+
+   Heating shows the example below, cooling a 3 kW load in a 27 °C room at 35 °C outdoors. Tinted
+   values are given, the others are what TMHP finds. Choose a part to see the arguments that set it and
+   the results that describe it.
+
 Base usage
 ==========
 

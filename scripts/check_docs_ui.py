@@ -271,7 +271,7 @@ def model_bookmarks(page: Page) -> None:
         ("ashp", 6, "Capacity multiplier at the estimated coil temperature", frost),
         ("ashp", 7, "frost_band_sensitivity.svg", frost),
         ("ashp", 8, "Electricity of a heating season", frost),
-        ("ashpb", 2, "system_schematic.png", "models/ashpb"),
+        ("ashpb", 2, "Outdoor unit", "models/ashpb"),
         ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
         ("ashpb", 4, "pv_ess_energy_balance.svg", "shared/subsystems"),
         ("gshp", 1, "4 kW R32 unit, heating at 20 °C", "models/gshp"),
@@ -280,8 +280,10 @@ def model_bookmarks(page: Page) -> None:
         page.goto(BASE + f"models/{family}.html#id{number}")
         expect(page).to_have_url(re.compile(rf"/concepts/{theory}\.html#"))
         target = page.locator(":target")
-        if content.endswith((".svg", ".png")):
+        if content.endswith(".svg"):
             expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
+        elif (family, number) == ("ashpb", 2):
+            expect(target.locator(".sd-drawing")).to_contain_text(content)
         else:
             expect(target.locator("caption")).to_contain_text(content)
 
@@ -573,6 +575,8 @@ def models(page: Page) -> None:
     page.goto(BASE + "models/")
     page.locator(".model-picker label").get_by_text("Ground", exact=True).click()
     expect(page.locator(".model-example:visible pre")).to_contain_text("GroundSourceHeatPumpBoiler")
+    expect(page.locator(".model-example:visible .sd-drawing")).to_have_accessible_name(re.compile("boreholes"))
+    page.goto(BASE + "concepts/cycle-architecture.html")
     expand = page.get_by_role("button", name="Expand figure").first
     expand.press("Enter")
     dialog = page.get_by_role("dialog", name="Expanded figure")
@@ -584,6 +588,53 @@ def models(page: Page) -> None:
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     expect(expand).to_be_focused()
+
+
+def system_diagrams(page: Page, mobile: bool) -> None:
+    """A part chosen on a machine drawing opens its panel, and each option shows the drawing it names."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "models/ashp.html")
+    figure = page.locator(".system-diagram")
+    view = figure.locator(".sd-view:visible")
+    expect(view).to_have_count(1)
+    expect(view.locator(".sd-drawing")).to_have_accessible_name(re.compile("heating.*outdoor unit", re.IGNORECASE))
+    figure.get_by_role("radio", name="Cooling").check()
+    expect(view).to_have_count(1)
+    expect(view.locator(".sd-drawing")).to_have_accessible_name(re.compile("cooling", re.IGNORECASE))
+    opened = view.locator(".sd-panel[open]")
+    compressor = view.locator('[data-badge="compressor"]' if mobile else '.sd-part[data-part="compressor"]')
+    expect(opened).to_have_count(0 if mobile else 1)
+    compressor.click()
+    expect(opened).to_have_attribute("data-part", "compressor")
+    expect(opened.locator(".sd-sheet")).to_be_visible()
+    expect(opened.get_by_role("link", name="E_cmp [W]")).to_have_attribute("href", re.compile("#key-"))
+    if mobile:
+        expect(view.locator(".sd-value").first).to_be_hidden()
+        view.locator("summary").filter(has_text="Indoor unit").click()
+        expect(opened).to_have_count(1)
+        expect(opened).to_have_attribute("data-part", "indoor")
+        view.locator("summary").filter(has_text="Indoor unit").click()
+        expect(opened).to_have_count(0)
+    else:
+        expect(view.get_by_role("radio", name="Compressor")).to_be_checked()
+        page.keyboard.press("Tab")
+        view.get_by_role("radio", name="Compressor").press("ArrowRight")
+        expect(opened).to_have_attribute("data-part", "indoor")
+        compressor.click()
+        compressor.click()
+        expect(opened).to_have_attribute("data-part", "machine")
+
+    page.goto(BASE + "models/solar-and-battery.html")
+    added = figure.locator(".sd-choice").filter(has_text="Added")
+    expect(added.locator("label:visible")).to_have_count(3)
+    figure.get_by_role("radio", name="GSHPB").check()
+    expect(added.locator("label:visible")).to_have_count(5)
+    added.get_by_role("radio", name="Collector, routed").check()
+    expect(view.locator(".sd-drawing")).to_have_accessible_name(re.compile("collector"))
+    figure.get_by_role("radio", name="ASHPB").check()
+    expect(added.locator("label:visible")).to_have_count(3)
+    expect(view).to_have_count(1)
 
 
 def figure_zoom(page: Page) -> None:
@@ -1485,6 +1536,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         deprecated_arguments(page)
         constructor_parameters(page, mobile)
         models(page)
+        system_diagrams(page, mobile)
         figure_zoom(page)
         integrations(page)
         theme_defaults(page)

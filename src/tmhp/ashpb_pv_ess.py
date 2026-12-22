@@ -62,9 +62,9 @@ class ASHPB_PV_ESS(AirSourceHeatPumpBoiler):
     Parameters
     ----------
     pv : PhotovoltaicSystem
-        Pure-physics PV + charge-controller model.
-    ess : EnergyStorageSystem
-        Pure-physics battery model with ``charge()`` / ``discharge()``.
+        PV array and charge controller, site and clock.
+    ess : EnergyStorageSystem, optional
+        Battery: capacity, limits and efficiencies. The default battery when left out.
     eta_inv : float
         Inverter DC→AC efficiency [–], ``0 < eta_inv <= 1``.
     T_inv_K : float

@@ -26,17 +26,13 @@ variants extend it with subsystems:
 - :class:`tmhp.ASHPB_PV_ESS` — PV generation + battery storage routes
   electricity to the compressor and auxiliaries before drawing grid.
 
-.. figure:: ../../_static/system_schematic.png
+.. system-diagram:: ashpb
     :name: ashpb-system-diagram
-    :alt: ASHPB system with outdoor unit, refrigerant loop, hot-water
-        tank, and mixing valve.
-    :align: center
-    :width: 100%
+    :static:
 
-    The ASHPB system: outdoor unit, refrigerant loop, hot-water tank and
-    mixing valve. ASHPB is the family compared with air-to-water
-    catalogues; the other TMHP source and demand-side families reuse the
-    same compressor / expander / heat-exchanger cycle core.
+    The default unit heating a 55 °C tank with outdoor air at 7 °C. The condenser stands outside
+    the tank, and a pump sends tank water through it. The other models put the same compressor and
+    expansion valve between other heat exchangers.
 
 Tank thermostat
 ===============

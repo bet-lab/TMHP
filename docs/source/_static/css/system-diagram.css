@@ -1,0 +1,396 @@
+/* The machine drawings of docs/drawings and the panel of a chosen part. The drawings carry classes only: this file
+   gives the materials and the media their colours, in both themes. A colour names a medium in every drawing. */
+.system-diagram {
+    --sd-bg: var(--sy-c-background, white);
+    --sd-text: var(--sy-c-text, #1c2024);
+    --sd-muted: var(--gray-11, #505968);
+    --sd-rule: var(--gray-6, #d9d9e0);
+    --sd-ink: #4540ad;
+    --sd-wash: #eef0ff;
+    /* materials: light, middle, dark */
+    --sd-edge: #7c889b;
+    --sd-shell-hi: #ffffff;
+    --sd-shell-lo: #dde2ea;
+    --sd-steel-hi: #ffffff;
+    --sd-steel: #cbd2dd;
+    --sd-steel-lo: #98a4b6;
+    --sd-iron-hi: #8290a6;
+    --sd-iron: #56647b;
+    --sd-iron-lo: #323d50;
+    --sd-brass-hi: #fbe9b7;
+    --sd-brass: #dcb75c;
+    --sd-brass-lo: #a37f30;
+    --sd-copper-hi: #f6c39f;
+    --sd-copper: #d68a55;
+    --sd-copper-lo: #a25a2c;
+    --sd-foam-hi: #fff3d3;
+    --sd-foam-lo: #efd8a2;
+    --sd-recess: #eceff4;
+    --sd-well-hi: #ccd3de;
+    --sd-well-lo: #8b98ab;
+    --sd-screen-hi: #3d5f9c;
+    --sd-screen-lo: #16294f;
+    /* media */
+    --sd-hot: #d9480f;
+    --sd-warm: #e8772e;
+    --sd-warm-lo: #f0a160;
+    --sd-cool: #56a3dc;
+    --sd-cold: #2b78bd;
+    --sd-cold-lo: #1d5f9f;
+    --sd-water: #12897f;
+    --sd-water-hi: #55b9af;
+    --sd-mains: #7cc7bd;
+    --sd-brine: #7f9427;
+    --sd-brine-lo: #a9bb56;
+    --sd-air: #8fa3b8;
+    --sd-power: #7443b8;
+    --sd-heat: #ffb347;
+    --sd-sun-hi: #ffe08a;
+    --sd-sun: #f59e0b;
+    --sd-bath-hi: #c4ece7;
+    --sd-bath: #8dd5cd;
+    --sd-bath-lo: #5fbbb2;
+    --sd-oil: #d9a441;
+    /* surroundings */
+    --sd-soil-1: #efe4d2;
+    --sd-soil-2: #e6d6bd;
+    --sd-soil-3: #dcc7a7;
+    --sd-soil-4: #d0b78f;
+    --sd-grit: #b09468;
+    --sd-turf: #8fb35f;
+    --sd-grout: #cfc9be;
+    --sd-lake-hi: #b9dff0;
+    --sd-lake-lo: #5ba6cc;
+    --sd-indoors: #fffaf0;
+    --sd-wall: #d8cfc0;
+    --sd-roof: #b7694d;
+    --sd-furniture: #a9b7cf;
+    container-type: inline-size;
+    margin: 1.5rem 0;
+    color: var(--sd-text);
+    font: 14px/1.5 var(--rx-font-sans, sans-serif);
+}
+html.dark .system-diagram {
+    --sd-ink: #c0baff;
+    --sd-wash: #262548;
+    --sd-edge: #8e9bb0;
+    --sd-shell-hi: #3a404a;
+    --sd-shell-lo: #272c34;
+    --sd-steel-hi: #a4afc0;
+    --sd-steel: #6d788b;
+    --sd-steel-lo: #454e5e;
+    --sd-iron-hi: #7e8ca3;
+    --sd-iron: #4b586e;
+    --sd-iron-lo: #2a3342;
+    --sd-brass-hi: #e6cb86;
+    --sd-brass: #b28f42;
+    --sd-brass-lo: #725822;
+    --sd-copper-hi: #e0a37a;
+    --sd-copper: #b06c3e;
+    --sd-copper-lo: #74401f;
+    --sd-foam-hi: #5b5031;
+    --sd-foam-lo: #453c24;
+    --sd-recess: #1a1e25;
+    --sd-well-hi: #39424f;
+    --sd-well-lo: #171b21;
+    --sd-screen-hi: #43659f;
+    --sd-screen-lo: #15233f;
+    --sd-hot: #ff7a45;
+    --sd-warm: #f59355;
+    --sd-warm-lo: #d9874c;
+    --sd-cool: #6fb9ec;
+    --sd-cold: #4696d8;
+    --sd-cold-lo: #3a7fbd;
+    --sd-water: #35b3a7;
+    --sd-water-hi: #237e76;
+    --sd-mains: #5e9d95;
+    --sd-brine: #9db045;
+    --sd-brine-lo: #75862f;
+    --sd-air: #8395aa;
+    --sd-power: #b18aee;
+    --sd-heat: #f0a13c;
+    --sd-bath-hi: #2f8b83;
+    --sd-bath: #1f6b65;
+    --sd-bath-lo: #17514c;
+    --sd-soil-1: #3a3226;
+    --sd-soil-2: #332b20;
+    --sd-soil-3: #2c251b;
+    --sd-soil-4: #251f16;
+    --sd-grit: #7a6849;
+    --sd-turf: #5f7f3a;
+    --sd-grout: #57534b;
+    --sd-lake-hi: #2c6584;
+    --sd-lake-lo: #173d55;
+    --sd-indoors: #211f1b;
+    --sd-wall: #57503f;
+    --sd-roof: #8f4f39;
+    --sd-furniture: #55637d;
+}
+
+/* ------------------------------------------------------------------------------------------------------- drawing */
+.sd-drawing { display: block; width: 100%; height: auto; overflow: visible; }
+.sd-drawing :is(path, circle, ellipse, rect) { stroke-linecap: round; stroke-linejoin: round; }
+.sd-drawing :is(.sd-hair, .sd-seam, .sd-gloss, .sd-spray, .sd-cut, .sd-surface, .sd-ripple, .sd-wall-pipe) { fill: none; }
+
+.sd-tone-shell-hi { stop-color: var(--sd-shell-hi); }
+.sd-tone-shell-lo { stop-color: var(--sd-shell-lo); }
+.sd-tone-steel-hi { stop-color: var(--sd-steel-hi); }
+.sd-tone-steel { stop-color: var(--sd-steel); }
+.sd-tone-steel-lo { stop-color: var(--sd-steel-lo); }
+.sd-tone-iron-hi { stop-color: var(--sd-iron-hi); }
+.sd-tone-iron { stop-color: var(--sd-iron); }
+.sd-tone-iron-lo { stop-color: var(--sd-iron-lo); }
+.sd-tone-brass-hi { stop-color: var(--sd-brass-hi); }
+.sd-tone-brass { stop-color: var(--sd-brass); }
+.sd-tone-brass-lo { stop-color: var(--sd-brass-lo); }
+.sd-tone-copper-hi { stop-color: var(--sd-copper-hi); }
+.sd-tone-copper { stop-color: var(--sd-copper); }
+.sd-tone-copper-lo { stop-color: var(--sd-copper-lo); }
+.sd-tone-foam-hi { stop-color: var(--sd-foam-hi); }
+.sd-tone-foam-lo { stop-color: var(--sd-foam-lo); }
+.sd-tone-bath-hi { stop-color: var(--sd-bath-hi); }
+.sd-tone-bath { stop-color: var(--sd-bath); }
+.sd-tone-bath-lo { stop-color: var(--sd-bath-lo); }
+.sd-tone-lake-hi { stop-color: var(--sd-lake-hi); }
+.sd-tone-lake-lo { stop-color: var(--sd-lake-lo); }
+.sd-tone-well-hi { stop-color: var(--sd-well-hi); }
+.sd-tone-well-lo { stop-color: var(--sd-well-lo); }
+.sd-tone-screen-hi { stop-color: var(--sd-screen-hi); }
+.sd-tone-screen-lo { stop-color: var(--sd-screen-lo); }
+.sd-tone-hot { stop-color: var(--sd-hot); }
+.sd-tone-warm { stop-color: var(--sd-warm); }
+.sd-tone-warm-lo { stop-color: var(--sd-warm-lo); }
+.sd-tone-cool { stop-color: var(--sd-cool); }
+.sd-tone-cold { stop-color: var(--sd-cold); }
+.sd-tone-cold-lo { stop-color: var(--sd-cold-lo); }
+.sd-tone-water { stop-color: var(--sd-water); }
+.sd-tone-water-hi { stop-color: var(--sd-water-hi); }
+.sd-tone-brine { stop-color: var(--sd-brine); }
+.sd-tone-brine-lo { stop-color: var(--sd-brine-lo); }
+.sd-tone-sun-hi { stop-color: var(--sd-sun-hi); }
+.sd-tone-sun { stop-color: var(--sd-sun); }
+
+/* outlines, from the silhouette of a part to a line on it */
+.sd-edge { stroke: var(--sd-edge); stroke-width: 1.3; }
+.sd-fine { stroke: var(--sd-edge); stroke-width: .7; }
+.sd-hair { stroke: var(--sd-edge); stroke-width: .8; opacity: .55; }
+.sd-seam { stroke: var(--sd-iron-lo); stroke-width: 1; opacity: .7; }
+.sd-gloss { stroke: white; stroke-width: 2.6; opacity: .42; }
+.sd-recess { fill: var(--sd-recess); }
+.sd-cut { stroke: var(--sd-edge); stroke-width: 1.1; }
+.sd-rubber { fill: var(--sd-iron-lo); }
+.sd-shadow { fill: var(--sd-iron-lo); opacity: .13; }
+.sd-floor { fill: var(--sd-rule); }
+
+/* pipes: a wall, the medium, a highlight */
+.sd-pipe path { fill: none; }
+.sd-pipe .sd-wall { stroke: color-mix(in srgb, currentColor 55%, var(--sd-iron-lo)); stroke-width: 9; }
+.sd-pipe .sd-medium { stroke: currentColor; stroke-width: 6.6; }
+.sd-pipe .sd-shine { stroke: white; stroke-width: 1.5; opacity: .38; transform: translate(-.9px, -1.2px); }
+.sd-thin.sd-pipe .sd-wall { stroke-width: 6.4; }
+.sd-thin.sd-pipe .sd-medium { stroke-width: 4.2; }
+.sd-thin.sd-pipe .sd-shine { stroke-width: 1; }
+.sd-pipe .sd-arrow { fill: white; stroke: color-mix(in srgb, currentColor 62%, var(--sd-iron-lo)); stroke-width: 1.5; }
+.sd-hot { color: var(--sd-hot); }
+.sd-warm { color: var(--sd-warm); }
+.sd-cool { color: var(--sd-cool); }
+.sd-cold { color: var(--sd-cold); }
+.sd-water { color: var(--sd-water); }
+.sd-mains { color: var(--sd-mains); }
+.sd-brine { color: var(--sd-brine); }
+
+/* heat exchangers */
+.sd-crest { fill: none; stroke: white; stroke-width: .7; opacity: .34; }
+.sd-lane { fill: white; opacity: .82; }
+.sd-heat { fill: var(--sd-heat); stroke: var(--sd-bg); stroke-width: 2; }
+.sd-tube path { fill: none; }
+.sd-tube .sd-wall { stroke: var(--sd-copper-lo); stroke-width: 7; }
+.sd-tube .sd-medium { stroke-width: 5; }
+.sd-tube .sd-shine { stroke: white; stroke-width: 1.1; opacity: .4; transform: translate(0, -1.1px); }
+.sd-tube.sd-thin .sd-wall { stroke-width: 4; }
+.sd-tube.sd-thin .sd-medium { stroke: currentColor; stroke-width: 2.4; }
+.sd-fin-back { fill: var(--sd-steel-hi); opacity: .42; }
+.sd-fin { fill: none; stroke: var(--sd-steel-lo); stroke-width: .8; }
+.sd-tube-shadow { fill: none; stroke: var(--sd-iron-lo); stroke-width: 6; opacity: .1; }
+
+/* fans */
+.sd-guard :is(path, circle) { fill: none; stroke: var(--sd-iron-lo); stroke-width: .8; opacity: .5; }
+.sd-vanes, .sd-wheel, .sd-scroll, .sd-louver { fill: none; stroke: var(--sd-edge); stroke-width: 1.3; }
+.sd-scroll { opacity: .7; }
+.sd-pan { fill: var(--sd-steel); stroke: var(--sd-edge); stroke-width: .7; }
+.sd-air { color: var(--sd-air); }
+.sd-air path { fill: none; stroke: currentColor; stroke-width: 2.2; }
+.sd-air .sd-arrow { fill: currentColor; stroke: none; }
+
+/* compressor, valves, pump */
+.sd-bolt { fill: var(--sd-power); }
+.sd-hot-gas { fill: var(--sd-hot); }
+.sd-oil { fill: var(--sd-oil); }
+.sd-warm-liquid { fill: var(--sd-warm); }
+.sd-cold-spray { fill: var(--sd-cool); }
+.sd-spray { stroke: white; stroke-width: .9; stroke-dasharray: 1.5 2; }
+.sd-mark-hot { fill: var(--sd-hot); }
+.sd-mark-cold { fill: var(--sd-cold); }
+.sd-way { fill: none; stroke: var(--sd-iron-lo); stroke-width: 2.2; }
+.sd-volute { fill: currentColor; stroke: var(--sd-iron-lo); stroke-width: 1; }
+.sd-vane { fill: white; opacity: .8; }
+
+/* tank and tap */
+.sd-vessel { stroke: var(--sd-edge); stroke-width: 1.6; }
+.sd-jet { fill: none; stroke: var(--sd-water); stroke-width: 1.8; stroke-dasharray: 6 5; }
+.sd-dial { fill: var(--sd-shell-hi); stroke: var(--sd-brass-lo); stroke-width: 1; }
+.sd-dial-mark { fill: none; stroke: var(--sd-iron-lo); stroke-width: 1.1; }
+html.dark .sd-dial-mark { stroke: var(--sd-steel-hi); }
+
+/* ground and water */
+.sd-soil-1 { fill: var(--sd-soil-1); }
+.sd-soil-2 { fill: var(--sd-soil-2); }
+.sd-soil-3 { fill: var(--sd-soil-3); }
+.sd-soil-4 { fill: var(--sd-soil-4); }
+.sd-grit { fill: none; stroke: var(--sd-grit); stroke-width: 1.8; opacity: .55; }
+.sd-turf { fill: var(--sd-turf); }
+.sd-grout { fill: var(--sd-grout); stroke: var(--sd-edge); stroke-width: 1; }
+.sd-behind { opacity: .45; }
+.sd-ripple, .sd-surface { stroke: white; stroke-width: 1.4; opacity: .7; }
+
+/* house */
+.sd-indoors { fill: var(--sd-indoors); }
+.sd-wall-section { fill: var(--sd-wall); }
+.sd-roof { fill: var(--sd-roof); }
+.sd-pane { fill: var(--sd-lake-hi); }
+.sd-pane-shine { fill: none; stroke: white; stroke-width: 3; opacity: .5; }
+.sd-sofa path { fill: var(--sd-furniture); stroke: color-mix(in srgb, var(--sd-furniture) 70%, var(--sd-iron-lo)); stroke-width: 1; }
+.sd-sofa .sd-legs { fill: none; stroke: var(--sd-iron); stroke-width: 3; }
+.sd-boards { fill: var(--sd-wall); }
+
+/* solar and electricity */
+.sd-stand { fill: none; stroke: var(--sd-steel-lo); stroke-width: 2.4; }
+.sd-glare { fill: white; opacity: .13; }
+.sd-module { stroke: var(--sd-steel); stroke-width: 2; }
+.sd-cells { fill: none; stroke: white; stroke-width: .8; opacity: .45; }
+.sd-ray { fill: none; stroke: var(--sd-sun); stroke-width: 2.2; }
+.sd-sun-disc { stroke: var(--sd-sun); stroke-width: 1; }
+.sd-wire path { fill: none; stroke: var(--sd-power); stroke-width: 2; }
+.sd-wire circle { fill: var(--sd-power); }
+.sd-wire .sd-arrow { fill: var(--sd-power); stroke: none; }
+.sd-display { fill: var(--sd-iron-lo); }
+.sd-readout { fill: none; stroke: var(--sd-bath-hi); stroke-width: 1.8; }
+.sd-charge { fill: var(--sd-turf); }
+.sd-charge-empty { fill: var(--sd-steel-lo); opacity: .4; }
+
+/* words and numbers */
+.sd-drawing text { fill: var(--sd-text); font-family: var(--rx-font-sans, sans-serif); }
+.sd-drawing .sd-name { fill: var(--sd-muted); font-size: 12.5px; font-weight: 550; }
+.sd-drawing .sd-key { fill: var(--sd-muted); font: 500 12px var(--rx-font-mono, monospace); }
+.sd-drawing .sd-value { font-size: 14.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.sd-drawing .sd-large .sd-value { font-size: 27px; letter-spacing: -.02em; }
+.sd-drawing .sd-state .sd-value { fill: var(--sd-muted); font-size: 12.5px; font-weight: 550; }
+.sd-plate { fill: var(--sd-wash); stroke: color-mix(in srgb, var(--sd-ink) 28%, transparent); stroke-width: 1; }
+.sd-drawing .sd-given :is(.sd-key, .sd-value) { fill: var(--sd-ink); }
+.sd-badges { display: none; }
+.sd-badges circle { fill: var(--sd-ink); stroke: var(--sd-bg); stroke-width: 3; }
+.sd-badges text { fill: var(--sd-bg); font-size: 25px; font-weight: 700; }
+
+/* A chosen part keeps its colours, the rest steps back; what turns in it turns twice and comes to rest. */
+.sd-drawing.is-live :is(.sd-part, .sd-label, .sd-badges g) { cursor: pointer; }
+.sd-drawing > :not(defs), .sd-label, .sd-badges g { transition: opacity .16s; }
+.sd-drawing.is-focused > :not(defs, .is-chosen, .sd-labels, .sd-badges),
+.sd-drawing.is-focused :is(.sd-label, .sd-badges g):not(.is-chosen) { opacity: .28; }
+.sd-rotor { transform-box: view-box; transform-origin: 0 0; }
+.is-focused .is-chosen .sd-rotor { animation: sd-turn 2s cubic-bezier(.2, .1, .2, 1); }
+.is-focused .is-chosen .sd-orbit { animation: sd-orbit .5s linear 4; }
+@keyframes sd-turn { to { transform: rotate(720deg); } }
+@keyframes sd-orbit {
+    25% { transform: translateX(2.2px); }
+    75% { transform: translateX(-2.2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sd-drawing > :not(defs), .sd-label, .sd-badges g { transition: none; }
+    .is-focused .is-chosen :is(.sd-rotor, .sd-orbit) { animation: none; }
+}
+
+/* ------------------------------------------------------------------------------------------- choices and panels */
+.system-diagram, .system-diagram * { box-sizing: border-box; }
+.sd-frame { position: relative; }
+.system-diagram fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.system-diagram legend { padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--sd-muted); }
+.system-diagram fieldset label { position: relative; display: block; margin: 0; cursor: pointer; }
+.system-diagram fieldset input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.system-diagram fieldset span { display: flex; align-items: center; min-height: 40px; padding: 0 13px; font-size: 14px; }
+.system-diagram fieldset input:hover + span { background: var(--gray-3, #f2f3f5); }
+.system-diagram fieldset input:checked + span { background: var(--sd-wash); color: var(--sd-ink); font-weight: 600; }
+.system-diagram fieldset input:focus-visible + span { outline: 2px solid var(--sd-ink); outline-offset: -2px; }
+
+.sd-choices { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 24px; }
+.sd-choice > div { display: flex; flex-wrap: wrap; width: fit-content; border: 1px solid var(--gray-7, #cdced6); border-radius: 7px; overflow: hidden; }
+.sd-choice label + label { border-inline-start: 1px solid var(--gray-7, #cdced6); }
+.sd-many > div { gap: 6px; border: 0; border-radius: 0; overflow: visible; }
+.sd-many label, .sd-many label + label { border: 1px solid var(--gray-7, #cdced6); border-radius: 7px; overflow: hidden; }
+.system-diagram fieldset label[hidden] { display: none; }
+
+.sd-parts { margin-top: 6px; }
+.system-diagram .sd-parts legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sd-parts > div { display: flex; flex-wrap: wrap; gap: 2px; margin-inline: -9px; }
+.system-diagram .sd-parts span { padding: 0 9px; border-radius: 7px; }
+
+.sd-panel { border-top: 1px solid var(--sd-rule); }
+.sd-panel summary { display: grid; grid-template-columns: 26px 1fr; gap: 0 8px; align-items: center; min-height: 44px; padding: 8px 0; cursor: pointer; list-style: none; }
+.sd-panel summary::-webkit-details-marker { display: none; }
+.sd-panel summary:focus-visible { outline: 2px solid var(--sd-ink); outline-offset: -2px; border-radius: 4px; }
+.sd-title { grid-column: 2; font-weight: 600; }
+.sd-panel[open] .sd-title { color: var(--sd-ink); }
+.sd-number { display: grid; place-items: center; grid-area: 1 / 1; width: 24px; height: 24px; border-radius: 50%; background: var(--sd-ink); color: var(--sd-bg); font-size: 13px; font-weight: 700; }
+.sd-brief { display: flex; flex-wrap: wrap; gap: 2px 14px; grid-column: 2; font-size: 13px; color: var(--sd-muted); font-variant-numeric: tabular-nums; }
+.sd-brief:empty { display: none; }
+.yue .sd-brief code, .sd-brief code { color: inherit; }
+.sd-brief .sd-input { margin-inline-start: -6px; padding: 0 6px; border-radius: 5px; background: var(--sd-wash); color: var(--sd-ink); }
+.sd-sheet { padding: 12px 0 4px; }
+.yue .sd-what, .sd-what { margin: 0 0 4px; font-size: 14.5px; text-wrap: pretty; }
+.sd-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+.yue .sd-from, .sd-from { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--sd-muted); }
+.yue .sd-columns dl, .sd-columns dl { margin: 0; }
+.sd-columns dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--sd-rule); }
+.yue .sd-columns :is(dt, dd), .sd-columns :is(dt, dd) { margin: 0; padding: 0; font-size: 14px; font-weight: 400; line-height: 1.45; }
+.sd-columns dt code { overflow-wrap: anywhere; }
+.yue :is(.sd-columns, .sd-brief, .sd-what, .sd-from) code { padding: 0; border: 0; background: none; font-size: .93em; }
+.yue .sd-columns .sd-amount, .sd-columns .sd-amount { font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
+.yue .sd-columns .sd-amount code, .sd-columns .sd-amount code { color: inherit; }
+.yue .sd-columns .sd-remark, .sd-columns .sd-remark { font-weight: 400; color: var(--sd-muted); }
+.yue .sd-columns .sd-meaning, .sd-columns .sd-meaning { grid-column: 1 / -1; font-size: 13px; color: var(--sd-muted); }
+.yue .sd-more, .sd-more { margin: 10px 0 0; font-size: 13.5px; }
+.yue .sd-legend, .sd-legend { display: none; margin: 8px 0 0; padding: 0; list-style: none; }
+.yue .sd-legend li, .sd-legend li { display: grid; grid-template-columns: 26px 1fr; gap: 0 8px; align-items: center; margin: 0; padding: 7px 0; border-top: 1px solid var(--sd-rule); }
+.sd-legend li::before { content: none; }
+.yue .system-diagram figcaption, .system-diagram figcaption { margin: 10px 0 0; font-size: 14px; line-height: 1.6; text-align: left; text-wrap: pretty; color: var(--sd-muted); }
+.yue .system-diagram > figcaption:first-child, .system-diagram > figcaption:first-child { margin: 0 0 16px; }
+.system-diagram figcaption > p { margin: 0; }
+.system-diagram figcaption > p + p { margin-top: 6px; }
+
+/* With scripts one view shows at a time, and on a wide column the row of parts chooses the one open panel. */
+@media (scripting: enabled) {
+    .sd-view ~ .sd-view:not(.is-shown), .sd-view.is-hidden { display: none; }
+}
+@media (scripting: none) {
+    .sd-choices, .sd-parts { display: none; }
+}
+@container (min-width: 620.02px) {
+    @media (scripting: enabled) {
+        .sd-panel > summary, .sd-panel:not([open]) { display: none; }
+    }
+}
+/* On a phone the names and values move into the list under the drawing, and numbers tie the two together. The list
+   starts closed; until the script has closed it, the open panel stays out of sight. */
+@container (max-width: 620px) {
+    @media (scripting: enabled) {
+        .sd-panels:not(.is-live) .sd-sheet { display: none; }
+    }
+    .sd-labels, .sd-drawing .sd-name, .sd-parts { display: none; }
+    .sd-badges, .yue .sd-legend, .sd-legend { display: block; }
+    .sd-panels { margin-top: 8px; }
+    .sd-panel:last-child { border-bottom: 1px solid var(--sd-rule); }
+    .sd-sheet { padding-top: 0; padding-bottom: 14px; }
+    .sd-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+    .sd-choices, .sd-parts, .sd-more { display: none; }
+}

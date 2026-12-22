@@ -8,6 +8,8 @@ prints — and let the specific generators own their domain logic.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import math
 import textwrap
@@ -89,6 +91,8 @@ def run_page(page: str, *markers: str, names: dict[str, Any] | None = None) -> d
             if len(matches) != 1:
                 raise ValueError(f"{page}: {len(matches)} code blocks contain {marker!r}; it has to be one")
             chosen += matches
-    for block in chosen:
-        exec(compile(block, f"<{page}>", "exec"), names)
+    # What the page prints is for its reader, not for the log of a build.
+    with contextlib.redirect_stdout(io.StringIO()):
+        for block in chosen:
+            exec(compile(block, f"<{page}>", "exec"), names)
     return names

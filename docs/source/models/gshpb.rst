@@ -21,6 +21,11 @@ the ASHP, and the test suite runs it at representative operating points (:doc:`/
    :doc:`Model theory </concepts/models/gshpb>`
    :doc:`API reference </api/models/gshpb>`
 
+.. system-diagram:: gshpb
+
+   The machine at the operating point of the example below. Tinted values are given, the others are what
+   TMHP finds. Choose a part to see the arguments that set it and the results that describe it.
+
 Base usage
 ==========
 

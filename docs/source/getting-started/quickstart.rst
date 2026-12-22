@@ -36,6 +36,11 @@ Temperatures are in °C and heat rates in watts.
    System COP 2.48
    Heat to tank 8.00 kW
 
+.. system-diagram:: first-point
+   :static:
+
+   The same result on the machine. The tinted values are the three you passed.
+
 R290 leaves the compressor hot enough to heat the tank. The compressor
 and outdoor fan draw **3.23 kW** together (``result["E_tot [W]"]`` in watts).
 System COP is the heat delivered to the tank divided by that electrical

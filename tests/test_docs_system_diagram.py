@@ -12,7 +12,6 @@ import hashlib
 import inspect
 import json
 import re
-import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from typing import Any
@@ -20,14 +19,13 @@ from typing import Any
 import pytest
 
 import tmhp
+from tests._result_key_tables import result_keys, system_parts
 from tmhp._constructor_docs import parse_groups
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs/source"
 KIT = ROOT / "docs/drawings"
-sys.path.insert(0, str(DOCS / "_ext"))
-
-import system_parts  # noqa: E402 - a module of the documentation, not of the library
+FAMILIES = system_parts.FAMILIES
 
 DRAWINGS = {path.stem: path.read_text(encoding="utf-8") for path in sorted(system_parts.DRAWINGS.glob("*.svg"))}
 EXAMPLES: dict[str, Any] = json.loads((DOCS / "_static/data/figures/system-examples.json").read_text(encoding="utf-8"))
@@ -39,11 +37,6 @@ BASES = (
     tmhp.GroundSourceHeatPumpBoiler,
     tmhp.WaterSourceHeatPumpBoiler,
 )
-FAMILIES = {"ASHP": ("air", "room"), "GSHP": ("ground", "room")} | {
-    "ASHPB": ("air", "tank"),
-    "GSHPB": ("ground", "tank"),
-    "WSHPB": ("water", "tank"),
-}
 
 
 def _drawing(example: dict[str, Any]) -> str:
@@ -52,21 +45,6 @@ def _drawing(example: dict[str, Any]) -> str:
 
 def _classes(markup: str) -> set[str]:
     return {name for names in re.findall(r'class="([^"]*)"', markup) for name in names.split()}
-
-
-def _keys(family: str) -> set[str]:
-    """The result keys the documentation gives a family."""
-    keys: set[str] = set()
-    for table in (DOCS / "results/result-keys.rst").read_text(encoding="utf-8").split(".. list-table::")[1:]:
-        header, *rows = table.split("    * - ")
-        for row in rows[1:]:
-            if ":class: state-index" in header:
-                keys.update(re.findall(r"``([^`]+)``", row.split("\n\n")[0]))
-            elif ":class: key-index" in header:
-                names, where, _ = row.split("\n      - ", 2)
-                if re.search(rf"\b(all|{family})\b", where):
-                    keys.update(re.findall(r"``([^`]+)``", names))
-    return keys
 
 
 # ------------------------------------------------------------------------------------------------------ the drawings
@@ -128,7 +106,7 @@ def test_every_name_of_a_panel_is_documented_in_the_library() -> None:
     models = [*BASES, *(getattr(tmhp, example["class"]) for example in EXAMPLES.values() if example["variant"])]
     documented = [_documented(cls) for cls in models]
     built, passed = (set().union(*names) for names in zip(*documented, strict=True))
-    keys = set().union(*(_keys(family) for family in FAMILIES))
+    keys = set().union(*(result_keys(family) for family in FAMILIES))
     keys |= {key for example in EXAMPLES.values() if example["variant"] for key in example["results"]}
     for name, part in system_parts.PARTS.items():
         assert set(part.sets) <= built, name
@@ -145,7 +123,8 @@ def test_every_result_key_belongs_to_a_part_the_machine_has(family: str, heating
     name = system_parts.drawing_name(source=source, demand=demand, heating=heating, variant="")
     parts = {"machine", *dict(system_parts.drawn_parts(DRAWINGS[name]))}
     found = {
-        key: system_parts.part_of_result(key, source=source, demand=demand, heating=heating) for key in _keys(family)
+        key: system_parts.part_of_result(key, source=source, demand=demand, heating=heating)
+        for key in result_keys(family)
     }
     assert {key: part for key, part in found.items() if part not in parts} == {}
     assert set(found.values()) >= parts - {"room"}, "a part without a result key"

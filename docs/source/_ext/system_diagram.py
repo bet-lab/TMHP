@@ -32,6 +32,7 @@ from typing import Any
 
 from docutils import nodes
 from docutils.parsers.rst import directives
+from result_keys import PAGES, Key, documented, marked
 from sphinx.application import Sphinx
 from sphinx.environment import BuildEnvironment
 from sphinx.util.docutils import SphinxDirective
@@ -49,8 +50,7 @@ from system_parts import (
 
 _SOURCE = Path(__file__).resolve().parents[1]
 _EXAMPLES = "_static/data/figures/system-examples.json"
-_KEYS = "results/result-keys"
-_VARIANT_KEYS = "models/solar-and-battery"
+_KEYS, _VARIANTS = PAGES
 
 #: What a reader switches between, by what differs from view to view.
 _CHOICES = {
@@ -97,7 +97,7 @@ class SystemDiagram(SphinxDirective):
             if name not in examples or name == "inputs":
                 raise self.error(f"system-diagram: {_EXAMPLES} has no example {name!r}")
             self.env.note_dependency(f"_machines/{_drawing(examples[name])}.svg")
-        for source in (_EXAMPLES, f"{_KEYS}.rst", f"{_VARIANT_KEYS}.rst", "_ext/system_parts.py"):
+        for source in (_EXAMPLES, f"{_KEYS}.rst", f"{_VARIANTS}.rst", "_ext/system_parts.py"):
             self.env.note_dependency(source)
         node = system_diagram(
             views=[examples[name] for name in names],
@@ -128,37 +128,10 @@ class Name:
     anchor: str
 
 
-def _marked(node: nodes.Node) -> str:
-    """The text of ``node`` with its literals in double backquotes."""
-    if isinstance(node, nodes.literal):
-        return f"``{node.astext()}``"
-    if isinstance(node, nodes.Text):
-        return node.astext()
-    return "".join(_marked(child) for child in node.children)
-
-
 @lru_cache(maxsize=1)
-def _result_keys(env: BuildEnvironment) -> dict[str, tuple[str, str]]:
-    """Each documented result key with the models that have it (as the table writes them) and its meaning."""
-    keys: dict[str, tuple[str, str]] = {}
-    for page in (_KEYS, _VARIANT_KEYS):
-        for table in env.get_doctree(page).findall(nodes.table):
-            states = "state-index" in table["classes"]
-            if not states and "key-index" not in table["classes"]:
-                continue
-            heads = [entry.astext() for entry in next(table.findall(nodes.thead)).findall(nodes.entry)]
-            for row in next(table.findall(nodes.tbody)).findall(nodes.row):
-                cells = list(row.findall(nodes.entry))
-                if states:
-                    for head, cell in zip(heads[1:], cells[1:], strict=True):
-                        place = cells[0].astext()
-                        keys[cell.astext()] = ("all", f"{head}, {place[0].lower()}{place[1:]}")
-                    continue
-                scope = cells[1].astext() if len(cells) > 2 else "variant"
-                paragraph = next(cells[-1].findall(nodes.paragraph))
-                for key in cells[0].findall(nodes.literal):
-                    keys[key.astext()] = (scope, _marked(paragraph))
-    return keys
+def _result_keys(env: BuildEnvironment) -> dict[str, Key]:
+    """Each documented result key by its name."""
+    return {key.name: key for page in PAGES for key in documented(env.get_doctree(page)) if not key.former}
 
 
 class Model:
@@ -189,14 +162,14 @@ class Model:
 
     def added(self) -> str:
         """What a variant adds to its base model, from the table of the variants."""
-        for table in self.env.get_doctree(_VARIANT_KEYS).findall(nodes.table):
+        for table in self.env.get_doctree(_VARIANTS).findall(nodes.table):
             heads = [entry.astext() for entry in next(table.findall(nodes.thead)).findall(nodes.entry)]
             if "What it adds" in heads:
                 for row in next(table.findall(nodes.tbody)).findall(nodes.row):
                     cells = list(row.findall(nodes.entry))
                     if cells[0].astext().endswith(self.name):
-                        return _marked(cells[heads.index("What it adds")])
-        raise LookupError(f"system-diagram: {_VARIANT_KEYS} does not say what {self.name} adds")
+                        return marked(cells[heads.index("What it adds")])
+        raise LookupError(f"system-diagram: {_VARIANTS} does not say what {self.name} adds")
 
     def component(self, name: str) -> str:
         """The class of the object an argument takes (HTML), or that the argument may be left out."""
@@ -217,10 +190,10 @@ class Model:
 
     def result(self, key: str) -> Name | None:
         """A result key, if a row of this model has it."""
-        scope, text = _result_keys(self.env).get(key, ("", ""))
-        if not re.search(rf"\b(all|variant|{self.family})\b", scope):
+        found = _result_keys(self.env).get(key)
+        if found is None or (found.models and self.family not in found.models):
             return None
-        return self._found(key, unit_of(key), text, "result-key", key)
+        return self._found(key, unit_of(key), found.meaning, "result-key", key)
 
     def _found(self, name: str, unit: str, text: str, kind: str, target: str) -> Name:
         place = self.env.get_domain("std").objects.get((kind, target))

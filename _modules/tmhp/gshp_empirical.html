@@ -242,7 +242,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="14"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 </span><span data-line="15">
 </span><span data-line="16"><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-</span><span data-line="17"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+</span><span data-line="17"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 </span><span data-line="18">
 </span><span data-line="19"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="20">
@@ -339,8 +339,8 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="109">    <span class="c1"># 6. Simulation Control</span>
 </span><span data-line="110">    <span class="n">dt_hours</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
 </span><span data-line="111">    <span class="n">sim_hours</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">8760</span>
-</span><span data-line="112">    <span class="c1"># Axial boundary condition for the g-function: &#39;UBWT&#39; or &#39;UHTR&#39;</span>
-</span><span data-line="113">    <span class="n">gfunc_boundary_condition</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;UBWT&quot;</span>
+</span><span data-line="112">    <span class="c1"># Axial boundary condition for the g-function: &#39;UBWT&#39; or &#39;UHTR&#39; (keyword only: Q_r_iu follows sim_hours)</span>
+</span><span data-line="113">    <span class="n">gfunc_boundary_condition</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="s2">&quot;UBWT&quot;</span><span class="p">,</span> <span class="n">kw_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span data-line="114">
 </span><span data-line="115">    <span class="c1"># 7. Runtime Inputs (per-timestep)</span>
 </span><span data-line="116">    <span class="n">Q_r_iu</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>  <span class="c1"># Indoor load request [W]: &gt;0 cooling, &lt;0 heating, 0 off</span>

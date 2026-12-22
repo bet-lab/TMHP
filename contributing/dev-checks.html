@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run the local CI script: scripts/ci-local.sh installs the environment and runs Ruff, the format ch..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:06:55+00:00" />
+    <meta property="article:modified_time" content="2026-12-22T05:18:16+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -268,7 +268,7 @@ environment again.</p>
 </span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src/tmhp
 </span></pre></div>
 </div>
-<p>The test matrix runs on Python 3.12 through 3.14 for main pushes, weekly
+<p>The test matrix runs on Python 3.12 through 3.14 for main pushes, monthly
 runs, manual runs and releases. Pull requests confined to the root README,
 changelog, third-party notices, the documentation tree <code class="docutils literal notranslate"><span class="pre">docs/</span></code>, its UI checker,
 Python files and data fixtures under <code class="docutils literal notranslate"><span class="pre">tests/</span></code> and the root license run Python 3.12 and 3.14.
@@ -303,7 +303,7 @@ review the Python 3.12 minimum against upstream support, wheel availability
 and downstream users. Change the minimum, classifiers, lock, matrix and
 installation guide together if the minimum moves.</p>
 <p>Run <strong>Scientific dependency regression</strong> manually before accepting a
-scientific update. It also runs every Monday. On Python 3.12 it checks
+scientific update. It has no schedule. On Python 3.12 it checks
 dependency consistency and reproduces every catalogue twice. The locked
 environment is compared with the published CSVs. A fresh consumer install
 selects the latest compatible stable packages, including CoolProp outside
@@ -333,7 +333,7 @@ the check script.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 22, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

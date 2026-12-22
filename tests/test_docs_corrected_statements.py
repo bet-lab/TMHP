@@ -138,8 +138,8 @@ GSHP_FAN = (
 ASHPB_FAN_AT_RATED = "At the rated flow the default curve draws {} of it."
 ASHP_INDOOR_LARGEST = "The rated airflow is also the fan's largest airflow unless ``dV_iu_fan_a_max`` is given."
 OUTDOOR_LARGEST = (
-    "It is also the fan's largest airflow unless ``dV_ou_fan_a_max`` (ASHPB: ``dV_fan_a_max``) is given; the fan "
-    "modulates down to {} % of it"
+    "An airflow is also the fan's largest one unless you give a larger (``dV_ou_fan_a_max``, ``dV_iu_fan_a_max``; "
+    "ASHPB: ``dV_fan_a_max``); the fan modulates down to {} % of it."
 )
 
 

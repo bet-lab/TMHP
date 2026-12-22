@@ -344,7 +344,7 @@ def test_annual_example_counts_each_hour_and_rejects_duplicate_times(year, count
 
     monkeypatch.chdir(tmp_path)
     day, _ = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/heat-and-cool-a-room.rst")
-    annual, cop = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/annual-electricity.rst")
+    _, annual, cop = _rst_python_blocks(REPO_ROOT / "docs/source/tutorials/annual-electricity.rst")
     scope = {}
     exec(day, scope)
     capsys.readouterr()

@@ -7,6 +7,7 @@ import math
 import numpy as np
 import pytest
 
+from tmhp import AirSourceHeatPump, CompressorMapScale
 from tmhp.compressor_speed import CAPACITY_CLAMPED_MAX, solve_compressor_speed
 
 pytestmark = pytest.mark.filterwarnings("error::RuntimeWarning")
@@ -151,3 +152,39 @@ def test_a_warning_of_the_model_itself_is_not_hidden(valid_up_to):
     with pytest.raises(RuntimeWarning, match="invalid value encountered in sqrt"):
         solve_compressor_speed(residual, LOW, HIGH)
     assert np.geterr() == before
+
+
+def _falls_then_rises(request):
+    """The heating duty above a speed at which the overall efficiency is zero: least at 34.1 rev/s, 4828 W."""
+
+    def residual(rps):
+        if rps <= 20.0:
+            raise ValueError("no efficiency")
+        return 100.0 * rps + 20000.0 / (rps - 20.0) - request
+
+    return residual
+
+
+def test_the_root_near_zero_efficiency_is_not_taken():
+    """The residual is zero at 30 rev/s on the falling branch and at 40 rev/s on the rising one."""
+    speed, converged, clamped = solve_compressor_speed(_falls_then_rises(5000.0), LOW, HIGH)
+    assert speed == pytest.approx(40.0, abs=1e-6) and converged and clamped is None
+
+
+def test_the_largest_duty_near_zero_efficiency_is_not_the_clamp():
+    """The falling branch meets 20 kW at 21.1 rev/s; the rising one gives 15.2 kW at most, at the highest speed."""
+    assert solve_compressor_speed(_falls_then_rises(20000.0), LOW, HIGH) == (HIGH, True, CAPACITY_CLAMPED_MAX)
+
+
+def test_a_request_below_the_least_duty_between_the_branches_is_not_converged():
+    assert solve_compressor_speed(_falls_then_rises(4000.0), LOW, HIGH) == (LOW, False, None)
+
+
+@pytest.mark.parametrize("T_dis_max", [None, "auto"])
+def test_a_heat_pump_whose_efficiency_is_zero_at_low_speed_runs_on_the_rising_branch(T_dis_max):
+    """It was off; the falling branch would give 29.8 rev/s with a discharge at 257 degC."""
+    unit = AirSourceHeatPump(compressor_scale=CompressorMapScale(w_N=0.5, delta_N=25.0), T_dis_max=T_dis_max)
+    result = unit.analyze_steady(Q_r_iu=-2800.0, T0=2.0, T_a_room=20.0)
+    assert result["hp_is_on"] and result["converged"] and result["capacity_clamped"] is None
+    assert result["cmp_rpm [rpm]"] / 60 == pytest.approx(43.9, abs=0.2)
+    assert result["cop_ref [-]"] > 2.5

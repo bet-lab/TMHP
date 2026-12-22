@@ -21,17 +21,25 @@ interval*, which is a statement about the machine, not about the solver.
 :func:`solve_compressor_speed` separates the two cases. Out-of-band requests are
 **clamped** onto the nearest speed bound and reported as converged, tagged with
 :data:`CAPACITY_CLAMPED_MIN` / :data:`CAPACITY_CLAMPED_MAX` so callers can tell
-that the delivered duty differs from the requested one. Only a genuine solver
-breakdown inside a valid bracket is reported as non-converged.
-
-A caller's efficiency model may have no value at some speeds (a fit outside its
-domain). When the search has met such a speed and not the request, it
-samples the range at :data:`_SPEED_SAMPLES` + 1 speeds and searches each
-stretch of valid speeds on its own. A stretch, or a gap between two, narrower
-than the sampling step can still be missed, and a solution the first search
-finds is kept without looking for a slower one in another stretch. A request
-between the duties on the two sides of a gap has no solution and is reported
+that the delivered duty differs from the requested one. With a residual valid at
+every speed, only a genuine solver breakdown inside a valid bracket is reported
 as non-converged.
+
+The efficiencies may have no value at some speeds (a
+:class:`~tmhp.compressor_efficiency.CompressorMapScale` that takes one to zero
+at low speed, or a fit of the caller's outside its domain). When the search has
+met such a speed and not the request, it samples the range at
+:data:`_SPEED_SAMPLES` + 1 speeds and searches each stretch of valid speeds on
+its own. Just above a speed at which the overall efficiency reaches zero, the
+compressor's own heat makes the heating duty very large and falling with speed;
+in such a stretch the solution taken is the one on the rising branch that
+follows. A valid ``rps_min`` that already delivers more than the request is
+still the answer (:data:`CAPACITY_CLAMPED_MIN`), whatever its efficiency. A
+stretch, a gap between two, or a dip of the residual below zero that is
+narrower than the sampling step can be missed, and a solution the first search
+finds is kept without looking for a slower one in another stretch. A request
+between the duties on the two sides of a gap, or below the least duty when
+``rps_min`` itself is invalid, is reported as non-converged.
 
 This mirrors the floor/ceiling split already used for the pressure-ratio
 envelope in :mod:`tmhp.compressor_envelope`, and is shared by every heat-pump
@@ -291,9 +299,10 @@ def _search_valid_speeds(
 
     ``value`` answers ``-inf`` at an invalid speed. The range is sampled, the
     edges of each stretch of valid samples are located by bisection, and the
-    stretches are searched from the lowest speed up. Returns the first root
-    (``None`` if there is none) and the speed with the largest residual seen,
-    with that residual.
+    stretches are searched from the lowest speed up. A stretch that starts above
+    zero and falls before it rises is searched from the turn on. Returns the
+    first root (``None`` if there is none) and the speed with the largest
+    residual among those searched, with that residual.
     """
 
     def strict(rps: float) -> float:
@@ -339,6 +348,9 @@ def _search_valid_speeds(
 
     best = (rps_min, -math.inf)
     for points in stretches:
+        if points[0][1] > 0:  # near zero efficiency the duty is the compressor's own heat, and falls with speed
+            turn = next((i for i in range(len(points) - 1) if points[i + 1][1] > points[i][1]), 0)
+            points = points[turn:]
         for left, right in zip(points, points[1:], strict=False):
             if (found := root(left, right)) is not None:
                 return found, found, 0.0
@@ -364,9 +376,9 @@ def solve_compressor_speed(
     ----------
     residual
         ``residual(rps) = Q_delivered(rps) - Q_request`` [W]. Must be
-        increasing on its lower-speed branch; polynomials may turn down. A
-        speed at which it raises ``ValueError`` or is not finite is one the
-        machine cannot run at.
+        increasing on its lower-speed branch, except just above an invalid
+        speed; polynomials may turn down. A speed at which it raises
+        ``ValueError`` or is not finite is one the machine cannot run at.
     rps_min, rps_max
         Compressor speed search bounds [rev/s].
 
@@ -380,9 +392,10 @@ def solve_compressor_speed(
         than asked), :data:`CAPACITY_CLAMPED_MAX` when it was above the duty
         available at ``rps_max``, or at any valid speed (the machine delivers
         less than asked), and ``None`` when the request was met exactly.
-        ``converged`` is ``False`` when the request lies inside the deliverable
-        band yet no speed was found: a numerical problem, or speeds at which
-        the residual has no value.
+        ``converged`` is ``False`` when no speed was found and the request is
+        not outside the band as above: a numerical problem, or speeds at which
+        the residual has no value (every speed, a gap the request falls in, or
+        ``rps_min`` with a request below the least duty of the valid speeds).
     """
 
     def value(rps: float) -> float:

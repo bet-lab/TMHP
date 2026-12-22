@@ -356,6 +356,8 @@ def test_contour_lines_break_only_at_their_numbers():
         assert numbers
         lines = [c for c in ax.collections if isinstance(c, QuadContourSet) and not c.filled and len(c.levels) > 1]
         assert len(lines) == 1
+        # one colour value per number: the numbers left out took theirs with them
+        assert len(lines[0].labelCValues) == len(lines[0].labelTexts)
         for path in lines[0].get_paths():
             for piece in path.to_polygons(closed_only=False):
                 if np.array_equal(piece[0], piece[-1]):

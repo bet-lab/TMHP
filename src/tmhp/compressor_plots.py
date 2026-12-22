@@ -502,7 +502,9 @@ def _label_lines(
             kept.append(box)
             places.append(text.get_position())
         text.remove()
+    # ``Text.remove`` leaves both lists of the contour set as they were
     lines.labelTexts.clear()
+    lines.labelCValues.clear()
     for text in label(manual=places):
         text.set_color(dm.readable_text_color(filled.to_rgba(np.asarray(float(text.get_text()) / 100.0))))
 

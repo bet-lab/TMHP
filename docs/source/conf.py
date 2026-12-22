@@ -335,6 +335,11 @@ renamed_sections = {
     },
     "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
+    "validation/part-load": {
+        "two-different-curves": "what-the-curves-show",
+        "panel-a-fixed-temperatures": "what-the-curves-show",
+        "panel-b-the-certification-trajectory": "against-certified-units",
+    },
 }
 
 # -- 404 page -----------------------------------------------------------------

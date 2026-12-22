@@ -973,7 +973,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T_tank_w_in [°C]
             Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
             is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``; with a schedule
-            every step takes and reports the schedule's. ``analyze_steady`` draws no water and only reports it.
+            every step takes the schedule's, and reports it as ``T_tank_w_in [°C]`` unless a subsystem warms the
+            water on its way to the tank. ``analyze_steady`` draws no water and only reports it.
         Heat-pump schedule
         ------------------
         hp_on_schedule

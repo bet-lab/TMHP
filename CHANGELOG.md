@@ -400,7 +400,9 @@ behind a change are in its issue or pull request, not here.
   `T_tank_w_in`, and so did `T_mix_w_out [°C]`, which differs only where the
   schedule's or the constructor's mains water is not colder than the set
   point. The tank temperature, the heat pump's heat and the power do not
-  change.
+  change. With a subsystem of your own that returns `T_tank_w_in_override_K`,
+  the tank columns take the mains water as well, as they do in ASHPB, not the
+  inlet the subsystem gives (still open in #352).
 - `PhotovoltaicSystem` solves the cell temperature and the efficiency
   together ([#385](https://github.com/bet-lab/TMHP/issues/385), merged
   2026-12-22): the reported `eta_pv` is the one at the reported `T_pv_K`. It

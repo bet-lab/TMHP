@@ -67,7 +67,7 @@ def main() -> None:
                 plr,
                 [row[f"cop_{label}"] for label in LABELS],
                 color=COLORS["muted"],
-                lw=dm.lw(-0.6),
+                lw=0.4,
                 alpha=0.55,
                 zorder=1,
             )

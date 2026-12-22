@@ -74,7 +74,7 @@ def main() -> None:
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=len(SERIES), frameon=False, fontsize=dm.fs(-1))
 
-    finalize(fig, static_path("frost_band_sensitivity.svg").with_suffix(""), formats=("svg", "png"), mt="6%")
+    finalize(fig, static_path("frost_band_sensitivity.svg").with_suffix(""), formats=("svg", "png"))
 
 
 if __name__ == "__main__":

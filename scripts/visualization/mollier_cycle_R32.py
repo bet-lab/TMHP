@@ -220,7 +220,7 @@ def main() -> None:
     _panels.append((ax_th, "b"))
 
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    finalize(fig, OUTPUT_STEM, gutter="14pt")
+    finalize(fig, OUTPUT_STEM)
     record_figure(
         "mollier_cycle_R32",
         "scripts/visualization/mollier_cycle_R32.py",

@@ -1,9 +1,15 @@
 # Heat-exchanger approach archive
 
-Refrigerant saturation temperatures of real machines at declared operating points, and the default
-heat-exchanger conductances (UA) TMHP derives from them (issues #115–#118). Unlike the two sibling archives
+Refrigerant saturation temperatures of real machines at declared operating points, and the
+heat-exchanger conductance (UA) laws TMHP fits to them (issues #115–#118). Unlike the two sibling archives
 the response is not a regression on capacity: what transfers from one machine to another of a different size
 is an approach temperature, and the archive's hold-out test decides which one.
+
+The models do not compute their default conductance from these laws any more. Since #311 each exchanger
+takes one rating-point LMTD per kind and refrigerant role, `UA = hp_capacity / LMTD`
+(`tmhp.default_inputs.RATED_LMTD_DEFAULTS_K`). The laws remain as `tmhp.default_inputs.estimate_hx_UA` and
+as the provenance of those values, except the wall-mounted indoor coil's (below); see
+*Heat-exchanger conductance* in `docs/source/validation/defaults.rst`.
 
 The archive works like [../fan_airflow](../fan_airflow/README.md): hand-edited `sources.json`,
 `observations/<source_id>.csv` (values exactly as printed), `errata.csv` and `holdout_groups.json`; generated
@@ -159,8 +165,9 @@ temperatures and no duty at the point. The evidence also disagrees on the quanti
   (median of 32 rows).
 
 The inlet difference itself agrees: 21.7 K for Mitsubishi, 22.0 K for Toshiba. So the inlet difference is
-settled and the effectiveness is not, and `AirSourceHeatPump` keeps its earlier indoor rule (`UA_iu_rated =
-0.16 W/K per W of nameplate`, recorded as provisional) instead of a value the evidence does not fix.
+settled and the effectiveness is not, and the stratum is not shipped. The default of
+`AirSourceHeatPump`'s wall-mounted indoor coil, `LMTD_iu_rated` 6.5 K, does not come from this archive: it is
+the earlier fixed rule (0.16 W/K per W of nameplate, an LMTD of 6.25 K) rounded up to 6.5 K.
 
 **Water-to-water units.** Four strata, 188–240 rows each, but from one manufacturer (Bosch WW/WT) whose heating
 tables print suction pressures below the 40 psig low-pressure cut-out of the same manual (84 rows). The
@@ -168,7 +175,7 @@ liquid-source boilers borrow the water-to-air coaxial evaporator stratum instead
 
 **Immersed or wrapped tank coils.** No measured row pairs a condensing pressure with a tank temperature; the
 only sources found are model outputs, which are never fitted. A boiler built without circulating water
-(`m_dot_w_rated=0`) has to be given its `UA_tank_hx`.
+(`m_dot_w_rated=0`) has to be given its `LMTD_tank_hx_rated`.
 
 **Wet cooling coils.** Indoor coils in cooling run wet; the model's coils are dry, so those rows are excluded
 and the indoor values come from the dry condensing role.

@@ -37,6 +37,7 @@ table ``analyze_dynamic`` returns.
 
    :ref:`Keys of solar and battery variants <variant-result-keys>`
    `Renamed keys`_
+   :ref:`Check a run in code <how-to-branch-on-it>`
    :doc:`Diagnose a failure </results/failure-reasons>`
 
 How to read a result
@@ -1465,20 +1466,3 @@ key changed.
             ASHP, GSHP; steady only: ASHPB, GSHPB, WSHPB
           - removed
           - A steady row runs continuously or is off. A boiler's dynamic step keeps it: the share of the step the tank thermostat kept the compressor on.
-
-Checking a result in code
-=========================
-
-.. code-block:: python
-
-   ok = (df["failure_reason"] == "none") & df["converged"]
-   running = df["hp_is_on"]
-   below_range = df["failure_reason"] == "compressor_min_speed"   # off: the speed floor delivers more
-   electricity_kWh = (df["E_tot [W]"] * dt_s).sum() / 3.6e6
-
-These columns are in every frame of every family. Check ``hp_is_on``
-alongside ``capacity_clamped``. A running unit delivering a reduced duty
-reports ``"max"``. When the compressor at its minimum speed would deliver
-more than requested, the unit stays off and reports ``"min"`` with
-``failure_reason == "compressor_min_speed"``. Other failures can also
-leave demand unmet. See :doc:`/results/failure-reasons` for the reasons.

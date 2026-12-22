@@ -324,6 +324,9 @@ moved_sections = {
         "fan-api-and-migration": "concepts/shared/fans#fan-inputs",
         "constant-speed-fans": "concepts/shared/fans#constant-speed-fans",
     },
+    "results/result-keys": {
+        "checking-a-result-in-code": "results/failure-reasons#how-to-branch-on-it",
+    },
     "results/failure-reasons": {
         "operating-range": "tutorials/standard-conditions#operating-range",
         "checking-the-standard-conditions-first-operating-range": "tutorials/standard-conditions",

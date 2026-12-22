@@ -515,6 +515,7 @@ MOVED_PAGES = (
         "developer/reference-operating-limits.html#reduced-duty-charging",
         "concepts/shared/condensing-limit-charging.html#reduced-duty-charging",
     ),
+    ("results/result-keys.html#checking-a-result-in-code", "results/failure-reasons.html#how-to-branch-on-it"),
     ("results/failure-reasons.html#operating-range", "tutorials/standard-conditions.html#operating-range"),
     (
         "results/failure-reasons.html#checking-the-standard-conditions-first-operating-range",

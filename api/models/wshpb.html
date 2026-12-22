@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a worked example, see the WSHPB guide. analyze_steady() analyze_dynamic() Result keys WaterSourceHeatPumpBoiler: Water source heat pump boiler — physics-based cycle model. Resolves a vapour-com..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-22T04:04:33+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -896,9 +896,8 @@ critical temperature is not above it raises ValueError. A warning is issued when
 <td><p>°C</p></td>
 <td><p>Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
 is the value a dynamic run uses when <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> gets no <code class="docutils literal notranslate"><span class="pre">T_sup_w_schedule</span></code>; with a schedule
-the tank balance uses the schedule, while <code class="docutils literal notranslate"><span class="pre">T_tank_w_in</span> <span class="pre">[°C]</span></code>, the exergy of the mains water and the
-cold side of the reported <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span> <span class="pre">[°C]</span></code> keep this value. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> draws no water and
-only reports it.</p></td>
+every step takes the schedule’s, and reports it as <code class="docutils literal notranslate"><span class="pre">T_tank_w_in</span> <span class="pre">[°C]</span></code> unless a subsystem warms the
+water on its way to the tank. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> draws no water and only reports it.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1317,7 +1316,7 @@ with a <code class="docutils literal notranslate"><span class="pre">DeprecationW
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 22, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

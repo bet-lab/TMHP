@@ -33,7 +33,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Composable subsystems that the*_stc_* and*_pv_ess model variants plug onto the core cycle, tank backends, plus the UV-treatment subsystem. The stc, pv and uv arguments of the three heat-pump boiler..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-22T04:04:33+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1007,6 +1007,11 @@ Grid import, dump) is the responsibility of the scenario class.</p>
 of the step (<code class="xref py py-meth docutils literal notranslate"><span class="pre">plane_irradiance()</span></code>; site and clock as for
 <a class="reference internal" href="#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a>), less the reflection at the module glass
 (ASHRAE incidence-angle modifier <code class="docutils literal notranslate"><span class="pre">b0_pv</span></code>, 0.05 as pvlib’s default).</p>
+<p>The cell turns the share <code class="docutils literal notranslate"><span class="pre">eta_pv·(1</span> <span class="pre">-</span> <span class="pre">beta_pv·(T_pv</span> <span class="pre">-</span> <span class="pre">T_ref_pv_K))</span></code> of
+that irradiance into electricity and gives the rest of what it absorbs
+(<code class="docutils literal notranslate"><span class="pre">alp_pv</span></code>) to the outdoor air through both faces, <code class="docutils literal notranslate"><span class="pre">h_o</span></code> each. The two
+are solved together: the reported <code class="docutils literal notranslate"><span class="pre">eta_pv</span></code> is the efficiency at the
+reported <code class="docutils literal notranslate"><span class="pre">T_pv_K</span></code>, held between 0 and <code class="docutils literal notranslate"><span class="pre">alp_pv</span></code>.</p>
 <p>The public API:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="#tmhp.subsystems.PhotovoltaicSystem.calc_performance" title="tmhp.subsystems.PhotovoltaicSystem.calc_performance"><code class="xref py py-meth docutils literal notranslate"><span class="pre">calc_performance()</span></code></a> — single-timestep PV generation</p></li>
@@ -2184,7 +2189,7 @@ of <code class="docutils literal notranslate"><span class="pre">substeps</span><
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 22, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

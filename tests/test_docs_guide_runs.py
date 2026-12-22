@@ -159,3 +159,30 @@ def test_the_calibration_guide_quotes_the_committed_calibrations() -> None:
         for points, kind in ((before, "default"), (after, "cal")):
             assert len(points["y"]) == int(row["fitted"])
             assert sum(points["y"]) / len(points["y"]) == pytest.approx(float(row[f"{kind}_bias_pct"]), abs=0.06)
+
+
+def test_the_months_of_the_example_file_are_the_ones_drawn_and_described() -> None:
+    from scripts.data.figures.annual_months import days
+
+    page = _page("annual-electricity")
+    run = days()  # the 15th of every month of the file the page writes
+    assert len(run) == 12 * 24 and set(run.index.day) == {15} and run["days"].iloc[::24].sum() == 365
+    # The example file asks for nothing the unit cannot give, so the reader's run is free of warnings.
+    assert set(run["failure_reason"]) == {"none"} and run["Q_unmet [W]"].sum() == pytest.approx(0)
+    request, kwh = run["Q_request [W]"], run["E_tot [W]"] * run["days"] / 1000
+    drawn = {series["name"]: series["values"] for series in _chart("annual-months")["series"]}
+    for name, mode in (("Heating", request < 0), ("Cooling", request > 0)):
+        months = kwh[mode].groupby(kwh[mode].index.month).sum().reindex(range(1, 13), fill_value=0.0)
+        assert drawn[name] == pytest.approx(months.tolist(), abs=0.06)
+    january, april, july = sentence(
+        _alt(page, "annual-months"),
+        "Heating takes {} kWh in January, {} kWh in April and none from May to September. Cooling takes {} kWh in July.",
+    )
+    quotes(january, drawn["Heating"][0], "January")
+    quotes(april, drawn["Heating"][3], "April")
+    quotes(july, drawn["Cooling"][6], "July")
+    assert drawn["Heating"][4:9] == [0.0] * 5
+    ratio, mean = sentence(page, "give a heating COP of {}. The mean of ``cop_sys [-]`` over the heating hours is {}:")
+    heating, cop = request < 0, run["cop_sys [-]"]
+    quotes(ratio, (cop * kwh)[heating].sum() / kwh[heating].sum(), "COP over the year")
+    quotes(mean, cop[heating].mean(), "mean of the hourly COP")

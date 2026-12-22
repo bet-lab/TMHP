@@ -26,6 +26,13 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- TMHP requires dartwork-mpl 0.11.0 or later instead of 0.7.1 up to 0.8
+  ([#350](https://github.com/bet-lab/TMHP/issues/350), merged 2026-12-22).
+  The compressor figures show the same data; their margins, panel gaps and
+  legend text follow the new release. In `plot_compressor_map` both rows of
+  panels are now the same size, a contour label too close to another is left
+  out, and `fig.axes` holds the panels only: each colour bar is an inset of
+  its row's last panel (`ax.child_axes`).
 - `gfunc_boundary_condition` of `GroundSourceHeatPumpEmpirical` is keyword
   only ([#366](https://github.com/bet-lab/TMHP/issues/366), merged
   2026-12-22). It had been placed between `sim_hours` and `Q_r_iu`, so a model

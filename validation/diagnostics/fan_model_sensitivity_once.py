@@ -672,16 +672,9 @@ def _figures(df: pd.DataFrame) -> None:
     CONDS = ["heating_7", "cooling_35"]
     cond_title = {"heating_7": "Heating 7/20 °C", "cooling_35": "Cooling 35/27 °C"}
 
-    def save(fig, name: str, **margins) -> None:
+    def save(fig, name: str) -> None:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
-        for extra in (0, 2, 4, 6, 8, 12):
-            try:
-                kw = {k: f"{float(v.rstrip('%')) + extra}%" for k, v in margins.items()}
-                finalize(fig, OUT_DIR / name, formats=("svg", "png"), margin=f"{2 + extra}%", **kw)
-                break
-            except RuntimeError as exc:
-                if extra == 12:
-                    raise exc
+        finalize(fig, OUT_DIR / name, formats=("svg", "png"))
         plt.close(fig)
         print("wrote", name)
 
@@ -756,7 +749,7 @@ def _figures(df: pd.DataFrame) -> None:
             _panels.append((ax, "abcdef"[i * 3 + j]))
     axes[0][0].legend(loc="best", frameon=False, fontsize=dm.fs(-4.5))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "E1_minimum_airflow", mt="6%", ml="3%")
+    save(fig, "E1_minimum_airflow")
 
     # ---- E2 rated fan power -------------------------------------------
     cfgs = ["power_070", "baseline", "power_130"]
@@ -772,7 +765,7 @@ def _figures(df: pd.DataFrame) -> None:
         _panels.append((ax, "ab"[j]))
     axes[0].legend(loc="best", frameon=False, fontsize=dm.fs(-4), title="Rated fan power", title_fontsize=dm.fs(-4))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "E2_rated_fan_power", mt="7%")
+    save(fig, "E2_rated_fan_power")
 
     # ---- E3 minimum fan power -----------------------------------------
     cfgs = ["baseline", "pmin_05", "pmin_10", "pmin_20", "pmin_30"]
@@ -793,7 +786,7 @@ def _figures(df: pd.DataFrame) -> None:
             _panels.append((ax, "abcd"[i * 2 + j]))
     axes[0][0].legend(loc="best", frameon=False, fontsize=dm.fs(-4.5))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "E3_minimum_fan_power", mt="6%", ml="3%")
+    save(fig, "E3_minimum_fan_power")
 
     # ---- E4 fan power curve -------------------------------------------
     fig, axes = plt.subplots(1, 3, figsize=dm.figsize("17cm", 0.34))
@@ -827,7 +820,7 @@ def _figures(df: pd.DataFrame) -> None:
         _panels.append((ax, "bc"[j]))
     axes[1].legend(loc="best", frameon=False, fontsize=dm.fs(-4))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "E4_fan_power_curve", mt="8%")
+    save(fig, "E4_fan_power_curve")
 
     # ---- E5 speed-linked airflow --------------------------------------
     cfgs = ["baseline", "speedlink_05", "speedlink_40"]
@@ -854,7 +847,7 @@ def _figures(df: pd.DataFrame) -> None:
             _panels.append((ax, "abcdefgh"[i * 4 + j]))
     axes[0][0].legend(loc="best", frameon=False, fontsize=dm.fs(-5))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "E5_speed_linked_airflow", mt="7%", ml="3%")
+    save(fig, "E5_speed_linked_airflow")
 
 
 def main() -> None:

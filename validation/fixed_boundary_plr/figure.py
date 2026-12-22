@@ -98,6 +98,8 @@ def _plot_case(df: pd.DataFrame, title: str, out: Path, name: str) -> None:
         else:
             _series(ax, mod, flo, x, "fan_fraction", COLORS["accent"], "fan fraction")
             lo, hi, st = 0.0, 1.0, 0.25
+            ax.yaxis.label.set_color(COLORS["accent"])
+            ax.tick_params(axis="y", colors=COLORS["accent"])
             ax2 = ax.twinx()
             ax2.plot(
                 df[x],
@@ -136,7 +138,7 @@ def _plot_case(df: pd.DataFrame, title: str, out: Path, name: str) -> None:
     )
     out.mkdir(parents=True, exist_ok=True)
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    finalize(fig, out / name, formats=("svg", "png"), mt="5%")
+    finalize(fig, out / name, formats=("svg", "png"))
     plt.close(fig)
 
 

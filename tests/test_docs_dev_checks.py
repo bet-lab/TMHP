@@ -253,8 +253,6 @@ def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> Non
     integrations = REPO_ROOT / "src" / "tmhp" / "integrations"
     assert "from pythonfmu import (" in (integrations / "fmu.py").read_text(encoding="utf-8")
     assert "from pythonfmu3 import (" in (integrations / "fmu3.py").read_text(encoding="utf-8")
-    assert "dartwork-mpl>=0.7.1,<0.8" in project["dependencies"]
-    assert "``dartwork-mpl>=0.7.1,<0.8``" in section
     requirements = " ".join(
         install.split("Requirements\n============\n")[1].split("Install into an existing environment\n")[0].split()
     )

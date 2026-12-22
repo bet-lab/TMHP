@@ -337,7 +337,6 @@ renamed_sections = {
         "stc-tank-loop": "the-solar-tank-loop",
         "pv-ess": "solar-power-and-a-battery",
     },
-    "concepts/shared/ground-response": {"contents": "the-steady-model"},
     "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
 }

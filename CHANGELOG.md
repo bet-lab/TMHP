@@ -421,12 +421,11 @@ behind a change are in its issue or pull request, not here.
 - The compressor-speed search finds the solution when an efficiency model of
   your own has no value at some speeds
   ([#296](https://github.com/bet-lab/TMHP/issues/296), merged 2026-12-23).
-  With a model valid only up to 30 rev/s of a 15–150 rev/s range, or only near
-  both ends of it, the search looked at invalid speeds alone and reported
-  `converged == False`; when the invalid speeds lay between the lowest speed
-  and the peak it raised `ValueError`. Where that search finds no solution, the
-  range is now sampled at 65 speeds and each stretch of valid ones is searched,
-  from the lowest speed up. A model that answers `-inf` instead of raising can
+  Over a range of 15–150 rev/s, a request met at 25 rev/s by a model valid only
+  up to 30 rev/s was reported as `converged == False`, and a gap between two
+  stretches of valid speeds could raise `ValueError`. Where the search meets
+  invalid speeds and no solution, the range is now sampled at 65 speeds and
+  each stretch of valid ones is searched, from the lowest speed up. A model that answers `-inf` instead of raising can
   no longer have the edge of such a gap reported as its solution. A request
   above the duty of every valid speed runs at the valid speed of the largest
   duty, with `capacity_clamped == "max"`. Results with the default efficiency

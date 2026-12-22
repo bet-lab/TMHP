@@ -31,16 +31,16 @@ def _valid_on(*spans, residual, invalid=None):
 @pytest.mark.parametrize(
     ("spans", "root"),
     [
-        pytest.param([(15, 30)], 25.0, id="valid-below-30"),  # was (15, False, None)
+        pytest.param([(15, 30)], 25.0, id="valid-below-30"),
         pytest.param([(15, 30)], 29.9, id="root-between-the-last-sample-and-the-edge"),
-        pytest.param([(15, 20), (130, 145)], 135.0, id="root-in-an-upper-band"),  # ValueError from brentq
+        pytest.param([(15, 20), (130, 145)], 135.0, id="root-in-an-upper-band"),
         pytest.param([(15, 20), (70, 149)], 75.0, id="invalid-from-20-to-70"),
-        pytest.param([(15, 20), (70, 150)], 75.0, id="invalid-from-20-to-70-valid-at-the-top"),  # not converged
+        pytest.param([(15, 20), (70, 150)], 75.0, id="invalid-from-20-to-70-valid-at-the-top"),
         pytest.param([(15, 60), (61, 150)], 100.0, id="small-gap-below-the-root"),
         pytest.param([(15, 20), (70, 90)], 70.5, id="root-between-the-edge-and-the-first-sample"),
         pytest.param([(50, 150)], 80.0, id="invalid-at-the-lowest-speed"),
         pytest.param([(50, 90)], 80.0, id="invalid-at-both-ends"),
-        pytest.param([(15, 50), (110, 150)], 40.0, id="gap-that-the-first-probe-hits"),  # -inf passed for a root at 110
+        pytest.param([(15, 50), (110, 150)], 40.0, id="gap-between-50-and-110"),
     ],
 )
 def test_the_search_finds_the_root_of_a_valid_stretch(spans, root, invalid):
@@ -48,6 +48,22 @@ def test_the_search_finds_the_root_of_a_valid_stretch(spans, root, invalid):
     speed, converged, clamped = solve_compressor_speed(residual, LOW, HIGH)
     assert converged and clamped is None
     assert speed == pytest.approx(root, abs=1e-6)
+
+
+@pytest.mark.parametrize(("upper", "root"), [((130.0, 145.0), 135.0), ((70.0, 149.0), 75.0)])
+def test_brentq_meeting_a_gap_below_the_peak_does_not_raise(upper, root):
+    """A duty that is flat on the lower stretch sends brentq into the gap; its ``ValueError`` reached the caller."""
+    residual = _valid_on((15, 20), upper, residual=lambda rps: -10.0 if rps <= 20.0 else rps - root)
+    speed, converged, clamped = solve_compressor_speed(residual, LOW, HIGH)
+    assert speed == pytest.approx(root, abs=1e-6) and converged and clamped is None
+
+
+def test_the_edge_of_a_gap_is_not_a_root():
+    """An ``-inf`` in the gap has the sign of a shortfall, so brentq closed in on the edge at 110 rev/s."""
+    residual = _valid_on(
+        (15, 50), (110, 150), residual=lambda rps: rps - 40.0 if rps <= 50.0 else (rps - 100.0) / 2, invalid=-math.inf
+    )
+    assert solve_compressor_speed(residual, LOW, HIGH)[0] == pytest.approx(40.0, abs=1e-6)
 
 
 def test_the_first_of_several_roots_is_taken():

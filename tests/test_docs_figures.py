@@ -93,7 +93,9 @@ def test_a_run_over_time_has_one_value_for_every_step(name: str) -> None:
 @pytest.mark.parametrize("name", _files_of("xy-chart"))
 def test_curves_have_a_height_for_every_place_and_name_the_switches_that_show_them(name: str) -> None:
     data = _payload(name)
-    _check_switches(data, [*data["series"], *data.get("bands", []), *data.get("marks", [])])
+    axes = data["x"] if isinstance(data["x"], list) else [data["x"]]
+    assert len(axes) == 1 or all("domain" in axis for axis in axes)
+    _check_switches(data, [*axes, *data["series"], *data.get("bands", []), *data.get("marks", [])])
     for index in range(len(data["panels"])):
         series = [item for item in data["series"] if item.get("panel", 0) == index]
         assert series, f"panel {index} is empty"
@@ -104,6 +106,8 @@ def test_curves_have_a_height_for_every_place_and_name_the_switches_that_show_th
         ), item["name"]
         if item.get("draw") != "dots":
             assert item["x"] == sorted(item["x"]), item["name"]
+        assert item.get("open") in (None, "start", "end"), item["name"]
+        assert all(low <= high for low, high in item.get("dashed", [])), item["name"]
 
 
 @pytest.mark.parametrize("name", _files_of("range-chart"))

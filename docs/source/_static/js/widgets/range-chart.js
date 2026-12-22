@@ -3,7 +3,8 @@
  *
  * The data file gives `x` ({name, unit, domain, ticks}), `keys` for the legend and `rows` ({name, text, segments,
  * marks}). A segment is {from, to, role, label}, a mark {at, kind, label} with the kind tick, dot or open. The `text` of a row
- * stands at its right end; `right` gives it room, as `left` does for the names. `bands` shade a stretch of the axis.
+ * stands at its right end; `right` gives it room, as `left` does for the names. `bands` shade a stretch of the axis
+ * and `marks` ({at}) rule a dashed line at one place on it, such as zero.
  */
 (() => {
   "use strict";
@@ -23,7 +24,7 @@
       y: { domain: [data.rows.length, 0], ticks: [] },
       margin: { left, right, top },
     });
-    annotate(plot, { bands: (data.bands ?? []).map(band => ({ ...band, label: null })) });
+    annotate(plot, { bands: (data.bands ?? []).map(band => ({ ...band, label: null })), marks: data.marks });
     for (const band of data.bands ?? []) {
       const middle = (plot.x(band.from) + plot.x(band.to)) / 2;
       plot.over.append(svg("text", { class: "tc-note", x: middle, y: 14, "text-anchor": "middle" }, band.label));

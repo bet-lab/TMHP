@@ -321,21 +321,15 @@ def test_the_pump_heat_goes_into_the_loop_liquid() -> None:
 # ---------------------------------------------------------------------------
 
 RISE = (
-    "``m_dot_w_rated = hp_capacity / (c_w · dT_w_rated)`` with ``dT_w_rated`` {} K, the rise of the EN 14511 30/35 °C "
-    "rating."
-)
-RISE_AT_W55 = (
-    "It does not follow the rating condition: at A7/W55 the default flow still carries the nameplate duty at a {} K "
-    "rise, where the standard's rise is {} K (below)."
+    "The pump carries the nameplate duty at a rise ``dT_w_rated`` of {} K, the rise of the EN 14511 30/35 °C rating, "
+    "whatever the rating condition."
 )
 
 
 def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
     page = _page("validation", "defaults.rst")
     (rise,) = sentence(page, RISE)
-    kept, standard = sentence(page, RISE_AT_W55)
-    assert value(rise) == value(kept) == en14511_water_rise(35.0)
-    assert value(standard) == en14511_water_rise(55.0)
+    assert value(rise) == en14511_water_rise(35.0) < en14511_water_rise(55.0)
     for cls in (tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler):
         assert inspect.signature(cls).parameters["dT_w_rated"].default == value(rise)
     model = _quiet(tmhp.AirSourceHeatPumpBoiler)

@@ -231,305 +231,420 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="3"><span class="sd">&quot;&quot;&quot;</span>
 </span><span data-line="4">
 </span><span data-line="5"><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-</span><span data-line="6">
-</span><span data-line="7"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-</span><span data-line="8">
-</span><span data-line="9"><span class="kn">from</span><span class="w"> </span><span class="nn">.pump</span><span class="w"> </span><span class="kn">import</span> <span class="n">darcy_friction_factor</span> <span class="k">as</span> <span class="n">darcy_friction_factor</span>
-</span><span data-line="10">
-</span><span data-line="11"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="12">    <span class="s2">&quot;TRIDIAG_MATRIX_ALGORITHM&quot;</span><span class="p">,</span>
-</span><span data-line="13">    <span class="s2">&quot;calc_LMTD_counter_flow&quot;</span><span class="p">,</span>
-</span><span data-line="14">    <span class="s2">&quot;calc_LMTD_parallel_flow&quot;</span><span class="p">,</span>
-</span><span data-line="15">    <span class="s2">&quot;calc_UA_tank_arr&quot;</span><span class="p">,</span>
-</span><span data-line="16">    <span class="s2">&quot;calc_h_vertical_plate&quot;</span><span class="p">,</span>
-</span><span data-line="17">    <span class="s2">&quot;calc_simple_tank_UA&quot;</span><span class="p">,</span>
-</span><span data-line="18">    <span class="s2">&quot;darcy_friction_factor&quot;</span><span class="p">,</span>
-</span><span data-line="19"><span class="p">]</span>
-</span><span data-line="20">
-</span><span data-line="21">
+</span><span data-line="6"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Literal</span><span class="p">,</span> <span class="n">get_args</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="kn">from</span><span class="w"> </span><span class="nn">.pump</span><span class="w"> </span><span class="kn">import</span> <span class="n">darcy_friction_factor</span> <span class="k">as</span> <span class="n">darcy_friction_factor</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="13">    <span class="s2">&quot;TRIDIAG_MATRIX_ALGORITHM&quot;</span><span class="p">,</span>
+</span><span data-line="14">    <span class="s2">&quot;VERTICAL_PLATE_CORRELATIONS&quot;</span><span class="p">,</span>
+</span><span data-line="15">    <span class="s2">&quot;VerticalPlateCorrelation&quot;</span><span class="p">,</span>
+</span><span data-line="16">    <span class="s2">&quot;calc_LMTD_counter_flow&quot;</span><span class="p">,</span>
+</span><span data-line="17">    <span class="s2">&quot;calc_LMTD_parallel_flow&quot;</span><span class="p">,</span>
+</span><span data-line="18">    <span class="s2">&quot;calc_UA_tank_arr&quot;</span><span class="p">,</span>
+</span><span data-line="19">    <span class="s2">&quot;calc_h_vertical_plate&quot;</span><span class="p">,</span>
+</span><span data-line="20">    <span class="s2">&quot;calc_simple_tank_UA&quot;</span><span class="p">,</span>
+</span><span data-line="21">    <span class="s2">&quot;darcy_friction_factor&quot;</span><span class="p">,</span>
+</span><span data-line="22"><span class="p">]</span>
+</span><span data-line="23">
+</span><span data-line="24">
+</span><span data-line="25"><span class="c1">#: The correlations :func:`calc_h_vertical_plate` can use, by name.</span>
+</span><span data-line="26"><span class="n">VerticalPlateCorrelation</span> <span class="o">=</span> <span class="n">Literal</span><span class="p">[</span>
+</span><span data-line="27">    <span class="s2">&quot;churchill_chu&quot;</span><span class="p">,</span> <span class="s2">&quot;churchill_chu_laminar&quot;</span><span class="p">,</span> <span class="s2">&quot;mcadams&quot;</span><span class="p">,</span> <span class="s2">&quot;alamdari_hammond&quot;</span><span class="p">,</span> <span class="s2">&quot;awbi_hatton&quot;</span>
+</span><span data-line="28"><span class="p">]</span>
+</span><span data-line="29"><span class="n">VERTICAL_PLATE_CORRELATIONS</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">VerticalPlateCorrelation</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n">get_args</span><span class="p">(</span><span class="n">VerticalPlateCorrelation</span><span class="p">)</span>
+</span><span data-line="30">
+</span><span data-line="31">
+</span><span data-line="32"><span class="k">def</span><span class="w"> </span><span class="nf">_churchill_chu</span><span class="p">(</span><span class="n">Ra</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Pr</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="33">    <span class="k">return</span> <span class="nb">float</span><span class="p">((</span><span class="mf">0.825</span> <span class="o">+</span> <span class="mf">0.387</span> <span class="o">*</span> <span class="n">Ra</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">6</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="mf">0.492</span> <span class="o">/</span> <span class="n">Pr</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">9</span> <span class="o">/</span> <span class="mi">16</span><span class="p">))</span> <span class="o">**</span> <span class="p">(</span><span class="mi">8</span> <span class="o">/</span> <span class="mi">27</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+</span><span data-line="34">
+</span><span data-line="35">
+</span><span data-line="36"><span class="k">def</span><span class="w"> </span><span class="nf">_churchill_chu_laminar</span><span class="p">(</span><span class="n">Ra</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Pr</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="37">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="mf">0.68</span> <span class="o">+</span> <span class="mf">0.670</span> <span class="o">*</span> <span class="n">Ra</span><span class="o">**</span><span class="mf">0.25</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="mf">0.492</span> <span class="o">/</span> <span class="n">Pr</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">9</span> <span class="o">/</span> <span class="mi">16</span><span class="p">))</span> <span class="o">**</span> <span class="p">(</span><span class="mi">4</span> <span class="o">/</span> <span class="mi">9</span><span class="p">))</span>
+</span><span data-line="38">
+</span><span data-line="39">
+</span><span data-line="40"><span class="k">def</span><span class="w"> </span><span class="nf">_mcadams</span><span class="p">(</span><span class="n">Ra</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Pr</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="41">    <span class="c1"># The larger of the two branches: they meet at Ra = 5.9**12 = 1.78e9, so the value has no jump.</span>
+</span><span data-line="42">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mf">0.59</span> <span class="o">*</span> <span class="n">Ra</span><span class="o">**</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.10</span> <span class="o">*</span> <span class="n">Ra</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)))</span>
+</span><span data-line="43">
+</span><span data-line="44">
+</span><span data-line="45"><span class="c1">#: Mean Nusselt number from the Rayleigh and Prandtl numbers: any fluid.</span>
+</span><span data-line="46"><span class="n">_PLATE_NUSSELT</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="47">    <span class="s2">&quot;churchill_chu&quot;</span><span class="p">:</span> <span class="n">_churchill_chu</span><span class="p">,</span>
+</span><span data-line="48">    <span class="s2">&quot;churchill_chu_laminar&quot;</span><span class="p">:</span> <span class="n">_churchill_chu_laminar</span><span class="p">,</span>
+</span><span data-line="49">    <span class="s2">&quot;mcadams&quot;</span><span class="p">:</span> <span class="n">_mcadams</span><span class="p">,</span>
+</span><span data-line="50"><span class="p">}</span>
+</span><span data-line="51">
+</span><span data-line="52">
+</span><span data-line="53"><span class="k">def</span><span class="w"> </span><span class="nf">_alamdari_hammond</span><span class="p">(</span><span class="n">dT</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">L</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="54">    <span class="k">return</span> <span class="nb">float</span><span class="p">(((</span><span class="mf">1.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">dT</span> <span class="o">/</span> <span class="n">L</span><span class="p">)</span> <span class="o">**</span> <span class="mf">0.25</span><span class="p">)</span> <span class="o">**</span> <span class="mi">6</span> <span class="o">+</span> <span class="p">(</span><span class="mf">1.23</span> <span class="o">*</span> <span class="n">dT</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">))</span> <span class="o">**</span> <span class="mi">6</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">6</span><span class="p">))</span>
+</span><span data-line="55">
+</span><span data-line="56">
+</span><span data-line="57"><span class="k">def</span><span class="w"> </span><span class="nf">_awbi_hatton</span><span class="p">(</span><span class="n">dT</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">L</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="58">    <span class="k">if</span> <span class="n">width</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">width</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="59">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;correlation &#39;awbi_hatton&#39; needs a positive width of the surface [m], got </span><span class="si">{</span><span class="n">width</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="60">    <span class="n">D</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">L</span> <span class="o">*</span> <span class="n">width</span> <span class="o">/</span> <span class="p">(</span><span class="n">L</span> <span class="o">+</span> <span class="n">width</span><span class="p">)</span>  <span class="c1"># hydraulic diameter, 4 * area / perimeter</span>
+</span><span data-line="61">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="mf">1.823</span> <span class="o">*</span> <span class="n">dT</span><span class="o">**</span><span class="mf">0.293</span> <span class="o">/</span> <span class="n">D</span><span class="o">**</span><span class="mf">0.121</span><span class="p">)</span>
+</span><span data-line="62">
+</span><span data-line="63">
+</span><span data-line="64"><span class="c1">#: Coefficient [W/m2K] from the temperature difference [K] and the height and width [m]: air only.</span>
+</span><span data-line="65"><span class="n">_PLATE_H_AIR</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;alamdari_hammond&quot;</span><span class="p">:</span> <span class="n">_alamdari_hammond</span><span class="p">,</span> <span class="s2">&quot;awbi_hatton&quot;</span><span class="p">:</span> <span class="n">_awbi_hatton</span><span class="p">}</span>
+</span><span data-line="66">
+</span><span data-line="67">
 <div class="viewcode-block" id="calc_h_vertical_plate">
 <a class="viewcode-back" href="../../api/support/heat-transfer.html#tmhp.heat_transfer.calc_h_vertical_plate">[docs]</a>
-</span><span data-line="22"><span class="k">def</span><span class="w"> </span><span class="nf">calc_h_vertical_plate</span><span class="p">(</span>
-</span><span data-line="23">    <span class="n">T_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="24">    <span class="n">T_inf</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="25">    <span class="n">L</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="26">    <span class="n">fluid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;Air&quot;</span><span class="p">,</span>
-</span><span data-line="27">    <span class="n">is_active</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span data-line="28"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="29"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate natural convection heat transfer coefficient for a vertical plate.</span>
-</span><span data-line="30">
-</span><span data-line="31"><span class="sd">    Parameters</span>
-</span><span data-line="32"><span class="sd">    ----------</span>
-</span><span data-line="33"><span class="sd">    T_s : float</span>
-</span><span data-line="34"><span class="sd">        Surface temperature [K].</span>
-</span><span data-line="35"><span class="sd">    T_inf : float</span>
-</span><span data-line="36"><span class="sd">        Fluid temperature [K].</span>
-</span><span data-line="37"><span class="sd">    L : float</span>
-</span><span data-line="38"><span class="sd">        Characteristic length [m].</span>
-</span><span data-line="39"><span class="sd">    fluid : str, optional</span>
-</span><span data-line="40"><span class="sd">        Fluid name. Default is &#39;Air&#39;.</span>
-</span><span data-line="41"><span class="sd">    is_active : bool, optional</span>
-</span><span data-line="42"><span class="sd">        If False, returns np.nan.</span>
-</span><span data-line="43">
-</span><span data-line="44"><span class="sd">    Returns</span>
-</span><span data-line="45"><span class="sd">    -------</span>
-</span><span data-line="46"><span class="sd">    float</span>
-</span><span data-line="47"><span class="sd">        Heat transfer coefficient [W/m2K].</span>
-</span><span data-line="48"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="49">    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_active</span><span class="p">:</span>
-</span><span data-line="50">        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-</span><span data-line="51">
-</span><span data-line="52">    <span class="kn">import</span><span class="w"> </span><span class="nn">CoolProp.CoolProp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">CP</span>
-</span><span data-line="53">
-</span><span data-line="54">    <span class="n">T_f</span> <span class="o">=</span> <span class="p">(</span><span class="n">T_s</span> <span class="o">+</span> <span class="n">T_inf</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
-</span><span data-line="55">    <span class="n">P</span> <span class="o">=</span> <span class="mi">101325</span>
-</span><span data-line="56">
-</span><span data-line="57">    <span class="c1"># Calculate properties at film temperature</span>
-</span><span data-line="58">    <span class="n">beta</span> <span class="o">=</span> <span class="n">CP</span><span class="o">.</span><span class="n">PropsSI</span><span class="p">(</span><span class="s2">&quot;isobaric_expansion_coefficient&quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">T_f</span><span class="p">,</span> <span class="s2">&quot;P&quot;</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">fluid</span><span class="p">)</span>
-</span><span data-line="59">    <span class="n">nu</span> <span class="o">=</span> <span class="n">CP</span><span class="o">.</span><span class="n">PropsSI</span><span class="p">(</span><span class="s2">&quot;V&quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">T_f</span><span class="p">,</span> <span class="s2">&quot;P&quot;</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">fluid</span><span class="p">)</span> <span class="o">/</span> <span class="n">CP</span><span class="o">.</span><span class="n">PropsSI</span><span class="p">(</span><span class="s2">&quot;D&quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">T_f</span><span class="p">,</span> <span class="s2">&quot;P&quot;</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">fluid</span><span class="p">)</span>
-</span><span data-line="60">    <span class="n">CP</span><span class="o">.</span><span class="n">PropsSI</span><span class="p">(</span><span class="s2">&quot;PRANDTL&quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">T_f</span><span class="p">,</span> <span class="s2">&quot;P&quot;</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">fluid</span><span class="p">)</span>
-</span><span data-line="61">    <span class="n">k</span> <span class="o">=</span> <span class="n">CP</span><span class="o">.</span><span class="n">PropsSI</span><span class="p">(</span><span class="s2">&quot;L&quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">T_f</span><span class="p">,</span> <span class="s2">&quot;P&quot;</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">fluid</span><span class="p">)</span>
-</span><span data-line="62">
-</span><span data-line="63">    <span class="n">g</span> <span class="o">=</span> <span class="mf">9.81</span>
-</span><span data-line="64">    <span class="n">Ra</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="65">        <span class="n">g</span>
-</span><span data-line="66">        <span class="o">*</span> <span class="n">beta</span>
-</span><span data-line="67">        <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">)</span>
-</span><span data-line="68">        <span class="o">*</span> <span class="n">L</span><span class="o">**</span><span class="mi">3</span>
-</span><span data-line="69">        <span class="o">/</span> <span class="p">(</span><span class="n">nu</span> <span class="o">*</span> <span class="p">(</span><span class="n">k</span> <span class="o">/</span> <span class="p">(</span><span class="n">CP</span><span class="o">.</span><span class="n">PropsSI</span><span class="p">(</span><span class="s2">&quot;D&quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">T_f</span><span class="p">,</span> <span class="s2">&quot;P&quot;</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">fluid</span><span class="p">)</span> <span class="o">*</span> <span class="n">CP</span><span class="o">.</span><span class="n">PropsSI</span><span class="p">(</span><span class="s2">&quot;C&quot;</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">T_f</span><span class="p">,</span> <span class="s2">&quot;P&quot;</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">fluid</span><span class="p">))))</span>
-</span><span data-line="70">    <span class="p">)</span>
-</span><span data-line="71">
-</span><span data-line="72">    <span class="n">Nu</span> <span class="o">=</span> <span class="mf">0.59</span> <span class="o">*</span> <span class="n">Ra</span><span class="o">**</span><span class="mf">0.25</span> <span class="k">if</span> <span class="n">Ra</span> <span class="o">&lt;</span> <span class="mf">1000000000.0</span> <span class="k">else</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">Ra</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
-</span><span data-line="73">
-</span><span data-line="74">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">Nu</span> <span class="o">*</span> <span class="n">k</span> <span class="o">/</span> <span class="n">L</span><span class="p">)</span></div>
+</span><span data-line="68"><span class="k">def</span><span class="w"> </span><span class="nf">calc_h_vertical_plate</span><span class="p">(</span>
+</span><span data-line="69">    <span class="n">T_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="70">    <span class="n">T_inf</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="71">    <span class="n">L</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="72">    <span class="n">fluid</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;Air&quot;</span><span class="p">,</span>
+</span><span data-line="73">    <span class="n">is_active</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="74">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="75">    <span class="n">correlation</span><span class="p">:</span> <span class="n">VerticalPlateCorrelation</span> <span class="o">=</span> <span class="s2">&quot;churchill_chu&quot;</span><span class="p">,</span>
+</span><span data-line="76">    <span class="n">width</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="77"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="78"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate the mean natural convection heat transfer coefficient of a vertical plate.</span>
+</span><span data-line="79">
+</span><span data-line="80"><span class="sd">    Parameters</span>
+</span><span data-line="81"><span class="sd">    ----------</span>
+</span><span data-line="82"><span class="sd">    T_s : float</span>
+</span><span data-line="83"><span class="sd">        Surface temperature [K].</span>
+</span><span data-line="84"><span class="sd">    T_inf : float</span>
+</span><span data-line="85"><span class="sd">        Fluid temperature away from the surface [K].</span>
+</span><span data-line="86"><span class="sd">    L : float</span>
+</span><span data-line="87"><span class="sd">        Height of the plate [m].</span>
+</span><span data-line="88"><span class="sd">    fluid : str, optional</span>
+</span><span data-line="89"><span class="sd">        CoolProp fluid name, at 101325 Pa. Default is &#39;Air&#39;. No correlation</span>
+</span><span data-line="90"><span class="sd">        here describes water around 4 °C, where its density has a maximum.</span>
+</span><span data-line="91"><span class="sd">    is_active : bool, optional</span>
+</span><span data-line="92"><span class="sd">        If False, returns np.nan.</span>
+</span><span data-line="93"><span class="sd">    correlation : str, optional</span>
+</span><span data-line="94"><span class="sd">        One of :data:`VERTICAL_PLATE_CORRELATIONS`, described below.</span>
+</span><span data-line="95"><span class="sd">    width : float, optional</span>
+</span><span data-line="96"><span class="sd">        Width of the surface [m]. Only ``&quot;awbi_hatton&quot;`` uses it, and needs it.</span>
+</span><span data-line="97">
+</span><span data-line="98"><span class="sd">    Returns</span>
+</span><span data-line="99"><span class="sd">    -------</span>
+</span><span data-line="100"><span class="sd">    float</span>
+</span><span data-line="101"><span class="sd">        Heat transfer coefficient [W/m2K].</span>
+</span><span data-line="102">
+</span><span data-line="103"><span class="sd">    Raises</span>
+</span><span data-line="104"><span class="sd">    ------</span>
+</span><span data-line="105"><span class="sd">    ValueError</span>
+</span><span data-line="106"><span class="sd">        For an unknown ``correlation``, for one of the two air-only</span>
+</span><span data-line="107"><span class="sd">        correlations with another ``fluid``, or for ``&quot;awbi_hatton&quot;`` without a</span>
+</span><span data-line="108"><span class="sd">        positive ``width``.</span>
+</span><span data-line="109">
+</span><span data-line="110"><span class="sd">    Notes</span>
+</span><span data-line="111"><span class="sd">    -----</span>
+</span><span data-line="112"><span class="sd">    Every choice is continuous in the surface temperature. With</span>
+</span><span data-line="113"><span class="sd">    ``dT = |T_s - T_inf|`` and the properties at the film temperature:</span>
+</span><span data-line="114">
+</span><span data-line="115"><span class="sd">    ``&quot;churchill_chu&quot;`` (default)</span>
+</span><span data-line="116"><span class="sd">        ``Nu = {0.825 + 0.387 Ra^(1/6) / [1 + (0.492/Pr)^(9/16)]^(8/27)}^2``</span>
+</span><span data-line="117"><span class="sd">        for any ``Ra`` up to 1e12 and any ``Pr`` [1]_.  One equation through</span>
+</span><span data-line="118"><span class="sd">        laminar and turbulent flow.</span>
+</span><span data-line="119"><span class="sd">    ``&quot;churchill_chu_laminar&quot;``</span>
+</span><span data-line="120"><span class="sd">        ``Nu = 0.68 + 0.670 Ra^(1/4) / [1 + (0.492/Pr)^(9/16)]^(4/9)`` for</span>
+</span><span data-line="121"><span class="sd">        ``Ra &lt; 1e9`` [1]_.  Closer than the default for a laminar layer in</span>
+</span><span data-line="122"><span class="sd">        still fluid; above 1e9 it lies on the low side of the data [2]_.</span>
+</span><span data-line="123"><span class="sd">    ``&quot;mcadams&quot;``</span>
+</span><span data-line="124"><span class="sd">        ``Nu = 0.59 Ra^(1/4)`` (``Ra`` from 1e4 to 1e9) and</span>
+</span><span data-line="125"><span class="sd">        ``0.10 Ra^(1/3)`` (to 1e12) [3]_.  The two differ by 4.7 % at 1e9;</span>
+</span><span data-line="126"><span class="sd">        the larger one is taken, so the change is where they meet,</span>
+</span><span data-line="127"><span class="sd">        ``Ra = 1.78e9``.</span>
+</span><span data-line="128"><span class="sd">    ``&quot;alamdari_hammond&quot;``</span>
+</span><span data-line="129"><span class="sd">        ``h = {[1.5 (dT/L)^(1/4)]^6 + [1.23 dT^(1/3)]^6}^(1/6)`` for air</span>
+</span><span data-line="130"><span class="sd">        [4]_.  Made for the surfaces of rooms from data of free-standing</span>
+</span><span data-line="131"><span class="sd">        plates.</span>
+</span><span data-line="132"><span class="sd">    ``&quot;awbi_hatton&quot;``</span>
+</span><span data-line="133"><span class="sd">        ``h = 1.823 dT^0.293 / D^0.121`` for air, ``Gr`` (with ``D``) from 9e8</span>
+</span><span data-line="134"><span class="sd">        to 6e10 [5]_.  Measured on heated walls of a room-sized chamber and a</span>
+</span><span data-line="135"><span class="sd">        smaller box, with the air temperature 0.1 and 0.05 m from the wall, so</span>
+</span><span data-line="136"><span class="sd">        it includes the air movement of the enclosure.  ``D = 2 L width /</span>
+</span><span data-line="137"><span class="sd">        (L + width)`` is the hydraulic diameter of the whole surface; for a</span>
+</span><span data-line="138"><span class="sd">        heated plate on a wall the authors take the height and width of the</span>
+</span><span data-line="139"><span class="sd">        wall.</span>
+</span><span data-line="140">
+</span><span data-line="141"><span class="sd">    No choice is exact where the layer turns turbulent, ``Ra`` from about 1e8</span>
+</span><span data-line="142"><span class="sd">    to 1e10: published correlations for isolated vertical surfaces differ by</span>
+</span><span data-line="143"><span class="sd">    up to a factor of 2 [6]_.  For a plate 0.8 m high and 1 m wide at 70 °C in</span>
+</span><span data-line="144"><span class="sd">    air at 20 °C (``Ra = 1.8e9``) the five give 5.12, 3.70, 4.23, 4.93 and</span>
+</span><span data-line="145"><span class="sd">    5.82 W/m2K.</span>
+</span><span data-line="146">
+</span><span data-line="147"><span class="sd">    References</span>
+</span><span data-line="148"><span class="sd">    ----------</span>
+</span><span data-line="149"><span class="sd">    .. [1] S.W. Churchill, H.H.S. Chu, Int. J. Heat Mass Transfer 18 (1975)</span>
+</span><span data-line="150"><span class="sd">       1323-1329, doi:10.1016/0017-9310(75)90243-4.</span>
+</span><span data-line="151"><span class="sd">    .. [2] J.H. Lienhard V, J.H. Lienhard IV, A Heat Transfer Textbook, 6th</span>
+</span><span data-line="152"><span class="sd">       ed. (2024), section 8.3.</span>
+</span><span data-line="153"><span class="sd">    .. [3] W.H. McAdams, Heat Transmission, 3rd ed. (1954), for the laminar</span>
+</span><span data-line="154"><span class="sd">       branch; C.Y. Warner, V.S. Arpaci, Int. J. Heat Mass Transfer 11 (1968)</span>
+</span><span data-line="155"><span class="sd">       397-406, for the turbulent one in air.</span>
+</span><span data-line="156"><span class="sd">    .. [4] F. Alamdari, G.P. Hammond, Build. Serv. Eng. Res. Technol. 4 (1983)</span>
+</span><span data-line="157"><span class="sd">       106-112, doi:10.1177/014362448300400304.</span>
+</span><span data-line="158"><span class="sd">    .. [5] H.B. Awbi, A. Hatton, Energy Build. 30 (1999) 233-244,</span>
+</span><span data-line="159"><span class="sd">       doi:10.1016/S0378-7788(99)00004-3; the range of ``Gr`` is in their</span>
+</span><span data-line="160"><span class="sd">       Energy Build. 32 (2000) 153-166, doi:10.1016/S0098-8472(99)00063-5.</span>
+</span><span data-line="161"><span class="sd">    .. [6] A.J.N. Khalifa, Energy Convers. Manag. 42 (2001) 491-504,</span>
+</span><span data-line="162"><span class="sd">       doi:10.1016/S0196-8904(00)00042-X.</span>
+</span><span data-line="163"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="164">    <span class="k">if</span> <span class="n">correlation</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">VERTICAL_PLATE_CORRELATIONS</span><span class="p">:</span>
+</span><span data-line="165">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;correlation must be one of </span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">VERTICAL_PLATE_CORRELATIONS</span><span class="p">)</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">correlation</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="166">    <span class="k">if</span> <span class="n">correlation</span> <span class="ow">in</span> <span class="n">_PLATE_H_AIR</span> <span class="ow">and</span> <span class="n">fluid</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">&quot;air&quot;</span><span class="p">:</span>
+</span><span data-line="167">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;correlation </span><span class="si">{</span><span class="n">correlation</span><span class="si">!r}</span><span class="s2"> holds for air only, got fluid </span><span class="si">{</span><span class="n">fluid</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="168">    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_active</span><span class="p">:</span>
+</span><span data-line="169">        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+</span><span data-line="170">
+</span><span data-line="171">    <span class="n">dT</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">T_s</span> <span class="o">-</span> <span class="n">T_inf</span><span class="p">)</span>
+</span><span data-line="172">    <span class="k">if</span> <span class="n">correlation</span> <span class="ow">in</span> <span class="n">_PLATE_H_AIR</span><span class="p">:</span>
+</span><span data-line="173">        <span class="k">return</span> <span class="n">_PLATE_H_AIR</span><span class="p">[</span><span class="n">correlation</span><span class="p">](</span><span class="n">dT</span><span class="p">,</span> <span class="n">L</span><span class="p">,</span> <span class="n">width</span><span class="p">)</span>
+</span><span data-line="174">
+</span><span data-line="175">    <span class="kn">import</span><span class="w"> </span><span class="nn">CoolProp.CoolProp</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">CP</span>
+</span><span data-line="176">
+</span><span data-line="177">    <span class="n">T_f</span> <span class="o">=</span> <span class="p">(</span><span class="n">T_s</span> <span class="o">+</span> <span class="n">T_inf</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+</span><span data-line="178">    <span class="n">P</span> <span class="o">=</span> <span class="mi">101325</span>
+</span><span data-line="179">
+</span><span data-line="180">    <span class="c1"># Properties at the film temperature</span>
+</span><span data-line="181">    <span class="n">beta</span><span class="p">,</span> <span class="n">mu</span><span class="p">,</span> <span class="n">rho</span><span class="p">,</span> <span class="n">c_p</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="182">        <span class="n">CP</span><span class="o">.</span><span class="n">PropsSI</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;T&quot;</span><span class="p">,</span> <span class="n">T_f</span><span class="p">,</span> <span class="s2">&quot;P&quot;</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">fluid</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;isobaric_expansion_coefficient&quot;</span><span class="p">,</span> <span class="s2">&quot;V&quot;</span><span class="p">,</span> <span class="s2">&quot;D&quot;</span><span class="p">,</span> <span class="s2">&quot;C&quot;</span><span class="p">,</span> <span class="s2">&quot;L&quot;</span><span class="p">)</span>
+</span><span data-line="183">    <span class="p">)</span>
+</span><span data-line="184">    <span class="n">nu</span> <span class="o">=</span> <span class="n">mu</span> <span class="o">/</span> <span class="n">rho</span>
+</span><span data-line="185">    <span class="n">alpha</span> <span class="o">=</span> <span class="n">k</span> <span class="o">/</span> <span class="p">(</span><span class="n">rho</span> <span class="o">*</span> <span class="n">c_p</span><span class="p">)</span>
+</span><span data-line="186">
+</span><span data-line="187">    <span class="n">g</span> <span class="o">=</span> <span class="mf">9.81</span>
+</span><span data-line="188">    <span class="n">Ra</span> <span class="o">=</span> <span class="n">g</span> <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">beta</span><span class="p">)</span> <span class="o">*</span> <span class="n">dT</span> <span class="o">*</span> <span class="n">L</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="p">(</span><span class="n">nu</span> <span class="o">*</span> <span class="n">alpha</span><span class="p">)</span>  <span class="c1"># beta &lt; 0 for water below 4 °C: the flow is reversed</span>
+</span><span data-line="189">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">_PLATE_NUSSELT</span><span class="p">[</span><span class="n">correlation</span><span class="p">](</span><span class="n">Ra</span><span class="p">,</span> <span class="n">nu</span> <span class="o">/</span> <span class="n">alpha</span><span class="p">)</span> <span class="o">*</span> <span class="n">k</span> <span class="o">/</span> <span class="n">L</span><span class="p">)</span></div>
 
-</span><span data-line="75">
-</span><span data-line="76">
+</span><span data-line="190">
+</span><span data-line="191">
 <div class="viewcode-block" id="calc_UA_tank_arr">
 <a class="viewcode-back" href="../../api/support/heat-transfer.html#tmhp.heat_transfer.calc_UA_tank_arr">[docs]</a>
-</span><span data-line="77"><span class="k">def</span><span class="w"> </span><span class="nf">calc_UA_tank_arr</span><span class="p">(</span>
-</span><span data-line="78">    <span class="n">arr_D_in</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="79">    <span class="n">arr_D_out</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="80">    <span class="n">arr_L</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="81">    <span class="n">arr_k</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="82">    <span class="n">h_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="83">    <span class="n">h_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="84"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="85"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate thermal conductance (UA) of a multi-layer cylindrical tank.</span>
-</span><span data-line="86">
-</span><span data-line="87"><span class="sd">    Parameters</span>
-</span><span data-line="88"><span class="sd">    ----------</span>
-</span><span data-line="89"><span class="sd">    arr_D_in : array_like or list</span>
-</span><span data-line="90"><span class="sd">        Inner diameters of layers [m].</span>
-</span><span data-line="91"><span class="sd">    arr_D_out : array_like or list</span>
-</span><span data-line="92"><span class="sd">        Outer diameters of layers [m].</span>
-</span><span data-line="93"><span class="sd">    arr_L : array_like or list</span>
-</span><span data-line="94"><span class="sd">        Lengths of layers [m].</span>
-</span><span data-line="95"><span class="sd">    arr_k : array_like or list</span>
-</span><span data-line="96"><span class="sd">        Thermal conductivities of layers [W/mK].</span>
-</span><span data-line="97"><span class="sd">    h_in : float</span>
-</span><span data-line="98"><span class="sd">        Inner convection coefficient [W/m2K].</span>
-</span><span data-line="99"><span class="sd">    h_out : float</span>
-</span><span data-line="100"><span class="sd">        Outer convection coefficient [W/m2K].</span>
-</span><span data-line="101">
-</span><span data-line="102"><span class="sd">    Returns</span>
-</span><span data-line="103"><span class="sd">    -------</span>
-</span><span data-line="104"><span class="sd">    float</span>
-</span><span data-line="105"><span class="sd">        Thermal conductance [W/K].</span>
-</span><span data-line="106"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="107">    <span class="n">R_in</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">h_in</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">arr_D_in</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">arr_L</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-</span><span data-line="108">    <span class="n">R_out</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">h_out</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">arr_D_out</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">arr_L</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
-</span><span data-line="109">
-</span><span data-line="110">    <span class="n">R_cond</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="111">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">arr_D_in</span><span class="p">)):</span>
-</span><span data-line="112">        <span class="n">R_cond</span> <span class="o">+=</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">arr_D_out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">/</span> <span class="n">arr_D_in</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">arr_k</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="n">arr_L</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
-</span><span data-line="113">
-</span><span data-line="114">    <span class="k">return</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="n">R_in</span> <span class="o">+</span> <span class="n">R_cond</span> <span class="o">+</span> <span class="n">R_out</span><span class="p">)</span></div>
+</span><span data-line="192"><span class="k">def</span><span class="w"> </span><span class="nf">calc_UA_tank_arr</span><span class="p">(</span>
+</span><span data-line="193">    <span class="n">arr_D_in</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="194">    <span class="n">arr_D_out</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="195">    <span class="n">arr_L</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="196">    <span class="n">arr_k</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="197">    <span class="n">h_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="198">    <span class="n">h_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="199"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="200"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate thermal conductance (UA) of a multi-layer cylindrical tank.</span>
+</span><span data-line="201">
+</span><span data-line="202"><span class="sd">    Parameters</span>
+</span><span data-line="203"><span class="sd">    ----------</span>
+</span><span data-line="204"><span class="sd">    arr_D_in : array_like or list</span>
+</span><span data-line="205"><span class="sd">        Inner diameters of layers [m].</span>
+</span><span data-line="206"><span class="sd">    arr_D_out : array_like or list</span>
+</span><span data-line="207"><span class="sd">        Outer diameters of layers [m].</span>
+</span><span data-line="208"><span class="sd">    arr_L : array_like or list</span>
+</span><span data-line="209"><span class="sd">        Lengths of layers [m].</span>
+</span><span data-line="210"><span class="sd">    arr_k : array_like or list</span>
+</span><span data-line="211"><span class="sd">        Thermal conductivities of layers [W/mK].</span>
+</span><span data-line="212"><span class="sd">    h_in : float</span>
+</span><span data-line="213"><span class="sd">        Inner convection coefficient [W/m2K].</span>
+</span><span data-line="214"><span class="sd">    h_out : float</span>
+</span><span data-line="215"><span class="sd">        Outer convection coefficient [W/m2K].</span>
+</span><span data-line="216">
+</span><span data-line="217"><span class="sd">    Returns</span>
+</span><span data-line="218"><span class="sd">    -------</span>
+</span><span data-line="219"><span class="sd">    float</span>
+</span><span data-line="220"><span class="sd">        Thermal conductance [W/K].</span>
+</span><span data-line="221"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="222">    <span class="n">R_in</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">h_in</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">arr_D_in</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">arr_L</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="223">    <span class="n">R_out</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">h_out</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">arr_D_out</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">arr_L</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+</span><span data-line="224">
+</span><span data-line="225">    <span class="n">R_cond</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="226">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">arr_D_in</span><span class="p">)):</span>
+</span><span data-line="227">        <span class="n">R_cond</span> <span class="o">+=</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">arr_D_out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">/</span> <span class="n">arr_D_in</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">arr_k</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="n">arr_L</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</span><span data-line="228">
+</span><span data-line="229">    <span class="k">return</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="n">R_in</span> <span class="o">+</span> <span class="n">R_cond</span> <span class="o">+</span> <span class="n">R_out</span><span class="p">)</span></div>
 
-</span><span data-line="115">
-</span><span data-line="116">
+</span><span data-line="230">
+</span><span data-line="231">
 <div class="viewcode-block" id="calc_simple_tank_UA">
 <a class="viewcode-back" href="../../api/support/heat-transfer.html#tmhp.heat_transfer.calc_simple_tank_UA">[docs]</a>
-</span><span data-line="117"><span class="k">def</span><span class="w"> </span><span class="nf">calc_simple_tank_UA</span><span class="p">(</span>
-</span><span data-line="118">    <span class="n">r0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.2</span><span class="p">,</span>
-</span><span data-line="119">    <span class="n">H</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
-</span><span data-line="120">    <span class="n">x_shell</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span>
-</span><span data-line="121">    <span class="n">x_ins</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.10</span><span class="p">,</span>
-</span><span data-line="122">    <span class="n">k_shell</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">25.0</span><span class="p">,</span>
-</span><span data-line="123">    <span class="n">k_ins</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.03</span><span class="p">,</span>
-</span><span data-line="124">    <span class="n">h_o</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span>
-</span><span data-line="125"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="126"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate simple tank UA value.</span>
-</span><span data-line="127">
-</span><span data-line="128"><span class="sd">    Parameters</span>
-</span><span data-line="129"><span class="sd">    ----------</span>
-</span><span data-line="130"><span class="sd">    r0 : float</span>
-</span><span data-line="131"><span class="sd">        Tank radius [m]</span>
-</span><span data-line="132"><span class="sd">    H : float</span>
-</span><span data-line="133"><span class="sd">        Tank height [m]</span>
-</span><span data-line="134"><span class="sd">    x_shell : float</span>
-</span><span data-line="135"><span class="sd">        Shell thickness [m]</span>
-</span><span data-line="136"><span class="sd">    x_ins : float</span>
-</span><span data-line="137"><span class="sd">        Insulation thickness [m]</span>
-</span><span data-line="138"><span class="sd">    k_shell : float</span>
-</span><span data-line="139"><span class="sd">        Shell thermal conductivity [W/mK]</span>
-</span><span data-line="140"><span class="sd">    k_ins : float</span>
-</span><span data-line="141"><span class="sd">        Insulation thermal conductivity [W/mK]</span>
-</span><span data-line="142"><span class="sd">    h_o : float</span>
-</span><span data-line="143"><span class="sd">        External convective heat transfer coefficient [W/m²K]</span>
-</span><span data-line="144">
-</span><span data-line="145"><span class="sd">    Returns</span>
-</span><span data-line="146"><span class="sd">    -------</span>
-</span><span data-line="147"><span class="sd">    float</span>
-</span><span data-line="148"><span class="sd">        Tank UA value [W/K]</span>
-</span><span data-line="149"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="150">    <span class="n">r1</span> <span class="o">=</span> <span class="n">r0</span> <span class="o">+</span> <span class="n">x_shell</span>
-</span><span data-line="151">    <span class="n">r2</span> <span class="o">=</span> <span class="n">r1</span> <span class="o">+</span> <span class="n">x_ins</span>
-</span><span data-line="152">
-</span><span data-line="153">    <span class="c1"># Tank surface areas [m²]</span>
-</span><span data-line="154">    <span class="n">A_side</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">r2</span> <span class="o">*</span> <span class="n">H</span>
-</span><span data-line="155">    <span class="n">A_base</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">r0</span><span class="o">**</span><span class="mi">2</span>
-</span><span data-line="156">    <span class="n">R_base_unit</span> <span class="o">=</span> <span class="n">x_shell</span> <span class="o">/</span> <span class="n">k_shell</span> <span class="o">+</span> <span class="n">x_ins</span> <span class="o">/</span> <span class="n">k_ins</span>  <span class="c1"># [m2K/W]</span>
-</span><span data-line="157">    <span class="n">R_side_unit</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">r1</span> <span class="o">/</span> <span class="n">r0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">k_shell</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">))</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">r2</span> <span class="o">/</span> <span class="n">r1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span>
-</span><span data-line="158">        <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">k_ins</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>
-</span><span data-line="159">    <span class="p">)</span>  <span class="c1"># [mK/W]</span>
-</span><span data-line="160">
-</span><span data-line="161">    <span class="c1"># Thermal resistances [K/W]</span>
-</span><span data-line="162">    <span class="n">R_base</span> <span class="o">=</span> <span class="n">R_base_unit</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">A_base</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>  <span class="c1"># [K/W]</span>
-</span><span data-line="163">    <span class="n">R_side</span> <span class="o">=</span> <span class="n">R_side_unit</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>  <span class="c1"># [K/W]</span>
-</span><span data-line="164">
-</span><span data-line="165">    <span class="c1"># External thermal resistances [K/W]</span>
-</span><span data-line="166">    <span class="n">R_base_ext</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">h_o</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">A_base</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">))</span>
-</span><span data-line="167">    <span class="n">R_side_ext</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">h_o</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">A_side</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">))</span>
-</span><span data-line="168">
-</span><span data-line="169">    <span class="c1"># Total thermal resistances [K/W]</span>
-</span><span data-line="170">    <span class="n">R_base_tot</span> <span class="o">=</span> <span class="n">R_base</span> <span class="o">+</span> <span class="n">R_base_ext</span>
-</span><span data-line="171">    <span class="n">R_side_tot</span> <span class="o">=</span> <span class="n">R_side</span> <span class="o">+</span> <span class="n">R_side_ext</span>
-</span><span data-line="172">
-</span><span data-line="173">    <span class="c1"># U-value [W/K]</span>
-</span><span data-line="174">    <span class="n">UA_tank_wall</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">R_base_tot</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">R_side_tot</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>
-</span><span data-line="175">
-</span><span data-line="176">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">UA_tank_wall</span><span class="p">)</span></div>
+</span><span data-line="232"><span class="k">def</span><span class="w"> </span><span class="nf">calc_simple_tank_UA</span><span class="p">(</span>
+</span><span data-line="233">    <span class="n">r0</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.2</span><span class="p">,</span>
+</span><span data-line="234">    <span class="n">H</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
+</span><span data-line="235">    <span class="n">x_shell</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.01</span><span class="p">,</span>
+</span><span data-line="236">    <span class="n">x_ins</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.10</span><span class="p">,</span>
+</span><span data-line="237">    <span class="n">k_shell</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">25.0</span><span class="p">,</span>
+</span><span data-line="238">    <span class="n">k_ins</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.03</span><span class="p">,</span>
+</span><span data-line="239">    <span class="n">h_o</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span>
+</span><span data-line="240"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="241"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate simple tank UA value.</span>
+</span><span data-line="242">
+</span><span data-line="243"><span class="sd">    Parameters</span>
+</span><span data-line="244"><span class="sd">    ----------</span>
+</span><span data-line="245"><span class="sd">    r0 : float</span>
+</span><span data-line="246"><span class="sd">        Tank radius [m]</span>
+</span><span data-line="247"><span class="sd">    H : float</span>
+</span><span data-line="248"><span class="sd">        Tank height [m]</span>
+</span><span data-line="249"><span class="sd">    x_shell : float</span>
+</span><span data-line="250"><span class="sd">        Shell thickness [m]</span>
+</span><span data-line="251"><span class="sd">    x_ins : float</span>
+</span><span data-line="252"><span class="sd">        Insulation thickness [m]</span>
+</span><span data-line="253"><span class="sd">    k_shell : float</span>
+</span><span data-line="254"><span class="sd">        Shell thermal conductivity [W/mK]</span>
+</span><span data-line="255"><span class="sd">    k_ins : float</span>
+</span><span data-line="256"><span class="sd">        Insulation thermal conductivity [W/mK]</span>
+</span><span data-line="257"><span class="sd">    h_o : float</span>
+</span><span data-line="258"><span class="sd">        External convective heat transfer coefficient [W/m²K]</span>
+</span><span data-line="259">
+</span><span data-line="260"><span class="sd">    Returns</span>
+</span><span data-line="261"><span class="sd">    -------</span>
+</span><span data-line="262"><span class="sd">    float</span>
+</span><span data-line="263"><span class="sd">        Tank UA value [W/K]</span>
+</span><span data-line="264"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="265">    <span class="n">r1</span> <span class="o">=</span> <span class="n">r0</span> <span class="o">+</span> <span class="n">x_shell</span>
+</span><span data-line="266">    <span class="n">r2</span> <span class="o">=</span> <span class="n">r1</span> <span class="o">+</span> <span class="n">x_ins</span>
+</span><span data-line="267">
+</span><span data-line="268">    <span class="c1"># Tank surface areas [m²]</span>
+</span><span data-line="269">    <span class="n">A_side</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">r2</span> <span class="o">*</span> <span class="n">H</span>
+</span><span data-line="270">    <span class="n">A_base</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">r0</span><span class="o">**</span><span class="mi">2</span>
+</span><span data-line="271">    <span class="n">R_base_unit</span> <span class="o">=</span> <span class="n">x_shell</span> <span class="o">/</span> <span class="n">k_shell</span> <span class="o">+</span> <span class="n">x_ins</span> <span class="o">/</span> <span class="n">k_ins</span>  <span class="c1"># [m2K/W]</span>
+</span><span data-line="272">    <span class="n">R_side_unit</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">r1</span> <span class="o">/</span> <span class="n">r0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">k_shell</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">))</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">r2</span> <span class="o">/</span> <span class="n">r1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span>
+</span><span data-line="273">        <span class="mi">2</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">k_ins</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>
+</span><span data-line="274">    <span class="p">)</span>  <span class="c1"># [mK/W]</span>
+</span><span data-line="275">
+</span><span data-line="276">    <span class="c1"># Thermal resistances [K/W]</span>
+</span><span data-line="277">    <span class="n">R_base</span> <span class="o">=</span> <span class="n">R_base_unit</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">A_base</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>  <span class="c1"># [K/W]</span>
+</span><span data-line="278">    <span class="n">R_side</span> <span class="o">=</span> <span class="n">R_side_unit</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>  <span class="c1"># [K/W]</span>
+</span><span data-line="279">
+</span><span data-line="280">    <span class="c1"># External thermal resistances [K/W]</span>
+</span><span data-line="281">    <span class="n">R_base_ext</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">h_o</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">A_base</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">))</span>
+</span><span data-line="282">    <span class="n">R_side_ext</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">h_o</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="n">A_side</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">))</span>
+</span><span data-line="283">
+</span><span data-line="284">    <span class="c1"># Total thermal resistances [K/W]</span>
+</span><span data-line="285">    <span class="n">R_base_tot</span> <span class="o">=</span> <span class="n">R_base</span> <span class="o">+</span> <span class="n">R_base_ext</span>
+</span><span data-line="286">    <span class="n">R_side_tot</span> <span class="o">=</span> <span class="n">R_side</span> <span class="o">+</span> <span class="n">R_side_ext</span>
+</span><span data-line="287">
+</span><span data-line="288">    <span class="c1"># U-value [W/K]</span>
+</span><span data-line="289">    <span class="n">UA_tank_wall</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">R_base_tot</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">R_side_tot</span><span class="p">,</span> <span class="mf">1e-10</span><span class="p">)</span>
+</span><span data-line="290">
+</span><span data-line="291">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">UA_tank_wall</span><span class="p">)</span></div>
 
-</span><span data-line="177">
-</span><span data-line="178">
+</span><span data-line="292">
+</span><span data-line="293">
 <div class="viewcode-block" id="calc_LMTD_counter_flow">
 <a class="viewcode-back" href="../../api/support/heat-transfer.html#tmhp.heat_transfer.calc_LMTD_counter_flow">[docs]</a>
-</span><span data-line="179"><span class="k">def</span><span class="w"> </span><span class="nf">calc_LMTD_counter_flow</span><span class="p">(</span><span class="n">Th_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Th_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Tc_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Tc_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="180"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate Log-Mean Temperature Difference for counter-flow heat exchanger.</span>
-</span><span data-line="181">
-</span><span data-line="182"><span class="sd">    Parameters</span>
-</span><span data-line="183"><span class="sd">    ----------</span>
-</span><span data-line="184"><span class="sd">    Th_in : float</span>
-</span><span data-line="185"><span class="sd">        Hot stream inlet temp [K].</span>
-</span><span data-line="186"><span class="sd">    Th_out : float</span>
-</span><span data-line="187"><span class="sd">        Hot stream outlet temp [K].</span>
-</span><span data-line="188"><span class="sd">    Tc_in : float</span>
-</span><span data-line="189"><span class="sd">        Cold stream inlet temp [K].</span>
-</span><span data-line="190"><span class="sd">    Tc_out : float</span>
-</span><span data-line="191"><span class="sd">        Cold stream outlet temp [K].</span>
-</span><span data-line="192">
-</span><span data-line="193"><span class="sd">    Returns</span>
-</span><span data-line="194"><span class="sd">    -------</span>
-</span><span data-line="195"><span class="sd">    float</span>
-</span><span data-line="196"><span class="sd">        LMTD [K].</span>
-</span><span data-line="197"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="198">    <span class="n">dT1</span> <span class="o">=</span> <span class="n">Th_in</span> <span class="o">-</span> <span class="n">Tc_out</span>
-</span><span data-line="199">    <span class="n">dT2</span> <span class="o">=</span> <span class="n">Th_out</span> <span class="o">-</span> <span class="n">Tc_in</span>
-</span><span data-line="200">
-</span><span data-line="201">    <span class="k">if</span> <span class="n">dT1</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">dT2</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="202">        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-</span><span data-line="203">
-</span><span data-line="204">    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">dT1</span> <span class="o">-</span> <span class="n">dT2</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-5</span><span class="p">:</span>
-</span><span data-line="205">        <span class="k">return</span> <span class="n">dT1</span>
-</span><span data-line="206">
-</span><span data-line="207">    <span class="k">return</span> <span class="p">(</span><span class="n">dT1</span> <span class="o">-</span> <span class="n">dT2</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">dT1</span> <span class="o">/</span> <span class="n">dT2</span><span class="p">)</span></div>
+</span><span data-line="294"><span class="k">def</span><span class="w"> </span><span class="nf">calc_LMTD_counter_flow</span><span class="p">(</span><span class="n">Th_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Th_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Tc_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Tc_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="295"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate Log-Mean Temperature Difference for counter-flow heat exchanger.</span>
+</span><span data-line="296">
+</span><span data-line="297"><span class="sd">    Parameters</span>
+</span><span data-line="298"><span class="sd">    ----------</span>
+</span><span data-line="299"><span class="sd">    Th_in : float</span>
+</span><span data-line="300"><span class="sd">        Hot stream inlet temp [K].</span>
+</span><span data-line="301"><span class="sd">    Th_out : float</span>
+</span><span data-line="302"><span class="sd">        Hot stream outlet temp [K].</span>
+</span><span data-line="303"><span class="sd">    Tc_in : float</span>
+</span><span data-line="304"><span class="sd">        Cold stream inlet temp [K].</span>
+</span><span data-line="305"><span class="sd">    Tc_out : float</span>
+</span><span data-line="306"><span class="sd">        Cold stream outlet temp [K].</span>
+</span><span data-line="307">
+</span><span data-line="308"><span class="sd">    Returns</span>
+</span><span data-line="309"><span class="sd">    -------</span>
+</span><span data-line="310"><span class="sd">    float</span>
+</span><span data-line="311"><span class="sd">        LMTD [K].</span>
+</span><span data-line="312"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="313">    <span class="n">dT1</span> <span class="o">=</span> <span class="n">Th_in</span> <span class="o">-</span> <span class="n">Tc_out</span>
+</span><span data-line="314">    <span class="n">dT2</span> <span class="o">=</span> <span class="n">Th_out</span> <span class="o">-</span> <span class="n">Tc_in</span>
+</span><span data-line="315">
+</span><span data-line="316">    <span class="k">if</span> <span class="n">dT1</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">dT2</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="317">        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+</span><span data-line="318">
+</span><span data-line="319">    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">dT1</span> <span class="o">-</span> <span class="n">dT2</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-5</span><span class="p">:</span>
+</span><span data-line="320">        <span class="k">return</span> <span class="n">dT1</span>
+</span><span data-line="321">
+</span><span data-line="322">    <span class="k">return</span> <span class="p">(</span><span class="n">dT1</span> <span class="o">-</span> <span class="n">dT2</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">dT1</span> <span class="o">/</span> <span class="n">dT2</span><span class="p">)</span></div>
 
-</span><span data-line="208">
-</span><span data-line="209">
+</span><span data-line="323">
+</span><span data-line="324">
 <div class="viewcode-block" id="calc_LMTD_parallel_flow">
 <a class="viewcode-back" href="../../api/support/heat-transfer.html#tmhp.heat_transfer.calc_LMTD_parallel_flow">[docs]</a>
-</span><span data-line="210"><span class="k">def</span><span class="w"> </span><span class="nf">calc_LMTD_parallel_flow</span><span class="p">(</span><span class="n">Th_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Th_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Tc_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Tc_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="211"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate Log-Mean Temperature Difference for parallel-flow heat exchanger.</span>
-</span><span data-line="212">
-</span><span data-line="213"><span class="sd">    Parameters</span>
-</span><span data-line="214"><span class="sd">    ----------</span>
-</span><span data-line="215"><span class="sd">    Th_in : float</span>
-</span><span data-line="216"><span class="sd">        Hot stream inlet temp [K].</span>
-</span><span data-line="217"><span class="sd">    Th_out : float</span>
-</span><span data-line="218"><span class="sd">        Hot stream outlet temp [K].</span>
-</span><span data-line="219"><span class="sd">    Tc_in : float</span>
-</span><span data-line="220"><span class="sd">        Cold stream inlet temp [K].</span>
-</span><span data-line="221"><span class="sd">    Tc_out : float</span>
-</span><span data-line="222"><span class="sd">        Cold stream outlet temp [K].</span>
-</span><span data-line="223">
-</span><span data-line="224"><span class="sd">    Returns</span>
-</span><span data-line="225"><span class="sd">    -------</span>
-</span><span data-line="226"><span class="sd">    float</span>
-</span><span data-line="227"><span class="sd">        LMTD [K].</span>
-</span><span data-line="228"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="229">    <span class="n">dT1</span> <span class="o">=</span> <span class="n">Th_in</span> <span class="o">-</span> <span class="n">Tc_in</span>
-</span><span data-line="230">    <span class="n">dT2</span> <span class="o">=</span> <span class="n">Th_out</span> <span class="o">-</span> <span class="n">Tc_out</span>
-</span><span data-line="231">
-</span><span data-line="232">    <span class="k">if</span> <span class="n">dT1</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">dT2</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="233">        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
-</span><span data-line="234">
-</span><span data-line="235">    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">dT1</span> <span class="o">-</span> <span class="n">dT2</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-5</span><span class="p">:</span>
-</span><span data-line="236">        <span class="k">return</span> <span class="n">dT1</span>
-</span><span data-line="237">
-</span><span data-line="238">    <span class="k">return</span> <span class="p">(</span><span class="n">dT1</span> <span class="o">-</span> <span class="n">dT2</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">dT1</span> <span class="o">/</span> <span class="n">dT2</span><span class="p">)</span></div>
+</span><span data-line="325"><span class="k">def</span><span class="w"> </span><span class="nf">calc_LMTD_parallel_flow</span><span class="p">(</span><span class="n">Th_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Th_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Tc_in</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">Tc_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="326"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate Log-Mean Temperature Difference for parallel-flow heat exchanger.</span>
+</span><span data-line="327">
+</span><span data-line="328"><span class="sd">    Parameters</span>
+</span><span data-line="329"><span class="sd">    ----------</span>
+</span><span data-line="330"><span class="sd">    Th_in : float</span>
+</span><span data-line="331"><span class="sd">        Hot stream inlet temp [K].</span>
+</span><span data-line="332"><span class="sd">    Th_out : float</span>
+</span><span data-line="333"><span class="sd">        Hot stream outlet temp [K].</span>
+</span><span data-line="334"><span class="sd">    Tc_in : float</span>
+</span><span data-line="335"><span class="sd">        Cold stream inlet temp [K].</span>
+</span><span data-line="336"><span class="sd">    Tc_out : float</span>
+</span><span data-line="337"><span class="sd">        Cold stream outlet temp [K].</span>
+</span><span data-line="338">
+</span><span data-line="339"><span class="sd">    Returns</span>
+</span><span data-line="340"><span class="sd">    -------</span>
+</span><span data-line="341"><span class="sd">    float</span>
+</span><span data-line="342"><span class="sd">        LMTD [K].</span>
+</span><span data-line="343"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="344">    <span class="n">dT1</span> <span class="o">=</span> <span class="n">Th_in</span> <span class="o">-</span> <span class="n">Tc_in</span>
+</span><span data-line="345">    <span class="n">dT2</span> <span class="o">=</span> <span class="n">Th_out</span> <span class="o">-</span> <span class="n">Tc_out</span>
+</span><span data-line="346">
+</span><span data-line="347">    <span class="k">if</span> <span class="n">dT1</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">dT2</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="348">        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+</span><span data-line="349">
+</span><span data-line="350">    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">dT1</span> <span class="o">-</span> <span class="n">dT2</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-5</span><span class="p">:</span>
+</span><span data-line="351">        <span class="k">return</span> <span class="n">dT1</span>
+</span><span data-line="352">
+</span><span data-line="353">    <span class="k">return</span> <span class="p">(</span><span class="n">dT1</span> <span class="o">-</span> <span class="n">dT2</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">dT1</span> <span class="o">/</span> <span class="n">dT2</span><span class="p">)</span></div>
 
-</span><span data-line="239">
-</span><span data-line="240">
+</span><span data-line="354">
+</span><span data-line="355">
 <div class="viewcode-block" id="TRIDIAG_MATRIX_ALGORITHM">
 <a class="viewcode-back" href="../../api/support/heat-transfer.html#tmhp.heat_transfer.TRIDIAG_MATRIX_ALGORITHM">[docs]</a>
-</span><span data-line="241"><span class="k">def</span><span class="w"> </span><span class="nf">TRIDIAG_MATRIX_ALGORITHM</span><span class="p">(</span>
-</span><span data-line="242">    <span class="n">a_M</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="243">    <span class="n">a_P</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="244">    <span class="n">a_E</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="245">    <span class="n">a_W</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="246">    <span class="n">b_P</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
-</span><span data-line="247"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
-</span><span data-line="248"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Solve tridiagonal matrix system using Thomas algorithm.</span>
-</span><span data-line="249">
-</span><span data-line="250"><span class="sd">    Parameters</span>
-</span><span data-line="251"><span class="sd">    ----------</span>
-</span><span data-line="252"><span class="sd">    a_M : list[float]</span>
-</span><span data-line="253"><span class="sd">        Main diagonal (a_P in standard notation).</span>
-</span><span data-line="254"><span class="sd">    a_P : list[float]</span>
-</span><span data-line="255"><span class="sd">        Not used directly, maintained for signature compatibility.</span>
-</span><span data-line="256"><span class="sd">    a_E : list[float]</span>
-</span><span data-line="257"><span class="sd">        Upper diagonal.</span>
-</span><span data-line="258"><span class="sd">    a_W : list[float]</span>
-</span><span data-line="259"><span class="sd">        Lower diagonal.</span>
-</span><span data-line="260"><span class="sd">    b_P : list[float]</span>
-</span><span data-line="261"><span class="sd">        RHS vector.</span>
-</span><span data-line="262">
-</span><span data-line="263"><span class="sd">    Returns</span>
-</span><span data-line="264"><span class="sd">    -------</span>
-</span><span data-line="265"><span class="sd">    list[float]</span>
-</span><span data-line="266"><span class="sd">        Solution vector.</span>
-</span><span data-line="267"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="268">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">b_P</span><span class="p">)</span>
-</span><span data-line="269">    <span class="n">c_star</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-</span><span data-line="270">    <span class="n">d_star</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-</span><span data-line="271">    <span class="n">phi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-</span><span data-line="272">
-</span><span data-line="273">    <span class="n">c_star</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">a_E</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">a_M</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="274">    <span class="n">d_star</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">b_P</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">a_M</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="275">
-</span><span data-line="276">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
-</span><span data-line="277">        <span class="n">inv_denom</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">a_M</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">a_W</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">c_star</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
-</span><span data-line="278">        <span class="n">c_star</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">a_E</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">inv_denom</span>
-</span><span data-line="279">        <span class="n">d_star</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">b_P</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">a_W</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">d_star</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="n">inv_denom</span>
-</span><span data-line="280">
-</span><span data-line="281">    <span class="n">d_star</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">b_P</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">a_W</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">d_star</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">a_M</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">a_W</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">c_star</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">])</span>
-</span><span data-line="282">
-</span><span data-line="283">    <span class="n">phi</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">d_star</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
-</span><span data-line="284">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
-</span><span data-line="285">        <span class="n">phi</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">c_star</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">phi</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">d_star</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
-</span><span data-line="286">
-</span><span data-line="287">    <span class="k">return</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">phi</span><span class="p">]</span></div>
+</span><span data-line="356"><span class="k">def</span><span class="w"> </span><span class="nf">TRIDIAG_MATRIX_ALGORITHM</span><span class="p">(</span>
+</span><span data-line="357">    <span class="n">a_M</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="358">    <span class="n">a_P</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="359">    <span class="n">a_E</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="360">    <span class="n">a_W</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="361">    <span class="n">b_P</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">],</span>
+</span><span data-line="362"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="363"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Solve tridiagonal matrix system using Thomas algorithm.</span>
+</span><span data-line="364">
+</span><span data-line="365"><span class="sd">    Parameters</span>
+</span><span data-line="366"><span class="sd">    ----------</span>
+</span><span data-line="367"><span class="sd">    a_M : list[float]</span>
+</span><span data-line="368"><span class="sd">        Main diagonal (a_P in standard notation).</span>
+</span><span data-line="369"><span class="sd">    a_P : list[float]</span>
+</span><span data-line="370"><span class="sd">        Not used directly, maintained for signature compatibility.</span>
+</span><span data-line="371"><span class="sd">    a_E : list[float]</span>
+</span><span data-line="372"><span class="sd">        Upper diagonal.</span>
+</span><span data-line="373"><span class="sd">    a_W : list[float]</span>
+</span><span data-line="374"><span class="sd">        Lower diagonal.</span>
+</span><span data-line="375"><span class="sd">    b_P : list[float]</span>
+</span><span data-line="376"><span class="sd">        RHS vector.</span>
+</span><span data-line="377">
+</span><span data-line="378"><span class="sd">    Returns</span>
+</span><span data-line="379"><span class="sd">    -------</span>
+</span><span data-line="380"><span class="sd">    list[float]</span>
+</span><span data-line="381"><span class="sd">        Solution vector.</span>
+</span><span data-line="382"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="383">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">b_P</span><span class="p">)</span>
+</span><span data-line="384">    <span class="n">c_star</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+</span><span data-line="385">    <span class="n">d_star</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+</span><span data-line="386">    <span class="n">phi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+</span><span data-line="387">
+</span><span data-line="388">    <span class="n">c_star</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">a_E</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">a_M</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="389">    <span class="n">d_star</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">b_P</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">a_M</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="390">
+</span><span data-line="391">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
+</span><span data-line="392">        <span class="n">inv_denom</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="p">(</span><span class="n">a_M</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">a_W</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">c_star</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span>
+</span><span data-line="393">        <span class="n">c_star</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">a_E</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">inv_denom</span>
+</span><span data-line="394">        <span class="n">d_star</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">b_P</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">a_W</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">d_star</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="n">inv_denom</span>
+</span><span data-line="395">
+</span><span data-line="396">    <span class="n">d_star</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">b_P</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">a_W</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">d_star</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">a_M</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">a_W</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">c_star</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">])</span>
+</span><span data-line="397">
+</span><span data-line="398">    <span class="n">phi</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">d_star</span><span class="p">[</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+</span><span data-line="399">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+</span><span data-line="400">        <span class="n">phi</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">c_star</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">phi</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">d_star</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+</span><span data-line="401">
+</span><span data-line="402">    <span class="k">return</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">phi</span><span class="p">]</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

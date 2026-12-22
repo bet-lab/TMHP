@@ -130,7 +130,7 @@ only then exits. The driver keeps that verdict when the process ends with the
 exit code it announced, or with SIGSEGV or SIGABRT after that line; the
 receipt then carries a note naming the crash. Another signal, a crash before
 the last line, any other exit code, or no exit within 20 minutes fails the
-run, and a receipt already written gets a failed L1.
+run, and a passed L1 in a receipt already written becomes a failed one.
 
 .. _compat-omsimulator:
 

@@ -300,7 +300,8 @@ def _supervised(tmp_path: Path, last: str, end: str, **kwargs) -> tuple[int, dic
 
 
 @pytest.mark.parametrize("code", [0, 1])
-def test_driver_returns_the_verdict_of_a_child_that_exits_cleanly(tmp_path, code):
+def test_driver_returns_the_verdict_of_a_child_that_exits_cleanly(tmp_path, monkeypatch, code):
+    monkeypatch.setenv("PYTHONIOENCODING", "utf-16-le")  # the driver sets the encoding it reads
     result, receipt = _supervised(tmp_path, _ANNOUNCE.format(code=code), f"sys.exit({code})")
     assert result == code
     assert receipt["notes"] == [] and receipt["levels"]["L1"] == "pass"

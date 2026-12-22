@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import signal
@@ -234,7 +235,13 @@ def supervise(command: Sequence[str], receipt: Path, *, timeout: float = CHILD_T
     receipt.unlink(missing_ok=True)  # an earlier run's receipt must not be judged or amended
     try:
         done = subprocess.run(
-            command, cwd=REPO_ROOT, stdout=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=timeout
+            command,
+            cwd=REPO_ROOT,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},  # the last line is read back as UTF-8
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired as error:
         partial = error.stdout or b""

@@ -95,7 +95,10 @@ def test_curves_have_a_height_for_every_place_and_name_the_switches_that_show_th
     data = _payload(name)
     axes = data["x"] if isinstance(data["x"], list) else [data["x"]]
     assert len(axes) == 1 or all("domain" in axis for axis in axes)
-    _check_switches(data, [*axes, *data["series"], *data.get("bands", []), *data.get("marks", [])])
+    _check_switches(data, [*axes, *data["panels"], *data["series"]])
+    _check_switches(data, [*data.get("bands", []), *data.get("marks", []), *data.get("notes", [])])
+    for panel in data["panels"]:
+        _check_switches(data, panel.get("limits", []))
     for index in range(len(data["panels"])):
         series = [item for item in data["series"] if item.get("panel", 0) == index]
         assert series, f"panel {index} is empty"
@@ -106,6 +109,8 @@ def test_curves_have_a_height_for_every_place_and_name_the_switches_that_show_th
         ), item["name"]
         if item.get("draw") != "dots":
             assert item["x"] == sorted(item["x"]), item["name"]
+        assert len(item.get("labels", item["y"])) == len(item.get("sides", item["y"])) == len(item["y"]), item["name"]
+        assert set(item.get("sides", [])) <= {"left", "right", "above", "below"}, item["name"]
         assert item.get("open") in (None, "start", "end"), item["name"]
         assert all(low <= high for low, high in item.get("dashed", [])), item["name"]
 

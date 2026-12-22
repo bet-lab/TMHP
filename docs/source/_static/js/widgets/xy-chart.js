@@ -5,9 +5,11 @@
  * domain, ticks, zero, log, height and limits of each) and `series` ({name, role, panel, x, y}). A series is a line, `dash` dashes it,
  * `dashed` ([from, to] pairs of `x`) dashes stretches of it, `open: "start"` or `"end"` puts an open point where it stops,
  * `base` fills it down to a second curve and `label` names it at its end. `draw: "dots"` makes it points instead, each
- * with a `text` that says what it is. `choices` ({name, options, at}) are switches above the plots; a series, limit,
- * band or mark with `when` is shown for those options alone, one entry per switch and null for any. `x` can be a list
- * of axes with `when`, each with its `domain`, where a switch changes what the curves are drawn over.
+ * with a `text` that says what it is; `labels` writes a word at each, on the side `sides` names (left, right, above,
+ * below). `choices` ({name, options, at}) are switches above the plots; a panel, series, limit, band or mark with
+ * `when` is shown for those options alone, one entry per switch and null for any. `x` can be a list of axes with
+ * `when`, each with its `domain` and the `at` its cursor starts at, where a switch changes what the curves are drawn over.
+ * `notes` ({text, when}) say above the plots what the chosen options come to.
  */
 (() => {
   "use strict";
@@ -71,6 +73,9 @@
     return groups.flatMap(({ sum, count }) => Array.from({ length: count }, (_, i) => sum / count + (i - (count - 1) / 2) * gap));
   }
 
+  /** Where the word at a point stands: its offset and the end it is anchored at. */
+  const SIDES = { left: [-9, -4, "end"], right: [9, 4, "start"], above: [0, -10, "middle"], below: [3, 19, "start"] };
+
   /** The place of the smallest distance. */
   const closest = distances => distances.reduce((best, distance, i) => distance < distances[best] ? i : best, 0);
 
@@ -90,23 +95,27 @@
       const room = data.series.some(item => item.draw === "dots") ? 0.04 : 0;
       return axis.log ? [low * (low / high) ** room, high * (high / low) ** room] : [low - (high - low) * room, high + (high - low) * room];
     })();
+    const note = data.notes && html("p", { class: "tc-now-line" });
     const now = html("output", { class: "tc-now" });
     const picked = html("span", { class: "tc-picked" });
     const plots = html("div", { class: "tc-plots" });
     const cursor = slider(axis.name, i => select(i));
-    view.replaceChildren(...[controls.node, html("p", { class: "tc-now-line" }, now, " ", picked), plots, cursor.node].filter(Boolean));
+    view.replaceChildren(...[controls.node, note, html("p", { class: "tc-now-line" }, now, " ", picked), plots, cursor.node].filter(Boolean));
 
     let drawn = 0;
-    let at = data.at;
+    let at = axis.at ?? data.at;
     let select = () => {};
 
     function render(width) {
       drawn = width;
-      axis = axes.find(shown);
+      const chosen = axes.find(shown);
+      if (chosen !== axis) at = chosen.at ?? at;
+      axis = chosen;
       const title = axis.title !== undefined ? axis.title : axis.name + (axis.unit ? " [" + axis.unit + "]" : "");
+      if (note) note.textContent = data.notes.filter(shown).map(item => item.text).join(" ");
       const visible = data.series.filter(shown);
       const curves = visible.filter(item => item.draw !== "dots");
-      const dots = visible.filter(item => item.draw === "dots").flatMap(item => item.x.map((x, i) => ({ item, x, y: item.y[i], text: item.text?.[i] })))
+      const dots = visible.filter(item => item.draw === "dots").flatMap(item => item.x.map((x, i) => ({ item, x, y: item.y[i], text: item.text?.[i], label: item.labels?.[i], side: item.sides?.[i] })))
         .filter(dot => dot.y !== null).sort((a, b) => a.x - b.x);
       // The cursor stops where the curves have points or, on a chart of points alone, at each of them.
       const stops = curves.length ? [...new Set(curves.flatMap(item => item.x))].sort((a, b) => a - b) : dots.map(dot => dot.x);
@@ -114,20 +123,23 @@
       const each = Math.floor((width - 24 * (columns - 1)) / columns);
       plots.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
 
-      const drawings = data.panels.map((panel, index) => {
+      const panels = data.panels.map((panel, index) => ({ panel, index })).filter(({ panel }) => shown(panel));
+      const drawings = panels.map(({ panel, index }, place) => {
         const mine = inPanel(index, curves);
-        const top = head(panel.name, inPanel(index, visible).map(item => ({ ...item, mark: item.draw === "dots" ? "dot" : item.dash ? "dash" : "line" })));
-        const foot = columns > 1 || index === data.panels.length - 1;
+        // Points that carry their own words need no entry in the line above the plot.
+        const named = inPanel(index, visible).filter(item => !item.labels);
+        const top = head(panel.name, named.map(item => ({ ...item, mark: item.draw === "dots" ? "dot" : item.dash ? "dash" : "line" })));
+        const foot = columns > 1 || place === panels.length - 1;
         const plot = frame({
           width: each,
-          height: (panel.height ?? (data.panels.length > 1 ? 150 : 240)) + (foot ? 34 : 0),
+          height: (panel.height ?? (panels.length > 1 ? 150 : 240)) + (foot ? 34 : 0),
           x: { domain: xDomain(), ticks: axis.ticks, log: axis.log, bare: !foot, format: axis.duration ? duration : undefined, name: foot ? title : null },
           y: { domain: ranges[index], ticks: panel.ticks, log: panel.log },
           margin: { right: data.right ?? 12 },
         });
         annotate(plot, {
           limits: (panel.limits ?? []).filter(shown),
-          bands: (data.bands ?? []).filter(shown).map(band => index ? { ...band, label: null } : band),
+          bands: (data.bands ?? []).filter(shown).map(band => place ? { ...band, label: null } : band),
           marks: inPanel(index, data.marks ?? []).filter(shown),
         });
         const ends = [];
@@ -151,6 +163,10 @@
         }, end.text)));
         const points = dots.map((dot, order) => ({ ...dot, order, px: plot.x(dot.x), py: plot.y(dot.y) })).filter(dot => (dot.item.panel ?? 0) === index);
         plot.plot.append(...points.map(dot => svg("circle", { class: "tc-point", cx: dot.px, cy: dot.py, r: 3.5, style: color(dot.item.role) })));
+        plot.over.append(...points.filter(dot => dot.label).map(dot => {
+          const [across, down, anchor] = SIDES[dot.side ?? "above"];
+          return svg("text", { class: "tc-note tc-note-back", x: dot.px + across, y: dot.py + down, "text-anchor": anchor }, dot.label);
+        }));
 
         const rule = svg("rect", { class: "tc-cursor", y: plot.top - 4, width: 1, height: plot.bottom - plot.top + 4, visibility: curves.length ? null : "hidden" });
         const handles = mine.map(item => svg("circle", { class: "tc-dot", r: 4.5, style: color(item.role) }));
@@ -184,9 +200,9 @@
               if (values[i] !== null) { handle.setAttribute("cx", plot.x(x)); handle.setAttribute("cy", plot.y(values[i])); }
             });
             if (dot) mark(points.find(point => point.order === dots.indexOf(dot)) ?? null);
-            const texts = inPanel(index, visible).map(item => item.draw === "dots" ? (item === dot?.item ? withUnit(dot.y, panel) : "") : withUnit(values[mine.indexOf(item)], panel));
+            const texts = named.map(item => item.draw === "dots" ? (item === dot?.item ? withUnit(dot.y, panel) : "") : withUnit(values[mine.indexOf(item)], panel));
             top.show(texts);
-            return inPanel(index, visible).map((item, i) => texts[i] && item.name + " " + texts[i]).filter(Boolean);
+            return named.map((item, i) => texts[i] && item.name + " " + texts[i]).filter(Boolean);
           },
         };
       });

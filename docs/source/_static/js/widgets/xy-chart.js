@@ -47,9 +47,11 @@
 
   /** Seconds as people say them. */
   function duration(seconds) {
-    const [size, unit] = [[86400, "days"], [3600, "h"], [60, "min"]].find(([size]) => seconds >= size * 0.999) ?? [1, "s"];
+    const [size, one, many = one] = [[31536000, "year", "years"], [86400, "day", "days"], [3600, "h"], [60, "min"]]
+      .find(([size]) => seconds >= size * 0.999) ?? [1, "s"];
     const value = seconds / size;
-    return number(value, value < 10 && Math.abs(value - Math.round(value)) > 0.04 ? 1 : 0) + " " + (unit === "days" && Math.round(value) === 1 ? "day" : unit);
+    const text = number(value, value < 10 && Math.abs(value - Math.round(value)) > 0.04 ? 1 : 0);
+    return text + " " + (text === "1" ? one : many);
   }
 
   /** Heights for labels that want to stand at `wanted`, sorted, moved apart as little as a line's height needs. */

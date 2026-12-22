@@ -13,8 +13,8 @@ still do, with a :class:`DeprecationWarning`.
 
 import importlib as _importlib
 import types as _types
+import typing as _typing
 import warnings as _warnings
-from typing import Any as _Any
 
 # Importing the package loads the support modules, so that ``tmhp.<module>`` works without a further import.
 from . import (  # noqa: F401
@@ -80,13 +80,28 @@ __all__ = [
 ]
 
 
-def __getattr__(name: str) -> _Any:
-    """Answer a deprecated top-level name with the object of its own module and a :class:`DeprecationWarning`."""
-    module = _DEPRECATED_NAMES.get(name)
-    if module is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    _warnings.warn(_deprecated_name_message(name), DeprecationWarning, stacklevel=2)
-    return getattr(_importlib.import_module(f".{module}", __name__), name)
+if _typing.TYPE_CHECKING:
+    # A ``__getattr__`` would make every misspelt name ``Any`` to a type checker; it reads the names themselves.
+    from .calc_util import *  # noqa: F403
+    from .constants import *  # noqa: F403
+    from .dhw import *  # noqa: F403
+    from .dynamic_context import *  # noqa: F403
+    from .enex_functions import *  # noqa: F403
+    from .heat_transfer import *  # noqa: F403
+    from .refrigerant import *  # noqa: F403
+    from .subsystems import *  # noqa: F403
+    from .thermodynamics import *  # noqa: F403
+    from .visualization import *  # noqa: F403
+    from .weather import *  # noqa: F403
+else:
+
+    def __getattr__(name: str) -> object:
+        """Answer a deprecated top-level name with the object of its own module and a :class:`DeprecationWarning`."""
+        module = _DEPRECATED_NAMES.get(name)
+        if module is None:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        _warnings.warn(_deprecated_name_message(name), DeprecationWarning, stacklevel=2)
+        return getattr(_importlib.import_module(f".{module}", __name__), name)
 
 
 def __dir__() -> list[str]:

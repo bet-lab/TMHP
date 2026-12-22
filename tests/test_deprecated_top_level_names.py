@@ -80,8 +80,18 @@ def test_an_unknown_name_is_an_attribute_error():
         exec("from tmhp import no_such_name")  # noqa: S102
 
 
+def test_a_type_checker_sees_the_old_names_and_still_refuses_a_misspelt_one(tmp_path):
+    """The package is ``py.typed``: ``tmhp.K2C`` keeps its type, and the ``__getattr__`` does not hide a typo."""
+    user = tmp_path / "user.py"
+    user.write_text("import tmhp\n\ntmhp.K2C(273.15)\ntmhp.AirSorceHeatPump\n", encoding="utf-8")
+    command = [sys.executable, "-m", "mypy", "--follow-imports=silent", f"--cache-dir={tmp_path / 'cache'}", str(user)]
+    done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    errors = [line for line in done.stdout.splitlines() if ": error: " in line]
+    assert len(errors) == 1 and 'user.py:4: error: Module has no attribute "AirSorceHeatPump"' in errors[0], done.stdout
+
+
 _FROM_IMPORT = re.compile(r"^\s*(?:>>> )?from tmhp import (?:\(([^)]*)\)|([^\n(]+))", re.MULTILINE)
-_ATTRIBUTE = re.compile(r"(?<![\w./-])tmhp\.([A-Za-z]\w*)\b(?![./])")
+_ATTRIBUTE = re.compile(r"(?<![\w./-])tmhp\.([A-Za-z]\w*)\b")
 
 
 def _old_names_used(text: str) -> set[str]:
@@ -92,9 +102,12 @@ def _old_names_used(text: str) -> set[str]:
 
 def test_the_repository_does_not_use_the_old_names():
     """Sources, scripts, studies and documentation name the module paths; only the text about #302 does not."""
-    assert _old_names_used("from tmhp import (\n    AirSourceHeatPump,\n    K2C as k,\n)\nx = tmhp.c_w") == {
+    assert _old_names_used(
+        "from tmhp import (\n    AirSourceHeatPump,\n    K2C as k,\n)\nx = tmhp.c_w\ny = tmhp.rho_w.real"
+    ) == {
         "K2C",
         "c_w",
+        "rho_w",
     }
     files = [ROOT / "README.md"]
     for folder in ("src", "tests", "scripts", "validation", "docs"):

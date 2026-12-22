@@ -254,6 +254,34 @@ def refrigerant_aware_displacement(
     return float(mass_flow / (rho_suction * volumetric * rated_point.rps))
 
 
+def _largest_residual(value: Callable[[float], float], low: float, high: float) -> tuple[float, float, bool]:
+    """The speed of the largest residual between two, that residual, and whether an invalid speed was met.
+
+    After an invalid speed SciPy's parabolic step is not a number, and SciPy takes a golden-section step
+    instead. Its warning about that says nothing; one that the residual itself raises still reaches the caller.
+    """
+    callers_errstate = np.geterr()
+    met_invalid = False
+
+    def objective(rps: float) -> float:
+        nonlocal met_invalid
+        if not met_invalid:
+            result = value(rps)
+        else:
+            with np.errstate(**callers_errstate):
+                result = value(rps)
+        if not math.isfinite(result):
+            met_invalid = True
+            np.seterr(invalid="ignore")
+        return -result
+
+    with np.errstate():  # puts the caller's settings back
+        peak = minimize_scalar(objective, bounds=(low, high), method="bounded")
+    # ``peak.fun`` is the objective at ``peak.x`` -- minus the residual there --
+    # so the residual at the peak is already known.
+    return float(peak.x), -float(peak.fun), met_invalid
+
+
 def _search_valid_speeds(
     value: Callable[[float], float], rps_min: float, rps_max: float
 ) -> tuple[float | None, float, float]:
@@ -295,12 +323,6 @@ def _search_valid_speeds(
                 invalid = middle
         return valid
 
-    callers_errstate = np.geterr()
-
-    def objective(rps: float) -> float:
-        with np.errstate(**callers_errstate):
-            return -value(rps)
-
     speeds = [float(rps) for rps in np.linspace(rps_min, rps_max, _SPEED_SAMPLES + 1)]
     samples = [(rps, value(rps)) for rps in speeds]
     stretches: list[list[tuple[float, float]]] = []
@@ -322,9 +344,7 @@ def _search_valid_speeds(
         k = max(range(len(points)), key=lambda i: points[i][1])
         top, low, high = points[k], points[max(k - 1, 0)], points[min(k + 1, len(points) - 1)]
         if low[0] < high[0]:
-            with np.errstate(invalid="ignore"):
-                peak = minimize_scalar(objective, bounds=(low[0], high[0]), method="bounded")
-            top = max(top, (float(peak.x), -float(peak.fun)), key=lambda point: point[1])
+            top = max(top, _largest_residual(value, low[0], high[0])[:2], key=lambda point: point[1])
             if (found := root(low, top)) is not None:
                 return found, found, 0.0
         best = max(best, top, key=lambda point: point[1])
@@ -412,22 +432,8 @@ def solve_compressor_speed(
     # A caller's efficiency model (a polynomial fit, say) may turn the
     # delivered duty down or become invalid at high N. Locate the maximum and
     # solve its rising branch.
-    met_invalid = not math.isfinite(high)
-    callers_errstate = np.geterr()
-
-    def objective(rps: float) -> float:
-        nonlocal met_invalid
-        with np.errstate(**callers_errstate):  # what the residual itself does is the caller's
-            result = value(rps)
-        met_invalid = met_invalid or not math.isfinite(result)
-        return -result
-
-    # An invalid speed makes SciPy's parabolic step not a number; it then takes a golden-section step.
-    with np.errstate(invalid="ignore"):
-        peak = minimize_scalar(objective, bounds=(rps_min, rps_max), method="bounded")
-    # ``peak.fun`` is the objective at ``peak.x`` -- minus the residual there --
-    # so the residual at the peak is already known.
-    n_peak, f_peak = float(peak.x), -float(peak.fun)
+    n_peak, f_peak, met_invalid = _largest_residual(value, rps_min, rps_max)
+    met_invalid = met_invalid or not math.isfinite(high)
     if f_peak >= 0:
         try:
             return brentq(bracketed(rps_min, low, n_peak, f_peak), rps_min, n_peak), True, None

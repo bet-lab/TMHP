@@ -109,10 +109,18 @@ def test_a_sampled_speed_that_is_the_root_is_taken():
     assert solve_compressor_speed(residual, LOW, HIGH) == (root, True, None)
 
 
-def test_a_warning_of_the_model_itself_is_not_hidden():
+@pytest.mark.parametrize("valid_up_to", [HIGH, 30.0], ids=["valid-everywhere", "valid-below-30"])
+def test_a_warning_of_the_model_itself_is_not_hidden(valid_up_to):
+    """Also at 15 to 30 rev/s when the search has met invalid speeds above."""
+
     def residual(rps):
-        np.sqrt(np.float64(-1.0))
+        if rps > valid_up_to:
+            return math.nan
+        if rps not in (LOW, HIGH):
+            np.sqrt(np.float64(-1.0))
         return rps - 400.0
 
+    before = np.geterr()
     with pytest.raises(RuntimeWarning, match="invalid value encountered in sqrt"):
         solve_compressor_speed(residual, LOW, HIGH)
+    assert np.geterr() == before

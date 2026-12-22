@@ -80,7 +80,7 @@ Follow a time series
 ====================
 
 Simulate six ten-minute steps. Draw water at 1 L/min in the middle two
-steps. The grouped fields now return pandas Series with the frame's index.
+steps. The grouped fields return pandas Series with the frame's index.
 
 .. code-block:: python
 

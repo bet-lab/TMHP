@@ -77,6 +77,6 @@ borehole answers to its own load: the loop liquid that enters the GSHP
 and rises while it cools. In the sixth hour of heating the GSHP has lost
 its advantage.
 
-The total includes the loop pump. For a year, pass ``hours`` in a single
+``E_tot [W]`` of the GSHP includes the loop pump. For a year, pass ``hours`` in a single
 call so the borehole retains the effects of earlier loads. Each new
 ``analyze_dynamic()`` call starts a fresh ground history.

@@ -258,7 +258,8 @@ def _largest_residual(value: Callable[[float], float], low: float, high: float) 
     """The speed of the largest residual between two, that residual, and whether an invalid speed was met.
 
     After an invalid speed SciPy's parabolic step is not a number, and SciPy takes a golden-section step
-    instead. Its warning about that says nothing; one that the residual itself raises still reaches the caller.
+    instead. Its warning about that says nothing; one that the residual itself raises still reaches the caller,
+    and so does an error where the caller has NumPy raise one.
     """
     callers_errstate = np.geterr()
     met_invalid = False
@@ -272,7 +273,8 @@ def _largest_residual(value: Callable[[float], float], low: float, high: float) 
                 result = value(rps)
         if not math.isfinite(result):
             met_invalid = True
-            np.seterr(invalid="ignore")
+            if callers_errstate["invalid"] != "raise":
+                np.seterr(invalid="ignore")
         return -result
 
     with np.errstate():  # puts the caller's settings back

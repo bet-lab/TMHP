@@ -429,8 +429,8 @@ behind a change are in its issue or pull request, not here.
   from the lowest speed up. A model that answers `-inf` instead of raising can
   no longer have the edge of such a gap reported as its solution. A request
   above the duty of every valid speed runs at the valid speed of the largest
-  duty, with `capacity_clamped == "max"`. The default efficiency maps have a
-  value at every speed, so their results do not change.
+  duty, with `capacity_clamped == "max"`. Results with the default efficiency
+  maps do not change.
 - Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
   no negative amount of it
   ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The

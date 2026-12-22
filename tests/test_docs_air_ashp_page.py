@@ -23,7 +23,7 @@ from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import table as _table
 from tests._docs_figures import value as _value
 from tests.test_ashp_envelope_ceiling import _mid_speed_dip
-from tmhp import AirSourceHeatPump
+from tmhp import AirSourceHeatPump, air_properties, heat_exchanger
 from tmhp.compressor_envelope import BINDING_DISCHARGE
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
@@ -111,6 +111,81 @@ def test_the_wet_outdoor_coil_table(page: str) -> None:
         )
         for label, number in zip(WET_TABLE_ROWS, figures, strict=True):
             _quotes(rows[label][i], number, f"ashp.rst, wet outdoor coil table, {label}, {column}")
+
+
+def test_what_the_density_of_the_inlet_air_is_worth(page: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default unit against the same model with standard air of 15 degC on both coils."""
+    unit = _unit()
+    warm = {"nameplate": (4000.0, 35.0, 27.0), "half": (2000.0, 35.0, 27.0), "hot": (4000.0, 45.0, 30.0)}
+    cold = [(-duty, T0, 20.0) for duty in (4000.0, 2000.0) for T0 in (7.0, 0.0, -7.0, -15.0)]
+    fan_law = {T0: air_properties.air_density(T0) / 1.225 - 1.0 for T0 in (-25.0, 35.0)}
+
+    def solve() -> tuple[dict, list, float]:
+        ceiling = unit.max_capacity(7.0, 20.0, mode="heating")["Q_max [W]"]
+        return (
+            {name: unit.analyze_steady(*case) for name, case in warm.items()},
+            [unit.analyze_steady(*case) for case in cold],
+            ceiling,
+        )
+
+    cooling, heating, ceiling = solve()
+    with monkeypatch.context() as patch:
+        for module in (air_properties, heat_exchanger):
+            patch.setattr(module, "air_density", lambda *_: 1.225)
+        standard_cooling, standard_heating, standard_ceiling = solve()
+
+    def lower(row: dict, standard: dict) -> float:
+        return 100.0 * (1.0 - row["cop_sys [-]"] / standard["cop_sys [-]"])
+
+    at_rating, higher = _read(
+        page,
+        "the COP is {} % lower at 7 °C / 20 °C at nameplate capacity and at most {} % higher down to −15 °C.",
+    )
+    _quotes(at_rating, lower(heating[0], standard_heating[0]), "ashp.rst, density, heating at 7/20 degC")
+    changes = [-lower(row, standard) for row, standard in zip(heating, standard_heating, strict=True)]
+    _quotes(higher, max(changes), "ashp.rst, density, most the cold gains")
+    colder, nameplate, half, hot = _read(
+        page,
+        "At 35 °C outdoors and a 27 °C room the evaporating temperature at nameplate capacity is {} K lower and the "
+        "COP {} % lower ({} % at half load). At a 30 °C room and 45 °C outdoors the COP at nameplate capacity is {} % "
+        "lower.",
+    )
+    evaporating = [rows["nameplate"]["T_ref_evap_sat [°C]"] for rows in (cooling, standard_cooling)]
+    _quotes(colder, evaporating[1] - evaporating[0], "ashp.rst, density, evaporating temperature in cooling")
+    for figure, case in ((nameplate, "nameplate"), (half, "half"), (hot, "hot")):
+        _quotes(figure, lower(cooling[case], standard_cooling[case]), f"ashp.rst, density, cooling, {case}")
+    ceiling_loss, share = _read(
+        page,
+        "falls with the room-air density, by {} % at a 20 °C room. It is the heating ceiling of the default unit "
+        "in mild weather: at 7 °C / 20 °C, {} % of its nameplate",
+    )
+    _quotes(ceiling_loss, 100.0 * (1.0 - ceiling / standard_ceiling), "ashp.rst, density, heating ceiling")
+    _quotes(share, 100.0 * ceiling / unit.hp_capacity, "ashp.rst, heating ceiling at 7/20 degC")
+    # The fan law that is not applied: the change of the outdoor fan's power, and its share of the total input.
+    add, take, of_cold, of_warm = _read(
+        page,
+        "Applied, it would add {} % to the outdoor fan's power at −25 °C and take {} % off it at 35 °C, which is about "
+        "{} % and {} % of the total input.",
+    )
+    _quotes(add, 100.0 * fan_law[-25.0], "ashp.rst, fan law at -25 degC")
+    _quotes(take, -100.0 * fan_law[35.0], "ashp.rst, fan law at 35 degC")
+    coldest = unit.analyze_steady(-3400.0, -25.0, 20.0)
+    for figure, row, T0 in ((of_cold, coldest, -25.0), (of_warm, cooling["nameplate"], 35.0)):
+        assert row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0
+        _quotes(figure, 100.0 * abs(fan_law[T0]) * row["E_ou_fan [W]"] / row["E_tot [W]"], f"ashp.rst, fan law, {T0}")
+
+
+def test_the_fans_share_of_the_nameplate(page: str) -> None:
+    indoor, least, most = _read(
+        page, "The indoor fan draws about {} % of the nameplate capacity at rated flow, both fans together {} to {} %."
+    )
+    unit = _unit()
+    rows = [unit.analyze_steady(*case) for case in ((-4000.0, 7.0, 20.0), (4000.0, 35.0, 27.0))]
+    both = sorted(100.0 * (row["E_iu_fan [W]"] + row["E_ou_fan [W]"]) / unit.hp_capacity for row in rows)
+    for row in rows:
+        _quotes(indoor, 100.0 * row["E_iu_fan [W]"] / unit.hp_capacity, "ashp.rst, indoor fan's share")
+    _quotes(least, both[0], "ashp.rst, fans' share in heating")
+    _quotes(most, both[1], "ashp.rst, fans' share in cooling")
 
 
 #: The sentence of a request at the ceiling answered with the ceiling's own state, with its labels and figures.

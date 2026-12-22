@@ -93,8 +93,8 @@ def build() -> dict[str, Any]:
             "ticks": [16, 32, 48, 64, 80, 96],
         },
         "panels": [
-            {"name": "Electricity against 80 L/min", "unit": "W", "digits": 0, "height": 150},
-            {"name": "Its parts", "unit": "W", "digits": 0, "height": 170},
+            {"name": "Electricity against 80 L/min", "unit": "W", "digits": 0, "height": 130},
+            {"name": "Its parts", "unit": "W", "digits": 0, "height": 150},
             {"name": "Borehole resistance", "unit": "m·K/W", "digits": 3, "domain": [0.1, 0.3], "height": 90},
         ],
         "series": series,

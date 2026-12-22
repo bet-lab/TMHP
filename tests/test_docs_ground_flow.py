@@ -35,18 +35,23 @@ def curve(name: str, case: int) -> tuple[np.ndarray, np.ndarray]:
 
 def test_the_savings_are_the_charts() -> None:
     rows = {row[0]: row[1:] for row in CHART["table"]["rows"]}
-    cells = re.findall(r"- (\d) kW\n\s+- ([\d.]+) L/min\n\s+- ([\d.]+) %", PAGE)
-    loops = ("80 L/min", "80 L/min", "default", "default")
-    assert [load for load, _, _ in cells] == ["4", "8", "4", "8"]
-    for (load, flow, saved), loop in zip(cells, loops, strict=True):
-        rated, chosen, _, _, percent = rows[f"{load} kW, {loop} rated flow"]
-        quotes(flow, chosen, f"chosen flow, {load} kW, {loop}")
-        quotes(saved, percent, f"saved, {load} kW, {loop}")
-        if loop == "default":
-            (said,) = sentence(PAGE, "{} L/min, the default")
-            quotes(said, rated, "default rated flow with water")
-            assert chosen == pytest.approx(1.2 * rated, rel=1e-3), "the chosen flow is the upper search limit"
-            assert percent < 1.5, "about 1 %"
+    big, flow_4, load_4, saved_4, load_8, flow_8, saved_8 = sentence(
+        PAGE,
+        "With {} L/min for an 8 kW GSHP, the model chooses {} L/min at a load of {} kW and saves {} % of the "
+        "electricity; at {} kW it chooses {} L/min and saves {} %.",
+    )
+    for load, flow, saved in ((load_4, flow_4, saved_4), (load_8, flow_8, saved_8)):
+        rated, chosen, _, _, percent = rows[f"{load} kW, 80 L/min rated flow"]
+        states(big, rated, "generous rated flow")
+        quotes(flow, chosen, f"chosen flow at {load} kW")
+        quotes(saved, percent, f"saved at {load} kW")
+    default, *pairs = sentence(PAGE, "{} L/min for the same machine: {} % at {} kW and {} % at {} kW.")
+    for saved, load in (pairs[:2], pairs[2:]):
+        rated, chosen, _, _, percent = rows[f"{load} kW, default rated flow"]
+        quotes(default, rated, "default rated flow with water")
+        quotes(saved, percent, f"saved at {load} kW, default rated flow")
+        assert chosen == pytest.approx(1.2 * rated, rel=1e-3), "the chosen flow is the upper search limit"
+        assert percent < 1.5, "about 1 %"
 
 
 def test_what_the_page_reads_off_the_chart() -> None:

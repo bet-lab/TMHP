@@ -9,35 +9,12 @@ flow than the load needs. A loop at the default rated flow gains about 1 %.
 When to let the model choose
 ----------------------------
 
-.. list-table:: Electricity saved against constant rated flow: 8 kW GSHP in heating, four 100 m boreholes, water, borehole wall at 16 °C
-    :header-rows: 1
-    :widths: 34 22 22 22
-
-    * - Rated flow
-      - Load
-      - Chosen flow
-      - Saved
-    * - 80 L/min, generous
-      - 4 kW
-      - 40 L/min
-      - 9.4 %
-    * -
-      - 8 kW
-      - 57 L/min
-      - 1.8 %
-    * - 28.7 L/min, the default
-      - 4 kW
-      - 34.4 L/min
-      - 0.5 %
-    * -
-      - 8 kW
-      - 34.4 L/min
-      - 1.3 %
-
-- **Worth it** for a loop with a generous rated flow, and for a unit that runs at part load most of
-  the time.
-- **Little to gain** at the default rated flow (:ref:`gshp-defaults`). The choice there is the upper
-  search limit, 1.2 times the rated flow, and a larger constant flow does the same.
+- **Worth it** for a loop with a generous rated flow, above all at part load. With 80 L/min for an
+  8 kW GSHP, the model chooses 40 L/min at a load of 4 kW and saves 9.4 % of the electricity; at 8 kW
+  it chooses 57 L/min and saves 1.8 %.
+- **Little to gain** at the default rated flow (:ref:`gshp-defaults`), 28.7 L/min for the same
+  machine: 0.5 % at 4 kW and 1.3 % at 8 kW. The choice there is the upper search limit, 1.2 times the
+  rated flow, and a larger constant flow does the same.
 - **Slower.** Each operating point is solved for 16 to 18 flows instead of one.
 - **Not available** for a field attached from :doc:`bore-fields`, whose resistance holds for one
   flow.
@@ -105,20 +82,9 @@ Source temperature
     The default GSHP solver keeps its present fluid temperature, and GSHPB keeps ``T_source``; the
     borehole resistance then changes the wall temperature they report and not the cycle.
 
-Runs over time
-    Each flow is tried with the ground response over the whole step, its own load included, and only
-    the chosen one enters the load history. A ground coupler of your own needs the method
-    ``preview_wall_temperature_rise(n, time_arr, q_unit)`` for this.
-
 Loop liquid
-    The loop liquid is the model's ``source_fluid``: its properties enter the
-    source-side heat balance and the computed borehole resistance, while the pump
-    pressure loss and the loop-temperature closure of the coupled mode use the
-    properties of water. ``variable_Rb`` uses both: it converts the loop flow to a
-    mass flow with the density of water and uses the heat capacity of water, and
-    it computes the convection inside the pipe with the density, viscosity and
-    thermal conductivity of the loop liquid. A liquid other than water given with
-    ``variable_Rb`` issues a ``UserWarning``.
+    The pump pressure loss, the loop-temperature closure and part of ``variable_Rb`` use the
+    properties of water whatever ``source_fluid`` is (:ref:`details <ground-flow-modules>`).
 
 The search limits, the shares of the exchanger resistance and their flow exponents are modelling
 assumptions. The coupled model is not validated against field measurements.
@@ -127,23 +93,28 @@ Feasibility and reporting
 -------------------------
 
 Read ``converged``, ``hx_feasible`` and ``failure_reason`` before a result. A row that is off has
-zero delivered heat and power and a COP of NaN. The modes treat a ground exchanger too small for the
-request differently.
+zero delivered heat and power and a COP of NaN. Where the ground exchanger is too small for the
+request, the coupled mode switches the row off (``failure_reason`` is
+``"ground_hx_capacity_insufficient"``), and the default mode looks for a smaller duty
+(``capacity_clamped`` is ``"max"``).
 
-* In the coupled mode, and with a prescribed ``ground_flow_lpm``, neither model
-  reduces the duty. The row is off with ``ground_hx_capacity_insufficient``,
-  distinct from the compressor's limits. It keeps what the attempt found: ``hx_feasible`` is
-  false, ``ground_flow_ratio`` is NaN, and ``Q_HX_available [W]`` and ``Q_ref_required [W]`` are the
-  heat the exchanger offered and the heat the cycle required.
-* In the default mode both models search for a smaller duty the exchanger
-  carries. Where the search finds one, the row runs at it, with
-  ``capacity_clamped="max"`` and that duty in
-  ``Q_max [W]``; the duty need not be the largest one that runs. GSHPB names
-  the limit as ``capacity_binding="source_heat_exchanger"``; GSHP reports
-  ``capacity_binding="cycle"``. Where the search finds none, the row is off: GSHP reports
-  ``ground_hx_capacity_insufficient`` and GSHPB ``hx_not_converged``. Both
-  then report ``hx_feasible`` true, the flow ratio zero, those heats zero and
-  the capacity ratio NaN.
+.. dropdown:: When the ground exchanger is too small
+   :name: ground-exchanger-too-small
+
+   * In the coupled mode, and with a prescribed ``ground_flow_lpm``, neither model
+     reduces the duty. The row is off with ``ground_hx_capacity_insufficient``,
+     distinct from the compressor's limits. It keeps what the attempt found: ``hx_feasible`` is
+     false, ``ground_flow_ratio`` is NaN, and ``Q_HX_available [W]`` and ``Q_ref_required [W]`` are
+     the heat the exchanger offered and the heat the cycle required.
+   * In the default mode both models search for a smaller duty the exchanger
+     carries. Where the search finds one, the row runs at it, with
+     ``capacity_clamped="max"`` and that duty in
+     ``Q_max [W]``; the duty need not be the largest one that runs. GSHPB names
+     the limit as ``capacity_binding="source_heat_exchanger"``; GSHP reports
+     ``capacity_binding="cycle"``. Where the search finds none, the row is off: GSHP reports
+     ``ground_hx_capacity_insufficient`` and GSHPB ``hx_not_converged``. Both
+     then report ``hx_feasible`` true, the flow ratio zero, those heats zero and
+     the capacity ratio NaN.
 
 The keys of the loop, the exchanger and the search are described in :doc:`/results/result-keys`.
 
@@ -208,6 +179,10 @@ How it works
    The result is checked against sweeps of the flow. It is not a proof of a global minimum where the
    feasible flows form separate ranges.
 
+   In a run over time each flow is tried with the ground response over the whole step, its own load
+   included, and only the chosen one enters the load history. A ground coupler of your own needs the
+   method ``preview_wall_temperature_rise(n, time_arr, q_unit)`` for this.
+
    ``E_cmp_plus_pmp [W]`` is a diagnostic and not the objective of GSHP.
    ``flow_optimizer_success`` is false with zero evaluations when no search was run, at constant or
    prescribed flow.
@@ -237,6 +212,15 @@ How it works
    * **Compressor.** The maps every family uses (:doc:`compressor`). The objective counts the
      electrical input ``E_cmp [W]``; the shell heat loss stays outside the refrigerant cycle.
 
+   The loop liquid is the model's ``source_fluid``: its properties enter the
+   source-side heat balance and the computed borehole resistance, while the pump
+   pressure loss and the loop-temperature closure of the coupled mode use the
+   properties of water. ``variable_Rb`` uses both: it converts the loop flow to a
+   mass flow with the density of water and uses the heat capacity of water, and
+   it computes the convection inside the pipe with the density, viscosity and
+   thermal conductivity of the loop liquid. A liquid other than water given with
+   ``variable_Rb`` issues a ``UserWarning``.
+
    ``variable_ground_flow=True`` is a short form of ``ground_flow_control="optimal_power"``.
    ``UA_cond`` and ``UA_evap`` are deprecated inputs that keep their role in the cycle; the physical
    inputs take precedence. For resistance units and flow conventions, see the
@@ -258,17 +242,11 @@ for the ground-loop and fan inputs, their limits and their defaults.
 Auxiliary pressure drop and operating limits
 --------------------------------------------
 
-.. math::
-
-   \Delta p_{total}(\dot V) = \Delta p_{BHE}(\dot V)
-     + \Delta p_{aux,ref}(\dot V/\dot V_{ref})^{n_{\Delta p}}
-
-   E_{pmp} = \Delta p_{total}\dot V / \eta_{pmp}
-
-The first term is the loss of the borehole pipes at the flow of one borehole. The second is
-everything else in the loop (exchanger, header, valves, strainer), given as ``dp_aux_ref`` [Pa] at
-the rated flow of the whole loop. It is zero by default, and ``dp_aux_exponent`` is 2. A loss above
-zero switches the hydraulic pump on. The results give both terms and the total:
+The pressure loss has two terms. One is the loss of the borehole pipes at the flow of one borehole.
+The other is everything else in the loop (exchanger, header, valves, strainer), given as
+``dp_aux_ref`` [Pa] at the rated flow of the whole loop. It is zero by default, and
+``dp_aux_exponent`` is 2. A loss above zero switches the hydraulic pump on. The results give both
+terms and the total:
 ``ground_pressure_drop_bhe [Pa]``, ``ground_pressure_drop_aux [Pa]`` and
 ``ground_pressure_drop_total [Pa]``. The height of the borehole does not count in a closed loop.
 
@@ -276,11 +254,15 @@ Keep the constant flow between the minimum and the maximum: a value outside rais
 Flow and pump power are zero only where the unit is off or fails. Leave failed points out of plots
 and savings, because their zero power is not an operating state.
 
-The indoor fan holds the airflow within 15–100 % of its rated flow, unless you give its limits or
-its curve (:doc:`/results/operating-limits`).
-
-.. dropdown:: Sources of the pressure model
+.. dropdown:: Equations and sources
    :name: ground-pressure-sources
+
+   .. math::
+
+      \Delta p_{total}(\dot V) = \Delta p_{BHE}(\dot V)
+        + \Delta p_{aux,ref}(\dot V/\dot V_{ref})^{n_{\Delta p}}
+
+      E_{pmp} = \Delta p_{total}\dot V / \eta_{pmp}
 
    ASHRAE 2024 Systems and Equipment Chapter 44, Hydronic System Curves, supports
    approximately quadratic system resistance. ASHRAE 2023 Applications SI

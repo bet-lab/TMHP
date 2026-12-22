@@ -76,8 +76,9 @@ def test_the_width_sets_the_length_of_awbi_and_hatton():
     """h = 1.823 dT**0.293 / D**0.121 with D = 4 * area / perimeter: 1.2 m for a wall 0.8 m high and 2.4 m wide."""
     h = calc_h_vertical_plate(343.15, ROOM, HEIGHT, correlation="awbi_hatton", width=2.4)
     assert h == pytest.approx(1.823 * 50**0.293 / 1.2**0.121)
-    with pytest.raises(ValueError, match="width"):
-        calc_h_vertical_plate(343.15, ROOM, HEIGHT, correlation="awbi_hatton")
+    for width in (None, 0.0, -1.0):
+        with pytest.raises(ValueError, match="positive width"):
+            calc_h_vertical_plate(343.15, ROOM, HEIGHT, correlation="awbi_hatton", width=width)
 
 
 def test_cold_water_has_a_coefficient():

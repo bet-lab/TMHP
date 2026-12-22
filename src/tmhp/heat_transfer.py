@@ -55,8 +55,8 @@ def _alamdari_hammond(dT: float, L: float, width: float | None) -> float:
 
 
 def _awbi_hatton(dT: float, L: float, width: float | None) -> float:
-    if width is None:
-        raise ValueError("correlation 'awbi_hatton' needs the width of the surface: pass width [m]")
+    if width is None or not width > 0:
+        raise ValueError(f"correlation 'awbi_hatton' needs a positive width of the surface [m], got {width!r}")
     D = 2 * L * width / (L + width)  # hydraulic diameter, 4 * area / perimeter
     return float(1.823 * dT**0.293 / D**0.121)
 
@@ -104,8 +104,8 @@ def calc_h_vertical_plate(
     ------
     ValueError
         For an unknown ``correlation``, for one of the two air-only
-        correlations with another ``fluid``, or for ``"awbi_hatton"`` without
-        ``width``.
+        correlations with another ``fluid``, or for ``"awbi_hatton"`` without a
+        positive ``width``.
 
     Notes
     -----
@@ -131,11 +131,12 @@ def calc_h_vertical_plate(
         plates.
     ``"awbi_hatton"``
         ``h = 1.823 dT^0.293 / D^0.121`` for air, ``Gr`` (with ``D``) from 9e8
-        to 6e10 [5]_.  Measured on a heated wall of a room-sized chamber, with
-        the air temperature 0.1 m from the wall, so it includes the air
-        movement of the room.  ``D = 2 L width / (L + width)`` is the
-        hydraulic diameter of the whole surface; for a heated plate on a wall
-        the authors take the height and width of the wall.
+        to 6e10 [5]_.  Measured on heated walls of a room-sized chamber and a
+        smaller box, with the air temperature 0.1 and 0.05 m from the wall, so
+        it includes the air movement of the enclosure.  ``D = 2 L width /
+        (L + width)`` is the hydraulic diameter of the whole surface; for a
+        heated plate on a wall the authors take the height and width of the
+        wall.
 
     No choice is exact where the layer turns turbulent, ``Ra`` from about 1e8
     to 1e10: published correlations for isolated vertical surfaces differ by
@@ -147,7 +148,7 @@ def calc_h_vertical_plate(
     ----------
     .. [1] S.W. Churchill, H.H.S. Chu, Int. J. Heat Mass Transfer 18 (1975)
        1323-1329, doi:10.1016/0017-9310(75)90243-4.
-    .. [2] J.H. Lienhard IV, J.H. Lienhard V, A Heat Transfer Textbook, 6th
+    .. [2] J.H. Lienhard V, J.H. Lienhard IV, A Heat Transfer Textbook, 6th
        ed. (2024), section 8.3.
     .. [3] W.H. McAdams, Heat Transmission, 3rd ed. (1954), for the laminar
        branch; C.Y. Warner, V.S. Arpaci, Int. J. Heat Mass Transfer 11 (1968)

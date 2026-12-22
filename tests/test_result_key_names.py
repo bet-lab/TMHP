@@ -52,10 +52,7 @@ _FAN_HELPER: tuple[tuple[str, str | None], ...] = (
     ("tests/test_fan_part_load_bounds.py", None),
     ("tests/test_fan_single_zone_defaults.py", None),
     ("tests/test_fixed_speed_fan.py", r"\bout\["),
-    (
-        "docs/source/results/operating-limits.rst",
-        r"^``fan_flow_min_limit`` / ``fan_flow_max_limit``\. A nondefault",
-    ),
+    ("docs/source/concepts/shared/fans.rst", r"^ *power and ``fan_flow_min_limit`` / ``fan_flow_max_limit``\.$"),
 )
 
 

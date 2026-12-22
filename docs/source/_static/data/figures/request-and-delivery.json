@@ -1,0 +1,9 @@
+{
+"inputs": "6e37dcbe71050127",
+"x": {"name":"Requested duty","unit":"kW","digits":1,"domain":[0,20.0]},
+"at": 12.25,
+"panels": [{"name":"Heat to the tank","unit":"kW","digits":1,"domain":[0,20],"height":250}],
+"bands": [{"from":0,"to":1.089,"label":"Off"},{"from":8.968,"to":20.0,"label":"Runs below the request"}],
+"series": [{"name":"Request","role":"context","dash":true,"x":[0,20],"y":[0,20]},{"name":"Delivered","role":"ink","x":[0.25,0.5,1.0,1.087,1.091,1.75,2.5,3.25,4.0,4.75,5.5,6.25,7.0,7.75,8.5,8.968,9.25,10.0,10.75,11.5,12.25,13.0,13.75,14.5,15.25,16.0,16.75,17.5,18.25,19.0,19.75,20.0],"y":[0.0,0.0,0.0,0.0,1.091,1.75,2.5,3.25,4.0,4.75,5.5,6.25,7.0,7.75,8.5,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968,8.968]}],
+"table": {"title":"Requests and answers","columns":["Request [W]","Delivered [W]","failure_reason","capacity_clamped","capacity_binding"],"digits":[0,0,null,null,null],"rows":[[500,0,"compressor_min_speed","min","compressor"],[4000,4000,"none",null,null],[8000,8000,"none",null,null],[12000,8968,"none","max","compressor"],[20000,8968,"none","max","compressor"],[40000,8968,"none","max","compressor"]]}
+}

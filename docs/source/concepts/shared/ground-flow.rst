@@ -291,3 +291,60 @@ The source table assumes 3 L/min/kW and 70% hydraulic efficiency. Applying
 its pressure boundary at a caller-selected flow is an explicit modeling
 assumption, not a pumping-grade certification. The helper does not change
 the rated flow, heat-exchanger UA or the electrical pump performance map.
+
+.. _loop-flow-inputs:
+
+Loop-flow inputs
+----------------
+
+GSHP and GSHPB accept independent field-total values in L/min:
+
+* ``ground_flow_ref_lpm``: fixed normalization flow of the loop water.
+* ``ground_flow_constant_lpm``: actual constant-flow setpoint (defaults to ref).
+* ``ground_flow_min_lpm`` and ``ground_flow_max_lpm``: variable-flow limits.
+
+For example, a study that keeps the normalization flow and the constant setpoint at
+24 L/min and lets the flow vary over 9.6–36 L/min passes 24, 24, 9.6 and
+36 L/min. A 36 L/min candidate then has ratio 1.5 to the unchanged 24 L/min
+normalization flow, and the constant strategy always uses 24 L/min. Keep constant
+setpoints within the declared control interval; the normalization flow remains a
+normalization and interpolation anchor. Do not infer an additional hardware
+cap from it. Keep prescribed variable candidates inside the
+explicit interval; only floating-point endpoint rounding is tolerated.
+
+The ``dV_b_f_lpm`` and ratio-limit constructor inputs are deprecated adapters
+and issue a ``DeprecationWarning`` when given. The absolute inputs take precedence.
+Omitting all absolute inputs gives the default normalization flow, the same
+capacity-based rule for both families: ``0.75 × hp_capacity / (ρc × 3 K)``,
+with ``ρc`` the volumetric heat capacity of the loop liquid. With the default
+loop liquid, 25 % ethylene glycol (``source_fluid="MEG-25%"``), that is
+15.4 L/min for the default 4 kW GSHP and 30.8 L/min for the default 8 kW GSHPB
+(14.3 and 28.7 L/min with water); see
+:ref:`GSHP capacity defaults <gshp-defaults>`. The default ratio interval is
+0.2–1.2 of that normalization flow. ``dV_b_f_m3s`` remains a
+normalization-flow attribute for compatibility, never the final candidate's
+mutable state.
+
+``analyze_steady(..., ground_flow_lpm=24)`` forces an actual candidate; the
+``ground_flow_ratio`` argument is a deprecated adapter that gives the flow as a
+ratio to the normalization flow. Results expose ``ground_flow [m3/s]``, ``ground_flow_ratio``,
+``ground_flow_at_min`` and ``ground_flow_at_max``. The result key
+``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``;
+``ground_flow_ratio`` is that flow over the normalization flow. A failed candidate
+reports zero delivered flow and NaN ratio/COP, while retaining candidate diagnostics.
+
+Internally, the optimizer varies actual volume flow [m3/s]. Pump pressure drop
+uses actual flow. Rb* interpolation uses branch mass flow [kg/s] and pins the
+resistances at the normalization flow and at the set point; no normalization
+denominator enters the Rb* physics. Grid bounds cover the control interval and
+compatibility anchors. Ground UA scales from fixed water and refrigerant
+normalization flows and may exceed its value at those flows: the ratio to them
+is not clamped at one.
+
+``ground_flow_control="optimal_power"`` always computes the pump power with
+the hydraulic pump model. With that model on for the constant control as well
+(``hydraulic_pump=True``), forcing ``"optimal_power"`` with ``ground_flow_lpm``
+to the constant setpoint gives the operating point of
+``ground_flow_control="constant"``: the same ground UA, effective borehole
+resistance, refrigerant flow, compressor pressures, and pump, compressor and
+total power.

@@ -156,6 +156,9 @@ MOVED_SECTIONS = {
     ("results/operating-limits", "discharge-control-against-catalogues"): (
         "concepts/shared/compressor#discharge-control-against-catalogues"
     ),
+    ("results/operating-limits", "ground-loop-api-and-migration"): "concepts/shared/ground-flow#loop-flow-inputs",
+    ("results/operating-limits", "fan-api-and-migration"): "concepts/shared/fans#fan-inputs",
+    ("results/operating-limits", "constant-speed-fans"): "concepts/shared/fans#constant-speed-fans",
     ("results/failure-reasons", "operating-range"): "tutorials/standard-conditions#operating-range",
     ("results/failure-reasons", "checking-the-standard-conditions-first-operating-range"): (
         "tutorials/standard-conditions"
@@ -377,6 +380,8 @@ LABELLED_RENAMES = {
     ("api/models/wshpb", "water-source-boiler-api-wshpb"): "wshpb-api",
     ("api/models/ashp", "air-source-space-conditioning-api-ashp"): "ashp-api",
     ("api/models/gshp", "ground-source-space-conditioning-api-gshp"): "gshp-api",
+    ("results/failure-reasons", "off-mode-fallback"): "what-an-off-row-contains",
+    ("results/failure-reasons", "how-to-branch-on-it"): "checking-a-run-in-code",
 }
 
 

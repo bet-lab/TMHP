@@ -51,6 +51,7 @@ extensions = [
     "charts",
     "drawings",
     "result_keys",
+    "failure_reasons",
     "system_diagram",
 ]
 
@@ -319,6 +320,9 @@ moved_sections = {
         "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
         "id2": "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
         "discharge-control-against-catalogues": "concepts/shared/compressor#discharge-control-against-catalogues",
+        "ground-loop-api-and-migration": "concepts/shared/ground-flow#loop-flow-inputs",
+        "fan-api-and-migration": "concepts/shared/fans#fan-inputs",
+        "constant-speed-fans": "concepts/shared/fans#constant-speed-fans",
     },
     "results/failure-reasons": {
         "operating-range": "tutorials/standard-conditions#operating-range",

@@ -11,18 +11,14 @@
     return link;
   }
 
-  /** Pair each documented failure with the advice from the operating-limit table, or from its own row. */
+  /** Answer with the entry of the chosen reason: its cause, the next step and a link to it. */
   function enableReasons(panel) {
     const selector = panel.querySelector("select");
     const result = panel.querySelector(".reason-result");
     const reasons = new Map();
-    const limits = new Map();
-    for (const row of document.querySelectorAll(".limit-index tbody tr")) {
-      limits.set(row.cells[0].querySelector("code").textContent, row);
-    }
-    for (const row of document.querySelectorAll(".reason-index tbody tr")) {
-      const name = row.cells[0].textContent.trim();
-      reasons.set(name, row);
+    for (const entry of document.querySelectorAll(".failure-reason")) {
+      const name = entry.querySelector("code").textContent.trim();
+      reasons.set(name, entry);
       selector.add(new Option(name, name));
     }
     const prompt = new Option("Choose a value", "");
@@ -38,34 +34,24 @@
       if (selector.value !== displayed) show();
     }
 
-    /** Explain differences between stopped, limited and successfully solved rows. */
     function show() {
       const name = selector.value;
       displayed = name;
-      const row = reasons.get(name);
-      if (!row) {
+      const entry = reasons.get(name);
+      if (!entry) {
         result.textContent = "Unknown failure_reason. Choose a value from the list.";
         return;
       }
       prompt.remove();
-      const limit = limits.get(name);
       const details = document.createElement("dl");
-      const fields = [
-        ["Cause", limit ? limit.cells[1].textContent : row.cells[1].textContent],
-        ["Result", row.cells[2]?.textContent || "The ground-coupled solve returns an off row with zero heat and power, NaN COP and converged = False."],
-        ["Next step", limit ? limit.cells[2].textContent : row.cells[3]?.textContent ||
-          'Check hp_is_on to see whether the unit ran and capacity_clamped == "max" for a reduced duty.'],
-      ];
-      for (const [title, value] of fields) {
+      for (const [title, source] of [["Cause", ".reason-meaning"], ["Next step", ".reason-next"]]) {
         const term = document.createElement("dt");
         term.textContent = title;
         const description = document.createElement("dd");
-        description.textContent = value;
+        description.append(...entry.querySelector(source).cloneNode(true).childNodes);
         details.append(term, description);
       }
-      const context = sourceLink(row, "reason-" + name, "Full definition");
-      result.replaceChildren(details, context);
-      if (limit) result.appendChild(sourceLink(limit, "limit-" + name, "Operating limit"));
+      result.replaceChildren(details, sourceLink(entry, "reason-" + name, "Full entry"));
     }
 
     selector.addEventListener("change", () => {

@@ -1319,6 +1319,14 @@ nav.toc a.is-active,
     background-color: var(--rx-accent-3);
 }
 
+/* The entries of the failure reasons: a name, the models that report it, its meaning and what to do. */
+.yue :is(.failure-reason, .reduced-duty-limit) { margin-block: 1.9rem 0; }
+.yue :is(.failure-reason, .reduced-duty-limit) > h3 { margin-block: 0 .15rem; font-weight: 600; }
+.yue :is(.failure-reason, .reduced-duty-limit) > p { margin-block: 0 .45rem; }
+.yue :is(.failure-reason, .reduced-duty-limit) .reason-scope { font-size: .875rem; color: var(--rx-ink-muted); }
+.yue :is(.failure-reason, .reduced-duty-limit) > details { margin-block: .25rem 0; }
+.yue :is(.reason-scope, .reason-meaning, .reason-next, .reason-result dd) code { font-weight: 500; }
+
 /* Respond to the article column, which can narrow when a sidebar appears. */
 /* Constructor tables: an argument's name, default and unit are never broken inside, so
  * the automatic layout gives the meaning the rest of the width. */
@@ -1361,16 +1369,6 @@ nav.toc a.is-active,
     /* Keep the longest reason clear of the native select arrow. */
     #failure-reasons #reason-name { font-size: clamp(.8125rem, 5.1cqi, 1rem); }
     #failure-reasons h1 { line-height: 1.35; }
-    #failure-reasons :is(table.reason-index, table.limit-index) td > p:only-child {
-        margin: 0;
-    }
-    #failure-reasons :is(table.reason-index, table.limit-index) td:not(:first-child)::before {
-        display: inline;
-        margin-right: .5rem;
-    }
-    #failure-reasons :is(table.reason-index, table.limit-index) td:not(:first-child) > p:only-child {
-        display: inline;
-    }
 
     .yue .stackable-table caption { display: block; }
     .yue .table-wrapper .fan-flow-cop.stackable-table tbody tr {

@@ -114,7 +114,9 @@ MOVED_SECTIONS = {
     ("integrations/compatibility", "running-simulink"): "contributing/host-tests#running-simulink",
     ("integrations/compatibility", "compat-simulink"): "contributing/host-tests#compat-simulink",
     ("integrations/compatibility", "manual-hosts"): "contributing/host-tests#manual-hosts",
-    ("getting-started/first-dynamic-simulation", "adding-two-hot-water-draws"): "tutorials/realistic-dynamic-simulation",
+    ("getting-started/first-dynamic-simulation", "adding-two-hot-water-draws"): (
+        "tutorials/realistic-dynamic-simulation"
+    ),
     ("getting-started/first-dynamic-simulation", "time-step-and-the-thermostat"): "concepts/shared/thermostat",
     ("getting-started/first-dynamic-simulation", "time-step-and-thermostat"): (
         "concepts/shared/thermostat#time-step-and-thermostat"

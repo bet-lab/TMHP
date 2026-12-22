@@ -1,5 +1,7 @@
 /* Line drawings. They take the charts' colours: `is-heat`, `is-water` and the like say what a line or a shape carries. */
 .tmhp-drawing { container-type: inline-size; margin: 1.75rem 0; }
+/* A drawing in a cell of a table is a pictogram of its row. */
+td .tmhp-drawing { margin: 0; min-width: 48px; }
 .dw-drawing { display: block; width: 100%; height: auto; overflow: visible; }
 .dw-narrow { display: none; }
 @container (max-width: 559px) {

@@ -28,7 +28,10 @@ from tests._docs_figures import value as _value
 from tmhp import GroundSourceHeatPump, GroundSourceHeatPumpBoiler, OperatingLimitWarning
 from tmhp.borehole import calc_effective_borehole_thermal_resistance, calc_local_borehole_thermal_resistance
 from tmhp.constants import c_w, rho_w
+from tmhp.g_function import precompute_gfunction
 from tmhp.ground_loop import ground_flow_state
+from tmhp.source_fluid import resolve_source_fluid
+from tmhp.subsystems import SolarThermalCollector
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
 CONCEPTS = DOCS / "concepts" / "models"
@@ -272,6 +275,68 @@ def test_source_fluid_freezing_examples(gshpb_page: str) -> None:
     for model, tank, source in ((glycol, 35.0, -10.0), (water, 45.0, 0.0)):
         row = model.analyze_steady(T_tank_w=tank, T_source=source, Q_ref_tank=8000.0)
         assert row["failure_reason"] == "source_fluid_freezing"
+
+
+def test_the_coupled_solver_reports_the_borehole_wall_too_low_with_glycol(gshpb_page: str) -> None:
+    """The loop balance takes the heat capacity of water: exact with water, 0.05 to 0.2 K low with the default glycol."""
+    share, given, four, one = _sentence(
+        gshpb_page,
+        "is then too low by {} % of the loop temperature difference. A wall given as {} °C comes back as {} °C from "
+        "the four boreholes of the example in :doc:`/concepts/shared/ground-flow`, and as {} °C from this boiler",
+    )
+    wall = _value(given)
+
+    def field(fluid: str) -> dict:
+        model = GroundSourceHeatPump(
+            hp_capacity=8000.0,
+            N_1=2,
+            N_2=2,
+            H_b=100.0,
+            source_fluid=fluid,
+            ground_flow_ref_lpm=80.0,
+            ground_flow_control="optimal_power",
+            variable_Rb=True,
+            variable_ground_hx_UA=True,
+        )
+        return model.analyze_steady(Q_r_iu=-5000.0, T0=7.0, T_a_room=20.0, T_bhe_wall=wall)
+
+    def single(fluid: str) -> dict:
+        model = GroundSourceHeatPumpBoiler(source_fluid=fluid, ground_flow_control="optimal_power")
+        return model.analyze_steady(T_tank_w=45.0, T_source=wall, Q_ref_tank=8000.0, T_bhe_wall=wall)
+
+    for cell, run in ((four, field), (one, single)):
+        row = run("MEG-25%")
+        _quotes(cell, row["T_bhe [°C]"], "gshpb.rst, borehole wall of the coupled solver")
+        difference = row["T_bhe_f_out [°C]"] - row["T_bhe_f_in [°C]"]
+        _quotes(share, 100.0 * (wall - row["T_bhe [°C]"]) / difference, "gshpb.rst, share of the loop difference")
+        assert run("water")["T_bhe [°C]"] == pytest.approx(wall, abs=1e-3)
+
+
+def test_mixtures_are_two_to_four_times_as_viscous_as_water(gshpb_page: str) -> None:
+    listed = re.findall(r"\* - ``\"([\w-]+%)\"``", gshpb_page)
+    water = resolve_source_fluid("water").viscosity(0.0)
+    ratios = [resolve_source_fluid(name).viscosity(0.0) / water for name in listed]
+    assert len(ratios) == 6 and (round(min(ratios)), round(max(ratios))) == (2, 4), ratios
+    assert "At 0 °C the mixtures of the table are two to four times as viscous as water." in _flat(gshpb_page)
+
+
+def test_the_g_function_is_a_resistance(gshpb_page: str) -> None:
+    """[m·K/W]: twice the ground conductivity (and diffusivity, at the same time scale) halves it."""
+    assert "of steady extraction [m·K/W]" in _flat(gshpb_page) and "dimensionless thermal response" not in gshpb_page
+    base, double = (
+        precompute_gfunction(1, 1, 6.0, 150.0, 4.0, 0.08, 1e-6, k_s, 30 * 86400.0, 3600.0) for k_s in (2.0, 4.0)
+    )
+    assert base(86400.0) == pytest.approx(2.0 * double(86400.0))
+
+
+def test_the_ground_loop_collector_starts_and_stops_as_the_page_says(gshpb_page: str) -> None:
+    start, stop = _sentence(
+        gshpb_page,
+        "collector is at least ``dT_stc_on`` ({} K) above the borehole wall and the water it would return at least "
+        "``dT_stc_off`` ({} K) above it",
+    )
+    collector = SolarThermalCollector()
+    assert (collector.dT_stc_on, collector.dT_stc_off) == (_value(start), _value(stop))
 
 
 def test_evaporator_margin_to_the_leaving_liquid(gshpb_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:

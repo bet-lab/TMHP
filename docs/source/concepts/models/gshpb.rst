@@ -337,7 +337,11 @@ follow it:
   default glycol. The pump power of the hydraulic model is then understated
   (the pipe loss is computed at 1.0 instead of 3.7 mPa s), and the loop
   temperature of the coupled solver is closed with a heat-capacity flow 7 %
-  too large: a 16 °C borehole wall is reported as 15.97 °C. For these options
+  too large. The borehole wall it reports is then too low by 3.4 % of the loop
+  temperature difference. A wall given as 16 °C comes back as 15.95 °C from
+  the four boreholes of the example in :doc:`/concepts/shared/ground-flow`, and
+  as 15.80 °C from this boiler, which puts 8 kW on one borehole
+  (``ground_flow_control="optimal_power"``, 45 °C tank). For these options
   ``source_fluid="water"`` is the consistent choice above 6 °C. A model whose
   ``source_fluid`` you chose says so in a ``UserWarning``; one left on its
   default does not.
@@ -359,7 +363,7 @@ reduced, or the point refused, where a larger flow would have run. Prescribe
 the flow (constant control, ``ground_flow_lpm``) for a loop that runs near its
 limit.
 
-At 0 °C a glycol mixture is four to seven times as viscous as water. In the
+At 0 °C the mixtures of the table are two to four times as viscous as water. In the
 default 26 mm U-tube the default 3 K flow of the default 25 % ethylene glycol
 is turbulent down to about 2.6 kW per borehole (``Re`` 2300 at 10 L/min;
 3520 for a 4 kW borehole, 7040 for 8 kW). Below that, and for propylene
@@ -457,8 +461,8 @@ Source-side mechanics
 =====================
 
 For the GSHPB and the GSHP, the source-side dynamics are encoded in a
-**g-function** — the dimensionless thermal response of a borehole
-field to a unit heat-extraction step. TMHP precomputes the
+**g-function** — the drop of the borehole-wall temperature for each W/m
+of steady extraction [m·K/W], over the time since it started. TMHP precomputes the
 g-function once via
 `pygfunction <https://github.com/MassimoCimmino/pygfunction>`_ and
 interpolates it during the simulation, so the per-step cost stays
@@ -490,8 +494,8 @@ All of this is described in :doc:`/concepts/shared/ground-response`.
     :align: center
     :width: 100%
 
-    Dimensionless g-function for three rectangular borehole-field
-    geometries. The 1 × 1 field is the single-borehole baseline;
+    The g-function of three rectangular borehole fields, multiplied by
+    :math:`2 \pi k_s` to make it dimensionless, as it is usually plotted. The 1 × 1 field is the single-borehole baseline;
     2 × 2 and 4 × 4 diverge as borehole-to-borehole thermal
     interference accumulates over the multi-year horizon. Generated
     by ``scripts/visualization/g_function_curve.py``.
@@ -629,8 +633,11 @@ variant (``Q_sol_stc``, ``Q_stc_w_in``, ``Q_stc_w_out``, ``Q_stc_pump_w_out``,
 ``Q_sol_stc = (Q_stc_w_out - Q_stc_w_in) + Q_l_stc`` and
 ``Q_stc_w_out - Q_stc_w_in = Q_solar_ground`` can be checked step by step.
 The loop runs inside the ``preheat_start_hour``–``preheat_end_hour`` window
-when the collector controller allows it (outlet at least ``dT_stc_off`` above
-the borehole wall, gain above the pump power). The freeze protection and the
+when the collector controller allows it. A stopped loop starts when the idle
+collector is at least ``dT_stc_on`` (6 K) above the borehole wall and the
+water it would return at least ``dT_stc_off`` (2 K) above it; a running loop
+goes on while its outlet stays ``dT_stc_off`` above the wall. In both cases
+the heat has to exceed the pump's electricity. The freeze protection and the
 stagnation lock-out described in :doc:`/concepts/shared/subsystems` apply
 (``stc_freeze_protected [-]``, ``stc_stagnation_lockout [-]``): the loop does
 not run while the idle collector is below ``T_stc_freeze`` or the borehole

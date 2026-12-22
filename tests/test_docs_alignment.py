@@ -327,10 +327,10 @@ def test_the_configuration_tutorial_sends_defaults_to_the_constructor_tables() -
 def _sizing_rows() -> dict[str, list[str]]:
     """The cells of each family's row in the "What you give" table of the sizing page, by class name."""
     page = _read("docs/source/getting-started/minimal-input.rst")
-    table = page[page.index("What you give") : page.index("The constructor solves")]
+    table = page[page.index("What you give") : page.index("The room load ``Q_r_iu``")]
     rows = re.split(r"^    \* - ", table, flags=re.MULTILINE)[2:]
     cells = [[re.sub(r"\s+", " ", c).strip() for c in re.split(r"^      - ", row, flags=re.MULTILINE)] for row in rows]
-    return {re.search(r"~tmhp\.(\w+)", row[1]).group(1): row for row in cells}
+    return {re.search(r"~tmhp\.(\w+)", row[0]).group(1): row for row in cells}
 
 
 @pytest.mark.parametrize(
@@ -351,19 +351,19 @@ def test_the_sizing_page_gives_each_family_its_default_capacity_refrigerant_and_
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         machine = model()
-    assert f"({machine.hp_capacity / 1000:g} kW, {machine.ref})" in row[1]
+    assert f"({machine.hp_capacity / 1000:g} kW, {machine.ref})" in row[0]
     rating = RATING_STANDARDS[model._RATING_FAMILY][model._RATING_DEFAULT_MODE]
     # "ISO 5151:2017 T1 cooling (outdoor 35 °C DB, indoor 27 °C DB)" -> "ISO 5151 T1 cooling: outdoor 35 °C, ...".
     designation, _, conditions = rating.standard.partition(" (")
     designation = re.sub(r"(?:-2)?:\d{4}", "", designation)
     if model in (AirSourceHeatPump, GroundSourceHeatPump):
-        assert row[2] == f"{designation}: {conditions.rstrip(')').replace(' DB', '')}"
-        temperatures = [float(t) for t in re.findall(r"(-?\d+(?:\.\d+)?) °C", row[2])]
+        assert row[1] == f"{designation}: {conditions.rstrip(')').replace(' DB', '')}"
+        temperatures = [float(t) for t in re.findall(r"(-?\d+(?:\.\d+)?) °C", row[1])]
         assert temperatures == [rating.source_T_C, rating.load_T_C]
     else:
         # The boilers' cell is the designation alone, "EN 14511 A7/W55": source and leaving water.
-        assert row[2] == designation
-        source, leaving = re.fullmatch(r"EN 14511 [ABW](-?\d+)/W(\d+)", row[2]).groups()
+        assert row[1] == designation
+        source, leaving = re.fullmatch(r"EN 14511 [ABW](-?\d+)/W(\d+)", row[1]).groups()
         assert (float(source), float(leaving)) == (rating.source_T_C, rating.load_T_C)
 
 

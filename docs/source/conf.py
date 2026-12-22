@@ -261,6 +261,10 @@ moved_sections = {
         "ashpb-compressor-calibration": "tutorials/calibrate-compressor#ashpb-compressor-calibration",
         "calibrating-the-compressor-to-a-catalogue": "tutorials/calibrate-compressor",
     },
+    "concepts/shared/ground-response": {
+        "checks": "validation/ground-response",
+        "bore-fields-and-pipe-configurations": "concepts/shared/bore-fields",
+    },
     "validation/index": {
         "capacity": "validation/ashpb-parity#capacity",
         "cooling-and-latent-load": "validation/ashp-parity#cooling-and-latent-load",

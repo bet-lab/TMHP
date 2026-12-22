@@ -370,6 +370,11 @@ MOVED_PAGES = (
     ("concepts/models/ashp.html#ashp-frost-band-capacity", "concepts/shared/frost.html#ashp-frost-band-capacity"),
     ("concepts/models/ashp.html#ashp-frost-band-figure", "concepts/shared/frost.html#ashp-frost-band-figure"),
     ("concepts/models/ashp.html#ashp-frost-season-energy", "concepts/shared/frost.html#ashp-frost-season-energy"),
+    ("concepts/shared/ground-response.html#checks", "validation/ground-response.html"),
+    (
+        "concepts/shared/ground-response.html#bore-fields-and-pipe-configurations",
+        "concepts/shared/bore-fields.html",
+    ),
     ("concepts/models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
     ("concepts/models/ashpb.html#ashpb-frost-example", "concepts/shared/frost.html#ashpb-frost-example"),
     ("concepts/models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),

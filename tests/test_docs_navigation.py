@@ -101,6 +101,8 @@ MOVED_SECTIONS = {
         "ashpb-compressor-calibration",
     ): "tutorials/calibrate-compressor#ashpb-compressor-calibration",
     ("concepts/models/ashpb", "calibrating-the-compressor-to-a-catalogue"): "tutorials/calibrate-compressor",
+    ("concepts/shared/ground-response", "checks"): "validation/ground-response",
+    ("concepts/shared/ground-response", "bore-fields-and-pipe-configurations"): "concepts/shared/bore-fields",
     ("integrations/compatibility", "running-the-tests"): "contributing/host-tests#running-the-tests",
     ("integrations/compatibility", "running-fmusim"): "contributing/host-tests#running-fmusim",
     ("integrations/compatibility", "compat-fmusim"): "contributing/host-tests#compat-fmusim",
@@ -114,7 +116,10 @@ MOVED_SECTIONS = {
     ("integrations/compatibility", "running-simulink"): "contributing/host-tests#running-simulink",
     ("integrations/compatibility", "compat-simulink"): "contributing/host-tests#compat-simulink",
     ("integrations/compatibility", "manual-hosts"): "contributing/host-tests#manual-hosts",
-    ("getting-started/first-dynamic-simulation", "adding-two-hot-water-draws"): "tutorials/realistic-dynamic-simulation",
+    (
+        "getting-started/first-dynamic-simulation",
+        "adding-two-hot-water-draws",
+    ): "tutorials/realistic-dynamic-simulation",
     ("getting-started/first-dynamic-simulation", "time-step-and-the-thermostat"): "concepts/shared/thermostat",
     ("getting-started/first-dynamic-simulation", "time-step-and-thermostat"): (
         "concepts/shared/thermostat#time-step-and-thermostat"

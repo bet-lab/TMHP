@@ -4,14 +4,13 @@
  "question": "R32 cycle nodes at T_tank_w 60.0 °C, T0 12.0 °C, 8000 W",
  "model_settings": {
   "ref": "R32",
-  "Cd_cycling": null,
   "defrost": false
  },
  "outputs": [
   "docs/source/_static/mollier_cycle_R32.svg"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "8e83e19a10058dff82253f3b3e3dcdcc29e0dcd6",
+ "git_head": "a18548b7f2eff858b29a04f89f652399aee5f567",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -21,18 +20,18 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "b554c283a6fbb7021940da92e3e627b160a7ca3e",
- "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
- "python": "3.11.15",
+ "src_tmhp_tree": "89fe8f3f17c584a278b0db6510b042015d561e95",
+ "validation_parity_tree": "92297a920b16857f30530cd8925fe3fbe880e093",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
- "platform": "Linux-x86_64",
- "run_at": "2026-12-15T10:27:09+00:00",
+ "platform": "Darwin-arm64",
+ "run_at": "2026-12-22T16:20:19+00:00",
  "data": {
-  "cop_sys [-]": 2.8801560916473203,
-  "E_cmp [W]": 2725.7169298469807,
-  "Q_ref_tank [W]": 7999.999999999999,
-  "T_ref_evap_sat [°C]": 7.830766165842931,
+  "cop_sys [-]": 2.880156091647353,
+  "E_cmp [W]": 2725.7169297898567,
+  "Q_ref_tank [W]": 8000.000000000002,
+  "T_ref_evap_sat [°C]": 7.830766166751687,
   "T_ref_cond_sat_v [°C]": 63.73809112941137,
-  "T_ref_cmp_out [°C]": 122.3755728017947
+  "T_ref_cmp_out [°C]": 122.375572799096
  }
 }

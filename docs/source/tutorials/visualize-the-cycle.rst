@@ -23,180 +23,136 @@ even though the temperature falls.
 How to read it
 ==============
 
-The shaded region contains liquid and vapour. Its left edge marks
-saturated liquid and its right edge saturated vapour. Open circles
-mark saturation states. Filled circles mark the four component
-connections.
+The shaded region contains liquid and vapour. Its left edge is saturated liquid,
+its right edge saturated vapour. Filled circles are the connections between the
+four components, open circles the points where the refrigerant is saturated.
 
 - **Compression (1 → 2)** raises pressure and enthalpy. The difference
-  :math:`h_2-h_1` is the work per kilogram reaching the refrigerant.
-- **Heat rejection (2 → 3)** cools the vapour to saturation at 2′,
-  condenses it to liquid at 3′ and subcools it before the valve.
-- **Expansion (3 → 4)** keeps :math:`h_3=h_4`. At the lower pressure
-  some of the liquid flashes into vapour.
-- **Heat absorption (4 → 1)** evaporates the remaining liquid at a
-  temperature below the source. The vapour reaches saturation at 1′
-  and then superheats before entering the compressor.
+  :math:`h_2-h_1` is the work per kilogram that reaches the refrigerant.
+- **Heat rejection (2 → 3)** cools the vapour to saturation, condenses it and
+  subcools the liquid before the valve.
+- **Expansion (3 → 4)** keeps :math:`h_3=h_4`. At the lower pressure some of the
+  liquid flashes into vapour.
+- **Heat absorption (4 → 1)** evaporates the remaining liquid at a temperature
+  below the source and superheats the vapour.
 
-Choose **Compare with** for a second fluid at the same inputs and
-axis limits. Compare pressure, temperature and *changes* in enthalpy
-and entropy. Absolute enthalpy and entropy depend on the fluid's
-reference state.
+Choose **Compare with** for a second fluid at the same inputs and axis limits.
+Compare pressures, temperatures and *changes* in enthalpy and entropy. The zero
+of enthalpy and entropy is a convention of each fluid, so their absolute values
+do not compare.
 
-What the explorer calculates
-----------------------------
+.. dropdown:: What the explorer calculates
+   :name: what-the-explorer-calculates
 
-The explorer reads precomputed, steady-state cycles from
-`the grid solver <https://github.com/bet-lab/TMHP/blob/main/scripts/data/gen_refrigerant_data.py>`_.
-It sets the condenser duty to 14 kW and fixes the heat exchanger
-conductances at 2,500 W/K for the condenser and 2,000 W/K for the
-evaporator. The condensing temperature is 5.6 K above the sink.
-The evaporating temperature follows from the evaporator duty and
-the source temperature.
+   The explorer reads precomputed steady cycles from
+   `the grid solver <https://github.com/bet-lab/TMHP/blob/main/scripts/data/gen_refrigerant_data.py>`_.
+   It sets the condenser duty to 14 kW and fixes the heat exchanger conductances
+   at 2,500 W/K for the condenser and 2,000 W/K for the evaporator. The condensing
+   temperature is 5.6 K above the sink. The evaporating temperature follows from
+   the evaporator duty and the source temperature.
 
-For pressure ratio :math:`r_p=P_2/P_1`, the compressor uses
-:math:`\eta_{\mathrm{ov}}=\max(0.2,0.9-0.02r_p)` and zero shell heat loss.
-The explorer reports the refrigerant-side heating COP,
-:math:`(h_2-h_3)/(h_2-h_1)`, using rounded state values. System COP
-also accounts for auxiliary power. The complete boiler model below
-uses its own compressor maps, heat exchangers and operating limits.
+   For pressure ratio :math:`r_p=P_2/P_1`, the compressor uses
+   :math:`\eta_{\mathrm{ov}}=\max(0.2,0.9-0.02r_p)` and zero shell heat loss.
+   The explorer reports the heating COP of the refrigerant,
+   :math:`(h_2-h_3)/(h_2-h_1)`, without auxiliary power. The boiler model below
+   uses its own compressor maps, heat exchangers and operating limits.
 
-The grid omits states that fail the solver checks. For example, with
-R410A and a 65 °C sink the condensing temperature falls within the
-solver's 1 K margin below the critical point. Lower the sink temperature
-to recover a solution. **Reproduce these settings in Python** gives
-you code to run the same calculation for the selected fluids from a TMHP checkout.
+   The grid omits states that fail the solver checks. With R410A and a 65 °C
+   sink, for example, the condensing temperature comes within the solver's 1 K
+   margin below the critical point. A lower sink temperature gives a solution
+   again. **Reproduce these settings in Python** gives code that runs the same
+   calculation for the selected fluids from a TMHP checkout.
+
+.. _the-t-s-companion-view:
 
 Plot a solved boiler cycle
 ==========================
 
-For a separate 8 kW operating point, call
-``AirSourceHeatPumpBoiler.analyze_steady`` with R32, outdoor air at
-12 °C and a 60 °C tank. Set ``defrost=False`` to examine the running
-cycle. The two panels below share the same seven states.
-
-With R32 the constructor may warn about the default tank thermostat
-limits. This steady call sets the tank temperature directly. It does
-not ask the thermostat to heat the tank to 60 °C.
+``analyze_steady`` returns the pressure, temperature, enthalpy and entropy of the
+same seven states for a complete machine. This one is an ASHPB (air-to-water)
+with R32 that delivers 8 kW to a 60 °C tank at 12 °C outdoors.
 
 .. figure:: ../_static/mollier_cycle_R32.svg
-    :alt: Two-panel refrigerant-cycle diagram for R32 in the
-        ASHPB (air-to-water) at T_tank = 60 °C, T_0 = 12 °C,
-        Q_cond = 8 kW. Panel (a) shows the cycle on a P–h chart,
-        panel (b) on a T–h chart with horizontal lines
-        marking the tank-water and outdoor-air temperatures.
+    :alt: Refrigerant cycle of R32 in the ASHPB (air-to-water) on a P–h
+        diagram on the left and on a T–s diagram on the right, with the tank
+        water at 60 °C and the outdoor air at 12 °C.
     :align: center
     :width: 100%
 
-    R32 refrigerant cycle of the ASHPB (air-to-water) at a
-    realistic DHW operating point —
-    :math:`T_{\mathrm{tank}}=60\,^{\circ}\mathrm{C}`,
-    :math:`T_{0}=12\,^{\circ}\mathrm{C}`,
-    :math:`\dot{Q}_{\mathrm{cond}}=8\,\mathrm{kW}`.
-    Filled circles are the four cycle states (cmp,in / cmp,out /
-    exp,in / exp,out). Open circles mark the saturation-envelope
-    crossings. Panel (b) overlays the tank-water and outdoor-air
-    temperatures, the heat sink and the heat source.
+    The P–h diagram (a) and the T–s diagram (b) of one operating point. In (b)
+    compression (1 → 2) leans to the right: losses in the compressor raise the
+    entropy, and they are 26 % of the enthalpy rise. Expansion at constant
+    enthalpy raises it as well, so point 4 lies to the right of point 3. The
+    refrigerant condenses above the tank water and evaporates below the outdoor
+    air.
 
-The T-s companion view
-======================
+.. dropdown:: The script of the P–h diagram
+   :name: the-script
 
-.. figure:: ../_static/mollier_ts_R32.svg
-    :alt: Temperature-entropy diagram for the same R32 cycle, with
-        the saturation dome and the four cycle nodes.
-    :align: center
-    :width: 100%
+   ``defrost=False`` leaves frost and defrost out, so that the row describes the
+   running cycle alone. With R32 the constructor warns that it lowers the
+   thermostat of the tank. The steady call sets the tank temperature itself and
+   is not affected.
 
-    Same cycle, plotted on a T-s plane. Compression (1→2) leans to
-    the right: losses in the compressor raise the entropy, and they are
-    26 % of the enthalpy rise. Isenthalpic expansion (3→4) also
-    generates entropy, so point 4 sits to the right of point 3.
+   .. code-block:: python
 
-The script
-==========
+      import CoolProp.CoolProp as CP
+      import matplotlib.pyplot as plt
+      import numpy as np
 
-The complete script lives at
-`scripts/visualization/mollier_cycle_R32.py
-<https://github.com/bet-lab/TMHP/blob/main/scripts/visualization/mollier_cycle_R32.py>`_.
-The core is a saturation-envelope sweep via CoolProp for each panel
-plus a dashed connector through the seven cycle points returned by
-``analyze_steady``:
+      from tmhp import AirSourceHeatPumpBoiler
 
-.. code-block:: python
+      REF = "R32"
+      ashpb = AirSourceHeatPumpBoiler(ref=REF, defrost=False)
+      r = ashpb.analyze_steady(T_tank_w=60.0, T0=12.0, Q_ref_tank=8_000.0)
 
-   import CoolProp.CoolProp as CP
-   import matplotlib.pyplot as plt
-   import numpy as np
+      # Saturation envelope for the P-h panel (kJ/kg, kPa).
+      T_crit = CP.PropsSI("Tcrit", REF)
+      T_grid = np.linspace(220.0, T_crit - 0.5, 200)
+      h_liq = np.array([CP.PropsSI("H", "T", T, "Q", 0, REF) for T in T_grid]) / 1_000
+      h_vap = np.array([CP.PropsSI("H", "T", T, "Q", 1, REF) for T in T_grid]) / 1_000
+      p_sat = np.array([CP.PropsSI("P", "T", T, "Q", 0, REF) for T in T_grid]) / 1_000
 
-   from tmhp import AirSourceHeatPumpBoiler
+      def hp(h_key, p_key):
+          return r[h_key] / 1_000, r[p_key] / 1_000
 
-   REF = "R32"
-   ashpb = AirSourceHeatPumpBoiler(ref=REF, defrost=False)
-   r = ashpb.analyze_steady(T_tank_w=60.0, T0=12.0, Q_ref_tank=8_000.0)
+      pts = {
+          "1*": hp("h_ref_evap_sat [J/kg]",   "P_ref_evap_sat [Pa]"),
+          "1":  hp("h_ref_cmp_in [J/kg]",     "P_ref_cmp_in [Pa]"),
+          "2":  hp("h_ref_cmp_out [J/kg]",    "P_ref_cmp_out [Pa]"),
+          "2*": hp("h_ref_cond_sat_v [J/kg]", "P_ref_cond_sat_v [Pa]"),
+          "3*": hp("h_ref_cond_sat_l [J/kg]", "P_ref_cond_sat_l [Pa]"),
+          "3":  hp("h_ref_exp_in [J/kg]",     "P_ref_exp_in [Pa]"),
+          "4":  hp("h_ref_exp_out [J/kg]",    "P_ref_exp_out [Pa]"),
+      }
 
-   # Saturation envelope for the P-h panel (kJ/kg, kPa).
-   T_crit = CP.PropsSI("Tcrit", REF)
-   T_grid = np.linspace(220.0, T_crit - 0.5, 200)
-   h_liq = np.array([CP.PropsSI("H", "T", T, "Q", 0, REF) for T in T_grid]) / 1_000
-   h_vap = np.array([CP.PropsSI("H", "T", T, "Q", 1, REF) for T in T_grid]) / 1_000
-   p_sat = np.array([CP.PropsSI("P", "T", T, "Q", 0, REF) for T in T_grid]) / 1_000
+      fig, ax = plt.subplots(figsize=(7.2, 5.0))
+      ax.plot(h_liq, p_sat, label="Sat. liquid")
+      ax.plot(h_vap, p_sat, label="Sat. vapor")
 
-   def hp(h_key, p_key):
-       return r[h_key] / 1_000, r[p_key] / 1_000
+      path = ["1*", "1", "2", "2*", "3*", "3", "4", "1*"]
+      xs = [pts[p][0] for p in path]
+      ys = [pts[p][1] for p in path]
+      ax.plot(xs, ys, marker="o", linestyle=":", label="Ref. cycle")
 
-   pts = {
-       "1*": hp("h_ref_evap_sat [J/kg]",   "P_ref_evap_sat [Pa]"),
-       "1":  hp("h_ref_cmp_in [J/kg]",     "P_ref_cmp_in [Pa]"),
-       "2":  hp("h_ref_cmp_out [J/kg]",    "P_ref_cmp_out [Pa]"),
-       "2*": hp("h_ref_cond_sat_v [J/kg]", "P_ref_cond_sat_v [Pa]"),
-       "3*": hp("h_ref_cond_sat_l [J/kg]", "P_ref_cond_sat_l [Pa]"),
-       "3":  hp("h_ref_exp_in [J/kg]",     "P_ref_exp_in [Pa]"),
-       "4":  hp("h_ref_exp_out [J/kg]",    "P_ref_exp_out [Pa]"),
-   }
+      ax.set_yscale("log")
+      ax.set_xlabel("Enthalpy [kJ/kg]")
+      ax.set_ylabel("Pressure [kPa]")
+      ax.legend()
+      plt.show()
 
-   fig, ax = plt.subplots(figsize=(7.2, 5.0))
-   ax.plot(h_liq, p_sat, label="Sat. liquid")
-   ax.plot(h_vap, p_sat, label="Sat. vapor")
-
-   path = ["1*", "1", "2", "2*", "3*", "3", "4", "1*"]
-   xs = [pts[p][0] for p in path]
-   ys = [pts[p][1] for p in path]
-   ax.plot(xs, ys, marker="o", linestyle=":", label="Ref. cycle")
-
-   ax.set_yscale("log")
-   ax.set_xlabel("Enthalpy [kJ/kg]")
-   ax.set_ylabel("Pressure [kPa]")
-   ax.legend()
-   plt.show()
-
-The full script in the repo extends this minimal core with the T–h
-panel, the lines of the operating conditions, and the open / filled
-marker convention used in the figure above.
-
-Run both scripts from the repository root to regenerate the figures.
-
-.. code-block:: bash
-
-   uv sync --locked
-   uv run python scripts/visualization/mollier_cycle_R32.py
-   uv run python scripts/visualization/mollier_ts_R32.py
-
-The script pins ``mpl.rcParams["svg.hashsalt"]`` so the resulting SVG
-is byte-identical across runs — the same convention used by the validation
-figures in ``scripts/validation/``.
+   `scripts/visualization/mollier_cycle_R32.py
+   <https://github.com/bet-lab/TMHP/blob/main/scripts/visualization/mollier_cycle_R32.py>`_
+   adds the T–s diagram, the lines of the operating point and the markers of the
+   figure above. In a TMHP checkout, ``uv run python
+   scripts/visualization/mollier_cycle_R32.py`` writes the figure.
 
 Going further
 =============
 
-- **Other refrigerants** — change ``REF`` (and re-run
-  ``analyze_steady`` with the same operating point) to compare
-  cycle shapes across R290, R410A, R134a, etc.
-- **Other diagrams** — the library also includes a ``mollier_diagram``
-  module with T–h, P–h, and T–s plotters in
-  :doc:`../api/support/visualization`. These are styled with
-  `dartwork-mpl <https://github.com/dartworklabs/dartwork-mpl>`_,
-  a thin matplotlib utility layer that is pulled in automatically
-  by ``uv sync``.
-- **Multi-point overlays** — pass several ``analyze_steady``
-  results to the same figure to compare cycles at different
-  outdoor temperatures or different LWT set-points.
+- For another refrigerant, change ``REF`` and run ``analyze_steady`` at the same
+  operating point. :doc:`swap-refrigerant` compares four fluids this way.
+- To compare operating points, draw the rows of several ``analyze_steady`` calls
+  into one diagram.
+- :doc:`../api/support/visualization` has ready plotters for P–h, T–h and T–s
+  diagrams.

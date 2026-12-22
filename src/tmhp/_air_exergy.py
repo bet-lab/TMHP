@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from . import calc_util as cu
+from ._boiler_results import seconds_since_previous_row
 from .constants import c_w, rho_w
 
 if TYPE_CHECKING:
@@ -392,12 +393,11 @@ def boiler_exergy(
     *,
     ref: str,
     C_tank: float,
-    dt: float,
     air_heat_capacity_rate: Callable[[pd.Series, pd.Series], pd.Series],
     mixed_water_exergy: Callable[[pd.DataFrame, pd.Series], pd.Series],
     subsystem_exergy: "Callable[[pd.DataFrame, pd.Series], SubsystemExergy | None] | None" = None,
 ) -> pd.DataFrame:
-    """Append boiler balances to a copy using full tank capacity [J/K] and step length [s].
+    """Append boiler balances to a copy using full tank capacity [J/K].
 
     *subsystem_exergy* adds the columns of the subsystems' ``calc_exergy()`` to the copy and returns the sum of
     their terms (:func:`tmhp._subsystem_coupling.subsystem_exergy`), which joins the system input and the tank
@@ -472,8 +472,9 @@ def boiler_exergy(
     tank_level = df["tank_level [-]"] if "tank_level [-]" in df.columns else 1.0
     C_tank_actual = C_tank * tank_level
     T_tank_K_prev = T_tank_K.shift(1)
-    df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / dt
-    df.loc[df.index[0], "Xst_tank [W]"] = 0.0
+    elapsed_s = seconds_since_previous_row(df)
+    df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / elapsed_s
+    df.loc[elapsed_s.isna(), "Xst_tank [W]"] = 0.0  # no step before the row
 
     # ── 8. Subsystem exergy (calc_exergy of the Subsystem protocol) ──
     sub_exergy = subsystem_exergy(df, T0_K) if subsystem_exergy is not None else None

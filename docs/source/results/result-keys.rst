@@ -1060,7 +1060,7 @@ without a running cycle carry NaN or 0.
       - ``Xc_ground [W]`` of the source-water evaporator (named by location): the water's exergy drop across it minus ``X_ref_water [W]``.
     * - ``Xst_tank [W]``
       - ASHPB (d), GSHPB (d), WSHPB (d)
-      - Rate at which exergy is stored in the tank water.
+      - Rate at which exergy is stored in the tank water: from the tank temperature of the row above, over the time between the two rows (``time [s]``), which takes the steps as equally long. 0 on the first row, and on every row of a table given to ``postprocess_exergy`` without ``time [s]``, ``time [h]`` or a pandas time index.
     * - ``x_ref_cmp_in [J/kg]``
       - ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)
       - Specific flow exergy of the refrigerant at the compressor suction.

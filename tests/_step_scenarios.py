@@ -125,7 +125,7 @@ def run_step_driven(model: AirSourceHeatPumpBoiler, name: str, dt_s: int) -> pd.
     Tsup = np.asarray(kw["T_sup_w_schedule"], dtype=float)
     Tsur = np.asarray(kw["T_sur_schedule"], dtype=float)
 
-    # State that _postprocess relies on (analyze_dynamic sets these too).
+    # State that analyze_dynamic sets too.
     model.time = time
     model.dt = dt_s
     model.dhw_flow_m3s = dhw

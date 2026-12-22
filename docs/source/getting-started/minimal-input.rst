@@ -14,8 +14,6 @@ What you give
 - ``hp_capacity`` [W] is the nameplate duty at the rating point of the class.
 - ``ref`` is the refrigerant, a CoolProp fluid name.
 
-.. system diagram goes here
-
 .. list-table::
     :class: stack-narrow
     :header-rows: 1

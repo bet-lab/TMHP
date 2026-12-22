@@ -113,7 +113,7 @@ fields. Each summary row represents one catalogue, with the model-class
 totals and averages repeated in the ``class_`` columns. The binding counts
 are JSON objects keyed by the model's limit labels.
 
-**5. Refresh what is read from the results.** Three outputs are computed from
+**5. Refresh what is read from the results.** Four outputs are computed from
 the results and are committed:
 
 - the site's data (``scripts.data.gen_validation_data``):
@@ -124,29 +124,41 @@ the results and are committed:
   ``validation/results/gate_a/``), from the unit CSVs alone;
 - the parity figure (``scripts.validation.parity_figure``,
   ``docs/source/_static/validation_parity.svg`` and ``.png``), from the unit
-  CSVs alone.
+  CSVs alone;
+- the data of the charts on the validation pages (``scripts.data.figures``,
+  into ``docs/source/_static/data/figures/``). Run it without a name: it
+  rewrites every chart whose inputs changed. A new ASHPB (air-to-water) unit
+  joins the charts by itself, and so does an ASHP (air-to-air) unit of Daikin or
+  Fujitsu. An ASHP unit of another manufacturer needs a group of its own in
+  ``scripts/data/figures/parity_groups.py``.
 
 ``tests/test_study_results_current.py`` checks that Gate A matches the
-results, and ``tests/test_parity_provenance.py`` that the figure states the
-statistics of the scored units.
+results, ``tests/test_parity_provenance.py`` that the figure states the
+statistics of the scored units, and ``tests/test_validation_docs_alignment.py``
+that the charts draw the results.
 
-**6. Update the page figures.** The text of :doc:`/validation/index` quotes the point
-counts (attempted and evaluated), the source and sink temperature spans, the
-manufacturers, refrigerants and capacity range of the set, the residuals table
-whose row labels carry unit counts ("ASHPB, 10 units"), and
-:doc:`/validation/ashpb-parity` the ASHPB table with one row per
-scored unit. The repository's
-``README.md`` quotes the family figures, and
-:doc:`/concepts/shared/compressor` the discharge-control counts of
-the ASHPB points. A new unit changes some of these, and
-``tests/test_validation_docs_alignment.py`` and
-``tests/test_discharge_control_page.py`` then fail with the value the results
+**6. Update the numbers in the text.** Four pages and the ``README.md`` quote
+the results:
+
+- :doc:`/validation/index`: the point counts (attempted and evaluated), the
+  source and sink temperature spans, the manufacturers, refrigerants and
+  capacity range of the set, and the residuals table, whose row labels carry
+  unit counts ("ASHPB, 10 units");
+- :doc:`/validation/ashp-parity` and :doc:`/validation/ashpb-parity`: the mean
+  errors in the first sentences and in the description of each chart, and the
+  ASHPB table with one row per scored unit;
+- :doc:`/concepts/shared/compressor`: the discharge-control counts of the
+  ASHPB points;
+- ``README.md``: the figures of each family.
+
+A new unit changes some of these, and ``tests/test_validation_docs_alignment.py``
+and ``tests/test_discharge_control_page.py`` then fail with the value the results
 give. Edit the pages to that value. Some figures are also written in the test
 itself (the row labels, and the four scrolls and six rotaries of the
 ASHPB set); if a new unit changes them, update them in the test as well.
-Run the four test files of step 6 until they pass.
+Run the four test files of steps 5 and 6 until they pass.
 
-**7. Commit.** Commit ``validation/results/``, the regenerated data and figure,
+**7. Commit.** Commit ``validation/results/``, the regenerated data and figures,
 ``validation/registry/sources.yaml`` if you rebuilt it, and the page and test
 edits. Pushing to ``main`` rebuilds the site.
 
@@ -320,9 +332,9 @@ a low sensible heat ratio asks the model to carry as sensible heat a duty that
 is partly latent. The ASHP (air-to-air) catalogues record each cooling point's
 sensible heat ratio in its ``note`` field for exactly this reason, and its
 indoor wet bulb with it (``"WB 19 C, SHR 0.74, wet coil"``). Record both: the
-wet-coil study (``validation/wet_coil_shr/simulate.py``; :doc:`/validation/ashp-parity`, *Cooling
-and latent load*) needs the wet bulb to run a row at the humidity it was
-published at. Look for the wet bulb in the table's header before concluding
+wet-coil study (``validation/wet_coil_shr/simulate.py``;
+:doc:`/validation/indoor-coil`) needs the wet bulb to run a row at the humidity
+it was published at. Look for the wet bulb in the table's header before concluding
 that a source does not give one: Fujitsu prints it on a line of its own under
 the indoor dry bulbs (``°CDB 17.8 21.1 …`` / ``°CWB 12.2 15.6 …``), one per
 column, and the first transcription of those tables kept the dry bulbs only.

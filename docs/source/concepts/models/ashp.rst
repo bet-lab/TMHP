@@ -473,7 +473,7 @@ At a fixed total duty a wetter room needs a smaller temperature difference at
 the coil, so the evaporating temperature rises — while less of the duty is
 sensible cooling. In this example the electrical input falls with it (997 W
 dry, 909 W at 50 %), as it does on 179 of the 180 Daikin catalogue rows
-(:doc:`/validation/ashp-parity`, *Cooling and latent load*). That is what these
+(:doc:`/validation/indoor-coil`). That is what these
 conditions give, not a rule. Where the pressure ratio is on its floor a warmer
 evaporator lifts the condensing temperature with it, and the input can rise:
 a 2.5 kW unit delivering 2 kW at 15 °C outdoor and 35 °C room draws 248.9 W
@@ -617,7 +617,7 @@ What it leaves out, beyond the assumptions above:
   of the Daikin rows closer to the catalogue on average — the dry coil runs
   them low — but not evenly: above the catalogue on the rows with the most
   latent load, still well below it on those with the least
-  (:doc:`/validation/ashp-parity`, *Cooling and latent load*). The
+  (:doc:`/validation/indoor-coil`). The
   validation results are those of the dry coil.
 - **Re-evaporation.** The water that evaporates off a wet coil while the
   compressor is off (the latent degradation of EnergyPlus) is not modelled.

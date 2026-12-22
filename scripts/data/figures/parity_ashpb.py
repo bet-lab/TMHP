@@ -6,12 +6,17 @@ from typing import Any
 
 import pandas as pd
 
-from scripts.data._common import REPO_ROOT
-from scripts.data.figures.parity_ashp import committed, dots, files_of, mean_line, table_rows, without_frost
-
-UNITS = tuple(
-    sorted(p.stem for p in (REPO_ROOT / "validation/catalogs").glob("*.yaml") if p.stem.startswith(("pan", "sam")))
+from scripts.data.figures.parity_ashp import (
+    committed,
+    dots,
+    files_of,
+    mean_line,
+    table_rows,
+    units_of,
+    without_frost,
 )
+
+UNITS = units_of("ASHPB")
 INPUTS = (*files_of(UNITS), "scripts/data/figures/parity_ashp.py")
 #: Nearly all the units are rated at these outdoor temperatures [°C]; the others hold two or three points of one unit.
 SHARED = (-15.0, -7.0, 2.0, 7.0, 25.0)

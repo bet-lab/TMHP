@@ -128,10 +128,9 @@ flow is laminar; give the flow of your loop as ``ground_flow_ref_lpm``
 
 Build a field that is not a rectangle of equal single U-tube boreholes
 (other positions, mixed depths, double U-tubes, boreholes in series) with
-:mod:`tmhp.borefield`; see *Bore fields and pipe configurations* in
-:doc:`/concepts/shared/ground-response`. Every constructor argument, with the
-checks the constructor makes, is in the :doc:`GSHPB API reference
-</api/models/gshpb>`.
+:mod:`tmhp.borefield`; see :doc:`/concepts/shared/bore-fields`. Every
+constructor argument, with the checks the constructor makes, is in the
+:doc:`GSHPB API reference </api/models/gshpb>`.
 
 Catch a field that is too small
 ===============================

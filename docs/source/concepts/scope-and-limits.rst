@@ -219,7 +219,7 @@ Air side
         ``request_basis="sensible"``).
         The default indoor ``UA`` was not derived for a wet coil, and the
         model's sensible heat ratio lies above the catalogues'
-        (:doc:`/validation/ashp-parity`, *Cooling and latent load*). The GSHP
+        (:doc:`/validation/indoor-coil`). The GSHP
         indoor coil is always dry
       - ``Q_iu_sensible [W]``, ``Q_iu_latent [W]``, ``SHR_iu [-]`` and
         ``m_dot_iu_condensate [kg/s]`` on every ASHP row (latent 0, ratio 1

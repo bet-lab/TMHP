@@ -13,10 +13,17 @@ from validation.parity.spec import load_all
 from scripts.data._common import REPO_ROOT, rounded
 from tmhp import OperatingLimitWarning
 
-DAIKIN = ("daikin_rxm20a", "daikin_rxm25a", "daikin_rxm35a", "daikin_rxm42a", "daikin_rxm50a")
-FUJITSU = ("fujitsu_asuh09lpas", "fujitsu_asuh12lpas")
 #: The catalogues give no point between the last temperature with frost and 6 °C [°C].
 FROST_BELOW = 5.0
+
+
+def units_of(model_class: str, manufacturer: str | None = None) -> tuple[str, ...]:
+    """The catalogues of a model class, or of one manufacturer in it."""
+    return tuple(c.slug for c in load_all() if c.model_class == model_class and manufacturer in (None, c.manufacturer))
+
+
+DAIKIN = units_of("ASHP", "Daikin")
+FUJITSU = units_of("ASHP", "Fujitsu")
 
 
 def files_of(slugs: tuple[str, ...]) -> tuple[str, ...]:

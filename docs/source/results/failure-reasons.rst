@@ -285,7 +285,10 @@ A request above a limit
 
 An inverter unit asked for more than an
 operating limit allows does not stop: its controller lowers the compressor
-frequency until the limit holds. This applies to the boilers (asked for a
+frequency until the limit holds. The exception is a GSHP or GSHPB in the
+coupled ground-flow mode, or with a ``ground_flow_lpm`` given to the call
+(:doc:`/concepts/shared/ground-flow`): it does not reduce the duty, and a
+request above the largest duty leaves it off. In every other case this applies to the boilers (asked for a
 fixed duty), to ``AirSourceHeatPump``, which reports the same
 ``capacity_binding`` names plus ``"cycle"`` for a coil at its largest airflow
 and the widest approach the search admits, and to ``GroundSourceHeatPump``,
@@ -297,7 +300,8 @@ search smaller duties and return the **duty the search finds** (to 1 % of the
 request by a boiler, to 0.1 % by ``AirSourceHeatPump`` and 0.5 % by
 ``GroundSourceHeatPump``), not a failure. The search tries a ladder of smaller
 duties and bisects between a rung that runs and a neighbouring rung that does
-not (a boiler closes the condensing limit directly, below). A boiler refused
+not (a boiler refused by ``condensing_temp_above_max`` closes that limit
+directly, below). A boiler refused
 by a limit that tightens with the duty (the pressure ratio, the condensing
 temperature, an outdoor coil that absorbs too little at its largest airflow)
 tries the smallest rung first and stops there, without trying a smaller
@@ -319,9 +323,12 @@ runs:
         ``failure_detail`` (no cycle: condensing at or above the critical
         point) when the duties that run end on the condensing limit
       - ``"condensing_temperature"``
-      - A smaller condenser approach lowers the condensing pressure. The
-        duty that condenses on the limit is found by a secant on the
-        condensing temperature (three cycle solves), not by the ladder.
+      - A smaller condenser approach lowers the condensing pressure. For
+        ``condensing_temp_above_max`` the duty that condenses on the limit is
+        found by a secant on the condensing temperature (three cycle solves),
+        not by the ladder. A request with no cycle has no condensing
+        temperature to start the secant from: the ladder and the bisection
+        close on the limit from below, to 1 % of the request.
     * - ``discharge_temp_above_max``, or ``cycle_invalid`` with
         ``failure_detail == "discharge_state_undefined"``
       - ``"discharge_temperature"``
@@ -364,7 +371,11 @@ whose smallest duty tried condenses above the limit reports
 
 Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in``,
 ``optimizer_failed`` and ASHPB's ``hx_not_converged`` with ``failure_detail ==
-"outdoor_coil_excess_at_min_airflow"``. A request with no cycle at all is, with the boilers, a
+"outdoor_coil_excess_at_min_airflow"``. Nor is any request of a GSHP or GSHPB
+in the coupled ground-flow mode or with a given ``ground_flow_lpm``. A request
+above the speed ceiling is then off with
+``failure_reason == "compressor_max_speed"``, ``capacity_clamped == "max"`` and
+``capacity_binding`` ``None``. A request with no cycle at all is, with the boilers, a
 condensing temperature -- the tank temperature plus the condenser approach
 the duty needs -- at or above the critical point. With the condensing limit
 it is treated as beyond that limit: reduced onto it when a smaller duty runs
@@ -459,13 +470,13 @@ This is robust across all ``failure_reason`` values and is
 also the recommended check inside ``analyze_dynamic``, where
 ``failure_reason`` is per-step.
 
-The ``analyze_dynamic`` frames of ASHPB, GSHPB and WSHPB carry a
-``failure_reason`` column. A step on which the thermostat did not call
-for heat, or on which the compressor ran, is ``none``. A step that was
+The ``analyze_dynamic`` frames of all five models carry a
+``failure_reason`` column. A step on which the compressor was not called,
+or on which it ran, is ``none``. A step that was
 called but whose cycle could not be solved carries the reason and is an
 off-mode row: ``hp_is_on == False``, ``converged == False``, zero heat and
-power, NaN COP, and no heat into the tank or out of the ground. The call
-for heat persists, so the next step tries again.
+power, NaN COP, and no heat into the tank or out of the ground. A boiler's
+call for heat persists, so the next step tries again.
 
 **"Which steps were stopped, and why?"** Look at
 ``failure_reason`` directly (``df.attrs["operating_limits"]`` has the counts
@@ -688,7 +699,7 @@ the recommended lever to pull when you hit each one.
     to tell these apart. A running unit can deliver less than requested
     (``capacity_clamped == "max"``) without reporting a failure.
 
-.. dropdown:: ``hx_not_converged`` — HX residual exceeded tolerance
+.. dropdown:: ``hx_not_converged`` — a heat exchanger cannot carry the duty
     :icon: alert
     :color: warning
 
@@ -810,7 +821,7 @@ the recommended lever to pull when you hit each one.
     until even the minimum-speed duty condenses above it. In a dynamic run
     the thermostat normally stops the heat pump before that: an upper set
     point above the tank temperature the envelope allows at the nameplate
-    duty is capped there at construction (``UserWarning``,
+    duty is capped there at construction (``OperatingLimitWarning``,
     ``T_tank_w_setpoints_requested``). A called step past that cut-out -- a
     stratified tank whose coil-side water is hotter than the sensor, a
     minimum run time -- runs at the reduced duty or is an off row with this
@@ -834,10 +845,9 @@ the recommended lever to pull when you hit each one.
     The cycle returns no state and the model falls back to the off-mode
     row, with zero heat and power.
 
-    **What to do.** Usually the optimiser probed an evaporating
-    temperature that is too low for the tank temperature. Move the
-    operating point away from the tank temperature or check the
-    tank-loop inputs.
+    **What to do.** Check the tank and water-loop temperatures given for
+    this point. The condensing temperature is the tank temperature plus the
+    condenser approach, so the evaporating side does not cause this.
 
 .. dropdown:: Ground-coupled reasons
     :icon: alert

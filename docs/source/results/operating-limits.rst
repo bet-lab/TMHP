@@ -81,10 +81,7 @@ that did not run at all reports a ``failure_reason`` instead; look it up in
 An off row at the speed floor (``failure_reason == "compressor_min_speed"``)
 carries ``capacity_clamped == "min"``: the least duty the unit delivers is
 more than the request, and ``Q_min [W]`` is that least duty. Its
-``capacity_binding`` names the limit that set the least duty:
-``"compressor"`` when it is the compressor at ``rps_min``, another value of
-the table, such as ``"discharge_temperature"``, when that limit held the
-bottom of the range. Each limit is described in the sections below.
+``capacity_binding`` is ``"compressor"``, the compressor at ``rps_min``. Each limit is described in the sections below.
 
 Ground-loop API and migration
 -----------------------------
@@ -474,7 +471,7 @@ that temperature, and at construction
 * a ``T_tank_w_upper_bound`` above it is replaced by it, and a
   ``T_tank_w_lower_bound`` that is not below it is moved down to keep the
   width of the band (the ASHPB's 60–65 °C becomes 52.9–57.9 °C with R410A);
-* a ``UserWarning`` says what was changed, and
+* an ``OperatingLimitWarning`` says what was changed, and
   ``T_tank_w_setpoints_requested`` keeps the values asked for.
 
 Up to the cut-out the machine runs at its nameplate duty and the thermostat
@@ -535,8 +532,8 @@ catalogue points it acts on are described in :doc:`/concepts/shared/compressor`.
 Efficiency outside the map data
 -------------------------------
 
-Steady results of every family carry ``efficiency_extrapolated`` (bool):
-the point lies outside the data of a default efficiency map (30–110 rev/s and
+Steady results of every family, and the dynamic results of ASHP, carry
+``efficiency_extrapolated`` (bool): the point lies outside the data of a default efficiency map (30–110 rev/s and
 the hull in pressure ratio and evaporating temperature). With shape factors in
 ``compressor_scale`` the overall-efficiency map is checked at the transformed
 speed and pressure ratio.

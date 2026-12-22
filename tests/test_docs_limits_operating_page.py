@@ -357,20 +357,16 @@ def test_the_discharge_limit_with_and_without_the_suction_control(page: str) -> 
         assert which == case, (case, actual, off.dT_superheat, cap)
 
 
-def test_an_off_row_at_the_floor_names_the_limit_that_set_the_least_duty(page: str, r32_boiler) -> None:
-    from tmhp.min_capacity import mark_below_min_capacity
-
+def test_an_off_row_at_the_floor_names_the_compressor(page: str, r32_boiler) -> None:
     reason, clamped = _in_sentence(
         page,
         r"An off row at the speed floor \(``failure_reason == \"(\w+)\"``\) carries ``capacity_clamped == "
         r"\"(\w+)\"``: the least duty the unit delivers is more than the request, and ``Q_min \[W\]`` is that least "
         r"duty\.",
     )
-    floor_binding, other = _in_sentence(
+    (floor_binding,) = _in_sentence(
         page,
-        r"Its ``capacity_binding`` names the limit that set the least duty: ``\"(\w+)\"`` when it is the compressor "
-        r"at ``rps_min``, another value of the table, such as ``\"(\w+)\"``, when that limit held the bottom of the "
-        r"range\.",
+        r"Its ``capacity_binding`` is ``\"(\w+)\"``, the compressor at ``rps_min``\.",
     )
     point = dict(T_tank_w=60.0, T0=-20.0)
     below = _steady(r32_boiler, Q_ref_tank=1500.0, **point)
@@ -381,11 +377,23 @@ def test_an_off_row_at_the_floor_names_the_limit_that_set_the_least_duty(page: s
     running = _steady(r32_boiler, Q_ref_tank=1.0001 * below["Q_min [W]"], **point)
     assert running["hp_is_on"] and running["failure_reason"] == "none"
     assert running["cmp_rpm [rpm]"] / 60.0 == pytest.approx(r32_boiler.rps_min, rel=1e-6)
-    # Another limit that held the bottom is carried over.
-    assert other != floor_binding and other in {limit.binding for limit in LIMITS}
-    assert mark_below_min_capacity({}, 1000.0)["capacity_binding"] == floor_binding
-    row = mark_below_min_capacity({}, 1000.0, other)
-    assert row["capacity_binding"] == other and row["capacity_clamped"] == clamped
+    # The other families say the same, in heating and in cooling.
+    others = [
+        _steady(_build(tmhp.AirSourceHeatPump), Q_r_iu=load, T0=outdoor, T_a_room=room)
+        for load, outdoor, room in ((-100.0, 0.0, 20.0), (100.0, 35.0, 27.0))
+    ]
+    others.append(_steady(_build(tmhp.GroundSourceHeatPump), Q_r_iu=-100.0, T0=0.0, T_a_room=20.0))
+    for cls in (tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler):
+        others.append(_steady(_build(cls), T_tank_w=55.0, T_source=10.0, Q_ref_tank=300.0))
+    for row in others:
+        assert (row["failure_reason"], row["capacity_clamped"], row["capacity_binding"]) == (
+            reason,
+            clamped,
+            floor_binding,
+        )
+    # A small duty refused by the discharge limit is no speed-floor row: it names that limit as its reason.
+    refused = _steady(r32_boiler, T_tank_w=55.0, T0=-24.0, Q_ref_tank=1000.0)
+    assert refused["failure_reason"] == "discharge_temp_above_max" and refused["capacity_clamped"] is None
 
 
 # ---------------------------------------------------------------------------
@@ -614,9 +622,9 @@ def test_cut_outs_and_the_capped_band(page: str) -> None:
     )
     _whole(
         _bullet(page, "says what was changed"),
-        r"a ``UserWarning`` says what was changed, and ``T_tank_w_setpoints_requested`` keeps the values asked for\.",
+        r"an ``OperatingLimitWarning`` says what was changed, and ``T_tank_w_setpoints_requested`` keeps the values asked for\.",
     )
-    with pytest.warns(UserWarning):
+    with pytest.warns(tmhp.OperatingLimitWarning):
         ashpb = tmhp.AirSourceHeatPumpBoiler(ref="R410A")
     assert ashpb.T_tank_w_setpoints_requested == (value(asked_low), value(asked_high))
     assert ashpb.T_tank_w_upper_bound == pytest.approx(condensing_tank_cutout(ashpb))

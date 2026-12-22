@@ -516,7 +516,7 @@ SEARCH = (
 )
 SEARCH_METHOD = (
     "The search tries a ladder of smaller duties and bisects between a rung that runs and a neighbouring rung that "
-    "does not (a boiler closes the condensing limit directly, below). A boiler refused by a limit that tightens with "
+    "does not (a boiler refused by ``condensing_temp_above_max`` closes that limit directly, below). A boiler refused by a limit that tightens with "
     "the duty (the pressure ratio, the condensing temperature, an outdoor coil that absorbs too little at its largest "
     "airflow) tries the smallest rung first and stops there, without trying a smaller duty, when such a limit refuses it "
     "too. "
@@ -548,6 +548,16 @@ FAILURE_PAGE_SEARCH_PHRASES = (
     "only when the search finds no duty that runs.",
     "Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in``, ``optimizer_failed`` and ASHPB's "
     '``hx_not_converged`` with ``failure_detail == "outdoor_coil_excess_at_min_airflow"``.',
+)
+COUPLED_FLOW = (
+    "Nor is any request of a GSHP or GSHPB in the coupled ground-flow mode or with a given ``ground_flow_lpm``. A "
+    'request above the speed ceiling is then off with ``failure_reason == "compressor_max_speed"``, '
+    '``capacity_clamped == "max"`` and ``capacity_binding`` ``None``.'
+)
+NO_CYCLE_BY_THE_LADDER = (
+    "For ``condensing_temp_above_max`` the duty that condenses on the limit is found by a secant on the condensing "
+    "temperature (three cycle solves), not by the ladder. A request with no cycle has no condensing temperature to "
+    "start the secant from: the ladder and the bisection close on the limit from below, to {} % of the request."
 )
 CONSTANT_FAN = (
     "A request the coil cannot carry is answered as for a variable fan: the unit runs at a smaller duty when its "
@@ -633,6 +643,37 @@ def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
     assert all(abs(found["Q_ref_tank [W]"] - f * 3000.0) > 1.0 for f in _REDUCTION_LADDER)
     above = _quiet(_own_solve(small), small, 35.0, 10.0, found["Q_ref_tank [W]"] + value(boiler) / 100.0 * 3000.0)
     assert above["failure_reason"] != "none"
+
+
+def test_a_prescribed_ground_flow_is_not_reduced() -> None:
+    _once(_page("results", "failure-reasons.rst"), COUPLED_FLOW)
+    gshp, gshpb = _quiet(tmhp.GroundSourceHeatPump), _quiet(tmhp.GroundSourceHeatPumpBoiler)
+    rows = (
+        _quiet(gshp.analyze_steady, -20000.0, 0.0, 20.0, T_bhe_wall=10.0, ground_flow_lpm=15.0),
+        _quiet(gshpb.analyze_steady, 55.0, 10.0, 40000.0, ground_flow_lpm=30.0),
+    )
+    for row in rows:
+        assert not row["hp_is_on"] and row["failure_reason"] == "compressor_max_speed"
+        assert row["capacity_clamped"] == "max" and row["capacity_binding"] is None
+        assert np.isnan(row["Q_max [W]"])
+    # The same boiler with its own flow runs at the largest duty instead.
+    running = _quiet(gshpb.analyze_steady, 55.0, 10.0, 40000.0)
+    assert running["hp_is_on"] and running["capacity_binding"] == "compressor"
+
+
+def test_a_request_with_no_cycle_closes_on_the_condensing_limit_from_below() -> None:
+    (step,) = sentence(_page("results", "failure-reasons.rst"), NO_CYCLE_BY_THE_LADDER)
+    assert value(step) / 100.0 == _REDUCTION_REL_TOL
+    model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32")
+    own = _own_solve(model)
+    for request, reason in ((15000.0, "condensing_temp_above_max"), (40000.0, "cycle_invalid")):
+        assert _quiet(own, model, 60.0, 10.0, request)["failure_reason"] == reason
+    on_limit = _quiet(model.analyze_steady, 60.0, 10.0, 15000.0)
+    below = _quiet(model.analyze_steady, 60.0, 10.0, 40000.0)
+    assert on_limit["T_ref_cond_sat_v [°C]"] == pytest.approx(model.T_cond_max, abs=0.01)
+    assert below["capacity_binding"] == on_limit["capacity_binding"] == "condensing_temperature"
+    short = on_limit["Q_ref_tank [W]"] - below["Q_ref_tank [W]"]
+    assert 0.0 < short <= value(step) / 100.0 * 40000.0
 
 
 def _own_solve(model):

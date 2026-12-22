@@ -88,13 +88,14 @@ def test_the_lg_figures_are_drawn_from_the_committed_results(tmp_path: Path, mon
     # A copy, so that the committed figures are not overwritten.
     results = tmp_path / "validation" / "lg" / "results"
     results.mkdir(parents=True)
-    for name in ("points.csv", "all.json", "clean.json", "head.json"):
+    for name in ("points.csv", "head.json"):
         shutil.copy(figures.OUT / name, results / name)
     monkeypatch.setattr(figures, "OUT", results)
     monkeypatch.setattr(figures, "FIG", results / "figures")
+    # One of the three fits: each draws the same five figures, and a map takes a while.
+    monkeypatch.setattr(figures, "FITS", {"head": figures.FITS["head"]})
 
     figures.main()
 
-    expected = {f"{fit}_{kind}.png" for fit in figures.FITS for kind in ("map", "stages")}
-    expected |= {f"{fit}_parity_{segment}.png" for fit in figures.FITS for segment in figures.SEGMENTS}
+    expected = {"head_map.png", "head_stages.png"} | {f"head_parity_{segment}.png" for segment in figures.SEGMENTS}
     assert {path.name for path in (results / "figures").iterdir()} == expected

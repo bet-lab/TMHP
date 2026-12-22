@@ -105,7 +105,7 @@ GSHP, 9 kW for the boilers.
 
       .. list-table::
          :header-rows: 1
-         :widths: 44 17 39
+         :widths: 47 17 36
 
          * - Size and its argument
            - Value
@@ -142,7 +142,7 @@ GSHP, 9 kW for the boilers.
 
       .. list-table::
          :header-rows: 1
-         :widths: 44 17 39
+         :widths: 47 17 36
 
          * - Size and its argument
            - Value
@@ -182,7 +182,7 @@ GSHP, 9 kW for the boilers.
 
       .. list-table::
          :header-rows: 1
-         :widths: 44 17 39
+         :widths: 47 17 36
 
          * - Size and its argument
            - Value
@@ -213,7 +213,7 @@ GSHP, 9 kW for the boilers.
 
       .. list-table::
          :header-rows: 1
-         :widths: 44 17 39
+         :widths: 47 17 36
 
          * - Size and its argument
            - Value
@@ -247,7 +247,7 @@ GSHP, 9 kW for the boilers.
 
       .. list-table::
          :header-rows: 1
-         :widths: 44 17 39
+         :widths: 47 17 36
 
          * - Size and its argument
            - Value

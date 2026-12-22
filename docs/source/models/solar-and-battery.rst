@@ -177,7 +177,7 @@ at noon and at 19:00. Only 0.30 kWh of the array output goes
 straight to the inverter (``E_pv_to_inv [W]``). The battery is full
 before noon and charges again in the afternoon; it covers the start of
 each draw and is empty before the draw ends. The grid supplies the remaining 3.41 kWh
-(``E_grid_import [W]``). There is no grid export, so 2.90 kWh of array
+(``E_grid_import [W]``). There is no grid export, so 2.89 kWh of array
 output is discarded (``E_dump [W]``).
 
 GSHPB with a routed collector

@@ -63,6 +63,26 @@ def test_a_cell_too_hot_to_generate_gives_nothing():
     assert r["T_pv_K"] > pv.T_ref_pv_K + 1.0 / pv.beta_pv
 
 
+@pytest.mark.parametrize(
+    ("cell", "irradiance", "T0_C", "eta"),
+    [
+        # The law gives more than the cell absorbs: all of it leaves as electricity, and the cell stays at the air.
+        ({"alp_pv": 0.15}, 1000.0, -10.0, 0.15),
+        # So little cooling that the law's own feedback reaches one: the limits still hold.
+        ({"h_o": 1.0, "eta_pv": 0.2, "beta_pv": 0.01}, 1000.0, 35.0, 0.0),
+        ({"h_o": 1.0, "eta_pv": 0.2, "beta_pv": 0.01, "alp_pv": 0.2}, 1100.0, 0.0, 0.2),
+    ],
+)
+def test_the_efficiency_stays_between_nothing_and_all_that_is_absorbed(cell, irradiance, T0_C, eta):
+    pv = PhotovoltaicSystem(**cell)
+    r = _run(pv, irradiance, T0_C)
+    assert r["eta_pv"] == eta
+    assert r["E_pv_out"] == pytest.approx(eta * irradiance * pv.A_pv, rel=1e-12)
+    assert r["T_pv_K"] == pytest.approx(T0_C + 273.15 + irradiance * (pv.alp_pv - eta) / (2.0 * pv.h_o), rel=1e-12)
+    law = pv.eta_pv * (1.0 - pv.beta_pv * (r["T_pv_K"] - pv.T_ref_pv_K))
+    assert min(max(law, 0.0), pv.alp_pv) == eta
+
+
 def test_no_sun_leaves_the_cell_at_the_outdoor_air():
     r = _run(PhotovoltaicSystem(), 0.0, 10.0)
     assert r["T_pv_K"] == 283.15

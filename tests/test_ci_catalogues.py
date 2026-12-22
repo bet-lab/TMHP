@@ -13,7 +13,7 @@ GITHUB = Path(__file__).resolve().parents[1] / ".github"
 
 def test_numerical_workflow_keeps_two_isolated_installs_and_a_separate_preflight():
     workflow = yaml.safe_load((GITHUB / "workflows/numerical.yml").read_text())
-    assert workflow[True] == {"schedule": [{"cron": "43 4 * * 1"}], "workflow_dispatch": None}
+    assert workflow[True] == {"workflow_dispatch": None}
     catalogues = workflow["jobs"]["catalogues"]
     assert catalogues["defaults"]["run"]["shell"] == "bash"  # Actions invokes bash with -eo pipefail.
     locked, candidate, immutable = [step["run"] for step in catalogues["steps"] if "run" in step]

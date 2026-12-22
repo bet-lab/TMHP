@@ -155,7 +155,7 @@ def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> Non
         "The EnergyPlus plugin row of the compatibility matrix runs in ``energyplus.yml``, one job per EnergyPlus "
         "release, each leaving a receipt.",
         "on pull requests and ``main`` pushes that touch ``src/tmhp/integrations/``, ``tests/compat/``, the FMU "
-        "build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and every Monday",
+        "build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and once a month",
         "That workflow is informational, not a required check.",
         "Its OMSimulator FMI 3.0 job and its Simulink FMI 3.0 S3 job pass only while they show exactly the expected "
         "limitations listed in :doc:`/integrations/compatibility`; any red job is a finding to review.",
@@ -166,7 +166,7 @@ def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> Non
         "link.",
     ):
         assert words in section, words
-    # The triggers the section names are the workflow's: the same paths on both events, main only, Mondays.
+    # The triggers the section names are the workflow's: the same paths on both events, main only, once a month.
     workflows = DOC.parents[3] / ".github" / "workflows"
     compat = yaml.safe_load((workflows / "compat.yml").read_text(encoding="utf-8"))
     events = compat.get("on", compat.get(True))  # YAML 1.1 reads the bare key ``on`` as true
@@ -181,8 +181,8 @@ def test_the_status_update_procedure_is_on_the_host_tests_page(text: str) -> Non
     assert set(events["pull_request"]["paths"]) == paths
     assert set(events["push"]["paths"]) == paths
     assert events["push"]["branches"] == ["main"]
-    # Every Monday: any day of the month, any month, day of week 1.
-    assert [entry["cron"].split()[2:] for entry in events["schedule"]] == [["*", "*", "1"]]
+    # Once a month: the first day of any month, any day of the week.
+    assert [entry["cron"].split()[2:] for entry in events["schedule"]] == [["1", "*", "*"]]
     assert yaml.safe_load((workflows / "energyplus.yml").read_text(encoding="utf-8"))["name"] == "EnergyPlus"
     # The jobs the section names: S3 alone except in OMSimulator FMI 3.0, and only the FMI 3.0 runs judged by
     # the expected-limitation check.

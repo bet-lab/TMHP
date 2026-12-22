@@ -418,6 +418,17 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- The compressor-speed search finds the solution when an efficiency model of
+  your own has no value at some speeds
+  ([#296](https://github.com/bet-lab/TMHP/issues/296), merged 2026-12-23).
+  With a model valid only up to 30 rev/s of a 15–150 rev/s range, or only near
+  both ends of it, the search looked at invalid speeds alone and reported
+  `converged == False`; when the invalid speeds lay between the lowest speed
+  and the peak it raised `ValueError`. It now samples the range at 65 speeds
+  and searches each stretch of valid ones, from the lowest speed up. A request
+  above the duty of every valid speed runs at the valid speed of the largest
+  duty, with `capacity_clamped == "max"`. The default efficiency maps have a
+  value at every speed, so their results do not change.
 - Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
   no negative amount of it
   ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The

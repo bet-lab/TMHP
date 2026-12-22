@@ -180,6 +180,21 @@ window.tmhpCharts = (() => {
     })));
   }
 
+  /**
+   * The switches above a chart, each {name, options, at}. An item with `when` is shown for those options alone: one
+   * entry per switch, an option's place or a list of them, and null for any.
+   */
+  function switches(choices = [], change) {
+    const chosen = choices.map(item => item.at ?? 0);
+    return {
+      node: choices.length ? html("div", { class: "tc-controls" }, choices.map((item, i) => choice({
+        label: item.name, value: chosen[i], options: item.options.map((label, value) => ({ label, value })),
+        change: value => { chosen[i] = value; change(); },
+      }))) : null,
+      shown: item => !item.when || item.when.every((wanted, i) => wanted === null || [].concat(wanted).includes(chosen[i])),
+    };
+  }
+
   /** The series of a chart with their marks; `mark` is line, dash, fill or dot. */
   function legend(items) {
     return html("ul", { class: "tc-legend" }, items.map(item => html("li", {},
@@ -210,5 +225,5 @@ window.tmhpCharts = (() => {
     }
   }
 
-  return { define, svg, html, number, ticks, scale, line, steps, frame, follow, color, annotate, head, slider, choice, legend };
+  return { define, svg, html, number, ticks, scale, line, steps, frame, follow, color, annotate, head, slider, choice, switches, legend };
 })();

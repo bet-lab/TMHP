@@ -9,7 +9,7 @@
  */
 (() => {
   "use strict";
-  const { define, svg, html, number, line, frame, follow, color, annotate, head, slider, choice } = window.tmhpCharts;
+  const { define, svg, html, number, line, frame, follow, color, annotate, head, slider, switches } = window.tmhpCharts;
 
   /** A range that holds a panel's values whatever the switches say, so that the axis stays put. */
   function domain(panel, series) {
@@ -60,8 +60,8 @@
   const closest = distances => distances.reduce((best, distance, i) => distance < distances[best] ? i : best, 0);
 
   define("xy-chart", (view, data) => {
-    const chosen = (data.choices ?? []).map(item => item.at ?? 0);
-    const shown = item => !item.when || item.when.every((wanted, i) => wanted === null || [].concat(wanted).includes(chosen[i]));
+    const controls = switches(data.choices, () => render(drawn));
+    const shown = controls.shown;
     const inPanel = (index, items = data.series) => items.filter(item => (item.panel ?? 0) === index);
     const withUnit = (value, { digits = 1, unit }) => value === null ? "–" : number(value, digits) + (unit ? " " + unit : "");
     const readX = value => data.x.duration ? duration(value) : withUnit(value, data.x);
@@ -78,11 +78,7 @@
     const picked = html("span", { class: "tc-picked" });
     const plots = html("div", { class: "tc-plots" });
     const cursor = slider(data.x.name, i => select(i));
-    const controls = data.choices && html("div", { class: "tc-controls" }, data.choices.map((item, i) => choice({
-      label: item.name, value: chosen[i], options: item.options.map((label, value) => ({ label, value })),
-      change: value => { chosen[i] = value; render(drawn); },
-    })));
-    view.replaceChildren(...[controls, html("p", { class: "tc-now-line" }, now, " ", picked), plots, cursor.node].filter(Boolean));
+    view.replaceChildren(...[controls.node, html("p", { class: "tc-now-line" }, now, " ", picked), plots, cursor.node].filter(Boolean));
 
     let drawn = 0;
     let at = data.at;

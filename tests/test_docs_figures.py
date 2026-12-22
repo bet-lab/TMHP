@@ -68,6 +68,15 @@ def _check_roles(series: list[dict[str, Any]]) -> None:
     assert not {"heat", "ground"} <= roles, "red-green colour-blind readers see one colour"
 
 
+def _check_switches(data: dict[str, Any], items: list[dict[str, Any]]) -> None:
+    """An item with ``when`` names options that the switches above the chart have."""
+    counts = [len(choice["options"]) for choice in data.get("choices", [])]
+    for item in items:
+        for wanted, count in zip(item.get("when", [None] * len(counts)), counts, strict=True):
+            options = [] if wanted is None else wanted if isinstance(wanted, list) else [wanted]
+            assert all(0 <= option < count for option in options), item
+
+
 @pytest.mark.parametrize("name", _files_of("run-chart"))
 def test_a_run_over_time_has_one_value_for_every_step(name: str) -> None:
     data = _payload(name)
@@ -77,12 +86,14 @@ def test_a_run_over_time_has_one_value_for_every_step(name: str) -> None:
         for series in panel["series"]:
             assert len(series["values"]) == count + bool(series.get("ends")), (panel["name"], series["name"])
         _check_roles(panel["series"])
+        _check_switches(data, [panel, *panel["series"], *panel.get("limits", [])])
+    _check_switches(data, [*data.get("bands", []), *data.get("events", [])])
 
 
 @pytest.mark.parametrize("name", _files_of("xy-chart"))
 def test_curves_have_a_height_for_every_place_and_name_the_switches_that_show_them(name: str) -> None:
     data = _payload(name)
-    switches = [len(choice["options"]) for choice in data.get("choices", [])]
+    _check_switches(data, [*data["series"], *data.get("bands", []), *data.get("marks", [])])
     for index in range(len(data["panels"])):
         series = [item for item in data["series"] if item.get("panel", 0) == index]
         assert series, f"panel {index} is empty"
@@ -93,11 +104,6 @@ def test_curves_have_a_height_for_every_place_and_name_the_switches_that_show_th
         ), item["name"]
         if item.get("draw") != "dots":
             assert item["x"] == sorted(item["x"]), item["name"]
-        if "when" in item:
-            assert len(item["when"]) == len(switches)
-            for wanted, count in zip(item["when"], switches, strict=True):
-                options = [] if wanted is None else wanted if isinstance(wanted, list) else [wanted]
-                assert all(0 <= option < count for option in options), item["name"]
 
 
 @pytest.mark.parametrize("name", _files_of("range-chart"))

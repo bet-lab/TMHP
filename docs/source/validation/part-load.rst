@@ -18,6 +18,9 @@ smallest load the unit can run at. Below that load the unit is off.
     (:doc:`compressor-maps`).
 
 
+.. _two-different-curves:
+.. _panel-a-fixed-temperatures:
+
 What the curves show
 ====================
 
@@ -161,6 +164,8 @@ the rated 9 kW.
     maximum capacity at the same temperatures or by the rated capacity; the
     chart below uses the points of EN 14825.
 
+
+.. _panel-b-the-certification-trajectory:
 
 Against certified units
 =======================

@@ -114,7 +114,10 @@ MOVED_SECTIONS = {
     ("integrations/compatibility", "running-simulink"): "contributing/host-tests#running-simulink",
     ("integrations/compatibility", "compat-simulink"): "contributing/host-tests#compat-simulink",
     ("integrations/compatibility", "manual-hosts"): "contributing/host-tests#manual-hosts",
-    ("getting-started/first-dynamic-simulation", "adding-two-hot-water-draws"): "tutorials/realistic-dynamic-simulation",
+    (
+        "getting-started/first-dynamic-simulation",
+        "adding-two-hot-water-draws",
+    ): "tutorials/realistic-dynamic-simulation",
     ("getting-started/first-dynamic-simulation", "time-step-and-the-thermostat"): "concepts/shared/thermostat",
     ("getting-started/first-dynamic-simulation", "time-step-and-thermostat"): (
         "concepts/shared/thermostat#time-step-and-thermostat"
@@ -122,14 +125,22 @@ MOVED_SECTIONS = {
     ("getting-started/installation", "running-the-dev-checks"): "contributing/dev-checks#lint-types-and-tests",
     ("getting-started/installation", "building-the-docs-locally"): "contributing/dev-checks#build-the-docs",
     ("validation/index", "capacity"): "validation/ashpb-parity#capacity",
-    ("validation/index", "cooling-and-latent-load"): "validation/ashp-parity#cooling-and-latent-load",
-    ("validation/index", "indoor-coil-conductance"): "validation/ashp-parity#indoor-coil-conductance",
+    ("validation/index", "cooling-and-latent-load"): "validation/indoor-coil#cooling-and-latent-load",
+    ("validation/index", "indoor-coil-conductance"): "validation/indoor-coil#indoor-coil-conductance",
     ("validation/index", "calibrated-parity"): "validation/calibrated",
     ("validation/index", "validation-calibrated-parity"): "validation/calibrated",
     ("validation/index", "id3"): "validation/ashp-parity#validation-residual-figure",
-    ("validation/index", "id4"): "validation/ashp-parity#validation-daikin-wet-coil",
-    ("validation/index", "id5"): "validation/ashp-parity#validation-fujitsu-wet-coil",
-    ("validation/index", "id6"): "validation/ashp-parity#validation-implied-indoor-conductance",
+    ("validation/index", "id4"): "validation/indoor-coil#validation-daikin-wet-coil",
+    ("validation/index", "id5"): "validation/indoor-coil#validation-fujitsu-wet-coil",
+    ("validation/index", "id6"): "validation/indoor-coil#validation-implied-indoor-conductance",
+    ("validation/ashp-parity", "cooling-and-latent-load"): "validation/indoor-coil#cooling-and-latent-load",
+    ("validation/ashp-parity", "indoor-coil-conductance"): "validation/indoor-coil#indoor-coil-conductance",
+    ("validation/ashp-parity", "validation-daikin-wet-coil"): "validation/indoor-coil#validation-daikin-wet-coil",
+    ("validation/ashp-parity", "validation-fujitsu-wet-coil"): "validation/indoor-coil#validation-fujitsu-wet-coil",
+    (
+        "validation/ashp-parity",
+        "validation-implied-indoor-conductance",
+    ): "validation/indoor-coil#validation-implied-indoor-conductance",
     ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
     ("results/operating-limits", "compressor-efficiency-baseline-and-speed"): (
         "concepts/shared/compressor#compressor-efficiency-baseline-and-speed"
@@ -329,6 +340,9 @@ def test_each_renamed_heading_keeps_an_id_no_label_could_keep(page: str, old: st
 #: Renamed headings whose old id only that heading used: an explicit label above the heading keeps it.
 #: (page, old id) and the id of the renamed heading.
 LABELLED_RENAMES = {
+    ("validation/part-load", "two-different-curves"): "what-the-curves-show",
+    ("validation/part-load", "panel-a-fixed-temperatures"): "what-the-curves-show",
+    ("validation/part-load", "panel-b-the-certification-trajectory"): "against-certified-units",
     ("concepts/models/gshpb", "stc-to-ground-loop"): "solar-heat-to-the-ground-loop",
     ("concepts/models/gshpb", "stc-routed-between-tank-and-ground"): "solar-heat-routed-between-tank-and-ground",
     ("integrations/index", "model-core-and-adapter-seams"): "how-energyplus-and-an-fmi-master-run-the-ashpb",

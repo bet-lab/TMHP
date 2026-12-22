@@ -19,6 +19,7 @@ from __future__ import annotations
 import io
 import re
 import subprocess
+import textwrap
 from collections.abc import Callable
 from pathlib import Path
 
@@ -278,7 +279,7 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     at_minus_seven = _stats(ashpb[ashpb.t_source_C == -7.0])[1]
     below = _stats(ashpb[ashpb.t_source_C < -7.0])[1]
     expected = (
-        f"the bias is {_signed(frost_free[1])} % over the {frost_free[2]} points at +7 °C outdoor and above, "
+        f"The bias is {_signed(frost_free[1])} % over the {frost_free[2]} points at +7 °C outdoor and above, "
         f"where the coil does not frost, {_signed(at_two)} % at +2 °C, {_signed(at_minus_seven)} % at -7 °C "
         f"and {_signed(below)} % below -7 °C"
     )
@@ -316,14 +317,14 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
         f"and the {words[len(others)]} R-32 and R-290 units at {min(others):.1f} to {max(others):.1f} %"
     ) in ashp
     assert "not* a refrigerant effect" not in ashp
-    # The paragraph whole, from its lead to the closing link, and the note after it: observations only, so a
+    # The paragraph whole, from its lead to the closing link, and the heading after it: observations only, so a
     # conclusion about refrigerant cannot come back in other words, appended to a sentence, between two or after.
     paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n[ \t]*\n", _read(ASHP_PAGE))]
     (at,) = (
         i for i, p in enumerate(paragraphs) if p.startswith("**Both ASHP refrigerants are present for a reason.**")
     )
     paragraph = paragraphs[at]
-    assert paragraphs[at + 1] == ".. note::", "ashp-parity.rst: the refrigerant paragraph is followed by its note"
+    assert paragraphs[at + 1].startswith("What the indoor coil changes ==="), "the refrigerant paragraph ends its fold"
     assert paragraph == (
         "**Both ASHP refrigerants are present for a reason.** Daikin's pair-application range is entirely R-32. "
         "Without the Fujitsu R-410A units that panel would say nothing about whether the physics carries across "
@@ -361,7 +362,7 @@ def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame)
     quotes(high, gap.max(), "largest gap")
     (mean,) = sentence(raw, "the largest is {} % worse on average over the fifteen conditions")
     quotes(mean, gap.mean(), "mean gap")
-    rows = table(raw, "machine's from the same product line")
+    rows = table(raw, "The published COP of the three sizes")
     for label, cells in rows.items():
         if label == "Condition":
             continue
@@ -387,12 +388,12 @@ def test_index_air_to_water_unit_table_matches_the_harness(points: pd.DataFrame)
         ]
         mape, bias, evaluated, attempted = _stats(unit)
         assert cells == [
-            first.refrigerant,
-            first.compressor_type,
-            first.injection,
             f"{mape:.1f} %",
             f"{_signed(bias)} %",
             f"{evaluated} / {attempted}",
+            first.refrigerant,
+            first.compressor_type,
+            first.injection,
         ], (first.unit, cells)
     # Every unit runs on the one set of default maps: the harness passes no compressor kind to the model.
     from tmhp.compressor_efficiency import COEFFICIENT_VERSION
@@ -499,12 +500,8 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     row = re.sub(r"\s+", " ", _list_table_row(raw, "ASHP, Fujitsu, 2 units"))
     assert f"{_signed(cool)} % in cooling, {_signed(heat)} % in heating" in row
 
-    # The paragraph's figures are the Daikin units' and says so; the Fujitsu units run high in both modes.
+    # "The two Fujitsu units run high": in both modes.
     assert cool > 0.0 and heat > 0.0
-    assert (
-        "The figures in the rest of this paragraph are those of the five Daikin units; the Fujitsu units run high in "
-        "both modes"
-    ) in " ".join(ashp.split())
     daikin = points[_daikin(points)]
     assert daikin.unit.nunique() == 5
     cooling = daikin[daikin["mode"] == "cooling"]
@@ -515,19 +512,121 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     ) in ashp
     by_t_cool = {t: _stats(cooling[cooling.t_source_C == t])[1] for t in sorted(cooling.t_source_C.unique())}
     assert max(by_t_cool.values()) < 0.0 and max(by_t_cool, key=by_t_cool.get) == hi  # "low at every ..., least at 40"
-    shr = _cooling_shr(cooling)
-    errors = (cooling.cop_pred - cooling.cop_target) / cooling.cop_target * 100.0
-    dry, wet = errors[shr >= 0.95], errors[shr < 0.75]
-    assert (
-        f"(sensible heat ratio 0.95 or above, {len(dry)} rows) run {_signed(dry.mean())} %, and those with the most "
-        f"latent load (below 0.75, {len(wet)} rows) {_signed(wet.mean())} %"
-    ) in ashp
     heating = daikin[daikin["mode"] == "heating"]
-    temps = {t: _signed(_stats(heating[heating.t_source_C == t])[1]) for t in sorted(heating.t_source_C.unique())}
+    by_t_heat = {t: _stats(heating[heating.t_source_C == t])[1] for t in sorted(heating.t_source_C.unique())}
+    assert by_t_heat.pop(-15.0) > 0.0 > max(by_t_heat.values())  # "low at every outdoor temperature but the coldest"
+
+
+def _bias_lines(name: str) -> dict[tuple[str, int], dict[float, float]]:
+    """The mean lines of a bias chart: (series name, option of its switch) -> outdoor temperature -> bias [%]."""
+    return {
+        (line["name"], line.get("when", [0])[0]): dict(zip(line["x"], line["y"], strict=True))
+        for line in _figure(name)["series"]
+        if line.get("draw") != "dots"
+    }
+
+
+def _alt(page: str, chart: str) -> str:
+    """The alternative text of a chart of a page, with ASCII minus."""
+    match = re.search(rf"^    :name: {chart}\n    :alt: (.*)$", _read(page), flags=re.MULTILINE)
+    assert match, f"{page} has no chart {chart}"
+    return match.group(1).replace("−", "-")
+
+
+def test_ashp_bias_chart_draws_the_results(points: pd.DataFrame) -> None:
+    """The dots and means of the air-to-air chart are the committed points; its alternative text and prose quote it."""
+    daikin = points[_daikin(points)]
+    lines = _bias_lines("parity-ashp")
+    for mode, name in (("heating", "Heating"), ("cooling", "Cooling")):
+        rows = daikin[daikin["mode"] == mode]
+        (cloud,) = (s for s in _figure("parity-ashp")["series"] if s["name"] == f"{name} point")
+        assert len(cloud["x"]) == len(rows)
+        means = {t: _stats(rows[rows.t_source_C == t])[1] for t in rows.t_source_C.unique()}
+        assert lines[f"{name} mean", 0] == pytest.approx(means, abs=1e-3)
+    heat, bare = lines["Heating mean", 0], lines["Heating mean, no frost", 0]
+    # "acts at 0 °C and below. Without it the same rows run high."
+    assert set(bare) == {t for t in heat if t <= 0.0} and min(bare.values()) > 0.0
+    # "At 0 °C the two smallest units run 19 to 25 % low and the three larger ones 2 to 5 % low": by rated size.
+    at_zero = daikin[(daikin["mode"] == "heating") & (daikin.t_source_C == 0.0)]
+    low = -((at_zero.cop_pred / at_zero.cop_target - 1.0) * 100.0)
+    small = at_zero.nominal_kW.isin(sorted(at_zero.nominal_kW.unique())[:2])
     assert (
-        f"the bias is {temps[0.0]} % at 0 °C, {temps[-5.0]} % at -5 °C, {temps[-10.0]} % at -10 °C and "
-        f"{temps[-15.0]} % at -15 °C outdoor, against {temps[6.0]} % and {temps[10.0]} % at 6 and 10 °C"
-    ).replace("+", "") in ashp.replace("+", "")
+        f"At 0 °C the two smallest units run {low[small].min():.0f} to {low[small].max():.0f} % low and the three "
+        f"larger ones {low[~small].min():.0f} to {low[~small].max():.0f} % low"
+    ) in _flat(ASHP_PAGE)
+    alt = _alt(ASHP_PAGE, "parity-ashp-chart")
+    assert (
+        f"In heating the mean is {_signed(heat[-15.0])} % at -15 °C, {_signed(heat[-10.0])} % at -10 °C, "
+        f"{_signed(heat[0.0])} % at 0 °C and {_signed(heat[6.0])} % at 6 °C, and without the frost adjustment it is "
+        f"{_signed(bare[-15.0])} % at -15 °C and {_signed(bare[0.0])} % at 0 °C."
+    ) in alt
+    cool = lines["Cooling mean", 0]
+    assert f"between {_signed(min(cool.values()))} and {_signed(max(cool.values()))} % from 20 to 40 °C" in alt
+    mape, bias, *_ = _stats(daikin)
+    cool_bias = _stats(daikin[daikin["mode"] == "cooling"])[1]
+    flat = _flat(ASHP_PAGE)
+    assert f"the COP of the five Daikin units runs {-bias:.1f} % below their catalogues on average" in flat
+    assert f"brings the mean cooling bias from {_signed(cool_bias)} to" in flat
+
+
+def test_ashpb_bias_chart_draws_the_results(points: pd.DataFrame) -> None:
+    """The means of the air-to-water chart, for each option of its switch, and what the page says about them."""
+    ashpb = points[_ashpb(points)]
+    groups = (ashpb, ashpb[~_injected(ashpb)], ashpb[_injected(ashpb)])
+    assert _figure("parity-ashpb")["choices"][0]["options"] == ["All units", "No injection", "Injection"]
+    lines = _bias_lines("parity-ashpb")
+    for option, rows in enumerate(groups):
+        for t, bias in lines["Mean", option].items():
+            assert bias == pytest.approx(_stats(rows[rows.t_source_C == t])[1], abs=1e-3), (option, t)
+        # "Without the adjustment the same rows run high."
+        assert min(lines["Mean, no frost", option].values()) > 0.0
+    mean, bare = lines["Mean", 0], lines["Mean, no frost", 0]
+    # "low where the coil frosts, high in warm air"
+    assert max(mean[t] for t in (-15.0, -7.0, 2.0)) < 0.0 < min(mean[t] for t in (7.0, 25.0))
+    assert (
+        f"For all units the mean is {_signed(mean[-15.0])} % at -15 °C, {_signed(mean[-7.0])} % at -7 °C, "
+        f"{_signed(mean[2.0])} % at 2 °C, {_signed(mean[7.0])} % at 7 °C and {_signed(mean[25.0])} % at 25 °C. "
+        f"Without the frost adjustment it is {_signed(bare[2.0])} % at 2 °C."
+    ) in _alt(ASHPB_PAGE, "parity-ashpb-chart")
+    single, injected = lines["Mean", 1], lines["Mean", 2]
+    assert all(injected[t] < single[t] for t in (-15.0, -7.0, 2.0))
+    mape, bias, *_ = _stats(ashpb)
+    flat = _flat(ASHPB_PAGE)
+    assert f"{_signed(injected[-15.0])} % against {_signed(single[-15.0])} % at -15 °C" in flat
+    assert (
+        f"the COP of the ten ASHPB (air-to-water) units lies {bias:.1f} % above their catalogues on average, with a "
+        f"mean absolute error of {mape:.1f} %"
+    ) in flat
+    at_25, at_16 = ashpb[ashpb.t_source_C == 25.0], ashpb[ashpb.t_source_C == 16.0]
+    assert (
+        f"The frost-free figure is {_signed(mean[7.0])} % at +7 °C but {_signed(_stats(at_25)[1])} % over the "
+        f"{len(at_25)} points at +25 °C and {_signed(_stats(at_16)[1])} % over the three at +16 °C"
+    ) in flat
+    assert len(at_16) == 3
+
+
+def test_group_chart_draws_the_groups_of_the_table(points: pd.DataFrame) -> None:
+    """Each bar and circle of the group chart is the bias and MAPE of its group, and the alternative text says so."""
+    names = {
+        "ASHPB": "ASHPB, 10 units",
+        "No injection": "ASHPB, no injection, 6 units",
+        "Injection": "ASHPB, injection, 4 units",
+        "ASHP, Daikin": "ASHP, Daikin, 5 units",
+        "Daikin, cooling": "Daikin cooling",
+        "Daikin, heating": "Daikin heating",
+        "ASHP, Fujitsu": "ASHP, Fujitsu, 2 units",
+    }
+    rows = _figure("parity-groups")["rows"]
+    assert [row["name"] for row in rows] == list(names)
+    labels = list(names.values())
+    stats = [_stats(points[INDEX_ROWS[label](points)]) for label in labels]
+    for row, label, (mape, bias, *_) in zip(rows, labels, stats, strict=True):
+        assert row["text"].replace("−", "-") == f"{_signed(bias)} %, {mape:.1f} %", label
+        (bar,), (circle,) = row["segments"], row["marks"]
+        assert bar["from"] + bar["to"] == pytest.approx(bias, abs=0.01) and circle["at"] == pytest.approx(
+            mape, abs=0.01
+        )
+        assert f"{_signed(bias)} and {mape:.1f} %" in _alt("docs/source/validation/index.rst", "parity-groups-chart")
 
 
 #: The row label of each model class in the capacity tables of the parity pages.
@@ -540,6 +639,7 @@ def _capacity_rows(page: str) -> list[list[str]]:
     """The body rows of the capacity list-table of a parity page, each as its cells."""
     section = _read(page).split("\nCapacity\n========\n", 1)[1]
     table = section.split(".. list-table::", 1)[1].split("\n\n", 2)[1]  # past the options, up to the blank line
+    table = textwrap.indent(textwrap.dedent(table), "    ")  # the table is folded
     header, *rows = (
         [cell.strip() for cell in row.split("\n      - ")] for row in ("\n" + table).split("\n    * - ")[1:]
     )
@@ -595,7 +695,15 @@ def test_parity_capacity_tables_print_the_manifest(page: str, model_class: str) 
         assert f"the condensing temperature limit binds {_COUNT_WORDS[counts['condensing_temperature']]}." in flat
         # The probe asks for the multiplier of the published duty, the lower bound's headroom.
         assert f"the probe requests {multiplier:g} times the published duty" in flat
+        assert (
+            f"the units deliver {100.0 * scores['adopted']['capacity_ratio_mean']:.2f} % of the published duty" in flat
+        )
     else:
+        headroom = sorted(100.0 * score["capacity_ceiling_headroom_mean"] for score in scores.values())
+        assert (
+            "Every ASHP point delivers its published duty, and on average the units could deliver "
+            f"{headroom[0]:.0f} to {headroom[1]:.0f} % of it."
+        ) in _flat(page)
         assert all(not score["capacity_binding_counts"] for score in scores.values())
 
 
@@ -611,7 +719,7 @@ def test_parity_pages_quote_the_discharge_control_strata() -> None:
     (only,) = by_class["ASHP"].values()
     assert only["stratum"] == "no_control"
     assert (
-        f"All {only['points_usable']} scored ASHP points ran without discharge control "
+        f"All {only['points_usable']} scored ASHP points run without discharge control "
         f"({only['cop_MAPE_pct']:.1f} % MAPE and {_signed(only['cop_bias_pct'])} % bias)."
     ) in _flat(ASHP_PAGE)
     # ASHPB: one figure pair per stratum, in the order the page names them.
@@ -623,7 +731,7 @@ def test_parity_pages_quote_the_discharge_control_strata() -> None:
         return f"{row['cop_MAPE_pct']:.1f} % and {_signed(row['cop_bias_pct'])} %"
 
     assert (
-        f"COP MAPE and bias were {pair('no_control')} without discharge control "
+        f"COP MAPE and bias are {pair('no_control')} without discharge control "
         f"({ashpb['no_control']['points_usable']} points), {pair('reduced_superheat')} with reduced superheat "
         f"({ashpb['reduced_superheat']['points_usable']} points), and {pair('wet_suction')} with wet suction "
         f"({ashpb['wet_suction']['points_usable']} points)."

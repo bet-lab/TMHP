@@ -15,8 +15,10 @@ have no comparable COP.
    temperature.
 
    :doc:`ashp-parity`. How close the ASHP units come in cooling and heating,
-   what the offset is made of, and what the wet indoor coil and its
-   conductance change.
+   and what the offset is made of.
+
+   :doc:`indoor-coil`. What dehumidification and the indoor conductance do to
+   the cooling COP and the sensible heat ratio.
 
    :doc:`calibrated`. How the error changes when the compressor maps are
    calibrated to each ASHPB catalogue.
@@ -32,6 +34,7 @@ have no comparable COP.
 
     ashpb-parity
     ashp-parity
+    indoor-coil
     calibrated
     part-load
     defaults
@@ -39,6 +42,79 @@ have no comparable COP.
 
 Parity
 ======
+
+The bias is the mean of the signed COP errors, and the mean absolute error
+(MAPE) counts every error as positive. Where the two are equally large, all
+points err to the same side.
+
+.. _validation-group-headlines:
+
+.. chart:: range-chart
+    :data: parity-groups
+    :name: parity-groups-chart
+    :alt: COP bias and mean absolute error of each group. ASHPB +1.2 and 6.4 %, without injection +2.4 and 6.9 %, with injection −1.1 and 5.4 %. ASHP, Daikin −9.3 and 10.1 %, in cooling −12.8 and 12.8 %, in heating −5.9 and 7.4 %. ASHP, Fujitsu, not scored, +16.7 and 23.7 %.
+
+    COP error of the default model against the catalogues. The ten ASHPB units are
+    split by the injection circuit of the compressor, the five Daikin units by
+    mode. The two Fujitsu units are rated to another standard and are not scored.
+
+.. dropdown:: What each group is, with the points evaluated
+
+    .. list-table::
+        :header-rows: 1
+        :widths: 30 12 12 14 32
+
+        * - Group
+          - COP MAPE
+          - Bias
+          - Evaluated
+          - What it is
+        * - ASHPB, 10 units
+          - 6.4 %
+          - +1.2 %
+          - 145 / 153
+          - Low at and below +2 °C, most below −7 °C, where frost and defrost are
+            adjusted; high at +7 °C and above, most at +16 and +25 °C
+        * - ASHPB, no injection, 6 units
+          - 6.9 %
+          - +2.4 %
+          - 93 / 93
+          - Rotary compressors without injection: the machines the single-stage
+            cycle represents
+        * - ASHPB, injection, 4 units
+          - 5.4 %
+          - −1.1 %
+          - 52 / 60
+          - Scroll compressors with vapour or flash injection, which the
+            single-stage cycle does not represent; reported, not corrected
+        * - ASHP, Daikin, 5 units
+          - 10.1 %
+          - −9.3 %
+          - 360 / 360
+          - EN 14511; low in cooling and in heating
+        * - Daikin cooling
+          - 12.8 %
+          - −12.8 %
+          - 180 / 180
+          - Low at every outdoor temperature, least at 40 °C
+        * - Daikin heating
+          - 7.4 %
+          - −5.9 %
+          - 180 / 180
+          - Low at every outdoor temperature but −15 °C, frosting or not
+        * - Daikin heating at or below −7 °C
+          - 6.7 %
+          - −2.2 %
+          - 60 / 60
+          - Low at −10 °C, optimistic at −15 °C
+        * - ASHP, Fujitsu, 2 units
+          - 23.7 %
+          - **+16.7 %**
+          - 244 / 244
+          - Shown but not scored: AHRI 210/240, COP boundary not stated;
+            +4.4 % in cooling, +34.4 % in heating
+
+The explorer below shows every point. Choose a unit to see its errors.
 
 .. raw:: html
 
@@ -131,48 +207,63 @@ Parity
     panel are those of the scored units; the two units shown but not scored
     are drawn as hollow grey rings.
 
-.. list-table:: Coverage
-    :header-rows: 1
-    :widths: 30 70
+.. dropdown:: What the catalogues cover
 
-    * - Dimension
-      - Span
-    * - Families
-      - ASHPB (``AirSourceHeatPumpBoiler``), ASHP (``AirSourceHeatPump``)
-    * - Refrigerants
-      - R32, R410A, R290
-    * - Nominal capacity
-      - 2.0 – 16.0 kW, a factor of eight
-    * - Manufacturers
-      - Panasonic, Samsung, Daikin, Fujitsu
-    * - Points
-      - 757 attempted, 749 evaluated
-    * - Modes
-      - Heating and cooling
-    * - Source temperature
-      - −15 to +46.1 °C (scored units −15 to +40 °C)
-    * - Sink temperature
-      - 15 to 65 °C leaving water / indoor dry bulb
+    .. list-table::
+        :header-rows: 1
+        :widths: 30 70
 
+        * - Dimension
+          - Span
+        * - Families
+          - ASHPB (``AirSourceHeatPumpBoiler``), ASHP (``AirSourceHeatPump``)
+        * - Refrigerants
+          - R32, R410A, R290
+        * - Nominal capacity
+          - 2.0 – 16.0 kW, a factor of eight
+        * - Manufacturers
+          - Panasonic, Samsung, Daikin, Fujitsu
+        * - Points
+          - 757 attempted, 749 evaluated
+        * - Modes
+          - Heating and cooling
+        * - Source temperature
+          - −15 to +46.1 °C (scored units −15 to +40 °C)
+        * - Sink temperature
+          - 15 to 65 °C leaving water / indoor dry bulb
 
-.. admonition:: How to read these numbers
-    :class: important
+**Nothing here is fitted to anything here.** Every unit is run with the
+library's default values, unchanged. The only per-unit inputs are values the
+manufacturer publishes about the machine itself: nameplate capacity,
+refrigerant and, where published, compressor displacement and rated airflow.
+:doc:`defaults` states where the evidence for each default value comes from.
 
-    **Nothing here is fitted to anything here.** Every unit is run with the
-    library's default values, unchanged. The only per-unit inputs are values the
-    manufacturer publishes about the machine itself — nameplate capacity,
-    refrigerant, and, where the manufacturer publishes them at all, compressor
-    displacement and rated air flow. Those have the same status as the
-    nameplate: specification, not tuning. Where the evidence for a default came
-    from is a separate page, :doc:`defaults`.
+**A point is not evaluated** when the model delivers more than 1 % less than the
+published duty: its COP then describes a different operating point. The
+explorer lists these points too, and the results record ``capacity_short``.
 
-    **The explorer lists every attempted point.** If the model delivers more
-    than 1 % less than the published duty, its COP describes a different
-    operating point. That point is not evaluated, and the comparison records
-    ``capacity_short``. Below the minimum continuous duty, the model switches
-    the unit off and reports ``failure_reason == "compressor_min_speed"``.
-    These points are not evaluated either. No catalogue point falls below
+.. dropdown:: How capacity is scored
+    :name: validation-capacity-ratio
+
+    The capacity ratio is the duty the model delivers at the catalogue request
+    divided by the published duty. The capacity score includes short points. A
+    point that falls more than 1 % short contributes to the capacity score and is
+    excluded from the COP score.
+
+    The headroom is the largest duty found by a probe divided by the published
+    duty. Where the probe finds the maximum, the point is a ceiling; where the
+    unit meets the largest request of the probe, its headroom is a lower bound.
+    Below the minimum continuous duty the model switches the unit off and reports
+    ``failure_reason == "compressor_min_speed"``; no catalogue point falls below
     that minimum.
+
+    Capacity scores are grouped by catalogue status and model class. In
+    ``summary.csv``, the ``class_`` columns describe the model class and status of
+    the catalogue on that row. In ``manifest.json``,
+    ``capacity_by_status_and_model_class`` uses the status keys ``adopted``
+    (scored) and ``hold`` (shown but not scored) for the groups present in the
+    results. The tables are on :ref:`the ASHPB page <capacity-ashpb>` and
+    :ref:`the ASHP page <capacity-ashp>`.
 
 
 .. _validation-reading-the-residuals:
@@ -180,86 +271,27 @@ Parity
 Reading the residuals
 =====================
 
-There is no single headline number: the two families answer different
-questions, and the set mixes rating standards (EN 14511 and AHRI 210/240) that
-define COP differently, so each family is reported on its own and nothing is
-pooled across standards. The harness runs the two catalogues shown but not
-scored and writes their results, but no statistic of the scored units
-includes them. For every unit, the compressor efficiencies come from the same
-default compressor maps, ``ossorio-r290-2026-11-30`` (:doc:`compressor-maps`),
-applied unchanged (:doc:`/concepts/shared/compressor`) inside the compressor
-operating envelope (:doc:`/results/operating-limits`). Read every figure below and on the
-parity pages with three properties of those maps:
+There is no single headline number. The two families answer different questions,
+and the set mixes rating standards (EN 14511 and AHRI 210/240) that define COP
+differently, so each family is reported on its own.
 
-- **They are one compressor's.** The maps are fitted to 134 measured points
-  of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
-  refrigerant and its compressor: the rotary and swing compressors of the set
-  as much as its scrolls. To model a particular machine, calibrate the maps
-  to its data (:func:`tmhp.calibrate_compressor`). No figure on this page,
-  on :doc:`ashpb-parity` or on :doc:`ashp-parity` is calibrated;
-  :ref:`validation-calibrated-parity` calibrates the maps for the ASHPB units.
+Every unit runs on the same default compressor maps,
+``ossorio-r290-2026-11-30``, inside the compressor operating envelope
+(:doc:`/results/operating-limits`). Read every figure above and on the parity
+pages with three properties of those maps:
+
+- **They are one compressor's**, an R290 scroll, whatever the refrigerant and the
+  compressor of the unit (:doc:`compressor-maps`). To model a particular
+  machine, calibrate the maps to its data (:func:`tmhp.calibrate_compressor`).
+  No figure on this page, on :doc:`ashpb-parity` or on :doc:`ashp-parity` is
+  calibrated; :ref:`validation-calibrated-parity` calibrates the maps for the
+  ASHPB units.
 - **Outside their data they are followed as they are.** The data cover 30 to
   110 rev/s and a hull in pressure ratio and evaporating temperature; outside
   it the result carries ``efficiency_extrapolated``.
 - **The electrical input is taken at the inverter input.** The maps are
   fitted on the power of compressor and inverter together; there is no
   separate drive model.
-
-.. _validation-group-headlines:
-
-.. list-table::
-    :header-rows: 1
-    :widths: 34 12 12 12 30
-
-    * - Group
-      - COP MAPE
-      - Bias
-      - Evaluated
-      - What it is
-    * - ASHPB, 10 units
-      - 6.4 %
-      - +1.2 %
-      - 145 / 153
-      - Low at and below +2 °C, most below −7 °C, where frost and defrost are
-        adjusted; high at +7 °C and above, most at +16 and +25 °C
-    * - ASHPB, no injection, 6 units
-      - 6.9 %
-      - +2.4 %
-      - 93 / 93
-      - Rotary compressors without injection: the machines the single-stage
-        cycle represents
-    * - ASHPB, injection, 4 units
-      - 5.4 %
-      - −1.1 %
-      - 52 / 60
-      - Scroll compressors with vapour or flash injection, which the
-        single-stage cycle does not represent; reported, not corrected
-    * - ASHP, Daikin, 5 units
-      - 10.1 %
-      - −9.3 %
-      - 360 / 360
-      - EN 14511; low in cooling and in heating
-    * - Daikin cooling
-      - 12.8 %
-      - −12.8 %
-      - 180 / 180
-      - Low at every outdoor temperature, least at 40 °C
-    * - Daikin heating
-      - 7.4 %
-      - −5.9 %
-      - 180 / 180
-      - Low at every outdoor temperature but −15 °C, frosting or not
-    * - Daikin heating at or below −7 °C
-      - 6.7 %
-      - −2.2 %
-      - 60 / 60
-      - Low at −10 °C, optimistic at −15 °C
-    * - ASHP, Fujitsu, 2 units
-      - 23.7 %
-      - **+16.7 %**
-      - 244 / 244
-      - Shown but not scored: AHRI 210/240, COP boundary not stated;
-        +4.4 % in cooling, +34.4 % in heating
 
 
 Scope
@@ -272,23 +304,24 @@ Scope
     benchmarked against manufacturer catalogues here. The ground-source and
     water-source families, GSHPB
     (:class:`~tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler`),
-    WSHPB (:class:`~tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler`),
+    WSHPB
+    (:class:`~tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler`),
     GSHP (:class:`~tmhp.ground_source_heat_pump.GroundSourceHeatPump`) and the
     subsystem-augmented variants, share the same refrigerant-cycle core. The
     test suite only checks that the three base models solve a representative
     operating point (``tests/test_models_smoke.py``: one tank-heating point for
     each boiler, a heating and a cooling point for the ground-source unit; each
     must converge and deliver the requested duty). That shows they run, not that
-    their numbers are right: none has been compared against unit-specific
-    data. Their liquid-coupled faces take the approach temperatures of the
-    coaxial and plate exchangers of real machines (:doc:`defaults`), not the
-    air-coil values.
+    their numbers are right: none has been compared against unit-specific data.
+    Their liquid-coupled faces take the approach temperatures of the coaxial and
+    plate exchangers of real machines (:doc:`defaults`), not the air-coil
+    values.
 
-    The default compressor displacement of every family, the GSHPB and the
-    WSHPB included, is the one a compressor catalogue gives for
-    the capacity and the refrigerant
-    (:func:`tmhp.default_inputs.estimate_displacement`, :doc:`defaults`). For
-    the liquid-source families no unit data exist to judge it.
+    The default compressor displacement of every family, the GSHPB and the WSHPB
+    included, is the one a compressor catalogue gives for the capacity and the
+    refrigerant (:func:`tmhp.default_inputs.estimate_displacement`,
+    :doc:`defaults`). For the liquid-source families no unit data exist to judge
+    it.
 
 
 Reproduce
@@ -302,33 +335,29 @@ Reproduce
     # one catalogue on its own, into a directory outside the repository
     uv run python -m validation.parity.run --unit <slug> --no-summary --results-dir <scratch directory>
 
-The full run needs the evidence archive: its EN 14825 study reads
-``validation/data/keymark_en14825_declared.csv``, which is built from hplib's
-certificate records under ``validation/evidence/data/hplib/csv/`` and is not
-committed. ``--parity-only`` needs nothing outside the repository.
+``--parity-only`` needs nothing outside the repository. To add a catalogue,
+follow :doc:`/contributing/adding-a-catalogue`: on the model side it is a
+transcription and nothing else.
 
-Each unit run records what produced it in
-``validation/results/provenance/<slug>.json`` — the commit, any uncommitted
-edits, the ``src/tmhp`` and harness tree hashes, the coefficient version, the
-Python, CoolProp and platform. The summary refuses units whose records
-disagree, and ``validation/results/manifest.json`` carries what they share.
-``tests/test_validation_results_current.py`` reruns every committed point and
-fails when the model no longer reproduces it.
+.. dropdown:: What the full run needs, and what each run records
 
-To add a catalogue, follow :doc:`/contributing/adding-a-catalogue`. On the
-model side it is a transcription and nothing else; the results are then
-regenerated and the figures quoted on this page and the parity pages updated.
+    The full run needs the evidence archive: its EN 14825 study reads
+    ``validation/data/keymark_en14825_declared.csv``, which is built from hplib's
+    certificate records under ``validation/evidence/data/hplib/csv/`` and is not
+    committed.
+
+    Each unit run records what produced it in
+    ``validation/results/provenance/<slug>.json`` — the commit, any uncommitted
+    edits, the ``src/tmhp`` and harness tree hashes, the coefficient version,
+    the Python, CoolProp and platform. The summary refuses units whose records
+    disagree, and ``validation/results/manifest.json`` carries what they share.
+    ``tests/test_validation_results_current.py`` reruns every committed point
+    and fails when the model no longer reproduces it.
 
 
 Citations
 =========
 
-- Jo, H. & Choi, W. *"Thermodynamic Modeling of Refrigerant Cycle in an
-  Air-Source Heat Pump Boiler and Performance Validation"*, KJACR (2026, in
-  press).
-- Samsung Electronics, *EHS Mono HT Quiet R32 Technical Data Book* (2024).
-- Panasonic, *Aquarea WH-MXC / WH-WXG / WH-UQ service manuals and compressor
-  catalogues* (2025).
-- Daikin, *RXM-A engineering data book*, EEDEN24-200.
-
-Full provenance, with checksums, is in ``validation/registry/sources.yaml``.
+The sources of each family are listed on :doc:`ashpb-parity` and
+:doc:`ashp-parity`. Full provenance, with checksums, is in
+``validation/registry/sources.yaml``.

@@ -60,15 +60,15 @@ and judged against the last adopted one:
       - ``k_ov`` (and ``k_v``)
       - ``k_v``: the table gives the speed, or is a maximum-capacity table
     * - L1
-      - + ``k_f``
+      - also ``k_f``
       - the table gives the discharge temperature (a heating COP sees
         ``eta_ov`` and ``f_loss`` together)
     * - M1, M2
-      - + ``delta_N``, then + ``w_N``
-      -
+      - also ``delta_N``, then ``w_N``
+      - always
     * - M3
-      - + ``delta_r``, ``w_r``
-      -
+      - also ``delta_r``, ``w_r``
+      - always
 
 A stage is adopted when its 5-fold cross-validated RMSE of
 ``ln(COP_model / COP_catalogue)`` drops by at least 10 % against the last

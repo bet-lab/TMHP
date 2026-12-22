@@ -28,7 +28,15 @@ def build() -> dict[str, Any]:
     for option, (unit, name) in enumerate(UNITS):
         points = json.loads((REPO_ROOT / RESULTS / f"{unit}.json").read_text(encoding="utf-8"))["points"]
         fitted = [i for i, used in enumerate(points["fitted"]) if used]
-        for label, role, column in (("Default", "context", "cop_default"), ("Calibrated", "ink", "cop_cal")):
+        deviation = {
+            column: rounded([100 * (points[column][i] / points["cop"][i] - 1) for i in fitted], 1)
+            for column in ("cop_default", "cop_cal")
+        }
+        # The reading of a point names the same catalogue row in the other run.
+        for label, role, column, other in (
+            ("Default", "context", "cop_default", "cop_cal"),
+            ("Calibrated", "ink", "cop_cal", "cop_default"),
+        ):
             series.append(
                 {
                     "name": label,
@@ -36,10 +44,11 @@ def build() -> dict[str, Any]:
                     "draw": "dots",
                     "when": [option],
                     "x": [points["cop"][i] for i in fitted],
-                    "y": rounded([100 * (points[column][i] / points["cop"][i] - 1) for i in fitted], 1),
+                    "y": deviation[column],
                     "text": [
-                        f"{points['T0'][i]:g} °C outdoors, {points['T_w_out'][i]:g} °C water".replace("-", "−")
-                        for i in fitted
+                        f"{points['T0'][i]:g} °C outdoors, {points['T_w_out'][i]:g} °C water; "
+                        f"{'default' if other == 'cop_default' else 'calibrated'} {value:.1f} %".replace("-", "−")
+                        for i, value in zip(fitted, deviation[other], strict=True)
                     ],
                 }
             )

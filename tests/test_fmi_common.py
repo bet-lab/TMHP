@@ -228,6 +228,7 @@ kwargs = adapter._fmi_common.preset_kwargs(
     "validated_rule_set", ref="R32", hp_capacity=9000.0, V_cmp_disp_cc=42.0, dV_fan_a_rated=1.0
 )
 assert kwargs
+assert type(own.AirSourceHeatPumpBoiler()).__module__.startswith("vendor_{name}.")  # with the copy's data files
 print(sorted(m for m in sys.modules if m.startswith("tmhp")))
 """
 

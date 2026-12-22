@@ -154,6 +154,15 @@ def _rise_along_collector(y_in: float, s: float, S: float, a1: float, a2: float)
     return f * t / (1.0 + k * t)
 
 
+def _radiation_entropy(G_beam: float, G_diffuse: float) -> float:
+    """Entropy flux [W/(m²·K)] of beam and diffuse irradiance [W/m²] on a surface: ``k·G^0.9`` each.
+
+    Below 1 W/m² each part keeps the entropy per watt it has at 1 W/m² (``k·G``). ``G^0.9`` falls more slowly
+    than ``G``, so the correlation carried on to darkness gives dawn light an exergy ``G - s·T0`` below zero.
+    """
+    return float(k_D * min(G_beam, G_beam**0.9) + k_d * min(G_diffuse, G_diffuse**0.9))
+
+
 class _SunFacingSurface:
     """Site, clock and plane-of-array transposition shared by collector and PV array.
 
@@ -624,7 +633,7 @@ class SolarThermalCollector(_SunFacingSurface):
         Q_sol_stc = A * S
         # Radiation entropy of the incident beam and diffuse parts, carried in
         # proportion to the absorbed share (as the PV array does with alp_pv).
-        s_in = k_D * p["beam"] ** 0.9 + k_d * (p["sky"] + p["ground"]) ** 0.9
+        s_in = _radiation_entropy(p["beam"], p["sky"] + p["ground"])
         S_sol_stc = Q_sol_stc * s_in / G_T if G_T > 0 else 0.0
         X_sol_stc = Q_sol_stc - S_sol_stc * T0_K
 
@@ -804,11 +813,12 @@ class PhotovoltaicSystem(_SunFacingSurface):
         else:
             eta_pv_actual = eta_dark / uncooled
 
-        T_pv_K = T0 + (I_sol * (self.alp_pv - eta_pv_actual)) / (2.0 * self.h_o)
+        q_l_pv = I_sol * (self.alp_pv - eta_pv_actual)  # heat to the air through both faces [W/m²]
+        T_pv_K = T0 + q_l_pv / (2.0 * self.h_o)
         E_pv_out = self.A_pv * eta_pv_actual * I_sol
-        Q_l_pv = 2.0 * self.A_pv * self.h_o * (T_pv_K - T0)
+        Q_l_pv = self.A_pv * q_l_pv
 
-        s_sol = k_D * (G_b**0.9) + k_d * (G_d**0.9)
+        s_sol = _radiation_entropy(G_b, G_d)
         S_sol = self.A_pv * self.alp_pv * s_sol
         S_l_pv = (1.0 / T_pv_K) * Q_l_pv if T_pv_K > 0 else 0.0
         S_g_pv = S_l_pv - S_sol  # S_pv_out = 0 (electricity)

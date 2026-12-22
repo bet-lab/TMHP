@@ -26,6 +26,13 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- `gfunc_boundary_condition` of `GroundSourceHeatPumpEmpirical` is keyword
+  only ([#366](https://github.com/bet-lab/TMHP/issues/366), merged
+  2026-12-22). It had been placed between `sim_hours` and `Q_r_iu`, so a model
+  built by position sent the load into it and failed with
+  `'float' object has no attribute 'upper'`. `Q_r_iu`, `T0` and `T_a_room`
+  follow `sim_hours` again. A call that passed the boundary condition by
+  position has to name it.
 - TMHP requires pvlib 0.16.2 or later instead of 0.15.0
   ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20):
   earlier releases read `DatetimeIndex.dayofyear`, which pandas 3.1
@@ -408,6 +415,13 @@ behind a change are in its issue or pull request, not here.
   collector is at the outdoor temperature also with `a1_stc = 0`, where
   `T_stc_stag [°C]` was not a number or infinite (part of
   [#364](https://github.com/bet-lab/TMHP/issues/364)).
+- Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
+  no negative amount of it
+  ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The
+  radiation entropy `k·G^0.9` exceeded `G/T0` for diffuse light under about
+  1e-4 W/m², so `X_sol`, `X_c_pv` and `X_sol_stc` were below zero at dawn and
+  dusk. Beam or diffuse light under 1 W/m² now keeps the entropy per watt it
+  has at 1 W/m². Stronger light gives the same results.
 - A dynamic run of GSHPB or WSHPB with `T_sup_w_schedule` reports the mains
   water it was solved with
   ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-22).
@@ -426,6 +440,14 @@ behind a change are in its issue or pull request, not here.
   would have. At 35 °C and 1000 W/m² the default array gives 629.2 W instead
   of 631.9 W; a cell colder than `T_ref_pv_K` gives slightly more than
   before.
+- `X_l_stc [W]` of the tank and preheat collectors takes the idle part of a
+  step at the stagnation temperature
+  ([#390](https://github.com/bet-lab/TMHP/issues/390), merged 2026-12-22). On a
+  step the collector ran for only a part, because the tank or its own outlet
+  reached a limit, the heat the idle collector lost was counted at the running
+  temperature `T_stc [°C]`. With 4 m² that ran 63 % of a step, the step's
+  `X_l_stc [W]` was 357 W instead of 499 W. `Xc_stc [W]` falls by the same
+  amount. Steps run in full and all other columns do not change.
 - Under pandas 3.1, `tmhp.weather.start_day_of_year`, which the solar
   subsystem calls at every step, and `tmhp.dhw.calc_cold_water_temp` no
   longer raise pandas' `Pandas4Warning` for `dayofyear`; they and

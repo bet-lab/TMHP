@@ -36,9 +36,17 @@ while the sun is below the horizon for a whole step is dropped with a
 warning: it means the site or the clock does not match the data.
 
 **Collector.** :class:`~tmhp.subsystems.SolarThermalCollector` uses the
-ISO 9806 / EN 12975 quasi-steady efficiency on the mean fluid temperature,
-``Q_u = A·[η0·(K_b·G_b + K_d·G_d) − a1·ΔT_m − a2·ΔT_m²]``, with the ASHRAE
-incidence-angle modifier ``K_b = 1 − b0·(1/cos θ − 1)``. ``A_stc`` is the
+ISO 9806 / EN 12975 quasi-steady efficiency coefficients. The water gains, over
+each piece of the collector it passes,
+``ṁ·c_p·dT/dA = η0·(K_b·G_b + K_d·G_d) − a1·ΔT − a2·ΔT·|ΔT|`` with ``ΔT`` its own
+temperature above the outdoor air, solved in closed form, and the ASHRAE
+incidence-angle modifier is ``K_b = 1 − b0·(1/cos θ − 1)``. The standard writes
+the loss once, at the mean of inlet and outlet: at its test flow both give the
+same heat, within 0.05 % of the irradiance. Along the flow the outlet also holds
+at small flows, where it approaches the stagnation temperature and never passes
+it; the coefficients stay those of the test flow, so the weaker heat transfer to
+slow water is not included. ``T_stc [°C]`` is the uniform temperature at which
+the collector would lose ``Q_l_stc [W]``. ``A_stc`` is the
 area the coefficients refer to. The defaults are a representative
 single-glazed flat plate (``eta0_stc`` 0.78, ``a1_stc`` 3.6 W/(m²·K),
 ``a2_stc`` 0.015 W/(m²·K²), ``b0_stc`` 0.10; stagnation about 170 °C at

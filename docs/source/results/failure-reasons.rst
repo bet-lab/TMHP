@@ -531,15 +531,20 @@ filter changes that:
 
 .. dropdown:: Totals of a run, and of rows collected from ``step()``
 
-    ``step()`` does not warn. The same totals for its rows:
+    ``step()`` does not warn. ``summarize_operating_limits`` gives its rows the
+    same totals from a data frame and its time step [s]. For the run above:
 
     .. code-block:: python
 
        import tmhp
 
-       limits = tmhp.summarize_operating_limits(df, dt_s)   # == df.attrs["operating_limits"]
-       limits["off_steps [-]"], limits["off_reasons"]       # called but did not run
-       limits["limited_steps [-]"], limits["limited_bindings"]
+       limits = tmhp.summarize_operating_limits(df, 3600)
+       # the same as df.attrs["operating_limits"]
+
+       # called but did not run
+       print(limits["off_steps [-]"], limits["off_reasons"])
+       # ran below the request
+       print(limits["limited_steps [-]"], limits["limited_bindings"])
 
     ``tmhp.simulation_summary.print_operating_limit_summary(df, dt_s)`` prints
     them, and ``tmhp.operating_limits.warn_if_operating_limited(df, dt_s, who,

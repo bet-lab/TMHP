@@ -20,6 +20,7 @@ import pytest
 
 import tmhp
 from tests._docs_figures import failure_reason_entries, flat, sentence, value
+from tests.test_docs_examples import _rst_python_blocks
 from tmhp.operating_limits import LIMITS
 
 DOCS = Path(__file__).resolve().parents[1] / "docs/source"
@@ -118,3 +119,16 @@ def test_the_fields_read_in_order_sort_every_outcome() -> None:
     for answers in (rows, air):
         assert [outcome(row) for row in answers] == ["not asked", "could not run", "meets", "below"]
         assert all(row["capacity_binding"] for row in answers[3:])
+
+
+def test_every_code_block_of_the_page_runs_in_order() -> None:
+    names: dict = {}
+    printed = io.StringIO()
+    with warnings.catch_warnings(), contextlib.redirect_stdout(printed):
+        warnings.simplefilter("ignore")
+        for block in _rst_python_blocks(DOCS / "results/failure-reasons.rst"):
+            exec(block, names)
+    # "The same totals": those the run carries.
+    assert names["limits"] == names["df"].attrs["operating_limits"]
+    assert "compressor_min_speed" in printed.getvalue().splitlines()[-2]
+    assert "compressor" in printed.getvalue().splitlines()[-1]

@@ -69,6 +69,7 @@ test-results/
 # ===========================
 docs/build/
 docs/source/_build/
+docs/drawings/node_modules/
 docs/source/api/generated/
 # Vendor JS libs are intentionally tracked (the `lib/` rule above is for Python build artefacts)
 !docs/source/_static/js/lib/

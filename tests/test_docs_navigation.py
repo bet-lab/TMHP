@@ -114,6 +114,11 @@ MOVED_SECTIONS = {
     ("integrations/compatibility", "running-simulink"): "contributing/host-tests#running-simulink",
     ("integrations/compatibility", "compat-simulink"): "contributing/host-tests#compat-simulink",
     ("integrations/compatibility", "manual-hosts"): "contributing/host-tests#manual-hosts",
+    ("getting-started/first-dynamic-simulation", "adding-two-hot-water-draws"): "tutorials/realistic-dynamic-simulation",
+    ("getting-started/first-dynamic-simulation", "time-step-and-the-thermostat"): "concepts/shared/thermostat",
+    ("getting-started/first-dynamic-simulation", "time-step-and-thermostat"): (
+        "concepts/shared/thermostat#time-step-and-thermostat"
+    ),
     ("getting-started/installation", "running-the-dev-checks"): "contributing/dev-checks#lint-types-and-tests",
     ("getting-started/installation", "building-the-docs-locally"): "contributing/dev-checks#build-the-docs",
     ("validation/index", "capacity"): "validation/ashpb-parity#capacity",

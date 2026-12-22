@@ -7,7 +7,7 @@ BUILDDIR      = build
 REPOROOT      = $(abspath $(CURDIR)/..)
 DOCS_DATA_PROFILE ?= full
 
-.PHONY: help Makefile html clean data
+.PHONY: help Makefile html clean data figures
 
 help:
 	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
@@ -60,8 +60,14 @@ endif
 
 # Only the solver output is cached. Regenerate the browser files after any
 # cache restore, including when a previous build used another profile.
-data: $(DATA_TARGETS)
+data: $(DATA_TARGETS) figures
 	cd "$(REPOROOT)" && $(PYTHON) -m scripts.data.split_cycle_data "$(CYCLE_DATA_JSON)"
+
+# Each figure's data file records a digest of the library, the figure's module and the code of the
+# pages it runs. The command computes the figures whose digest changed and leaves the others alone,
+# so neither checkout times nor an edit to the text can publish numbers of another version.
+figures:
+	cd "$(REPOROOT)" && $(PYTHON) -m scripts.data.figures
 
 # Prevent the generic Sphinx builder pattern below from treating Python source
 # prerequisites as make targets when those files are older than this Makefile.

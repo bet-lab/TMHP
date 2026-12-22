@@ -17,6 +17,8 @@ from sphinx.util.docutils import SphinxDirective
 # Add the src directory to sys.path so autodoc can find the TMHP package.
 src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
 sys.path.insert(0, src_path)
+# The directives of this documentation: the charts and the machine drawings.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "_ext"))
 
 # -- Project information -------------------------------------------------------
 
@@ -46,6 +48,7 @@ extensions = [
     "sphinx_sitemap",
     "sphinx_last_updated_by_git",
     "sphinx_reredirects",
+    "charts",
 ]
 
 autosummary_generate = True
@@ -281,6 +284,11 @@ moved_sections = {
         "running-simulink": "contributing/host-tests#running-simulink",
         "compat-simulink": "contributing/host-tests#compat-simulink",
         "manual-hosts": "contributing/host-tests#manual-hosts",
+    },
+    "getting-started/first-dynamic-simulation": {
+        "adding-two-hot-water-draws": "tutorials/realistic-dynamic-simulation",
+        "time-step-and-the-thermostat": "concepts/shared/thermostat",
+        "time-step-and-thermostat": "concepts/shared/thermostat#time-step-and-thermostat",
     },
     "getting-started/installation": {
         "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",

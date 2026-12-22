@@ -1,0 +1,160 @@
+/** Shared parts of the documentation's charts: loading a figure, scales, axes, controls and number formats. */
+window.tmhpCharts = (() => {
+  "use strict";
+  const SVG = "http://www.w3.org/2000/svg";
+
+  /** Set the attributes that have a value and append the children; strings become text. */
+  function build(node, attributes, children) {
+    for (const [name, value] of Object.entries(attributes ?? {})) {
+      if (value !== null && value !== undefined && value !== false) node.setAttribute(name, value === true ? "" : value);
+    }
+    node.append(...children.flat().filter(child => child !== null && child !== undefined));
+    return node;
+  }
+  const svg = (tag, attributes, ...children) => build(document.createElementNS(SVG, tag), attributes, children);
+  const html = (tag, attributes, ...children) => build(document.createElement(tag), attributes, children);
+
+  /** Group thousands and write a true minus sign; a missing value is a dash. */
+  function number(value, digits = 0) {
+    if (value === null || value === undefined || !Number.isFinite(value)) return "–";
+    const text = value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return (/[1-9]/.test(text) ? text : text.replace("-", "")).replace("-", "−");
+  }
+
+  /** Round values that cover a range in about `count` steps. */
+  function ticks([low, high], count = 5) {
+    const rough = (high - low || 1) / count;
+    const power = 10 ** Math.floor(Math.log10(rough));
+    const step = power * ([1, 2, 5].find(factor => factor * power >= rough * 0.999) ?? 10);
+    const first = Math.ceil(low / step - 1e-9);
+    const last = Math.floor(high / step + 1e-9);
+    return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => Number(((first + i) * step).toPrecision(12)));
+  }
+
+  /** The digits the ticks need so that no two read alike. */
+  function tickDigits(values) {
+    const step = Math.min(...values.slice(1).map((value, i) => value - values[i]));
+    return Number.isFinite(step) ? Math.max(0, Math.min(3, -Math.floor(Math.log10(step) + 1e-9))) : 0;
+  }
+
+  /** Map data to pixels; `invert` maps back. */
+  function scale(domain, range, log = false) {
+    const to = log ? Math.log10 : value => value;
+    const from = log ? value => 10 ** value : value => value;
+    const [d0, d1] = domain.map(to);
+    const [r0, r1] = range;
+    const map = value => r0 + (r1 - r0) * (to(value) - d0) / (d1 - d0 || 1);
+    map.invert = pixel => from(d0 + (d1 - d0) * (pixel - r0) / (r1 - r0 || 1));
+    return Object.assign(map, { domain, range });
+  }
+
+  /** Path data through points in pixels, broken wherever a point is missing. */
+  function line(points) {
+    let open = false;
+    return points.map(point => {
+      if (!point) { open = false; return ""; }
+      const command = open ? "L" : "M";
+      open = true;
+      return command + point.map(value => value.toFixed(1)).join(" ");
+    }).join("");
+  }
+
+  /** Path data for values that each hold from one edge to the next; there is one edge more than values. */
+  function steps(edges, values) {
+    let open = false;
+    return values.map((value, i) => {
+      if (value === null) { open = false; return ""; }
+      const start = open ? "V" + value.toFixed(1) : "M" + edges[i].toFixed(1) + " " + value.toFixed(1);
+      open = true;
+      return start + "H" + edges[i + 1].toFixed(1);
+    }).join("");
+  }
+
+  /**
+   * A plot area with its axes. `x` and `y` take a domain and optionally ticks, a tick format, a name and `log`.
+   * Marks go into `plot`, which is clipped to the area; `over` lies above it and is not clipped.
+   */
+  function frame({ width, height, x, y, margin }) {
+    const m = { top: y.name ? 26 : 10, right: 12, bottom: x.name ? 44 : x.bare ? 8 : 26, left: 46, ...margin };
+    const across = scale(x.domain, [m.left, width - m.right], x.log);
+    const up = scale(y.domain, [height - m.bottom, m.top], y.log);
+    const xTicks = x.ticks ?? ticks(x.domain, Math.max(3, Math.round(width / 110)));
+    const yTicks = y.ticks ?? ticks(y.domain, Math.max(2, Math.round((height - m.top - m.bottom) / 38)));
+    const xFormat = x.format ?? (value => number(value, tickDigits(xTicks)));
+    const yFormat = y.format ?? (value => number(value, tickDigits(yTicks)));
+    const id = "tc-clip-" + (frame.count = (frame.count ?? 0) + 1);
+    const plot = svg("g", { "clip-path": "url(#" + id + ")" });
+    const over = svg("g", {});
+    const root = svg("svg", { class: "tc-plot", viewBox: "0 0 " + width + " " + height, width, height, "aria-hidden": "true" },
+      svg("clipPath", { id }, svg("rect", {
+        x: m.left, y: m.top - 1, width: width - m.left - m.right, height: height - m.top - m.bottom + 2,
+      })),
+      yTicks.map(value => svg("g", { class: "tc-grid" },
+        svg("line", { x1: m.left, x2: width - m.right, y1: up(value), y2: up(value) }),
+        svg("text", { x: m.left - 8, y: up(value), dy: "0.34em", "text-anchor": "end" }, yFormat(value)))),
+      svg("line", { class: "tc-axis", x1: m.left, x2: width - m.right, y1: height - m.bottom, y2: height - m.bottom }),
+      x.bare ? null : xTicks.map(value => svg("g", { class: "tc-tick" },
+        svg("line", { x1: across(value), x2: across(value), y1: height - m.bottom, y2: height - m.bottom + 4 }),
+        svg("text", { x: across(value), y: height - m.bottom + 17, "text-anchor": "middle" }, xFormat(value)))),
+      y.name ? svg("text", { class: "tc-name", x: 0, y: 12 }, y.name) : null,
+      x.name ? svg("text", { class: "tc-name", x: width - m.right, y: height - 6, "text-anchor": "end" }, x.name) : null,
+      plot, over);
+    return { root, plot, over, x: across, y: up, left: m.left, right: width - m.right, top: m.top, bottom: height - m.bottom };
+  }
+
+  /** Report the pointer over a plot. A mouse needs no button; a finger drags sideways and still scrolls the page. */
+  function follow(target, move, leave) {
+    target.style.touchAction = "pan-y";
+    const report = event => {
+      const box = target.getBoundingClientRect();
+      move(event.clientX - box.left, event.clientY - box.top);
+    };
+    target.addEventListener("pointerdown", report);
+    target.addEventListener("pointermove", event => {
+      if (event.pointerType === "mouse" || event.pressure > 0) report(event);
+    });
+    if (leave) target.addEventListener("pointerleave", leave);
+  }
+
+  /** A set of radio buttons drawn as one segmented control. */
+  function choice({ label, options, value, change }) {
+    const name = "tc-choice-" + (choice.count = (choice.count ?? 0) + 1);
+    return html("fieldset", { class: "tc-choice" }, html("legend", {}, label), html("div", {}, options.map(option => {
+      const input = html("input", { type: "radio", name, value: option.value, checked: option.value === value });
+      input.addEventListener("change", () => change(option.value));
+      return html("label", {}, input, html("span", {}, option.label));
+    })));
+  }
+
+  /** The series of a chart with their marks; `mark` is line, dash, fill or dot. */
+  function legend(items) {
+    return html("ul", { class: "tc-legend" }, items.map(item => html("li", {},
+      html("i", { class: "tc-key tc-key-" + (item.mark ?? "line"), style: "--tc: var(--tc-" + item.role + ")" }), item.label)));
+  }
+
+  /** Draw every figure of one kind, and again whenever its width changes. `render` returns the drawing function. */
+  function define(kind, render) {
+    for (const figure of document.querySelectorAll('.tmhp-chart[data-chart="' + kind + '"]')) {
+      const view = figure.querySelector(".tc-view");
+      fetch(new URL(figure.dataset.src, document.baseURI)).then(response => {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      }).then(data => {
+        const draw = render(view, data, figure);
+        let drawn = 0;
+        new ResizeObserver(([entry]) => {
+          const width = Math.floor(entry.contentRect.width);
+          if (width && width !== drawn) draw(drawn = width);
+        }).observe(view);
+        figure.classList.add("is-ready");
+      }).catch(error => {
+        // The table under the chart still has the values.
+        console.error("Chart " + figure.dataset.src + ": " + error.message);
+        view.replaceChildren(html("p", { role: "status" }, "The chart did not load. Its values are in the table below."));
+        figure.classList.add("has-failed");
+      });
+    }
+  }
+
+  return { define, svg, html, number, ticks, scale, line, steps, frame, follow, choice, legend };
+})();

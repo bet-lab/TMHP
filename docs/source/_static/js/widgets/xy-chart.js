@@ -3,9 +3,11 @@
  *
  * The data file gives `x` ({name, unit, digits, domain, ticks, log, duration, title}), `panels` (name, unit, digits,
  * domain, ticks, zero, log, height and limits of each) and `series` ({name, role, panel, x, y}). A series is a line, `dash` dashes it,
+ * `dashed` ([from, to] pairs of `x`) dashes stretches of it, `open: "start"` or `"end"` puts an open point where it stops,
  * `base` fills it down to a second curve and `label` names it at its end. `draw: "dots"` makes it points instead, each
  * with a `text` that says what it is. `choices` ({name, options, at}) are switches above the plots; a series, limit,
- * band or mark with `when` is shown for those options alone, one entry per switch and null for any.
+ * band or mark with `when` is shown for those options alone, one entry per switch and null for any. `x` can be a list
+ * of axes with `when`, each with its `domain`, where a switch changes what the curves are drawn over.
  */
 (() => {
   "use strict";
@@ -30,6 +32,17 @@
     if (xs[i] === x) return ys[i];
     if (!i || ys[i] === null || ys[i - 1] === null) return null;
     return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+  }
+
+  /** The points of a curve in pixels, cut into stretches that are drawn solid or dashed. */
+  function stretches(points, xs, dashed = []) {
+    const parts = [];
+    for (let i = 1; i < points.length; i++) {
+      const dash = dashed.some(([from, to]) => xs[i - 1] >= from && xs[i] <= to);
+      if (parts.at(-1)?.dash !== dash) parts.push({ dash, points: [points[i - 1]] });
+      parts.at(-1).points.push(points[i]);
+    }
+    return parts;
   }
 
   /** Seconds as people say them. */
@@ -64,20 +77,21 @@
     const shown = controls.shown;
     const inPanel = (index, items = data.series) => items.filter(item => (item.panel ?? 0) === index);
     const withUnit = (value, { digits = 1, unit }) => value === null ? "–" : number(value, digits) + (unit ? " " + unit : "");
-    const readX = value => data.x.duration ? duration(value) : withUnit(value, data.x);
+    const axes = [].concat(data.x);
+    let axis = axes.find(shown);
+    const readX = value => axis.duration ? duration(value) : withUnit(value, axis);
     const ranges = data.panels.map((panel, i) => domain(panel, inPanel(i)));
-    const title = data.x.title !== undefined ? data.x.title : data.x.name + (data.x.unit ? " [" + data.x.unit + "]" : "");
     /** The axis covers every point; points, unlike curves, keep off its ends. */
-    const xDomain = data.x.domain ?? (() => {
+    const xDomain = () => axis.domain ?? (() => {
       const xs = data.series.flatMap(item => item.x);
       const [low, high] = [Math.min(...xs), Math.max(...xs)];
       const room = data.series.some(item => item.draw === "dots") ? 0.04 : 0;
-      return data.x.log ? [low * (low / high) ** room, high * (high / low) ** room] : [low - (high - low) * room, high + (high - low) * room];
+      return axis.log ? [low * (low / high) ** room, high * (high / low) ** room] : [low - (high - low) * room, high + (high - low) * room];
     })();
     const now = html("output", { class: "tc-now" });
     const picked = html("span", { class: "tc-picked" });
     const plots = html("div", { class: "tc-plots" });
-    const cursor = slider(data.x.name, i => select(i));
+    const cursor = slider(axis.name, i => select(i));
     view.replaceChildren(...[controls.node, html("p", { class: "tc-now-line" }, now, " ", picked), plots, cursor.node].filter(Boolean));
 
     let drawn = 0;
@@ -86,6 +100,8 @@
 
     function render(width) {
       drawn = width;
+      axis = axes.find(shown);
+      const title = axis.title !== undefined ? axis.title : axis.name + (axis.unit ? " [" + axis.unit + "]" : "");
       const visible = data.series.filter(shown);
       const curves = visible.filter(item => item.draw !== "dots");
       const dots = visible.filter(item => item.draw === "dots").flatMap(item => item.x.map((x, i) => ({ item, x, y: item.y[i], text: item.text?.[i] })))
@@ -103,7 +119,7 @@
         const plot = frame({
           width: each,
           height: (panel.height ?? (data.panels.length > 1 ? 150 : 240)) + (foot ? 34 : 0),
-          x: { domain: xDomain, ticks: data.x.ticks, log: data.x.log, bare: !foot, format: data.x.duration ? duration : undefined, name: foot ? title : null },
+          x: { domain: xDomain(), ticks: axis.ticks, log: axis.log, bare: !foot, format: axis.duration ? duration : undefined, name: foot ? title : null },
           y: { domain: ranges[index], ticks: panel.ticks, log: panel.log },
           margin: { right: data.right ?? 12 },
         });
@@ -119,7 +135,11 @@
             const back = item.x.map((x, i) => [plot.x(x), plot.y(item.base[i])]).reverse();
             plot.plot.append(svg("path", { class: "tc-area", d: line(points) + line(back).replace("M", "L") + "Z", style: color(item.role) }));
           }
-          plot.plot.append(svg("path", { class: "tc-series" + (item.dash ? " tc-dash" : ""), d: line(points), style: color(item.role) }));
+          for (const part of item.dashed ? stretches(points, item.x, item.dashed) : [{ dash: item.dash, points }]) {
+            plot.plot.append(svg("path", { class: "tc-series" + (part.dash ? " tc-dash" : ""), d: line(part.points), style: color(item.role) }));
+          }
+          const stop = item.open && (item.open === "start" ? points.find(Boolean) : points.findLast(Boolean));
+          if (stop) plot.over.append(svg("circle", { class: "tc-open", cx: stop[0], cy: stop[1], r: 4.5, style: color(item.role) }));
           const last = points.findLast(Boolean);
           if (item.label && last) ends.push({ text: item.label === true ? item.name : item.label, x: last[0], y: last[1] });
         }
@@ -173,7 +193,7 @@
       select = i => {
         const stop = Math.max(0, Math.min(stops.length - 1, i));
         at = stops[stop];
-        now.textContent = data.x.name + " " + readX(at);
+        now.textContent = axis.name + " " + readX(at);
         const dot = curves.length ? null : dots[stop];
         if (dot) picked.textContent = dot.text ?? "";
         const spoken = drawings.flatMap(drawing => drawing.move(at, dot));

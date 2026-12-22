@@ -56,8 +56,10 @@ The indoor coil takes its own
 hardware in cooling and heating.
 The deprecated ``UA_cond``/``UA_evap`` inputs keep their cycle-role mapping
 only when explicitly supplied. An LMTD input given with them is refused
-(ValueError); a deprecated ``UA_ground_rated``, ``UA_ground_evap_rated`` or
-``UA_iu_rated`` given with them takes precedence for its exchanger.
+(ValueError). A deprecated ``UA_ground_rated`` or ``UA_iu_rated`` given with
+them takes precedence for its exchanger; ``ground_hx_ua_per_capacity``, and
+``UA_ground_evap_rated`` without ``UA_ground_rated``, have no effect on the
+cycle beside them.
 
 A proportional coefficient is a reduced-order engineering sizing assumption,
 not an empirical correlation from Longo (2009). Approximately 3 L/min/kW water

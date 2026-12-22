@@ -142,14 +142,15 @@ and flow (no runaway as `eps → 1`, no failure when the reference flow is 15 % 
 **Duty per nameplate.** A default is written against a unit's nameplate, but the exchanger's own duty differs
 from it. The build carries the median duty of each exchanger per watt of its unit's cooling and heating
 nameplate (`band_p10_p50_p90.Q_hx_per_<mode>_nameplate`): the outdoor coil rejects 1.244 W per watt of
-cooling nameplate as a condenser and absorbs 0.759 W per watt of heating nameplate as an evaporator. These
-replace the fixed 0.8 and 0.7 duty ratios of the earlier rules.
+cooling nameplate as a condenser and absorbs 0.759 W per watt of heating nameplate as an evaporator. They
+size the duty a law is evaluated at (`tmhp.default_inputs.hx_duty_per_nameplate`), in place of the fixed
+0.8 and 0.7 of the rules before the archive. The models' `UA = hp_capacity / LMTD` applies no duty ratio.
 
 **Role ratio.** The same coil of the same unit has a smaller effective conductance as an evaporator than as a
 condenser (`role_ratios`): outdoor coils median 0.72 over 80 units (Mitsubishi Electric 0.76, one Lennox unit
 0.21), ducted indoor coils 0.42–0.88 (three manufacturers), coaxial exchangers 0.49 (WaterFurnace), 0.36 and
-0.54 (Bosch). The ratio is not used: each role takes the law of its own stratum, and both outdoor strata meet
-the gate.
+0.54 (Bosch). The ratio is not used: each role's law is fitted to its own stratum, and both outdoor strata
+meet the gate.
 
 ## What is not shipped, and why
 

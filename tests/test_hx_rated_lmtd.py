@@ -321,12 +321,20 @@ def test_gshp_evaporating_lmtd_keeps_its_value_beside_the_proportional_rule() ->
     assert (model.UA_ground_rated, model.UA_ground_evap_rated) == pytest.approx((800.0, 1600.0))
 
 
-@pytest.mark.parametrize("beside", ({"ground_hx_ua_per_capacity": 0.1}, {"UA_ground_rated": 800.0}))
-def test_gshp_older_names_together_are_still_taken(beside: dict) -> None:
-    """A cycle-role conductance beside another older ground input is taken as before."""
+@pytest.mark.parametrize(
+    ("beside", "cooling", "heating"),
+    [
+        # The coefficient gives way to the role conductances; UA_ground_rated wins over them on the ground side.
+        ({"ground_hx_ua_per_capacity": 0.1}, (2000.0, 1600.0), (1600.0, 2000.0)),
+        ({"UA_ground_rated": 800.0}, (800.0, 1600.0), (800.0, 2000.0)),
+    ],
+    ids=["coefficient", "UA_ground_rated"],
+)
+def test_gshp_older_names_together_are_still_taken(beside: dict, cooling: tuple, heating: tuple) -> None:
+    """Older inputs given together give the cycle the (ground, indoor) conductances they gave before."""
     model = build(GroundSourceHeatPump, hp_capacity=8000.0, UA_cond=2000.0, **beside, **GSHP_FAST)
-    assert (model.UA_cond, model.UA_evap) == pytest.approx((2000.0, 1600.0))
-    assert model.UA_ground_rated == pytest.approx(800.0)
+    assert model._rated_hx_UAs("cooling") == pytest.approx(cooling)
+    assert model._rated_hx_UAs("heating") == pytest.approx(heating)
 
 
 # ---------------------------------------------------------------------------

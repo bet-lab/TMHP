@@ -64,7 +64,11 @@ behind a change are in its issue or pull request, not here.
   condensing and 6.5 K evaporating. A default conductance does not change with
   the rated flow of the exchanger's fluid. The ASHP indoor coil's was already
   proportional to the capacity, `0.16 × hp_capacity` (6.25 K). Results of a
-  model left at its defaults change.
+  model left at its defaults change. `default_input_estimates` records these
+  defaults under the LMTD argument's name (`LMTD_ou_cond_rated` instead of
+  `UA_ou_rated`, and so on), and `tmhp.equipment_presets.validated_rule_set()`
+  returns `LMTD_tank_hx_rated` and `LMTD_ou_rated`, for the same conductances,
+  instead of `UA_tank_hx` and `UA_ou_rated`.
 - TMHP requires NumPy 2.3.5 or later instead of 2.2.3
   ([#365](https://github.com/bet-lab/TMHP/issues/365), merged 2026-12-20).
   NumPy 2.2.3 to 2.3.0 on macOS arm64 raise spurious `RuntimeWarning`s from

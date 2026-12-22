@@ -267,6 +267,8 @@ moved_sections = {
     "concepts/models/gshpb": {
         "gshpb-tank-backends": "concepts/shared/tank#gshpb-tank-backends",
         "tank-backends": "concepts/shared/tank#gshpb-tank-backends",
+        "source-fluid": "concepts/shared/loop-liquid#source-fluid",
+        "ground-loop-liquid-and-its-freezing-limit": "concepts/shared/loop-liquid",
     },
     "concepts/shared/ground-response": {
         "checks": "validation/ground-response",

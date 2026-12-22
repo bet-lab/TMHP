@@ -403,6 +403,8 @@ MOVED_PAGES = (
     ("concepts/models/ashp.html#ashp-frost-season-energy", "concepts/shared/frost.html#ashp-frost-season-energy"),
     ("concepts/models/gshpb.html#gshpb-tank-backends", "concepts/shared/tank.html#gshpb-tank-backends"),
     ("concepts/models/gshpb.html#tank-backends", "concepts/shared/tank.html#gshpb-tank-backends"),
+    ("concepts/models/gshpb.html#source-fluid", "concepts/shared/loop-liquid.html#source-fluid"),
+    ("concepts/models/gshpb.html#ground-loop-liquid-and-its-freezing-limit", "concepts/shared/loop-liquid.html"),
     ("concepts/shared/ground-response.html#checks", "validation/ground-response.html"),
     (
         "concepts/shared/ground-response.html#bore-fields-and-pipe-configurations",

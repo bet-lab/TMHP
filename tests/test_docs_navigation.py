@@ -103,6 +103,8 @@ MOVED_SECTIONS = {
     ("concepts/models/ashpb", "calibrating-the-compressor-to-a-catalogue"): "tutorials/calibrate-compressor",
     ("concepts/models/gshpb", "gshpb-tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
     ("concepts/models/gshpb", "tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
+    ("concepts/models/gshpb", "source-fluid"): "concepts/shared/loop-liquid#source-fluid",
+    ("concepts/models/gshpb", "ground-loop-liquid-and-its-freezing-limit"): "concepts/shared/loop-liquid",
     ("concepts/shared/ground-response", "checks"): "validation/ground-response",
     ("concepts/shared/ground-response", "bore-fields-and-pipe-configurations"): "concepts/shared/bore-fields",
     ("integrations/compatibility", "running-the-tests"): "contributing/host-tests#running-the-tests",

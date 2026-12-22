@@ -94,7 +94,7 @@ Loop liquid and its freezing limit
 
 ``source_fluid`` is the liquid circulating between the heat pump and the coil
 in the source water: ``"water"`` (default) or an antifreeze mixture such as
-``"MPG-25%"``. The rule is that of :ref:`source-fluid` on the GSHPB page: the
+``"MPG-25%"``. The rule is that of every loop (:ref:`source-fluid`): the
 loop liquid is never colder than its freezing point plus 3 K, i.e. 3 °C for
 water. With the default 3 K loop temperature difference a water loop therefore
 delivers its full duty down to about 6 °C entering the heat pump; below that

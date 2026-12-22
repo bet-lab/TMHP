@@ -19,7 +19,7 @@ from scripts.data import _common, figures
 DOCS = Path(__file__).resolve().parents[1] / "docs/source"
 FILES = {path.stem: path for path in sorted((DOCS / "_static/data/figures").glob("*.json"))}
 #: The colours ``chart.css`` defines, by the quantity they stand for.
-ROLES = {"heat", "power", "water", "ground", "ink", "context"}
+ROLES = {"heat", "power", "water", "ground", "ink", "context", *(f"step-{i}" for i in range(1, 6))}
 CHART = re.compile(r"^(?P<indent> *)\.\. chart:: (?P<kind>\S+)\n(?P<options>(?:(?P=indent) +:.*\n)+)", re.MULTILINE)
 
 
@@ -39,7 +39,8 @@ def _payload(name: str) -> dict[str, Any]:
     return loaded
 
 
-RUNS = sorted({options["data"] for _, kind, options in _charts() if kind == "run-chart"})
+def _files_of(kind: str) -> list[str]:
+    return sorted({options["data"] for _, name, options in _charts() if name == kind})
 
 
 def test_every_figure_has_a_module_and_every_module_its_file() -> None:
@@ -60,7 +61,13 @@ def test_no_two_charts_share_a_name() -> None:
     assert len(names) == len(set(names))
 
 
-@pytest.mark.parametrize("name", RUNS)
+def _check_roles(series: list[dict[str, Any]]) -> None:
+    roles = {item["role"] for item in series}
+    assert roles <= ROLES
+    assert not {"heat", "ground"} <= roles, "red-green colour-blind readers see one colour"
+
+
+@pytest.mark.parametrize("name", _files_of("run-chart"))
 def test_a_run_over_time_has_one_value_for_every_step(name: str) -> None:
     data = _payload(name)
     count = data["time"]["count"]
@@ -68,9 +75,45 @@ def test_a_run_over_time_has_one_value_for_every_step(name: str) -> None:
     for panel in data["panels"]:
         for series in panel["series"]:
             assert len(series["values"]) == count + bool(series.get("ends")), (panel["name"], series["name"])
-            assert series["role"] in ROLES
-        roles = {series["role"] for series in panel["series"]}
-        assert not {"heat", "ground"} <= roles, "red-green colour-blind readers see one colour"
+        _check_roles(panel["series"])
+
+
+@pytest.mark.parametrize("name", _files_of("xy-chart"))
+def test_curves_have_a_height_for_every_place_and_name_the_switches_that_show_them(name: str) -> None:
+    data = _payload(name)
+    switches = [len(choice["options"]) for choice in data.get("choices", [])]
+    for index in range(len(data["panels"])):
+        series = [item for item in data["series"] if item.get("panel", 0) == index]
+        assert series, f"panel {index} is empty"
+        _check_roles(series)
+    for item in data["series"]:
+        assert (
+            len(item["x"]) == len(item["y"]) == len(item.get("base", item["y"])) == len(item.get("text", item["y"]))
+        ), item["name"]
+        if item.get("draw") != "dots":
+            assert item["x"] == sorted(item["x"]), item["name"]
+        if "when" in item:
+            assert len(item["when"]) == len(switches)
+            for wanted, count in zip(item["when"], switches, strict=True):
+                options = [] if wanted is None else wanted if isinstance(wanted, list) else [wanted]
+                assert all(0 <= option < count for option in options), item["name"]
+
+
+@pytest.mark.parametrize("name", _files_of("range-chart"))
+def test_ranges_lie_on_their_axis(name: str) -> None:
+    data = _payload(name)
+    low, high = data["x"]["domain"]
+    for row in data["rows"]:
+        for part in row.get("segments", []):
+            assert low <= part["from"] <= part["to"] <= high and part["role"] in ROLES, row["name"]
+        assert all(low <= mark["at"] <= high for mark in row.get("marks", [])), row["name"]
+
+
+@pytest.mark.parametrize("name", _files_of("bar-chart"))
+def test_bars_have_a_value_for_every_label(name: str) -> None:
+    data = _payload(name)
+    assert {len(item["values"]) for item in data["series"]} == {len(data["x"]["labels"])}
+    _check_roles(data["series"])
 
 
 @pytest.mark.parametrize("name", sorted(FILES))

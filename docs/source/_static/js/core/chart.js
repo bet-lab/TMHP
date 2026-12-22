@@ -93,9 +93,14 @@ window.tmhpCharts = (() => {
         svg("line", { x1: m.left, x2: width - m.right, y1: up(value), y2: up(value) }),
         svg("text", { x: m.left - 8, y: up(value), dy: "0.34em", "text-anchor": "end" }, yFormat(value)))),
       svg("line", { class: "tc-axis", x1: m.left, x2: width - m.right, y1: height - m.bottom, y2: height - m.bottom }),
-      x.bare ? null : xTicks.map(value => svg("g", { class: "tc-tick" },
-        svg("line", { x1: across(value), x2: across(value), y1: height - m.bottom, y2: height - m.bottom + 4 }),
-        svg("text", { x: across(value), y: height - m.bottom + 17, "text-anchor": "middle" }, xFormat(value)))),
+      x.bare ? null : xTicks.map(value => {
+        const label = xFormat(value);
+        // A label at the right edge ends there instead of being cut; a character is about 6.6 px wide.
+        const cut = across(value) + label.length * 3.3 > width;
+        return svg("g", { class: "tc-tick" },
+          svg("line", { x1: across(value), x2: across(value), y1: height - m.bottom, y2: height - m.bottom + 4 }),
+          svg("text", { x: cut ? width : across(value), y: height - m.bottom + 17, "text-anchor": cut ? "end" : "middle" }, label));
+      }),
       y.name ? svg("text", { class: "tc-name", x: 0, y: 12 }, y.name) : null,
       x.name ? svg("text", { class: "tc-name", x: width - m.right, y: height - 6, "text-anchor": "end" }, x.name) : null,
       plot, over);
@@ -116,6 +121,55 @@ window.tmhpCharts = (() => {
     if (leave) target.addEventListener("pointerleave", leave);
   }
 
+  /** The style that gives a mark the colour of what it stands for. */
+  const color = role => "--tc: var(--tc-" + role + ")";
+
+  /**
+   * Lines and shades that explain a plot. `limits` are dashed lines at a value, with their label at the right end or,
+   * with `left`, at the left; `bands` shade a stretch of the axis; `marks` are dashed lines at one place on it.
+   */
+  function annotate(plot, { limits = [], bands = [], marks = [] }) {
+    const note = (x, y, anchor, label) => plot.over.append(svg("text", { class: "tc-note tc-note-back", x, y, "text-anchor": anchor }, label));
+    for (const band of bands) {
+      const [from, to] = [band.from, band.to].map(plot.x);
+      plot.plot.append(svg("rect", { class: "tc-band", x: from, y: plot.top, width: Math.max(0, to - from), height: plot.bottom - plot.top }));
+      if (band.label) note(to - 6, plot.bottom - 8, "end", band.label);
+    }
+    for (const limit of limits) {
+      const y = plot.y(limit.value);
+      plot.plot.append(svg("line", { class: "tc-limit", x1: plot.left, x2: plot.right, y1: y, y2: y }));
+      if (limit.label) note(limit.left ? plot.left + 8 : plot.right - 4, y + (limit.below ? 15 : -5), limit.left ? "start" : "end", limit.label);
+    }
+    for (const mark of marks) {
+      const x = plot.x(mark.at);
+      plot.plot.append(svg("line", { class: "tc-mark", x1: x, x2: x, y1: plot.top, y2: plot.bottom }));
+      if (mark.label) note(x + (mark.left ? -6 : 6), plot.top + 12, mark.left ? "end" : "start", mark.label);
+    }
+  }
+
+  /** The line above a plot: its name, and every series with its reading at the cursor. `show` writes the readings. */
+  function head(name, series) {
+    const values = series.map(() => html("b", {}));
+    const node = html("p", { class: "tc-head" }, name ? html("span", { class: "tc-head-name" }, name) : null, series.map((item, i) =>
+      html("span", { class: "tc-reading" }, html("i", { class: "tc-key tc-key-" + (item.mark ?? "line"), style: color(item.role) }),
+        series.length > 1 || item.name !== name ? item.name + " " : null, values[i])));
+    return { node, show: texts => texts.forEach((text, i) => { values[i].textContent = text; }) };
+  }
+
+  /** The slider under a chart moves its cursor from the keyboard and with a finger. */
+  function slider(name, change) {
+    const input = html("input", { type: "range", min: 0, step: 1, "aria-label": name });
+    input.addEventListener("input", () => change(input.valueAsNumber));
+    return {
+      node: html("div", { class: "tc-slider" }, input),
+      set(value, count, spoken) {
+        input.max = String(count - 1);
+        input.value = String(value);
+        input.setAttribute("aria-valuetext", spoken);
+      },
+    };
+  }
+
   /** A set of radio buttons drawn as one segmented control. */
   function choice({ label, options, value, change }) {
     const name = "tc-choice-" + (choice.count = (choice.count ?? 0) + 1);
@@ -129,7 +183,7 @@ window.tmhpCharts = (() => {
   /** The series of a chart with their marks; `mark` is line, dash, fill or dot. */
   function legend(items) {
     return html("ul", { class: "tc-legend" }, items.map(item => html("li", {},
-      html("i", { class: "tc-key tc-key-" + (item.mark ?? "line"), style: "--tc: var(--tc-" + item.role + ")" }), item.label)));
+      html("i", { class: "tc-key tc-key-" + (item.mark ?? "line"), style: color(item.role) }), item.label)));
   }
 
   /** Draw every figure of one kind, and again whenever its width changes. `render` returns the drawing function. */
@@ -156,5 +210,5 @@ window.tmhpCharts = (() => {
     }
   }
 
-  return { define, svg, html, number, ticks, scale, line, steps, frame, follow, choice, legend };
+  return { define, svg, html, number, ticks, scale, line, steps, frame, follow, color, annotate, head, slider, choice, legend };
 })();

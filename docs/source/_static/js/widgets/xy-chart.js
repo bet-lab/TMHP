@@ -1,0 +1,190 @@
+/**
+ * Curves and points over one quantity, in one plot or in several that share its axis.
+ *
+ * The data file gives `x` ({name, unit, digits, domain, ticks, log, duration, title}), `panels` (name, unit, digits,
+ * domain, ticks, zero, log, height and limits of each) and `series` ({name, role, panel, x, y}). A series is a line, `dash` dashes it,
+ * `base` fills it down to a second curve and `label` names it at its end. `draw: "dots"` makes it points instead, each
+ * with a `text` that says what it is. `choices` ({name, options, at}) are switches above the plots; a series, limit,
+ * band or mark with `when` is shown for those options alone, one entry per switch and null for any.
+ */
+(() => {
+  "use strict";
+  const { define, svg, html, number, line, frame, follow, color, annotate, head, slider, choice } = window.tmhpCharts;
+
+  /** A range that holds a panel's values whatever the switches say, so that the axis stays put. */
+  function domain(panel, series) {
+    if (panel.domain) return panel.domain;
+    const values = series.flatMap(item => item.y.concat(item.base ?? [])).filter(value => value !== null)
+      .concat((panel.limits ?? []).map(limit => limit.value));
+    const low = Math.min(...values, panel.zero ? 0 : Infinity);
+    const high = Math.max(...values);
+    if (panel.log) return [low / 1.15, high * 1.15];
+    const room = (high - low || 1) * 0.08;
+    return [panel.zero ? low : low - room, high + room];
+  }
+
+  /** The height of a curve at `x`, between the points on either side; null where it has none. */
+  function read({ x: xs, y: ys }, x) {
+    const i = xs.findIndex(value => value >= x);
+    if (i < 0) return null;
+    if (xs[i] === x) return ys[i];
+    if (!i || ys[i] === null || ys[i - 1] === null) return null;
+    return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+  }
+
+  /** Seconds as people say them. */
+  function duration(seconds) {
+    const [size, unit] = [[86400, "days"], [3600, "h"], [60, "min"]].find(([size]) => seconds >= size * 0.999) ?? [1, "s"];
+    const value = seconds / size;
+    return number(value, value < 10 && Math.abs(value - Math.round(value)) > 0.04 ? 1 : 0) + " " + (unit === "days" && Math.round(value) === 1 ? "day" : unit);
+  }
+
+  /** Heights for labels that want to stand at `wanted`, sorted, moved apart as little as a line's height needs. */
+  function spread(wanted, gap = 15) {
+    const groups = [];
+    wanted.forEach(height => {
+      groups.push({ sum: height, count: 1 });
+      for (let i = groups.length - 1; i > 0; i--) {
+        const [above, below] = [groups[i - 1], groups[i]];
+        const reach = (above.count + below.count) / 2 * gap;
+        if (below.sum / below.count - above.sum / above.count >= reach) break;
+        above.sum += below.sum;
+        above.count += below.count;
+        groups.pop();
+      }
+    });
+    return groups.flatMap(({ sum, count }) => Array.from({ length: count }, (_, i) => sum / count + (i - (count - 1) / 2) * gap));
+  }
+
+  /** The place of the smallest distance. */
+  const closest = distances => distances.reduce((best, distance, i) => distance < distances[best] ? i : best, 0);
+
+  define("xy-chart", (view, data) => {
+    const chosen = (data.choices ?? []).map(item => item.at ?? 0);
+    const shown = item => !item.when || item.when.every((wanted, i) => wanted === null || [].concat(wanted).includes(chosen[i]));
+    const inPanel = (index, items = data.series) => items.filter(item => (item.panel ?? 0) === index);
+    const withUnit = (value, { digits = 1, unit }) => value === null ? "–" : number(value, digits) + (unit ? " " + unit : "");
+    const readX = value => data.x.duration ? duration(value) : withUnit(value, data.x);
+    const ranges = data.panels.map((panel, i) => domain(panel, inPanel(i)));
+    const title = data.x.title !== undefined ? data.x.title : data.x.name + (data.x.unit ? " [" + data.x.unit + "]" : "");
+    /** The axis covers every point; points, unlike curves, keep off its ends. */
+    const xDomain = data.x.domain ?? (() => {
+      const xs = data.series.flatMap(item => item.x);
+      const [low, high] = [Math.min(...xs), Math.max(...xs)];
+      const room = data.series.some(item => item.draw === "dots") ? 0.04 : 0;
+      return data.x.log ? [low * (low / high) ** room, high * (high / low) ** room] : [low - (high - low) * room, high + (high - low) * room];
+    })();
+    const now = html("output", { class: "tc-now" });
+    const picked = html("span", { class: "tc-picked" });
+    const plots = html("div", { class: "tc-plots" });
+    const cursor = slider(data.x.name, i => select(i));
+    const controls = data.choices && html("div", { class: "tc-controls" }, data.choices.map((item, i) => choice({
+      label: item.name, value: chosen[i], options: item.options.map((label, value) => ({ label, value })),
+      change: value => { chosen[i] = value; render(drawn); },
+    })));
+    view.replaceChildren(...[controls, html("p", { class: "tc-now-line" }, now, " ", picked), plots, cursor.node].filter(Boolean));
+
+    let drawn = 0;
+    let at = data.at;
+    let select = () => {};
+
+    function render(width) {
+      drawn = width;
+      const visible = data.series.filter(shown);
+      const curves = visible.filter(item => item.draw !== "dots");
+      const dots = visible.filter(item => item.draw === "dots").flatMap(item => item.x.map((x, i) => ({ item, x, y: item.y[i], text: item.text?.[i] })))
+        .filter(dot => dot.y !== null).sort((a, b) => a.x - b.x);
+      // The cursor stops where the curves have points or, on a chart of points alone, at each of them.
+      const stops = curves.length ? [...new Set(curves.flatMap(item => item.x))].sort((a, b) => a - b) : dots.map(dot => dot.x);
+      const columns = width >= 560 ? data.columns ?? 1 : 1;
+      const each = Math.floor((width - 24 * (columns - 1)) / columns);
+      plots.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
+
+      const drawings = data.panels.map((panel, index) => {
+        const mine = inPanel(index, curves);
+        const top = head(panel.name, inPanel(index, visible).map(item => ({ ...item, mark: item.draw === "dots" ? "dot" : item.dash ? "dash" : "line" })));
+        const foot = columns > 1 || index === data.panels.length - 1;
+        const plot = frame({
+          width: each,
+          height: (panel.height ?? (data.panels.length > 1 ? 150 : 240)) + (foot ? 34 : 0),
+          x: { domain: xDomain, ticks: data.x.ticks, log: data.x.log, bare: !foot, format: data.x.duration ? duration : undefined, name: foot ? title : null },
+          y: { domain: ranges[index], ticks: panel.ticks, log: panel.log },
+          margin: { right: data.right ?? 12 },
+        });
+        annotate(plot, {
+          limits: (panel.limits ?? []).filter(shown),
+          bands: (data.bands ?? []).filter(shown).map(band => index ? { ...band, label: null } : band),
+          marks: inPanel(index, data.marks ?? []).filter(shown),
+        });
+        const ends = [];
+        for (const item of mine) {
+          const points = item.x.map((x, i) => item.y[i] === null ? null : [plot.x(x), plot.y(item.y[i])]);
+          if (item.base) {
+            const back = item.x.map((x, i) => [plot.x(x), plot.y(item.base[i])]).reverse();
+            plot.plot.append(svg("path", { class: "tc-area", d: line(points) + line(back).replace("M", "L") + "Z", style: color(item.role) }));
+          }
+          plot.plot.append(svg("path", { class: "tc-series" + (item.dash ? " tc-dash" : ""), d: line(points), style: color(item.role) }));
+          const last = points.findLast(Boolean);
+          if (item.label && last) ends.push({ text: item.label === true ? item.name : item.label, x: last[0], y: last[1] });
+        }
+        const heights = spread(ends.sort((a, b) => a.y - b.y).map(end => end.y));
+        plot.over.append(...ends.map((end, i) => svg("text", {
+          class: "tc-note tc-note-back", x: data.right ? end.x + 7 : end.x, y: heights[i] + (data.right ? 4 : -7), "text-anchor": data.right ? "start" : "end",
+        }, end.text)));
+        const points = dots.map((dot, order) => ({ ...dot, order, px: plot.x(dot.x), py: plot.y(dot.y) })).filter(dot => (dot.item.panel ?? 0) === index);
+        plot.plot.append(...points.map(dot => svg("circle", { class: "tc-point", cx: dot.px, cy: dot.py, r: 3.5, style: color(dot.item.role) })));
+
+        const rule = svg("rect", { class: "tc-cursor", y: plot.top - 4, width: 1, height: plot.bottom - plot.top + 4, visibility: curves.length ? null : "hidden" });
+        const handles = mine.map(item => svg("circle", { class: "tc-dot", r: 4.5, style: color(item.role) }));
+        const ring = svg("circle", { class: "tc-ring", r: 7, visibility: "hidden" });
+        plot.over.append(rule, ...handles, ring);
+
+        /** Ring a point of this plot. */
+        const mark = dot => {
+          ring.setAttribute("visibility", dot ? "visible" : "hidden");
+          if (dot) { ring.setAttribute("cx", dot.px); ring.setAttribute("cy", dot.py); }
+        };
+        follow(plot.root, (px, py) => {
+          const distances = points.map(dot => Math.hypot(dot.px - px, dot.py - py));
+          const near = distances.length ? closest(distances) : -1;
+          if (curves.length) {
+            const dot = distances[near] < 14 ? points[near] : null;
+            mark(dot);
+            picked.textContent = dot ? [dot.text, withUnit(dot.y, panel) + " at " + readX(dot.x)].filter(Boolean).join(": ") : "";
+            select(closest(stops.map(stop => Math.abs(plot.x(stop) - px))));
+          } else if (distances[near] < 30) {
+            select(points[near].order);
+          }
+        });
+        return {
+          node: html("div", { class: "tc-panel" }, top.node, html("div", { class: "tc-holder" }, plot.root)),
+          move(x, dot) {
+            rule.setAttribute("x", plot.x(x) - 0.5);
+            const values = mine.map(item => read(item, x));
+            handles.forEach((handle, i) => {
+              handle.setAttribute("visibility", values[i] === null ? "hidden" : "visible");
+              if (values[i] !== null) { handle.setAttribute("cx", plot.x(x)); handle.setAttribute("cy", plot.y(values[i])); }
+            });
+            if (dot) mark(points.find(point => point.order === dots.indexOf(dot)) ?? null);
+            const texts = inPanel(index, visible).map(item => item.draw === "dots" ? (item === dot?.item ? withUnit(dot.y, panel) : "") : withUnit(values[mine.indexOf(item)], panel));
+            top.show(texts);
+            return inPanel(index, visible).map((item, i) => texts[i] && item.name + " " + texts[i]).filter(Boolean);
+          },
+        };
+      });
+      plots.replaceChildren(...drawings.map(drawing => drawing.node));
+
+      select = i => {
+        const stop = Math.max(0, Math.min(stops.length - 1, i));
+        at = stops[stop];
+        now.textContent = data.x.name + " " + readX(at);
+        const dot = curves.length ? null : dots[stop];
+        if (dot) picked.textContent = dot.text ?? "";
+        const spoken = drawings.flatMap(drawing => drawing.move(at, dot));
+        cursor.set(stop, stops.length, [dot?.text, now.textContent, ...spoken].filter(Boolean).join(", "));
+      };
+      select(at === undefined ? Math.floor(stops.length / 2) : closest(stops.map(stop => Math.abs(stop - at))));
+    }
+    return render;
+  });
+})();

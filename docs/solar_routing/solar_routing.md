@@ -53,9 +53,9 @@ plane, with the sun position of each hour.
 
 | policy        | solar→ground [kWh] | solar→tank [kWh] | T_bhe mean [°C] | T_bhe min [°C] | T_bhe end [°C] |
 | ------------- | ------------------ | ---------------- | --------------- | -------------- | -------------- |
-| always-ground | 216.8              | 0.0              | 16.5            | 15.2           | 16.2           |
+| always-ground | 216.7              | 0.0              | 16.5            | 15.2           | 16.2           |
 | always-tank   | 0.0                | 22.6             | 15.4            | 14.8           | 15.2           |
-| greedy        | 216.8              | 0.0              | 16.5            | 15.2           | 16.2           |
+| greedy        | 216.7              | 0.0              | 16.5            | 15.2           | 16.2           |
 
 The table is what `compare_routing_policies.py` prints with the model in this
 repository; rerun it after a model change. The compressor's condensing-temperature

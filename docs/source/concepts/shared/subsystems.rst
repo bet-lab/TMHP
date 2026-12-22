@@ -42,11 +42,13 @@ each piece of the collector it passes,
 temperature above the outdoor air, solved in closed form, and the ASHRAE
 incidence-angle modifier is ``K_b = 1 − b0·(1/cos θ − 1)``. The standard writes
 the loss once, at the mean of inlet and outlet: at its test flow both give the
-same heat, within 0.05 % of the irradiance. Along the flow the outlet also holds
-at small flows, where it approaches the stagnation temperature and never passes
-it; the coefficients stay those of the test flow, so the weaker heat transfer to
-slow water is not included. ``T_stc [°C]`` is the uniform temperature at which
-the collector would lose ``Q_l_stc [W]``. ``A_stc`` is the
+same heat, within 0.4 W/m² of the default collector. Along the flow the outlet
+also holds at small flows, where it approaches the stagnation temperature and
+never passes it; the coefficients stay those of the test flow, so the weaker
+heat transfer to slow water is not included. ``T_stc [°C]`` is the uniform
+temperature at which the running collector would lose what it loses; on a step it
+runs for only a part, ``Q_l_stc [W]`` also holds the idle part, which loses all it
+absorbs. ``A_stc`` is the
 area the coefficients refer to. The defaults are a representative
 single-glazed flat plate (``eta0_stc`` 0.78, ``a1_stc`` 3.6 W/(m²·K),
 ``a2_stc`` 0.015 W/(m²·K²), ``b0_stc`` 0.10; stagnation about 170 °C at

@@ -398,12 +398,13 @@ behind a change are in its issue or pull request, not here.
   the mean of inlet and outlet, and below 2 % of the test flow gave an outlet
   above the idle collector's: 2 m² that idle at 49.0 °C (150 W/m², 20 °C air)
   heated 0.0007 kg/s from 10 to 56.1 °C, now to 46.9 °C. At the test flow the heat
-  is the same within 0.05 % of the irradiance. A preheat model whose draw is
-  given as hourly means changes most: over a March day of 200 L the solar heat
-  moves by -12 to +22 %, and the electricity can move by one heat-pump cycle. A
-  draw at 6 L/min and the pumped loops keep their results within 0.002 kWh.
-  `T_stc [°C]` is now the uniform temperature at which the collector loses
-  `Q_l_stc [W]`; it was the mean of inlet and outlet. Without sun the idle
+  is the same within 0.4 W/m² of the default collector. A preheat model whose
+  draw is given as hourly means changes most: over a March day of 200 L the
+  solar heat of 2 or 4 m² moves by -12 to +22 %, and the electricity can move by
+  one heat-pump cycle. With the draw at 6 L/min, and in the pumped loops at the
+  default flow, the day's solar heat stays within 0.1 %. `T_stc [°C]` is now the
+  uniform temperature at which the running collector loses its heat; it was the
+  mean of inlet and outlet. Without sun the idle
   collector is at the outdoor temperature also with `a1_stc = 0`, where
   `T_stc_stag [°C]` was not a number or infinite (part of
   [#364](https://github.com/bet-lab/TMHP/issues/364)).

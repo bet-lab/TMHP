@@ -271,7 +271,7 @@ class SolarThermalCollector(_SunFacingSurface):
 
     solved in closed form for ``T_out``. ISO 9806 writes the loss once, at the
     mean of inlet and outlet; at its test flow the two give the same heat
-    (within 0.05 % of the irradiance). At a few percent of that flow, as a
+    within 0.4 W/m² of the default collector. At a few percent of that flow, as a
     preheat collector sees when a draw is given as hourly means, the mean of
     the ends no longer describes the water, while this outlet approaches the
     stagnation temperature and never passes it. The coefficients are those of
@@ -286,8 +286,8 @@ class SolarThermalCollector(_SunFacingSurface):
     ``Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc`` closes exactly. The
     absolute-value form of the quadratic term keeps the loss odd in
     ``T − T_a``. ``T_stc_K`` is the uniform temperature at which the collector
-    would lose ``Q_l_stc``: the mean of inlet and outlet at the test flow,
-    nearer to the outlet at small flows.
+    would lose ``Q_l_stc``: within 0.1 K of the mean of inlet and outlet at
+    the test flow, nearer to the outlet at small flows.
 
     The defaults describe a representative single-glazed selective flat-plate
     collector (Solar Keymark range η0 0.75–0.82, a1 3–4 W/(m²·K),

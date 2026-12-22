@@ -91,10 +91,10 @@ def test_two_collectors_in_line_are_one_of_the_double_area(kg_s):
     assert first["Q_l_stc"] + second["Q_l_stc"] == pytest.approx(whole["Q_l_stc"], rel=1e-9)
 
 
-@pytest.mark.parametrize("T_in_C", [10.0, 30.0, 50.0, 80.0])
-@pytest.mark.parametrize("irradiance", [300.0, 800.0, 1000.0])
+@pytest.mark.parametrize("T_in_C", [0.0, 10.0, 30.0, 50.0, 95.0])
+@pytest.mark.parametrize("irradiance", [20.0, 300.0, 800.0, 1200.0])
 def test_at_the_test_flow_it_is_the_efficiency_of_iso_9806(irradiance, T_in_C):
-    """Where the coefficients were measured, the mean of inlet and outlet gives the same heat to 0.05 % of the sun."""
+    """Where the coefficients were measured, the mean of inlet and outlet gives the same heat to 0.4 W/m²."""
     stc = SolarThermalCollector()
     G = c_w * TEST_FLOW * stc.A_stc
 
@@ -105,7 +105,8 @@ def test_at_the_test_flow_it_is_the_efficiency_of_iso_9806(irradiance, T_in_C):
 
     iso = G * (brentq(closes, 200.0, 500.0, xtol=1e-12) - cu.C2K(T_in_C))
     r = _run(stc, irradiance, T_in_C, TEST_FLOW * stc.A_stc)
-    assert r["Q_stc_w_out"] - r["Q_stc_w_in"] == pytest.approx(iso, abs=5e-4 * stc.A_stc * irradiance)
+    assert r["Q_stc_w_out"] - r["Q_stc_w_in"] == pytest.approx(iso, abs=0.4 * stc.A_stc)
+    assert r["T_stc_K"] == pytest.approx(0.5 * (r["T_stc_w_in_K"] + r["T_stc_w_out_K"]), abs=0.1)
 
 
 @pytest.mark.parametrize("kg_s", [0.0007, 0.04])

@@ -418,18 +418,6 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
-- The compressor-speed search finds the solution when an efficiency model of
-  your own has no value at some speeds
-  ([#296](https://github.com/bet-lab/TMHP/issues/296), merged 2026-12-23).
-  Over a range of 15–150 rev/s, a request met at 25 rev/s by a model valid only
-  up to 30 rev/s was reported as `converged == False`, and a gap between two
-  stretches of valid speeds could raise `ValueError`. Where the search meets
-  invalid speeds and no solution, the range is now sampled at 65 speeds and
-  each stretch of valid ones is searched, from the lowest speed up. A model that answers `-inf` instead of raising can
-  no longer have the edge of such a gap reported as its solution. A request
-  above the duty of every valid speed runs at the valid speed of the largest
-  duty, with `capacity_clamped == "max"`. Results with the default efficiency
-  maps do not change.
 - Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
   no negative amount of it
   ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The
@@ -448,6 +436,19 @@ behind a change are in its issue or pull request, not here.
   change. With a subsystem of your own that returns `T_tank_w_in_override_K`,
   the tank columns take the mains water as well, as they do in ASHPB, not the
   inlet the subsystem gives (still open in #352).
+- The compressor-speed search finds the solution when an efficiency model of
+  your own has no value at some speeds
+  ([#296](https://github.com/bet-lab/TMHP/issues/296), merged 2026-12-23).
+  Over a range of 15–150 rev/s, a request met at 25 rev/s by a model valid only
+  up to 30 rev/s was reported as `converged == False`, and a gap between two
+  stretches of valid speeds could raise `ValueError`. Where the search meets
+  invalid speeds and no solution, the range is now sampled at 65 speeds and
+  each stretch of valid ones is searched, from the lowest speed up. A model
+  that answers `-inf` instead of raising can no longer have the edge of such a
+  gap reported as its solution. A request above the duty of every valid speed
+  runs at the valid speed of the largest duty, with
+  `capacity_clamped == "max"`. Results with the default efficiency maps do not
+  change.
 - `PhotovoltaicSystem` solves the cell temperature and the efficiency
   together ([#385](https://github.com/bet-lab/TMHP/issues/385), merged
   2026-12-22): the reported `eta_pv` is the one at the reported `T_pv_K`. It

@@ -34,8 +34,8 @@ behind a change are in its issue or pull request, not here.
   number of 1e9, which gave a heated plate two steady states. A plate 0.8 m
   high at 70 °C in air at 20 °C has 5.12 instead of 4.23 W/m²K.
   `correlation="mcadams"` keeps the former values except for Rayleigh numbers
-  of 1e9 to 1.78e9, where they rise by up to 4.9 %. No TMHP model calls this
-  function.
+  of 1e9 to 1.78e9, where they rise by up to 4.9 %. `"awbi_hatton"` needs the
+  new keyword `width`. No TMHP model calls this function.
 - `gfunc_boundary_condition` of `GroundSourceHeatPumpEmpirical` is keyword
   only ([#366](https://github.com/bet-lab/TMHP/issues/366), merged
   2026-12-22). It had been placed between `sim_hours` and `Q_r_iu`, so a model

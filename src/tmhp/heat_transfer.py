@@ -26,7 +26,7 @@ __all__ = [
 VerticalPlateCorrelation = Literal[
     "churchill_chu", "churchill_chu_laminar", "mcadams", "alamdari_hammond", "awbi_hatton"
 ]
-VERTICAL_PLATE_CORRELATIONS: tuple[str, ...] = get_args(VerticalPlateCorrelation)
+VERTICAL_PLATE_CORRELATIONS: tuple[VerticalPlateCorrelation, ...] = get_args(VerticalPlateCorrelation)
 
 
 def _churchill_chu(Ra: float, Pr: float) -> float:
@@ -50,15 +50,18 @@ _PLATE_NUSSELT = {
 }
 
 
-def _alamdari_hammond(dT: float, L: float) -> float:
+def _alamdari_hammond(dT: float, L: float, width: float | None) -> float:
     return float(((1.5 * (dT / L) ** 0.25) ** 6 + (1.23 * dT ** (1 / 3)) ** 6) ** (1 / 6))
 
 
-def _awbi_hatton(dT: float, L: float) -> float:
-    return float(1.823 * dT**0.293 / L**0.121)
+def _awbi_hatton(dT: float, L: float, width: float | None) -> float:
+    if width is None:
+        raise ValueError("correlation 'awbi_hatton' needs the width of the surface: pass width [m]")
+    D = 2 * L * width / (L + width)  # hydraulic diameter, 4 * area / perimeter
+    return float(1.823 * dT**0.293 / D**0.121)
 
 
-#: Coefficient [W/m2K] from the temperature difference [K] and the height [m]: air only.
+#: Coefficient [W/m2K] from the temperature difference [K] and the height and width [m]: air only.
 _PLATE_H_AIR = {"alamdari_hammond": _alamdari_hammond, "awbi_hatton": _awbi_hatton}
 
 
@@ -70,6 +73,7 @@ def calc_h_vertical_plate(
     is_active: bool = True,
     *,
     correlation: VerticalPlateCorrelation = "churchill_chu",
+    width: float | None = None,
 ) -> float:
     """Calculate the mean natural convection heat transfer coefficient of a vertical plate.
 
@@ -82,11 +86,14 @@ def calc_h_vertical_plate(
     L : float
         Height of the plate [m].
     fluid : str, optional
-        CoolProp fluid name, at 101325 Pa. Default is 'Air'.
+        CoolProp fluid name, at 101325 Pa. Default is 'Air'. No correlation
+        here describes water around 4 °C, where its density has a maximum.
     is_active : bool, optional
         If False, returns np.nan.
     correlation : str, optional
         One of :data:`VERTICAL_PLATE_CORRELATIONS`, described below.
+    width : float, optional
+        Width of the surface [m]. Only ``"awbi_hatton"`` uses it, and needs it.
 
     Returns
     -------
@@ -96,8 +103,9 @@ def calc_h_vertical_plate(
     Raises
     ------
     ValueError
-        For an unknown ``correlation``, or for one of the two air-only
-        correlations with another ``fluid``.
+        For an unknown ``correlation``, for one of the two air-only
+        correlations with another ``fluid``, or for ``"awbi_hatton"`` without
+        ``width``.
 
     Notes
     -----
@@ -114,7 +122,7 @@ def calc_h_vertical_plate(
         still fluid; above 1e9 it lies on the low side of the data [2]_.
     ``"mcadams"``
         ``Nu = 0.59 Ra^(1/4)`` (``Ra`` from 1e4 to 1e9) and
-        ``0.10 Ra^(1/3)`` (to 1e13) [3]_.  The two differ by 4.7 % at 1e9;
+        ``0.10 Ra^(1/3)`` (to 1e12) [3]_.  The two differ by 4.7 % at 1e9;
         the larger one is taken, so the change is where they meet,
         ``Ra = 1.78e9``.
     ``"alamdari_hammond"``
@@ -122,15 +130,18 @@ def calc_h_vertical_plate(
         [4]_.  Made for the surfaces of rooms from data of free-standing
         plates.
     ``"awbi_hatton"``
-        ``h = 1.823 dT^0.293 / L^0.121`` for air, ``Gr`` from 9e8 to 6e10
-        [5]_.  Measured on a heated wall of a room-sized chamber, with the
-        air temperature 0.1 m from the wall.  It includes the air movement
-        of the room and is the highest of the five.
+        ``h = 1.823 dT^0.293 / D^0.121`` for air, ``Gr`` (with ``D``) from 9e8
+        to 6e10 [5]_.  Measured on a heated wall of a room-sized chamber, with
+        the air temperature 0.1 m from the wall, so it includes the air
+        movement of the room.  ``D = 2 L width / (L + width)`` is the
+        hydraulic diameter of the whole surface; for a heated plate on a wall
+        the authors take the height and width of the wall.
 
     No choice is exact where the layer turns turbulent, ``Ra`` from about 1e8
     to 1e10: published correlations for isolated vertical surfaces differ by
-    up to a factor of 2 [6]_.  For a 0.8 m plate at 70 °C in air at 20 °C
-    (``Ra = 1.8e9``) the five give 5.12, 3.70, 4.23, 4.93 and 5.89 W/m2K.
+    up to a factor of 2 [6]_.  For a plate 0.8 m high and 1 m wide at 70 °C in
+    air at 20 °C (``Ra = 1.8e9``) the five give 5.12, 3.70, 4.23, 4.93 and
+    5.82 W/m2K.
 
     References
     ----------
@@ -144,20 +155,21 @@ def calc_h_vertical_plate(
     .. [4] F. Alamdari, G.P. Hammond, Build. Serv. Eng. Res. Technol. 4 (1983)
        106-112, doi:10.1177/014362448300400304.
     .. [5] H.B. Awbi, A. Hatton, Energy Build. 30 (1999) 233-244,
-       doi:10.1016/S0378-7788(99)00004-3.
+       doi:10.1016/S0378-7788(99)00004-3; the range of ``Gr`` is in their
+       Energy Build. 32 (2000) 153-166, doi:10.1016/S0098-8472(99)00063-5.
     .. [6] A.J.N. Khalifa, Energy Convers. Manag. 42 (2001) 491-504,
        doi:10.1016/S0196-8904(00)00042-X.
     """
     if correlation not in VERTICAL_PLATE_CORRELATIONS:
         raise ValueError(f"correlation must be one of {', '.join(VERTICAL_PLATE_CORRELATIONS)}, got {correlation!r}")
-    if correlation in _PLATE_H_AIR and fluid != "Air":
+    if correlation in _PLATE_H_AIR and fluid.lower() != "air":
         raise ValueError(f"correlation {correlation!r} holds for air only, got fluid {fluid!r}")
     if not is_active:
         return np.nan
 
     dT = abs(T_s - T_inf)
     if correlation in _PLATE_H_AIR:
-        return _PLATE_H_AIR[correlation](dT, L)
+        return _PLATE_H_AIR[correlation](dT, L, width)
 
     import CoolProp.CoolProp as CP
 
@@ -172,7 +184,7 @@ def calc_h_vertical_plate(
     alpha = k / (rho * c_p)
 
     g = 9.81
-    Ra = g * beta * dT * L**3 / (nu * alpha)
+    Ra = g * abs(beta) * dT * L**3 / (nu * alpha)  # beta < 0 for water below 4 °C: the flow is reversed
     return float(_PLATE_NUSSELT[correlation](Ra, nu / alpha) * k / L)
 
 

@@ -273,13 +273,15 @@
         plot.over.append(svg("a", { href: new URL(map.limits[label.held].section ?? "", site).href, tabindex: -1, class: "om-label" },
           svg("text", { class: "tc-note tc-note-back", x: label.x, y: label.y, "text-anchor": "middle" }, label.text)));
       }
-      // The switch gives the load side, so the name on the map is the source side; close neighbours go below.
-      let named = -Infinity;
+      // The switch gives the load side, so the name on the map is the source side. It stands above its point, or in
+      // the first row below that a near neighbour leaves free.
+      const rows = [[-10, -Infinity], [20, -Infinity], [34, -Infinity]];
       for (const point of [...points].sort((a, b) => a.at - b.at)) {
-        const below = plot.x(point.at) - named < 38;
-        if (!below) named = plot.x(point.at);
-        plot.over.append(svg("circle", { class: "om-point is-" + point.status, cx: plot.x(point.at), cy: plot.y(point.kW), r: 5 }),
-          svg("text", { class: "tc-note tc-note-back om-point-name", x: plot.x(point.at), y: plot.y(point.kW) + (below ? 20 : -10), "text-anchor": "middle" }, point.name.split("/")[0]));
+        const x = plot.x(point.at), y = plot.y(point.kW);
+        const row = rows.find(([, last]) => x - last >= 38) ?? rows[0];
+        row[1] = x;
+        plot.over.append(svg("circle", { class: "om-point is-" + point.status, cx: x, cy: y, r: 5 }),
+          svg("text", { class: "tc-note tc-note-back om-point-name", x, y: y + row[0], "text-anchor": "middle" }, point.name.split("/")[0]));
       }
       const upright = svg("line", { class: "om-cross", y1: plot.top, y2: plot.bottom });
       const drop = svg("line", { class: "om-drop" });

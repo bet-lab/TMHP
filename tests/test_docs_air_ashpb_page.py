@@ -860,22 +860,22 @@ def test_the_tank_approach_is_the_frost_free_heat_over_the_conductance_of_the_ca
 # ---------------------------------------------------------------------------
 
 SPEED_CEILING = (
-    '``"{w}"`` -- the point\'s own solve already runs at the speed ceiling ``rps_max``. Every larger duty asked for '
-    "delivers this same point, so a refusal further up the search belongs to the request, not to the point "
-    "(an {} kW {w} ASHPB against a {} °C tank at {} °C outdoor air delivers {} W at ``rps_max`` ({} rev/s) for a "
-    'request of {}, {} or {} kW alike, and reports ``"{w}"`` for all {w}, although the {} kW request was first refused '
-    "by the pressure-ratio ceiling);"
+    "An {} kW ASHPB with {w} against a {} °C tank at {} °C outdoor air. It delivers {} W at ``rps_max`` ({} rev/s) for "
+    'a request of {}, {} or {} kW alike, with ``capacity_binding == "{w}"``.'
+)
+REFUSED_FIRST = (
+    '``"{w}"``: the point runs at the speed ceiling ``rps_max``. In the case above the {} kW request was first refused '
+    'by the pressure-ratio ceiling, and the row still reports ``"{w}"``.'
 )
 
 
 def test_every_request_above_the_speed_ceiling_point_reports_the_compressor(
     reasons_page: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    item, capacity, ref, tank, T0, delivered, rps, *requests, binding, count, refused_first = _read(
-        reasons_page, SPEED_CEILING
-    )
+    capacity, ref, tank, T0, delivered, rps, *requests, binding = _read(reasons_page, SPEED_CEILING)
+    item, refused_first, reported = _read(reasons_page, REFUSED_FIRST)
     requests = [1000.0 * _value(cell) for cell in requests]
-    assert COUNTS[count] == len(set(requests)) == 3 and item == binding  # the list item is the value reported
+    assert len(set(requests)) == 3 and item == reported == binding  # the list item is the value reported
     model = _boiler(hp_capacity=1000.0 * _value(capacity), ref=ref)
     assert _value(rps) == model.rps_max
     first_refusal = {}

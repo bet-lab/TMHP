@@ -53,7 +53,7 @@ down.
 
         ``"discharge_temperature"``
       - The compressor discharge temperature reached ``T_dis_max``, with the
-        :ref:`discharge-temperature control <discharge-temperature-control>`
+        :ref:`discharge-temperature control <discharge-control-stages>`
         already spent.
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
@@ -160,7 +160,7 @@ the default.
         discharge-temperature control off, ``1`` keeps its superheat stage
         only.
       - The lowest suction quality the :ref:`discharge-temperature control
-        <discharge-temperature-control>` may use. The values have no
+        <discharge-control-stages>` may use. The values have no
         quantitative basis per refrigerant.
 
 .. dropdown:: Where the speed and discharge limits come from
@@ -386,7 +386,7 @@ along a straight line in the tank temperature
 (:doc:`/concepts/shared/condensing-limit-charging` derives that line and says
 where it applies). The default ``"stop"`` ends the charge at the cut-out.
 
-.. _discharge-temperature-control:
+.. _discharge-control-stages:
 
 Discharge-temperature control
 -----------------------------

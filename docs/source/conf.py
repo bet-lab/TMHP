@@ -50,6 +50,7 @@ extensions = [
     "sphinx_reredirects",
     "charts",
     "drawings",
+    "failure_reasons",
 ]
 
 autosummary_generate = True

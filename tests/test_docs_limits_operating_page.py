@@ -238,7 +238,7 @@ def test_the_page_opens_with_the_map_and_the_capacity_binding_table(page: str) -
 
 #: The limits an input sets: the input, and the first sentence of the limit's row in the table.
 _INPUT_OF_THE_LIMIT = (
-    ("discharge_temperature", "T_dis_max", r"The compressor discharge temperature reached ``(\w+)``\."),
+    ("discharge_temperature", "T_dis_max", r"The compressor discharge temperature reached ``(\w+)``, with the"),
     (
         "condensing_temperature",
         "T_cond_max",
@@ -342,7 +342,7 @@ def test_the_request_and_the_delivered_duty_are_compared_as_the_page_says(page: 
 def test_the_discharge_limit_with_and_without_the_suction_control(page: str) -> None:
     """With the control on the superheat is spent first; with it off the limit binds at the (capped) set one."""
     cell = _capacity_binding_rows(page)["discharge_temperature"][0]
-    assert "<discharge-temperature-control>` already spent." in _flat(cell)
+    assert "<discharge-control-stages>` already spent." in _flat(cell)
     (zero,) = _in_sentence(
         page,
         r"With the suction control on \(the default\), the suction superheat is therefore already at "

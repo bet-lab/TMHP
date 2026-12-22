@@ -345,6 +345,8 @@ LABELLED_RENAMES = {
     ("api/models/wshpb", "water-source-boiler-api-wshpb"): "wshpb-api",
     ("api/models/ashp", "air-source-space-conditioning-api-ashp"): "ashp-api",
     ("api/models/gshp", "ground-source-space-conditioning-api-gshp"): "gshp-api",
+    ("results/failure-reasons", "off-mode-fallback"): "what-an-off-row-contains",
+    ("results/failure-reasons", "how-to-branch-on-it"): "checking-a-run-in-code",
 }
 
 

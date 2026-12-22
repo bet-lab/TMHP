@@ -304,6 +304,8 @@ RENAMED_HEADINGS = (
     ("api/models/wshpb.html", "water-source-boiler-api-wshpb", "WSHPB API"),
     ("api/models/ashp.html", "air-source-space-conditioning-api-ashp", "ASHP API"),
     ("api/models/gshp.html", "ground-source-space-conditioning-api-gshp", "GSHP API"),
+    ("results/failure-reasons.html", "off-mode-fallback", "What an off row contains"),
+    ("results/failure-reasons.html", "how-to-branch-on-it", "Checking a run in code"),
 )
 
 
@@ -554,7 +556,8 @@ def model_tables(page: Page, mobile: bool) -> None:
     ):
         page.goto(BASE + f"{doc}.html")
         page.evaluate("document.fonts.ready")
-        tables = page.locator(".yue table").evaluate_all(r"""tables => tables.map(table => {
+        # The numbers behind a chart are the chart's own table, with its own layout.
+        tables = page.locator(".yue table:not(figure table)").evaluate_all(r"""tables => tables.map(table => {
             const box = table.closest(".table-wrapper");
             const headers = [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim());
             const labelled = [...table.tBodies[0].rows].every(row => [...row.cells].every((cell, i) =>
@@ -1052,19 +1055,33 @@ def explore(page: Page) -> None:
     expect(page.locator("#day-time")).to_have_text("00:00")
 
 
+def operating_map(page: Page) -> None:
+    """The map answers the keyboard, and the name of the limit on its edge opens the limit under the pointer's marks."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "results/operating-limits.html")
+    chart = page.locator("#operating-map-chart")
+    request = chart.get_by_role("slider", name="Request")
+    request.press("End")
+    expect(chart).to_contain_text("Held by the highest compressor speed")
+    request.press("Home")
+    expect(chart).to_contain_text("Off: ")
+    chart.locator("svg a").first.click()
+    expect(page).to_have_url(BASE + "results/operating-limits.html#binding-compressor")
+
+
 def failure_reasons(page: Page) -> None:
-    """Keep the reason, explanation and both source links in sync with browser history."""
+    """Keep the reason, its explanation and the link to its entry in sync with browser history."""
     from playwright.sync_api import expect
 
     url = BASE + "results/failure-reasons.html?via=docs"
     speed = url + "&reason=compressor_min_speed"
     selector = page.locator(".reason-lookup select")
     result = page.locator(".reason-result")
-    definition = result.get_by_role("link", name="Full definition")
-    limit = result.get_by_role("link", name="Operating limit")
-    target = page.locator(".reason-index tr:target td:first-child code")
+    entry = result.get_by_role("link", name="Full entry")
+    target = page.locator(".failure-reason:target code").first
     page.goto(speed)
-    definition.click()
+    entry.click()
     expect(target).to_have_text("compressor_min_speed")
     selector.select_option("none")
     expect(page).to_have_url(url + "&reason=none")
@@ -1072,20 +1089,18 @@ def failure_reasons(page: Page) -> None:
     expect(page).to_have_url(speed)
     expect(selector).to_have_value("compressor_min_speed")
     expect(result).to_contain_text("Q_min [W]")
-    expect(limit).to_be_visible()
     page.go_forward()
     expect(page).to_have_url(url + "&reason=none")
     expect(selector).to_have_value("none")
     expect(result).to_contain_text("No failure")
-    expect(limit).to_have_count(0)
 
     page.goto(url)
     expect(selector).to_have_value("none")
     expect(result).to_contain_text("No failure")
-    names = page.locator(".reason-index tbody tr td:first-child code").all_text_contents()
+    names = page.locator(".failure-reason").evaluate_all("found => found.map(item => item.id.slice('reason-'.length))")
     assert len(set(names)) == 18
     expect(selector.locator("option")).to_have_text(names)
-    # No operating limit stands behind these: the curve-fit GSHP's two give their own next step.
+    # LIMITS has no words for the curve-fit GSHP's two: their entries, in a fold, give the next step themselves.
     own_advice = {
         "outside_curve_domain": "run again after each change",
         "not_converged": "Treat the step of the curve-fit",
@@ -1093,14 +1108,11 @@ def failure_reasons(page: Page) -> None:
     for name in reversed(names):
         selector.select_option(name)
         expect(page).to_have_url(url + "&reason=" + name)
-        definition.press("Enter")
+        expect(result.locator("dd")).to_have_count(2)
+        expect(result.locator("dd").nth(1)).to_contain_text(own_advice.get(name, ""))
+        entry.press("Enter")
         expect(target).to_have_text(name)
-        if name in own_advice:
-            expect(limit).to_have_count(0)
-            expect(result.locator("dd").nth(2)).to_contain_text(own_advice[name])
-        elif name != "none":
-            limit.press("Enter")
-            expect(page.locator(".limit-index tr:target td:first-child code").first).to_have_text(name)
+        expect(target).to_be_visible()
 
     page.goto(url + "&reason=unknown")
     expect(selector).to_have_value("")
@@ -1499,6 +1511,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         architecture(page, root)
         cycle(page, root, mobile)
         explore(page)
+        operating_map(page)
         failure_reasons(page)
         validation(page, root)
         catalogue_filters(page)

@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tests._docs_figures import failure_reason_entries
 from tests._renamed_result_keys import RENAMED_RESULT_KEYS
 from tmhp import (
     AirSourceHeatPump,
@@ -272,27 +273,22 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
     assert np.isnan(running["pump_speed_ratio"])
 
 
-def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> None:
+def test_failure_reasons_has_one_entry_for_each_limit_and_reports_the_speed_floor() -> None:
     """The shared minimum-speed result must not be hidden by a ground-only definition."""
-    tables = _read("docs/source/results/failure-reasons.rst").split(".. list-table::")[1:]
-    reasons: dict[str, list[str]] = {}
-    for table in tables:
-        header, *rows = table.split("    * - ")
-        if ":class: reason-index" not in header:
-            continue
-        for row in rows[1:]:
-            value, *fields = row.split("\n\n")[0].split("\n      - ")
-            reason = value.strip("`")
-            assert reason not in reasons, reason
-            reasons[reason] = fields
-    # The lookup covers the result rows' values and the two the curve-fit GSHP sets as attributes.
+    entries = failure_reason_entries()
+    # The entries cover the result rows' values, the two the curve-fit GSHP sets as attributes and, in a fold of
+    # their own, the limits that only reduce a duty.
     curve_fit = {"outside_curve_domain", "not_converged"}
-    assert reasons.keys() == {"none"} | {limit.reason for limit in LIMITS if limit.reason} | curve_fit
-    # Those two are no operating limit: their row carries its own next step, which the lookup shows.
-    for reason in curve_fit:
-        assert len(reasons[reason]) == 3, reason
-    _, result = reasons[BELOW_MIN_CAPACITY]
-    assert MIN_CAPACITY_KEY in result
+    reduced_only = {limit.binding for limit in LIMITS if not limit.reason}
+    reasons = {limit.reason for limit in LIMITS if limit.reason}
+    assert entries.keys() == {"none"} | reasons | curve_fit | reduced_only
+    # LIMITS has no words for these: the entry gives the meaning and the next step itself.
+    for reason in {"none"} | curve_fit:
+        assert len(entries[reason].paragraphs) == 2, reason
+    floor = entries[BELOW_MIN_CAPACITY]
+    assert floor.models == "All five models"
+    (limit,) = [limit for limit in LIMITS if limit.reason == BELOW_MIN_CAPACITY]
+    assert MIN_CAPACITY_KEY in limit.meaning and f"``{MIN_CAPACITY_KEY}``" in " ".join(floor.paragraphs)
 
 
 @pytest.mark.parametrize(

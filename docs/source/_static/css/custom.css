@@ -1370,6 +1370,7 @@ nav.toc a.is-active,
 .yue :is(.failure-reason, .reduced-duty-limit) > p { margin-block: 0 .45rem; }
 .yue :is(.failure-reason, .reduced-duty-limit) .reason-scope { font-size: .875rem; color: var(--rx-ink-muted); }
 .yue :is(.failure-reason, .reduced-duty-limit) > details { margin-block: .25rem 0; }
+.yue :is(.reason-scope, .reason-meaning, .reason-next, .reason-result dd) code { font-weight: 500; }
 
 /* Respond to the article column, which can narrow when a sidebar appears. */
 /* Constructor tables: an argument's name, default and unit are never broken inside, so

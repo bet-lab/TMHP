@@ -86,7 +86,7 @@ change for each.
     .. list-table::
         :class: stack-narrow
         :header-rows: 1
-        :widths: 34 26 40
+        :widths: 32 33 35
 
         * - The request fails with
           - ``capacity_binding``
@@ -401,7 +401,7 @@ It is ``None`` when no detail applies.
     .. list-table::
         :class: stack-narrow
         :header-rows: 1
-        :widths: 34 18 48
+        :widths: 37 25 38
 
         * - ``failure_detail``
           - With ``failure_reason``

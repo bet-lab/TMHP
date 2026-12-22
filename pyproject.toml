@@ -40,7 +40,7 @@ dependencies = [
     "tqdm>=4.67.1",
     # The compressor plots need figure_legend (0.7.1) and two calls that 0.8.0 removed: simple_layout(mr=...)
     # and avoid_tick_overlap (#350).
-    "dartwork-mpl>=0.7.1,<0.8",
+    "dartwork-mpl>=0.7.1,<0.11",
 ]
 
 [project.optional-dependencies]

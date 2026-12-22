@@ -140,7 +140,21 @@
     (link || image).after(controls);
   }
 
+  /** Open the folds around the place an address points to and bring it into view; not every browser does. */
+  function revealTarget() {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const folds = [];
+    for (let fold = target?.closest("details"); fold; fold = fold.parentElement.closest("details")) {
+      if (!fold.open) folds.push(fold);
+    }
+    if (!folds.length) return;
+    folds.forEach(fold => { fold.open = true; });
+    target.scrollIntoView();
+  }
+
   if (window.tmhpGlossary) window.tmhpGlossary.attach();
   document.querySelectorAll(".model-picker").forEach(enablePicker);
   document.querySelectorAll('.yue figure img[src$=".svg"]').forEach(addFigureControls);
+  window.addEventListener("hashchange", revealTarget);
+  revealTarget();
 })();

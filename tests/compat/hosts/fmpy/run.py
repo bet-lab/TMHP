@@ -224,6 +224,12 @@ def _receipt_path(out: Path, fmi: Fmi, scenario: Scenario) -> Path:
     return out / f"receipt-fmpy-{os_tag()}-{fmi}-{scenario.id}.json"
 
 
+def _repeat(output: str) -> None:
+    """Print the child's output, with what this console's encoding does not have as escapes."""
+    encoding = sys.stdout.encoding or "utf-8"
+    print(output.encode(encoding, "backslashreplace").decode(encoding), end="", flush=True)
+
+
 def supervise(command: Sequence[str], receipt: Path, *, timeout: float = CHILD_TIMEOUT_S) -> int:
     """Run the child ``command``, repeat its output, and return its verdict if its exit allows it, else 1.
 
@@ -245,10 +251,10 @@ def supervise(command: Sequence[str], receipt: Path, *, timeout: float = CHILD_T
         )
     except subprocess.TimeoutExpired as error:
         partial = error.stdout or b""
-        print(partial if isinstance(partial, str) else partial.decode("utf-8", errors="replace"), end="")
+        _repeat(partial if isinstance(partial, str) else partial.decode("utf-8", errors="replace"))
         problem = f"the FMPy process did not exit within {timeout:g} s"
     else:
-        print(done.stdout, end="", flush=True)
+        _repeat(done.stdout)
         announced = finished_code(done.stdout)
         if announced is not None and done.returncode == announced:
             return announced

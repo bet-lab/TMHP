@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import signal
 import sys
@@ -305,6 +306,16 @@ def test_driver_returns_the_verdict_of_a_child_that_exits_cleanly(tmp_path, monk
     result, receipt = _supervised(tmp_path, _ANNOUNCE.format(code=code), f"sys.exit({code})")
     assert result == code
     assert receipt["notes"] == [] and receipt["levels"]["L1"] == "pass"
+
+
+def test_driver_repeats_output_that_its_console_cannot_encode(monkeypatch):
+    """A character outside the console's encoding must not stop the driver before it reads the verdict."""
+    from .hosts.fmpy import run
+
+    console = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+    monkeypatch.setattr(sys, "stdout", console)
+    run._repeat("heat 3 W/m\u00b2\n")
+    assert console.buffer.getvalue().split() == [b"heat", b"3", b"W/m\\xb2"]
 
 
 @_posix

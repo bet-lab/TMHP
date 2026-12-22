@@ -113,9 +113,10 @@ A few things to look for:
   Compare catalogue values only at matching test conditions and
   system boundaries.
 - **Saturation temperatures** — the evaporating temperature was
-  found by the internal minimiser. Refrigerants with steeper
-  saturation curves end up at different ``T_evap_sat`` even when
-  the heat exchangers are identical.
+  found by the internal minimiser. It lies within 0.2 K for the four
+  fluids, and so does the condensing temperature: the exchangers and the
+  duty set the temperatures. The fluids differ in the pressures at these
+  temperatures and in the COP.
 
 .. _reference-table:
 
@@ -172,6 +173,7 @@ Refrigerant properties
       - −51
       - ~1.5
       - Newer residential AC/HP; a near drop-in R410A replacement.
+        **Not available in TMHP**: CoolProp has no fluid of this name.
 
     * - **R134a**
       - HFC, single
@@ -191,13 +193,14 @@ Refrigerant properties
       - −29
       - <0.2
       - Industrial chillers; lower-GWP R134a replacement.
+        **Not available in TMHP**: CoolProp has no fluid of this name.
 
     * - **R410A**
       - HFC blend
         (R32 / R125, 50 / 50)
       - A1
       - 2088
-      - 72
+      - 71
       - −51
       - <0.2
       - Legacy residential AC/HP; being phased down under F-gas regulation.
@@ -307,7 +310,7 @@ Refrigerant catalogue
         which gives headroom for high condenser temperatures.
         Negligible GWP. Very low operating pressures.
 
-        *Watch outs*: low volumetric capacity (about a third of
+        *Watch outs*: low volumetric capacity (about 40 % of
         R290), so the same duty needs a substantially larger
         displacement compressor — economically unattractive above
         a few hundred watts. A3 flammability charge limits apply.
@@ -321,6 +324,9 @@ Refrigerant catalogue
 
         :bdg-warning:`A2L low-flam` :bdg-warning:`GWP 466`
         :bdg-info:`T_crit 78 °C`
+
+        **Not available in TMHP**: ``ref="R454B"`` raises a
+        ``ValueError``, because CoolProp has no fluid of this name.
 
         Designed as a low-GWP, drop-in-ish replacement for R410A
         in residential AC and heat pumps, with materially similar
@@ -370,6 +376,9 @@ Refrigerant catalogue
         :bdg-success:`A1 non-flam` :bdg-warning:`GWP 631`
         :bdg-info:`T_crit 94 °C`
 
+        **Not available in TMHP**: ``ref="R513A"`` raises a
+        ``ValueError``, because CoolProp has no fluid of this name.
+
         Direct R134a replacement that preserves the A1
         non-flammable rating while halving the GWP.
 
@@ -390,7 +399,7 @@ Refrigerant catalogue
         **R32 / R125 zeotropic blend** (50 / 50) · legacy HFC
 
         :bdg-success:`A1 non-flam` :bdg-danger:`GWP 2088`
-        :bdg-info:`T_crit 72 °C`
+        :bdg-info:`T_crit 71 °C`
 
         The blend a generation of residential and light-
         commercial heat pumps were designed for. Strong precedent
@@ -403,7 +412,7 @@ Refrigerant catalogue
         phase-down quotas — new equipment is increasingly
         prohibited (EU F-gas 2024 revision bans most R410A
         single-split AC ≤ 12 kW from 2027, all by 2032).
-        Comparatively low T\ :sub:`crit` (~72 °C) limits high-LWT
+        Comparatively low T\ :sub:`crit` (71 °C) limits high-LWT
         applications.
 
         *Typical use*: existing residential AC/HP installed base;
@@ -505,9 +514,9 @@ that actually matter for your application. A rough decision
 guide:
 
 *Residential AC / heat pump (split or monoblock, ≤ 12 kW, LWT ≤ 65 °C)*
-    R454B (new) or R32 (still allowed in most markets) for split
-    systems; R290 for sealed monoblock outdoor units. R410A only
-    for service of existing installs.
+    R32 for split systems; R290 for sealed monoblock outdoor units.
+    R410A only for service of existing installs. TMHP cannot model
+    R454B.
 
 *Domestic DHW heat pump (LWT 55–65 °C)*
     R32 or R290 for subcritical designs. R744 is the usual choice for
@@ -515,16 +524,15 @@ guide:
     pattern, but TMHP cannot model it.
 
 *High-temperature industrial heat pump (LWT 80–95 °C)*
-    R1234ze(E), R134a, or R717 (ammonia). R600a is occasionally
-    used for niche small units. TMHP solves these
-    subcritically as long as T\ :sub:`crit` clears the condenser
-    by ~10 K; check ``failure_reason`` for ``cycle_invalid``.
+    R1234ze(E) up to a condensing temperature of 90 °C or R600a up to
+    100 °C. These are their condensing limits (``T_cond_max``), and the
+    tank stays some kelvin below them. R134a stops at 80 °C and R717
+    (ammonia) at 70 °C, below this range. Above its limit a point returns
+    ``failure_reason == "condensing_temp_above_max"``.
 
 *Very-high-LWT (≥ 90 °C) industrial heat pump*
-    R717 (ammonia) or R718 (water) — the latter requires a
-    radically different compressor class and is not modelled here.
-    Pure R134a / R1234ze(E) can reach 90 °C but with diminishing
-    COP.
+    R600a, with a condensing limit of 100 °C, is the only refrigerant
+    of this page whose default limit lets TMHP heat a tank to 90 °C.
 
 *Transcritical sanitary hot water (≥ 65 °C, cold return)*
     R744 — the only mainstream refrigerant whose cycle is

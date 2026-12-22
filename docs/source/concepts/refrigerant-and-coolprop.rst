@@ -139,15 +139,15 @@ TMHP as:
 - ``failure_reason == "cycle_invalid"`` when the cycle couldn't
   produce a coherent state at all (often the EOS itself rejected
   a query).
-- ``failure_reason == "hx_not_converged"`` when the cycle
-  produced a state but the HX iteration drifted because a
-  property lookup was unstable near a phase boundary.
+- ``failure_reason == "condensing_temp_above_max"`` when the
+  condensing temperature is above the limit of the refrigerant, which
+  lies below its critical temperature.
 
-In both cases the relevant lever is the *operating point*:
-either move ``T_tank_w`` / ``T0`` / ``Q_ref_tank`` away from
-the EOS edge, or oversize the heat exchanger so the iteration
-doesn't push so hard. See :doc:`/results/failure-reasons` for
-the branching pattern.
+The lever is the *operating point*: move ``T_tank_w``, ``T0`` or the
+requested duty away from the limit. :doc:`/results/failure-reasons`
+gives the cause and the remedy of every reason, including
+``hx_not_converged``, which names a heat exchanger that cannot carry the
+duty within its flows and approach temperatures.
 
 Why CoolProp specifically?
 ==========================

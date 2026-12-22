@@ -107,10 +107,10 @@ The T-s companion view
     :align: center
     :width: 100%
 
-    Same cycle, plotted on a T-s plane. Compression (1→2) is a
-    near-vertical climb (the cycle is close to isentropic), while
-    isenthalpic expansion (3→4) generates entropy and sits visibly to
-    the right of point 3 on the saturation dome.
+    Same cycle, plotted on a T-s plane. Compression (1→2) leans to
+    the right: losses in the compressor raise the entropy, and they are
+    26 % of the enthalpy rise. Isenthalpic expansion (3→4) also
+    generates entropy, so point 4 sits to the right of point 3.
 
 The script
 ==========

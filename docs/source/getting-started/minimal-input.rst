@@ -232,8 +232,8 @@ What follows the refrigerant
       - 150 °C for R32, 135 °C for every other refrigerant
       - :doc:`/results/operating-limits`
     * - Condensing limit ``T_cond_max``
-      - R410A, R32, R407C 65 °C; R290, R1234yf 75 °C; R134a 80 °C; R717
-        70 °C; otherwise the dew point at 0.9 of the critical pressure
+      - R410A, R32, R407C 65 °C; R717 70 °C; R290, R1234yf 75 °C; R134a
+        80 °C; R1234ze(E) 90 °C; R600a 100 °C; otherwise the dew point at 0.9 of the critical pressure
       - :doc:`/results/operating-limits`, *Condensing limit*
     * - Highest tank set point (boilers)
       - ``T_cond_max`` less the tank heat-exchanger approach at the nameplate

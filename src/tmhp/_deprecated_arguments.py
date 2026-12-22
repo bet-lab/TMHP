@@ -104,7 +104,11 @@ DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
             )
             for name in ("UA_ou_rated", "UA_cond_rated", "UA_cond_design")
         ),
-        _conductance("UA_ou_evap_rated", "LMTD_ou_evap_rated"),
+        _conductance(
+            "UA_ou_evap_rated",
+            "LMTD_ou_evap_rated",
+            note=_CONDUCTANCE_NOTE + " A value for one role of the outdoor coil serves both roles.",
+        ),
         *(_conductance(name, "LMTD_iu_rated") for name in ("UA_iu_rated", "UA_evap_rated", "UA_evap_design")),
         _alias("n_cond", "n_ou"),
         _alias("n_evap", "n_iu"),
@@ -135,7 +139,11 @@ DEPRECATED_ARGUMENTS: dict[str, tuple[DeprecatedArgument, ...]] = {
             "LMTD_ground_evap_rated",
             note=_CONDUCTANCE_NOTE + " A value for one role of the ground heat exchanger serves both roles.",
         ),
-        _conductance("UA_ground_evap_rated", "LMTD_ground_evap_rated"),
+        _conductance(
+            "UA_ground_evap_rated",
+            "LMTD_ground_evap_rated",
+            note=_CONDUCTANCE_NOTE + " A value for one role of the ground heat exchanger serves both roles.",
+        ),
         _conductance(
             "ground_hx_ua_per_capacity",
             "LMTD_ground_cond_rated",

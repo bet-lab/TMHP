@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 from typing import Any
@@ -129,3 +130,32 @@ def test_the_six_steps_of_the_configured_boiler_are_the_ones_described(capsys: p
     assert boiler.T_tank_w_upper_bound == 65.0
     run = names["run"]
     assert run.tank.heat_W.equals(frame["Q_ref_tank [W]"]) and run.performance.power_W.equals(frame["E_tot [W]"])
+
+
+def test_the_calibration_guide_quotes_the_committed_calibrations() -> None:
+    page = _page("calibrate-compressor")
+    with (REPO_ROOT / "validation/results/calibration/summary.csv").open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    adopted = {row["refrigerant"]: row for row in rows if row["adopted_stage"] != "default"}
+    assert list(adopted) == ["R32", "R410A", "R290"]
+    assert len(rows) - len(adopted) == 7 and "the other seven of the" in page
+    bias = sentence(
+        _alt(page, "calibration-points"),
+        "The mean deviation goes from {} to {} % for the R32 unit, from {} to {} % for the R410A unit and from {} to {} "
+        "% for the R290 unit.",
+    )
+    spread = sentence(
+        page,
+        "the mean absolute deviation of the R32 unit goes from {} to {} %, of the R410A unit from {} to {} % and of the "
+        "R290 unit from {} to {} %.",
+    )
+    for figures, column in ((bias, "bias"), (spread, "mape")):
+        model = [float(row[f"{kind}_{column}_pct"]) for row in adopted.values() for kind in ("default", "cal")]
+        for figure, number in zip(figures, model, strict=True):
+            quotes(figure, number, column)
+    # The drawn points are the ones those means are taken over.
+    drawn = _chart("calibration-points")["series"]
+    for row, before, after in zip(adopted.values(), drawn[::2], drawn[1::2], strict=True):
+        for points, kind in ((before, "default"), (after, "cal")):
+            assert len(points["y"]) == int(row["fitted"])
+            assert sum(points["y"]) / len(points["y"]) == pytest.approx(float(row[f"{kind}_bias_pct"]), abs=0.06)

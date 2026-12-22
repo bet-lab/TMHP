@@ -31,6 +31,21 @@ ceiling below that request; the row's duty and COP are then compared with the
 ceiling's. A published discharge temperature
 (``T_dis``) and compressor speed (``rps``) are used when the table has them.
 
+.. chart:: xy-chart
+   :data: calibration-points
+   :name: calibration-points-chart
+   :alt: Deviation of the model COP from the catalogue for three units, point by point, before and after calibration. The mean deviation goes from −4.8 to 0.0 % for the R32 unit, from 6.0 to −0.6 % for the R410A unit and from 4.8 to 0.1 % for the R290 unit.
+
+   The deviation of the model at every fitted catalogue point of three heat pumps,
+   with the default compressor maps and with the calibrated ones.
+
+One scale describes the whole machine, so it moves the points together. It
+removes the mean deviation and leaves most of the scatter: the mean absolute
+deviation of the R32 unit goes from 6.5 to 5.6 %, of the R410A unit from 8.8 to
+7.6 % and of the R290 unit from 4.9 to 2.7 %. The three are the units whose
+calibration passes the adoption rule below; the other seven of the
+:ref:`calibrated catalogues <validation-calibrated-parity>` keep the default maps.
+
 The factors are fitted in nested stages, each refitting all its free factors
 and judged against the last adopted one:
 

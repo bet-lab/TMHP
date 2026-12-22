@@ -418,6 +418,13 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- The FMU and EnergyPlus adapters of a TMHP that another package carries under
+  its own name use that copy's classes
+  ([#351](https://github.com/bet-lab/TMHP/issues/351), merged 2026-12-23). They
+  imported `tmhp` by its absolute name, so with another TMHP installed beside
+  the copy they took that one's classes, or failed to import when it was too
+  old. An FMU built from a copy still runs the installed `tmhp`, because its
+  script is loaded outside any package.
 - Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
   no negative amount of it
   ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The

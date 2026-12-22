@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 from xml.etree.ElementTree import Element, SubElement
 
 import pytest
@@ -210,3 +212,33 @@ def test_fmu_script_leaves_the_process_with_one_thread(name):
     """With the default in place, loading numpy and scipy through the FMU's script starts no OpenBLAS threads."""
     code = _RUN_AS_FMU_SCRIPT.format(name=name) + "print(len(os.listdir('/proc/self/task')))\n"
     assert _run(code, env=_env_without_blas_threads()).split() == ["1", "1"]
+
+
+# Another package carries its own copy of TMHP, and the tmhp installed beside it is another release (#351).
+_IMPORT_VENDORED = """
+import importlib, sys, types
+decoy = types.ModuleType("tmhp")  # a tmhp without anything the adapters need
+decoy.AirSourceHeatPumpBoiler = object
+sys.modules["tmhp"] = decoy
+adapter = importlib.import_module("vendor_{name}.tmhp.integrations.{name}")
+own = importlib.import_module("vendor_{name}.tmhp")
+assert adapter.AirSourceHeatPumpBoiler is own.AirSourceHeatPumpBoiler
+assert adapter._fmi_common.__name__ == "vendor_{name}.tmhp.integrations._fmi_common"
+kwargs = adapter._fmi_common.preset_kwargs(
+    "validated_rule_set", ref="R32", hp_capacity=9000.0, V_cmp_disp_cc=42.0, dV_fan_a_rated=1.0
+)
+assert kwargs
+print(sorted(m for m in sys.modules if m.startswith("tmhp")))
+"""
+
+
+@pytest.mark.parametrize("name", [*_FMU_SCRIPTS, "energyplus_plugin"])
+def test_adapter_in_a_copy_of_the_package_uses_that_copy(name, tmp_path):
+    """An adapter of a TMHP carried inside another package takes that copy's classes, not the installed tmhp's."""
+    source = Path(_fmi_common.__file__).parents[1]
+    vendor = tmp_path / f"vendor_{name}"
+    vendor.mkdir()
+    (vendor / "__init__.py").touch()
+    shutil.copytree(source, vendor / "tmhp", ignore=shutil.ignore_patterns("__pycache__"))
+    out = _run(_IMPORT_VENDORED.format(name=name), env={**os.environ, "PYTHONPATH": str(tmp_path)})
+    assert out.strip() == "['tmhp']"

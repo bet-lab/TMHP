@@ -108,6 +108,7 @@ def test_each_matrix_row_links_the_procedure_for_its_own_host(text: str) -> None
     links = {re.sub(r"\s+", " ", row.split("\n     - ")[0]): re.findall(r":ref:`([^`]+)`", row) for row in rows}
     linked = {host: refs for host, refs in links.items() if refs}
     assert {host.split(" ")[0].strip("`"): refs for host, refs in linked.items()} == {
+        "FMPy": ["compat-fmpy"],
         "OpenModelica": ["compat-omsimulator", "compat-omsimulator"],
         "Simulink": ["compat-simulink"],
         "MATLAB": ["manual-hosts"],
@@ -115,6 +116,7 @@ def test_each_matrix_row_links_the_procedure_for_its_own_host(text: str) -> None
     }
     procedures = HOST_TESTS.read_text(encoding="utf-8")
     for label, heading in (
+        ("compat-fmpy", "Running FMPy"),
         ("compat-omsimulator", "Running OMSimulator"),
         ("compat-simulink", "Running Simulink"),
         ("manual-hosts", "Manual hosts"),

@@ -215,8 +215,10 @@ Python version.
   ``SIGABRT`` when its process exits, after a complete run whose result file
   is already written: 1 of 1500 runs with the adapters' defaults, 0 of 1500
   with ``OPENBLAS_NUM_THREADS=1`` set in the environment
-  (:ref:`compat-omsimulator`). Judge such a run by its result file, not by
-  the exit status alone.
+  (:ref:`compat-omsimulator`). A Linux process that runs the FMU in FMPy can
+  end the same way, in 3 of about 200 CI jobs of four runs each
+  (:ref:`compat-fmpy`). Judge such a run by its result file, not by the exit
+  status alone.
 
 Both adapters intentionally target Co-Simulation only:
 

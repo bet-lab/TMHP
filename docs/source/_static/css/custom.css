@@ -362,6 +362,22 @@ html[data-color-mode="dark"] {
     white-space: nowrap;
 }
 .sy-breadcrumbs li:not(:last-child) { flex-shrink: 0; }
+/* A phone has room for the section and the page. The section gives way first. */
+@media (max-width: 600px) {
+    .sy-breadcrumbs ol { font-size: .8125rem; }
+    .sy-breadcrumbs li:not(:nth-last-child(-n + 2)) { display: none; }
+    .sy-breadcrumbs li:nth-last-child(2) {
+        display: flex;
+        flex-shrink: 1;
+        min-width: 0;
+    }
+    .sy-breadcrumbs li:nth-last-child(2) a {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .sy-breadcrumbs li:last-child { flex-shrink: 0; max-width: calc(100% - 4.5rem); }
+}
 
 @media (min-width: 768px) and (max-width: 1024px) {
     .sy-head-links { padding: 0 .65rem; }
@@ -531,9 +547,11 @@ pre.literal-block {
     .yue .table-wrapper th, .yue .table-wrapper td { padding: .5rem .55rem; }
 }
 
-/* Keep the seven state rows aligned when a phone or zoom narrows the page. */
+/* Printed output is set in columns: it scrolls sideways where a phone or zoom narrows the page. */
+.yue .highlight-text div.highlight > pre,
 .yue .cycle-state-output div.highlight > pre {
     white-space: pre;
+    overflow-wrap: normal;
     overflow-x: auto;
 }
 @media (max-width: 359px) {
@@ -802,11 +820,12 @@ figure img,
 body:has(.figure-viewer[open], .cmdk-modal[open]) { overflow: hidden; }
 @media print { .figure-controls, .figure-viewer[open] { display: none; } }
 
-/* Dropdowns use a uniform border and background for each severity. */
-/* The validation per-point table sits inside a dropdown — give it room. */
+/* Dropdowns use a uniform border and background for each severity. The text of an open one stands under its title. */
 details.sd-dropdown[open] .sd-summary-content {
-    padding: 0.5rem 0.25rem;
+    padding: .15rem .85rem .85rem;
 }
+.yue details.sd-dropdown[open] .sd-summary-content > :first-child { margin-top: 0; }
+.yue details.sd-dropdown[open] .sd-summary-content > :last-child { margin-bottom: 0; }
 
 /* Restrained card chrome — no shadow, tight radius, modest spacing. */
 .sd-dropdown.sd-card {
@@ -848,10 +867,7 @@ details.sd-dropdown[open] .sd-summary-content {
     opacity: 0.6;
 }
 
-.sd-dropdown[open] > .sd-card-body {
-    background: var(--dropdown-bg, transparent) !important;
-    padding: 0.85rem 0.95rem;
-}
+.sd-dropdown[open] > .sd-card-body { background: var(--dropdown-bg, transparent) !important; }
 
 /* Per-severity tokens — Radix step-3 (subtle bg) + step-6 (border) +
  * step-9 (icon). The same scale powers dark mode

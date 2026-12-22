@@ -236,6 +236,7 @@ def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> Non
     section = install.split("Install into an existing environment\n")[1].split("Clone and install\n")[0]
     commands = [command for block in _bash_blocks(section) for command in block]  # every command, nothing between
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert "dartwork-mpl>=0.11.0" in project["dependencies"]
     repository = project["urls"]["Repository"]
     assert commands == [
         f'python -m pip install "git+{repository}.git"',

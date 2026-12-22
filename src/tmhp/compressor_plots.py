@@ -58,9 +58,11 @@ if TYPE_CHECKING:
     import pandas as pd
     from matplotlib.axes import Axes
     from matplotlib.cm import ScalarMappable
+    from matplotlib.contour import QuadContourSet
     from matplotlib.figure import Figure
     from matplotlib.text import Text
     from matplotlib.ticker import Formatter
+    from matplotlib.transforms import Bbox
 
 __all__ = [
     "DEFAULT_T_EVAP_C",
@@ -477,6 +479,34 @@ def _add_colourbar(ax: Axes, mappable: ScalarMappable, spec: AxisSpec, label: st
     return cax
 
 
+def _label_lines(
+    ax: Axes, lines: QuadContourSet, filled: QuadContourSet, levels: np.ndarray, fmt: Callable[[float], str] | Formatter
+) -> None:
+    """Number the contour ``lines`` at ``levels``, each number in a gap of its line, readable on the ``filled`` colour.
+
+    Call it once the layout is final: where a number fits depends on the size of
+    the panel. A number that the panel edge would cut, or that would stand too
+    close to one already kept (the lines crowd at low pressure ratio), is left
+    out, and its line runs on.
+    """
+    dm = _dm()
+    label = functools.partial(ax.clabel, lines, levels=levels, fontsize=dm.fs(-1.5), fmt=fmt)
+    panel = ax.get_window_extent()
+    kept: list[Bbox] = []
+    places: list[tuple[float, float]] = []
+    for text in label(inline=False):
+        box = text.get_window_extent()
+        room = box.padded(_LINE_LABEL_GAP_EM * float(text.get_fontsize()) * ax.figure.dpi / 72.0)
+        inside = panel.contains(box.x0, box.y0) and panel.contains(box.x1, box.y1)
+        if inside and not any(room.overlaps(k) for k in kept):
+            kept.append(box)
+            places.append(text.get_position())
+        text.remove()
+    lines.labelTexts.clear()
+    for text in label(manual=places):
+        text.set_color(dm.readable_text_color(filled.to_rgba(np.asarray(float(text.get_text()) / 100.0))))
+
+
 def _add_row_heading(ax: Axes, label: str, panel_title: Text) -> None:
     """Head the row that starts with ``ax``: ``label`` over ``panel_title``, from the left edge of the y label.
 
@@ -627,12 +657,11 @@ def plot_compressor_map(
     ncol = len(temps)
     fig = plt.figure(figsize=dm.figsize(_WIDTH, dm.cm(2 * _MAP_ROW_HEIGHT_CM + 1.6)))
     panels = fig.subplots(2, ncol, squeeze=False, gridspec_kw={"wspace": 0.3, "hspace": _MAP_ROW_SPACE})
-    line_labels: list[tuple[Axes, Text]] = []
+    contours: list[tuple[Axes, QuadContourSet, QuadContourSet]] = []
     has_range = False
     for r, (eff, row_axes) in enumerate(zip(rows, panels, strict=True)):
         colour = GREY if r == 0 else VIOLET
         for c, (ax, T_e) in enumerate(zip(row_axes, temps, strict=True)):
-            # scale and limits first: the contour labels are placed in the panel as it will be shown
             _apply_spec(ax, "x", pr_spec)
             if _PR_LABEL_EVERY > 1:
                 _label_every(ax.xaxis, _PR_LABEL_EVERY, pr_spec)
@@ -641,10 +670,7 @@ def plot_compressor_map(
             # values beyond the fixed levels are filled in the end colours, not left blank
             filled = ax.contourf(prs, ns, np.clip(Z, levels[0], levels[-1]), levels=levels, cmap="Blues")
             lines = ax.contour(prs, ns, Z, levels=levels[::2], colors="white", linewidths=0.5)
-            for text in ax.clabel(lines, levels=levels[::4], fontsize=dm.fs(-1.5), fmt=line_label):
-                fill = filled.cmap(filled.norm(float(text.get_text()) / 100.0))
-                text.set_color(dm.readable_text_color(fill))
-                line_labels.append((ax, text))
+            contours.append((ax, lines, filled))
             inside = np.array([[_data_range(eff, quantity, pr, n, T_e) for pr in prs] for n in ns], dtype=float)
             if 0.0 < inside.mean() < 1.0:
                 ax.contour(prs, ns, inside, levels=[0.5], colors=ORANGE, linewidths=1.1)
@@ -694,18 +720,8 @@ def plot_compressor_map(
         fig.suptitle(title)
     _map_legend(fig, has_range=has_range, has_points=pts is not None)
     _finish(fig)
-    # a contour label that the panel edge would cut, or that would cover or touch one already
-    # kept (where the lines crowd at low pressure ratio), is left out
-    fig.canvas.draw()
-    kept: dict[int, list[Any]] = {}
-    for ax, text in line_labels:
-        panel, box = ax.get_window_extent(), text.get_window_extent()
-        inside = panel.contains(box.x0, box.y0) and panel.contains(box.x1, box.y1)
-        room = box.padded(_LINE_LABEL_GAP_EM * float(text.get_fontsize()) * fig.dpi / 72.0)
-        if not inside or any(room.overlaps(k) for k in kept.get(id(ax), [])):
-            text.remove()
-        else:
-            kept.setdefault(id(ax), []).append(box)
+    for ax, lines, filled in contours:
+        _label_lines(ax, lines, filled, levels[::4], line_label)
     return cast("Figure", fig)
 
 

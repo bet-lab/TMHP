@@ -19,6 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.contour import QuadContourSet
 from matplotlib.markers import MarkerStyle
 
 from tmhp import AirSourceHeatPumpBoiler
@@ -336,11 +337,35 @@ def test_map_rows_stand_apart_and_every_panel_has_its_own_tick_labels():
 def test_figures_pass_the_dartwork_mpl_figure_check():
     """dartwork-mpl finds nothing to warn about: no overflow, clipping, overlap or unreadable text.
 
-    The one rule set aside asks for a dartwork colour map; blue for efficiency magnitude is chosen (#258)."""
+    One finding is set aside: the map draws efficiency in Matplotlib's 'Blues', which is chosen (#258)."""
     for name, fig in _three_figures().items():
         found = dm.check(fig)
         assert not found.skipped, f"{name}: {found.report()}"
-        assert not [f for f in found.items if f.rule != "MATPLOTLIB_COLORMAP"], f"{name}: {found.report()}"
+        rest = [f for f in found.items if not (f.rule == "MATPLOTLIB_COLORMAP" and "'Blues'" in f.message)]
+        assert not rest, f"{name}: {found.report()}"
+
+
+def test_contour_lines_break_only_at_their_numbers():
+    """Every end of a white contour line lies on the panel edge or beside a number: a number left out leaves no gap."""
+    fig = _three_figures()["map"]
+    fig.canvas.draw()
+    ends = 0
+    for ax in _map_axes(fig):
+        panel = ax.get_window_extent()
+        numbers = [t.get_window_extent() for t in ax.texts if t.get_gid() != "row-heading"]
+        assert numbers
+        lines = [c for c in ax.collections if isinstance(c, QuadContourSet) and not c.filled and len(c.levels) > 1]
+        assert len(lines) == 1
+        for path in lines[0].get_paths():
+            for piece in path.to_polygons(closed_only=False):
+                if np.array_equal(piece[0], piece[-1]):
+                    continue  # a closed line
+                for x, y in ax.transData.transform(piece[[0, -1]]):
+                    at_edge = min(x - panel.x0, panel.x1 - x, y - panel.y0, panel.y1 - y) < 1.0
+                    # the gap reaches 5 px past the number on either side (Matplotlib's inline_spacing)
+                    assert at_edge or any(n.padded(7.0).contains(x, y) for n in numbers), (ax.get_title("left"), x, y)
+                    ends += not at_edge
+    assert ends  # some lines do break for a number
 
 
 def test_map_colour_bars_have_no_triangles_and_show_only_their_two_end_values():

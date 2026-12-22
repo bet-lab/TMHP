@@ -101,6 +101,18 @@ steps. The grouped fields now return pandas Series with the frame's index.
    if power is not None:
        print("Electricity (kWh)", power.sum() * dt / 3_600_000)
 
+.. chart:: run-chart
+   :data: configured-hour
+   :name: configured-hour-run
+   :alt: The tank warms from 50 to 65 °C in two steps, falls to 60.8 °C during the draw and stays there. The compressor delivers 9 kW in the first step, 5.5 kW on average in the second and nothing after that.
+
+   ``run.tank.temperature_C`` at the end of each step, and ``run.tank.heat_W`` and
+   ``run.performance.power_W`` averaged over it.
+
+The hour takes 0.80 kWh. The compressor reaches the upper limit of 65 °C partway
+through the second step and stops, so the average of that step is lower. The draw
+does not bring the tank down to 55 °C, and the compressor stays off.
+
 ``run.keys()`` lists all the original columns, including flags and
 model-specific quantities. The unit filter matches the entire bracketed
 unit, so ``"W"`` excludes ``"W/K"``. To see all temperatures together, use

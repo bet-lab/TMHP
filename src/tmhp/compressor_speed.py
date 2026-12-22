@@ -25,7 +25,7 @@ that the delivered duty differs from the requested one. Only a genuine solver
 breakdown inside a valid bracket is reported as non-converged.
 
 A caller's efficiency model may have no value at some speeds (a fit outside its
-domain). When the search meets such a speed and has not met the request, it
+domain). When the search has met such a speed and not the request, it
 samples the range at :data:`_SPEED_SAMPLES` + 1 speeds and searches each
 stretch of valid speeds on its own. A stretch, or a gap between two, narrower
 than the sampling step can still be missed, and a solution the first search
@@ -413,8 +413,12 @@ def solve_compressor_speed(
 
     low = value(rps_min)
     if not math.isfinite(low):
-        found, _, _ = _search_valid_speeds(value, rps_min, rps_max)
-        return (rps_min, False, None) if found is None else (found, True, None)
+        found, n_best, f_best = _search_valid_speeds(value, rps_min, rps_max)
+        if found is not None:
+            return found, True, None
+        if math.isfinite(f_best) and f_best < 0:
+            return n_best, True, CAPACITY_CLAMPED_MAX
+        return rps_min, False, None  # no valid speed, or more than the request at the lowest one
     if low > 0:
         return rps_min, True, CAPACITY_CLAMPED_MIN
     if low == 0:

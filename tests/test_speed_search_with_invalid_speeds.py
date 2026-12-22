@@ -73,6 +73,17 @@ def test_a_request_above_every_valid_speed_is_clamped_at_the_largest_duty():
     assert speed == pytest.approx(30.0, abs=1e-5) and speed <= 30.0
 
 
+def test_the_largest_duty_is_also_the_clamp_when_the_lowest_speed_is_invalid():
+    residual = _valid_on((50, 150), residual=lambda rps: rps - 200.0)
+    assert solve_compressor_speed(residual, LOW, HIGH) == (HIGH, True, CAPACITY_CLAMPED_MAX)
+
+
+def test_a_request_below_the_lowest_valid_speed_is_not_converged():
+    """The machine can deliver neither the request nor, at ``rps_min``, its least duty."""
+    residual = _valid_on((50, 150), residual=lambda rps: rps - 20.0)
+    assert solve_compressor_speed(residual, LOW, HIGH) == (LOW, False, None)
+
+
 def test_a_request_that_falls_in_a_gap_is_not_converged():
     """Below the gap the machine delivers less than asked, above it more: no speed meets the request."""
     for top in (140, 150):

@@ -210,7 +210,7 @@ describes a typical machine: it **under-predicts an efficient product line and
 over-predicts a poor one**. If you know the machine, pass its conductances
 (``UA_ou_rated``, ``UA_ou_evap_rated``, ``UA_iu_rated``, ``UA_tank_hx``).
 
-Three kinds of exchanger need a value from you:
+The data do not cover three kinds of exchanger. Pass your own value for them:
 
 * **Wall-mounted indoor coils (ASHP).** The published rows disagree on the
   leaving approach, so ``UA_iu_rated`` is a fixed ratio to the capacity and its

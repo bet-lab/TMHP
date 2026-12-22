@@ -2,7 +2,7 @@
 
 Each test reads its sentence off the page (:mod:`tests._docs_figures`) and checks what it says on the model:
 
-* the make-up of ``prevent_simultaneous_flow`` (``concepts/models/ashpb.rst``);
+* the make-up of ``prevent_simultaneous_flow`` (``concepts/shared/tank.rst``);
 * the fans' power at their rated flow and the fans' largest airflow (``ashp.rst``, ``gshp.rst``,
   ``getting-started/minimal-input.rst``; the ASHPB fan is in ``tests/test_docs_air_ashpb_page.py``);
 * the outdoor humidity a call without one uses (``concepts/shared/frost.rst``);
@@ -68,7 +68,7 @@ def _quiet(build, *args, **kwargs):
 
 
 # ---------------------------------------------------------------------------
-# ASHPB: prevent_simultaneous_flow
+# The tank: prevent_simultaneous_flow
 # ---------------------------------------------------------------------------
 
 PSF = (
@@ -87,7 +87,7 @@ def _tank_rows(draw: float = 2e-4, **kwargs) -> tuple[tmhp.AirSourceHeatPumpBoil
 
 
 def test_prevent_simultaneous_flow_acts_on_a_tank_kept_full() -> None:
-    _once(_page("concepts", "models", "ashpb.rst"), PSF)
+    _once(_page("concepts", "shared", "tank.rst"), PSF)
     refill = 1e-4  # 0.1 L/s: smaller than the drawn volume over a step, so the refill takes more than one step
     model, rows = _tank_rows(tank_always_full=True, prevent_simultaneous_flow=True, dV_tank_w_in_refill=refill)
     assert model.tank_always_full and model.prevent_simultaneous_flow

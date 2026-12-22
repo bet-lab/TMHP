@@ -628,50 +628,8 @@ ASHPB and all its variants use a single, fully mixed DHW tank.
 ``ASHPB_STC_tank`` pumps water through the collector and returns it to
 the same tank. ASHPB has no ``tank_model`` argument. The multi-node
 options belong to :doc:`gshpb` without subsystems.
-
-By default the tank stays full: mains water replaces each litre drawn.
-With ``tank_always_full=False`` the level varies instead. The draw lowers
-it, and a make-up valve opens when the level reaches
-``tank_level_lower_bound`` (0.5) and admits ``dV_tank_w_in_refill``
-(1 L/s) until the level is back at ``tank_level_upper_bound`` (1.0). The
-valve is followed inside each step, so a step can refill part of its
-length. ``prevent_simultaneous_flow=True`` acts on a tank kept full
-instead: a step that draws takes no make-up, and a step without a draw
-refills at ``dV_tank_w_in_refill`` until the tank is full, so the level
-varies; with ``tank_always_full=False`` it changes nothing. A draw that would replace the whole tank in less than 10 s
-(``tmhp._validation.DHW_TANK_TURNOVER_MIN_S``: 15 L/s for the 151 L default
-tank) is refused as a unit slip -- the schedule is in m³/s, and a value in
-L/s or L/min lands far above it; the same check applies to GSHPB, WSHPB and
-``step()``. Either way the step balances the water and its energy
-together,
-
-.. math::
-
-   C_\mathrm{full}\,(L_1 T_1 - L_0 T_0) = \Delta t\,\bigl(Q + \rho c\,(\dot V_\mathrm{in} T_\mathrm{in} - \dot V_\mathrm{out} T_1) - UA\,(T_1 - T_\mathrm{sur})\bigr),
-   \qquad L_1 = L_0 + (\dot V_\mathrm{in} - \dot V_\mathrm{out})\,\Delta t / V,
-
-with the draw at the end-of-step temperature. The envelope loss
-``UA_tank_wall`` does not depend on the level. The tank never drains
-below ``TANK_LEVEL_MIN`` (0.1 % of its volume): a draw beyond what it
-holds plus its make-up is cut, and the cut is reported as
-``dV_mix_w_out_unmet [m3/s]``. A run of a level-varying tank starts with
-``tank_level_init`` of at least ``TANK_LEVEL_MIN``.
-
-Every step reports the hot-water service: ``Q_dhw_request [W]`` is the
-scheduled draw at the set point ``T_mix_w_out`` counted from the mains
-temperature, ``Q_dhw_unmet [W]`` the part not delivered — the tank was
-colder than the set point, so the water arrived cold, or a level-varying
-tank cut the draw. ``analyze_dynamic`` warns once
-(``tmhp.dhw.DHWUnmetWarning``) when a run leaves demand unmet; see
-:ref:`hot-water-service` for the run totals.
-
-A step on which the thermostat called but the compressor could not run (an
-off row with a ``failure_reason``), or ran below the nameplate duty
-(``capacity_clamped == "max"``), is not reported while the run goes on.
-``analyze_dynamic`` ends with one ``tmhp.OperatingLimitWarning`` that counts
-such steps by limit and says what they did to the tank, and the same totals
-are in ``df.attrs["operating_limits"]``; ``analyze_steady`` warns once about a
-point that does not run or runs reduced (:ref:`operating-limit-warning`).
+:doc:`/concepts/shared/tank` describes the balance of a step, the hot water a
+run reports and a tank whose level varies.
 
 Composed variants
 =================

@@ -149,28 +149,6 @@ heat from (0.4 K below it for the default 8 kW machine, ``NTU`` 2.2).
 Sink-side mechanics
 ===================
 
-Shared DHW tank sink with an implicit per-step energy balance.
-
-Every step reports the hot-water service: ``Q_dhw_request [W]`` is the
-scheduled draw at the set point ``T_mix_w_out`` counted from the mains
-temperature, ``Q_dhw_unmet [W]`` the part not delivered because the water
-left the mixing valve below the set point (the tank was colder than it) or
-a level-varying tank cut the draw. ``analyze_dynamic`` warns once
-(``tmhp.dhw.DHWUnmetWarning``) when a run leaves demand unmet; see
-:ref:`hot-water-service` for the run totals.
-
-A step on which the thermostat called but the compressor could not run (an
-off row with a ``failure_reason``), or ran below the nameplate duty
-(``capacity_clamped == "max"``), is not reported while the run goes on.
-``analyze_dynamic`` ends with one ``tmhp.OperatingLimitWarning`` that counts
-such steps by limit and says what they did to the tank, and the same totals
-are in ``df.attrs["operating_limits"]``; ``analyze_steady`` warns once about a
-point that does not run or runs reduced (:ref:`operating-limit-warning`).
-
-A tank whose level varies (``tank_always_full=False`` or
-``prevent_simultaneous_flow``) follows the rules of ASHPB (air-to-water;
-:doc:`ashpb`, Sink-side mechanics): the draw stops at ``TANK_LEVEL_MIN``,
-the make-up at full, the reported level and tank flows are the ones the
-step's energy balance was solved with, and the demand the tank could not
-supply is ``dV_mix_w_out_unmet [m3/s]``. Such a run starts with
-``tank_level_init`` of at least ``TANK_LEVEL_MIN``.
+The WSHPB heats the fully mixed domestic hot-water tank of the other
+boilers: :doc:`/concepts/shared/tank` describes its balance, the hot water a
+run reports and a tank whose level varies.

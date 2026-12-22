@@ -111,7 +111,7 @@ running cycle before averaging over frost and defrost.
          <div class="cy-links">
            <a class="cy-source" href="../_modules/tmhp/dynamic_context.html#tank_mass_energy_residual">Source · tank_mass_energy_residual</a>
            <a class="cy-api" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step">API · Boiler step</a>
-           <a href="../models/ashpb.html#sink-side-mechanics">Tank balance</a>
+           <a href="shared/tank.html">Tank balance</a>
          </div>
        </div>
        <div data-panel="solver" hidden>

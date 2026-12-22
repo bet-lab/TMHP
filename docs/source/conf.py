@@ -263,6 +263,10 @@ moved_sections = {
         "ashpb-compressor-calibration": "tutorials/calibrate-compressor#ashpb-compressor-calibration",
         "calibrating-the-compressor-to-a-catalogue": "tutorials/calibrate-compressor",
     },
+    "concepts/models/gshpb": {
+        "gshpb-tank-backends": "concepts/shared/tank#gshpb-tank-backends",
+        "tank-backends": "concepts/shared/tank#gshpb-tank-backends",
+    },
     "concepts/shared/ground-response": {
         "checks": "validation/ground-response",
         "bore-fields-and-pipe-configurations": "concepts/shared/bore-fields",

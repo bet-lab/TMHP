@@ -93,10 +93,14 @@ Feasibility and reporting
 -------------------------
 
 Read ``converged``, ``hx_feasible`` and ``failure_reason`` before a result. A row that is off has
-zero delivered heat and power and a COP of NaN. Where the ground exchanger is too small for the
-request, the coupled mode switches the row off (``failure_reason`` is
-``"ground_hx_capacity_insufficient"``), and the default mode looks for a smaller duty
-(``capacity_clamped`` is ``"max"``).
+zero delivered heat, flow and power and a COP of NaN: leave it out of plots and savings. Where the
+ground exchanger is too small for the request, the coupled mode switches the row off
+(``failure_reason`` is ``"ground_hx_capacity_insufficient"``), and the default mode looks for a
+smaller duty (``capacity_clamped`` is ``"max"``).
+
+The result key ``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``; ``ground_flow_ratio``
+is that flow over the rated flow. ``ground_flow_at_min`` and ``ground_flow_at_max`` say that the flow
+lies at a limit of the search.
 
 .. dropdown:: When the ground exchanger is too small
    :name: ground-exchanger-too-small
@@ -196,8 +200,8 @@ How it works
      included. An external coupler returns the same quantity and receives the step length when its
      ``reset`` accepts a ``dt_s`` keyword. Times past the computed horizon recompute the g-function.
    * **Wall to fluid** (:mod:`tmhp.borehole`). The resistance is that of :doc:`ground-response`.
-     ``variable_Rb`` computes it at 101 flows, the rated flow included, and interpolates without
-     extrapolation. It cannot be combined with an ``R_b`` of your own.
+     ``variable_Rb`` computes it at 101 flows and at the rated and the constant flow, and interpolates
+     without extrapolation. It cannot be combined with an ``R_b`` of your own.
    * **Pump** (:mod:`tmhp.pump`). Darcy–Weisbach with laminar or Haaland friction. The boreholes are in
      parallel: each takes its share of the total flow through a pipe of length ``2 * H_b``, and their
      losses are not added. Constant pump efficiency is assumed; pump
@@ -226,33 +230,77 @@ How it works
    inputs take precedence. For resistance units and flow conventions, see the
    `pygfunction pipe documentation <https://pygfunction.readthedocs.io/en/stable/modules/pipes.html>`_.
 
+.. _loop-flow-inputs:
 .. _reference-flow-is-independent-of-limits:
+.. _rated-flow-is-independent-of-limits:
 
-Rated flow is independent of limits
------------------------------------
+Flow inputs
+-----------
 
-Four flow inputs have separate roles: ``ground_flow_ref_lpm`` (the rated loop
-flow, a fixed normalization), ``ground_flow_constant_lpm`` (constant command)
-and ``ground_flow_min_lpm`` / ``ground_flow_max_lpm`` (search limits).
-Increasing the maximum never changes the water denominator, the rated UA or
-the rated/setpoint Rb* anchors. UA and fan power may exceed their rated values. See :doc:`/results/operating-limits`
-for the ground-loop and fan inputs, their limits and their defaults.
+Four inputs give the flow of the whole loop in L/min. Each has one role, and a change of one leaves
+the others as they are.
 
+.. list-table::
+    :header-rows: 1
+    :widths: 30 48 22
 
-Auxiliary pressure drop and operating limits
---------------------------------------------
+    * - Input
+      - Role
+      - By default
+    * - ``ground_flow_ref_lpm``
+      - The rated flow. The rated conductance of the exchanger, the rated borehole resistance and
+        ``dp_aux_ref`` hold at it.
+      - follows the capacity
+    * - ``ground_flow_constant_lpm``
+      - The flow of the constant control.
+      - the rated flow
+    * - ``ground_flow_min_lpm``, ``ground_flow_max_lpm``
+      - The limits of the search. The constant flow, and a flow given in a call, have to lie between
+        them; another value raises ``ValueError``.
+      - 0.2 and 1.2 times the rated flow
+
+The rated flow is ``0.75 × hp_capacity / (ρc × 3 K)`` for both families, with ``ρc`` the volumetric
+heat capacity of the loop liquid. With the default loop liquid, 25 % ethylene glycol
+(``source_fluid="MEG-25%"``), that is 15.4 L/min for the default 4 kW GSHP and 30.8 L/min for the
+default 8 kW GSHPB (14.3 and 28.7 L/min with water); see :ref:`GSHP capacity defaults <gshp-defaults>`.
+
+A rated value is not a limit. In a study that keeps the rated and the constant flow at 24 L/min and
+lets the model choose between 9.6 and 36 L/min, the conductance of the exchanger at 36 L/min is above
+the rated one if it follows the flow: 753 against 659 W/K for the default GSHP with water.
+
+.. dropdown:: Two controls at one flow
+   :name: two-controls-at-one-flow
+
+   ``ground_flow_control="optimal_power"`` always computes the pump power with the hydraulic pump
+   model. With that model on for the constant control as well (``hydraulic_pump=True``), forcing
+   ``"optimal_power"`` with ``ground_flow_lpm`` to the constant flow gives the operating point of
+   ``ground_flow_control="constant"``: the same ground UA, effective borehole resistance, refrigerant
+   flow, compressor pressures, and pump, compressor and total power.
+
+.. dropdown:: Older names of the inputs
+   :name: older-flow-inputs
+
+   ``dV_b_f_lpm`` is a deprecated name of ``ground_flow_ref_lpm``. ``ground_flow_min_ratio`` and
+   ``ground_flow_max_ratio`` gave the limits as a ratio to the rated flow, and the argument
+   ``ground_flow_ratio`` of ``analyze_steady`` the flow of one call. All of them still work, with a
+   ``DeprecationWarning``, and the inputs in L/min take precedence. ``model.dV_b_f_m3s`` is the rated
+   flow in m³/s.
+
+.. _auxiliary-pressure-drop-and-operating-limits:
+.. _ashrae-pressure-budget-calibration:
+
+Pressure loss of the loop
+-------------------------
 
 The pressure loss has two terms. One is the loss of the borehole pipes at the flow of one borehole.
 The other is everything else in the loop (exchanger, header, valves, strainer), given as
-``dp_aux_ref`` [Pa] at the rated flow of the whole loop. It is zero by default, and
-``dp_aux_exponent`` is 2. A loss above zero switches the hydraulic pump on. The results give both
-terms and the total:
+``dp_aux_ref`` [Pa] at the rated flow of the whole loop. It is zero by default, and a value above zero
+switches the hydraulic pump on. The results give both terms and the total:
 ``ground_pressure_drop_bhe [Pa]``, ``ground_pressure_drop_aux [Pa]`` and
 ``ground_pressure_drop_total [Pa]``. The height of the borehole does not count in a closed loop.
 
-Keep the constant flow between the minimum and the maximum: a value outside raises ``ValueError``.
-Flow and pump power are zero only where the unit is off or fails. Leave failed points out of plots
-and savings, because their zero power is not an operating state.
+Where the losses of the exchanger and the header are not known,
+``tmhp.pump.calc_aux_loss_from_ashrae_grade`` turns an ASHRAE pumping grade into ``dp_aux_ref``.
 
 .. dropdown:: Equations and sources
    :name: ground-pressure-sources
@@ -264,18 +312,12 @@ and savings, because their zero power is not an operating state.
 
       E_{pmp} = \Delta p_{total}\dot V / \eta_{pmp}
 
-   ASHRAE 2024 Systems and Equipment Chapter 44, Hydronic System Curves, supports
-   approximately quadratic system resistance. ASHRAE 2023 Applications SI
-   Chapter 35, Table 8, provides closed-loop GSHP pumping and head guidelines. They
+   The exponent is ``dp_aux_exponent``, 2 by default. ASHRAE 2024 Systems and Equipment Chapter 44,
+   Hydronic System Curves, supports approximately quadratic system resistance. ASHRAE 2023
+   Applications SI Chapter 35, Table 8, provides closed-loop GSHP pumping and head guidelines. They
    are modelling guidance, not measured losses of an installation.
 
-ASHRAE pressure-budget calibration
-----------------------------------
-
-``tmhp.pump.calc_aux_loss_from_ashrae_grade`` turns an ASHRAE pumping grade into ``dp_aux_ref``, for
-a loop whose exchanger and header losses are not known.
-
-.. dropdown:: From the grade to the loss
+.. dropdown:: From an ASHRAE pumping grade to the loss
    :name: ashrae-grade-to-loss
 
    The grades A to D end at 140, 210, 280 and 420 kPa for the whole loop; grade F has no upper
@@ -287,64 +329,6 @@ a loop whose exchanger and header losses are not known.
    flow in the auxiliary pipe and ``K_aux_branch`` on the flow of one borehole. Both are equivalent
    resistances of the loop, not measured fitting coefficients.
 
-The source table assumes 3 L/min/kW and 70% hydraulic efficiency. Applying
-its pressure boundary at a caller-selected flow is an explicit modeling
-assumption, not a pumping-grade certification. The helper does not change
-the rated flow, heat-exchanger UA or the electrical pump performance map.
-
-.. _loop-flow-inputs:
-
-Loop-flow inputs
-----------------
-
-GSHP and GSHPB accept independent field-total values in L/min:
-
-* ``ground_flow_ref_lpm``: fixed normalization flow of the loop water.
-* ``ground_flow_constant_lpm``: actual constant-flow setpoint (defaults to ref).
-* ``ground_flow_min_lpm`` and ``ground_flow_max_lpm``: variable-flow limits.
-
-For example, a study that keeps the normalization flow and the constant setpoint at
-24 L/min and lets the flow vary over 9.6–36 L/min passes 24, 24, 9.6 and
-36 L/min. A 36 L/min candidate then has ratio 1.5 to the unchanged 24 L/min
-normalization flow, and the constant strategy always uses 24 L/min. Keep constant
-setpoints within the declared control interval; the normalization flow remains a
-normalization and interpolation anchor. Do not infer an additional hardware
-cap from it. Keep prescribed variable candidates inside the
-explicit interval; only floating-point endpoint rounding is tolerated.
-
-The ``dV_b_f_lpm`` and ratio-limit constructor inputs are deprecated adapters
-and issue a ``DeprecationWarning`` when given. The absolute inputs take precedence.
-Omitting all absolute inputs gives the default normalization flow, the same
-capacity-based rule for both families: ``0.75 × hp_capacity / (ρc × 3 K)``,
-with ``ρc`` the volumetric heat capacity of the loop liquid. With the default
-loop liquid, 25 % ethylene glycol (``source_fluid="MEG-25%"``), that is
-15.4 L/min for the default 4 kW GSHP and 30.8 L/min for the default 8 kW GSHPB
-(14.3 and 28.7 L/min with water); see
-:ref:`GSHP capacity defaults <gshp-defaults>`. The default ratio interval is
-0.2–1.2 of that normalization flow. ``dV_b_f_m3s`` remains a
-normalization-flow attribute for compatibility, never the final candidate's
-mutable state.
-
-``analyze_steady(..., ground_flow_lpm=24)`` forces an actual candidate; the
-``ground_flow_ratio`` argument is a deprecated adapter that gives the flow as a
-ratio to the normalization flow. Results expose ``ground_flow [m3/s]``, ``ground_flow_ratio``,
-``ground_flow_at_min`` and ``ground_flow_at_max``. The result key
-``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``;
-``ground_flow_ratio`` is that flow over the normalization flow. A failed candidate
-reports zero delivered flow and NaN ratio/COP, while retaining candidate diagnostics.
-
-Internally, the optimizer varies actual volume flow [m3/s]. Pump pressure drop
-uses actual flow. Rb* interpolation uses branch mass flow [kg/s] and pins the
-resistances at the normalization flow and at the set point; no normalization
-denominator enters the Rb* physics. Grid bounds cover the control interval and
-compatibility anchors. Ground UA scales from fixed water and refrigerant
-normalization flows and may exceed its value at those flows: the ratio to them
-is not clamped at one.
-
-``ground_flow_control="optimal_power"`` always computes the pump power with
-the hydraulic pump model. With that model on for the constant control as well
-(``hydraulic_pump=True``), forcing ``"optimal_power"`` with ``ground_flow_lpm``
-to the constant setpoint gives the operating point of
-``ground_flow_control="constant"``: the same ground UA, effective borehole
-resistance, refrigerant flow, compressor pressures, and pump, compressor and
-total power.
+   The source table assumes 3 L/min/kW and 70 % hydraulic efficiency. To apply its boundary at a flow
+   of your own is a modelling assumption, not a certified pumping grade. The function changes neither
+   the rated flow nor the conductance of the exchanger nor the performance map of the pump.

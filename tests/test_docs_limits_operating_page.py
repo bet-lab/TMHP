@@ -8,7 +8,7 @@ that ceiling or by the discharge-temperature control. Each figure is read off
 the page that gives it (the ``page``, ``charging`` and ``compressor``
 fixtures) and compared with what the model (or ``validation/results``) gives:
 a quoted figure passes if it is a rounding of the value
-(:mod:`tests._docs_figures`). ``docs/source/concepts/shared/fans.rst`` and the last section of ``ground-flow.rst`` give the
+(:mod:`tests._docs_figures`). ``docs/source/concepts/shared/fans.rst`` and the flow inputs of ``ground-flow.rst`` give the
 inputs of the fans and of the ground loop. The operating-limits page also opens with the operating map
 (``tests/test_docs_operating_map.py``) and a table of every ``capacity_binding`` value, which
 must list exactly the values of :data:`tmhp.operating_limits.LIMITS`, and
@@ -104,8 +104,8 @@ def fans() -> str:
 
 @pytest.fixture(scope="module")
 def ground_flow() -> str:
-    """The inputs of the ground loop, the last section of its page."""
-    return GROUND_FLOW_PATH.read_text(encoding="utf-8").split("\nLoop-flow inputs\n")[1]
+    """The page of the ground-loop flow, with its inputs."""
+    return GROUND_FLOW_PATH.read_text(encoding="utf-8")
 
 
 @pytest.fixture(autouse=True)
@@ -444,10 +444,47 @@ def test_default_ground_reference_flows(ground_flow: str) -> None:
     _quotes(cap_b, gshpb.hp_capacity / 1000.0, "GSHPB capacity")
     _quotes(water, gshp_water.ground_flow_ref_lpm, "GSHP reference flow with water")
     _quotes(water_b, gshpb_water.ground_flow_ref_lpm, "GSHPB reference flow with water")
-    low, high = _in_sentence(ground_flow, rf"The default ratio interval is {_N}–{_N} of that normalization flow\.")
+    ((low, high),) = re.findall(rf"- {_N} and {_N} times the rated flow", _flat(ground_flow))  # a cell of the table
     for model in (gshp, gshpb):
         _quotes(low, model.ground_flow_min_lpm / model.ground_flow_ref_lpm, "lowest ratio")
         _quotes(high, model.ground_flow_max_lpm / model.ground_flow_ref_lpm, "highest ratio")
+
+
+def test_the_flow_inputs_have_separate_roles(ground_flow: str) -> None:
+    """The example of the section: a rated flow of 24 L/min, limits around it, the conductance above its rated value;
+    a flow outside the limits is refused, and the older inputs give way to those in L/min with a warning."""
+    rated, low, high, largest, above, at_rated = _in_sentence(
+        ground_flow,
+        rf"In a study that keeps the rated and the constant flow at {_N} L/min and lets the model choose between {_N} "
+        rf"and {_N} L/min, the conductance of the exchanger at {_N} L/min is above the rated one if it follows the "
+        rf"flow: {_N} against {_N} W/K for the default GSHP with water\.",
+    )
+    assert largest == high
+    flows = dict(ground_flow_ref_lpm=float(rated), ground_flow_constant_lpm=float(rated))
+    limits = dict(ground_flow_min_lpm=float(low), ground_flow_max_lpm=float(high))
+    model = _build(tmhp.GroundSourceHeatPump, source_fluid="water", variable_ground_hx_UA=True, **flows, **limits)
+    point = dict(Q_r_iu=-3000.0, T0=0.0, T_a_room=20.0)
+    for cell, flow in ((at_rated, float(rated)), (above, float(high))):
+        row = _steady(model, **point, ground_flow_lpm=flow)
+        assert row["failure_reason"] == "none" and row["ground_flow_at_max"] == (flow == float(high))
+        _quotes(cell, row["UA_ground [W/K]"], f"conductance at {flow} L/min")
+    for outside in (0.9 * float(low), 1.1 * float(high)):
+        with pytest.raises(ValueError, match="outside"):
+            _steady(model, **point, ground_flow_lpm=outside)
+        with pytest.raises(ValueError, match="outside"):
+            _build(tmhp.GroundSourceHeatPump, **limits, ground_flow_constant_lpm=outside)
+    assert "All of them still work, with a ``DeprecationWarning``, and the inputs in L/min take precedence." in _flat(
+        ground_flow
+    )
+    for cls in (tmhp.GroundSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler):
+        for old in (dict(dV_b_f_lpm=20.0), dict(ground_flow_min_ratio=0.3), dict(ground_flow_max_ratio=1.5)):
+            with pytest.warns(DeprecationWarning, match=next(iter(old))):
+                cls(**old)
+        with pytest.warns(DeprecationWarning, match="dV_b_f_lpm"):
+            both = cls(dV_b_f_lpm=20.0, ground_flow_ref_lpm=25.0)
+        assert both.ground_flow_ref_lpm == 25.0 and both.dV_b_f_m3s == pytest.approx(25.0 / 60000.0)
+    with pytest.warns(DeprecationWarning, match="ground_flow_ratio"):
+        assert model.analyze_steady(**point, ground_flow_ratio=1.2)["ground_flow_ratio"] == pytest.approx(1.2)
 
 
 def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecated_aliases(fans: str) -> None:
@@ -534,14 +571,14 @@ def test_the_rated_airflow_normalizes_the_fan_and_the_generic_curve_holds_its_st
     assert resolve_fan_flow_limits(1.0, 0.0, 2.0, custom_curve=True) == (0.0, 2.0)
 
 
-def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_normalization_flow(ground_flow: str) -> None:
-    """``dV_bhe_f [m3/s]`` is ``ground_flow [m3/s]``; ``ground_flow_ratio`` is that flow over the normalization flow.
+def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_rated_flow(ground_flow: str) -> None:
+    """``dV_bhe_f [m3/s]`` is ``ground_flow [m3/s]``; ``ground_flow_ratio`` is that flow over the rated flow.
 
-    Checked on a running row of each default ground family, at the normalization flow and at a prescribed one.
+    Checked on a running row of each default ground family, at the rated flow and at a prescribed one.
     """
     assert (
         "The result key ``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``; ``ground_flow_ratio`` is "
-        "that flow over the normalization flow."
+        "that flow over the rated flow."
     ) in _flat(ground_flow)
     gshp, gshpb = _build(tmhp.GroundSourceHeatPump), _build(tmhp.GroundSourceHeatPumpBoiler)
     rows = [
@@ -554,7 +591,7 @@ def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_normalization_f
         assert row["hp_is_on"] and row["failure_reason"] == "none"
         assert row["dV_bhe_f [m3/s]"] == row["ground_flow [m3/s]"] > 0.0
         assert row["ground_flow_ratio"] == pytest.approx(row["ground_flow [m3/s]"] / model.dV_b_f_m3s, rel=1e-12)
-    # Not one value: the ratio is 1 at the normalization flow, where the flow is not.
+    # Not one value: the ratio is 1 at the rated flow, where the flow is not.
     assert rows[0]["ground_flow_ratio"] == pytest.approx(1.0) != rows[0]["dV_bhe_f [m3/s]"]
     assert rows[1]["ground_flow [m3/s]"] == pytest.approx(12.0 / 60000.0) and rows[1]["ground_flow_ratio"] < 1.0
 
@@ -2405,7 +2442,7 @@ def test_a_forced_optimizing_ground_loop_gives_the_constant_operating_point(grou
     (quantities,) = _in_sentence(
         ground_flow,
         r"With that model on for the constant control as well \(``hydraulic_pump=True``\), forcing "
-        r"``\"optimal_power\"`` with ``ground_flow_lpm`` to the constant setpoint gives the operating point of "
+        r"``\"optimal_power\"`` with ``ground_flow_lpm`` to the constant flow gives the operating point of "
         r"``ground_flow_control=\"constant\"``: the same ([^.]+)\.",
     )
     keys = {

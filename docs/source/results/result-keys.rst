@@ -911,7 +911,7 @@ reuses these names for its source-water coil.
     * - ``ground_flow_ratio``
 
         GSHP, GSHPB
-      - Loop flow over the normalization flow ``ground_flow_ref_lpm``.
+      - Loop flow over the rated flow ``ground_flow_ref_lpm``.
 
         .. dropdown:: When the unit is off
            :class-container: key-more

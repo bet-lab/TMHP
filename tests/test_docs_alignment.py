@@ -187,7 +187,7 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
     from tmhp.ground_loop import ground_flow_state
 
     assert meaning_of("ground_flow_ratio") == (
-        "Loop flow over the normalization flow ``ground_flow_ref_lpm``. When the unit is off: NaN when the coupled "
+        "Loop flow over the rated flow ``ground_flow_ref_lpm``. When the unit is off: NaN when the coupled "
         "ground-flow solve (:doc:`/concepts/shared/ground-flow`) finds no flow that runs the requested point; 0 "
         "otherwise, also when the solve finds one and a limit checked after it (the loop-liquid freezing limit, for "
         "example) turns the unit off. The coupled solve runs for a prescribed ``ground_flow_lpm`` and whenever the "

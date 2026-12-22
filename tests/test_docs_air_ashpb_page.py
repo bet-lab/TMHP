@@ -37,7 +37,6 @@ from tmhp.compressor_envelope import (
     X_SUCTION_MIN_DEFAULT,
     condensing_tank_cutout,
     condensing_tank_reach,
-    smallest_duty_on_condensing_limit,
 )
 from tmhp.constants import c_w
 from tmhp.hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS
@@ -236,15 +235,32 @@ WET_STRETCH = (
     "K lower: {} / {} / {} °C at {} / {} / {} °C outdoor.)"
 )
 
+CONTROL_ENDS = "on the limit ({} / {} / {} °C at {} / {} / {} °C outdoor) or at the set point."
+
+
+def _stop_and_floor(model, T0: float) -> tuple[float, float]:
+    """The tank temperature a charge on the limit ends at [°C] and the smallest duty there [W], as a step finds them."""
+    model._frost_terms_cache = None  # those of another outdoor state
+    model.analyze_dynamic(60.0, 60.0, condensing_tank_cutout(model) - 0.1, np.zeros(1), np.full(1, T0))
+    _, floor, reason = model._charge_stretch_cache
+    assert reason is None, T0
+    m, q_defrost = (1.0, 0.0) if model._frost_terms_cache is None else model._frost_terms_cache[1]
+    return condensing_tank_reach(model) - (floor + q_defrost) / (m * model.K_tank_hx), floor
+
 
 def test_where_the_stretch_ends_by_outdoor_temperature(page: str) -> None:
-    """Dry coil: 63.30 degC at 7 degC, 62.28 degC at 35 degC; the wet coil ends it lower at -7 / 15 / 35 degC."""
+    """Dry coil: 63.30 degC at 7 degC, 62.28 degC at 35 degC; the wet coil ends it lower at -7 / 15 / 35 degC.
+
+    On a frosting coil the stop is that of the line with frost, as a step finds it.
+    """
     stretch = _read(page, STRETCH)
     coil, humidity, *figures = _read(page, WET_STRETCH)
     # Each outdoor temperature once, with its figures, in the page's order.
     dry_cases = list(zip(stretch[1::2], stretch[0::2], strict=True))  # (outdoor, end of the stretch)
     wet_cases = list(zip(figures[6:], figures[:3], figures[3:6], strict=True))  # (outdoor, how much lower, end)
-    for cases in (dry_cases, wet_cases):
+    *control_ends, a, b, c = _read(page, CONTROL_ENDS)
+    control_cases = list(zip((a, b, c), control_ends, strict=True))  # (outdoor, end) of the dry coil
+    for cases in (dry_cases, wet_cases, control_cases):
         outdoor = [_value(case[0]) for case in cases]
         assert len(set(outdoor)) == len(outdoor), outdoor
     assert _boiler().outdoor_wet_coil == COILS[coil]  # the default
@@ -252,11 +268,9 @@ def test_where_the_stretch_ends_by_outdoor_temperature(page: str) -> None:
     for wet in (False, True):
         model = _boiler(**{**R32_CHARGE, "outdoor_wet_coil": wet}, condensing_limit_control="reduce_duty")
         assert _value(humidity) / 100.0 == model.defrost.RH_out  # the humidity the floor is solved at
-        reach, k_hx = condensing_tank_reach(model), model.K_tank_hx
-        for T0 in {_value(case[0]) for case in [*dry_cases, *wet_cases]}:
-            floors[wet, T0] = smallest_duty_on_condensing_limit(model, model._frost_free_steady_floor(T0))
-            ends[wet, T0] = reach - floors[wet, T0] / k_hx
-    for T0, end in dry_cases:
+        for T0 in {_value(case[0]) for case in [*dry_cases, *wet_cases, *control_cases]}:
+            ends[wet, T0], floors[wet, T0] = _stop_and_floor(model, T0)
+    for T0, end in [*dry_cases, *control_cases]:
         _quotes(end, ends[False, _value(T0)], f"ashpb.rst, end of the stretch at {T0} degC")
     # Warmer air: more duty at the lowest speed, and the limit met at a colder tank.
     (cold, _), (warm, _) = sorted(dry_cases, key=lambda case: _value(case[0]))

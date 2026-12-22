@@ -37,7 +37,6 @@ variants extend it with subsystems:
 Tank thermostat
 ===============
 
-The :ref:`R32 thermostat warning <first-cycle-warning>` is expected.
 To simulate a changing demand, follow the :doc:`24-hour example </getting-started/first-dynamic-simulation>`.
 
 In a dynamic run the compressor cycles between ``T_tank_w_lower_bound``
@@ -54,7 +53,8 @@ approach, and the envelope ends at ``T_cond_max`` (R134a 80 °C, R290 75 °C;
 R410A, R32 and R407C 65 °C, see :doc:`/results/operating-limits`).
 With the default ``condensing_limit_control="stop"``, the constructor lowers
 a band above the limit and issues a ``tmhp.OperatingLimitWarning``.
-For R32 and R410A, the requested 60–65 °C becomes approximately 53–58 °C.
+The default machine (R290) keeps 60–65 °C and issues no warning; with R32 or
+R410A the band becomes approximately 53–58 °C.
 ``analyze_steady`` against a hotter tank returns a reduced duty
 (``capacity_binding == "condensing_temperature"``) or the off state with
 ``failure_reason == "condensing_temp_above_max"``.
@@ -68,10 +68,7 @@ compressor there whatever ``min_on_time_s`` says, as in :doc:`gshpb` and
 :doc:`wshpb`: a protection stop outranks the minimum run time. The step is a
 normal one (``failure_reason == "none"``) with ``hp_stop_reason ==
 "condensing_limit"``; ``hp_stop_reason`` is on every dynamic row and ``None``
-elsewhere. With R32 and ``min_on_time_s=1800``, the tank stops heating
-near 57.99 °C with both 60 s and 600 s steps in the
-:doc:`two-hour example </getting-started/first-dynamic-simulation>`.
-``ASHPB_PV_ESS``,
+elsewhere. ``ASHPB_PV_ESS``,
 ``ASHPB_STC_preheat`` and ``ASHPB_STC_tank`` inherit the step and behave the
 same (a collector may still heat the tank beyond the stop, up to its own
 storage limit).
@@ -93,7 +90,7 @@ the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`)
 (The figures of this section are those of the dry outdoor coil,
 ``outdoor_wet_coil=False``. With the default wet coil
 (:ref:`ashpb-wet-outdoor-coil`) at 84 % outdoor humidity the stretch ends
-0.03 / 0.21 / 0.85 K lower: 63.73 / 62.83 / 61.43 °C at −7 / 15 / 35 °C outdoor.)
+0.02 / 0.21 / 0.85 K lower: 63.70 / 62.83 / 61.43 °C at −7 / 15 / 35 °C outdoor.)
 
 .. list-table::
    :header-rows: 1
@@ -282,7 +279,7 @@ options are two kinds of control found in manufacturers' manuals:
   ``T_cond_max`` (57.99 °C for the R32 unit above, whatever the outdoor
   air), lowers the duty by ``K_tank_hx`` (2.14 kW) per kelvin of tank, and
   ends where the least duty the compressor's speed floor delivers condenses
-  on the limit (63.76 / 63.04 / 62.28 °C at −7 / 15 / 35 °C outdoor) or at
+  on the limit (63.72 / 63.04 / 62.28 °C at −7 / 15 / 35 °C outdoor) or at
   the set point.
 - ``"stop"`` is a fixed-speed unit, which its high-pressure switch stops, or
   a domestic-hot-water controller whose highest heat-pump tank temperature
@@ -306,8 +303,8 @@ The default is ``"stop"``. Before choosing ``"reduce_duty"``, weigh:
    from 60 °C, reaches
    72.00 °C with 2.114 kWh at −12 °C but stops at 67.99 °C with 1.456 kWh at
    −13 °C (``reduced_duty_withheld == "pressure_ratio"``).
-2. The run time. A week of hourly steps of the R32 unit (set points
-   60–62 °C) takes 17.6 s against 2.7 s with ``"stop"``.
+2. The computing time. A run whose steps reach the limit solves more cycles
+   per step and takes several times as long as with ``"stop"``.
 3. The start and the end move with the refrigerant's limits of the compressor
    envelope (:doc:`/results/operating-limits`).
 4. ``GroundSourceHeatPumpBoiler`` with a stratified or hybrid tank refuses
@@ -643,14 +640,14 @@ collector in the mains line, see :doc:`/tutorials/solar-preheat`.
 
    .. tab-item:: Base
 
-      The standalone ASHPB: outdoor coil ε-NTU evaporator, R32 cycle,
-      DHW tank charge.
+      The standalone ASHPB: outdoor coil ε-NTU evaporator, refrigerant
+      cycle, DHW tank charge.
 
       .. code-block:: python
 
          from tmhp import AirSourceHeatPumpBoiler
 
-         ashpb = AirSourceHeatPumpBoiler(ref="R32")
+         ashpb = AirSourceHeatPumpBoiler()
          result = ashpb.analyze_steady(
              T_tank_w=55.0,
              T0=7.0,
@@ -668,7 +665,7 @@ collector in the mains line, see :doc:`/tutorials/solar-preheat`.
          from tmhp.subsystems import SolarThermalCollector
 
          stc = SolarThermalCollector(A_stc=4.0, stc_tilt=35.0, stc_azimuth=180.0)
-         model = ASHPB_STC_preheat(stc=stc, ref="R32")
+         model = ASHPB_STC_preheat(stc=stc)
 
    .. tab-item:: + STC tank loop
 
@@ -682,7 +679,7 @@ collector in the mains line, see :doc:`/tutorials/solar-preheat`.
          from tmhp.subsystems import SolarThermalCollector
 
          stc = SolarThermalCollector(A_stc=4.0, stc_tilt=35.0, stc_azimuth=180.0)
-         model = ASHPB_STC_tank(stc=stc, ref="R32")
+         model = ASHPB_STC_tank(stc=stc)
 
    .. tab-item:: + PV / ESS
 
@@ -697,7 +694,6 @@ collector in the mains line, see :doc:`/tutorials/solar-preheat`.
          model = ASHPB_PV_ESS(
              pv=PhotovoltaicSystem(),
              ess=EnergyStorageSystem(),
-             ref="R32",
          )
 
 The collector and its loops, the PV and battery balances and the UV lamp are

@@ -177,37 +177,37 @@ def test_a_space_conditioning_unit_refuses_r744_with_a_reference_state_error(cls
 
 
 def test_the_pages_say_where_r744_fails() -> None:
-    """The tutorial's critical temperature, set point and quoted message are the ones the code gives."""
+    """The critical temperature, the set point and the quoted message of the pages are the ones the code gives."""
     tutorial = _page("tutorials/swap-refrigerant.rst")
-    assert "CoolProp ``ValueError``" not in tutorial and "analyze_steady`` fails" not in tutorial
     critical, set_point = _sentence(
         tutorial,
-        "the boiler constructors refuse R744 with a ``ValueError`` because its critical temperature ({} °C) "
-        "is not above the delivery set point ({} °C by default).",
+        "The boiler constructors refuse R744 with a ``ValueError`` because its critical temperature ({} °C) "
+        "is not above the delivery set point ({} °C by default). The space-conditioning constructors raise "
+        "``ReferenceStateError``.",
     )
     _quotes(critical, _critical_C("R744"), "R744 critical temperature")
-    (quoted,) = re.findall(r'raise a ``ValueError`` before any point is solved: "(.+?) …"\.', tutorial)
+    theory = _page("concepts/refrigerant-and-coolprop.rst")
+    (quoted,) = re.findall(r"# ValueError: (.+?); \.\.\. choose", theory)
+    quoted = quoted.replace(" # ", " ")
     for cls in BOILERS:
         assert float(set_point) == _default(cls, "T_mix_w_out")
         with pytest.raises(ValueError) as refused:
             cls(ref="R744")
         assert not isinstance(refused.value, ReferenceStateError)
         assert str(refused.value).startswith(quoted), cls.__name__
-    # The space-conditioning units: the sentence's comparison is the one the rating-point solve makes.
-    (side,) = re.findall(
-        r"The space-conditioning constructors raise ``ReferenceStateError`` because the rating point would "
-        r"condense (\w+) the critical temperature —",
-        tutorial,
+    # The space-conditioning units: the message names the two temperatures the page says it does.
+    assert "The message starts with ``reference_capacity_inconsistent`` and names the condensing and the critical" in (
+        theory
     )
     for cls in SPACE:
-        with pytest.raises(ReferenceStateError) as refused:
+        with pytest.raises(ReferenceStateError, match="^reference_capacity_inconsistent") as refused:
             cls(ref="R744")
         ((condensing, critical),) = re.findall(
             r"condensing temperature ([\d.]+) °C at .+? is at or above the critical temperature of R744 \(([\d.]+) °C\)",
             str(refused.value),
         )
         _quotes(critical, _critical_C("R744"), f"{cls.__name__}: R744 critical temperature")
-        assert side == ("above" if float(condensing) >= float(critical) else "below"), (cls.__name__, side)
+        assert float(condensing) >= float(critical), cls.__name__
     assert ".. _refused-outside-models:" in (DOCS / "concepts/scope-and-limits.rst").read_text(encoding="utf-8")
 
 

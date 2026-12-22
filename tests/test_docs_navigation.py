@@ -114,7 +114,10 @@ MOVED_SECTIONS = {
     ("integrations/compatibility", "running-simulink"): "contributing/host-tests#running-simulink",
     ("integrations/compatibility", "compat-simulink"): "contributing/host-tests#compat-simulink",
     ("integrations/compatibility", "manual-hosts"): "contributing/host-tests#manual-hosts",
-    ("getting-started/first-dynamic-simulation", "adding-two-hot-water-draws"): "tutorials/realistic-dynamic-simulation",
+    (
+        "getting-started/first-dynamic-simulation",
+        "adding-two-hot-water-draws",
+    ): "tutorials/realistic-dynamic-simulation",
     ("getting-started/first-dynamic-simulation", "time-step-and-the-thermostat"): "concepts/shared/thermostat",
     ("getting-started/first-dynamic-simulation", "time-step-and-thermostat"): (
         "concepts/shared/thermostat#time-step-and-thermostat"
@@ -329,6 +332,27 @@ def test_each_renamed_heading_keeps_an_id_no_label_could_keep(page: str, old: st
 #: Renamed headings whose old id only that heading used: an explicit label above the heading keeps it.
 #: (page, old id) and the id of the renamed heading.
 LABELLED_RENAMES = {
+    (
+        "concepts/refrigerant-and-coolprop",
+        "subcritical-operation-r32-r290-r410a-r134a",
+    ): "the-critical-temperature-is-a-hard-limit",
+    (
+        "concepts/refrigerant-and-coolprop",
+        "supercritical-transcritical-operation-r744-not-supported",
+    ): "the-critical-temperature-is-a-hard-limit",
+    (
+        "concepts/refrigerant-and-coolprop",
+        "mapping-coolprop-errors-to-failure-reason",
+    ): "the-critical-temperature-is-a-hard-limit",
+    ("concepts/refrigerant-and-coolprop", "why-coolprop-specifically"): "why-coolprop",
+    ("tutorials/swap-refrigerant", "refrigerant-properties"): "which-refrigerants-run",
+    ("tutorials/swap-refrigerant", "refrigerant-catalogue"): "which-refrigerants-run",
+    ("tutorials/swap-refrigerant", "picking-by-application"): "which-refrigerants-run",
+    ("tutorials/swap-refrigerant", "screening-criteria-summary"): "which-refrigerants-run",
+    ("tutorials/swap-refrigerant", "sweep"): "sweep-four-refrigerants",
+    ("tutorials/swap-refrigerant", "the-cycles-side-by-side"): "reading-the-result",
+    ("tutorials/swap-refrigerant", "compare-two-cycle-diagrams"): "reading-the-result",
+    ("tutorials/visualize-the-cycle", "the-t-s-companion-view"): "plot-a-solved-boiler-cycle",
     ("concepts/models/gshpb", "stc-to-ground-loop"): "solar-heat-to-the-ground-loop",
     ("concepts/models/gshpb", "stc-routed-between-tank-and-ground"): "solar-heat-routed-between-tank-and-ground",
     ("integrations/index", "model-core-and-adapter-seams"): "how-energyplus-and-an-fmi-master-run-the-ashpb",
@@ -360,7 +384,8 @@ def test_the_renamed_headings_keep_their_ids_in_the_browser() -> None:
     """``scripts/check_docs_ui.py`` opens every kept old id in Chromium (and from the model guide)."""
     script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
     for page, old in sorted({**RENAMED_SECTIONS, **LABELLED_RENAMES}):
-        assert f'("{page}.html", "{old}", ' in " ".join(script.split()), (page, old)
+        # The formatter puts an entry too long for one line on several.
+        assert re.search(rf'\(\s*"{re.escape(page)}\.html",\s*"{re.escape(old)}",\s', script), (page, old)
 
 
 def test_moved_text_points_where_its_references_went() -> None:

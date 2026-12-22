@@ -289,6 +289,30 @@ def model_bookmarks(page: Page) -> None:
 #: A heading whose text changed: its page, the old id it keeps (conf.py ``renamed_sections`` or an explicit
 #: label) and its new text.
 RENAMED_HEADINGS = (
+    (
+        "concepts/refrigerant-and-coolprop.html",
+        "subcritical-operation-r32-r290-r410a-r134a",
+        "The critical temperature is a hard limit",
+    ),
+    (
+        "concepts/refrigerant-and-coolprop.html",
+        "supercritical-transcritical-operation-r744-not-supported",
+        "The critical temperature is a hard limit",
+    ),
+    (
+        "concepts/refrigerant-and-coolprop.html",
+        "mapping-coolprop-errors-to-failure-reason",
+        "The critical temperature is a hard limit",
+    ),
+    ("concepts/refrigerant-and-coolprop.html", "why-coolprop-specifically", "Why CoolProp"),
+    ("tutorials/swap-refrigerant.html", "refrigerant-properties", "Which refrigerants run"),
+    ("tutorials/swap-refrigerant.html", "refrigerant-catalogue", "Which refrigerants run"),
+    ("tutorials/swap-refrigerant.html", "picking-by-application", "Which refrigerants run"),
+    ("tutorials/swap-refrigerant.html", "screening-criteria-summary", "Which refrigerants run"),
+    ("tutorials/swap-refrigerant.html", "sweep", "Sweep four refrigerants"),
+    ("tutorials/swap-refrigerant.html", "the-cycles-side-by-side", "Reading the result"),
+    ("tutorials/swap-refrigerant.html", "compare-two-cycle-diagrams", "Reading the result"),
+    ("tutorials/visualize-the-cycle.html", "the-t-s-companion-view", "Plot a solved boiler cycle"),
     ("concepts/models/gshpb.html", "stc-preheat", "The solar preheat circuit"),
     ("concepts/models/gshpb.html", "stc-tank-loop", "The solar tank loop"),
     ("concepts/models/gshpb.html", "stc-to-ground-loop", "Solar heat to the ground loop"),
@@ -590,8 +614,8 @@ def figure_zoom(page: Page) -> None:
     """Zoom relative to the fitted SVG on either limiting axis, then restore its position."""
     from playwright.sync_api import expect
 
-    page.goto(BASE + "tutorials/swap-refrigerant.html")
-    figure = page.locator("figure#id1")
+    page.goto(BASE + "tutorials/swap-refrigerant.html#refrigerant-cycles")  # the address opens its fold
+    figure = page.locator("figure#refrigerant-cycles")
     source = figure.locator("img").evaluate("img => img.src")
     figure.get_by_role("button", name="Expand figure").click()
     dialog = page.get_by_role("dialog", name="Expanded figure")

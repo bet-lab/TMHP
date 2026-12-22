@@ -33,14 +33,16 @@ met such a speed and not the request, it samples the range at
 its own. Just above a speed at which the overall efficiency reaches zero, the
 compressor's own heat makes the heating duty very large and falling with speed;
 in such a stretch the solution taken is the one on the rising branch that
-follows. Where the lowest stretch falls up to its last speed, that speed is the
-only one considered. A valid ``rps_min`` that already delivers more than the request is
-still the answer (:data:`CAPACITY_CLAMPED_MIN`), whatever its efficiency. A
-stretch, a gap between two, or a dip of the residual below zero that is
-narrower than the sampling step can be missed, and a solution the first search
-finds is kept without looking for a slower one in another stretch. A request
-between the duties on the two sides of a gap, or below the least duty when
-``rps_min`` itself is invalid, is reported as non-converged.
+follows. A stretch that falls up to its last speed has no such branch, as with
+an ``rps_max`` below the speed of the least duty; there the solution on the
+falling branch is taken, at a low efficiency. A valid ``rps_min`` that already
+delivers more than the request is still the answer
+(:data:`CAPACITY_CLAMPED_MIN`), whatever its efficiency. A stretch, a gap
+between two, or a dip of the residual below zero that is narrower than the
+sampling step can be missed, and a solution the first search finds is kept
+without looking for a slower one in another stretch. A request between the
+duties on the two sides of a gap, or below the least duty when ``rps_min``
+itself is invalid, is reported as non-converged.
 
 This mirrors the floor/ceiling split already used for the pressure-ratio
 envelope in :mod:`tmhp.compressor_envelope`, and is shared by every heat-pump
@@ -301,9 +303,8 @@ def _search_valid_speeds(
     ``value`` answers ``-inf`` at an invalid speed. The range is sampled, the
     edges of each stretch of valid samples are located by bisection, and the
     stretches are searched from the lowest speed up. A stretch that starts above
-    zero and falls before it rises is searched from the turn on; the lowest
-    stretch, if it never rises above an invalid ``rps_min``, at its last speed
-    only. Returns the first root (``None`` if there is none) and the speed with the largest
+    zero and falls before it rises is searched from the turn on, one that
+    only falls as a whole. Returns the first root (``None`` if there is none) and the speed with the largest
     residual among those searched, with that residual.
     """
 
@@ -351,8 +352,7 @@ def _search_valid_speeds(
     best = (rps_min, -math.inf)
     for points in stretches:
         if points[0][1] > 0:  # near zero efficiency the duty is the compressor's own heat, and falls with speed
-            falls_to_the_end = len(points) - 1 if points is stretches[0] and not math.isfinite(samples[0][1]) else 0
-            turn = next((i for i in range(len(points) - 1) if points[i + 1][1] > points[i][1]), falls_to_the_end)
+            turn = next((i for i in range(len(points) - 1) if points[i + 1][1] > points[i][1]), 0)
             points = points[turn:]
         for left, right in zip(points, points[1:], strict=False):
             if (found := root(left, right)) is not None:

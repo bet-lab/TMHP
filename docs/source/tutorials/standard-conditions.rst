@@ -71,6 +71,8 @@ no brine temperature can be imposed and ``operating_range()`` refuses it
 (``ValueError``) rather than report a condition it did not solve. The indoor
 air is ``T_a_room``.
 
+.. _rating-water-temperature:
+
 For a boiler, **W55** specifies a target of 55 °C for the water
 *leaving* the heat pump (``T_load_side [°C]``). The ``T_tank_w [°C]``
 column gives the water *entering* the condenser. With the default

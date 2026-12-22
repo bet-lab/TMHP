@@ -1,6 +1,8 @@
 Operating limits
 ================
 
+.. _capacity-binding:
+
 Reading ``capacity_binding``
 ----------------------------
 
@@ -341,6 +343,8 @@ of it.
       - The top of the compressor envelope: the highest condensing pressure,
         stated as its saturation temperature. A point above it is not an
         operating point; see *Condensing limit* below.
+
+.. _condensing-limit:
 
 Condensing limit (``T_cond_max``)
 ---------------------------------

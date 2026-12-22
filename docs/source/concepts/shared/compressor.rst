@@ -321,6 +321,8 @@ approaches therefore cannot change the refrigerant liquid state at identical
 projected conditions. Coupled optimization explicitly includes the ground-HX
 duty-equality boundary at the PR floor.
 
+.. _discharge-control:
+
 Discharge-temperature control
 =============================
 
@@ -411,6 +413,8 @@ speed. For example, Panasonic lists 8.7 kW at −15 °C outdoors and 60 °C leav
 water for its nominal 12 kW WH-MXC12J9E8. The model meets that published duty
 with wet suction. The wet-suction stage stays enabled by default. Its quality
 floor is a model input for a controller whose suction state is unspecified.
+
+.. _operating-point-search:
 
 Answering a point outside the envelope
 ======================================

@@ -175,11 +175,11 @@ def extract() -> tuple[pd.DataFrame, pd.DataFrame]:
 
     if not a2a or not a2w:
         raise FileNotFoundError(
-            f"no hplib records to extract from in {HPLIB} "
-            f"({len(a2a)} air-to-air and {len(a2w)} air-to-water models found); "
-            f"the tables in {DATA_DIR} are left unchanged. Put hplib's input/csv "
-            "(https://github.com/FZJ-IEK3-VSA/hplib) there, or run with --only fit fig "
-            "to rebuild the results from the committed tables."
+            f"too few hplib records to rebuild both tables: {len(a2a)} air-to-air and "
+            f"{len(a2w)} air-to-water models found in {HPLIB}. The tables in {DATA_DIR} "
+            "are left unchanged. Copy the CSV files of hplib's input/csv "
+            f"(https://github.com/FZJ-IEK3-VSA/hplib) into {HPLIB}, or run with "
+            "--only fit fig to rebuild the results from the committed tables."
         )
 
     da = pd.DataFrame(sorted(a2a.values(), key=lambda r: r["Q_rated_kW"]))

@@ -1,5 +1,5 @@
 {
-"inputs": "ecb245f127117dde",
+"inputs": "4eed80fd0594004a",
 "x": {"name":"Nominal capacity","unit":"kW","digits":0,"domain":[0,30.0],"ticks":[0,10,20,30]},
 "at": 9.0,
 "columns": 2,

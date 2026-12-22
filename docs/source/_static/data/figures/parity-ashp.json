@@ -1,5 +1,5 @@
 {
-"inputs": "112a2739bf8689b7",
+"inputs": "c3465c0550f5a0dc",
 "x": {"name":"Outdoor air","unit":"°C","digits":0,"domain":[-17,42],"ticks":[-15,-5,5,15,25,35]},
 "at": 0,
 "panels": [{"name":"COP bias","unit":"%","digits":1,"height":280,"domain":[-30,30],"ticks":[-30,-20,-10,0,10,20,30],"limits":[{"value":0,"label":"Catalogue"}]}],

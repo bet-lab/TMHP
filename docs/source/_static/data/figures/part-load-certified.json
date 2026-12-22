@@ -1,5 +1,5 @@
 {
-"inputs": "1c298442144eb081",
+"inputs": "e0d1d10fd8a4cbeb",
 "x": {"name":"Outdoor air","unit":"°C","digits":0,"domain":[-8,13],"ticks":[-7.0,2.0,7.0,12.0]},
 "at": -7,
 "marks": [{"at":-7.0,"label":"A","panel":0,"left":false},{"at":2.0,"label":"B","panel":0,"left":false},{"at":7.0,"label":"C","panel":0,"left":false},{"at":12.0,"label":"D","panel":0,"left":true}],

@@ -49,6 +49,7 @@ extensions = [
     "sphinx_last_updated_by_git",
     "sphinx_reredirects",
     "charts",
+    "drawings",
 ]
 
 autosummary_generate = True

@@ -1,4 +1,4 @@
-"""The charts and diagrams of the documentation and the data files they draw.
+"""The charts and drawings of the documentation and the data files the charts draw.
 
 A page places a chart with ``.. chart:: <kind>`` and ``:data: <name>``. ``scripts/data/figures/<name>.py`` computes
 the file from the library, ``docs/source/_static/js/widgets/<kind>.js`` draws it. The tests keep the three together
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from typing import Any
 
@@ -152,3 +153,25 @@ def test_a_figure_runs_the_code_its_page_prints(tmp_path: Path, monkeypatch: pyt
     assert _common.run_page("page.rst", "c = b", names=first)["c"] == 6
     with pytest.raises(ValueError, match="0 code blocks contain"):
         _common.run_page("page.rst", "missing")
+
+
+DRAWINGS = sorted((DOCS / "_drawings").glob("*.svg"))
+
+
+def test_every_drawing_is_on_a_page_and_every_page_has_its_drawing() -> None:
+    placed = {
+        name
+        for page in DOCS.rglob("*.rst")
+        for name in re.findall(r"^ *\.\. drawing:: (\S+)", page.read_text("utf-8"), re.M)
+    }
+    assert placed == {path.stem.removesuffix("-narrow") for path in DRAWINGS}
+
+
+@pytest.mark.parametrize("path", DRAWINGS, ids=lambda path: path.stem)
+def test_a_drawing_leaves_its_colours_and_type_to_the_style_sheet(path: Path) -> None:
+    root = ElementTree.fromstring(path.read_text(encoding="utf-8"))
+    left, top, width, height = map(float, root.attrib["viewBox"].split())
+    assert width <= (360 if path.stem.endswith("-narrow") else 800)
+    for node in root.iter():
+        fixed = {"fill", "stroke", "style", "font-family", "font-size", "id"} & set(node.attrib)
+        assert not {name for name in fixed if node.attrib[name] != "none"}, f"{node.tag}: {sorted(fixed)}"

@@ -1,0 +1,28 @@
+/* Line drawings. They take the charts' colours: `is-heat`, `is-water` and the like say what a line or a shape carries. */
+.tmhp-drawing { container-type: inline-size; margin: 1.75rem 0; }
+.dw-drawing { display: block; width: 100%; height: auto; overflow: visible; }
+.dw-narrow { display: none; }
+@container (max-width: 559px) {
+    .dw-wide:has(+ .dw-narrow) { display: none; }
+    .dw-narrow { display: block; }
+}
+.dw-text { fill: var(--tc-text); font-size: 14px; }
+.dw-small { fill: var(--tc-muted); font-size: 12.5px; }
+.dw-code { fill: var(--tc-text); font-size: 12.5px; font-family: var(--sy-f-mono, ui-monospace, monospace); }
+.dw-strong { font-weight: 600; }
+.dw-line { fill: none; stroke: var(--tc-muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.dw-box { fill: var(--tc-bg); stroke: var(--tc-edge); stroke-width: 1.5; }
+.dw-flow { fill: none; stroke: var(--tc); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.dw-head, .dw-fill { fill: var(--tc); }
+.dw-wash { fill: var(--tc); opacity: .14; }
+.dw-dash { stroke-dasharray: 5 4; }
+.is-heat { --tc: var(--tc-heat); }
+.is-power { --tc: var(--tc-power); }
+.is-water { --tc: var(--tc-water); }
+.is-ground { --tc: var(--tc-ground); }
+.is-ink { --tc: var(--tc-ink); }
+.is-context { --tc: var(--tc-context); }
+
+.yue .tmhp-drawing figcaption, .tmhp-drawing figcaption { margin-top: 10px; font-size: 14px; line-height: 1.6; text-align: left; color: var(--tc-muted); }
+.tmhp-drawing figcaption > p { margin: 0; }
+.tmhp-drawing figcaption > p + p { margin-top: 6px; }

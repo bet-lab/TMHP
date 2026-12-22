@@ -3,7 +3,7 @@
  * Checked for contrast and for colour-blind readers in these groups, which are the ones that may share a plot:
  * heat + power + water, water + ground, ink + any one of them, and ink against context for two runs of one thing.
  * Ground next to heat is not among them: red-green colour-blind readers see one colour. */
-.tmhp-chart {
+.tmhp-chart, .tmhp-drawing {
     --tc-heat: #c2410c;
     --tc-power: #7443b8;
     --tc-water: #007fa3;
@@ -29,13 +29,15 @@
     --tc-ramp-4: #8983de;
     --tc-ramp-5: #675fc8;
     --tc-ramp-6: #4540ad;
+}
+.tmhp-chart {
     container-type: inline-size;
     margin: 1.75rem 0;
     color: var(--tc-text);
     font-size: 14px;
     line-height: 1.5;
 }
-html.dark .tmhp-chart {
+html.dark :is(.tmhp-chart, .tmhp-drawing) {
     --tc-heat: #e8743b;
     --tc-power: #9b72ea;
     --tc-water: #1ab0b5;

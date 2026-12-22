@@ -410,6 +410,14 @@ behind a change are in its issue or pull request, not here.
   would have. At 35 °C and 1000 W/m² the default array gives 629.2 W instead
   of 631.9 W; a cell colder than `T_ref_pv_K` gives slightly more than
   before.
+- `X_l_stc [W]` of the tank and preheat collectors takes the idle part of a
+  step at the stagnation temperature
+  ([#390](https://github.com/bet-lab/TMHP/issues/390), merged 2026-12-22). On a
+  step the collector ran for only a part, because the tank or its own outlet
+  reached a limit, the heat the idle collector lost was counted at the running
+  temperature `T_stc [°C]`: 357 W instead of 499 W for 4 m² that ran 63 % of a
+  step. `Xc_stc [W]` falls by the same amount. Steps run in full and all other
+  columns do not change.
 - Under pandas 3.1, `tmhp.weather.start_day_of_year`, which the solar
   subsystem calls at every step, and `tmhp.dhw.calc_cold_water_temp` no
   longer raise pandas' `Pandas4Warning` for `dayofyear`; they and

@@ -656,6 +656,12 @@ class PhotovoltaicSystem(_SunFacingSurface):
     :class:`SolarThermalCollector`), less the reflection at the module glass
     (ASHRAE incidence-angle modifier ``b0_pv``, 0.05 as pvlib's default).
 
+    The cell turns the share ``eta_pv·(1 - beta_pv·(T_pv - T_ref_pv_K))`` of
+    that irradiance into electricity and gives the rest of what it absorbs
+    (``alp_pv``) to the outdoor air through both faces, ``h_o`` each. The two
+    are solved together: the reported ``eta_pv`` is the efficiency at the
+    reported ``T_pv_K``.
+
     The public API:
 
     - :meth:`calc_performance` — single-timestep PV generation
@@ -743,10 +749,13 @@ class PhotovoltaicSystem(_SunFacingSurface):
         I_sol = G_b + G_d
 
         # ── PV Cell ──────────────────────────────────────────────
-        T_pv_K_approx = T0 + (I_sol * (self.alp_pv - self.eta_pv)) / (2.0 * self.h_o)
-
-        eta_pv_actual = self.eta_pv * (1.0 - self.beta_pv * (T_pv_K_approx - self.T_ref_pv_K))
-        eta_pv_actual = max(0.0, min(self.alp_pv, eta_pv_actual))
+        # One cell state satisfies the heat balance, 2·h_o·(T_pv - T0) = I_sol·(alp_pv - eta), and the
+        # efficiency law, eta = eta_pv·(1 - beta_pv·(T_pv - T_ref_pv)): both are linear, so eta is
+        # eta_dark (all absorbed irradiance turned to heat) raised by the cooling the output itself brings.
+        dT_per_eta = I_sol / (2.0 * self.h_o)
+        eta_dark = self.eta_pv * (1.0 - self.beta_pv * (T0 + self.alp_pv * dT_per_eta - self.T_ref_pv_K))
+        eta_pv_actual = max(0.0, eta_dark) / (1.0 - self.eta_pv * self.beta_pv * dT_per_eta)
+        eta_pv_actual = min(self.alp_pv, eta_pv_actual)
 
         T_pv_K = T0 + (I_sol * (self.alp_pv - eta_pv_actual)) / (2.0 * self.h_o)
         E_pv_out = self.A_pv * eta_pv_actual * I_sol

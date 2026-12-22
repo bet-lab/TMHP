@@ -392,6 +392,22 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- A dynamic run of GSHPB or WSHPB with `T_sup_w_schedule` reports the mains
+  water it was solved with
+  ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-22).
+  With a lumped tank, `T_tank_w_in [°C]`, `X_tank_w_in [W]`,
+  `X_mix_sup_w_in [W]`, `Xc_tank [W]` and `Xc_mix [W]` used the constructor's
+  `T_tank_w_in`, and so did `T_mix_w_out [°C]`, which differs only where the
+  schedule's or the constructor's mains water is not colder than the set
+  point. The tank temperature, the heat pump's heat and the power do not
+  change.
+- `PhotovoltaicSystem` solves the cell temperature and the efficiency
+  together ([#385](https://github.com/bet-lab/TMHP/issues/385), merged
+  2026-12-22): the reported `eta_pv` is the one at the reported `T_pv_K`. It
+  took the efficiency at the temperature a cell of the reference efficiency
+  would have. At 35 °C and 1000 W/m² the default array gives 629.2 W instead
+  of 631.9 W; a cell colder than `T_ref_pv_K` gives slightly more than
+  before.
 - Under pandas 3.1, `tmhp.weather.start_day_of_year`, which the solar
   subsystem calls at every step, and `tmhp.dhw.calc_cold_water_temp` no
   longer raise pandas' `Pandas4Warning` for `dayofyear`; they and

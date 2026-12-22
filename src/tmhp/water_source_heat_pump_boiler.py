@@ -656,9 +656,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T_tank_w_in [°C]
             Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
             is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``; with a schedule
-            the tank balance uses the schedule, while ``T_tank_w_in [°C]``, the exergy of the mains water and the
-            cold side of the reported ``T_mix_w_out [°C]`` keep this value. ``analyze_steady`` draws no water and
-            only reports it.
+            every step takes and reports the schedule's. ``analyze_steady`` draws no water and only reports it.
         Heat-pump schedule
         ------------------
         hp_on_schedule
@@ -1475,7 +1473,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         return self._calc_tank_flow_context(
             dV_mix_w_out=ctx.dV_mix_w_out,
             T_tank_w_K=T_tank_w_K,
-            T_tank_w_in_K=self.T_tank_w_in_K,
+            T_tank_w_in_K=ctx.T_sup_w_K,
             T_mix_w_out_K=self.T_mix_w_out_K,
         )
 
@@ -1692,7 +1690,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         r["hp_is_on"] = ctrl.is_on
 
         Q_tank_loss = self.UA_tank_wall * (T_solved_K - self.T_sur_K)
-        mix = calc_mixing_valve_temp(T_solved_K, self.T_tank_w_in_K, self.T_mix_w_out_K)
+        # The mains water of this step (T_sup_w_schedule, or the constructor's T_tank_w_in), as the tank was solved.
+        r["T_tank_w_in [°C]"] = cu.K2C(ctx.T_sup_w_K)
+        mix = calc_mixing_valve_temp(T_solved_K, ctx.T_sup_w_K, self.T_mix_w_out_K)
         T_mix_K = mix["T_mix_w_out_K"]
         r["T_mix_w_out [°C]"] = cu.K2C(T_mix_K)
 

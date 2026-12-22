@@ -286,8 +286,9 @@ class SolarThermalCollector(_SunFacingSurface):
     ``Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc`` closes exactly. The
     absolute-value form of the quadratic term keeps the loss odd in
     ``T − T_a``. ``T_stc_K`` is the uniform temperature at which the collector
-    would lose ``Q_l_stc``: within 0.1 K of the mean of inlet and outlet at
-    the test flow, nearer to the outlet at small flows.
+    would lose ``Q_l_stc``: for the default collector at the test flow, in
+    sun up to 1200 W/m², within 0.1 K of the mean of inlet and outlet; nearer to
+    the outlet at small flows.
 
     The defaults describe a representative single-glazed selective flat-plate
     collector (Solar Keymark range η0 0.75–0.82, a1 3–4 W/(m²·K),

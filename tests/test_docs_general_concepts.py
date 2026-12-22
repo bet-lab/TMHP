@@ -510,7 +510,7 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
 
     # The result cell of outside_curve_domain, with what it gives the two COPs and converged read off it.
     cell = re.fullmatch(
-        r"The unit is off for the step: no heat, compressor or pump power, no load on the borehole, "
+        r"The unit is off for the step: no heat, compressor, pump or fan power, no load on the borehole, "
         r"``COP`` and ``COP_sys`` (\w+) and ``converged == (\w+)``\.",
         domain[1],
     )
@@ -520,14 +520,14 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     stated_converged = {"True": True, "False": False}[converged_word]
 
     def off_step(model: GroundSourceHeatPumpEmpirical) -> tuple:
-        """What the cell states, as the run gives it: heat, compressor and pump power, borehole load, COPs."""
+        """What the cell states, as the run gives it: heat, compressor, pump and fan power, borehole load, COPs."""
         pump = model.exergy_bal["ground heat exchanger"]["in"]["E_pmp"]
         borehole = (model.q_b, model.Q_r_ghx)
-        return (model.Q_iu, model.E_cmp, pump, borehole, model.COP, model.COP_sys, model.converged)
+        return (model.Q_iu, model.E_cmp, pump, model.E_fan_iu, borehole, model.COP, model.COP_sys, model.converged)
 
     def as_stated(state: tuple) -> None:
-        heat, compressor, pump, borehole, cop, cop_sys, converged = state
-        assert heat == 0.0 and compressor == 0.0 and pump == 0.0 and borehole == (0.0, 0.0), state
+        heat, compressor, pump, fan, borehole, cop, cop_sys, converged = state
+        assert (heat, compressor, pump, fan) == (0.0, 0.0, 0.0, 0.0) and borehole == (0.0, 0.0), state
         for value in (cop, cop_sys):
             assert math.isnan(value) if math.isnan(stated_cop) else value == stated_cop, state
         assert converged is stated_converged, state
@@ -549,7 +549,7 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     model.system_update()
     assert model.failure_reason == "none" and model.converged
     assert model.Q_iu != 0.0 and model.E_cmp > 0.0 and model.q_b != 0.0 and model.COP > 0.0
-    assert model.exergy_bal["ground heat exchanger"]["in"]["E_pmp"] > 0.0
+    assert model.exergy_bal["ground heat exchanger"]["in"]["E_pmp"] > 0.0 and model.E_fan_iu > 0.0
 
     # not_converged: curves whose output alternates every call never let the loop settle.
     calls = []

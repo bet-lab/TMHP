@@ -148,7 +148,7 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     page = " ".join(PAGE.read_text(encoding="utf-8").split())
     lint_python = re.search(r"CI runs Ruff and mypy on Python (\d+\.\d+)\.", page).group(1)
     major, first, last = re.search(
-        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes, weekly runs, manual runs and releases\.",
+        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes, monthly runs, manual runs and releases\.",
         page,
     ).groups()
     coverage_python = re.search(r"On Python (\d+\.\d+), CI runs pytest with coverage and requires", page).group(1)
@@ -159,7 +159,7 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     assert workflow[True] == {
         "push": {"branches": ["main"]},
         "pull_request": None,
-        "schedule": [{"cron": "13 4 * * 1"}],
+        "schedule": [{"cron": "13 4 1 * *"}],
         "workflow_dispatch": None,
         "release": {"types": ["published"]},
     }

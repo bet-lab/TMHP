@@ -89,7 +89,7 @@ def test_the_fan_model_study_is_a_record_of_a_removed_script() -> None:
     for name in ("provenance.json", "run_manifest.json"):
         record = json.loads((results / name).read_text(encoding="utf-8"))
         assert not (REPO_ROOT / record["script"]).exists(), name
-        commits.add(record["script_last_at_commit"])
+        commits.add(record["script_at_commit"])
     assert len(commits) == 1
     assert re.fullmatch("[0-9a-f]{40}", commits.pop())
 

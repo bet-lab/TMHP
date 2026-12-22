@@ -3,7 +3,8 @@
  *
  * The data file gives `time` ({start, step, count, unit, ticks, name, clock, at}) and `panels`. A panel has a name,
  * a unit and series; a series holds one value per step, or one more when `ends` says it is read at the steps' ends.
- * A panel may have `limits`; `bands` shade a stretch of time and `events` mark a moment, both in the time's unit.
+ * A panel may have `domain`, `ticks` and `limits`; `bands` shade a stretch of time and `events` mark a moment, both in
+ * the time's unit.
  * `choices` ({name, options, at}) are switches above the plots; a panel, series, limit, band or event with `when` is
  * shown for those options alone, one entry per switch and null for any.
  */
@@ -55,7 +56,7 @@
           width,
           height: (width < 480 ? 104 : 124) + (last ? 20 : 0),
           x: { domain: [edge(0), edge(time.count)], ticks: time.ticks, bare: !last, format: time.clock ? clock : undefined },
-          y: { domain: ranges.get(panel) },
+          y: { domain: ranges.get(panel), ticks: panel.ticks },
           margin: MARGIN,
         });
         const edges = Array.from({ length: time.count + 1 }, (_, i) => plot.x(edge(i)));

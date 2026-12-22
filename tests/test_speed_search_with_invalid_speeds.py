@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 
 from tmhp.compressor_speed import CAPACITY_CLAMPED_MAX, solve_compressor_speed
@@ -37,6 +38,9 @@ def _valid_on(*spans, residual, invalid=None):
         pytest.param([(15, 20), (70, 150)], 75.0, id="invalid-from-20-to-70-valid-at-the-top"),  # not converged
         pytest.param([(15, 60), (61, 150)], 100.0, id="small-gap-below-the-root"),
         pytest.param([(15, 20), (70, 90)], 70.5, id="root-between-the-edge-and-the-first-sample"),
+        pytest.param([(50, 150)], 80.0, id="invalid-at-the-lowest-speed"),
+        pytest.param([(50, 90)], 80.0, id="invalid-at-both-ends"),
+        pytest.param([(15, 50), (110, 150)], 40.0, id="gap-that-the-first-probe-hits"),  # -inf passed for a root at 110
     ],
 )
 def test_the_search_finds_the_root_of_a_valid_stretch(spans, root, invalid):
@@ -96,3 +100,19 @@ def test_a_residual_valid_everywhere_is_not_sampled():
 
     assert solve_compressor_speed(residual, LOW, HIGH) == (HIGH, True, CAPACITY_CLAMPED_MAX)
     assert len(calls) < 40
+
+
+def test_a_sampled_speed_that_is_the_root_is_taken():
+    """The residual falls to exactly zero at a sampled speed, the last valid one."""
+    root = LOW + 47 * (HIGH - LOW) / 64
+    residual = _valid_on((15, 25), (105, root), residual=lambda rps: rps - 40.0 if rps < 50.0 else root - rps)
+    assert solve_compressor_speed(residual, LOW, HIGH) == (root, True, None)
+
+
+def test_a_warning_of_the_model_itself_is_not_hidden():
+    def residual(rps):
+        np.sqrt(np.float64(-1.0))
+        return rps - 400.0
+
+    with pytest.raises(RuntimeWarning, match="invalid value encountered in sqrt"):
+        solve_compressor_speed(residual, LOW, HIGH)

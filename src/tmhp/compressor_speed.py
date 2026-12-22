@@ -27,8 +27,11 @@ breakdown inside a valid bracket is reported as non-converged.
 A caller's efficiency model may have no value at some speeds (a fit outside its
 domain). When the search meets such a speed and has not met the request, it
 samples the range at :data:`_SPEED_SAMPLES` + 1 speeds and searches each
-stretch of valid speeds on its own. A valid stretch narrower than the sampling
-step can still be missed.
+stretch of valid speeds on its own. A stretch, or a gap between two, narrower
+than the sampling step can still be missed, and a solution the first search
+finds is kept without looking for a slower one in another stretch. A request
+between the duties on the two sides of a gap has no solution and is reported
+as non-converged.
 
 This mirrors the floor/ceiling split already used for the pressure-ratio
 envelope in :mod:`tmhp.compressor_envelope`, and is shared by every heat-pump
@@ -271,6 +274,9 @@ def _search_valid_speeds(
 
     def root(left: tuple[float, float], right: tuple[float, float]) -> float | None:
         """A root between two valid speeds whose residuals differ in sign, unless the solver meets an invalid one."""
+        for rps, residual_there in (left, right):
+            if residual_there == 0:
+                return rps
         if (left[1] < 0) == (right[1] < 0):
             return None
         try:
@@ -288,6 +294,12 @@ def _search_valid_speeds(
             else:
                 invalid = middle
         return valid
+
+    callers_errstate = np.geterr()
+
+    def objective(rps: float) -> float:
+        with np.errstate(**callers_errstate):
+            return -value(rps)
 
     speeds = [float(rps) for rps in np.linspace(rps_min, rps_max, _SPEED_SAMPLES + 1)]
     samples = [(rps, value(rps)) for rps in speeds]
@@ -311,7 +323,7 @@ def _search_valid_speeds(
         top, low, high = points[k], points[max(k - 1, 0)], points[min(k + 1, len(points) - 1)]
         if low[0] < high[0]:
             with np.errstate(invalid="ignore"):
-                peak = minimize_scalar(lambda rps: -value(rps), bounds=(low[0], high[0]), method="bounded")
+                peak = minimize_scalar(objective, bounds=(low[0], high[0]), method="bounded")
             top = max(top, (float(peak.x), -float(peak.fun)), key=lambda point: point[1])
             if (found := root(low, top)) is not None:
                 return found, found, 0.0
@@ -345,9 +357,10 @@ def solve_compressor_speed(
         was below the duty available at ``rps_min`` (the machine delivers more
         than asked), :data:`CAPACITY_CLAMPED_MAX` when it was above the duty
         available at ``rps_max``, or at any valid speed (the machine delivers
-        less than asked), and ``None`` when the request was met exactly. ``converged`` is ``False``
-        only when the request lies inside the deliverable band yet the root
-        find still failed, which indicates a numerical problem.
+        less than asked), and ``None`` when the request was met exactly.
+        ``converged`` is ``False`` when the request lies inside the deliverable
+        band yet no speed was found: a numerical problem, or speeds at which
+        the residual has no value.
     """
 
     def value(rps: float) -> float:
@@ -371,13 +384,17 @@ def solve_compressor_speed(
                 return f_left
             if rps == right:
                 return f_right
-            return residual(rps)
+            result = residual(rps)
+            if not math.isfinite(result):  # -inf would pass for a sign change at the edge of a gap
+                raise ValueError(f"no residual at {rps:g} rev/s")
+            return result
 
         return known
 
     low = value(rps_min)
     if not math.isfinite(low):
-        return rps_min, False, None
+        found, _, _ = _search_valid_speeds(value, rps_min, rps_max)
+        return (rps_min, False, None) if found is None else (found, True, None)
     if low > 0:
         return rps_min, True, CAPACITY_CLAMPED_MIN
     if low == 0:
@@ -396,10 +413,12 @@ def solve_compressor_speed(
     # delivered duty down or become invalid at high N. Locate the maximum and
     # solve its rising branch.
     met_invalid = not math.isfinite(high)
+    callers_errstate = np.geterr()
 
     def objective(rps: float) -> float:
         nonlocal met_invalid
-        result = value(rps)
+        with np.errstate(**callers_errstate):  # what the residual itself does is the caller's
+            result = value(rps)
         met_invalid = met_invalid or not math.isfinite(result)
         return -result
 

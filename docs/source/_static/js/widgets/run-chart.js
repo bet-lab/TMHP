@@ -1,7 +1,8 @@
 /**
  * A simulation run over time: one plot per quantity on a shared time axis, with a cursor that reads them all.
  *
- * The data file gives `time` ({start, step, count, unit, ticks, name, clock, at}) and `panels`. A panel has a name,
+ * The data file gives `time` ({start, step, count, unit, ticks, name, clock, each, at}) and `panels`. `each` names a
+ * step by its number ("Day" reads "Day 1", "Day 2"), where a clock time or an amount of time would not. A panel has a name,
  * a unit and series; a series holds one value per step, or one more when `ends` says it is read at the steps' ends.
  * A panel may have `limits`; `bands` shade a stretch of time and `events` mark a moment, both in the time's unit.
  * `choices` ({name, options, at}) are switches above the plots; a panel, series, limit, band or event with `when` is
@@ -31,7 +32,7 @@
       return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
     };
     const long = time.clock && time.step * 60 >= 5;
-    const readTime = i => long ? clock(edge(i)) + "–" + clock(edge(i + 1))
+    const readTime = i => time.each ? time.each + " " + (i + 1) : long ? clock(edge(i)) + "–" + clock(edge(i + 1))
       : time.clock ? clock(edge(i)) : number(edge(i), time.digits ?? 0) + " " + time.unit;
     const ranges = new Map(data.panels.map(panel => [panel, domain(panel)]));
     const now = html("output", { class: "tc-now" });

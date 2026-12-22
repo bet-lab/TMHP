@@ -35,6 +35,16 @@ behind a change are in its issue or pull request, not here.
   panels only: each colour bar is an inset of its row's last panel
   (`ax.child_axes`), and each row heading is an annotation of its row's first
   panel (gid `row-heading`).
+- `calc_h_vertical_plate` uses the correlation of Churchill and Chu (1975) for
+  every Rayleigh number, and takes four others by name with the new keyword
+  `correlation`: `"churchill_chu_laminar"`, `"mcadams"`, `"alamdari_hammond"`
+  and `"awbi_hatton"` ([#343](https://github.com/bet-lab/TMHP/issues/343),
+  merged 2026-12-22). The coefficient had dropped by 4.7 % at a Rayleigh
+  number of 1e9, which gave a heated plate two steady states. A plate 0.8 m
+  high at 70 °C in air at 20 °C has 5.12 instead of 4.23 W/m²K.
+  `correlation="mcadams"` keeps the former values except for Rayleigh numbers
+  of 1e9 to 1.78e9, where they rise by up to 4.9 %. `"awbi_hatton"` needs the
+  new keyword `width`. No TMHP model calls this function.
 - `gfunc_boundary_condition` of `GroundSourceHeatPumpEmpirical` is keyword
   only ([#366](https://github.com/bet-lab/TMHP/issues/366), merged
   2026-12-22). It had been placed between `sim_hours` and `Q_r_iu`, so a model

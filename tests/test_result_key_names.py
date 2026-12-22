@@ -32,9 +32,9 @@ from pathlib import Path
 import pytest
 
 from tests._renamed_result_keys import RENAMED_RESULT_KEYS
+from tests._result_key_tables import RESULT_KEYS_PAGE
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-RESULT_KEYS_PAGE = "docs/source/results/result-keys.rst"
 TEXT_SUFFIXES = (".py", ".rst", ".md", ".json", ".toml", ".yml", ".yaml", ".txt", ".sh", ".ipynb", ".js", ".html")
 #: Files that name the old keys on purpose; the changelog records the renames.
 _OWN_FILES = {RESULT_KEYS_PAGE, "CHANGELOG.md", "tests/_renamed_result_keys.py", "tests/test_result_key_names.py"}
@@ -141,7 +141,7 @@ def test_no_tracked_file_uses_a_renamed_result_key() -> None:
 
 def _renamed_section(page: str) -> tuple[str, str]:
     """The page split into its "Renamed keys" section and everything else."""
-    m = re.search(r"^Renamed keys\n=+\n(?P<body>.*?)(?=^[^\n]+\n=+\n)", page, flags=re.M | re.S)
+    m = re.search(r"^Renamed keys\n=+\n(?P<body>.*?)(?=^[^\n]+\n=+\n|\Z)", page, flags=re.M | re.S)
     assert m, f"{RESULT_KEYS_PAGE} has no 'Renamed keys' section"
     return m.group("body"), page[: m.start()] + page[m.end() :]
 
@@ -149,7 +149,7 @@ def _renamed_section(page: str) -> tuple[str, str]:
 def test_result_key_dictionary_names_old_keys_only_in_its_renamed_table() -> None:
     page = (REPO_ROOT / RESULT_KEYS_PAGE).read_text(encoding="utf-8")
     section, rest = _renamed_section(page)
-    rows = re.split(r"^    \* - ", section, flags=re.M)[1:]
+    rows = re.split(r"^ +\* - ", section, flags=re.M)[1:]
     named = {row: set(re.findall(r"``([^`]+)``", row)) for row in rows}
     for old, new in RENAMED_RESULT_KEYS.items():
         row = [r for r, keys in named.items() if old in keys]

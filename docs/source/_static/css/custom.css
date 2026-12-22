@@ -1277,12 +1277,6 @@ nav.toc a.is-active,
     font-weight: 600;
     min-width: 0;
 }
-.key-filters {
-    display: grid;
-    grid-template-columns: minmax(9rem, 2fr) repeat(2, minmax(7.5rem, 1fr)) max-content;
-    gap: .7rem;
-    align-items: end;
-}
 .reference-lookup :is(input, select) {
     display: block;
     width: 100%;
@@ -1312,21 +1306,6 @@ nav.toc a.is-active,
     font-size: .875rem;
     margin-top: .6rem;
 }
-.key-matches:not(:empty) {
-    margin-top: .6rem;
-    max-height: min(52vh, 32rem);
-    overflow-y: auto;
-    padding: .18rem;
-}
-.key-matches details {
-    padding: .55rem .8rem;
-    background: var(--rx-gray-1);
-    margin: 0;
-}
-.key-matches details + details { border-top: 1px solid var(--rx-hairline); }
-.key-matches summary { cursor: pointer; color: var(--rx-accent-11); overflow-wrap: anywhere; }
-.key-matches details p { margin-block: .45rem; }
-.key-matches details p:first-of-type { color: var(--rx-ink-muted); font-size: .875rem; }
 .yue .reason-result dl {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -1349,8 +1328,6 @@ nav.toc a.is-active,
 }
 .yue:has(.reference-lookup, .stackable-table) { container-type: inline-size; }
 @container (max-width: 36rem) {
-    .key-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-    .key-filters label:first-child { grid-column: 1 / -1; }
     .yue .reference-lookup { padding: .75rem; }
     .yue .reason-result dl { display: block; }
     .yue .reason-result dt:not(:first-child) { margin-top: .7rem; }
@@ -1395,30 +1372,6 @@ nav.toc a.is-active,
         display: inline;
     }
 
-    /* Group each key with its model scope above the definition. */
-    #result-keys .stackable-table tr:has(> td[data-column="Where"]) {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        column-gap: .75rem;
-    }
-    #result-keys .stackable-table tr:has(> td[data-column="Where"]) td::before,
-    #result-keys #refrigerant-state-points .stackable-table td:first-child::before {
-        content: none;
-    }
-    #result-keys .stackable-table td[data-column="Where"] { color: var(--rx-ink-muted); }
-    #result-keys .stackable-table td[data-column="Where"] + td { flex-basis: 100%; }
-
-    /* Keep property names aligned under the state point. */
-    #result-keys #refrigerant-state-points .stackable-table td:first-child { font-weight: 600; }
-    #result-keys #refrigerant-state-points .stackable-table td:not(:first-child) {
-        display: grid;
-        grid-template-columns: min(7rem, 40%) minmax(0, 1fr);
-        column-gap: .5rem;
-        align-items: baseline;
-        padding-block: .1rem;
-    }
-    #result-keys .stackable-table td > p:only-child { margin: 0; }
     .yue .stackable-table caption { display: block; }
     .yue .table-wrapper .fan-flow-cop.stackable-table tbody tr {
         display: grid;

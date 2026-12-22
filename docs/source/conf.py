@@ -50,6 +50,7 @@ extensions = [
     "sphinx_reredirects",
     "charts",
     "drawings",
+    "result_keys",
     "system_diagram",
 ]
 
@@ -712,25 +713,6 @@ def _check_public_api(app: Sphinx, env: BuildEnvironment) -> None:
         logging.getLogger(__name__).warning("Missing public TMHP references: %s", ", ".join(missing))
 
 
-def _index_result_keys(app: Sphinx, doctree: nodes.document) -> None:
-    """Give the tables of result keys static row anchors and searchable, unit-bearing names."""
-    if app.env.docname not in ("results/result-keys", "models/solar-and-battery"):
-        return
-    standard = app.env.get_domain("std")
-    for table in doctree.findall(nodes.table):
-        if not {"key-index", "state-index"}.intersection(table["classes"]):
-            continue
-        for row in next(table.findall(nodes.tbody)).findall(nodes.row):
-            # State-point rows list all four properties. Other rows list keys in column one.
-            source = row if "state-index" in table["classes"] else row[0]
-            for key in source.findall(nodes.literal):
-                name = key.astext()
-                if not row["ids"]:
-                    # Match reference.js so existing links into the dictionary still work.
-                    row["ids"].append("key-" + re.sub(r"[^a-zA-Z0-9_]+", "-", name).rstrip("-"))
-                standard.note_object("result-key", name, row["ids"][0])
-
-
 def _add_page_assets(app: Sphinx, pagename: str, _template: str, _context: dict, _doctree: object) -> None:
     """Let Sphinx version each asset and load dependencies before their widgets."""
     assets = _PAGE_ASSETS.get(pagename)
@@ -743,7 +725,6 @@ def _add_page_assets(app: Sphinx, pagename: str, _template: str, _context: dict,
 
 def setup(app: Sphinx) -> None:
     """Keep navigation, search and page assets in sync with the published documents."""
-    app.add_object_type("result-key", "result-key", objname="Result key")
     app.add_object_type("model-parameter", "model-parameter", objname="Model parameter")
     app.add_directive("deprecated-arguments", _DeprecatedArguments)
     # Before sphinx-autodoc-typehints (500) for the signature, after it for the fields it adds.
@@ -754,7 +735,6 @@ def setup(app: Sphinx) -> None:
     app.connect("autodoc-process-docstring", _drop_type_fields, priority=600)
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
-    app.connect("doctree-read", _index_result_keys)
     app.connect("doctree-read", _keep_renamed_ids)
     app.connect("env-updated", _check_public_api)
     app.connect("doctree-resolved", _keep_model_bookmarks)

@@ -19,6 +19,33 @@ from pathlib import Path
 DRAWINGS = Path(__file__).resolve().parents[1] / "_machines"
 
 
+#: The five models, with the source and the demand of their drawings.
+FAMILIES = {
+    "ASHP": ("air", "room"),
+    "GSHP": ("ground", "room"),
+    "ASHPB": ("air", "tank"),
+    "GSHPB": ("ground", "tank"),
+    "WSHPB": ("water", "tank"),
+}
+
+#: The parts of these models by the names the result-key lookup gives them, in the order heat reaches them.
+PART_NAMES = {
+    "machine": "Whole machine",
+    "outdoor": "Outdoor unit",
+    "boreholes": "Boreholes",
+    "source-coil": "Submerged coil",
+    "loop": "Loop and pump",
+    "source-hx": "Source heat exchanger",
+    "compressor": "Compressor",
+    "expansion": "Expansion valve",
+    "tank-hx": "Tank heat exchanger",
+    "tank": "Tank",
+    "draw": "Tap",
+    "indoor": "Indoor unit",
+    "room": "Room",
+}
+
+
 @dataclass(frozen=True)
 class Part:
     """A part's panel: what it does, then names in the order a reader needs them.
@@ -226,6 +253,20 @@ _KEYS: tuple[tuple[str, str], ...] = (
     ("draw", r"T_sup_w|\w*_mix(_\w+)?|\w+_tank_w_(in|out)|Q_dhw_\w+"),
     ("tank", r"T_tank_w(_top|_bottom)?|tank_level|\w+_tank_loss|X\w*_tank|runtime_fraction"),
 )
+
+
+def reported_by(where: str) -> dict[str, str]:
+    """The models that report a key, each with the methods: "sd", "s" for steady or "d" for dynamic results only.
+
+    ``where`` is how the key tables write it, for example "ASHP; dynamic only: GSHP, ASHPB". "steady only" and
+    "dynamic only" hold up to the next semicolon.
+    """
+    models: dict[str, str] = {}
+    for statement in where.split(";"):
+        methods = "s" if "steady only" in statement else "d" if "dynamic only" in statement else "sd"
+        names = FAMILIES if "all models" in statement else re.findall(r"\b(?:ASHPB?|GSHPB?|WSHPB)\b", statement)
+        models |= dict.fromkeys(names, methods)
+    return models
 
 
 def part_of_result(key: str, *, source: str, demand: str, heating: bool = True) -> str:

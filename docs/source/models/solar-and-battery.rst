@@ -223,6 +223,8 @@ that receives ``hour_of_day``, ``T_tank_w``, ``T_tank_lower``, ``T_bhe``
 and ``T0`` (temperatures in °C) as keywords and returns ``"tank"``,
 ``"ground"`` or ``"off"``.
 
+.. _variant-result-keys:
+
 Read the results
 ================
 

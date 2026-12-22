@@ -537,8 +537,8 @@ MOVED_PAGES = (
     ("models/ashpb.html#solar-preheat-example", "tutorials/solar-preheat.html"),
     # The result-key search and the failure reason keep their selection in the query string.
     (
-        "concepts/result-keys.html?key=cop_sys&model=ASHP&unit=-#key-cop_sys",
-        "results/result-keys.html?key=cop_sys&model=ASHP&unit=-#key-cop_sys",
+        "concepts/result-keys.html?key=cop_sys&model=ASHP#key-cop_sys",
+        "results/result-keys.html?key=cop_sys&model=ASHP#key-cop_sys",
     ),
     (
         "concepts/failure-reason-semantics.html?reason=compressor_min_speed",
@@ -1108,30 +1108,69 @@ def cycle(page: Page, root: Path, mobile: bool) -> None:
     expect(page.locator("#cwStatus")).to_be_empty()
 
 
-def explore(page: Page) -> None:
-    """Check key search history across a table jump and reset, and retained time across profiles."""
+def result_keys(page: Page) -> None:
+    """The lookup narrows the tables in place, keeps its filters in the address and yields to a link into the page."""
     from playwright.sync_api import expect
 
-    keys = BASE + "results/result-keys.html?via=docs"
-    search_url = keys + "&key=cop_sys&model=ASHP&unit=-"
-    page.goto(search_url)
-    results = page.locator(".key-matches details")
-    expect(results).to_have_count(1)
-    results.get_by_role("link", name="View in table").click()
-    expect(page.locator("tr:target td:first-child code")).to_have_text("cop_sys [-]")
+    url = BASE + "results/result-keys.html?via=docs"
+    count = page.locator(".key-lookup output")
+    keys = page.locator("#result-keys tr:visible code[id]")
+    page.goto(url + "&key=cop_sys&model=ASHP")
+    expect(keys).to_have_text("cop_sys [-]")
+    expect(count).to_have_text(re.compile(r"^1 of 2\d\d keys$"))
+    expect(page.locator("#result-keys h2:visible")).to_contain_text("Electrical power and COP")
     page.locator('.key-lookup button[type="reset"]').press("Enter")
-    expect(results).to_have_count(0)
-    expect(page).to_have_url(keys)
+    expect(page).to_have_url(url)
+    expect(count).to_have_text(re.compile(r"^2\d\d keys$"))
+    expect(page.locator("#how-to-read-a-result")).to_be_visible()
+
+    # A plain word is looked for in the meanings and in their folds, which open for it and close again.
+    query = page.locator("#key-name")
+    query.fill("triple point")
+    fold = page.locator("tr:visible details")
+    expect(keys).to_have_text("Q_ou_latent [W]")
+    expect(fold).to_have_attribute("open", "")
+    query.fill("Q_ou_latent")
+    expect(fold).not_to_have_attribute("open", "")
+
+    # A link to a hidden key shows the whole page again. The history keeps what was looked for.
+    page.evaluate("location.hash = 'key-E_cmp-W'")
+    expect(page.locator("tr:has(:target) code[id]")).to_have_text("E_cmp [W]")
+    expect(page).to_have_url(url + "#key-E_cmp-W")
     page.go_back()
-    expect(page).to_have_url(search_url)
-    expect(page.locator("#key-name")).to_have_value("cop_sys")
-    expect(page.locator("#key-family")).to_have_value("ASHP")
-    expect(page.locator("#key-unit")).to_have_value("-")
-    expect(results.locator("summary")).to_have_text("cop_sys [-]")
-    page.go_forward()
-    expect(page).to_have_url(keys)
-    expect(page.locator("#key-name")).to_have_value("")
-    expect(results).to_have_count(0)
+    expect(page).to_have_url(url + "&key=Q_ou_latent")
+    expect(query).to_have_value("Q_ou_latent")
+    expect(keys).to_have_text("Q_ou_latent [W]")
+
+    # A name of an earlier release, and a key that only a solar or battery variant has.
+    query.fill("err_Q_evap")
+    expect(count).to_have_text(re.compile(r"^0 of 2\d\d keys and 1 former name$"))
+    expect(page.locator(".former-index tr:visible td").nth(1)).to_have_text("source_hx_residual [W]")
+    query.fill("E_pv_out")
+    expect(keys).to_have_count(0)
+    count.get_by_role("link", name="E_pv_out [W]").click()
+    expect(page.locator("tr:has(:target) code[id]")).to_have_text("E_pv_out [W]")
+
+    # The panel of a part links to its keys. The lists offer only what the model has.
+    page.goto(url + "&model=GSHP&part=boreholes&method=steady")
+    expect(count).to_have_text(re.compile(r"^\d+ of 2\d\d keys$"))
+    shown = keys.all_text_contents()
+    assert {"T_bhe_wall [°C]", "Q_bhe [W]", "R_b_eff [mK/W]"} <= set(shown), shown
+    assert not {"E_cmp [W]", "T_tank_w [°C]"} & set(shown), shown
+    expect(page.locator('#key-part option[value="tank"]')).to_be_disabled()
+    page.locator("#key-model").select_option("WSHPB")
+    expect(page.locator("#key-part")).to_have_value("")
+    page.locator("#key-part").select_option("compressor")
+    dimmed = page.locator(".exergy-index tr:visible code.is-other")
+    expect(dimmed).to_have_count(0)
+    page.locator("#key-method").select_option("dynamic")
+    expect(page.locator(".exergy-index tr:visible code:not(.is-other)")).to_have_text(["X_cmp [W]", "Xc_cmp [W]"])
+    expect(dimmed).to_have_text(["X_eff_cmp [-]", "X_in_cmp [W]", "X_out_cmp [W]"])
+
+
+def explore(page: Page) -> None:
+    """A change of the draw profile keeps the time of the day explorer."""
+    from playwright.sync_api import expect
 
     page.goto(BASE + "tutorials/realistic-dynamic-simulation.html")
     page.locator("#day-minute").press("Home")
@@ -1590,6 +1629,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         fmu(page, mobile)
         architecture(page, root)
         cycle(page, root, mobile)
+        result_keys(page)
         explore(page)
         failure_reasons(page)
         validation(page, root)

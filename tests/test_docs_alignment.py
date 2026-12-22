@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from tests._renamed_result_keys import RENAMED_RESULT_KEYS
+from tests._result_key_tables import RESULT_KEYS_PAGE, entries, meaning_of, result_keys, system_parts
 from tmhp import (
     AirSourceHeatPump,
     AirSourceHeatPumpBoiler,
@@ -70,27 +71,6 @@ def test_docs_do_not_claim_unreleased_water_source_space_conditioning() -> None:
 # speed, above the maximum) and three dynamic steps. A key that only a rarer path
 # produces is caught by the collection script the page was written from, not here.
 
-RESULT_KEYS_PAGE = "docs/source/results/result-keys.rst"
-
-
-def _documented_result_keys(family: str | None = None, mode: str | None = None) -> set[str]:
-    """Read searchable current names from the family and shared state-point tables."""
-    keys: set[str] = set()
-    tables = _read(RESULT_KEYS_PAGE).split(".. list-table::")[1:]
-    for table in tables:
-        header, *rows = table.split("    * - ")
-        if ":class: state-index" in header:
-            # Every model reports all four quantities at each refrigerant state.
-            for row in rows[1:]:
-                keys.update(re.findall(r"``([^`]+)``", row.split("\n\n")[0]))
-        elif ":class: key-index" in header:
-            for row in rows[1:]:
-                names, where, _ = row.split("\n      - ", 2)
-                matches = re.findall(rf"\b(?:all|{family})\b(?: \(([sd])\))?", where)
-                if family is None or any(not tag or mode is None or mode == tag for tag in matches):
-                    keys.update(re.findall(r"``([^`]+)``", names))
-    return keys
-
 
 def _space_results(model) -> tuple[set[str], set[str]]:
     capacity = model.hp_capacity
@@ -141,7 +121,7 @@ def test_every_result_key_is_in_the_result_key_dictionary(family: str) -> None:
 
     assert len(steady) > 50 and len(dynamic) > 50, "the probe returned too little to mean anything"
     for mode, keys in (("s", steady), ("d", dynamic)):
-        documented = _documented_result_keys(family, mode)
+        documented = result_keys(family, mode)
         assert not keys - documented, f"{family} ({mode}) missing from {RESULT_KEYS_PAGE}: {sorted(keys - documented)}"
         unexpected = (documented & (steady | dynamic)) - keys
         if family == "ASHPB" and mode == "d":
@@ -152,8 +132,26 @@ def test_every_result_key_is_in_the_result_key_dictionary(family: str) -> None:
     assert not old, f"{family} still returns renamed result keys: {old}"
 
 
+def test_a_result_key_stands_in_one_place_with_the_models_that_report_it() -> None:
+    current = [(name, entry) for entry in entries() if not entry.former for name in entry.names]
+    names = [name for name, _ in current]
+    assert len(names) == len(set(names)), sorted(name for name in set(names) if names.count(name) > 1)
+    assert not [name for name, entry in current if not entry.models or not entry.meaning]
+    assert not [entry.names for entry in entries() if entry.former and not entry.models]
+
+
+def test_the_result_key_lookup_offers_every_part_a_key_belongs_to() -> None:
+    parts = {
+        system_parts.part_of_result(key, source=source, demand=demand, heating=heating)
+        for family, (source, demand) in system_parts.FAMILIES.items()
+        for heating in ((True, False) if demand == "room" else (True,))
+        for key in result_keys(family)
+    }
+    assert parts == set(system_parts.PART_NAMES)
+
+
 def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
-    documented = _documented_result_keys()
+    documented = result_keys()
     for key in (
         "failure_reason",
         "capacity_clamped",
@@ -167,14 +165,6 @@ def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:
         "failure_detail",
     ):
         assert key in documented, key
-
-
-def _key_description(page: str, key: str) -> str:
-    """The description cell of the result-key dictionary row whose first cell is ``key``."""
-    cells = [row.split("\n      - ") for row in page.split("\n    * - ")]
-    found = [" ".join(row[-1].split()) for row in cells if row[0].strip() == f"``{key}``"]
-    assert len(found) == 1, (key, len(found))
-    return found[0]
 
 
 def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_failed_and_running() -> None:
@@ -195,8 +185,7 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
     from tests.test_pump_performance_map import PARAMETERS
     from tmhp.ground_loop import ground_flow_state
 
-    page = _read(RESULT_KEYS_PAGE)
-    assert _key_description(page, "ground_flow_ratio") == (
+    assert meaning_of("ground_flow_ratio") == (
         "Loop flow over the normalization flow ``ground_flow_ref_lpm``. When the unit is off: NaN when the coupled "
         "ground-flow solve (:doc:`/concepts/shared/ground-flow`) finds no flow that runs the requested point; 0 "
         "otherwise, also when the solve finds one and a limit checked after it (the loop-liquid freezing limit, for "
@@ -204,7 +193,7 @@ def test_ground_flow_and_pump_speed_ratios_are_what_the_dictionary_says_off_fail
         "loop leaves its default: ``optimal_power`` control, variable UA or borehole resistance, the hydraulic pump "
         "or a pump map, ``dp_aux_ref`` above zero, or a constant flow other than ``ground_flow_ref_lpm``."
     )
-    assert _key_description(page, "pump_speed_ratio") == (
+    assert meaning_of("pump_speed_ratio") == (
         "The pump map's speed fraction at the operating point (``pump_map``, with the hydraulic pump model); NaN "
         "for a running unit without a pump map. When the unit is off: 0, except when the coupled ground-flow solve "
         "finds no flow that runs the requested point: then the value of the diagnostic row it reports (NaN, 0 or a "
@@ -301,7 +290,7 @@ def test_reason_lookup_covers_each_limit_once_and_reports_the_speed_floor() -> N
 )
 def test_variable_tank_level_adds_documented_dynamic_columns(family, model):
     """The default air-source run alone omits the tank level. Unmet flow needs a variable level in every boiler."""
-    documented = _documented_result_keys(family, "d")
+    documented = result_keys(family, "d")
     for options in ({}, {"tank_always_full": False}, {"prevent_simultaneous_flow": True}):
         frame = model(**options).analyze_dynamic(600, 600, 50.0, [1e-5], [10.0])
         assert ("tank_level [-]" in frame) == (family != "ASHPB" or bool(options))
@@ -452,10 +441,10 @@ def test_t0_is_the_reference_temperature_and_the_outdoor_air_only_where_somethin
         "array of a solar or battery variant. On GSHP, GSHPB and WSHPB without such a subsystem it does not change "
         "``cop_sys`` or ``E_tot``."
     ) in text
-    assert (
-        "* - ``T0 [°C]`` - all - ``T0`` given for the row: the reference temperature of the enthalpy and exergy "
-        "flows, and the outdoor air at an outdoor coil (ASHP, ASHPB) or a solar collector or PV array."
-    ) in text
+    assert meaning_of("T0 [°C]") == (
+        "``T0`` given for the row: the reference temperature of the enthalpy and exergy flows, and the outdoor air "
+        "at an outdoor coil (ASHP, ASHPB) or a solar collector or PV array."
+    )
     assert "counted from the row's reference temperature ``T0``" in text
     runs = {
         "ASHP": lambda T0: AirSourceHeatPump().analyze_steady(Q_r_iu=-3_000, T0=T0, T_a_room=20.0, return_dict=True),

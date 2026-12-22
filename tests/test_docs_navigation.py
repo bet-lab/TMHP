@@ -114,7 +114,10 @@ MOVED_SECTIONS = {
     ("integrations/compatibility", "running-simulink"): "contributing/host-tests#running-simulink",
     ("integrations/compatibility", "compat-simulink"): "contributing/host-tests#compat-simulink",
     ("integrations/compatibility", "manual-hosts"): "contributing/host-tests#manual-hosts",
-    ("getting-started/first-dynamic-simulation", "adding-two-hot-water-draws"): "tutorials/realistic-dynamic-simulation",
+    (
+        "getting-started/first-dynamic-simulation",
+        "adding-two-hot-water-draws",
+    ): "tutorials/realistic-dynamic-simulation",
     ("getting-started/first-dynamic-simulation", "time-step-and-the-thermostat"): "concepts/shared/thermostat",
     ("getting-started/first-dynamic-simulation", "time-step-and-thermostat"): (
         "concepts/shared/thermostat#time-step-and-thermostat"
@@ -142,6 +145,9 @@ MOVED_SECTIONS = {
     ("results/operating-limits", "discharge-control-against-catalogues"): (
         "concepts/shared/compressor#discharge-control-against-catalogues"
     ),
+    ("results/operating-limits", "ground-loop-api-and-migration"): "concepts/shared/ground-flow#loop-flow-inputs",
+    ("results/operating-limits", "fan-api-and-migration"): "concepts/shared/fans#fan-inputs",
+    ("results/operating-limits", "constant-speed-fans"): "concepts/shared/fans#constant-speed-fans",
     ("results/failure-reasons", "operating-range"): "tutorials/standard-conditions#operating-range",
     ("results/failure-reasons", "checking-the-standard-conditions-first-operating-range"): (
         "tutorials/standard-conditions"

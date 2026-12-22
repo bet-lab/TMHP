@@ -567,7 +567,7 @@ CONSTANT_FAN = (
     "carries at its one airflow has no operating point, and a smaller duty does not help: the unit is off with "
     '``failure_reason == "hx_not_converged"`` (ASHPB: ``failure_detail == "outdoor_coil_excess_at_min_airflow"``).'
 )
-LIMITS_PAGE_SEARCH_PHRASES = (CONSTANT_FAN,)
+FANS_PAGE_SEARCH_PHRASES = (CONSTANT_FAN,)
 #: The boilers' duty search, on the compressor page (*Answering a point outside the envelope*).
 COMPRESSOR_PAGE_SEARCH_PHRASES = (
     "The limits are not monotone in the duty, so the duty the search finds need not be the largest one that runs. If "
@@ -603,18 +603,19 @@ PROMISES = (
 def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
     failure = _page("results", "failure-reasons.rst")
     limits = _page("results", "operating-limits.rst")
+    fans = _page("concepts", "shared", "fans.rst")
     compressor = _page("concepts", "shared", "compressor.rst")
     ashp_page = _page("concepts", "models", "ashp.rst")
     boiler, air, ground = sentence(failure, SEARCH)
     _once(failure, SEARCH_METHOD)
     for text in FAILURE_PAGE_SEARCH_PHRASES:
         _once(failure, text)
-    for text in LIMITS_PAGE_SEARCH_PHRASES:
-        _once(limits, text)
+    for text in FANS_PAGE_SEARCH_PHRASES:
+        _once(fans, text)
     for text in COMPRESSOR_PAGE_SEARCH_PHRASES:
         _once(compressor, text)
     for text in PROMISES:
-        for page in (failure, limits, compressor, ashp_page):
+        for page in (failure, limits, fans, compressor, ashp_page):
             assert text not in flat(page), text
     # The search tolerances and the boilers' ladder are the code's.
     assert value(boiler) / 100.0 == _REDUCTION_REL_TOL
@@ -777,7 +778,7 @@ def test_an_outdoor_coil_too_large_at_its_smallest_airflow_is_refused_at_once() 
 
 
 def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
-    _once(_page("results", "operating-limits.rst"), CONSTANT_FAN)
+    _once(_page("concepts", "shared", "fans.rst"), CONSTANT_FAN)
     for cls, row_of in (
         (
             tmhp.AirSourceHeatPump,

@@ -452,6 +452,12 @@ MOVED_PAGES = (
         "results/operating-limits.html#discharge-control-against-catalogues",
         "concepts/shared/compressor.html#discharge-control-against-catalogues",
     ),
+    (
+        "results/operating-limits.html#ground-loop-api-and-migration",
+        "concepts/shared/ground-flow.html#loop-flow-inputs",
+    ),
+    ("results/operating-limits.html#fan-api-and-migration", "concepts/shared/fans.html#fan-inputs"),
+    ("results/operating-limits.html#constant-speed-fans", "concepts/shared/fans.html#constant-speed-fans"),
     # The operating-limits page's own old address: the redirect keeps the anchor, then the page sends it on.
     (
         "developer/reference-operating-limits.html#reduced-duty-charging",

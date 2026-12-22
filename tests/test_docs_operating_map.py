@@ -121,3 +121,45 @@ def test_the_rating_points_on_the_map_are_those_of_operating_range(model: type) 
         assert (point["status"] == "meets") == row["meets_request"]
         assert point["at"] == row["T_source_side [°C]"]
         assert point["cop"] == pytest.approx(row["cop_sys [-]"], abs=0.006)
+
+
+def _alt(page: str, chart: str) -> str:
+    """The alternative text of the chart named ``chart`` on a page."""
+    text = (DOCS / page).read_text(encoding="utf-8")
+    found: str = text.split(f"   :name: {chart}\n   :alt: ")[1].split("\n")[0]
+    return found
+
+
+def test_the_map_is_described_with_its_own_numbers() -> None:
+    alt = _alt("results/operating-limits.rst", "operating-map-chart")
+    assert MAP["start"] == "ASHPB" and "default ASHPB runs at against a 50 °C tank" in alt
+    frost_ends = tmhp.defrost.T_OUT_MAX_DEFROST_C
+    largest = [
+        _column("ASHPB", "50 °C", at)["runs"][-1]["kW"][-1] for at in (-25, frost_ends, round(frost_ends + 0.01, 2))
+    ]
+    assert (
+        "The largest duty rises from {:.1f} kW at −25 °C to {:.1f} kW at 5 °C, steps to {:.1f} kW where frost ends"
+    ).format(*largest) in alt
+    smallest = [_column("ASHPB", "50 °C", at)["runs"][0]["kW"][0] for at in (-25, 35)]
+    assert "the smallest rises from {:.1f} to {:.1f} kW".format(*smallest) in alt
+
+
+def test_the_fan_and_condensing_charts_are_described_with_their_own_numbers() -> None:
+    fan = {row[0]: row[1:] for row in _file("fan-power")["table"]["rows"]}
+    alt = _alt("concepts/shared/fans.rst", "fan-power-chart")
+    assert f"to {fan[50.0][0]:.0f} % at half" in alt and f"at its floor of {fan[15.0][0]:.0f} % below about 42 %" in alt
+    assert f"the ASHRAE curve gives {fan[50.0][1]:.0f} % at half and {fan[15.0][1]:.0f} % at 15 %" in alt
+    default, _ = _file("fan-power")["series"]
+    assert min(x for x, y in zip(default["x"], default["y"], strict=True) if y > fan[15.0][0]) == 42.5
+
+    rows = _file("condensing-limits")["table"]["rows"]
+    alt = _alt("results/operating-limits.rst", "condensing-limits-chart")
+    assert len(rows) == 9 and "of nine refrigerants" in alt
+    assert "from 65 °C for R407C, R410A and R32 to 100 °C for R600a" in alt
+    assert [name for name, limit, _ in rows if limit == 65] == ["R407C", "R410A", "R32"] and rows[-1][:2] == [
+        "R600a",
+        100,
+    ]
+    assert all(limit - cutout == pytest.approx(7, abs=0.11) for name, limit, cutout in rows if name != "R407C")
+    below = [name for name, _, cutout in rows if cutout < 65]
+    assert f"The cut-outs of {', '.join(below[:-1])} and {below[-1]} lie below the 65 °C upper set point" in alt

@@ -1,7 +1,6 @@
 """The operating-limits page quotes the default machines and the committed results: keep those figures current.
 
-``docs/source/results/operating-limits.rst`` gives the ground-loop
-normalization flows, the speed ceiling's rule with the rated speeds of the
+``docs/source/results/operating-limits.rst`` gives the speed ceiling's rule with the rated speeds of the
 default machines, the tank cut-outs the thermostat band is capped at, and an
 operating point held by the pressure-ratio ceiling;
 ``docs/source/concepts/shared/compressor.rst`` gives a few more points held by
@@ -9,8 +8,9 @@ that ceiling or by the discharge-temperature control. Each figure is read off
 the page that gives it (the ``page``, ``charging`` and ``compressor``
 fixtures) and compared with what the model (or ``validation/results``) gives:
 a quoted figure passes if it is a rounding of the value
-(:mod:`tests._docs_figures`). The operating-limits page also opens with a
-table of every ``capacity_binding`` value, which
+(:mod:`tests._docs_figures`). ``docs/source/concepts/shared/fans.rst`` and the last section of ``ground-flow.rst`` give the
+inputs of the fans and of the ground loop. The operating-limits page also opens with the operating map
+(``tests/test_docs_operating_map.py``) and a table of every ``capacity_binding`` value, which
 must list exactly the values of :data:`tmhp.operating_limits.LIMITS`, and
 with what the request, the delivered heat and the binding mean on the rows
 that differ: a sensible-basis request, the discharge limit without the
@@ -70,6 +70,9 @@ PAGE_PATH = ROOT / "docs" / "source" / "results" / "operating-limits.rst"
 #: The charging study and the compressor theory that left the operating-limits page.
 CHARGING_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "condensing-limit-charging.rst"
 COMPRESSOR_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "compressor.rst"
+#: The inputs of the fans and of the ground loop, which have pages of their own.
+FANS_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "fans.rst"
+GROUND_FLOW_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "ground-flow.rst"
 RESULTS = ROOT / "validation" / "results"
 _N = NUMBER
 _KEY = r"``([^`]+)``"
@@ -91,6 +94,18 @@ def charging() -> str:
 def compressor() -> str:
     """The compressor page: the efficiency maps, the discharge-temperature control and the duty searches."""
     return COMPRESSOR_PATH.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def fans() -> str:
+    """The page of the fans: their airflow limits, the constant-speed case and the power curve."""
+    return FANS_PATH.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def ground_flow() -> str:
+    """The inputs of the ground loop, the last section of its page."""
+    return GROUND_FLOW_PATH.read_text(encoding="utf-8").split("\nLoop-flow inputs\n")[1]
 
 
 @pytest.fixture(autouse=True)
@@ -214,10 +229,11 @@ def _kwh(df, column, dt) -> float:
 # ---------------------------------------------------------------------------
 
 
-def test_the_page_opens_with_the_capacity_binding_table(page: str) -> None:
-    """The first section is the user-facing one; the naming rules are on the Contributing page."""
+def test_the_page_opens_with_the_map_and_the_capacity_binding_table(page: str) -> None:
+    """The map and the table of its limits come before any detail; the inputs of fans and loops are elsewhere."""
     headings = re.findall(r"^(\S.*)\n-{3,}$", page, flags=re.MULTILINE)
-    assert headings[:2] == ["Reading ``capacity_binding``", "Ground-loop API and migration"], headings[:3]
+    assert headings[:2] == ["Reading ``capacity_binding``", "Compressor operating envelope"], headings[:3]
+    assert page.index(".. chart:: operating-map") < page.index("Reading ``capacity_binding``\n---")
 
 
 #: The limits an input sets: the input, and the first sentence of the limit's row in the table.
@@ -240,7 +256,12 @@ _INPUT_OF_THE_LIMIT = (
 def _capacity_binding_rows(page: str) -> dict[str, list[str]]:
     _, (header, *rows) = _cells(page, "Reading ``capacity_binding``")
     assert header == ["``capacity_binding``", "The limit it reached", "What to change"]
-    return {_whole(label, r'``"(\w+)"``')[0]: cells for label, *cells in rows}
+    found = {}
+    for label, *cells in rows:
+        anchor, binding = _whole(label, r'\.\. _binding-([\w-]+): ``"(\w+)"``')
+        assert anchor == binding.replace("_", "-"), label  # the operating map links the row
+        found[binding] = cells
+    return found
 
 
 def test_the_capacity_binding_table_lists_every_binding(page: str) -> None:
@@ -321,11 +342,16 @@ def test_the_request_and_the_delivered_duty_are_compared_as_the_page_says(page: 
 def test_the_discharge_limit_with_and_without_the_suction_control(page: str) -> None:
     """With the control on the superheat is spent first; with it off the limit binds at the (capped) set one."""
     cell = _capacity_binding_rows(page)["discharge_temperature"][0]
-    zero, lowest = _in_sentence(
-        cell,
-        r"With the suction control on \(the default\), the suction superheat is then already at "
-        rf"{_N} K and the suction wetted down to ``x_suction_min``; with ``x_suction_min=None`` the control is off "
-        r"and the limit is reached at the set superheat ``dT_superheat``, capped at the evaporator approach minus "
+    assert "<discharge-temperature-control>` already spent." in _flat(cell)
+    (zero,) = _in_sentence(
+        page,
+        r"With the suction control on \(the default\), the suction superheat is therefore already at "
+        rf"{_N} K and the suction wetted down to ``x_suction_min`` when ``capacity_binding`` names the discharge "
+        r"temperature\.",
+    )
+    (lowest,) = _in_sentence(
+        page,
+        r"With ``x_suction_min=None`` the control is off and the limit is reached at the set superheat ``dT_superheat``, capped at the evaporator approach minus "
         rf"``dT_hx_min`` and never below {_N} K\.",
     )
     assert _build(tmhp.AirSourceHeatPumpBoiler, ref="R32").x_suction_min is not None  # on by default
@@ -401,12 +427,12 @@ def test_an_off_row_at_the_floor_names_the_compressor(page: str, r32_boiler) -> 
 # ---------------------------------------------------------------------------
 
 
-def test_default_ground_reference_flows(page: str) -> None:
+def test_default_ground_reference_flows(ground_flow: str) -> None:
     gshp, gshpb = _build(tmhp.GroundSourceHeatPump), _build(tmhp.GroundSourceHeatPumpBoiler)
     gshp_water = _build(tmhp.GroundSourceHeatPump, source_fluid="water")
     gshpb_water = _build(tmhp.GroundSourceHeatPumpBoiler, source_fluid="water")
     share, name, flow, cap, flow_b, cap_b, water, water_b = _in_sentence(
-        page,
+        ground_flow,
         rf"With the default loop liquid, {_N} % ethylene glycol \(``source_fluid=\"(MEG-\d+%)\"``\), that is {_N} "
         rf"L/min for the default {_N} kW GSHP and {_N} L/min for the default {_N} kW GSHPB \({_N} and {_N} L/min "
         r"with water\); see :ref:`GSHP capacity defaults <gshp-defaults>`\.",
@@ -418,13 +444,13 @@ def test_default_ground_reference_flows(page: str) -> None:
     _quotes(cap_b, gshpb.hp_capacity / 1000.0, "GSHPB capacity")
     _quotes(water, gshp_water.ground_flow_ref_lpm, "GSHP reference flow with water")
     _quotes(water_b, gshpb_water.ground_flow_ref_lpm, "GSHPB reference flow with water")
-    low, high = _in_sentence(page, rf"The default ratio interval is {_N}–{_N} of that normalization flow\.")
+    low, high = _in_sentence(ground_flow, rf"The default ratio interval is {_N}–{_N} of that normalization flow\.")
     for model in (gshp, gshpb):
         _quotes(low, model.ground_flow_min_lpm / model.ground_flow_ref_lpm, "lowest ratio")
         _quotes(high, model.ground_flow_max_lpm / model.ground_flow_ref_lpm, "highest ratio")
 
 
-def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecated_aliases(page: str) -> None:
+def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecated_aliases(fans: str) -> None:
     """The fan section names ``*_rated`` as the inputs and ``*_ref`` as their deprecated aliases, the older winning.
 
     The constructor names are compared with the signatures, and the alias rule with the registry the
@@ -432,7 +458,18 @@ def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecat
     """
     from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS
 
-    section = _flat(page.split("Fan API and migration")[1].split("Constant-speed fans")[0])
+    _, (_, *rows) = _cells(fans, "Airflow limits and rated airflow")
+    tabled = {
+        prefix: (machines, power.strip("`"))
+        for machines, airflows, power in rows
+        for prefix in {re.sub(r"_(rated|min|max)$", "", name) for name in re.findall(r"``(\w+)``", airflows)}
+        if set(re.findall(r"``(\w+)``", airflows)) == {f"{prefix}_{end}" for end in ("rated", "min", "max")}
+    }
+    assert tabled == {
+        "dV_ou_fan_a": ("ASHP, outdoor", "E_ou_fan_rated"),
+        "dV_iu_fan_a": ("ASHP and GSHP, indoor", "E_iu_fan_rated"),
+        "dV_fan_a": ("ASHPB, outdoor", "E_fan_rated"),
+    }
     stated = {
         "ASHP": ("dV_ou_fan_a", "dV_iu_fan_a"),
         "GSHP": ("dV_iu_fan_a",),
@@ -443,26 +480,23 @@ def test_the_fan_inputs_are_the_rated_names_and_the_older_ref_names_are_deprecat
         "GSHP": tmhp.GroundSourceHeatPump,
         "ASHPB": tmhp.AirSourceHeatPumpBoiler,
     }
-    assert section.removeprefix(" --------------------- ").startswith(
-        "ASHP accepts ``dV_ou_fan_a_rated/min/max`` and ``dV_iu_fan_a_rated/min/max``; GSHP accepts the indoor "
-        "trio; ASHPB accepts ``dV_fan_a_rated/min/max`` [m3/s]."
-    )
     assert (
         "The older ``*_ref`` names are deprecated aliases of ``*_rated`` and issue a ``DeprecationWarning``; when "
         "both are given, the older name wins."
-    ) in section
+    ) in _flat(fans)
     for scope, prefixes in stated.items():
         parameters = inspect.signature(classes[scope]).parameters
         aliases = {a.name: a for a in DEPRECATED_ARGUMENTS[scope]}
         fans = {name.removesuffix("_rated") for name in parameters if re.fullmatch(r"dV_\w*fan_a_rated", name)}
         assert fans == set(prefixes), (scope, fans)  # GSHP: the indoor fan only
         for prefix in prefixes:
-            assert {f"{prefix}_rated", f"{prefix}_min", f"{prefix}_max"} <= set(parameters), (scope, prefix)
+            names = {f"{prefix}_rated", f"{prefix}_min", f"{prefix}_max", tabled[prefix][1]}
+            assert names <= set(parameters), (scope, prefix)
             older = aliases[f"{prefix}_ref"]
             assert older.use == (f"{prefix}_rated",) and "the older name wins" in older.note, (scope, older)
 
 
-def test_the_rated_airflow_normalizes_the_fan_and_the_generic_curve_holds_its_stated_range(page: str) -> None:
+def test_the_rated_airflow_normalizes_the_fan_and_the_generic_curve_holds_its_stated_range(fans: str) -> None:
     """The rated airflow, not the hardware maximum, normalizes the fan; the generic curve keeps 0.15–1.0 of it.
 
     An ASHPB with a maximum twice its rated airflow keeps that maximum (its default fan curve is not the generic
@@ -474,7 +508,7 @@ def test_the_rated_airflow_normalizes_the_fan_and_the_generic_curve_holds_its_st
     from tmhp.heat_exchanger import resolve_fan_flow_limits
     from tmhp.hx_fan import calc_fan_operating_point
 
-    section = _flat(page.split("Fan API and migration")[1].split("Constant-speed fans")[0])
+    section = _flat(fans)
     assert (
         "The rated airflow is also the normalization airflow: the coil UA and the fan power scale from it"
     ) in section
@@ -493,14 +527,14 @@ def test_the_rated_airflow_normalizes_the_fan_and_the_generic_curve_holds_its_st
     assert rated["flow_ratio_to_ref"] == pytest.approx(1.0, rel=1e-12)
     assert rated["power_W"] == pytest.approx(0.998262 * model.E_fan_rated, rel=1e-9)
 
-    found = re.search(r"Method 2 correlation is used only over (\S+)--(\S+) of the normalization airflow", section)
+    found = re.search(r"Method 2 correlation is used only over ([\d.]+)–([\d.]+) of the normalization airflow", section)
     assert found, "generic fan range"
     low, high = (float(v) for v in found.groups())
     assert resolve_fan_flow_limits(1.0, 0.0, 2.0) == (low, high)
     assert resolve_fan_flow_limits(1.0, 0.0, 2.0, custom_curve=True) == (0.0, 2.0)
 
 
-def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_normalization_flow(page: str) -> None:
+def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_normalization_flow(ground_flow: str) -> None:
     """``dV_bhe_f [m3/s]`` is ``ground_flow [m3/s]``; ``ground_flow_ratio`` is that flow over the normalization flow.
 
     Checked on a running row of each default ground family, at the normalization flow and at a prescribed one.
@@ -508,7 +542,7 @@ def test_the_ground_flow_keys_name_one_flow_and_its_ratio_to_the_normalization_f
     assert (
         "The result key ``dV_bhe_f [m3/s]`` is the same flow as ``ground_flow [m3/s]``; ``ground_flow_ratio`` is "
         "that flow over the normalization flow."
-    ) in _flat(page)
+    ) in _flat(ground_flow)
     gshp, gshpb = _build(tmhp.GroundSourceHeatPump), _build(tmhp.GroundSourceHeatPumpBoiler)
     rows = [
         _steady(gshp, Q_r_iu=-3000.0, T0=0.0, T_a_room=20.0),
@@ -824,8 +858,8 @@ _INVERTER = (
     "63 °C)."
 )
 _CHARGES_ON = (
-    'With ``"reduce_duty"`` a dynamic run charges on past the cut-out at a duty that falls along a straight line in '
-    "the tank temperature (:doc:`/concepts/shared/condensing-limit-charging` derives that line and says where it "
+    'With ``condensing_limit_control="reduce_duty"`` on ASHPB, GSHPB and WSHPB a dynamic run charges on past the '
+    "cut-out at a duty that falls along a straight line in the tank temperature (:doc:`/concepts/shared/condensing-limit-charging` derives that line and says where it "
     "applies)."
 )
 _WITHOUT_FROST = (
@@ -2339,9 +2373,9 @@ def test_no_stale_statements(page: str, charging: str, compressor: str) -> None:
     assert "the current paper, these are" not in text
 
 
-def test_wshpb_has_no_fan_and_sets_its_conductances_at_construction(page: str) -> None:
+def test_wshpb_has_no_fan_and_sets_its_conductances_at_construction(fans: str) -> None:
     _in_sentence(
-        page,
+        fans,
         re.escape(
             "WSHPB has no fan, so none of these airflow limits apply to it: the conductances of its source-water and "
             "tank heat exchangers are set at construction, from ``hp_capacity`` and the rated flows when they are not "
@@ -2359,17 +2393,17 @@ def test_wshpb_has_no_fan_and_sets_its_conductances_at_construction(page: str) -
     assert (small.UA_water, small.UA_tank_hx) == conductances  # a solve does not change them
 
 
-def test_a_forced_optimizing_ground_loop_gives_the_constant_operating_point(page: str) -> None:
+def test_a_forced_optimizing_ground_loop_gives_the_constant_operating_point(ground_flow: str) -> None:
     from tests.test_reference_flow_limits import ground_model, run
 
     _in_sentence(
-        page,
+        ground_flow,
         re.escape(
             '``ground_flow_control="optimal_power"`` always computes the pump power with the hydraulic pump model.'
         ),
     )
     (quantities,) = _in_sentence(
-        page,
+        ground_flow,
         r"With that model on for the constant control as well \(``hydraulic_pump=True``\), forcing "
         r"``\"optimal_power\"`` with ``ground_flow_lpm`` to the constant setpoint gives the operating point of "
         r"``ground_flow_control=\"constant\"``: the same ([^.]+)\.",

@@ -223,6 +223,11 @@ MOVED_SECTIONS = {
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.
 RENAMED_SECTIONS = {
     ("concepts/models/gshp", "cop-boundary"): "what-the-cop-includes",
+    ("concepts/models/ashp", "cop-boundary"): "what-the-power-and-the-cop-include",
+    ("concepts/models/ashp", "source-side-mechanics"): "fans-and-air",
+    ("concepts/models/ashp", "sink-side-mechanics"): "fans-and-air",
+    ("concepts/models/ashp", "frost-and-defrost"): "wet-outdoor-coil-heating",
+    ("concepts/models/ashp", "references"): "coils-in-humid-air",
     ("integrations/energyplus-python", "input-output-boundary"): "inputs-and-outputs",
     ("integrations/fmu", "input-output-boundary"): "inputs-and-outputs",
 }
@@ -408,6 +413,7 @@ LABELLED_RENAMES = {
     ("validation/part-load", "two-different-curves"): "what-the-curves-show",
     ("validation/part-load", "panel-a-fixed-temperatures"): "what-the-curves-show",
     ("validation/part-load", "panel-b-the-certification-trajectory"): "against-certified-units",
+    ("concepts/shared/frost", "the-averaged-row"): "what-the-row-reports",
     ("concepts/models/gshpb", "stc-to-ground-loop"): "solar-heat-to-the-ground-loop",
     ("concepts/models/gshpb", "stc-routed-between-tank-and-ground"): "solar-heat-routed-between-tank-and-ground",
     ("integrations/index", "model-core-and-adapter-seams"): "how-energyplus-and-an-fmi-master-run-the-ashpb",

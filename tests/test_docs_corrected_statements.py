@@ -126,7 +126,7 @@ def test_prevent_simultaneous_flow_acts_on_a_tank_kept_full() -> None:
 # ---------------------------------------------------------------------------
 
 ASHP_FAN = (
-    "**Fan power.** Each fan's rated power is stated at its rated flow, which is also its largest flow unless "
+    "Each fan's rated power is stated at its rated flow, which is also its largest flow unless "
     "``dV_*_fan_a_max`` is given. The default fan curve draws {} of the rated power at the rated flow and less below "
     "it."
 )

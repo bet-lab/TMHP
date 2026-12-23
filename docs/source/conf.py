@@ -383,6 +383,13 @@ moved_sections = {
 # (``_keep_renamed_ids``), so a bookmark of the heading still opens it.
 renamed_sections = {
     "concepts/models/gshp": {"cop-boundary": "what-the-cop-includes"},
+    "concepts/models/ashp": {
+        "cop-boundary": "what-the-power-and-the-cop-include",
+        "source-side-mechanics": "fans-and-air",
+        "sink-side-mechanics": "fans-and-air",
+        "frost-and-defrost": "wet-outdoor-coil-heating",
+        "references": "coils-in-humid-air",
+    },
     "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
 }

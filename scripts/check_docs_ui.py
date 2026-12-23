@@ -269,7 +269,7 @@ def model_bookmarks(page: Page) -> None:
         ("ashp", 4, "System COP under frost", frost),
         ("ashp", 5, "COP multiplier at the estimated coil temperature", frost),
         ("ashp", 6, "Capacity multiplier at the estimated coil temperature", frost),
-        ("ashp", 7, "frost_band_sensitivity.svg", frost),
+        ("ashp", 7, "The multipliers of the study", frost),
         ("ashp", 8, "Electricity of a heating season", frost),
         ("ashpb", 2, "Outdoor unit", "models/ashpb"),
         ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
@@ -283,6 +283,8 @@ def model_bookmarks(page: Page) -> None:
             expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
         elif (family, number) == ("ashpb", 4):
             expect(target).to_contain_text(content)
+        elif (family, number) == ("ashp", 7):  # a chart: its caption is that of a figure
+            expect(target.locator("figcaption")).to_contain_text(content)
         elif (family, number) == ("ashpb", 2):
             expect(target.locator(".sd-drawing")).to_contain_text(content)
         else:
@@ -322,6 +324,12 @@ RENAMED_HEADINGS = (
         "steady-state-a-request-without-an-operating-point",
         "Where the machine runs",
     ),
+    ("concepts/models/ashp.html", "cop-boundary", "What the power and the COP include"),
+    ("concepts/models/ashp.html", "source-side-mechanics", "Fans and air"),
+    ("concepts/models/ashp.html", "sink-side-mechanics", "Fans and air"),
+    ("concepts/models/ashp.html", "frost-and-defrost", "Wet outdoor coil (heating)"),
+    ("concepts/models/ashp.html", "references", "Coils in humid air"),
+    ("concepts/shared/frost.html", "the-averaged-row", "What the row reports"),
     ("concepts/models/gshpb.html", "stc-to-ground-loop", "Solar heat to the ground loop"),
     ("concepts/models/gshpb.html", "stc-routed-between-tank-and-ground", "Solar heat routed between tank and ground"),
     ("integrations/index.html", "model-core-and-adapter-seams", "How EnergyPlus and an FMI master run the ASHPB"),

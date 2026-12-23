@@ -543,7 +543,7 @@ pre.literal-block {
         padding: 2rem .65rem .75rem;
     }
     .yue .code-block-caption + div > .highlight > pre { padding-top: .75rem; }
-    .yue h1 { font-size: 1.85rem; line-height: 1.15; text-wrap: balance; }
+    .yue h1 { font-size: 1.85rem; line-height: 1.15; }
     .yue h2 { font-size: 1.33rem; line-height: 1.3; }
     .yue dl.field-list > dd > ul.simple > li > p > strong:first-child {
         display: inline;
@@ -573,6 +573,14 @@ pre.literal-block {
     padding: 0.1em 0.35em;
     border-radius: 3px;
 }
+
+/* Lines break by sense. A quantity stays whole (`_ext/line_breaks.py`), a heading or a cell divides into even lines,
+ * and a paragraph does not end on one word where the browser can avoid it. */
+.yue .nw { white-space: nowrap; }
+.yue :is(p, li, dd, figcaption) { text-wrap-style: pretty; }
+.yue :is(h1, h2, h3, h4, th, td, summary),
+.yue :is(th, td) > p,
+.yue .sd-meaning { text-wrap-style: balance; }
 
 /* ---------------------------------------------------------------------------
  * Admonitions

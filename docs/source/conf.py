@@ -54,6 +54,7 @@ extensions = [
     "failure_reasons",
     "system_diagram",
     "api_folds",
+    "line_breaks",
 ]
 
 autosummary_generate = True

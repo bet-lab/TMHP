@@ -277,19 +277,18 @@ def test_a_mixture_fails_in_coolprop_at_construction(cls: type, ref: str) -> Non
 
 
 def test_a_mixture_with_a_displacement_still_fails() -> None:
-    """The mixtures row: which failure goes with the default displacement and which with ``V_cmp_ref``."""
-    page = _page("concepts/scope-and-limits.rst")
+    """The fold on mixtures: which failure goes with the default displacement and which with ``V_cmp_ref``."""
+    assert "**Mixtures you define yourself** (``HEOS::`` names). Construction fails" in _page(
+        "concepts/scope-and-limits.rst"
+    )
+    page = _page("concepts/refrigerant-and-coolprop.rst")
+    assert "With the default compressor displacement, every model raises CoolProp's ``ValueError``" in page
+    (first, first_message), (second, second_message) = MIXTURES.items()
+    assert f"``{first_message}`` for ``{first}``" in page
+    assert f"``{second_message}" in page and f"for ``{second}``" in page
     assert (
-        "With the default compressor displacement every family raises CoolProp's ``ValueError`` while it sizes "
-        "the compressor at the rating point, whatever ``T_cond_max`` is:"
-    ) in page
-    quoted = re.findall(r'"([^"]+) …" for ``(HEOS::[^`]+)``', page)
-    assert dict((ref, message) for message, ref in quoted) == MIXTURES
-    (first, first_message), (second, _) = ((ref, message) for message, ref in quoted)
-    assert (
-        "With ``V_cmp_ref`` given, the first fails the same way and the second raises TMHP's ``ValueError`` "
-        "(no default ``T_cond_max`` for a mixture); with ``T_cond_max=None`` as well, ``AirSourceHeatPump`` "
-        "raises ``ReferenceStateError``"
+        f"With ``V_cmp_ref`` given, ``{first}`` fails with the same ``Tcrit`` error and ``{second}`` raises TMHP's "
+        "own ``ValueError``, ``no default T_cond_max``."
     ) in page
     with pytest.raises(ValueError, match=re.escape(first_message)):
         AirSourceHeatPumpBoiler(ref=first, V_cmp_ref=2e-5)
@@ -298,15 +297,14 @@ def test_a_mixture_with_a_displacement_still_fails() -> None:
     assert "phase envelope" not in str(refused.value)
     with pytest.raises(ReferenceStateError):
         AirSourceHeatPump(ref=second, V_cmp_ref=2e-5, T_cond_max=None)
-    assert "the default ``T_cond_max`` is not defined for a mixture" not in page
     # The condition of all this, and what happens when the reference state is given instead.
     assert (
-        "Not supported. With the reference state left to be solved (``rps_rated`` and ``m_dot_ref_rated`` "
-        "omitted), construction fails."
+        "With the reference state left to be solved (``rps_rated`` and ``m_dot_ref_rated`` omitted), construction "
+        "fails in one of two ways."
     ) in page
     assert (
-        "With ``V_cmp_ref``, ``T_cond_max=None``, ``rps_rated`` and ``m_dot_ref_rated`` all given, the second "
-        'mixture builds, and the points tried are off with ``failure_reason == "cycle_invalid"``'
+        f"``{second}`` with ``V_cmp_ref=45e-6``, ``T_cond_max=None``, ``rps_rated=60`` and ``m_dot_ref_rated=0.04`` "
+        "then builds every model"
     ) in page
     given = dict(V_cmp_ref=45e-6, T_cond_max=None, rps_rated=60.0, m_dot_ref_rated=0.04)
     model = AirSourceHeatPumpBoiler(ref=second, **given)
@@ -389,8 +387,10 @@ def test_only_the_air_source_unit_takes_a_sensible_room_load() -> None:
     assert "request_basis" in inspect.signature(AirSourceHeatPump.analyze_dynamic).parameters
     assert "request_basis" not in inspect.signature(GroundSourceHeatPump.analyze_steady).parameters
     page = _page("concepts/scope-and-limits.rst")
-    assert "in GSHP a request stated as the room's sensible load" in page
-    assert 'ASHP takes one with ``request_basis="sensible"``' in page
+    assert (
+        "A request stated as the room's sensible load is not modelled; ASHP takes one with "
+        '``request_basis="sensible"``'
+    ) in page
 
 
 def test_gshp_reduces_a_refused_duty_and_the_page_says_so() -> None:

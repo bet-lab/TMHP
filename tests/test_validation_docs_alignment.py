@@ -121,11 +121,12 @@ def _signed(value: float) -> str:
 
 def _list_table_row(text: str, label: str) -> str:
     """The cells of the list-table row that starts with ``* - <label>``."""
-    match = re.search(rf"^(\s*)\* - {re.escape(label)}\s*$", text, flags=re.MULTILINE)
+    match = re.search(rf"^( *)\* - {re.escape(label)}\s*$", text, flags=re.MULTILINE)
     assert match, f"row {label!r} missing"
     indent = match.group(1)
     rest = text[match.end() :]
-    end = re.search(rf"^{re.escape(indent)}\* - |^\S", rest, flags=re.MULTILINE)
+    # The next row, or the text after the table, which stands further left also where the table is in a fold.
+    end = re.search(rf"^{indent}\* - |^(?!{indent} ) *\S", rest, flags=re.MULTILINE)
     return rest[: end.start() if end else len(rest)]
 
 
@@ -1199,6 +1200,22 @@ def test_defaults_summary_states_the_shipped_rules() -> None:
         assert removed not in page, removed
 
 
+def test_scope_page_gives_the_error_of_each_air_source_family(points: pd.DataFrame) -> None:
+    """The table at the head of *What has been compared with data*: the units, the bias and the mean absolute error."""
+    from tmhp.compressor_efficiency import MAP_DOMAIN
+
+    text = _read("docs/source/concepts/scope-and-limits.rst")
+    slowest, fastest = MAP_DOMAIN["N_rps"]
+    assert f"Every speed below {slowest:g} or above {fastest:g} rev/s lies outside the data" in re.sub(
+        r"\s+", " ", text
+    )
+    for label, select in (("ASHPB (air-to-water)", _ashpb), ("ASHP (air-to-air)", _daikin)):
+        rows = points[select(points)]
+        mape, bias, *_ = _stats(rows)
+        cells = [cell.strip() for cell in re.sub(r"\s+", " ", _list_table_row(text, label)).split(" - ")[1:]]
+        assert cells == [str(rows.slug.nunique()), f"{_signed(bias)} %".replace("-", "−"), f"{mape:.1f} %"], label
+
+
 def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.DataFrame) -> None:
     """The gate table and the reported injection points are the committed results, row for row.
 
@@ -1213,7 +1230,7 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
     text = _read("docs/source/concepts/scope-and-limits.rst")
     start = text.index("High lift: hot water in cold weather")
     assert text[:start].rstrip().endswith(".. _high-lift-deficit:")  # other pages link to the label
-    section = text[start : text.index("A short checklist for any result", start)]
+    section = text[start : text.index("Simplified: computed, but approximately", start)]
     flat = re.sub(r"\s+", " ", section)
     gate = load_gate()
     tolerance = gate["gate"]["tolerance_rel"]
@@ -1251,7 +1268,10 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
     top_pr, top_t = max(MAP_DOMAIN["hull_PR_Te"])
     assert f"reach a pressure ratio of {top_pr:.2f} at an evaporating temperature of −{abs(top_t):.0f} °C" in flat
     below = sorted(-100 * d for d in differences)
-    assert f"the three single-stage machines of the gate run {below[0]:.0f} to {below[-1]:.0f} % below" in flat
+    assert (
+        f"gives three machines with a single-stage compressor a COP {below[0]:.0f} to {below[-1]:.0f} % below their "
+        "catalogues"
+    ) in flat
 
     injection = gate["reported"]["vapour_injection"]["catalogue_points"]
     by_unit: dict[str, list[str]] = {}
@@ -1273,7 +1293,7 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
         f"a machine with injection runs from {deepest:.0f} % below its catalogue (9 kW) to within 1 % of it "
         "(16 kW) at these points"
     ) in flat
-    refused = re.sub(r"\s+", " ", text[: text.index("Simplified: computed, but approximately")])
+    refused = re.sub(r"\s+", " ", text[text.index("Refused: outside the models") :])
     assert (
         f"run up to {deepest:.0f} % below their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below "
         "and the 16 kW one within 1 %"

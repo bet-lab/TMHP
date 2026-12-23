@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Import the model classes directly from tmhp. Each model page lists constructor parameters, simulation methods and return types. For a worked example, choose a model or set up a model and read resul..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T00:06:11+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -244,6 +244,12 @@ data-aria-dark="Switch to auto color mode">
 lists constructor parameters, simulation methods and return types.
 For a worked example, <a class="reference internal" href="../models/index.html"><span class="doc">choose a model</span></a> or
 <a class="reference internal" href="../tutorials/configuration-results.html"><span class="doc">set up a model and read results</span></a>.</p>
+<p>The public names are the classes and functions of <code class="docutils literal notranslate"><span class="pre">tmhp.__all__</span></code> and the
+module paths <code class="docutils literal notranslate"><span class="pre">tmhp.&lt;module&gt;</span></code> and <code class="docutils literal notranslate"><span class="pre">tmhp.&lt;module&gt;.&lt;name&gt;</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">tmhp.subsystems</span> <span class="pre">import</span> <span class="pre">SolarThermalCollector</span></code>. Other names that
+<code class="docutils literal notranslate"><span class="pre">tmhp</span></code> still answers at the top level, such as <code class="docutils literal notranslate"><span class="pre">tmhp.K2C</span></code> for
+<code class="docutils literal notranslate"><span class="pre">tmhp.calc_util.K2C</span></code>, raise a <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code> that gives the module
+path. They are removed in the release after 0.1.0.</p>
 <section id="model-classes">
 <h2>Model classes<a class="headerlink" href="#model-classes" title="Link to this heading">#</a></h2>
 <div class="next-steps docutils container">
@@ -355,7 +361,7 @@ Utilities &amp; constants</div>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

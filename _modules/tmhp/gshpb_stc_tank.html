@@ -239,42 +239,43 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="9"><span class="sd">-----</span>
 </span><span data-line="10"><span class="sd">::</span>
 </span><span data-line="11">
-</span><span data-line="12"><span class="sd">    from tmhp import SolarThermalCollector, GSHPB_STC_tank</span>
-</span><span data-line="13">
-</span><span data-line="14"><span class="sd">    stc = SolarThermalCollector(A_stc=4.0, start_time=&quot;2026-06-01&quot;)</span>
-</span><span data-line="15"><span class="sd">    model = GSHPB_STC_tank(stc=stc)</span>
-</span><span data-line="16"><span class="sd">    df = model.analyze_dynamic(...)</span>
-</span><span data-line="17"><span class="sd">&quot;&quot;&quot;</span>
-</span><span data-line="18">
-</span><span data-line="19"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
-</span><span data-line="20">
-</span><span data-line="21"><span class="kn">from</span><span class="w"> </span><span class="nn">._stc_scenarios</span><span class="w"> </span><span class="kn">import</span> <span class="n">STCTankLoop</span>
-</span><span data-line="22"><span class="kn">from</span><span class="w"> </span><span class="nn">.ground_source_heat_pump_boiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
-</span><span data-line="23">
+</span><span data-line="12"><span class="sd">    from tmhp import GSHPB_STC_tank</span>
+</span><span data-line="13"><span class="sd">    from tmhp.subsystems import SolarThermalCollector</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="sd">    stc = SolarThermalCollector(A_stc=4.0, start_time=&quot;2026-06-01&quot;)</span>
+</span><span data-line="16"><span class="sd">    model = GSHPB_STC_tank(stc=stc)</span>
+</span><span data-line="17"><span class="sd">    df = model.analyze_dynamic(...)</span>
+</span><span data-line="18"><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="19">
+</span><span data-line="20"><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+</span><span data-line="21">
+</span><span data-line="22"><span class="kn">from</span><span class="w"> </span><span class="nn">._stc_scenarios</span><span class="w"> </span><span class="kn">import</span> <span class="n">STCTankLoop</span>
+</span><span data-line="23"><span class="kn">from</span><span class="w"> </span><span class="nn">.ground_source_heat_pump_boiler</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
 </span><span data-line="24">
+</span><span data-line="25">
 <div class="viewcode-block" id="GSHPB_STC_tank">
 <a class="viewcode-back" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank">[docs]</a>
-</span><span data-line="25"><span class="k">class</span><span class="w"> </span><span class="nc">GSHPB_STC_tank</span><span class="p">(</span><span class="n">STCTankLoop</span><span class="p">,</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">):</span>
-</span><span data-line="26"><span class="w">    </span><span class="sd">&quot;&quot;&quot;:class:`~tmhp.GroundSourceHeatPumpBoiler` + :class:`~tmhp.subsystems.SolarThermalCollector` in *tank-loop* placement.</span>
-</span><span data-line="27">
-</span><span data-line="28"><span class="sd">    The behaviour and energy columns are those of</span>
-</span><span data-line="29"><span class="sd">    :class:`tmhp._stc_scenarios.STCTankLoop`: per step</span>
-</span><span data-line="30"><span class="sd">    ``Q_sol_stc = (Q_stc_w_out - Q_stc_w_in) + Q_l_stc`` and</span>
-</span><span data-line="31"><span class="sd">    ``Q_stc_w_out - Q_stc_w_in = Q_solar_tank``; ``E_tot`` includes ``E_stc_pump``.</span>
-</span><span data-line="32">
-</span><span data-line="33"><span class="sd">    Parameters</span>
-</span><span data-line="34"><span class="sd">    ----------</span>
-</span><span data-line="35"><span class="sd">    stc : SolarThermalCollector</span>
-</span><span data-line="36"><span class="sd">        Collector, loop pump and controller settings, site and clock.</span>
-</span><span data-line="37"><span class="sd">    **kwargs</span>
-</span><span data-line="38"><span class="sd">        Forwarded to :class:`~tmhp.GroundSourceHeatPumpBoiler`.</span>
-</span><span data-line="39">
-</span><span data-line="40"><span class="sd">    Raises</span>
-</span><span data-line="41"><span class="sd">    ------</span>
-</span><span data-line="42"><span class="sd">    TypeError</span>
-</span><span data-line="43"><span class="sd">        If *stc* is not a :class:`SolarThermalCollector` instance, or if a UV lamp is</span>
-</span><span data-line="44"><span class="sd">        given (``uv=``): this variant does not simulate one.</span>
-</span><span data-line="45"><span class="sd">    &quot;&quot;&quot;</span></div>
+</span><span data-line="26"><span class="k">class</span><span class="w"> </span><span class="nc">GSHPB_STC_tank</span><span class="p">(</span><span class="n">STCTankLoop</span><span class="p">,</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">):</span>
+</span><span data-line="27"><span class="w">    </span><span class="sd">&quot;&quot;&quot;:class:`~tmhp.GroundSourceHeatPumpBoiler` + :class:`~tmhp.subsystems.SolarThermalCollector` in *tank-loop* placement.</span>
+</span><span data-line="28">
+</span><span data-line="29"><span class="sd">    The behaviour and energy columns are those of</span>
+</span><span data-line="30"><span class="sd">    :class:`tmhp._stc_scenarios.STCTankLoop`: per step</span>
+</span><span data-line="31"><span class="sd">    ``Q_sol_stc = (Q_stc_w_out - Q_stc_w_in) + Q_l_stc`` and</span>
+</span><span data-line="32"><span class="sd">    ``Q_stc_w_out - Q_stc_w_in = Q_solar_tank``; ``E_tot`` includes ``E_stc_pump``.</span>
+</span><span data-line="33">
+</span><span data-line="34"><span class="sd">    Parameters</span>
+</span><span data-line="35"><span class="sd">    ----------</span>
+</span><span data-line="36"><span class="sd">    stc : SolarThermalCollector</span>
+</span><span data-line="37"><span class="sd">        Collector, loop pump and controller settings, site and clock.</span>
+</span><span data-line="38"><span class="sd">    **kwargs</span>
+</span><span data-line="39"><span class="sd">        Forwarded to :class:`~tmhp.GroundSourceHeatPumpBoiler`.</span>
+</span><span data-line="40">
+</span><span data-line="41"><span class="sd">    Raises</span>
+</span><span data-line="42"><span class="sd">    ------</span>
+</span><span data-line="43"><span class="sd">    TypeError</span>
+</span><span data-line="44"><span class="sd">        If *stc* is not a :class:`SolarThermalCollector` instance, or if a UV lamp is</span>
+</span><span data-line="45"><span class="sd">        given (``uv=``): this variant does not simulate one.</span>
+</span><span data-line="46"><span class="sd">    &quot;&quot;&quot;</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

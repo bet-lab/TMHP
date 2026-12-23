@@ -13,8 +13,9 @@
 # 3. the site's static data (validation-points.json, validation-summary.json),
 #    Gate A (validation/results/gate_a/: rated-point errors and residual bins,
 #    computed from the unit CSVs of step 1 alone),
-#    and the figures the validation pages show:
-#    validation_parity, validation_residuals, validation_part_load, validation_en14825_verdict.
+#    the figures of the studies: validation_parity, validation_residuals, validation_part_load,
+#    validation_en14825_verdict,
+#    and the data of the pages' charts whose inputs changed (docs/source/_static/data/figures/).
 #
 # The result files are the same as `python -m validation.parity.run` run in one
 # process; only the wall time differs. Staging means no unit CSV or provenance
@@ -36,7 +37,7 @@
 set -euo pipefail
 
 usage() {
-    sed -n '2,34p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    sed -n '2,35p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 }
 
 jobs=6
@@ -178,6 +179,7 @@ run_job parity_figure -m scripts.validation.parity_figure
 run_job residual_figure -m scripts.validation.residual_figure --jobs "$jobs"
 run_job part_load_figure -m scripts.validation.part_load_figure
 run_job en14825_verdict_figure -m scripts.validation.en14825_verdict_figure
+run_job charts -m scripts.data.figures
 echo "<== 3/3 done ($((SECONDS - phase_start)) s)"
 
 echo

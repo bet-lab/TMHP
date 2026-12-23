@@ -2,16 +2,16 @@
 
 Each test reads its sentence off the page (:mod:`tests._docs_figures`) and checks what it says on the model:
 
-* the make-up of ``prevent_simultaneous_flow`` (``concepts/models/ashpb.rst``);
+* the make-up of ``prevent_simultaneous_flow`` (``concepts/shared/tank.rst``);
 * the fans' power at their rated flow and the fans' largest airflow (``ashp.rst``, ``gshp.rst``,
   ``getting-started/minimal-input.rst``; the ASHPB fan is in ``tests/test_docs_air_ashpb_page.py``);
 * the outdoor humidity a call without one uses (``concepts/shared/frost.rst``);
 * the constant ground-loop flow and where the loop pump's heat goes (``concepts/shared/ground-flow.rst``);
 * the rise of the boilers' tank circulation at the rating point (``validation/defaults.rst``);
 * where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
-* the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``, ``concepts/shared/frost.rst``);
+* the reduced-duty line and stop on a frosting outdoor coil (``condensing-limit-charging.rst``, ``frost.rst``);
 * the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
-  ``results/operating-limits.rst``, ``concepts/shared/compressor.rst``, ``ashp.rst``).
+  ``results/operating-limits.rst``, ``concepts/shared/discharge-limit.rst``, ``ashp.rst``).
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ def _quiet(build, *args, **kwargs):
 
 
 # ---------------------------------------------------------------------------
-# ASHPB: prevent_simultaneous_flow
+# The tank: prevent_simultaneous_flow
 # ---------------------------------------------------------------------------
 
 PSF = (
@@ -87,7 +87,7 @@ def _tank_rows(draw: float = 2e-4, **kwargs) -> tuple[tmhp.AirSourceHeatPumpBoil
 
 
 def test_prevent_simultaneous_flow_acts_on_a_tank_kept_full() -> None:
-    _once(_page("concepts", "models", "ashpb.rst"), PSF)
+    _once(_page("concepts", "shared", "tank.rst"), PSF)
     refill = 1e-4  # 0.1 L/s: smaller than the drawn volume over a step, so the refill takes more than one step
     model, rows = _tank_rows(tank_always_full=True, prevent_simultaneous_flow=True, dV_tank_w_in_refill=refill)
     assert model.tank_always_full and model.prevent_simultaneous_flow
@@ -126,7 +126,7 @@ def test_prevent_simultaneous_flow_acts_on_a_tank_kept_full() -> None:
 # ---------------------------------------------------------------------------
 
 ASHP_FAN = (
-    "**Fan power.** Each fan's rated power is stated at its rated flow, which is also its largest flow unless "
+    "Each fan's rated power is stated at its rated flow, which is also its largest flow unless "
     "``dV_*_fan_a_max`` is given. The default fan curve draws {} of the rated power at the rated flow and less below "
     "it."
 )
@@ -138,8 +138,8 @@ GSHP_FAN = (
 ASHPB_FAN_AT_RATED = "At the rated flow the default curve draws {} of it."
 ASHP_INDOOR_LARGEST = "The rated airflow is also the fan's largest airflow unless ``dV_iu_fan_a_max`` is given."
 OUTDOOR_LARGEST = (
-    "It is also the fan's largest airflow unless ``dV_ou_fan_a_max`` (ASHPB: ``dV_fan_a_max``) is given; the fan "
-    "modulates down to {} % of it"
+    "An airflow is also the fan's largest one unless you give a larger (``dV_ou_fan_a_max``, ``dV_iu_fan_a_max``; "
+    "ASHPB: ``dV_fan_a_max``); the fan modulates down to {} % of it."
 )
 
 
@@ -321,21 +321,15 @@ def test_the_pump_heat_goes_into_the_loop_liquid() -> None:
 # ---------------------------------------------------------------------------
 
 RISE = (
-    "``m_dot_w_rated = hp_capacity / (c_w · dT_w_rated)`` with ``dT_w_rated`` {} K, the rise of the EN 14511 30/35 °C "
-    "rating."
-)
-RISE_AT_W55 = (
-    "It does not follow the rating condition: at A7/W55 the default flow still carries the nameplate duty at a {} K "
-    "rise, where the standard's rise is {} K (below)."
+    "The pump carries the nameplate duty at a rise ``dT_w_rated`` of {} K, the rise of the EN 14511 30/35 °C rating, "
+    "whatever the rating condition."
 )
 
 
 def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
     page = _page("validation", "defaults.rst")
     (rise,) = sentence(page, RISE)
-    kept, standard = sentence(page, RISE_AT_W55)
-    assert value(rise) == value(kept) == en14511_water_rise(35.0)
-    assert value(standard) == en14511_water_rise(55.0)
+    assert value(rise) == en14511_water_rise(35.0) < en14511_water_rise(55.0)
     for cls in (tmhp.AirSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler):
         assert inspect.signature(cls).parameters["dT_w_rated"].default == value(rise)
     model = _quiet(tmhp.AirSourceHeatPumpBoiler)
@@ -350,10 +344,7 @@ def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
 # WSHPB: where the reduced-duty cap is evaluated
 # ---------------------------------------------------------------------------
 
-WSHPB_CAP = (
-    "the set points are then capped where that duty meets the limit, evaluated with the loop liquid entering the heat "
-    "pump at ``Ts``, as ``analyze_steady`` evaluates it with ``T_source=Ts``"
-)
+WSHPB_CAP = "has its set points capped for one source temperature: that of ``Ts``, also when you pass a schedule."
 
 
 def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
@@ -385,21 +376,13 @@ def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
 # ASHPB: reduced-duty charging on a frosting outdoor coil
 # ---------------------------------------------------------------------------
 
-STEADY_AND_DYNAMIC = (
-    "``analyze_steady`` reports that reduced duty against a hotter tank; on a frosting outdoor coil a dynamic run "
-    "holds one frost correction over the whole stretch, so with the default frost correction its duty can lie below "
-    "the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`)."
-)
-REDUCE_DUTY_ROW = (
-    "runs on past the envelope stop at a duty that falls along a straight line in the tank temperature, down to the "
-    "smallest duty the compressor runs at continuously. Without frost on the outdoor coil the line is the duty that "
-    "condenses on the limit, ``K_tank_hx (T_reach − T)`` (``T_reach``: ``T_cond_max`` as the cycle's bubble point). "
-    "On a frosting coil it is the mean over frosting and defrost, with one frost correction ``m`` and one defrost heat "
-    "``Q_defrost`` held over the stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``; the stretch's cycles, solved with "
-    "their own frost, condense at the limit or below it. The charge ends where "
-    "the smallest duty meets the line: ``T_reach − Q_min / K_tank_hx`` without frost, "
-    "``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil. The set points are capped at the first, "
-    "evaluated at the rating point's outdoor air (``charge_limit_reference_C``)."
+#: The charging page: the two lines, and where the charge ends on each.
+LINES_AND_ENDS = (
+    'With the default frost correction (``DefrostModel(coil_temperature="evaporating")``) that line can lie below '
+    "what ``analyze_steady`` delivers",
+    "The charging limit is the tank temperature at which that duty meets the line of *The limit as a duty*: "
+    "``T_reach − Q_min / K_tank_hx`` without frost, ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting "
+    "coil's line",
 )
 FROST_STATE = (
     "the line is straight only with one frost state. So the line holds one frost correction and one defrost heat "
@@ -415,8 +398,8 @@ _ON_LIMIT_K = 0.05
 
 
 def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
-    page = _page("concepts", "models", "ashpb.rst")
-    for text in (STEADY_AND_DYNAMIC, REDUCE_DUTY_ROW):
+    page = _page("concepts", "shared", "condensing-limit-charging.rst")
+    for text in LINES_AND_ENDS:
         _once(page, text)
     # The frost state of the stretch is in the ASHPB's section of the frost page.
     frost = _page("concepts", "shared", "frost.rst")
@@ -474,7 +457,6 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
 
 
 def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
-    _once(_page("concepts", "models", "ashpb.rst"), REDUCE_DUTY_ROW)
     _once(_page("concepts", "shared", "condensing-limit-charging.rst"), LIMITS_CAP)
     # A machine rated at −7 °C outdoor air, where the coil frosts: the cap is the frost-free stop there.
     model = _quiet(
@@ -510,20 +492,15 @@ def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
 # ---------------------------------------------------------------------------
 
 SEARCH = (
-    "So when the requested duty has no operating point for one of the reasons below, ``analyze_steady`` and each "
-    "dynamic step search smaller duties and return the **duty the search finds** (to {} % of the request by a boiler, "
-    "to {} % by ``AirSourceHeatPump`` and {} % by ``GroundSourceHeatPump``), not a failure."
+    "A boiler closes its search to {} % of the request, ``AirSourceHeatPump`` to {} % and ``GroundSourceHeatPump`` to "
+    "{} %."
 )
 SEARCH_METHOD = (
-    "The search tries a ladder of smaller duties and bisects between a rung that runs and a neighbouring rung that "
-    "does not (a boiler closes the condensing limit directly, below). A boiler refused by a limit that tightens with "
-    "the duty (the pressure ratio, the condensing temperature, an outdoor coil that absorbs too little at its largest "
-    "airflow) tries the smallest rung first and stops there, without trying a smaller duty, when such a limit refuses it "
-    "too. "
-    "Where no rung runs and two neighbouring rungs are refused by opposite limits, the upper by one a smaller duty "
-    "cures and the lower by one a larger duty cures, a boiler bisects between them and goes on from the first duty "
-    "that runs there. The limits are not monotone in the duty, so the duty it finds need not be the largest one that "
-    "runs:"
+    "A boiler refused by a limit that tightens with the duty (the pressure ratio, the condensing temperature, an "
+    "outdoor coil that absorbs too little at its largest airflow) tries its smallest duty first, and stops there when "
+    "such a limit refuses it too. Where none of the duties it tries runs and two neighbouring ones are refused by "
+    "opposite limits, the upper by one a smaller duty cures and the lower by one a larger duty cures, it bisects "
+    "between them and goes on from the first duty that runs there."
 )
 OFF_STATE = (
     "When the search finds no smaller duty that runs, the result is the off state with the request's own "
@@ -531,23 +508,33 @@ OFF_STATE = (
     "``condensing_temp_above_max`` instead, since every larger duty does too."
 )
 COIL_EXCESS = (
-    "Boilers report this reason when their search of smaller duties finds none that runs, and ASHPB also at once when "
-    "its outdoor coil absorbs more than the cycle takes at the smallest airflow (``failure_detail == "
-    '"outdoor_coil_excess_at_min_airflow"``), which a smaller duty makes worse.'
+    "A boiler reports it when its search of smaller duties finds none that runs: otherwise it runs at the duty the "
+    'search finds (``capacity_clamped == "max"``). ASHPB reports it at once, without a search, when its outdoor coil '
+    'absorbs more than the cycle takes at the smallest airflow (``failure_detail == "outdoor_coil_excess_at_min_airflow"``): '
+    "a smaller duty makes that worse."
 )
 FAILURE_PAGE_SEARCH_PHRASES = (
     OFF_STATE,
     COIL_EXCESS,
-    "A boiler reports it when its search of smaller duties finds none that runs: otherwise it runs at the duty the "
-    'search finds (``capacity_clamped == "max"``). ASHPB reports it at once, without a search, when its outdoor coil '
-    'absorbs more than the cycle takes at the smallest airflow (``failure_detail == "outdoor_coil_excess_at_min_airflow"``): '
-    "a smaller duty makes that worse.",
-    "and the search of smaller duties finds no duty inside the limit.",
-    "A boiler request above the ceiling for which the search of smaller duties finds one that runs is not a failure",
-    "A request for which the search finds a *smaller* duty that runs is not a failure",
-    "only when the search finds no duty that runs.",
-    "Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in``, ``optimizer_failed`` and ASHPB's "
-    '``hx_not_converged`` with ``failure_detail == "outdoor_coil_excess_at_min_airflow"``.',
+    "return the **duty the search finds**",
+    "The limits are not monotone in the duty, so that duty need not be the largest one that runs.",
+    "a request that fails for a reason a smaller duty does not cure: ``cycle_invalid`` in most cases, "
+    "``t_cond_below_t_in``, ``optimizer_failed``, and ASHPB's ``hx_not_converged`` with "
+    '``failure_detail == "outdoor_coil_excess_at_min_airflow"``.',
+)
+COUPLED_FLOW = (
+    "any request that a GSHP or GSHPB cannot meet in the coupled ground-flow mode or with a given ``ground_flow_lpm`` "
+    "(:doc:`/concepts/shared/ground-flow`). Above the speed ceiling the row has "
+    '``failure_reason == "compressor_max_speed"``, ``capacity_clamped == "max"`` and ``capacity_binding`` ``None``;'
+)
+NO_CYCLE_BY_THE_LADDER = (
+    "A boiler request refused with ``condensing_temp_above_max`` ends exactly on the limit instead; one with no cycle "
+    "at all ends just below it, within that {} %."
+)
+NO_CYCLE_ON_THE_DISCHARGE_PAGE = (
+    "It is reduced onto the condensing limit only: the R32 boiler at A{} against a {} °C tank runs at {} W, condensing "
+    "at {} °C, for requests of {} to {} kW, and a request of {} kW, which has no cycle, ends just below the limit, at "
+    "{} W and {} °C."
 )
 CONSTANT_FAN = (
     "A request the coil cannot carry is answered as for a variable fan: the unit runs at a smaller duty when its "
@@ -557,17 +544,18 @@ CONSTANT_FAN = (
     "carries at its one airflow has no operating point, and a smaller duty does not help: the unit is off with "
     '``failure_reason == "hx_not_converged"`` (ASHPB: ``failure_detail == "outdoor_coil_excess_at_min_airflow"``).'
 )
-LIMITS_PAGE_SEARCH_PHRASES = (CONSTANT_FAN,)
-#: The boilers' duty search, on the compressor page (*Answering a point outside the envelope*).
-COMPRESSOR_PAGE_SEARCH_PHRASES = (
-    "The limits are not monotone in the duty, so the duty the search finds need not be the largest one that runs. If "
-    "it finds none the off state carries the request's own reason (``condensing_temp_above_max`` instead when the "
-    "smallest duty tried condenses above the limit, as every larger one then does),",
+FANS_PAGE_SEARCH_PHRASES = (CONSTANT_FAN,)
+#: The boilers' duty search, on the discharge-limit page (*Answering a point outside the envelope*).
+DISCHARGE_PAGE_SEARCH_PHRASES = (
+    "The search tries a limited number of duties, and the limits do not all tighten with the duty.",
+    "The duty it finds is one that runs. It is not always the largest one.",
+    "When nothing runs, the off state carries the request's own reason, or ``condensing_temp_above_max`` when the "
+    "smallest duty tried condenses above the limit, as every larger one then does.",
     "otherwise at the duty the same search finds, whose heat then sets the run time and the step-average rates",
-    "a step for which the search finds no duty that runs is an off step with the reason.",
+    "A step for which the search finds no duty that runs is an off step with the reason.",
 )
 LADDER = (
-    "is retried at {}/{}/{}/{}/{} % and the boundary is bisected to {} % of the request; the duty this search finds"
+    "It is retried at {}/{}/{}/{}/{} % and the boundary is bisected to {} % of the request; the duty this search finds"
 )
 ASHP_CEILING = (
     "The ceiling is then the indoor coil's own limit, the largest duty it carries at its largest airflow and widest "
@@ -593,25 +581,26 @@ PROMISES = (
 def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
     failure = _page("results", "failure-reasons.rst")
     limits = _page("results", "operating-limits.rst")
-    compressor = _page("concepts", "shared", "compressor.rst")
+    fans = _page("concepts", "shared", "fans.rst")
+    discharge = _page("concepts", "shared", "discharge-limit.rst")
     ashp_page = _page("concepts", "models", "ashp.rst")
     boiler, air, ground = sentence(failure, SEARCH)
     _once(failure, SEARCH_METHOD)
     for text in FAILURE_PAGE_SEARCH_PHRASES:
         _once(failure, text)
-    for text in LIMITS_PAGE_SEARCH_PHRASES:
-        _once(limits, text)
-    for text in COMPRESSOR_PAGE_SEARCH_PHRASES:
-        _once(compressor, text)
+    for text in FANS_PAGE_SEARCH_PHRASES:
+        _once(fans, text)
+    for text in DISCHARGE_PAGE_SEARCH_PHRASES:
+        _once(discharge, text)
     for text in PROMISES:
-        for page in (failure, limits, compressor, ashp_page):
+        for page in (failure, limits, fans, discharge, ashp_page):
             assert text not in flat(page), text
     # The search tolerances and the boilers' ladder are the code's.
     assert value(boiler) / 100.0 == _REDUCTION_REL_TOL
     assert value(air) / 100.0 == tmhp.AirSourceHeatPump._REDUCTION_REL_TOL
     gshp_tol = inspect.signature(tmhp.GroundSourceHeatPump._capacity_limited_operating_point).parameters["rel_tol"]
     assert value(ground) / 100.0 == gshp_tol.default
-    *rungs, bisected = sentence(compressor, LADDER)
+    *rungs, bisected = sentence(discharge, LADDER)
     assert tuple(value(r) / 100.0 for r in rungs) == _REDUCTION_LADDER
     assert value(bisected) / 100.0 == _REDUCTION_REL_TOL
     (ceiling_tol,) = sentence(ashp_page, ASHP_CEILING)
@@ -633,6 +622,48 @@ def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
     assert all(abs(found["Q_ref_tank [W]"] - f * 3000.0) > 1.0 for f in _REDUCTION_LADDER)
     above = _quiet(_own_solve(small), small, 35.0, 10.0, found["Q_ref_tank [W]"] + value(boiler) / 100.0 * 3000.0)
     assert above["failure_reason"] != "none"
+
+
+def test_a_prescribed_ground_flow_is_not_reduced() -> None:
+    _once(_page("results", "failure-reasons.rst"), COUPLED_FLOW)
+    gshp, gshpb = _quiet(tmhp.GroundSourceHeatPump), _quiet(tmhp.GroundSourceHeatPumpBoiler)
+    rows = (
+        _quiet(gshp.analyze_steady, -20000.0, 0.0, 20.0, T_bhe_wall=10.0, ground_flow_lpm=15.0),
+        _quiet(gshpb.analyze_steady, 55.0, 10.0, 40000.0, ground_flow_lpm=30.0),
+    )
+    for row in rows:
+        assert not row["hp_is_on"] and row["failure_reason"] == "compressor_max_speed"
+        assert row["capacity_clamped"] == "max" and row["capacity_binding"] is None
+        assert np.isnan(row["Q_max [W]"])
+    # The same boiler with its own flow runs at the largest duty instead.
+    running = _quiet(gshpb.analyze_steady, 55.0, 10.0, 40000.0)
+    assert running["hp_is_on"] and running["capacity_binding"] == "compressor"
+
+
+def test_a_request_with_no_cycle_closes_on_the_condensing_limit_from_below() -> None:
+    (step,) = sentence(_page("results", "failure-reasons.rst"), NO_CYCLE_BY_THE_LADDER)
+    assert value(step) / 100.0 == _REDUCTION_REL_TOL
+    model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32")
+    own = _own_solve(model)
+    for request, reason in ((15000.0, "condensing_temp_above_max"), (40000.0, "cycle_invalid")):
+        assert _quiet(own, model, 60.0, 10.0, request)["failure_reason"] == reason
+    on_limit = _quiet(model.analyze_steady, 60.0, 10.0, 15000.0)
+    below = _quiet(model.analyze_steady, 60.0, 10.0, 40000.0)
+    assert on_limit["T_ref_cond_sat_v [°C]"] == pytest.approx(model.T_cond_max, abs=0.01)
+    assert below["capacity_binding"] == on_limit["capacity_binding"] == "condensing_temperature"
+    short = on_limit["Q_ref_tank [W]"] - below["Q_ref_tank [W]"]
+    assert 0.0 < short <= value(step) / 100.0 * 40000.0
+    # The same two cases in the duty search of the theory page: such a request is reduced as well.
+    page = _page("concepts", "shared", "discharge-limit.rst")
+    assert "no cycle at all is not reduced" not in flat(page)
+    outdoor, tank, duty, dew, least, most, beyond, ends, just_below = sentence(page, NO_CYCLE_ON_THE_DISCHARGE_PAGE)
+    assert (value(outdoor), value(tank), value(beyond)) == (10.0, 60.0, 40.0)
+    for request in (value(least), value(most)):
+        row = _quiet(model.analyze_steady, 60.0, 10.0, 1000.0 * request)
+        quotes(duty.replace(",", ""), row["Q_ref_tank [W]"], f"duty on the limit, {request:g} kW asked")
+        quotes(dew, row["T_ref_cond_sat_v [°C]"], f"condensing temperature, {request:g} kW asked")
+    quotes(ends.replace(",", ""), below["Q_ref_tank [W]"], "duty of the request without a cycle")
+    quotes(just_below, below["T_ref_cond_sat_v [°C]"], "condensing temperature of the request without a cycle")
 
 
 def _own_solve(model):
@@ -736,7 +767,7 @@ def test_an_outdoor_coil_too_large_at_its_smallest_airflow_is_refused_at_once() 
 
 
 def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
-    _once(_page("results", "operating-limits.rst"), CONSTANT_FAN)
+    _once(_page("concepts", "shared", "fans.rst"), CONSTANT_FAN)
     for cls, row_of in (
         (
             tmhp.AirSourceHeatPump,

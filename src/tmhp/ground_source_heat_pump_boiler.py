@@ -3305,10 +3305,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             DHW volumetric flow per step [m³/s]; one value per step.
         T0_schedule : array-like
             Outdoor temperature per step [°C]; one value per step.
-        I_DN_schedule, I_dH_schedule, T_sup_w_schedule, T_sur_schedule : array-like | None
-            Optional per-step irradiance [W/m²], mains temperature [°C] and
-            surroundings temperature [°C]; the defaults are zero irradiance
-            and the model's own mains and surroundings temperatures.
+        I_DN_schedule : array-like | None
+            Direct-normal irradiance per step [W/m²]; the default is zero.
+        I_dH_schedule : array-like | None
+            Diffuse-horizontal irradiance per step [W/m²]; the default is zero.
+        T_sup_w_schedule : array-like | None
+            Mains water temperature per step [°C]; the default is the model's own.
+        T_sur_schedule : array-like | None
+            Temperature around the tank per step [°C]; the default is the model's own.
         tank_level_init : float
             Initial tank water fraction [-]; at least ``TANK_LEVEL_MIN`` when
             the tank level varies.

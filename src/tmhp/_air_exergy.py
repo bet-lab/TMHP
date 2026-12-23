@@ -24,6 +24,36 @@ if TYPE_CHECKING:
 _NO_MOIST_AIR_BALANCE: tuple[str, ...] = ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]")
 
 
+#: Columns :func:`_defrost_work` reads.
+_DEFROST_WORK_COLUMNS: tuple[str, ...] = (
+    "frost_capacity_factor [-]",
+    "E_cmp [W]",
+    "Q_cmp_loss [W]",
+    "m_dot_ref [kg/s]",
+    "h_ref_cmp_in [J/kg]",
+    "h_ref_cmp_out [J/kg]",
+)
+
+
+def _defrost_work(df: pd.DataFrame) -> pd.Series:
+    """Compressor work [W] a row averaged over frost spends at the outdoor coil; 0 on every other row.
+
+    Frost lowers the delivered heat by more than the compressor input
+    (:func:`tmhp.defrost.apply_defrost`), so on such a row the refrigerant
+    flow, which is averaged with the heat, carries less than the input less
+    the shell loss. The balance charges the rest to the outdoor coil, whose
+    heat ``Q_ref_ou [W]`` is smaller by it. The compressor's exergy
+    destruction then is that of the running compressor, the shell loss and
+    ``T0`` times the gas's entropy gain, and this work is destroyed at the
+    outdoor coil (#386).
+    """
+    if not set(_DEFROST_WORK_COLUMNS) <= set(df.columns):
+        return pd.Series(0.0, index=df.index)
+    gas_work = df["m_dot_ref [kg/s]"] * (df["h_ref_cmp_out [J/kg]"] - df["h_ref_cmp_in [J/kg]"])
+    work = df["E_cmp [W]"] - df["Q_cmp_loss [W]"] - gas_work
+    return work.where(df["frost_capacity_factor [-]"] < 1.0, 0.0)
+
+
 class _NotARow(Exception):
     """A steady result that :func:`space_exergy_row` leaves to the frame form of the post-processing."""
 
@@ -165,10 +195,16 @@ def space_exergy_row(
         X_ref_cmp_in, X_ref_cmp_out = num("X_ref_cmp_in [W]"), num("X_ref_cmp_out [W]")
         X_ref_exp_in, X_ref_exp_out = num("X_ref_exp_in [W]"), num("X_ref_exp_out [W]")
 
+        # Compressor work spent at a frosting outdoor coil (``_defrost_work``).
+        X_defrost_work = np.float64(0.0)
+        if all(key in row for key in _DEFROST_WORK_COLUMNS) and num("frost_capacity_factor [-]") < 1.0:
+            gas_work = num("m_dot_ref [kg/s]") * (num("h_ref_cmp_out [J/kg]") - num("h_ref_cmp_in [J/kg]"))
+            X_defrost_work = num("E_cmp [W]") - num("Q_cmp_loss [W]") - gas_work
+
         # ── 6a. Compressor ──
         row["X_in_cmp [W]"] = X_in_cmp = num("X_cmp [W]") + X_ref_cmp_in
-        row["X_out_cmp [W]"] = X_ref_cmp_out
-        row["Xc_cmp [W]"] = Xc_cmp = X_in_cmp - X_ref_cmp_out
+        row["X_out_cmp [W]"] = X_out_cmp = X_ref_cmp_out + X_defrost_work
+        row["Xc_cmp [W]"] = Xc_cmp = X_in_cmp - X_out_cmp
 
         # ── 6b. Expansion valve ──
         row["X_in_exp [W]"] = X_ref_exp_in
@@ -179,7 +215,7 @@ def space_exergy_row(
         X_in_iu = X_out_iu = X_in_ou = X_out_ou = np.float64(0.0)
         if heating:
             X_in_iu, X_out_iu = X_ref_cmp_out + X_a_iu_in, X_ref_exp_in + X_a_iu_mid
-            X_in_ou, X_out_ou = X_ref_exp_out + X_a_ou_in, X_ref_cmp_in + X_a_ou_mid
+            X_in_ou, X_out_ou = X_ref_exp_out + X_a_ou_in + X_defrost_work, X_ref_cmp_in + X_a_ou_mid
         elif cooling:
             X_in_iu, X_out_iu = X_ref_exp_out + X_a_iu_in, X_ref_cmp_in + X_a_iu_mid
             X_in_ou, X_out_ou = X_ref_cmp_out + X_a_ou_in, X_ref_exp_in + X_a_ou_mid
@@ -311,9 +347,12 @@ def space_exergy(
     is_heating = df["mode"] == "heating"
     is_cooling = df["mode"] == "cooling"
 
+    # Compressor work spent at a frosting outdoor coil: out of the compressor, into the coil.
+    X_defrost_work = _defrost_work(df)
+
     # ── 6a. Compressor (X_in, Xc, X_out) ──
     df["X_in_cmp [W]"] = df["X_cmp [W]"] + df["X_ref_cmp_in [W]"]
-    df["X_out_cmp [W]"] = df["X_ref_cmp_out [W]"]
+    df["X_out_cmp [W]"] = df["X_ref_cmp_out [W]"] + X_defrost_work
     df["Xc_cmp [W]"] = df["X_in_cmp [W]"] - df["X_out_cmp [W]"]
 
     # ── 6b. Expansion valve (X_in, Xc, X_out) ──
@@ -339,7 +378,9 @@ def space_exergy(
     # Cooling: OU = condenser → ref enters from cmp_out, exits to exp_in
     X_in_ou_hx = pd.Series(0.0, index=df.index)
     X_out_ou_hx = pd.Series(0.0, index=df.index)
-    X_in_ou_hx[is_heating] = df.loc[is_heating, "X_ref_exp_out [W]"] + X_a_ou_in[is_heating]
+    X_in_ou_hx[is_heating] = (
+        df.loc[is_heating, "X_ref_exp_out [W]"] + X_a_ou_in[is_heating] + X_defrost_work[is_heating]
+    )
     X_out_ou_hx[is_heating] = df.loc[is_heating, "X_ref_cmp_in [W]"] + X_a_ou_mid[is_heating]
     X_in_ou_hx[is_cooling] = df.loc[is_cooling, "X_ref_cmp_out [W]"] + X_a_ou_in[is_cooling]
     X_out_ou_hx[is_cooling] = df.loc[is_cooling, "X_ref_exp_in [W]"] + X_a_ou_mid[is_cooling]
@@ -489,7 +530,9 @@ def boiler_exergy(
 
     # ── 10. Component exergy destruction ───────────────
     # Xc = ΣX_in − ΣX_out ≥ 0 (2nd law)
-    df["Xc_cmp [W]"] = df["X_cmp [W]"] + df["X_ref_cmp_in [W]"] - df["X_ref_cmp_out [W]"]
+    # Compressor work spent at a frosting outdoor coil: out of the compressor, into the coil.
+    X_defrost_work = _defrost_work(df)
+    df["Xc_cmp [W]"] = df["X_cmp [W]"] + df["X_ref_cmp_in [W]"] - (df["X_ref_cmp_out [W]"] + X_defrost_work)
     ref_tank_active = Q_ref_tank > 0
     df["Xc_ref_tank [W]"] = np.where(
         ref_tank_active,
@@ -497,7 +540,7 @@ def boiler_exergy(
         0.0,
     )
     df["Xc_exp [W]"] = df["X_ref_exp_in [W]"] - df["X_ref_exp_out [W]"]
-    df["Xc_ou_hx [W]"] = (df["X_ref_exp_out [W]"] + df["X_a_ou_in [W]"]) - (
+    df["Xc_ou_hx [W]"] = (df["X_ref_exp_out [W]"] + df["X_a_ou_in [W]"] + X_defrost_work) - (
         df["X_ref_cmp_in [W]"] + df["X_a_ou_mid [W]"]
     )
     df["Xc_ou_fan [W]"] = df["X_ou_fan [W]"] + df["X_a_ou_mid [W]"] - df["X_a_ou_out [W]"]
@@ -536,7 +579,7 @@ def boiler_exergy(
     df["X_eff_exp [-]"] = 1 - df["Xc_exp [W]"] / df["X_ref_exp_in [W]"].replace(0, np.nan)
 
     a_ou_in = df["X_a_ou_in [W]"].fillna(0) if "X_a_ou_in [W]" in df.columns else 0.0
-    X_in_ref_ou = df["X_ref_exp_out [W]"] + a_ou_in
+    X_in_ref_ou = df["X_ref_exp_out [W]"] + a_ou_in + X_defrost_work
     df["X_eff_ou_hx [-]"] = 1 - df["Xc_ou_hx [W]"] / X_in_ref_ou.replace(0, np.nan)
 
     a_ou_mid = df["X_a_ou_mid [W]"].fillna(0) if "X_a_ou_mid [W]" in df.columns else 0.0

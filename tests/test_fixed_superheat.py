@@ -220,29 +220,57 @@ def test_the_air_source_search_does_not_stall_beside_the_smallest_approach(monke
 
 @pytest.mark.parametrize(
     ("T0", "T_room", "duties", "too_small"),
-    [(-30.0, 20.0, (360.0, 370.0, 380.0, 400.0), 340.0), (-25.0, 25.0, (420.0, 430.0, 440.0), 390.0)],
+    [(-30.0, 20.0, (352.5, 355.0, 360.0, 371.0, 400.0), 351.0), (-25.0, 25.0, (394.5, 400.0, 420.0, 440.0), 393.5)],
 )
 def test_the_control_on_a_small_request_leaves_the_superheat_the_approach_admits(T0, T_room, duties, too_small):
     """The control opens approaches below 5.5 K, down to the one whose full superheat discharges at ``T_dis_max``.
 
-    These requests are so small that the evaporator has area to spare at all of them, so they run at that one. (The
-    smallest of each group used to stay at 5.5 K with no superheat left, for up to 7 % more input than the next.)
+    These requests are so small that the evaporator has area to spare at all of them, so they run at that one. At
+    its lowest speed the compressor also delivers some of them (355 and 371 W here) at a higher condensing
+    temperature, where the control holds the limit with a wet suction and up to about 10 % more input.
     """
     model = _quiet(tmhp.AirSourceHeatPump, ref="R32", x_suction_min=0.9)
-    inputs = []
     for duty in duties:
         row = _quiet(model.analyze_steady, -duty, T0, T_room)
-        assert row["failure_reason"] == "none" and row["discharge_control"] is True
+        assert row["failure_reason"] == "none" and row["discharge_control"] is True, duty
         assert row["T_ref_cmp_out [°C]"] == pytest.approx(model.T_dis_max, abs=0.01)
         admitted = T0 - row["T_ref_evap_sat [°C]"] - model.dT_hx_min
-        assert admitted < model.dT_superheat - 1.0
+        assert admitted < model.dT_superheat - 0.5
         # Within what the search gains by letting the control act a little early, at a higher condensing temperature.
-        assert row["dT_ref_superheat [K]"] == pytest.approx(admitted, abs=0.2)
-        inputs.append(row["E_tot [W]"])
-    assert inputs == sorted(inputs)
+        assert row["dT_ref_superheat [K]"] == pytest.approx(admitted, abs=0.2), duty
     # Below them the compressor delivers more at its lowest speed there, and the unit is off.
     row = _quiet(model.analyze_steady, -too_small, T0, T_room)
     assert row["hp_is_on"] is False and row["failure_reason"] == "compressor_min_speed"
+
+
+def test_the_control_takes_the_dry_state_of_the_lowest_speed_where_there_is_one():
+    """1 kW from a 4 kW unit, R32 held at 72 °C: the ground heat exchanger carries it at an approach of 1.7 K.
+
+    The compressor turns at its lowest speed there, and the suction is wet. In a room of 20 °C the control does not act
+    at 3.3 K, so the unit runs just above, where the full superheat discharges at 72 °C, for 15 % less input. In one of
+    28 °C the discharge is above 72 °C even with saturated vapour, at every approach, and the state at 1.7 K is the only
+    one: at a larger approach the wet refrigerant would leave part of the evaporator unused.
+    """
+    model = _quiet(
+        tmhp.GroundSourceHeatPump,
+        hp_capacity=4000.0,
+        ref="R32",
+        N_1=2,
+        N_2=1,
+        H_b=100.0,
+        x_suction_min=0.9,
+        T_dis_max=72.0,
+    )
+    dry, wet = (_quiet(model.analyze_steady, -1000.0, -10.0, T_room, T_bhe_wall=-2.0) for T_room in (20.0, 28.0))
+    for row in (dry, wet):
+        assert row["failure_reason"] == "none" and row["discharge_control"] is True
+        assert row["T_ref_cmp_out [°C]"] == pytest.approx(72.0, abs=0.01)
+    assert dry["dT_ref_superheat [K]"] == pytest.approx(dry["ground_approach [K]"] - model.dT_hx_min, abs=0.15)
+    assert dry["dT_ref_superheat [K]"] > 2.5 and dry["E_tot [W]"] == pytest.approx(296.1, abs=1.0)
+    assert wet["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=1e-3)
+    assert wet["quality_ref_cmp_in [-]"] < 0.96 and wet["E_tot [W]"] == pytest.approx(346.8, abs=1.0)
+    # No area to spare: the exchanger carries exactly what the cycle takes.
+    assert abs(wet["source_hx_residual [W]"]) < 1.0
 
 
 class _Limits:

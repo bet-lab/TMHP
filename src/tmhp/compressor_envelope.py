@@ -316,6 +316,7 @@ __all__ = [
     "resolve_x_suction_min",
     "envelope_checked",
     "superheat_rule",
+    "at_lowest_speed",
     "SUPERHEAT_KEY",
     "QUALITY_KEY",
     "CONTROL_KEY",
@@ -1536,6 +1537,13 @@ def _control_bracketed(
 
 #: Width at which the search for the smallest approach the control admits stops [K].
 _CONTROL_APPROACH_XTOL_K = 5e-3
+#: A suction the control holds is a wetter one where its superheat is lower by more than this [K] ...
+_WETTER_SUPERHEAT_K = 0.1
+#: ... or its quality is [-]. Above what a search scatters by, far below what tells the two states of
+#: :func:`superheat_rule` apart (some K of superheat, a few percent of quality).
+_WETTER_QUALITY = 1e-3
+#: The compressor is at its lowest speed within this factor (a search ends beside the limit, not on it).
+_LOWEST_SPEED_MARGIN = 1.01
 #: What a solve leaves on its model besides its result; kept with the solve that is returned.
 _SOLVE_RECORDS = (
     "_last_pr_event",
@@ -1572,10 +1580,22 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     3. where it does not act on that one, takes the lower end of the interval
        (bisection, :data:`_CONTROL_APPROACH_XTOL_K`), where the evaporator has
        area to spare. It does so too where step 2 finds no operating point
-       although the bound has one: a small request, which the evaporator
-       carries without spare area only at approaches so small that the
-       compressor delivers more than the request at its lowest speed. Where
-       the compressor does that at the lower end as well, the unit is off.
+       although the bound has one with area to spare: a small request, which
+       the evaporator carries without spare area only at approaches so small
+       that the compressor delivers more than the request at its lowest speed.
+       Where the compressor does that at the lower end as well, the unit is
+       off.
+
+    Inside the interval the suction is the drier the smaller the approach. At
+    its lowest speed the compressor can deliver one heat in two states at one
+    approach: at a low condensing temperature, and at a higher one that the
+    control holds at the limit with a wetter suction and more input. The second
+    kind exists below the interval too, so a result at the lowest speed with a
+    wetter suction than that of a larger approach lies below the interval.
+    Where step 2 ends in one, the drier operating point takes less input and is
+    the result: the one with the bound, if its evaporator has no area to spare,
+    else the lower end. Without a lower end, where the control acts at every
+    approach, the wetter one is the only operating point.
 
     ``read(self, result)`` gives the running state in a result of the search and
     its evaporator approach [K], or ``None`` for a result that does not run.
@@ -1594,13 +1614,18 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     return decorate
 
 
+def at_lowest_speed(model: Any, state: Mapping[str, Any]) -> bool:
+    """Whether the compressor of a running ``state`` turns at ``model.rps_min``."""
+    return bool(float(state["cmp_rpm [rpm]"]) / 60.0 <= _LOWEST_SPEED_MARGIN * model.rps_min)
+
+
 def _solve_with_control(
     model: Any, solve: Callable[[], Any], read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | None]
 ) -> Any:
     """The operating point of ``solve()`` under :func:`superheat_rule`."""
 
-    def solved(smallest: float) -> tuple[bool, bool, float, Callable[[], Any]]:
-        """``(runs, controlled, approach, take)`` of the search from ``smallest`` up."""
+    def solved(smallest: float) -> tuple[Mapping[str, Any] | None, float, Callable[[], Any]]:
+        """``(state, approach, take)`` of the search from ``smallest`` up; no ``state`` where nothing runs."""
         model._evaporator_floor = smallest
         try:
             with own_notes() as keep_notes:
@@ -1615,37 +1640,58 @@ def _solve_with_control(
                 setattr(model, name, value)
             return result
 
-        point = read(model, result)
-        if point is None:
-            return False, False, math.nan, take
-        state, approach = point
-        return True, bool(state.get(CONTROL_KEY)), approach, take
+        state, approach = read(model, result) or (None, math.nan)
+        return state, approach, take
+
+    def controlled(state: Mapping[str, Any] | None) -> bool:
+        return state is not None and bool(state.get(CONTROL_KEY))
+
+    def beyond_the_end(state: Mapping[str, Any]) -> bool:
+        """Whether a controlled ``state`` is the wetter one of the lowest speed, below the interval."""
+        if driest is None or not at_lowest_speed(model, state):
+            return False
+        return bool(
+            state[SUPERHEAT_KEY] < driest[SUPERHEAT_KEY] - _WETTER_SUPERHEAT_K
+            or state[QUALITY_KEY] < driest[QUALITY_KEY] - _WETTER_QUALITY
+        )
 
     bound = superheat_approach(model.dT_superheat, model.dT_hx_min)
-    bound_runs, controlled, _, take_bounded = solved(bound)
-    if bound_runs and not controlled:
+    driest, bounded, take_bounded = solved(bound)
+    if driest is not None and not controlled(driest):
         return take_bounded()
-    balances, controlled, approach, take = solved(ANY_APPROACH)
-    if not (balances or bound_runs):
+    state, approach, take = solved(ANY_APPROACH)
+    if state is None and driest is None:
         return take_bounded()
-    if balances and (controlled or approach >= bound):
+    wetter = state is not None and controlled(state) and beyond_the_end(state)
+    on_the_dry_side = state is not None and not wetter
+    if on_the_dry_side and (controlled(state) or approach >= bound):
         return take()
-    below, above, best = (approach if balances else 0.0), bound, take_bounded
-    refused: Callable[[], Any] | None = None
+    if not on_the_dry_side and bounded > bound + _CONTROL_APPROACH_XTOL_K:
+        # Its evaporator has no area to spare: an operating point by itself.
+        return take_bounded()
+    below, above, best = (approach if on_the_dry_side else 0.0), bound, take_bounded
+    # The answer unless the control stops acting below the lower end: the wetter
+    # operating point, or the row of a request the compressor does not deliver.
+    otherwise = None if on_the_dry_side else take
     while above - below > _CONTROL_APPROACH_XTOL_K:
         middle = 0.5 * (below + above)
-        runs, controlled, approach, take = solved(middle)
-        if runs and controlled:
-            above, best = middle, take
-        elif runs:
-            below, refused = max(middle, approach), None
-        elif balances:
-            # Too cold an evaporator: the interval ends below.
-            above = middle
+        state, approach, take = solved(middle)
+        if state is None:
+            if on_the_dry_side:
+                # Too cold an evaporator: the interval ends below.
+                above = middle
+            else:
+                # The compressor's lowest speed delivers more than the request.
+                below = middle
+                if not wetter:
+                    otherwise = take
+        elif not controlled(state):
+            below, otherwise = max(middle, approach), None
+        elif beyond_the_end(state):
+            below = middle
         else:
-            # The compressor's lowest speed delivers more than the request.
-            below, refused = middle, take
-    return best() if refused is None else refused()
+            above, best, driest = middle, take, state
+    return best() if otherwise is None else otherwise()
 
 
 # ---------------------------------------------------------------------------

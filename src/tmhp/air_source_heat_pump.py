@@ -54,11 +54,14 @@ from .compressor_envelope import (
     BINDING_DISCHARGE,
     BINDING_PRESSURE_RATIO,
     CONDENSING_TEMP_ABOVE_MAX,
+    CONTROL_KEY,
     CYCLE_KEY,
     DISCHARGE_TEMP_ABOVE_MAX,
     PR_ABOVE_MAX,
     PR_CYCLE_MAX_SINGLE_STAGE,
     RATED_SPEED_SEARCH_MAX,
+    X_SUCTION_DRY,
+    at_lowest_speed,
     check_pr_envelope,
     envelope_checked,
     resolve_condensing_temp_max,
@@ -1903,16 +1906,18 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         scipy.optimize.OptimizeResult
         """
 
-        def _objective(params) -> float:
-            dT_ref_evap, dT_ref_cond = params
-            perf: dict | None = self._calc_state(
-                dT_ref_evap=dT_ref_evap,
-                dT_ref_cond=dT_ref_cond,
+        def _state(params) -> dict | None:
+            return self._calc_state(
+                dT_ref_evap=params[0],
+                dT_ref_cond=params[1],
                 Q_r_iu=Q_r_iu,
                 T0=T0,
                 T_a_room=T_a_room,
                 w_ou_a_in=w_ou_a_in,
             )
+
+        def _objective(params) -> float:
+            perf: dict | None = _state(params)
             if perf is None or not perf.get("converged", False):
                 return OBJ_INFEASIBLE
 
@@ -2118,14 +2123,31 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             # Why the least-lift point does not run is why the request does not.
             result["least_lift_reason"] = seed_reason
             return result
+
+        def controlled_at_lowest_speed(x) -> bool:
+            if self.x_suction_min >= X_SUCTION_DRY:
+                return False  # the control is off
+            perf = _state(x)
+            return perf is not None and bool(perf.get(CONTROL_KEY)) and at_lowest_speed(self, perf)
+
         result = refine(best_x0)
-        if seed is not None and (seed_val < float(result.fun) or not result.success):
+        if seed is not None and (
+            seed_val < float(result.fun) or not result.success or controlled_at_lowest_speed(result.x)
+        ):
             # The refinement stopped above the least-lift point's own cost: it
             # sits on a flat stretch of the objective (the discharge-temperature
             # control makes the input nearly independent of the outdoor
             # approach) or in another basin. Refine from the least-lift point
             # too and take it when it is materially cheaper -- by more than the
             # two refinements differ when they end in the same place.
+            #
+            # Or the control holds the discharge limit with the compressor at
+            # its lowest speed. The speed is then fixed and the request may be
+            # delivered at two condensing temperatures, the higher one with a
+            # wetter suction and more input (:func:`~tmhp.compressor_envelope.
+            # superheat_rule`), with states that deliver more than the request
+            # between them. The least-lift point lies on the side of the lower
+            # one, whatever it costs itself with both fans at full airflow.
             #
             # Or it did not end at all. Towards the least-lift corner the
             # iteration count has no bound a cap can be set by (1173 for a

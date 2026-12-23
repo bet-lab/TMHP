@@ -130,6 +130,15 @@ def test_every_result_key_belongs_to_a_part_the_machine_has(family: str, heating
     assert set(found.values()) >= parts - {"room"}, "a part without a result key"
 
 
+@pytest.mark.parametrize("name", [name for name in EXAMPLES if name.endswith("-cooling")])
+def test_the_cooling_view_shows_the_machine_of_the_heating_view(name: str) -> None:
+    """A reader switches between the two and compares what changes: the mode, not the machine."""
+    kind = name.removesuffix("-cooling")
+    heating, cooling = EXAMPLES[f"{kind}-heating" if f"{kind}-heating" in EXAMPLES else kind], EXAMPLES[name]
+    assert heating["heating"] and not cooling["heating"]
+    assert (heating["class"], heating["arguments"]) == (cooling["class"], cooling["arguments"])
+
+
 @pytest.mark.parametrize("name", EXAMPLES)
 def test_an_example_has_a_drawing_and_a_value_for_its_inputs(name: str) -> None:
     example = EXAMPLES[name]

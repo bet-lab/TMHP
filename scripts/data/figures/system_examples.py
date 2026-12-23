@@ -101,8 +101,8 @@ def example(machine: Any, given: dict[str, Any], results: dict[str, Any], varian
     }
 
 
-def steady(block: str) -> dict[str, Any]:
-    """The example of a code block that builds a machine and calls ``analyze_steady`` once."""
+def steady(block: str) -> tuple[Any, dict[str, Any], dict[str, Any]]:
+    """The machine of a code block that calls ``analyze_steady`` once, what the call gives it and what comes back."""
     calls = [
         node
         for node in ast.walk(ast.parse(block))
@@ -117,7 +117,7 @@ def steady(block: str) -> dict[str, Any]:
     with contextlib.redirect_stdout(io.StringIO()):
         exec(compile(block, "<page>", "exec"), names)
     given = {str(word.arg): ast.literal_eval(word.value) for word in calls[0].keywords}
-    return example(names[calls[0].func.value.id], given, names["result"])  # type: ignore[attr-defined]
+    return names[calls[0].func.value.id], given, names["result"]  # type: ignore[attr-defined]
 
 
 def day(name: str, schedule: dict[str, Any]) -> dict[str, Any]:
@@ -142,13 +142,13 @@ def build() -> dict[str, Any]:
     examples: dict[str, Any] = {}
     for page, name in MODEL_PAGES.items():
         (block,) = (block for block in page_code(page) if "analyze_steady" in block)
-        examples[name] = steady(block)
+        machine, given, result = steady(block)
+        examples[name] = example(machine, given, result)
         if examples[name]["demand"] == "room":
-            machine = getattr(tmhp, examples[name]["class"])()
             examples[f"{name}-cooling"] = example(machine, COOLING, machine.analyze_steady(**COOLING))
-    examples["first-point"] = steady(page_code(FIRST_POINT)[0])
+    examples["first-point"] = example(*steady(page_code(FIRST_POINT)[0]))
     for block in page_code(CHOICES):
-        chosen = steady(block)
+        chosen = example(*steady(block))
         load = "dhw" if chosen["demand"] == "tank" else "heating" if chosen["heating"] else "cooling"
         examples[f"{chosen['source']}-{load}"] = chosen
     schedule = run_page(VARIANT_PAGE, "day = dict(")["day"]

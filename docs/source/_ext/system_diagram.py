@@ -97,7 +97,8 @@ class SystemDiagram(SphinxDirective):
             if name not in examples or name == "inputs":
                 raise self.error(f"system-diagram: {_EXAMPLES} has no example {name!r}")
             self.env.note_dependency(f"_machines/{_drawing(examples[name])}.svg")
-        for source in (_EXAMPLES, f"{_KEYS}.rst", f"{_VARIANTS}.rst", "_ext/system_parts.py"):
+        quoted = {path for name in names for path in _modules(examples[name]["class"])}
+        for source in (_EXAMPLES, f"{_KEYS}.rst", f"{_VARIANTS}.rst", "_ext/system_parts.py", *sorted(quoted)):
             self.env.note_dependency(source)
         node = system_diagram(
             views=[examples[name] for name in names],
@@ -112,6 +113,13 @@ class SystemDiagram(SphinxDirective):
 
 def _drawing(example: dict[str, Any]) -> str:
     return drawing_name(**{key: example[key] for key in ("source", "demand", "heating", "variant")})
+
+
+def _modules(name: str) -> set[str]:
+    """The files of the library whose docstrings say what the arguments of a model class mean."""
+    import tmhp
+
+    return {inspect.getfile(cls) for cls in getattr(tmhp, name).__mro__ if cls.__module__.startswith("tmhp.")}
 
 
 # ---------------------------------------------------------------------------------------------- what the names mean

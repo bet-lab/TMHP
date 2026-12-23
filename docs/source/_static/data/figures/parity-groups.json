@@ -1,5 +1,5 @@
 {
-"inputs": "606c95d5829e66ad",
+"inputs": "ecf3dc99ccf3fb1d",
 "x": {"name":"COP error","unit":"%","domain":[-15,30],"ticks":[-10,0,10,20,30]},
 "marks": [{"at":0}],
 "left": 140,

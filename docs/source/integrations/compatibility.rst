@@ -149,7 +149,8 @@ Notes on each host
      - What to know
    * - FMPy, fmusim
      - Every output equals TMHP's exactly. FMPy records no String outputs, so
-       its results have no ``failure_reason``.
+       its results have no ``failure_reason``. On Linux, a process that runs the
+       FMU in FMPy can crash at exit, after a complete run (:ref:`compat-fmpy`).
    * - Simulink
      - Use the FMI 2.0 archive where a refused step must end the run. With
        FMI 3.0, Simulink shows the FMU's message and runs on to the stop time,

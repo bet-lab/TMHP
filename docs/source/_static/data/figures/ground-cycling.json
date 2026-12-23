@@ -1,5 +1,5 @@
 {
-"inputs": "ab43456021eace35",
+"inputs": "3f404a827d41ce7f",
 "choices": [{"name":"Machine","options":["Hot water","Heating","Cooling"]},{"name":"Compressor","options":["10 min on, 20 min off","1 h on, 2 h off"]}],
 "time": {"name":"Time","start":0,"step":1.0,"count":180,"unit":"min","ticks":[0,30,60,90,120,150,180],"at":7},
 "bands": [{"from":0,"to":10,"when":[null,0]},{"from":30,"to":40,"when":[null,0]},{"from":60,"to":70,"when":[null,0]},{"from":90,"to":100,"when":[null,0]},{"from":120,"to":130,"when":[null,0]},{"from":150,"to":160,"when":[null,0]},{"from":0,"to":60,"when":[null,1]}],

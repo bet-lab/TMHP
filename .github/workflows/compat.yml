@@ -109,8 +109,8 @@ jobs:
           if-no-files-found: warn
 
   fmpy:
-    # FMPy is a Python package of the locked environment (the integrations extra); it runs the FMU in the
-    # driver's own Python process, one scenario per process.
+    # FMPy is a Python package of the locked environment (the integrations extra); it runs the FMU in a
+    # Python process the driver starts for each scenario, and the driver reads how that process exits (#315).
     name: FMPy ${{ matrix.os }} ${{ matrix.fmi }}
     strategy:
       fail-fast: false

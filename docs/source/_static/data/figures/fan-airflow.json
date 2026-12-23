@@ -1,5 +1,5 @@
 {
-"inputs": "b903b67d36f88c78",
+"inputs": "5998829e6b8671df",
 "x": {"name":"Rated capacity","unit":"kW","digits":1,"log":true,"domain":[1.4,24],"ticks":[2,3,5,10,20]},
 "at": 8,
 "choices": [{"name":"Default airflow of","options":["ASHP outdoor","ASHP indoor, wall","GSHP indoor","ASHPB outdoor"]}],

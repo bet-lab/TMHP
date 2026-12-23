@@ -1,5 +1,5 @@
 {
-"inputs": "9f2e0eac67273b19",
+"inputs": "89d1ac0b499e7497",
 "x": {"name":"Catalogue COP","digits":2},
 "panels": [{"name":"Model COP above or below the catalogue","unit":"%","digits":1,"limits":[{"value":0,"label":"Catalogue"}]}],
 "choices": [{"name":"Unit","options":["R32, 9 kW","R410A, 16 kW","R290, 16 kW"]}],

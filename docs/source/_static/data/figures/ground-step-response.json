@@ -1,5 +1,5 @@
 {
-"inputs": "9cb1bc4f6b3308f6",
+"inputs": "4445d34a2262ab44",
 "choices": [{"name":"Temperature of","options":["Fluid entering the heat pump","Mean fluid","Borehole wall"]},{"name":"Borehole","options":["Default, 160 mm","Half the loop flow","110 mm in rock"]}],
 "x": {"name":"Time since the load started","duration":true,"log":true,"domain":[60,2592000.0],"ticks":[60,600,3600,21600,86400.0,864000.0]},
 "at": 3600,

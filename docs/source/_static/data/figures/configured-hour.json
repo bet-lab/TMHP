@@ -1,5 +1,5 @@
 {
-"inputs": "6b4005aa8e3da2ad",
+"inputs": "d52cc7a3ab1ebd01",
 "time": {"name":"Time","start":0,"step":0.16666666666666666,"count":6,"ticks":[0.0,0.16666666666666666,0.3333333333333333,0.5,0.6666666666666666,0.8333333333333334,1.0],"clock":true,"at":1},
 "bands": [{"from":0.3333333333333333,"to":0.6666666666666666,"label":"Draw"}],
 "panels": [{"name":"Tank water","unit":"°C","digits":1,"domain":[44,67],"series":[{"name":"Tank water","role":"water","values":[50.0,59.29,64.98,62.91,60.84,60.79,60.75],"ends":true}],"limits":[{"value":65.0,"label":"Compressor stops"},{"value":55.0,"label":"Compressor starts","below":true}]},{"name":"Mean over each step","unit":"kW","digits":2,"series":[{"name":"Heat to the tank","role":"heat","values":[9.0,5.535,0.0,0.0,0.0,0.0]},{"name":"Electricity","role":"power","values":[2.79,1.99,0.0,0.0,0.0,0.0]}]}],

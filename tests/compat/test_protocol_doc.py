@@ -200,6 +200,7 @@ def test_each_note_links_the_procedure_for_its_own_host(matrix_page: str) -> Non
         for row in re.split(r"^   \* - ", notes, flags=re.MULTILINE)[2:]
     }
     assert {host: refs for host, refs in linked.items() if refs} == {
+        "FMPy, fmusim": {"compat-fmpy"},
         "OMSimulator": {"compat-omsimulator"},
         "Simulink": {"compat-simulink"},
     }
@@ -207,6 +208,7 @@ def test_each_note_links_the_procedure_for_its_own_host(matrix_page: str) -> Non
     assert manual.startswith("**Dymola** and **MATLAB** through ``pyenv`` have not been tested.")
     procedures = HOST_TESTS.read_text(encoding="utf-8")
     for label, heading in (
+        ("compat-fmpy", "Running FMPy"),
         ("compat-omsimulator", "Running OMSimulator"),
         ("compat-simulink", "Running Simulink"),
         ("manual-hosts", "Manual hosts"),

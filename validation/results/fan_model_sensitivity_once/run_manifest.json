@@ -1,5 +1,6 @@
 {
   "script": "validation/diagnostics/fan_model_sensitivity_once.py",
+  "script_at_commit": "a52b757f525a62614817e9c229842d34a3b300b5",
   "purpose": "one-off fan-model sensitivity for the low-load COP rise",
   "started_utc": "2026-09-27T13:03:23.704201+00:00",
   "finished_utc": "2026-09-27T13:03:35.638179+00:00",

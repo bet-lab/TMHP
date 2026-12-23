@@ -840,6 +840,8 @@ def test_the_fmu_crash_figures_are_the_ones_measured() -> None:
     record = _page("contributing/host-tests.rst")  # the OMSimulator job's account of its runs
     assert f"With that default {default} of 1500 runs aborted" in record
     assert f"with the variable set in the environment instead, {environment} of 1500" in record
+    fmpy = sentence(contract, "in FMPy, {} of about {} CI jobs of four runs each")
+    assert sentence(record, "as under OMSimulator (see :ref:`compat-omsimulator`): {} of about {} CI jobs") == fmpy
 
 
 def test_the_blas_thread_default_reaches_the_programs_the_host_starts() -> None:

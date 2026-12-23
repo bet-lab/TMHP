@@ -177,14 +177,15 @@ thread. Set the variable before starting the host to choose another value.
        has one;
     3. common library names.
 
-.. dropdown:: OMSimulator can crash at exit, after a complete run
+.. dropdown:: A host on Linux can crash at exit, after a complete run
 
-    OMSimulator 2.1.3 can die with ``SIGSEGV`` or ``SIGABRT`` when its process
-    exits, after a complete run whose result file is already written: 1 of 1500
-    runs with the adapters' defaults, 0 of 1500 with
+    A process that ran the FMU can die with ``SIGSEGV`` or ``SIGABRT`` when it
+    exits, after its result file is already written. In OMSimulator 2.1.3 it was
+    1 of 1500 runs with the adapters' defaults, 0 of 1500 with
     ``OPENBLAS_NUM_THREADS=1`` set in the environment
-    (:ref:`compat-omsimulator`). Judge such a run by its result file, not by
-    the exit status alone.
+    (:ref:`compat-omsimulator`); in FMPy, 3 of about 200 CI jobs of four runs
+    each (:ref:`compat-fmpy`). Judge such a run by its result file, not by the
+    exit status alone.
 
 How one communication step works
 ================================

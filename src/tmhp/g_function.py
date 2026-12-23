@@ -146,7 +146,8 @@ def _g_fls_values(t: np.ndarray, ks: float, as_: float, rb: float, H: float) -> 
     tails = np.empty_like(s)
     tails[-1] = 0.0
     tails[:-1] = np.cumsum(areas[::-1])[::-1]
-    return tails[indices[: t.size]] / (4 * np.pi * ks)
+    g: np.ndarray = tails[indices[: t.size]] / (4 * np.pi * ks)
+    return g
 
 
 class GFunction:

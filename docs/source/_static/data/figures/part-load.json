@@ -1,5 +1,5 @@
 {
-"inputs": "58c669a45797db6c",
+"inputs": "b4f1ed693578cdf7",
 "x": [{"name":"Heat, share of the maximum","unit":"%","digits":0,"domain":[0,100],"when":[null,0]},{"name":"Heat, share of the rated 9 kW","unit":"%","digits":0,"when":[null,1],"domain":[0,250]}],
 "at": 60,
 "right": 58,

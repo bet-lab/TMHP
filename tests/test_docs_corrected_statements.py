@@ -345,8 +345,7 @@ def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
 # ---------------------------------------------------------------------------
 
 WSHPB_CAP = (
-    "the set points are then capped where that duty meets the limit, evaluated with the loop liquid entering the heat "
-    "pump at ``Ts``, as ``analyze_steady`` evaluates it with ``T_source=Ts``"
+    "has its set points capped for one source temperature: that of ``Ts``, also when you pass a schedule."
 )
 
 

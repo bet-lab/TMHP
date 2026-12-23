@@ -269,6 +269,13 @@ moved_sections = {
         "tank-backends": "concepts/shared/tank#gshpb-tank-backends",
         "source-fluid": "concepts/shared/loop-liquid#source-fluid",
         "ground-loop-liquid-and-its-freezing-limit": "concepts/shared/loop-liquid",
+        "stc-preheat": "concepts/shared/subsystems#stc-preheat",
+        "the-solar-preheat-circuit": "concepts/shared/subsystems#the-solar-preheat-circuit",
+        "stc-tank-loop": "concepts/shared/subsystems#stc-tank-loop",
+        "the-solar-tank-loop": "concepts/shared/subsystems#the-solar-tank-loop",
+        "pv-ess": "concepts/shared/subsystems#pv-ess",
+        "solar-power-and-a-battery": "concepts/shared/subsystems#solar-power-and-a-battery",
+        "gshpb-g-function-figure": "concepts/shared/bore-fields#ground-fields-chart",
     },
     "concepts/shared/ground-response": {
         "checks": "validation/ground-response",
@@ -354,11 +361,6 @@ moved_sections = {
 # too. Each old id, mapped to the id of the renamed heading, stays on the heading as a second id
 # (``_keep_renamed_ids``), so a bookmark of the heading still opens it.
 renamed_sections = {
-    "concepts/models/gshpb": {
-        "stc-preheat": "the-solar-preheat-circuit",
-        "stc-tank-loop": "the-solar-tank-loop",
-        "pv-ess": "solar-power-and-a-battery",
-    },
     "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
 }

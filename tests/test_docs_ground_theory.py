@@ -88,7 +88,7 @@ def _comment_figures(page: str, call: str) -> list[str]:
 def test_envelope_stop_temperatures_by_refrigerant(
     gshpb_page: str, tank_page: str, boiler: GroundSourceHeatPumpBoiler
 ) -> None:
-    (approach,) = _sentence(gshpb_page, "``hp_capacity / K_tank_hx`` ({} K for the default machine): ")
+    (approach,) = _sentence(gshpb_page, "``hp_capacity / K_tank_hx`` ({} K for the default machine), ")
     _quotes(approach, boiler.hp_capacity / boiler.K_tank_hx, "gshpb.rst, tank heat-exchanger approach")
     r410a, r32, r407c, lower = _sentence(
         gshpb_page, "{} °C for R410A, {} °C for R32 and {} °C for R407C, whose lower bound then moves from 55 to {} °C"
@@ -107,7 +107,7 @@ def test_envelope_stop_temperatures_by_refrigerant(
 def test_default_machine_condenses_inside_the_limit_at_the_default_set_point(
     gshpb_page: str, boiler: GroundSourceHeatPumpBoiler
 ) -> None:
-    condensing, margin = _sentence(gshpb_page, "condensing at {} °C at the nameplate duty, {} K inside the 75 °C limit")
+    condensing, margin = _sentence(gshpb_page, "condensing at {} °C, {} K inside the 75 °C limit of R290")
     row = boiler.analyze_steady(T_tank_w=65.0, T_source=0.0, Q_ref_tank=boiler.hp_capacity)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
     assert boiler.T_cond_max == 75.0
@@ -277,9 +277,12 @@ def test_the_ground_loop_collector_starts_and_stops_as_the_page_says(gshpb_page:
 
 def test_b0_w35_example_of_the_default_sizing(gshpb_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:
     row = boiler.analyze_steady(**boiler.operating_range().set_index("condition").loc["B0/W35", "inputs"])
-    (above,) = _sentence(gshpb_page, "the condensing temperature is {} K above the water outlet")
+    cop, above, evap = _sentence(
+        gshpb_page,
+        "has a cycle COP of {}: the condensing temperature is {} K above the water outlet and the evaporating "
+        "temperature is {} °C.",
+    )
     _quotes(above, row["T_ref_cond_sat_l [°C]"] - 35.0, "gshpb.rst, condensing above the water outlet at B0/W35")
-    evap, cop = _sentence(gshpb_page, "the evaporating temperature is {} °C and the cycle COP is {}.")
     _quotes(evap, row["T_ref_evap_sat [°C]"], "gshpb.rst, evaporating temperature at B0/W35")
     _quotes(cop, row["cop_ref [-]"], "gshpb.rst, cycle COP at B0/W35")
 

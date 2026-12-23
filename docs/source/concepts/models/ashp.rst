@@ -500,16 +500,16 @@ evaporates 1.4 to 2.6 K warmer than a dry one, and the COP is 5 to 12 % higher.
          - 0
          - 1,056
          - 0
-         - 957
+         - 914
          - 0
-         - 574
+         - 545
        * - Water taken out [kg/h]
          - 0
          - 1.52
          - 0
-         - 1.22
+         - 1.16
          - 0
-         - 0.73
+         - 0.69
        * - ``cop_sys [-]``
          - 4.45
          - 4.72
@@ -728,6 +728,11 @@ conditions).
 
       c_a * rho(T_in) * dV * (T_out - T_in)
           = Q_s + E_fan
+
+   On a row averaged over frost this holds on the indoor side. On the outdoor side
+   it holds for the coil alone, from ``T_ou_a_in`` to ``T_ou_a_mid``, because the
+   power of the fan and the heat of the coil are averaged differently
+   (:doc:`/concepts/shared/frost`).
 
    The conductance of a coil follows the volume flow of its fan
    (``UA_rated * (dV / dV_ref) ** n``), and the fan power follows its curve in

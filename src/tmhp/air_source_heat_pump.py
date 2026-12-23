@@ -457,16 +457,19 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: Heat and flow rates averaged with the delivered-heat factor under frost.
     _FROST_RATE_KEYS: tuple[str, ...] = (
         "Q_ref_iu [W]",
-        "Q_ref_ou [W]",
         "Q_a_iu_in [W]",
         "Q_a_iu_out [W]",
         "m_dot_ref [kg/s]",
         "dV_iu_a [m3/s]",
-        "dV_ou_a [m3/s]",
         "Q_iu_sensible [W]",
         "Q_iu_latent [W]",
         "m_dot_iu_condensate [kg/s]",
         "Q_room_sensible [W]",
+    )
+    #: Rates of the outdoor coil and its air, averaged so that the cycle's energy balance closes.
+    _FROST_OUTDOOR_RATE_KEYS: tuple[str, ...] = (
+        "Q_ref_ou [W]",
+        "dV_ou_a [m3/s]",
         "Q_ou_sensible [W]",
         "Q_ou_latent [W]",
         "m_dot_ou_condensate [kg/s]",
@@ -2382,6 +2385,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             rate_keys=self._FROST_RATE_KEYS,
             outdoor_power_keys=("E_ou_fan [W]",),
             delivery_power_keys=("E_iu_fan [W]",),
+            delivered_heat_key="Q_ref_iu [W]",
+            outdoor_rate_keys=self._FROST_OUTDOOR_RATE_KEYS,
         )
         result[self._FROST_FREE_HEAT_KEY] = heat_frost_free
         result[self._FROST_FREE_POWER_KEY] = power_frost_free
@@ -4151,7 +4156,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``E_defrost [W]`` and ``Q_defrost [W]`` the mean power and room
             heat the defrost takes, and ``Q_ref_iu_frost_free [W]`` /
             ``E_tot_frost_free [W]`` the frost-free cycle the row was solved
-            at. Without frost those two repeat ``Q_ref_iu [W]`` and
+            at. ``Q_ref_ou [W]`` closes the energy balance with the mean heat
+            and power. Without frost those two repeat ``Q_ref_iu [W]`` and
             ``E_tot [W]``.
 
             The indoor coil's heat is split on every row:

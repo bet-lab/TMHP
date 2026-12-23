@@ -485,6 +485,33 @@ def test_ashpb_light_load_and_the_ceiling_under_frost(frost_page: str, boilers) 
     assert held["Q_ref_tank [W]"] < asked < held["Q_ref_tank_frost_free [W]"]  # frost is what holds it short
 
 
+#: The outdoor heat of an averaged row, with its two parts and the evaporator's heat.
+OUTDOOR_HEAT = (
+    "The default ASHPB delivering {} kW to a {} °C tank at {} °C and {} % takes up {} W: {} W while it heats, less {} W "
+    "that the defrost gives back to the coil."
+)
+EVAPORATOR_HEAT = "``m_dot_ref`` times the enthalpy difference across the evaporator, {} W here:"
+DEFROST_WORK = "the work the flow does not carry, {} W here, is destroyed at the outdoor coil:"
+
+
+def test_the_outdoor_heat_of_an_averaged_row(frost_page: str, boilers) -> None:
+    request, tank, T0, RH, net, heating, defrost = _sentence(frost_page, OUTDOOR_HEAT)
+    row = boilers["default"].analyze_steady(
+        T_tank_w=_value(tank), T0=_value(T0), Q_ref_tank=1000.0 * _value(request), RH_out=_value(RH) / 100.0
+    )
+    t_frac, power = row["defrost_fraction [-]"], row["frost_power_factor [-]"]
+    gas_work = row["E_cmp [W]"] - row["Q_cmp_loss [W]"]
+    given_back = row["Q_defrost [W]"] + gas_work * t_frac / (power + t_frac)
+    _quotes(net, row["Q_ref_ou [W]"], "frost.rst, outdoor heat of the averaged row [W]")
+    _quotes(heating, row["Q_ref_ou [W]"] + given_back, "frost.rst, outdoor heat while heating [W]")
+    _quotes(defrost, given_back, "frost.rst, heat the defrost gives the coil [W]")
+    flow, h1, h2 = (row[key] for key in ("m_dot_ref [kg/s]", "h_ref_cmp_in [J/kg]", "h_ref_cmp_out [J/kg]"))
+    (evaporator,) = _sentence(frost_page, EVAPORATOR_HEAT)
+    _quotes(evaporator, flow * (h1 - row["h_ref_exp_out [J/kg]"]), "frost.rst, evaporator heat of the flow [W]")
+    (work,) = _sentence(frost_page, DEFROST_WORK)
+    _quotes(work, gas_work - flow * (h2 - h1), "frost.rst, work the flow does not carry [W]")
+
+
 #: The paragraph before the wet-coil table, and the table's header and rows in their order.
 WET_COIL = (
     "The default {} kW unit, {} kW to a {} °C tank at {} °C and {} %, with frost and defrost (each coil frosts at its "

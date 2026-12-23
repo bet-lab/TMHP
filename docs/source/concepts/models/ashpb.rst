@@ -297,7 +297,7 @@ smaller airflow. Here that is worth 4 % of the electricity:
 
 .. code-block:: text
 
-   Wet coil: 1033 W latent, COP 2.88
+   Wet coil: 989 W latent, COP 2.88
    Dry coil: 0 W latent, COP 2.76
 
 The humidity is that of the frost correction: ``RH_out`` of the call or ``RH_out_schedule`` of the run,
@@ -323,8 +323,8 @@ destruction, because the air side carries only the temperature change.
         - −2.32
         - −1.74
       * - ``dV_ou_a [m3/s]``
-        - 1.174
-        - 1.020
+        - 1.117
+        - 0.976
       * - ``E_ou_fan [W]``
         - 109.9
         - 71.4
@@ -335,8 +335,8 @@ destruction, because the air side carries only the temperature change.
         - 2.761
         - 2.881
       * - ``Q_ou_sensible`` / ``Q_ou_latent [W]``
-        - 4,456 / 0
-        - 3,443 / 1,033
+        - 4,241 / 0
+        - 3,296 / 989
       * - ``w_ou_a_in`` → ``w_ou_a_out [g/kg]``
         - 3.68 → 3.68
         - 3.68 → 3.40

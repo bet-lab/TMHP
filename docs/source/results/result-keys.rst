@@ -416,6 +416,9 @@ be negative; only their differences are heat rates.
 
         ASHP, ASHPB
       - Outdoor-coil duty: heat absorbed from outdoor air in heating (and by the boiler), rejected to it in cooling.
+        On a frosting row the net mean, what the defrost gives back to the coil taken off: the delivered heat less
+        ``E_cmp − Q_cmp_loss``, which is less than ``m_dot_ref`` times the enthalpy difference across the evaporator
+        (:ref:`the-averaged-row`).
     * - ``Q_ref_tank [W]``
 
         ASHPB, GSHPB, WSHPB
@@ -741,7 +744,8 @@ or ``E_tot``.
     * - ``dV_ou_a [m3/s]``
 
         ASHP, ASHPB
-      - Outdoor airflow, a volume at the coil inlet temperature.
+      - Outdoor airflow, a volume at the coil inlet temperature. On a frosting row it is scaled with ``Q_ref_ou [W]``,
+        so that ``T_ou_a_mid`` stays that of the frost-free coil.
     * - ``dV_iu_a [m3/s]``
 
         ASHP, GSHP
@@ -1232,8 +1236,15 @@ temperature.
      the electrical input. NaN on a row whose coil removes water, since the
      dehumidification is not in the air's thermal exergy, and negative in
      cooling where the outdoor air, the dead state, is colder than the room.
+   - **Compressor:** ``Xc_cmp [W]`` is its shell loss ``Q_cmp_loss [W]`` and
+     ``T0`` times the entropy gain of the gas.
    - **Outdoor coil:** refrigerant and outdoor air in, less refrigerant and
      air (before the fan) out.
+   - **Outdoor coil under frost:** the compressor work that frost and defrost
+     take, ``E_cmp − Q_cmp_loss − m_dot_ref (h_ref_cmp_out − h_ref_cmp_in)``,
+     is spent at the outdoor coil (:ref:`the-averaged-row`). It is in
+     ``X_out_cmp [W]``, ``X_in_ou_hx [W]`` and ``Xc_ou_hx [W]``, not in
+     ``Xc_cmp [W]``.
    - **Source heat exchanger:** GSHP's ``Xc_bhe_hx [W]`` covers both
      streams, the refrigerant from the expansion valve to the compressor
      inlet (superheating included; the reverse in cooling) and the loop

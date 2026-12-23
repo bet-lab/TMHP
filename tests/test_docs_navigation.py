@@ -122,6 +122,7 @@ MOVED_SECTIONS = {
     ("concepts/shared/ground-response", "id7"): "validation/ground-response#ground-response-checks-chart",
     ("concepts/shared/ground-response", "id13"): "concepts/shared/bore-fields#borehole-resistance-by-pipe",
     ("concepts/shared/ground-response", "id14"): "concepts/shared/bore-fields#ground-fields-chart",
+    ("concepts/shared/ground-response", "id17"): "concepts/shared/bore-fields",
     (
         "integrations/energyplus-python",
         "what-energyplus-python-plugins-are",
@@ -228,7 +229,8 @@ MOVED_SECTIONS = {
     ("validation/defaults", "id10"): "validation/compressor-maps#compressor-maps-en14825-verdict",
 }
 
-#: Figures and tables whose only address was a number: (page, that number) and the id of what shows their content now.
+#: Figures, tables and entries of a list of contents that had a number for an address: (page, that number) and the id
+#: of what shows their content now.
 RENUMBERED_CAPTIONS = {
     ("concepts/shared/ground-response", "id2"): "ground-step-response-chart",
     ("concepts/shared/ground-response", "id3"): "ground-step-response-chart",
@@ -237,6 +239,10 @@ RENUMBERED_CAPTIONS = {
     ("concepts/shared/ground-response", "id10"): "ground-cycling-chart",
     ("concepts/shared/ground-response", "id11"): "ground-cycling-chart",
     ("concepts/shared/ground-response", "id12"): "ground-cycling-chart",
+    ("concepts/shared/ground-response", "id15"): "the-steady-model",
+    ("concepts/shared/ground-response", "id16"): "dynamic-borehole-model",
+    ("concepts/shared/ground-response", "id18"): "references",
+    ("concepts/shared/ground-response", "id19"): "api",
     ("getting-started/first-dynamic-simulation", "id1"): "first-day-run",
     ("models/index", "id1"): "choose-a-model",
     ("tutorials/borehole-field", "id1"): "borehole-field-arguments",

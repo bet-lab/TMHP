@@ -401,8 +401,8 @@ RENAMED_HEADINGS = (
 )
 
 
-#: A figure or table whose only address was a number: its page, that number (conf.py ``renumbered_captions``) and
-#: words of what shows its content now.
+#: A figure, a table or an entry of a list of contents that had a number for an address: its page, that number
+#: (conf.py ``renumbered_captions``) and words of what shows its content now.
 RENUMBERED_CAPTIONS = (
     ("concepts/shared/ground-response.html", "id2", "Drop below the undisturbed ground"),
     ("concepts/shared/ground-response.html", "id3", "Drop below the undisturbed ground"),
@@ -411,6 +411,10 @@ RENUMBERED_CAPTIONS = (
     ("concepts/shared/ground-response.html", "id10", "The default machines in one-minute steps"),
     ("concepts/shared/ground-response.html", "id11", "The default machines in one-minute steps"),
     ("concepts/shared/ground-response.html", "id12", "The default machines in one-minute steps"),
+    ("concepts/shared/ground-response.html", "id15", "The steady model"),
+    ("concepts/shared/ground-response.html", "id16", "Dynamic borehole model"),
+    ("concepts/shared/ground-response.html", "id18", "References"),
+    ("concepts/shared/ground-response.html", "id19", "API"),
     ("getting-started/first-dynamic-simulation.html", "id1", "The run of the code above"),
     ("models/index.html", "id1", "Choose a model"),
     ("tutorials/borehole-field.html", "id1", "The arguments of a field"),
@@ -430,7 +434,7 @@ RENUMBERED_CAPTIONS = (
 
 
 def renumbered_captions(page: Page) -> None:
-    """The old number of a figure or table opens what shows its content now."""
+    """An old number opens what shows the content of its figure, table or section now."""
     from playwright.sync_api import expect
 
     around = "ancestor-or-self::*[self::figure or self::details or self::section or self::div[@id]][1]"
@@ -538,6 +542,7 @@ MOVED_PAGES = (
     ("concepts/shared/ground-response.html#id7", "validation/ground-response.html#ground-response-checks-chart"),
     ("concepts/shared/ground-response.html#id13", "concepts/shared/bore-fields.html#borehole-resistance-by-pipe"),
     ("concepts/shared/ground-response.html#id14", "concepts/shared/bore-fields.html#ground-fields-chart"),
+    ("concepts/shared/ground-response.html#id17", "concepts/shared/bore-fields.html"),
     (
         "concepts/models/ashpb.html#id1",
         "concepts/shared/condensing-limit-charging.html#charging-verdicts-dry-coil",

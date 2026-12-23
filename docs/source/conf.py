@@ -299,6 +299,8 @@ moved_sections = {
         "id7": "validation/ground-response#ground-response-checks-chart",
         "id13": "concepts/shared/bore-fields#borehole-resistance-by-pipe",
         "id14": "concepts/shared/bore-fields#ground-fields-chart",
+        # The entry of the bore fields in the page's old list of contents, which their heading linked to.
+        "id17": "concepts/shared/bore-fields",
     },
     "validation/index": {
         "capacity": "validation/ashpb-parity#capacity",
@@ -405,11 +407,11 @@ renamed_sections = {
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
 }
 
-# Figures and tables whose only address was the number Sphinx gives a caption without a name (id1, id2, …). Such a
-# number passes to another caption as soon as one is added, taken out or named. Each published number stays, as a
-# second id, on the figure, table or section that shows its content now (``_keep_renamed_ids``); those whose content
-# left the page are in ``moved_sections``. The build refuses a number that a caption of the page has again: give that
-# caption a ``:name:``.
+# Figures and tables whose only address was the number Sphinx gives a caption without a name (id1, id2, …), and
+# headings that linked to such a number in the page's list of contents. A number passes to another caption as soon as
+# one is added, taken out or named. Each published number stays, as a second id, on the figure, table or section that
+# shows its content now (``_keep_renamed_ids``); those whose content left the page are in ``moved_sections``. The
+# build refuses a number that a caption of the page has again: give that caption a ``:name:``.
 renumbered_captions = {
     "concepts/shared/ground-response": {
         "id2": "ground-step-response-chart",
@@ -419,6 +421,10 @@ renumbered_captions = {
         "id10": "ground-cycling-chart",
         "id11": "ground-cycling-chart",
         "id12": "ground-cycling-chart",
+        "id15": "the-steady-model",
+        "id16": "dynamic-borehole-model",
+        "id18": "references",
+        "id19": "api",
     },
     "getting-started/first-dynamic-simulation": {"id1": "first-day-run"},
     "models/index": {"id1": "choose-a-model"},
@@ -868,6 +874,9 @@ def setup(app: Sphinx) -> None:
     """Keep navigation, search and page assets in sync with the published documents."""
     app.add_object_type("model-parameter", "model-parameter", objname="Model parameter")
     app.add_directive("deprecated-arguments", _DeprecatedArguments)
+    # The pages are read again when one of these tables changes.
+    for table in ("moved_sections", "renamed_sections", "renumbered_captions"):
+        app.add_config_value(table, {}, "env", dict)
     # Before sphinx-autodoc-typehints (500) for the signature, after it for the fields it adds.
     app.connect("autodoc-process-signature", _current_signature, priority=400)
     app.connect("autodoc-process-docstring", _drop_older_argument_fields, priority=600)

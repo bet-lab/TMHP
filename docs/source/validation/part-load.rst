@@ -523,7 +523,10 @@ downstream. The published coefficients are not interchangeable. EN 14825
 writes ``PLF = 1 − C_d(1 − CR)`` with ``C_d = 0.25``, while Dongellini writes
 ``f_COP = CR / (1 − C_c + C_c·CR)`` with ``C_c = 0.9``, ``CR`` being the
 capacity ratio in both. Each formulation defines its coefficient
-differently: do not carry a coefficient from one into the other.
+differently: do not carry a coefficient from one into the other. The heating
+season of the :ref:`frost-point band study <ashp-frost-band>` is an example: it
+applies the first formulation, with ``C_d = 0.25`` and with 0, to the hours
+whose load is below the floor.
 
 Likewise the horizontal axis. EN 14825 divides by the *design heating demand*,
 a quantity that does not depend on temperature; Kinab and Dongellini divide by

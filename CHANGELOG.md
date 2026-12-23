@@ -426,6 +426,19 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- The heating season on the page *Frost and defrost* is that of the current
+  model, which does not cycle
+  ([#379](https://github.com/bet-lab/TMHP/issues/379), merged 2026-12-24). The
+  table dated from before on/off cycling was removed (#278). The study behind
+  it, `validation/frost_band_sensitivity/`, now meets a load below the least
+  continuous duty by cycling at that duty with a degradation coefficient of
+  0.25, and tables the season without a loss at the starts (`C_d = 0`) beside
+  it. The seasonal COP of the default ASHP in Denver, with a band of 3 K and the
+  humidity read from the dew point, is 3.88 (3.94 without that loss) instead of
+  4.18. The effect of a band on the electricity changes by at most 0.8
+  percentage points. `seasonal.csv` and `seasonal_by_temperature.csv` have the
+  new columns `C_d`, `cycling_hours` and `cycling_load_kWh`, and a row for each
+  coefficient. No model result changes.
 - The refrigerant cycle's energy balance closes on a row averaged over frost
   and defrost, in ASHPB and in the heating of ASHP
   ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).

@@ -6,8 +6,9 @@ multipliers at the estimated coil temperature over outdoor temperature and humid
 season in three cold climates. ``docs/source/concepts/shared/frost.rst`` ("How much the
 band matters") quotes its tables. Here:
 
-* the committed tables are what the model gives (the multipliers in full; one
-  outdoor-temperature class of one season, which is a few cycle solves);
+* the committed tables are what the model gives (the multipliers in full; two
+  outdoor-temperature classes, one of them with loads met by cycling);
+* a load below the least continuous duty is met by cycling at the floor (#379);
 * every figure of the page's three tables and of the sentences around them is
   the study's.
 
@@ -79,29 +80,47 @@ def test_committed_multipliers_are_the_frost_models(multipliers: pd.DataFrame) -
         np.testing.assert_allclose(multipliers[column], fresh[column], rtol=1e-9, atol=1e-12, err_msg=column)
 
 
-def test_committed_season_reproduces_in_its_coldest_class() -> None:
-    """Helena below -20 degC with the default band: 35 hours in a handful of bins, each a cycle solve."""
+@pytest.mark.parametrize(
+    "site, band, low, high, name, hours, cycles",
+    [
+        # 35 hours in a handful of bins, all at the unit's own speed.
+        ("helena", "3", -60.0, -20.0, "below -20", 35, False),
+        # Continuous at 2 and 3 degC, cycling with a frosting coil at 4 degC.
+        ("fairbanks", "none", 2.0, 5.0, "2 to 5", 484, True),
+    ],
+)
+def test_committed_season_reproduces_in_a_class(
+    site: str, band: str, low: float, high: float, name: str, hours: int, cycles: bool
+) -> None:
     bins = pd.read_csv(study.WEATHER_BINS)
-    weather = bins[(bins.site == "helena") & (bins.humidity == "dew_point") & (bins.T_out_C < -20.0)]
-    assert 3 <= len(weather) <= 40 and weather.hours.sum() == 35
-    fresh = study.totals(study.bin_results(weather, "helena", "3"), ["site", "band", "class"]).iloc[0]
+    weather = bins[(bins.site == site) & (bins.humidity == "dew_point") & (bins.T_out_C >= low) & (bins.T_out_C < high)]
+    assert 3 <= len(weather) <= 60 and weather.hours.sum() == hours
+    keys = ["site", "C_d", "band", "class"]
+    fresh = study.totals(study.bin_results(weather, site, band), keys).set_index("C_d")
     by_class = pd.read_csv(RESULTS / "seasonal_by_temperature.csv", dtype={"band": str})
     committed = by_class[
-        (by_class.site == "helena")
+        (by_class.site == site)
         & (by_class.humidity == "dew_point")
-        & (by_class.band == "3")
-        & (by_class["class"] == "below -20")
-    ].iloc[0]
-    for key in (
-        "hours",
-        "load_kWh",
-        "hp_heat_kWh",
-        "hp_electricity_kWh",
-        "backup_kWh",
-        "frosting_hours",
-        "scop_system",
-    ):
-        assert committed[key] == pytest.approx(fresh[key], rel=1e-6), key
+        & (by_class.band == band)
+        & (by_class["class"] == name)
+    ].set_index("C_d")
+    assert tuple(fresh.index) == tuple(committed.index) == study.C_D
+    assert (committed.cycling_hours > 0).all() == cycles
+    for C_d in study.C_D:
+        for key in committed.columns.drop(["site", "humidity", "band", "class"]):
+            assert committed.loc[C_d, key] == pytest.approx(fresh.loc[C_d, key], rel=1e-6, abs=1e-9), (C_d, key)
+
+
+def test_committed_season_cycles_below_the_floor_and_nowhere_else(season: pd.DataFrame) -> None:
+    index = ["site", "humidity", "band"]
+    assert list(season.C_d.unique()) == list(study.C_D)
+    reference, lossless = (season[season.C_d == C_d].set_index(index) for C_d in study.C_D)
+    # The coefficient moves the electricity of the cycling hours only.
+    for key in ("hours", "load_kWh", "hp_heat_kWh", "backup_kWh", "cycling_hours", "cycling_load_kWh"):
+        assert (reference[key] == lossless[key]).all(), key
+    assert (reference.electricity_kWh > lossless.electricity_kWh).all()
+    assert (season.cycling_load_kWh > 0.0).all() and (season.backup_kWh < 0.01 * season.load_kWh).all()
+    assert season.hp_heat_kWh.to_numpy() + season.backup_kWh.to_numpy() == pytest.approx(season.load_kWh, rel=1e-4)
 
 
 def _one_bin(T_out: float, RH: float, hours: int = 10) -> pd.DataFrame:
@@ -259,14 +278,18 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
     assert rows["Site (ASHRAE 169 zone)"] == [
         "Heating hours (below −10 °C)",
         "Seasonal COP, 3 K",
-        "No band",
-        "0 K",
-        "6 K",
+        "Seasonal COP, 3 K, C_d = 0",
+        "No band (%)",
+        "0 K (%)",
+        "6 K (%)",
     ]
     bins = pd.read_csv(study.WEATHER_BINS)
+    # The table is that of C_d = 0.25 but for one column.
+    assert "with C_d = 0.25 except where noted" in page and study.C_D == (0.25, 0.0)
+    season, lossless = season[season.C_d == 0.25], season[season.C_d == 0.0]
     spans: dict[str, list[float]] = {"band": [], "none": [], "reading": []}
     for label, site in SITE_ROWS.items():
-        hours, cop, *against = rows[label]
+        hours, cop, cop_lossless, *against = rows[label]
         zone = label.split("(")[1].split(",")[0]
         assert zone == study.SITES[site]["zone"]
         weather = bins[(bins.site == site) & (bins.humidity == "dew_point")]
@@ -275,10 +298,13 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
         at = {(r.humidity, r.band): r for r in season[season.site == site].itertuples()}
         for figure, reading in zip(cop.split(" / "), study.HUMIDITY_READINGS, strict=True):
             _quotes(figure, at[reading, "3"].scop_system, f"frost.rst, seasonal COP at {site}, {reading}")
+        without = {r.humidity: r for r in lossless[(lossless.site == site) & (lossless.band == "3")].itertuples()}
+        for figure, reading in zip(cop_lossless.split(" / "), study.HUMIDITY_READINGS, strict=True):
+            _quotes(figure, without[reading].scop_system, f"frost.rst, seasonal COP at {site}, {reading}, C_d = 0")
         for cell, band in zip(against, ("none", "0", "6"), strict=True):
             for figure, reading in zip(cell.split(" / "), study.HUMIDITY_READINGS, strict=True):
                 value = at[reading, band].electricity_vs_default_pct
-                _quotes(figure.removesuffix(" %").replace("+", ""), value, f"frost.rst, {site}, band {band}, {reading}")
+                _quotes(figure.replace("+", ""), value, f"frost.rst, {site}, band {band}, {reading}")
                 spans["none" if band == "none" else "band"].append(value)
         both = [at[reading, "3"].electricity_kWh for reading in study.HUMIDITY_READINGS]
         spans["reading"].append(100.0 * (1.0 - both[1] / both[0]))
@@ -302,6 +328,48 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
     readings = _sentence(page, "moves it by as much: {} % (Denver), {} % (Helena) and {} % (Fairbanks) with 3 K")
     for figure, value, site in zip(readings, spans["reading"], SITE_ROWS.values(), strict=True):
         _quotes(figure, value, f"frost.rst, effect of the humidity reading at {site}")
+
+
+def test_page_sentences_on_the_cycling_and_the_resistance_heat(page: str, season: pd.DataFrame) -> None:
+    reference = _sentence(page, "The table takes {}, the default for heating with a variable-speed unit")
+    lossless = _sentence(page, "and shows the seasonal COP without that loss, ``C_d = {}``, beside it")
+    assert tuple(_value(cell) for cell in reference + lossless) == study.C_D
+    assert "``PLF = 1 − C_d(1 − CR)``" in page
+    band, *shares = _sentence(
+        page,
+        "With a band of {} K the loads met by cycling are {} % (Denver), {} % (Helena) and {} % (Fairbanks) of the "
+        "season's",
+    )
+    assert band == study.DEFAULT_BAND
+    share = 100.0 * season.cycling_load_kWh / season.load_kWh
+    for figure, site in zip(shares, SITE_ROWS.values(), strict=True):
+        for value in share[(season.site == site) & (season.band == band)]:  # either reading and coefficient
+            _quotes(figure, value, f"frost.rst, load met by cycling at {site}")
+    (backup,) = _sentence(page, "That is at most {} % of the season's load")
+    _quotes(backup, (100.0 * season.backup_kWh / season.load_kWh).max(), "frost.rst, resistance heat")
+
+    loss, points = _sentence(
+        page,
+        "The loss at the starts lowers the seasonal COP by up to {} and changes the effect of a band by at most {} "
+        "percentage points",
+    )
+    index = ["site", "humidity", "band"]
+    with_loss, without = (season[season.C_d == C_d].set_index(index) for C_d in study.C_D)
+    _quotes(loss, (without.scop_system - with_loss.scop_system).max(), "frost.rst, COP lost at the starts")
+    effect = without.electricity_vs_default_pct - with_loss.electricity_vs_default_pct
+    _quotes(points, effect.abs().max(), "frost.rst, effect of the starts on that of a band")
+
+
+def test_page_statement_on_the_cop_of_the_floor(page: str) -> None:
+    """ "at a lower COP than with more air at the same compressor speed": the floor against 20 % more heat."""
+    assert "at a lower COP than with more air at the same compressor speed" in re.sub(r"\s+", " ", page)
+    unit = AirSourceHeatPump()
+    condition = {"T0": 10.0, "T_a_room": study.T_ROOM, "RH_out": 0.5}
+    q_min = unit.analyze_steady(Q_r_iu=-500.0, **condition)["Q_min [W]"]
+    floor, more = (unit.analyze_steady(Q_r_iu=-factor * q_min, **condition) for factor in (1.001, 1.2))
+    assert floor["cmp_rpm [rpm]"] == pytest.approx(more["cmp_rpm [rpm]"], rel=1e-6)
+    assert min(more[key] / floor[key] for key in ("dV_iu_a [m3/s]", "dV_ou_a [m3/s]")) > 1.2
+    assert abs(more["Q_ref_iu [W]"]) / more["E_tot [W]"] > 1.2 * abs(floor["Q_ref_iu [W]"]) / floor["E_tot [W]"]
 
 
 def test_page_sentence_on_the_two_readings_in_cold_air(page: str) -> None:

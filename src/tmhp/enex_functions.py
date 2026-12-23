@@ -231,6 +231,7 @@ def calc_mixing_valve_temp(T_tank_w_K, T_tank_w_in_K, T_mix_w_out_K):
     -------
     dict
         ``{'alp': float, 'T_mix_w_out': float, 'T_mix_w_out_K': float}``
+
         - ``alp``: hot-water fraction [0–1]
         - ``T_mix_w_out``: actual service temperature [°C]
         - ``T_mix_w_out_K``: actual service temperature [K]
@@ -262,10 +263,11 @@ def calc_mixing_valve_flows(dV_mix_out: float, alp: float) -> dict:
     Returns
     -------
     dict
-        Dictionary containing generic mixing valve mass balances:
-        - `dV_hot_in`: Flow rate drawn from the hot source [m³/s]
-        - `dV_cold_in`: Flow rate drawn from the cold source [m³/s]
-        - `dV_mix_out`: Total mixed flow rate [m³/s]
+        The flows of the valve:
+
+        - ``dV_hot_in``: flow rate drawn from the hot source [m³/s]
+        - ``dV_cold_in``: flow rate drawn from the cold source [m³/s]
+        - ``dV_mix_out``: total mixed flow rate [m³/s]
     """
     dV_hot_in = alp * dV_mix_out
     dV_cold_in = (1.0 - alp) * dV_mix_out
@@ -341,7 +343,7 @@ def calc_boussinessq_mixing_flow(T_upper, T_lower, A, dz, C_d=0.1):
 
     Notes
     -----
-    TODO: C_d value should be calculated based on physical equations.
+    ``C_d`` is an empirical constant. It is not derived from the geometry of the tank.
     """
     from .constants import beta, g
 

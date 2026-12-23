@@ -61,10 +61,11 @@ html.dark .tmhp-day {
 .tmhp-day .day-row strong { display: block; font-size: 15px; color: var(--day-trace); }
 .tmhp-day .day-scrubber { margin: 8px 0 4px; }
 .tmhp-day #day-time { font-size: 19px; }
+/* The middle of the thumb, 16 px wide, goes from the first minute of the traces to the last. */
 .tmhp-day input[type=range] {
     display: block;
-    width: 100%;
-    margin: 0;
+    width: calc(100% + 16px);
+    margin: 0 -8px;
     height: 34px;
     accent-color: var(--day-primary);
     cursor: ew-resize;

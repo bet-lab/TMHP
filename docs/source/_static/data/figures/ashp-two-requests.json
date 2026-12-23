@@ -1,0 +1,10 @@
+{
+"inputs": "450d607d429a670a",
+"x": {"name":"Heat","unit":"W","domain":[0,6000],"ticks":[0,2000,4000,6000]},
+"left": 164,
+"right": 96,
+"keys": [{"label":"Sensible heat","role":"water","mark":"fill"},{"label":"Latent heat","role":"context","mark":"fill"}],
+"marks": [{"at":4000}],
+"rows": [{"name":"Total basis: coil","text":"uses 909 W","segments":[{"from":0,"to":3241.0,"role":"water","label":"3,241 W"},{"from":3241.0,"to":4000.0,"role":"context","label":"759 W"}]},{"name":"Total basis: room","segments":[{"from":0,"to":3218.0,"role":"water","label":"3,218 W"}]},{"name":"Sensible basis: coil","text":"uses 1,647 W","segments":[{"from":0,"to":4023.0,"role":"water","label":"4,023 W"},{"from":4023.0,"to":5938.0,"role":"context","label":"1,914 W"}]},{"name":"Sensible basis: room","segments":[{"from":0,"to":4000.0,"role":"water","label":"4,000 W"}]}],
+"table": {"title":"The heat balance of each request","columns":["Basis","Coil heat [W]","Sensible [W]","Latent [W]","Indoor fan [W]","Out of the room air [W]","Electricity [W]"],"digits":[null,0,0,0,0,0,0],"rows":[["total",4000.0,3241.0,759.0,23.0,3218.0,909.0],["sensible",5938.0,4023.0,1914.0,23.0,4000.0,1647.0]]}
+}

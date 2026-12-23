@@ -1,0 +1,141 @@
+.. _time-step-and-thermostat:
+
+========================
+Time step and thermostat
+========================
+
+A 15 kW machine on the default 151 L tank fills the 5 K thermostat band
+in about 3.5 minutes. With any longer step the tank reaches a bound
+part-way through a step. The three boilers' ``analyze_dynamic`` and ``step()``
+therefore follow the thermostat inside each step, and a row reports what
+the step added up to.
+
+Inside one step
+===============
+
+.. chart:: run-chart
+   :data: one-step
+   :name: thermostat-one-step
+   :alt: The tank cools from 60.8 to 60 °C, the compressor lifts it to 65 °C in 5.4 minutes and stops, and the tank cools again. The row of a 15-minute step reports the same end temperature and the same average heat.
+
+   A quarter hour of the default boiler at 5 °C outdoors with a draw of 3 L/min,
+   solved in steps of 5 seconds. One step of 15 minutes ends at the same tank
+   temperature, and its row holds the average of the heat.
+
+- The tank heat balance over the step is linearised in the tank
+  temperature (draw-off, envelope loss and subsystem heat), and the
+  switching events are found on its exact solution: the compressor
+  stops when the tank reaches the upper bound and starts when it falls to
+  the lower bound, possibly several times in one long step.
+- The cycle is quasi-steady: it is solved once per step at the mean tank
+  temperature of the compressor's run in that step, and the step reports
+  the run-time fraction with the averaged heat and power.
+- The tank update itself stays the implicit balance over the step, fed
+  with that average heat, so the first-law balance closes for every
+  ``dt_s``.
+
+How long a step may be
+======================
+
+Results converge as ``dt_s`` shrinks instead of drifting with
+it. For the default ASHPB, a 24 h run with hot-water draws gives the same
+daily heat input and electricity within about 2 % from 60 s to 900 s
+steps, and never exceeds the upper bound.
+
+What a long step still loses is the resolution of its inputs: a 30-minute draw
+averaged over an hourly step is a gentler draw, so the tank dips less
+and hourly results differ from minute results by the inputs, not by the
+controller. A 1-minute step resolves typical hot-water draws; 10–15 min
+steps (common co-simulation exchange intervals) are fine for daily or
+annual energy.
+
+The bounds of the band
+======================
+
+An ASHPB asks for 60 and 65 °C as its lower and upper bounds, a GSHPB and a WSHPB
+for 55 and 65 °C. The condensing limit of a refrigerant can lower them: with R32
+the bounds are 53 and 58 °C on the ASHPB, 55 and 58 °C on the other two. Read
+``T_tank_w_lower_bound`` and ``T_tank_w_upper_bound`` on the boiler for the
+effective values.
+
+The constructors refuse set points outside 0–100 °C, and the heat pump
+never heats the tank past 100 °C even when a minimum run time
+holds it past the upper bound; the solar collector loops stop at their own
+storage limit (``T_stc_tank_max``, 85 °C). If heat from another source takes
+the tank above 100 °C anyway, a ``RuntimeWarning`` says so: the lumped
+tank has no boiling or relief valve.
+
+``hp_on_schedule`` limits when the heat pump may run, as windows
+``[(start_h, end_h), ...]`` of the hour of day (``start_h <= hour <
+end_h``). ``None`` (the default) is always; an empty list has no window,
+so the heat pump never runs, as ``[(0, 0)]``.
+
+Minimum run and rest times
+==========================
+
+By default the compressor can start and stop at any moment. Real
+compressors are held to a minimum run and rest time (typically 3–5
+minutes); set ``min_on_time_s`` / ``min_off_time_s`` on the boiler to
+apply them. A minimum run holds the compressor past the upper bound, so
+the tank overshoots it by up to ``hp_capacity * min_on_time_s / C_tank``.
+
+The envelope stop
+=================
+
+The three boilers also stop the compressor inside the step at their
+*envelope stop*: the tank temperature at which the nameplate duty would
+condense above ``T_cond_max``, that is the saturation temperature at the
+condensing-limit pressure (the bubble point for a blend) less the tank
+heat-exchanger approach ``hp_capacity / K_tank_hx``. The approach is
+7.01 K, so the stop is 67.99 °C for the default R290 boilers
+(``T_cond_max`` 75 °C) and 57.99 °C for an R32 ASHPB (65 °C).
+With the default ``condensing_limit_control="stop"``, a requested upper set
+point above the stop is capped there (see :ref:`GSHPB default sizing <gshpb-defaults>`); the
+default 65 °C of the R290 GSHPB and WSHPB lies below it.
+
+The stop matters when a minimum run time would carry the run past it, and the
+protection stop outranks the minimum run time. Without the stop, a minimum
+run would carry the tank past it by an amount that depends on the step.
+
+.. dropdown:: A minimum run time of 30 minutes, with three step lengths
+
+   With
+   ``min_on_time_s=1800``, a 2 h run from 50 °C with no draw and a 7 °C
+   source (outdoor air for the ASHPB) stops the
+   compressor once, in a ``condensing_limit`` stop and not in a
+   ``condensing_temp_above_max`` step, with 60, 300 and 600 s steps alike:
+   the default R290 GSHPB and WSHPB at 67.99 °C, an R32 ASHPB at 57.99 °C,
+   the tank peaking within 0.03 K below the stop.
+
+The stop also acts in a ``"stratified"`` or ``"hybrid"`` tank whose coil water is
+hotter than the tank mean the thermostat reads (a coil in the top node):
+there the stop is
+the run time at the nameplate duty after which the water around the coil
+gets to the envelope stop, found on trial steps of the node model. While
+the thermostat still calls at the stop, the compressor holds the water at
+it (it runs the share of the step that delivers the heat the water loses,
+one start), instead of failing step after step; a lumped tank called at
+its envelope stop is held there against its losses the same way. Such a
+step is a normal stop: ``failure_reason`` stays ``"none"`` and
+``hp_stop_reason`` is ``"condensing_limit"``.
+
+Charging past the stop at a reduced duty
+========================================
+
+An inverter unit does not stop at that temperature: it slows its compressor
+and keeps charging at the duty the limit leaves. Build the boiler with
+``condensing_limit_control="reduce_duty"`` to model it (lumped tanks): the
+run then goes on past the envelope stop, the tank approaching the limit as a
+first-order lag that is solved inside the step, and ends where the limit
+leaves less than the compressor's smallest continuous duty (or at 100 °C,
+``hp_stop_reason == "boiling_limit"``, if that comes first).
+
+This applies in the source states in which the condensing limit governs that
+whole stretch. In the others (a cold source that brings in the pressure-ratio
+ceiling, the freezing limit, a discharge-temperature limit or a low speed
+ceiling), the step is the one ``"stop"`` solves, and ``reduced_duty_withheld``
+says why. Its value is ``"cycle"`` where a cycle did not run as required and
+gave no name. One of the causes of that is a limit that the check of the source
+state did not see, and with such a limit the charge depends on the step size.
+:ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge
+and lists the causes.

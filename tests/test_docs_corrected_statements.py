@@ -435,7 +435,7 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
     T_mid, asked_mid, _ = checked[1]
     steady = _quiet(warm.analyze_steady, T_tank_w=T_mid, T0=35.0, Q_ref_tank=warm.hp_capacity)
     assert steady["Q_ref_tank [W]"] == pytest.approx(asked_mid, rel=2e-3)
-    # On a frosting coil (R290, −7 °C): one m and one Q_defrost over the stretch, the stop with both, and the line
+    # On a frosting coil (R290, −3 °C): one m and one Q_defrost over the stretch, the stop with both, and the line
     # below the steady duty under the default frost correction.
     ref, capacity, T0 = _FROST_LINE_CASE
     frosting, checked = _stretch_cycles(T0, ref)
@@ -535,32 +535,25 @@ OFF_STATE = (
     "reports ``discharge_temp_above_max`` or ``condensing_temp_above_max`` instead, since that limit keeps the unit "
     "off whatever stopped the larger duties."
 )
-COIL_EXCESS = (
-    "Boilers report this reason when their search of smaller duties finds none that runs, and ASHPB also at once when "
-    "its outdoor coil absorbs more than the cycle takes at the smallest airflow (``failure_detail == "
-    '"outdoor_coil_excess_at_min_airflow"``), which a smaller duty makes worse.'
-)
 FAILURE_PAGE_SEARCH_PHRASES = (
     OFF_STATE,
-    COIL_EXCESS,
+    "Boilers report this reason when their search of smaller duties finds none that runs.",
     "A boiler reports it when its search of smaller duties finds none that runs: otherwise it runs at the duty the "
-    'search finds (``capacity_clamped == "max"``). ASHPB reports it at once, without a search, when its outdoor coil '
-    'absorbs more than the cycle takes at the smallest airflow (``failure_detail == "outdoor_coil_excess_at_min_airflow"``): '
-    "a smaller duty makes that worse.",
+    'search finds (``capacity_clamped == "max"``).',
     "and the search of smaller duties finds no duty inside the limit.",
     "A boiler request above the ceiling for which the search of smaller duties finds one that runs is not a failure",
     "A request for which the search finds a *smaller* duty that runs is not a failure",
     "only when the search finds no duty that runs.",
-    "Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in``, ``optimizer_failed`` and ASHPB's "
-    '``hx_not_converged`` with ``failure_detail == "outdoor_coil_excess_at_min_airflow"``.',
+    "Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in`` and ``optimizer_failed``.",
 )
 CONSTANT_FAN = (
     "A request the coil cannot carry is answered as for a variable fan: the unit runs at a smaller duty when its "
     'search finds one that runs (``capacity_clamped == "max"``). ASHPB runs at the duty its search of smaller duties '
     'finds the coil to carry (``capacity_binding == "outdoor_coil"``); ASHP and GSHP whose indoor fan is the constant '
-    'one run at the duty the indoor coil carries (``capacity_binding == "cycle"``). A request below the least the coil '
-    "carries at its one airflow has no operating point, and a smaller duty does not help: the unit is off with "
-    '``failure_reason == "hx_not_converged"`` (ASHPB: ``failure_detail == "outdoor_coil_excess_at_min_airflow"``).'
+    'one run at the duty the indoor coil carries (``capacity_binding == "cycle"``). A coil that evaporates carries any '
+    "smaller request: at the smallest approach the superheat admits it has area to spare (:ref:`fixed-superheat`). A "
+    "coil that condenses does not, and a request below the least it carries at its one airflow has no operating point: "
+    'the unit is off with ``failure_reason == "hx_not_converged"``.'
 )
 LIMITS_PAGE_SEARCH_PHRASES = (CONSTANT_FAN,)
 #: The boilers' duty search, on the compressor page (*Answering a point outside the envelope*).
@@ -647,40 +640,40 @@ def _own_solve(model):
 
 
 def test_a_boiler_search_between_rungs_refused_by_different_limits() -> None:
-    # R290 with a discharge limit of 110 degC: with the suction dry at the set superheat (#357) no default unit has a
+    # R290 with a discharge limit of 116 degC: with the suction dry at the set superheat (#357) no default unit has a
     # duty that runs between two rungs refused for different reasons.
-    model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", T_dis_max=110.0)
+    model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", T_dis_max=116.0)
 
     def own(*args) -> dict:  # a duty's own solve, without the search
         return _quiet(_own_solve(model), model, *args)
 
     _once(_page("results", "failure-reasons.rst"), SEARCH_METHOD)
-    # 50 °C tank, −30 °C outdoor, 15 kW asked: no rung runs; the rungs of 25 % and 10 % are refused, the upper by the
+    # 51 °C tank, −25 °C outdoor, 15 kW asked: no rung runs; the rungs of 25 % and 10 % are refused, the upper by the
     # pressure ratio (a smaller duty cures it) and the lower by the discharge (a larger duty cures it).
     request = 15000.0
-    assert all(own(50.0, -30.0, f * request)["failure_reason"] != "none" for f in _REDUCTION_LADDER)
-    upper, lower = (own(50.0, -30.0, f * request) for f in _REDUCTION_LADDER[-2:])
+    assert all(own(51.0, -25.0, f * request)["failure_reason"] != "none" for f in _REDUCTION_LADDER)
+    upper, lower = (own(51.0, -25.0, f * request) for f in _REDUCTION_LADDER[-2:])
     assert upper["failure_reason"] == "pr_above_max" and lower["failure_reason"] == "discharge_temp_above_max"
     # Between them the search finds a duty that runs, and goes on from it: 1 % of the request above is refused.
-    found = _quiet(model.analyze_steady, 50.0, -30.0, request)
+    found = _quiet(model.analyze_steady, 51.0, -25.0, request)
     assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
     assert _REDUCTION_LADDER[-1] * request < found["Q_ref_tank [W]"] < _REDUCTION_LADDER[-2] * request
     first = 0.5 * sum(f * request for f in _REDUCTION_LADDER[-2:])
-    assert own(50.0, -30.0, first)["failure_reason"] == "none" and found["Q_ref_tank [W]"] > first
-    assert own(50.0, -30.0, found["Q_ref_tank [W]"] + _REDUCTION_REL_TOL * request)["failure_reason"] != "none"
+    assert own(51.0, -25.0, first)["failure_reason"] == "none" and found["Q_ref_tank [W]"] > first
+    assert own(51.0, -25.0, found["Q_ref_tank [W]"] + _REDUCTION_REL_TOL * request)["failure_reason"] != "none"
     # Against a 55 °C tank the smallest rung meets the pressure ratio too: the search stops there, and the off state
     # keeps the request's own reason.
-    assert own(55.0, -30.0, request)["failure_reason"] == "pr_above_max"
-    assert own(55.0, -30.0, _REDUCTION_LADDER[-1] * request)["failure_reason"] == "pr_above_max"
-    off, tried = _searched(model, 55.0, -30.0, request)
+    assert own(55.0, -25.0, request)["failure_reason"] == "pr_above_max"
+    assert own(55.0, -25.0, _REDUCTION_LADDER[-1] * request)["failure_reason"] == "pr_above_max"
+    off, tried = _searched(model, 55.0, -25.0, request)
     assert off["failure_reason"] == "pr_above_max" and off["Q_ref_tank [W]"] == 0.0
     assert tried == [_REDUCTION_LADDER[-1] * request]
-    # It does not try below the smallest rung: at 50 °C and −30 °C, 37.5 kW asked, the rung of 3.75 kW meets the
+    # It does not try below the smallest rung: at 51 °C and −25 °C, 37.5 kW asked, the rung of 3.75 kW meets the
     # pressure ratio and the unit is off, though 2.625 kW runs.
-    off, tried = _searched(model, 50.0, -30.0, 37500.0)
+    off, tried = _searched(model, 51.0, -25.0, 37500.0)
     assert off["failure_reason"] == "pr_above_max" and off["Q_ref_tank [W]"] == 0.0
     assert tried == [_REDUCTION_LADDER[-1] * 37500.0]
-    assert own(50.0, -30.0, 2625.0)["failure_reason"] == "none"
+    assert own(51.0, -25.0, 2625.0)["failure_reason"] == "none"
 
 
 def _searched(model, *args) -> tuple[dict, list[float]]:
@@ -706,25 +699,27 @@ def _searched(model, *args) -> tuple[dict, list[float]]:
 def test_the_off_state_reason_when_the_smallest_duty_condenses_above_the_limit() -> None:
     _once(_page("results", "failure-reasons.rst"), OFF_STATE)
     model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32")
-    # 65 °C tank, −15 °C outdoor, 15 kW asked: the request's own solve meets the pressure-ratio ceiling, and the
+    # 65 °C tank, −12 °C outdoor, 15 kW asked: the request's own solve meets the pressure-ratio ceiling, and the
     # smallest duty tried condenses above the limit; the off state names the condensing limit.
     request = 15000.0
-    assert _quiet(_own_solve(model), model, 65.0, -15.0, request)["failure_reason"] == "pr_above_max"
-    smallest = _quiet(_own_solve(model), model, 65.0, -15.0, _REDUCTION_LADDER[-1] * request)
+    assert _quiet(_own_solve(model), model, 65.0, -12.0, request)["failure_reason"] == "pr_above_max"
+    smallest = _quiet(_own_solve(model), model, 65.0, -12.0, _REDUCTION_LADDER[-1] * request)
     assert smallest["failure_reason"] == "condensing_temp_above_max"
-    row = _quiet(model.analyze_steady, 65.0, -15.0, request)
+    row = _quiet(model.analyze_steady, 65.0, -12.0, request)
     assert row["failure_reason"] == "condensing_temp_above_max" and row["Q_ref_tank [W]"] == 0.0
 
 
-def test_an_outdoor_coil_too_large_at_its_smallest_airflow_is_refused_at_once() -> None:
-    _once(_page("results", "failure-reasons.rst"), COIL_EXCESS)
+def test_an_outdoor_coil_too_large_at_its_smallest_airflow_runs_with_area_to_spare() -> None:
+    """The coil could take more than the cycle: it runs at the smallest approach, without a search of smaller duties."""
+    flow = 10.0
     model = _quiet(
         tmhp.AirSourceHeatPumpBoiler,
         ref="R32",
-        dV_fan_a_rated=10.0,
-        dV_fan_a_min=10.0,
-        dV_fan_a_max=10.0,
+        dV_fan_a_rated=flow,
+        dV_fan_a_min=flow,
+        dV_fan_a_max=flow,
         UA_ou_rated=30000.0,
+        outdoor_wet_coil=False,
     )
     import tmhp.compressor_envelope as envelope
 
@@ -737,9 +732,12 @@ def test_an_outdoor_coil_too_large_at_its_smallest_airflow_is_refused_at_once() 
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(envelope, "_reduce_to_envelope", spy)
-        row = _quiet(model.analyze_steady, 30.0, 15.0, 3000.0)
-    assert row["failure_reason"] == "hx_not_converged"
-    assert row["failure_detail"] == "outdoor_coil_excess_at_min_airflow" and row["Q_ref_tank [W]"] == 0.0
+        row = _quiet(model.analyze_steady, 30.0, 15.0, 6000.0)
+    assert row["failure_reason"] == "none" and row["Q_ref_tank [W]"] == pytest.approx(6000.0)
+    approach = row["T_ou_a_in [°C]"] - row["T_ref_evap_sat [°C]"]
+    assert approach == pytest.approx(model.dT_superheat + model.dT_hx_min, abs=1e-6)
+    # The conductance reported is that of the area in use, a small part of the coil's.
+    assert row["UA_ou [W/K]"] < 0.1 * model.UA_ou_rated
     assert searched == []  # no search of smaller duties
 
 
@@ -769,13 +767,19 @@ def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
     row = _quiet(boiler.analyze_steady, 40.0, 7.0, 9000.0)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
     assert row["capacity_binding"] == "outdoor_coil" and 0.0 < row["Q_ref_tank [W]"] < 9000.0
-    # Below the least the coil carries: ASHP's indoor fan held at its rated flow, 2 kW of cooling for a saturated
-    # 27 °C room; ASHPB's 30 kW/K outdoor coil held at 10 m³/s (the detail is in the test above).
+    # Less than the coil carries, evaporating: ASHP's indoor fan held at its rated flow, 2 kW of cooling for a
+    # saturated 27 °C room. The unit runs as asked, at the smallest approach (ASHPB's outdoor coil: the test above).
     default = _quiet(tmhp.AirSourceHeatPump)
     held = _quiet(
         tmhp.AirSourceHeatPump, dV_iu_fan_a_min=default.dV_iu_fan_a_rated, dV_iu_fan_a_max=default.dV_iu_fan_a_rated
     )
     row = _quiet(held.analyze_steady, 2000.0, 15.0, 27.0, RH_room=1.0, verbose=False, postprocess=False)
+    assert row["failure_reason"] == "none" and row["Q_ref_iu [W]"] == pytest.approx(2000.0)
+    assert 27.0 - row["T_ref_evap_sat [°C]"] == pytest.approx(held.dT_superheat + held.dT_hx_min, abs=1e-6)
+    # Condensing: GSHP's indoor fan held at 1.5 times its rated flow, 900 W of heating for a 20 °C room.
+    flow = 1.5 * _quiet(tmhp.GroundSourceHeatPump).dV_iu_fan_a_rated
+    held = _quiet(tmhp.GroundSourceHeatPump, dV_iu_fan_a_rated=flow, dV_iu_fan_a_min=flow, dV_iu_fan_a_max=flow)
+    row = _quiet(held.analyze_steady, -900.0, 7.0, 20.0)
     assert row["failure_reason"] == "hx_not_converged" and row["Q_ref_iu [W]"] == 0.0
     assert row["capacity_clamped"] is None
 

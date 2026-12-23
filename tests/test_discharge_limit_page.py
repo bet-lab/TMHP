@@ -56,7 +56,8 @@ def test_the_counts_of_short_and_off_points(points: pd.DataFrame) -> None:
         f"the scored ASHPB units, all of them R32. {len(short)} points are delivered short of their published duty "
         f'with ``capacity_binding`` ``"discharge_temperature"``, and {len(off)} are off with ``failure_reason`` '
         f'``"discharge_temp_above_max"``: the three Panasonic R32 units at −15 °C outdoors against 55 and 60 °C '
-        "leaving water, and the Samsung 14 kW unit at −10 °C against 65 °C."
+        "leaving water and at −7 °C against 60 °C, the smallest of them (WH-MXC09J3E8) also at −15 °C against 45 °C, "
+        "and the Samsung 14 kW unit at −10 °C against 65 °C."
     ) in page
     scope = _flat("concepts/scope-and-limits.rst")
     assert (
@@ -64,8 +65,15 @@ def test_the_counts_of_short_and_off_points(points: pd.DataFrame) -> None:
         f"scored units, all R32: {len(short)} are delivered short and {len(off)} are off. None of them is scored"
     ) in scope
     samsung = off.slug == SAMSUNG
-    assert set(off[~samsung].slug) == {"panasonic_wh_mxc09j3e8", "panasonic_wh_mxc12j9e8", "panasonic_wh_mxc16j9e8"}
-    assert set(zip(off[~samsung].t_source_C, off[~samsung].t_sink_C, strict=True)) == {(-15.0, 55.0), (-15.0, 60.0)}
+    points_off = {
+        slug: set(zip(unit.t_source_C, unit.t_sink_C, strict=True)) for slug, unit in off[~samsung].groupby("slug")
+    }
+    common = {(-15.0, 55.0), (-15.0, 60.0), (-7.0, 60.0)}
+    assert points_off == {
+        "panasonic_wh_mxc09j3e8": common | {(-15.0, 45.0)},
+        "panasonic_wh_mxc12j9e8": common,
+        "panasonic_wh_mxc16j9e8": common,
+    }
     assert list(zip(off[samsung].t_source_C, off[samsung].t_sink_C, strict=True)) == [(-10.0, 65.0)]
     # The harness checklist sends a contributor to the page that holds these counts.
     checklist = " ".join((ROOT / "validation" / "README.md").read_text(encoding="utf-8").split())
@@ -144,7 +152,7 @@ def test_the_example_of_the_option() -> None:
     table = source.split(":name: suction-cooling-example", 1)[1].split("The two COPs", 1)[0]
     cells = [re.sub(r"\s+", " ", cell).strip() for cell in re.split(r"\n   (?:\* - |  - )", table)][1:]
     header, *rows = [cells[i : i + 3] for i in range(0, len(cells), 3)]
-    assert header == ["Outdoor", "Default (dry suction)", "``x_suction_min=0.9``"] and len(rows) == 3
+    assert header == ["Outdoor", "Default (dry suction)", "``x_suction_min=0.9``"] and len(rows) == 4
     default, cooled = (
         AirSourceHeatPumpBoiler(ref="R32", hp_capacity=15000.0, **settings) for settings in ({}, {"x_suction_min": 0.9})
     )

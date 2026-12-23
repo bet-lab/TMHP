@@ -267,21 +267,18 @@ def test_readme_quotes_the_stated_biases(points: pd.DataFrame) -> None:
     discharge = short[short.capacity_binding == "discharge_temperature"]
     condensing = short[short.capacity_binding == "condensing_temperature"]
     assert len(at_ceiling) + len(discharge) + len(condensing) == len(short)
-    words = {3: "three", 4: "four", 10: "ten"}
+    words = {3: "three", 4: "four", 6: "six"}
     assert (
         f"{words[len(at_ceiling)]} at the 120 rev/s speed ceiling (all three because of the frost adjustment), "
         f"{words[len(discharge)]} on the discharge-temperature limit and {words[len(condensing)]} of the Samsung unit "
         "at 65 °C leaving water on the R32 condensing limit"
     ) in text
     assert set(off.failure_reason) == {"discharge_temp_above_max"}
-    above, (samsung,) = off[off.t_source_C == -15.0], off[off.t_source_C != -15.0].itertuples()
-    assert set(above.t_sink_C) == {55.0, 60.0}
-    assert (samsung.slug, samsung.t_source_C, samsung.t_sink_C) == ("samsung_ehs_mono_ht_r32_14kw", -10.0, 65.0)
+    assert set(off.refrigerant) == {"R32"} and off.t_source_C.max() <= -7.0 and off.t_sink_C.min() >= 45.0
     assert (
-        f"The other {len(off)} do not run: six at -15 °C outdoor with 55 and 60 °C leaving water discharge above the "
-        "limit at every duty tried, and the Samsung unit at -10 °C with 65 °C condenses above its limit at the larger "
-        "duties and discharges above `T_dis_max` at the smaller ones."
-    ) in text and len(above) == 6
+        f"The other {len(off)}, all R32 units in cold air with hot water, do not run: they discharge above "
+        "`T_dis_max` at every duty tried."
+    ) in text
     from tmhp.compressor_efficiency import COEFFICIENT_VERSION
 
     assert f"(`{COEFFICIENT_VERSION}`)" in text
@@ -450,7 +447,7 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     discharge = short[short.capacity_binding == "discharge_temperature"]
     condensing = short[short.capacity_binding == "condensing_temperature"]
     assert len(at_ceiling) + len(discharge) + len(condensing) == len(short)
-    words = {3: "Three", 4: "four", 10: "Ten"}
+    words = {3: "Three", 4: "four", 6: "Six"}
     assert f"{words[len(at_ceiling)]} short points run at the 120 rev/s speed ceiling" in text
     assert set(at_ceiling.unit) == {"WH-WXG16ME8"} and set(at_ceiling.t_source_C) == {-15.0}
     sinks = sorted(int(t) for t in at_ceiling.t_sink_C)
@@ -461,11 +458,17 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         'discharge-temperature limit (``capacity_binding == "discharge_temperature"``)'
     ) in text
     mxc = discharge[discharge.unit.str.startswith("WH-MXC")]
-    assert mxc.unit.nunique() == 3 and set(zip(mxc.t_source_C, mxc.t_sink_C, strict=True)) == {
-        (-15.0, 45.0),
-        (-7.0, 55.0),
-        (-7.0, 60.0),
+    assert set(zip(mxc.unit, mxc.t_source_C, mxc.t_sink_C, strict=True)) == {
+        ("WH-MXC12J9E8", -15.0, 45.0),
+        ("WH-MXC16J9E8", -15.0, 45.0),
+        ("WH-MXC09J3E8", -7.0, 55.0),
+        ("WH-MXC12J9E8", -7.0, 55.0),
+        ("WH-MXC16J9E8", -7.0, 55.0),
     }
+    assert (
+        "WH-MXC12 and WH-MXC16 at -15 °C outdoor with 45 °C leaving water, the three WH-MXC units at -7 °C with 55 °C, "
+        "and the Samsung unit at -10 °C with 50 °C."
+    ) in text
     samsung = discharge[discharge.slug == "samsung_ehs_mono_ht_r32_14kw"]
     assert list(zip(samsung.t_source_C, samsung.t_sink_C, strict=True)) == [(-10.0, 50.0)] and len(mxc) + len(
         samsung
@@ -476,24 +479,15 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         f"The other {words[len(condensing)]} are the Samsung unit at 65 °C leaving water, held at {ratio.min():.0f} "
         f"to {ratio.max():.0f} % of the duty by the 65 °C condensing limit of R32"
     ) in text
-    samsung_off = off.slug == "samsung_ehs_mono_ht_r32_14kw"
-    above = off[~samsung_off]
+    cold = {(-15.0, 55.0), (-15.0, 60.0), (-7.0, 60.0)}
+    expected_off = {(unit, *at) for unit in ("WH-MXC09J3E8", "WH-MXC12J9E8", "WH-MXC16J9E8") for at in cold}
+    expected_off |= {("WH-MXC09J3E8", -15.0, 45.0), ("Samsung EHS Mono HT Quiet R32 14 kW", -10.0, 65.0)}
+    assert set(zip(off.unit, off.t_source_C, off.t_sink_C, strict=True)) == expected_off
+    assert set(off.failure_reason) == {"discharge_temp_above_max"} and len(off) == 11
     assert (
-        len(above) == 6
-        and above.unit.nunique() == 3
-        and set(zip(above.t_source_C, above.t_sink_C, strict=True))
-        == {
-            (-15.0, 55.0),
-            (-15.0, 60.0),
-        }
-    )
-    (hot,) = off[samsung_off].itertuples()
-    assert (hot.t_source_C, hot.t_sink_C) == (-10.0, 65.0)
-    assert (
-        "six are the three WH-MXC units at -15 °C outdoor with 55 and 60 °C leaving water, above ``T_dis_max`` at "
-        "every duty the search tries, and one is the Samsung unit at -10 °C with 65 °C, which condenses above the "
-        "limit from about 78 % of the published duty up and discharges above ``T_dis_max`` at every smaller duty the "
-        "search tries. All seven report ``discharge_temp_above_max``."
+        "The eleven points that do not run discharge above ``T_dis_max`` at every duty the search tries: the three "
+        "WH-MXC units at -15 °C outdoor with 55 and 60 °C leaving water and at -7 °C with 60 °C, WH-MXC09 at -15 °C "
+        "with 45 °C, and the Samsung unit at -10 °C with 65 °C. All eleven report ``discharge_temp_above_max``."
     ) in text
     air = points[points.model_class == "ASHP"]
     assert air.usable.all()
@@ -648,12 +642,12 @@ def test_parity_capacity_tables_print_the_manifest(page: str, model_class: str) 
         )
     assert _capacity_rows(page) == expected
     if model_class == "ASHPB":
-        # "Compressor speed binds three of the ASHPB points, the discharge-temperature limit binds ten, and the
+        # "Compressor speed binds three of the ASHPB points, the discharge-temperature limit binds six, and the
         # condensing temperature limit binds four." (No point stopped on the discharge limit before #357.)
         counts = scores["adopted"]["capacity_binding_counts"]
         assert set(counts) == {"compressor", "condensing_temperature", "discharge_temperature"}
         flat = _flat(page)
-        words = {**_COUNT_WORDS, 10: "ten"}
+        words = _COUNT_WORDS
         assert (
             f"Compressor speed binds {words[counts['compressor']]} of the ASHPB points, the discharge-temperature "
             f"limit binds {words[counts['discharge_temperature']]}, and the condensing temperature limit binds "
@@ -1165,7 +1159,7 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
         assert f"{w55} and {w65} % at {size}" in flat, (size, w55, w65)
     # Since the frost correction at the evaporating temperature (#280) the 16 kW machine is no longer
     # under-predicted, and with the rating-point LMTD defaults (#311) it runs above its catalogue at both points:
-    # "the 9 and 12 kW units below and the 16 kW one up to 1.1 % above".
+    # "the 9 and 12 kW units below and the 16 kW one up to 1.0 % above".
     assert min(shortfalls["9 kW"] + shortfalls["12 kW"]) > 0
     assert max(shortfalls["16 kW"]) < 0
     above = -min(shortfalls["16 kW"])
@@ -1730,10 +1724,6 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         cop = trend[trend.variant == variant].pivot_table(index=key, columns="point", values="cop")
         return _defaults_outside_band(cop)
 
-    def by_application(mask: pd.Series) -> tuple[int, int]:
-        counts = mask.groupby(level="application").sum()
-        return int(counts.get("low", 0)), int(counts.get("medium", 0))
-
     by_variant = verdict.groupby("variant")
     assert sorted(by_variant.groups) == ["defaults"]  # the other descriptions are gone with #274
     assert (by_variant.size() == 30).all() and (by_variant.C1_shape.sum() == 30).all()
@@ -1766,31 +1756,21 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         assert len(frozen) == 30 and bool(frozen.C3_gradient.all())
         assert frozen.index.equals(shipped.set_index(key).sort_index().index)
 
-    # Level: with the frost correction at the evaporating temperature (#280) and the rating-point LMTD defaults
-    # (#311) twenty runs pass, and every miss is point B below the certified p10.
+    # Level: with the superheat held and the evaporating temperature lowered instead (#373) point B is below the
+    # certified p10 in every run, and no other point is outside the band.
     flags = outside("defaults")
-    inside = (flags == 0).all(axis=1)
-    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 20
-    assert "**The level passes in twenty of the thirty runs.** Twenty runs have all four points inside" in flat
-    missed = ~inside
-    assert ((flags.drop(columns="B") == 0).all(axis=None)) and (flags.B <= 0).all()
-    assert (missed == (flags.B < 0)).all()
-    low_missed, medium_missed = by_application(missed)
-    assert (low_missed, medium_missed) == (7, 3)
+    assert not (flags == 0).all(axis=1).any() and int(shipped.C2_level.sum()) == 0
+    assert "**The level passes in none of the thirty runs.**" in flat
+    assert (flags.B < 0).all() and (flags.drop(columns="B") == 0).all(axis=None)
+    at_b = trend[(trend.variant == "defaults") & (trend.point == "B")]
+    under = at_b.application.map(lambda a: reference.cop_p10[(a, "B")]) - at_b.cop
+    low_b, medium_b = (under[at_b.application == a] for a in ("low", "medium"))
     assert (
-        "In the other ten, seven of the low-temperature application and three of the medium-temperature one, "
-        "point B is below the 10th percentile; no other point of any run is outside the band"
+        f"In every run point B is below the certified 10th percentile, by {low_b.min():.2f} to {low_b.max():.2f} in "
+        f"COP for the low-temperature application and by {medium_b.min():.2f} to {medium_b.max():.2f} for the "
+        "medium-temperature one; no other point of any run is outside the band."
     ) in flat
-    by_refrigerant = missed.groupby(level=["refrigerant", "application"]).sum()
-    assert by_refrigerant[("R410A", "low")] == by_refrigerant[("R410A", "medium")] == 3
-    assert by_refrigerant[("R290", "low")] == by_refrigerant[("R290", "medium")] == 0
-    assert (by_refrigerant[("R32", "low")], by_refrigerant[("R32", "medium")]) == (4, 0)
-    runs = missed.groupby(level=["refrigerant", "application"]).size()
-    assert runs[("R32", "low")] == runs[("R32", "medium")] == 9  # "four of the nine"
-    assert (
-        "The R410A runs miss in both applications, all six of them, and the R290 runs in neither; the R32 runs "
-        "miss in four of the nine low-temperature runs and in none of the medium-temperature ones"
-    ) in flat
+    assert "The coil is at that approach at all four points of every run." in flat  # re-solved with the frost runs
 
     def percentiles(frame: pd.DataFrame, application: str) -> str:
         row = frame[
@@ -1823,7 +1803,8 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
 
     low_cd = min(speed.min()["C"], speed.min()["D"])
     high_cd = max(speed.max()["C"], speed.max()["D"])
-    assert low_cd == pytest.approx(15.0, rel=1e-3) and high_cd <= 15.0 * (1.0 + LOWEST_STEP_SPEED_RTOL) * 1.001
+    # Up to that margin the COP still rises with the duty (#373), so the lowest step lies between the floor and it.
+    assert 15.0 * (1.0 - 1e-3) <= low_cd <= high_cd <= 15.0 * (1.0 + LOWEST_STEP_SPEED_RTOL) * 1.001
     assert f"at C and D at {low_cd:.0f} to {high_cd:.0f}, the speed floor" in flat
 
     assert "Nothing was adjusted to improve this count." in flat
@@ -1883,7 +1864,10 @@ _TREND_KEY = ["application", "capacity_kW", "refrigerant", "oversizing"]
 
 
 def _defaults_trend_cops(**model_settings) -> pd.DataFrame:
-    """COP at the four EN 14825 points of the study's thirty cases, for a boiler built with ``model_settings``."""
+    """COP at the four EN 14825 points of the study's thirty cases, for a boiler built with ``model_settings``.
+
+    The attribute ``approach`` of the frame holds the outdoor coil's approach [K] at the same points.
+    """
     from validation.analysis.en14825_trend import (
         CONFIGURATIONS,
         EN14825_POINTS,
@@ -1895,7 +1879,7 @@ def _defaults_trend_cops(**model_settings) -> pd.DataFrame:
 
     from tmhp import AirSourceHeatPumpBoiler
 
-    rows = []
+    rows, approaches = [], []
     for application, test_points in EN14825_POINTS.items():
         for capacity, refrigerant in CONFIGURATIONS:
             model = AirSourceHeatPumpBoiler(hp_capacity=capacity, ref=refrigerant, **model_settings)
@@ -1911,8 +1895,11 @@ def _defaults_trend_cops(**model_settings) -> pd.DataFrame:
                     )
                     assert result["failure_reason"] == "none", (application, refrigerant, label)
                     row[label] = float(result["cop_sys [-]"])
+                    approaches.append(t_outdoor - float(result["T_ref_evap_sat [°C]"]))
                 rows.append(row)
-    return pd.DataFrame(rows).set_index(_TREND_KEY)
+    frame = pd.DataFrame(rows).set_index(_TREND_KEY)
+    frame.attrs["approach"] = approaches
+    return frame
 
 
 def _defaults_outside_band(cops: pd.DataFrame) -> pd.DataFrame:
@@ -1940,6 +1927,10 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
     shipped = committed.pivot_table(index=_TREND_KEY, columns="point", values="cop")
     without = _defaults_trend_cops(defrost=False)
     correlation = _defaults_trend_cops(defrost=DefrostModel(coil_temperature="correlation"))
+    # The shipped runs again: the coil sits at the smallest approach of the superheat at every point, as the page says.
+    again = _defaults_trend_cops()
+    assert (again - shipped.loc[again.index]).abs().to_numpy().max() < 1e-6
+    assert again.attrs["approach"] == pytest.approx([5.5] * 120, abs=1e-6)
     flat = re.sub(r"\s+", " ", _maps_section("Does the map survive both tests?"))
 
     # Frost acts on the two cold points only.
@@ -1948,11 +1939,12 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
     flags = _defaults_outside_band(without)
     above_a = _defaults_count(flags.A > 0)
     passing = int((flags == 0).all(axis=1).sum())
-    # A run that fails fails at point A (the two medium-temperature ones also at B), never below the p10.
-    assert passing + above_a[0] + above_a[1] == 30 and not (flags < 0).to_numpy().any()
+    # A run that fails is above the p90 at point A and inside the band at the three others.
+    assert passing + above_a[0] + above_a[1] == 30 and (flags[["B", "C", "D"]] == 0).all(axis=None)
+    assert not (flags.A < 0).any()
     assert (
         f"{_NUMBER_WORDS[above_a[0]]} of the 15 low-temperature runs and {_NUMBER_WORDS[above_a[1]]} of the 15 "
-        "medium-temperature runs are above the 90th percentile at point A" in flat
+        "medium-temperature runs are above the 90th percentile at point A, the only point outside the band" in flat
     )
     assert f"the other {passing} runs pass" in flat
     medians = (without.D / without.A).groupby(level="application").median()
@@ -1966,12 +1958,13 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
         point: (without[point] - shipped.loc[without.index, point]) / (without[point] - correlation[point])
         for point in "AB"
     }
+    assert f"{kept['A'].min():.2f}" == f"{kept['A'].max():.2f}"  # one figure for point A
     assert (
-        f"point A keeps {kept['A'].min():.2f} to {kept['A'].max():.2f} of the correlation's correction and "
+        f"point A keeps {kept['A'].min():.2f} of the correlation's correction and "
         f"point B {kept['B'].min():.2f} to {kept['B'].max():.2f} of it"
     ) in flat
-    below_b = int((_defaults_outside_band(shipped.loc[without.index]).B < 0).sum())
-    assert f"point B is below the 10th percentile in {below_b} of the 30 runs" in flat
+    assert (_defaults_outside_band(shipped.loc[without.index]).B < 0).all()
+    assert "point B is below the 10th percentile in all 30 runs too" in flat
 
 
 def test_implied_conductance_table_matches_the_decomposition() -> None:

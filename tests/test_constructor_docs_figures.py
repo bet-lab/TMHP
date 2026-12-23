@@ -312,27 +312,30 @@ def control_on_below(scope: str, figure: float) -> None:
         assert abs(off[DELIVERED[scope]]) < request * (1.0 - 1e-6), (request, off)
 
 
-@functools.cache
-def capped(scope: str) -> tuple[float, float]:
-    """The superheat and the subcooling when both approaches less ``dT_hx_min`` are negative.
+def least_subcooling(scope: str, least: float) -> None:
+    """Subcooling stops at the figure where the condenser approach is below ``dT_hx_min``: in a run, and in the rating
+    solve, whose state is then the one of the same model built with ``dT_subcool`` at the figure.
 
-    The subcooling is the condensing saturation temperature less the temperature entering the expansion valve.
-    """
-    result = steady(scope, build(scope, dT_hx_min=60.0))
+    A ``dT_hx_min`` of 15 K is above the condenser approaches of both, and with ``dT_superheat=0`` the evaporator can
+    still keep it. The subcooling is the condensing saturation temperature less the temperature entering the
+    expansion valve."""
+    given = dict(dT_superheat=0.0, dT_hx_min=15.0)
+    result = steady(scope, build(scope, **given))
     assert running(result), result
-    return Computed(result[SUPERHEAT]), Computed(result["T_ref_cond_sat_l [°C]"] - result["T_ref_exp_in [°C]"])
-
-
-def capped_floor(scope: str, floor: float) -> None:
-    """Superheat and subcooling both stop at the floor when their approaches less ``dT_hx_min`` are negative: in a
-    run, and in the rating solve, whose state is then the one of a model built with both at the floor (and not the
-    default's)."""
-    assert capped(scope) == (floor, floor), capped(scope)
-    rated = build(scope, dT_hx_min=60.0).reference_state
-    at_floor = build(scope, dT_superheat=floor, dT_subcool=floor).reference_state
+    assert result["T_ref_cond_sat_l [°C]"] - result["T_ref_exp_in [°C]"] == pytest.approx(least, abs=1e-9), result
+    rated = build(scope, **given).reference_state
+    at_least = build(scope, **given, dT_subcool=least).reference_state
     keys = ("T_cond_sat_C", "T_evap_sat_C", "E_cmp", "cop")
-    assert all(getattr(rated, k) == pytest.approx(getattr(at_floor, k), rel=1e-9) for k in keys), (rated, at_floor)
-    assert rated.E_cmp != pytest.approx(default(scope).reference_state.E_cmp, rel=1e-6), rated
+    assert all(getattr(rated, k) == pytest.approx(getattr(at_least, k), rel=1e-9) for k in keys), (rated, at_least)
+    more = build(scope, dT_superheat=0.0, dT_subcool=default(scope).dT_subcool).reference_state
+    assert rated.E_cmp != pytest.approx(more.E_cmp, rel=1e-6), (rated, more)
+
+
+def approach_below(scope: str, largest: float) -> None:
+    """``dT_superheat + dT_hx_min`` at the figure is refused, and just below it (:func:`step`) taken."""
+    superheat = default(scope).dT_superheat
+    rejects(scope, r"dT_superheat \+ dT_hx_min", dT_hx_min=largest - superheat)
+    taken(scope, dT_hx_min=step(largest, -1) - superheat)
 
 
 def default_lmtd(lmtd: str, ua: str) -> Callable[..., None]:
@@ -1184,7 +1187,7 @@ def boiling_limit(scope: str) -> float:
 def cutout_holds(scope: str, boiling: float) -> None:
     """The cut-out holds where a condensing limit is set too.
 
-    - With ``condensing_limit_control="reduce_duty"`` and a condensing limit of 102 °C, the run of
+    - With ``condensing_limit_control="reduce_duty"`` and a condensing limit of 103 °C, the run of
       :func:`boiling_run` (steps of a minute, a minimum run time of two hours) charges along the reduced duty past
       the knee and stops at the cut-out: the hottest tank lies within 0.05 K below the figure.
     - GSHPB's run of :func:`boiling_run` with a condensing limit, in the mixed tank one of 125 °C (its tank cut-out
@@ -1202,7 +1205,7 @@ def cutout_holds(scope: str, boiling: float) -> None:
         outdoor=15.0,
         source_water=15.0,
         ref="R600a",
-        T_cond_max=102.0,
+        T_cond_max=103.0,
         condensing_limit_control="reduce_duty",
         T_tank_w_upper_bound=96.0,
         T_tank_w_lower_bound=95.0,
@@ -1906,15 +1909,24 @@ def grid_depends_above(scope: str, boundary: float) -> None:
 def source_hx_effectiveness(scope: str, one: float) -> None:
     """The heat the source-water exchanger carries in a run (``Q_ref_water [W]``) is ``eps C (T_in - T_evap)`` with
     ``eps = one - exp(-UA_water / C)``, ``C`` the heat-capacity rate of the loop liquid at ``dV_b_f_lpm`` and
-    ``T_in`` the liquid leaving the coil (``T_bhe_f_out [°C]``) warmed by the pump power the run reports."""
+    ``T_in`` the liquid leaving the coil (``T_bhe_f_out [°C]``) warmed by the pump power the run reports.
+
+    The run asks for the nameplate, whose evaporator approach is above the smallest one the superheat admits; the
+    call of :data:`CALLS` runs at that smallest approach and the exchanger carries less than ``eps C (T_in - T_evap)``."""
     model = default(scope)
-    result = steady(scope, model)
+    with quiet():
+        result = model.analyze_steady(**{**CALLS[scope], "Q_ref_tank": model.hp_capacity})
     assert running(result), result
     fluid = model.source_fluid
     C = model.dV_b_f_m3s * fluid.rho * fluid.cp
     T_in = result["T_bhe_f_out [°C]"] + result["E_pmp [W]"] / C
     eps = one - math.exp(-model.UA_water / C)
     assert result["Q_ref_water [W]"] == pytest.approx(eps * C * (T_in - result["T_ref_evap_sat [°C]"]), rel=1e-9)
+    small = steady(scope, model)
+    T_in = small["T_bhe_f_out [°C]"] + small["E_pmp [W]"] / C
+    approach = T_in - small["T_ref_evap_sat [°C]"]
+    assert approach == pytest.approx(model.dT_superheat + model.dT_hx_min, abs=1e-6), small
+    assert small["Q_ref_water [W]"] < eps * C * approach * 0.99, small
 
 
 def coil_heat(model: Any, coils: float, one: float) -> None:
@@ -2577,15 +2589,9 @@ BOUND: list[Bound] = [
     ),
     Bound("WSHPB", INTRO, "is an {} kW R290 machine", lambda s: default(s).hp_capacity / 1000.0),
     # --- superheat, subcooling and the discharge-temperature limit ---
-    Bound(
-        "GSHP",
-        "dT_superheat",
-        "``min(dT_superheat, max({}, evaporator approach",
-        lambda s: capped(s)[0],
-    ),
-    Bound("GSHP", "dT_subcool", "``min(dT_subcool, max({}, condenser approach", lambda s: capped(s)[1]),
-    *each(NOT_GSHP, "dT_hx_min", "neither below {}.", rule=capped_floor),
-    Bound("GSHP", "dT_hx_min", "and to {} where that is negative", rule=capped_floor),
+    *each(ALL, "dT_subcool", "runs with less subcooling, down to {}.", rule=least_subcooling),
+    *each(BOILERS, "dT_hx_min", "which must be below {} K, the largest", rule=approach_below),
+    Bound("GSHP", "dT_hx_min", "which must be below {} K in heating", rule=approach_below),
     *each(
         NOT_GSHP,
         "T_dis_max",
@@ -3524,8 +3530,8 @@ def one_borehole(scope: str, n: float) -> None:
 
 
 def ascending(count: int) -> tuple[float, ...]:
-    """``count`` increasing positive temperature differences [K]: 2, 3, ..."""
-    return tuple(float(k) for k in range(2, 2 + count))
+    """``count`` increasing temperature differences [K], 8, 12, ..., each above the approach the superheat needs."""
+    return tuple(8.0 + 4.0 * k for k in range(count))
 
 
 @functools.cache

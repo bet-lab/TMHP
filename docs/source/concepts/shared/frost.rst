@@ -133,7 +133,10 @@ temperature. −6.9 °C is the estimated coil temperature at 2 °C.
 .. _ashp-frost-load:
 
 **Part load.** A unit that delivers less evaporates warmer and collects less
-frost; nothing else is added for the load. The fixed losses (12.5 % of the
+frost, down to the load at which its coil runs at the smallest approach the
+suction superheat admits, 5.5 K by default (:ref:`fixed-superheat`). Below that
+load the coil temperature no longer changes, and neither does the frost.
+Nothing else is added for the load. The fixed losses (12.5 % of the
 capacity, 4.6 % of the power) apply at every load; only the deposition follows
 the coil.
 
@@ -342,9 +345,9 @@ band of zero switches the whole fixed loss on at the frost point.
 
 Over a heating season the band matters less than these tables suggest: a
 part-loaded coil, at the evaporating temperature of its operating point, is
-warmer than the estimated coil temperature, and where the weather file's dew point is
-taken at its word most cold hours are humid ones. The season below is the
-model's, with the correction at the evaporating temperature, run with each
+warmer than the estimated coil temperature above about −17 °C outdoor, and where
+the weather file's dew point is taken at its word most cold hours are humid
+ones. The season below is the model's, with the correction at the evaporating temperature, run with each
 band; the default has none (the column *No band*), and every setting is
 compared with a band of 3 K.
 
@@ -356,8 +359,11 @@ the unit does not deliver. That includes the mildest hours, where the load
 line asks for less than the unit delivers at its speed floor and the study
 does not cycle the unit on and off: there resistance heat carries the whole
 load. With 3 K and the dew-point reading this is about 14 % of the season's
-load in Denver, 17 % in Helena and 14 % in Fairbanks, most of it above 2 °C
-outdoor. It hardly changes with the band, so it lowers the seasonal COPs
+load in Denver, 17 % in Helena and 17 % in Fairbanks, most of it above 2 °C
+outdoor. The rest is in the coldest hours: in Fairbanks the discharge limit
+begins to hold the unit (R32) below the load at −24 °C and stops it from
+−29 °C down, and resistance heat carries 24 % of the load below −20 °C.
+The resistance heat hardly changes with the band, so it lowers the seasonal COPs
 below and narrows the differences between the bands. Each hour of the typical year (NREL TMY3) is taken
 at its own temperature and humidity, in bins of 1 K and 5 %.
 
@@ -382,29 +388,29 @@ first reading and 7 % under the second.
      - 6 K
    * - Denver, CO (5B, cool and dry)
      - 5,509 (117)
-     - 2.75 / 2.78
-     - +3.5 % / +4.0 %
-     - +0.8 % / +1.0 %
-     - −1.1 % / −1.1 %
+     - 2.72 / 2.74
+     - +2.7 % / +3.2 %
+     - +0.7 % / +0.7 %
+     - −1.0 % / −1.1 %
    * - Helena, MT (6B, cold and dry)
      - 6,624 (459)
-     - 2.52 / 2.54
-     - +2.6 % / +3.4 %
-     - +0.9 % / +1.4 %
-     - −1.5 % / −1.3 %
+     - 2.47 / 2.49
+     - +1.6 % / +2.1 %
+     - +0.7 % / +1.1 %
+     - −1.3 % / −1.5 %
    * - Fairbanks, AK (8, subarctic)
      - 7,441 (2,926)
-     - 2.22 / 2.29
-     - +1.2 % / +4.2 %
-     - +0.2 % / +2.3 %
-     - −2.5 % / −1.6 %
+     - 2.09 / 2.12
+     - +0.2 % / +1.1 %
+     - −0.1 % / +0.2 %
+     - −1.1 % / −2.3 %
 
 Within a site and a reading, a band of 0 or 6 K moves a season's electricity
-by −2.5 to +2.3 % against 3 K, and dropping the band (the fixed losses
-in any air below 5 °C, the default) by 1.2 to 4.2 %: the default is
+by −2.3 to +1.1 % against 3 K, and dropping the band (the fixed losses
+in any air below 5 °C, the default) by 0.2 to 3.2 %: the default is
 the most pessimistic of the four settings at every site and reading. The
-reading of the weather file's humidity moves it by as much: 0.8 % (Denver),
-0.9 % (Helena) and 3.1 % (Fairbanks) with 3 K.
+reading of the weather file's humidity moves it by as much: 0.9 % (Denver),
+0.8 % (Helena) and 1.5 % (Fairbanks) with 3 K.
 
 What the literature says about it. No measurement of capacity or COP against
 the excess of the frost point over a known coil temperature was found, so 3 K
@@ -443,8 +449,10 @@ What the room-heating ``AirSourceHeatPump`` adds to the averaged row:
 - ``Q_ref_iu_frost_free [W]`` and ``E_tot_frost_free [W]`` are the frost-free
   cycle the row was solved at.
 
-At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates
-3 to 6 K warmer than the estimated coil temperature.
+At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates at
+−3.50 °C, 3.4 K warmer than the estimated coil temperature: at each of these
+loads its coil runs at the smallest approach the superheat admits
+(:ref:`fixed-superheat`), so the frost is the same.
 
 **By load.** The default 4 kW unit against a
 20 °C room:
@@ -460,45 +468,45 @@ At 2 °C the default unit, delivering 1 to 3 kW to a 20 °C room, evaporates
      - −7 °C
      - −15 °C
    * - 3 kW
-     - 3.69
-     - 3.52
-     - 3.02
+     - 3.67
+     - 3.51
+     - 3.01
      - 2.53
    * - 2 kW
-     - 4.16
-     - 3.96
-     - 3.36
-     - 2.80
+     - 4.06
+     - 3.86
+     - 3.30
+     - 2.75
    * - 2 kW, ``coil_temperature="correlation"``
-     - 3.84
-     - 3.71
-     - 3.26
-     - 2.77
+     - 3.82
+     - 3.68
+     - 3.24
+     - 2.75
    * - 1 kW
-     - 4.63
-     - 4.38
-     - 3.66
-     - 3.00
+     - 4.20
+     - 3.98
+     - 3.37
+     - 2.78
    * - 0.5 kW
      - off
      - off
      - off
      - off
    * - ``T_frost_coil [°C]`` at 3 kW
-     - −3.13
-     - −5.10
-     - −12.28
-     - −20.23
+     - −3.50
+     - −5.50
+     - −12.50
+     - −20.50
    * - ``T_frost_coil [°C]`` at 1 kW
-     - −1.25
-     - −3.14
-     - −10.11
-     - −18.00
+     - −3.50
+     - −5.50
+     - −12.50
+     - −20.50
 
 A 0.5 kW request has no operating point at any of the four temperatures, so
 the unit is off for it (:mod:`tmhp.min_capacity`). The least heat the search
 finds the compressor to deliver at its speed floor, as the mean over its own
-frost (``Q_min [W]``), is 0.82, 0.78, 0.66 and 0.54 kW at 2, 0, −7 and
+frost (``Q_min [W]``), is 0.81, 0.78, 0.65 and 0.52 kW at 2, 0, −7 and
 −15 °C. A unit running at its capacity ceiling frosts, whatever was asked, at
 the evaporating temperature of the ceiling machine by default, and at the
 estimated coil temperature with ``DefrostModel(coil_temperature="correlation")``.
@@ -515,7 +523,7 @@ At the 5 °C onset the COP of the default unit steps from 3.45 to 4.48 between
 delivering 2 kW — its frost point, −12.9 °C, is below the coil at −10.5 °C —
 and the correction still applies its COP multiplier of 0.917, with a defrost
 time of 0.01 % of the runtime. The cycle then runs at the larger frost-free
-duty that mean needs, so the system COP falls further: 3.56 against 3.96
+duty that mean needs, so the system COP falls further: 3.56 against 3.95
 frost-free. With the band that unit draws the frost-free figure.
 
 What it leaves out: the room is not cooled in time during a defrost — its
@@ -584,47 +592,47 @@ coil, :ref:`ashpb-wet-outdoor-coil`):
       - −7 °C
       - −15 °C
     * - System COP, frost-free
-      - 3.65
-      - 3.40
-      - 3.25
-      - 3.11
-      - 2.65
-      - 2.23
+      - 3.61
+      - 3.37
+      - 3.21
+      - 3.06
+      - 2.61
+      - 2.19
     * - System COP, with frost and defrost
-      - 3.65
-      - 2.98
-      - 2.85
-      - 2.73
-      - 2.36
-      - 2.02
+      - 3.61
+      - 2.90
+      - 2.77
+      - 2.65
+      - 2.31
+      - 1.98
     * - System COP, ``coil_temperature="correlation"``
-      - 3.65
-      - 2.73
-      - 2.64
-      - 2.56
-      - 2.29
-      - 2.00
+      - 3.61
+      - 2.72
+      - 2.63
+      - 2.54
+      - 2.27
+      - 1.98
     * - ``defrost_fraction [-]``
       - 0
-      - 0.035
-      - 0.034
-      - 0.033
-      - 0.021
-      - 0.011
+      - 0.058
+      - 0.056
+      - 0.052
+      - 0.032
+      - 0.017
     * - ``T_ref_evap_sat [°C]``, frost-free
-      - 2.47
-      - −0.44
-      - −2.32
-      - −4.21
-      - −11.15
-      - −18.97
+      - 1.50
+      - −1.50
+      - −3.50
+      - −5.50
+      - −12.50
+      - −20.50
     * - ``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)
-      - 2.47
-      - −0.26
-      - −2.17
-      - −4.10
-      - −11.15
-      - −19.08
+      - 1.50
+      - −1.50
+      - −3.50
+      - −5.50
+      - −12.50
+      - −20.50
     * - Estimated coil temperature [°C]
       - —
       - −5.31
@@ -633,13 +641,14 @@ coil, :ref:`ashpb-wet-outdoor-coil`):
       - −14.33
       - −20.89
 
-With frost the unit runs a frost-free duty of about 9.5 kW to deliver the
-mean 8 kW, yet evaporates no colder than the frost-free 8 kW cycle near
-freezing: the search buys a lighter frost with more outdoor air. The
-estimated coil temperature is 4.4 to 5.1 K colder than the evaporating temperature
+With frost the unit runs a frost-free duty of about 9.7 kW to deliver the
+mean 8 kW, and moves more outdoor air than the frost-free 8 kW cycle. Both
+evaporate 5.5 K below the outdoor air, the smallest approach the superheat
+admits (:ref:`fixed-superheat`). The
+estimated coil temperature is 3.1 to 3.8 K colder than the evaporating temperature
 between 0 and 4 °C, and a coil that cold collects much more frost; at −15 °C
-the two are within 2 K. At 4 kW the unit frosts less (2.93 at 2 °C, evaporating at
-−1.09 °C, against 3.27 frost-free), and the fixed losses stay
+the two are within 1 K. At 4 kW the coil evaporates at the same −3.50 °C at
+2 °C and frosts as much: the COP is 2.69 with frost and 3.11 frost-free
 (:ref:`part load <ashp-frost-load>`). Frost also lowers what the unit can deliver:
 at A2 against a 35 °C tank the default unit reaches its speed ceiling at a
 frost-free 28.0 kW, a mean of 21.8 kW -- what a 25 kW request receives.
@@ -650,7 +659,7 @@ humidity the default 15 kW unit delivering 11 kW to a 40 °C tank draws
 (``DefrostModel(frost_point_band_K=3.0)``) the air,
 whose frost point is below the coil, is not corrected and the unit draws the
 frost-free figure. At 60 % it draws 4,146 W against 3,740 W with the band,
-and at the rating humidity, 84 %, 4,208 W either way.
+and at the rating humidity, 84 %, 4,215 W either way.
 
 .. note::
 

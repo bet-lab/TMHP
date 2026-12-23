@@ -32,10 +32,10 @@ the rating point the three smallest Daikin units, with the highest nameplate
 EER, sit 15 to 20 % low (①). **Daikin heating runs low at every outdoor
 temperature but the coldest**, the frost-free ones included: with the frost
 and defrost adjustment (the EnergyPlus DX heating-coil model, its constants
-unchanged; :ref:`ASHP frost and defrost <ashp-frost>`) the bias is -12.8 % at 0 °C, -13.6 % at
--5 °C, -10.1 % at -10 °C and 1.8 % at -15 °C outdoor, against -6.4 % and
+unchanged; :ref:`ASHP frost and defrost <ashp-frost>`) the bias is -12.9 % at 0 °C, -13.7 % at
+-5 °C, -10.5 % at -10 °C and 0.5 % at -15 °C outdoor, against -6.4 % and
 -6.7 % at 6 and 10 °C, where the coil does not frost. Without the adjustment
-the same rows run +8.4 %, +4.0 %, +5.0 % and +15.6 %. The outdoor coil
+the same rows run +8.1 %, +3.7 %, +4.5 % and +14.1 %. The outdoor coil
 is wet (:ref:`ashp-wet-outdoor-coil`), and the
 harness gives no outdoor humidity, so every row is run at the default relative
 humidity of 0.84. The adjustment is
@@ -88,7 +88,7 @@ points run high. The box below separates its causes.
     **③ Maximum-capacity tables, heating half.** Fujitsu's heating grid is
     published at maximum capacity, with the compressor pinned at full speed
     where its efficiency is worst. The harness asks for that same duty and the
-    model meets it well below its speed ceiling (median 72 and 75 rev/s of
+    model meets it well below its speed ceiling (median 73 and 75 rev/s of
     120). Because the two operating points differ, the comparison flatters
     the model.
 
@@ -246,7 +246,7 @@ present in the results.
       - 0 / 360
       - 100.00 %
       - 100.00 %
-      - 360 (164.06 %)
+      - 360 (164.03 %)
       - 0
       - 0
     * - ASHP
@@ -561,13 +561,13 @@ nothing here says which of them the difference between the units comes from.
 
 **Heating.** The indoor coil is the condenser in heating, and the heating
 grids publish no ratio to solve a conductance from. With the conductance of
-the cooling ratio the heating bias goes from −8.0 % to −11.1 %, and 7 rows of
+the cooling ratio the heating bias goes from −8.3 % to −11.4 %, and 7 rows of
 the two largest units fall short of the published capacity. By unit it runs
-from −11.3 % (2.0 kW) to −5.3 % (5.0 kW) with the default conductance, and
-from −9.4 % to −15.2 % with the solved one: closer for the two units whose
+from −11.6 % (2.0 kW) to −5.8 % (5.0 kW) with the default conductance, and
+from −9.7 % to −15.9 % with the solved one: closer for the two units whose
 conductance rises, further for the three whose conductance falls. Over the
-scan, with every row at its best conductance, the heating bias is −4.2 %,
-between −5.9 % and −3.1 % by unit.
+scan, with every row at its best conductance, the heating bias is −4.5 %,
+between −6.1 % and −3.3 % by unit.
 
 **Candidate rules.** Five rules are fitted on four units and tested on the
 fifth: proportional to the nameplate, proportional to the airflow, a power of
@@ -583,14 +583,14 @@ any rule.
 **As the default.** Each rule, fitted on the five units, is run in place of
 the default on the two paths of the parity results above. With one conductance
 for every size the cooling rows with the dry coil go from −15.6 % to −20.3 %
-and the heating rows from −8.0 % to −11.0 %; over the two together the bias
-goes from −11.8 % to −15.7 % and the mean absolute error from 12.3 % to
+and the heating rows from −8.3 % to −11.4 %; over the two together the bias
+goes from −11.9 % to −15.8 % and the mean absolute error from 12.3 % to
 16.1 %, with 358 of the 360 rows scored. The five rules end between
-−15.0 % and −16.2 %. On the wet cooling path the same rule moves the bias from
+−15.1 % and −16.3 %. On the wet cooling path the same rule moves the bias from
 −5.8 % to −8.2 % (mean absolute error 10.8 % to 10.3 %). No rule replaces the
 default. On these five units every rule lowers both parity paths.
 Over the scan, with every row at the conductance that gives it its highest
-COP, the dry-coil cooling rows are still −10.1 % and the heating rows −4.2 %,
+COP, the dry-coil cooling rows are still −10.1 % and the heating rows −4.5 %,
 low for every unit: none of the conductances run brings those results to the
 catalogue, and a rule that lowers the conductance of the larger units moves
 them further from it. That figure is a bound over the conductances of the

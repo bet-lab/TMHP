@@ -528,7 +528,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Rating-point LMTD of the source-water heat exchanger, the evaporator between the loop liquid and the
             refrigerant. Its conductance is ``UA_water = hp_capacity / LMTD_water_rated`` [W/K]. It carries ``eps C
             (T_in - T_evap)`` with ``eps = 1 - exp(-UA_water / C)``, ``C`` the heat-capacity rate of the loop liquid at
-            ``dV_b_f_lpm`` and ``T_in`` the loop liquid entering it, warmed by the pump. The LMTD is the nameplate
+            ``dV_b_f_lpm`` and ``T_in`` the loop liquid entering it, warmed by the pump, or less where the evaporator
+            runs at the smallest approach ``dT_superheat`` admits. The LMTD is the nameplate
             divided by the conductance, so it is the exchanger's log-mean temperature difference at the rating point
             only where the exchanger carries the nameplate there. The evaporator absorbs the nameplate less the
             compressor work, so its LMTD at the rating point is smaller than this value by that ratio. None: 6.5 K

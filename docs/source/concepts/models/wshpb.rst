@@ -65,19 +65,19 @@ checks its own cycle, at the mean of its own stretch, so where another limit
 acts only between the three sampled tank temperatures some steps are withheld
 (``reduced_duty_withheld == "cycle"``) and others are not, by where their
 cycle lands, and the charge depends on the step size: a unit built for the
-purpose (``T_dis_max = 92.408 °C`` and an efficiency that dips around
-35 rev/s, source water 16 °C, one hour from 68.95 °C) delivers 0.1108 kWh
-with 60 s steps, 59 of 60 withheld, and 0.4600 kWh with 600 s and 3600 s
+purpose (``T_dis_max = 97 °C`` and an efficiency that dips around
+35 rev/s, source water 16 °C, one hour from 68.95 °C) delivers 0.1084 kWh
+with 60 s steps, 59 of 60 withheld, and 0.4783 kWh with 600 s and 3600 s
 steps (:ref:`Charging at the condensing limit <reduced-duty-charging>`). With colder source water
-the freezing limit leaves less than the condensing limit at the cut-out (3.1
+the freezing limit leaves less than the condensing limit at the cut-out (3.2
 against 8 kW at 4 °C), and reduced-duty charging is withheld: the step is
 solved exactly as ``"stop"`` solves it -- the compressor stops at the cut-out
 of 68.0 °C and stays off above it while the call stands -- with
 ``reduced_duty_fraction [-]`` 0 and ``reduced_duty_withheld ==
 "source_fluid_freezing"`` on the rows in which the cut-out acted.
 
-The cycle closures are those of :doc:`gshpb`: the suction superheat is capped
-at the evaporator approach less ``dT_hx_min``, and on a compressor speed bound
+The cycle closures are those of :doc:`gshpb`: the suction superheat is fixed
+(:ref:`fixed-superheat`), and on a compressor speed bound
 the tank heat exchanger is solved against the heat actually delivered
 (``dT_ref_tank [K]``, ``tank_hx_residual [W]``).
 
@@ -86,7 +86,7 @@ unit off, exactly as :doc:`gshpb` does (:ref:`boiler-steady-min-capacity`):
 where the compressor at ``rps_min`` delivers more than the request, the off
 row with ``failure_reason == "compressor_min_speed"``, ``capacity_clamped ==
 "min"`` and that minimum-speed heat in ``Q_min [W]``, a diagnostic. The
-default machine at 10 °C source water and a 35 °C tank delivers 2.78 kW at
+default machine at 10 °C source water and a 35 °C tank delivers 2.56 kW at
 its minimum speed, so a 400 W request is not run. In a dynamic run the tank
 thermostat switches the compressor, which runs at ``hp_capacity`` for part of
 a step.

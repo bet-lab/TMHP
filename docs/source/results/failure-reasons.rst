@@ -61,11 +61,7 @@ Common to all families
     * - ``hx_not_converged``
       - A heat exchanger could not carry the duty within the allowed
         flows and approach temperatures. Boilers report this reason when
-        their search of smaller duties finds none that runs, and ASHPB also
-        at once when its outdoor coil absorbs more than the cycle takes at
-        the smallest airflow (``failure_detail ==
-        "outdoor_coil_excess_at_min_airflow"``), which a smaller duty makes
-        worse.
+        their search of smaller duties finds none that runs.
       - Off row with zero heat and power, NaN COP and ``converged == False``.
     * - ``optimizer_failed``
       - The operating-point search failed to converge.
@@ -335,9 +331,7 @@ runs:
         approach, so the pressure ratio falls.
     * - ``hx_not_converged``
       - ``"outdoor_coil"`` (ASHPB), ``"source_heat_exchanger"`` (GSHPB, WSHPB)
-      - The source heat exchanger has less heat to absorb. Not tried when
-        ``failure_detail == "outdoor_coil_excess_at_min_airflow"``: a
-        smaller duty makes that worse.
+      - The source heat exchanger has less heat to absorb.
 
 The result is a running point with ``capacity_clamped == "max"``,
 ``Q_max [W]`` (the duty delivered) and ``Q_request [W]`` (the duty asked for);
@@ -366,9 +360,8 @@ temperature reports ``discharge_temp_above_max`` or
 ``condensing_temp_above_max`` instead, since that limit keeps the unit off
 whatever stopped the larger duties.
 
-Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in``,
-``optimizer_failed`` and ASHPB's ``hx_not_converged`` with ``failure_detail ==
-"outdoor_coil_excess_at_min_airflow"``. A request with no cycle at all is, with the boilers, a
+Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in`` and
+``optimizer_failed``. A request with no cycle at all is, with the boilers, a
 condensing temperature -- the tank temperature plus the condenser approach
 the duty needs -- at or above the critical point. With the condensing limit
 it is treated as beyond that limit: reduced onto it when a smaller duty runs
@@ -423,12 +416,6 @@ and smallest airflow; these values say why that band is empty.
         absorbs less than the evaporator duty even at the fan's largest
         flow. A smaller ``LMTD_ou_rated`` (a larger coil), a larger
         ``dV_fan_a_max``, or a smaller request moves the point into range.
-    * - ``outdoor_coil_excess_at_min_airflow``
-      - ``hx_not_converged`` (ASHPB)
-      - At every outdoor approach, down to 1 K, the outdoor coil absorbs more
-        than the evaporator duty even at the fan's smallest flow: the fan
-        cannot turn down far enough. A smaller ``dV_fan_a_min`` moves the
-        point into range; a real unit would cycle its fan.
     * - ``outdoor_coil_no_band``
       - ``hx_not_converged`` (ASHPB)
       - The coil is short at the largest flow at some approaches and in
@@ -700,10 +687,7 @@ the recommended lever to pull when you hit each one.
     search limits. The unit stays off with zero heat and power and
     ``converged == False``. A boiler reports it when its search of smaller
     duties finds none that runs: otherwise it runs at the duty the search
-    finds (``capacity_clamped == "max"``). ASHPB reports it at once, without
-    a search, when its outdoor coil absorbs more than the cycle takes at the
-    smallest airflow (``failure_detail ==
-    "outdoor_coil_excess_at_min_airflow"``): a smaller duty makes that worse.
+    finds (``capacity_clamped == "max"``).
 
     **What to do.** Treat ``converged`` as the source of truth
     for "trust this row?" decisions. If the rate of
@@ -784,12 +768,12 @@ the recommended lever to pull when you hit each one.
     15 kW R32 boiler does not deliver its nameplate duty in the A−7/W55 and
     A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water
     entering at 47 °C and leaving at 55 °C at the nameplate duty): the limit
-    holds it at 12.1 and 3.0 kW, and without the limit (``T_dis_max=None``)
-    it discharges at 160 and 190 °C there. The same boiler against a 55 °C
-    tank runs at −9 °C from its speed floor (2.61 kW) to about 3.5 kW, and at
-    −10 °C no duty runs: every request from 0.5 to 15 kW is refused for the
-    discharge temperature. Real units at such conditions cool the suction or
-    use injection (liquid or vapour) or two-stage compression. The first can
+    holds it at 12.1 kW in the first and turns it off in the second, and
+    without the limit (``T_dis_max=None``) it discharges at 160 and 190 °C
+    there. The same boiler against a 55 °C tank runs at −3 °C from its speed
+    floor (2.57 kW) to about 10.1 kW, and at −4 °C no duty runs: every request
+    from 0.5 to 15 kW is refused for the discharge temperature. Real units at
+    such conditions cool the suction or use injection (liquid or vapour) or two-stage compression. The first can
     be switched on with ``x_suction_min`` below 1
     (:ref:`suction-cooling-option`); the single-stage cycle does not describe
     the others.

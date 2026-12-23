@@ -23,7 +23,9 @@ def build() -> dict[str, Any]:
             boiler = tmhp.AirSourceHeatPumpBoiler(ref=refrigerant)
             rows.append((refrigerant, default_condensing_temp_max(refrigerant), condensing_tank_cutout(boiler)))
         low, high = tmhp.AirSourceHeatPumpBoiler().T_tank_w_setpoints_requested
-    rows.sort(key=lambda row: (row[1], row[2]))
+    # Two cut-outs that read the same stand in the order of the names: which is higher in the last bit depends on the
+    # processor.
+    rows.sort(key=lambda row: (row[1], round(row[2], 1), row[0]))
     return {
         "x": {"name": "Temperature", "unit": "°C", "domain": [START_C, 100], "ticks": [40, 50, 60, 70, 80, 90, 100]},
         "left": 92,

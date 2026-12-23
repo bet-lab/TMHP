@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 from scripts.data.figures import operating_map
 
@@ -34,6 +35,7 @@ CELLS = [
     ("ASHP", "Cooling, room 27 °C", 50, "condensing_temperature"),
     ("GSHP", "Heating, room 20 °C", 10, "cycle"),
     ("ASHPB", "50 °C", -10, "compressor"),
+    ("ASHPB", "65 °C", 5, "compressor"),
     ("ASHPB", "65 °C", 20, "condensing_temperature"),
     ("GSHPB", "50 °C", -5, "source_fluid_freezing"),
     ("WSHPB", "65 °C", 20, "condensing_temperature"),
@@ -70,8 +72,52 @@ def test_the_map_is_what_the_library_returns(
     assert inside.cop == pytest.approx(run["cop"][middle], abs=0.02)
     assert inside.speed == pytest.approx(run["rps"][middle], abs=0.2)
     assert reduced.held == column["held"] == held
-    assert reduced.duty == pytest.approx(run["kW"][-1], rel=0.01)
+    comes_to = column.get("reduced", {"kW": run["kW"][-1], "cop": run["cop"][-1]})
+    assert reduced.duty == pytest.approx(comes_to["kW"], rel=0.01)
+    assert reduced.cop == pytest.approx(comes_to["cop"], abs=0.02)
     assert not small.runs and small.reason == column["off"][0][2]
+
+
+@pytest.mark.parametrize(
+    ("machine", "case", "at"),
+    [
+        ("ASHP", "Heating, room 20 °C", 10),
+        ("ASHP", "Cooling, room 27 °C", 35),
+        ("GSHP", "Heating, room 20 °C", 5),
+        ("GSHP", "Cooling, room 27 °C", 15),
+        ("ASHPB", "65 °C", 5),
+    ],
+)
+def test_a_reading_between_two_points_is_near_what_the_library_returns(
+    machine: str, case: str, at: float, solves: dict[tuple[str, str], operating_map.Solve]
+) -> None:
+    """The COP climbs steeply just above the least duty, where a straight line between two coarse points misses it."""
+    for run in _column(machine, case, at)["runs"]:
+        least, largest = run["kW"][0], run["kW"][-1]
+        for share in (0.01, 0.03, 0.06, 0.12, 0.3, 0.6, 0.97):
+            duty = least + share * (largest - least)
+            with operating_limits.silenced():
+                point = operating_map.ask(solves[machine, case], at, duty)
+            assert point.runs and point.held is None
+            read = {name: np.interp(duty, run["kW"], run[name]) for name in ("cop", "rps")}
+            assert read["cop"] == pytest.approx(point.cop, abs=2 * operating_map.NEAR_COP), duty
+            assert read["rps"] == pytest.approx(point.speed, abs=2 * operating_map.NEAR_RPS), duty
+
+
+def test_a_request_far_above_the_range_can_come_to_less_than_the_largest_duty(
+    solves: dict[tuple[str, str], operating_map.Solve],
+) -> None:
+    column = _column("ASHPB", "65 °C", 5)
+    page = (DOCS / "results/operating-limits.rst").read_text(encoding="utf-8")
+    met, asked, comes_to = sentence(
+        page,
+        "Against a 65 °C tank at 5 °C outdoors the default ASHPB meets a request of {} kW in full, and one of {} kW is "
+        "reduced to {} kW.",
+    )
+    with operating_limits.silenced():
+        full, reduced = (operating_map.ask(solves["ASHPB", "65 °C"], 5, value(duty)) for duty in (met, asked))
+    assert full.held is None and full.duty == pytest.approx(value(met), rel=1e-3)
+    assert value(comes_to) == round(reduced.duty, 1) == round(column["reduced"]["kW"], 1) < column["runs"][-1]["kW"][-1]
 
 
 def test_the_step_of_the_air_source_ceiling_is_where_frost_begins() -> None:
@@ -99,6 +145,8 @@ def test_every_column_lies_on_the_axes_and_names_what_the_script_can_say() -> No
                 for run in column["runs"]:
                     assert len(run["kW"]) == len(run["cop"]) == len(run["rps"]) and run["kW"] == sorted(run["kW"])
                     assert run["kW"][0] > 0 and run["kW"][-1] <= base["top"] * 1.0001
+                if "reduced" in column:
+                    assert column["held"] and 0 < column["reduced"]["kW"] < column["runs"][-1]["kW"][-1]
                 assert {reason for *_, reason in column["off"]} <= set(MAP["reasons"])
                 assert column.get("held") in {None, *MAP["limits"]}
 

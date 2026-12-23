@@ -21,13 +21,15 @@ grid is computed here and nowhere else:
 
 How the map is computed
 -----------------------
-At each source temperature a list of duties is solved with ``analyze_steady``, and the edges are what the rows
-report. The upper edge is the duty a reduced row delivers, taken from the smallest request that is reduced: far above
-the ceiling the search of a smaller duty starts far away and can end lower. The lower edge is closed by bisection
-between a request the machine refuses and one it runs at, and so is an off stretch between two running ones. Where
-two neighbouring source temperatures end in different limits, or the machine runs at only one of them, the boundary
-is searched to ``CLOSE_K``. The two columns at 5 and 5.01 °C outdoors are the two sides of the step where the frost
-correction begins (``tmhp.defrost.T_OUT_MAX_DEFROST_C``).
+At each source temperature a list of duties is solved with ``analyze_steady``, and more are solved where the COP or
+the speed read on a straight line between two of them would be wrong in the digit the reading shows. The edges are
+what the rows report. The lower edge is closed by bisection between a request the machine refuses and one it runs
+at, and so is an off stretch between two running ones. The upper edge is the duty a reduced row delivers. A machine
+can meet a little more than that: then the edge is closed by bisection between a request it meets and one it reduces,
+and ``reduced`` has what a reduced request comes to. Where two neighbouring source temperatures end in different
+limits, or the machine runs at only one of them, the boundary is searched to ``CLOSE_K``. The two columns at 5 and
+5.01 °C outdoors are the two sides of the step where the frost correction begins
+(``tmhp.defrost.T_OUT_MAX_DEFROST_C``).
 """
 
 from __future__ import annotations
@@ -45,9 +47,17 @@ from tmhp.defrost import T_OUT_MAX_DEFROST_C
 #: The boundary between two limits is found to this many kelvin, and an edge of the running range to this share.
 CLOSE_K = 0.5
 CLOSE_DUTY = 0.008
-#: Requests solved in every column, as shares of the top of the duty axis, and the points an interval gets at least.
+#: Requests solved in every column, as shares of the top of the duty axis.
 SHARES = (0.02, 0.04, 0.08, 0.12, 0.18, 0.27, 0.4, 0.56, 0.76, 1.0)
-POINTS = 9
+#: How far a straight line between two solved points may miss the COP and the speed [rev/s]: half of the last digit
+#: that the reading shows.
+NEAR_COP = 0.05
+NEAR_RPS = 0.5
+#: A reduced row lies on the upper edge, unless a request for this share more than its duty is met in full.
+SHORT_OF_EDGE = 0.02
+#: Two duties closer than this [kW] count as the same. The file gives whole watts, and a last bit, which differs
+#: between kinds of processor, must not decide which points it has.
+SAME_KW = 5e-4
 #: Limits between the six colours of the COP.
 COP_BANDS = [2, 3, 4, 5, 6]
 
@@ -228,6 +238,11 @@ class Point:
     #: The least duty at the lowest speed, which an off row at the speed floor names.
     least: float
 
+    @property
+    def met(self) -> bool:
+        """Whether it delivers the whole request."""
+        return self.runs and self.held is None
+
 
 def ask(solve: Solve, source: float, request: float) -> Point:
     """Solve one request [kW]."""
@@ -251,28 +266,49 @@ def column(solve: Solve, source: float, top: float) -> dict[str, Any]:
     """What one source temperature gives for every request up to ``top`` kW.
 
     ``runs`` lists the stretches it runs in, each with solved points of duty, COP and speed; ``off`` the stretches
-    it stays off in with their reason; ``held`` what holds the largest duty.
+    it stays off in with their reason; ``held`` what holds the largest duty; ``reduced`` what a request above that
+    comes to, where it is less than the largest duty.
     """
     points = {share * top: ask(solve, source, share * top) for share in SHARES}
 
-    def close_edge(off: float, on: float) -> None:
-        while abs(on - off) > CLOSE_DUTY * max(on, off):
+    def close_edge(out: float, inside: float, name: str) -> None:
+        """Solve requests between one outside an edge and one inside it, where a point ``runs`` or is ``met``."""
+        while abs(inside - out) > CLOSE_DUTY * max(inside, out):
             # The least duty a refused row names is a good first guess of the edge, not the edge itself.
-            guess = points[off].least * 1.002
-            middle = guess if off < guess < on else (off + on) / 2
+            guess = points[out].least * 1.002
+            middle = guess if out < guess < inside else (out + inside) / 2
             points[middle] = ask(solve, source, middle)
-            off, on = (off, middle) if points[middle].runs else (middle, on)
+            out, inside = (out, middle) if getattr(points[middle], name) else (middle, inside)
 
     requests = sorted(points)
     for low, high in zip(requests, requests[1:], strict=False):
         if points[low].runs and not points[high].runs:
-            close_edge(high, low)
+            close_edge(high, low, "runs")
         elif points[high].runs and not points[low].runs:
-            close_edge(low, high)
+            close_edge(low, high, "runs")
+    held = min((request for request in points if points[request].held), default=None)
+    if held is not None:
+        above = points[held].duty * (1 + SHORT_OF_EDGE)
+        if above < held and (point := ask(solve, source, above)).met:
+            points[above] = point
+            close_edge(held, above, "met")
+
+    def between(left: Point, right: Point) -> list[Point]:
+        """The points to add between two, until a straight line from each to the next is near enough."""
+        middle = ask(solve, source, (left.duty + right.duty) / 2)
+        misses = [
+            abs(middle.cop - (left.cop + right.cop) / 2) > NEAR_COP,
+            abs(middle.speed - (left.speed + right.speed) / 2) > NEAR_RPS,
+        ]
+        inside = left.duty + SAME_KW < middle.duty < right.duty - SAME_KW
+        if not any(misses) or not inside or right.duty - left.duty < CLOSE_DUTY * right.duty:
+            return []
+        return [*between(left, middle), middle, *between(middle, right)]
 
     stretches: list[list[Point]] = []
     off: list[list[Any]] = []
     ceiling: Point | None = None
+    reduced: Point | None = None
     before = None
     for request in sorted(points):
         point = points[request]
@@ -285,14 +321,15 @@ def column(solve: Solve, source: float, top: float) -> dict[str, Any]:
             if before is None or not before.runs:
                 stretches.append([])
             # Requests just below the least duty are all met with that duty.
-            if not stretches[-1] or point.duty > stretches[-1][-1].duty:
+            if not stretches[-1] or point.duty > stretches[-1][-1].duty + SAME_KW:
                 stretches[-1].append(point)
+            elif point.held and point.duty < stretches[-1][-1].duty * (1 - CLOSE_DUTY):
+                reduced = point
             ceiling = point if point.held else ceiling
         before = point
-    for stretch in stretches:
-        while len(stretch) > 1 and len(stretch) < POINTS:
-            gap = max(range(len(stretch) - 1), key=lambda i: stretch[i + 1].duty - stretch[i].duty)
-            stretch.insert(gap + 1, ask(solve, source, (stretch[gap].duty + stretch[gap + 1].duty) / 2))
+    for i, stretch in enumerate(stretches):
+        pairs = zip(stretch, stretch[1:], strict=False)
+        stretches[i] = stretch[:1] + [point for left, right in pairs for point in (*between(left, right), right)]
     return {
         "at": round(float(source), 2),
         "runs": [
@@ -305,6 +342,11 @@ def column(solve: Solve, source: float, top: float) -> dict[str, Any]:
         ],
         "off": off,
         **({"held": ceiling.held} if ceiling else {}),
+        **(
+            {"reduced": {"kW": round(reduced.duty, 3), "cop": round(reduced.cop, 2), "rps": round(reduced.speed, 1)}}
+            if reduced
+            else {}
+        ),
     }
 
 

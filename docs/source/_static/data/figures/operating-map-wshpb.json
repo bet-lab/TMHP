@@ -1,5 +1,5 @@
 {
-"inputs": "76fff25e9a0fec5d",
+"inputs": "daa7afac8dac1053",
 "map": "operating-map",
 "machine": "WSHPB",
 "table": {"title":"The edges of the map","columns":["Machine","Source [°C]","Smallest duty [kW]","Largest duty [kW]","Held by","COP at nameplate"],"digits":[null,0,null,null,null,2],"rows":[["WSHPB, 30 °C",5,"2.5","5.0","Freezing limit",4.31],["WSHPB, 30 °C",10,"2.9","17.0","Highest speed",4.72],["WSHPB, 30 °C",20,"3.7","20.4","Highest speed",5.97],["WSHPB, 30 °C",30,"4.5","23.6","Source heat exchanger",7.52],["WSHPB, 40 °C",5,"2.4","5.3","Freezing limit",3.55],["WSHPB, 40 °C",10,"2.7","16.7","Highest speed",3.87],["WSHPB, 40 °C",20,"3.5","20.0","Highest speed",4.8],["WSHPB, 40 °C",30,"4.5","23.5","Highest speed",6.07],["WSHPB, 50 °C",5,"2.3","5.7","Freezing limit",2.94],["WSHPB, 50 °C",10,"2.6","16.4","Highest speed",3.2],["WSHPB, 50 °C",20,"3.3","19.5","Highest speed",3.92],["WSHPB, 50 °C",30,"4.3","22.8","Highest speed",4.85],["WSHPB, 65 °C",5,"2.0","6.5","Freezing limit",2.24],["WSHPB, 65 °C",10,"2.3","11.4","Condensing limit",2.43],["WSHPB, 65 °C",20,"3.0","11.4","Condensing limit",2.92],["WSHPB, 65 °C",30,"3.8","11.4","Condensing limit",3.55]]}

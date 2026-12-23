@@ -1,5 +1,5 @@
 {
-"inputs": "ea74e15c28eca8cc",
+"inputs": "b105f97cebff1570",
 "map": "operating-map",
 "machine": "GSHPB",
 "table": {"title":"The edges of the map","columns":["Machine","Source [°C]","Smallest duty [kW]","Largest duty [kW]","Held by","COP at nameplate"],"digits":[null,0,null,null,null,2],"rows":[["GSHPB, 30 °C",-5,"1.9","8.1","Freezing limit",3.33],["GSHPB, 30 °C",0,"2.2","13.8","Highest speed",3.72],["GSHPB, 30 °C",10,"2.9","16.8","Highest speed",4.65],["GSHPB, 30 °C",20,"3.7","20.1","Highest speed",5.89],["GSHPB, 40 °C",-5,"1.8","8.8","Freezing limit",2.77],["GSHPB, 40 °C",0,"2.1","13.7","Highest speed",3.08],["GSHPB, 40 °C",10,"2.7","16.5","Highest speed",3.81],["GSHPB, 40 °C",20,"3.5","19.7","Highest speed",4.73],["GSHPB, 50 °C",-5,"1.7","9.8","Freezing limit",2.34],["GSHPB, 50 °C",0,"2.0","13.4","Highest speed",2.57],["GSHPB, 50 °C",10,"2.6","16.1","Highest speed",3.14],["GSHPB, 50 °C",20,"3.3","19.2","Highest speed",3.85],["GSHPB, 65 °C",-5,"1.6","11.4","Condensing limit",1.83],["GSHPB, 65 °C",0,"1.8","11.4","Condensing limit",1.99],["GSHPB, 65 °C",10,"2.3","11.4","Condensing limit",2.37],["GSHPB, 65 °C",20,"3.0","11.4","Condensing limit",2.86]]}

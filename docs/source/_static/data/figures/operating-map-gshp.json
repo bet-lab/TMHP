@@ -1,5 +1,5 @@
 {
-"inputs": "4b1d5afb622edd55",
+"inputs": "64c10dfe1d798a45",
 "map": "operating-map",
 "machine": "GSHP",
 "table": {"title":"The edges of the map","columns":["Machine","Source [°C]","Smallest duty [kW]","Largest duty [kW]","Held by","COP at nameplate"],"digits":[null,0,null,null,null,2],"rows":[["GSHP, heating, room 20 °C",-5,"1.0","3.9","Freezing limit",3.53],["GSHP, heating, room 20 °C",0,"1.1","7.2","Highest speed",3.94],["GSHP, heating, room 20 °C",10,"1.4","7.7","Coil limit",4.94],["GSHP, cooling, room 27 °C",10,"1.2","7.6","Coil limit",7.11],["GSHP, cooling, room 27 °C",25,"1.2","7.6","Highest speed",5.76],["GSHP, cooling, room 27 °C",35,"1.1","7.3","Highest speed",4.32]]}

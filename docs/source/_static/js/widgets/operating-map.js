@@ -7,8 +7,10 @@
  *
  * The data file gives `bands` (the limits between the six colours), `limits` and `reasons` (the words and the section
  * of each) and `machines`: {name, title, source, top, step, nameplate, switch, at, cases}. A case is {name, start,
- * columns} with the source temperature its reading starts at, a column {at, runs, off, held}: at one source temperature `runs` has the solved points (kW, cop, rps) of
- * each running stretch, `off` the stretches [from, to, reason] it stays off in, and `held` what holds its largest duty.
+ * columns} with the source temperature its reading starts at, a column {at, runs, off, held, reduced}: at one source
+ * temperature `runs` has the solved points (kW, cop, rps) of each running stretch, `off` the stretches [from, to,
+ * reason] it stays off in, `held` what holds its largest duty, and `reduced` what a request above that comes to
+ * where it is less than the largest duty.
  *
  * A file with `map` draws the machines of the file it names instead of its own:
  *   `machine`   shows that machine alone, without the switch between machines
@@ -30,6 +32,7 @@
   }
   const low = run => run.kW[0];
   const high = run => run.kW[run.kW.length - 1];
+  const last = run => ({ kW: high(run), cop: run.cop.at(-1), rps: run.rps.at(-1) });
   const mix = (a, b, share) => a + (b - a) * share;
 
   /** A running stretch cut in two at `at`, with nothing between, where the next column has a hole. */
@@ -89,7 +92,11 @@
     if (inside) return { ...point(inside, (kW - inside.from) / (inside.to - inside.from || 1)), span, state: "runs" };
     // An off stretch above the largest duty is one a request falls into instead of being reduced.
     const refused = near.off.find(([from, to]) => (!near.runs.length || from > high(near.runs.at(-1))) && kW >= from && kW <= to);
-    if (span && kW > span[1] && !refused && near.held) return { ...point(here.at(-1), 1), span, state: "held", why: near.held };
+    if (span && kW > span[1] && !refused && near.held) {
+      const [a, b] = (runs.length ? [left, right] : [near, near]).map(column => column.reduced ?? last(column.runs.at(-1)));
+      const reduced = Object.fromEntries(["kW", "cop", "rps"].map(key => [key, mix(a[key], b[key], share)]));
+      return { ...reduced, span, state: "held", why: near.held };
+    }
     const below = here.filter(run => run.from > kW).length;
     const off = refused ?? (near.runs.length ? near.off.filter(([, to]) => to < high(near.runs.at(-1)))[here.length - below]
       : near.off.reduce((best, item) => kW >= item[0] ? item : best, near.off[0]));

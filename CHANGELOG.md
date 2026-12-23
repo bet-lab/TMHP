@@ -493,6 +493,18 @@ behind a change are in its issue or pull request, not here.
   1e-4 W/m², so `X_sol`, `X_c_pv` and `X_sol_stc` were below zero at dawn and
   dusk. Beam or diffuse light under 1 W/m² now keeps the entropy per watt it
   has at 1 W/m². Stronger light gives the same results.
+- The exergy terms of `GroundSourceHeatPumpEmpirical` no longer let the
+  refrigerant cross the loop water, and a stopped unit has a fan power of 0 W
+  ([#338](https://github.com/bet-lab/TMHP/issues/338), merged 2026-12-23).
+  The ground-side refrigerant `T_r_ghx` was 3 K from the water entering the
+  heat pump, so it could be colder than the leaving water it heats in cooling
+  and warmer than the leaving water it cools in heating; it is now 3 K beyond
+  both. For 12 kW of cooling in the first hour it is 39.81 °C instead of
+  29.05 °C, with water from 26.05 to 36.81 °C, and `X_r_ghx`, `X_c_ghx` and
+  `X_c_r` change with it. `E_fan_iu` was NaN with the unit off. In
+  `exergy_bal["indoor unit"]` the entering air `X_a_iu_in` is under `"in"`
+  instead of `"out"`, so each balance closes. The COP and the power of a
+  running unit, and `X_eff`, do not change.
 - A dynamic run of GSHPB or WSHPB with `T_sup_w_schedule` reports the mains
   water it was solved with
   ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-22).

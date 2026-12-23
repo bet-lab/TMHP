@@ -66,7 +66,7 @@ class GroundSourceHeatPumpEmpirical:
     heating, 9.85–48.72 °C in cooling; entering air 9.85–26.51 °C dry-bulb in
     heating, 9.85–23.73 °C wet-bulb in cooling; the water temperature is
     judged at the converged, self-consistent entering water, not at the
-    undisturbed ground) the unit does not run for that step: heat, compressor and pump power are zero, ``COP`` is NaN and
+    undisturbed ground) the unit does not run for that step: heat and all power are zero, ``COP`` is NaN and
     ``failure_reason`` says why. COP and compressor power are therefore never
     negative.
 
@@ -365,8 +365,12 @@ class GroundSourceHeatPumpEmpirical:
         else:
             self.T_r_iu = T_a_room + dT_r_iu  # Indoor unit refrigerant [°C]
             self.T_r_iu_K = cu.C2K(self.T_r_iu)
-            # Refrigerant on the ground side, from the entering water
-            self.T_r_ghx_K = self.T_f_out + dT_r_ghx
+            # Refrigerant on the ground side: beyond the loop water at both ends,
+            # from the warmer end in cooling and the colder in heating. That end is
+            # the water leaving the heat pump, except in heating at a load so small
+            # that the pump warms the loop by more than the unit cools it.
+            loop_end = max if mode_run == "cooling" else min
+            self.T_r_ghx_K = loop_end(self.T_f_in, self.T_f_out) + dT_r_ghx
             self.T_r_ghx = cu.K2C(self.T_r_ghx_K)
 
         # Indoor air flow (VAV surrogate: 10 K air temperature change)
@@ -389,12 +393,16 @@ class GroundSourceHeatPumpEmpirical:
         self.T_a_iu_in_K = self.T_a_room_K
         self.T_a_iu_out = cu.K2C(self.T_a_iu_out_K)
 
-        # Fan power (VSD model from hx_fan)
-        self.E_fan_iu = calc_fan_power_from_dV_fan(
-            dV_fan=self.dV_a,
-            fan_params=self.fan_params_iu,
-            vsd_coeffs=self.vsd_coeffs_iu,
-            is_active=running,
+        # Fan power (VSD model from hx_fan). The fan stops with the unit: it draws
+        # nothing, where hx_fan reports NaN for a fan that is not active.
+        self.E_fan_iu = (
+            calc_fan_power_from_dV_fan(
+                dV_fan=self.dV_a,
+                fan_params=self.fan_params_iu,
+                vsd_coeffs=self.vsd_coeffs_iu,
+            )
+            if running
+            else 0.0
         )
 
         # System COP calculation
@@ -483,11 +491,9 @@ class GroundSourceHeatPumpEmpirical:
                 "in": {
                     "X_r_iu": self.X_r_iu,
                     "E_fan_iu": self.E_fan_iu,
-                },
-                "out": {
-                    "X_a_iu_out": self.X_a_iu_out,
                     "X_a_iu_in": self.X_a_iu_in,
                 },
+                "out": {"X_a_iu_out": self.X_a_iu_out},
                 "con": {"X_c_iu": self.X_c_iu},
             },
             "refrigerant loop": {

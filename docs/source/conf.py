@@ -17,7 +17,7 @@ from sphinx.util.docutils import SphinxDirective
 # Add the src directory to sys.path so autodoc can find the TMHP package.
 src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
 sys.path.insert(0, src_path)
-# The directives of this documentation: the charts and the machine drawings.
+# The directives of this documentation: the charts and the line drawings.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "_ext"))
 
 # -- Project information -------------------------------------------------------
@@ -52,7 +52,6 @@ extensions = [
     "drawings",
     "result_keys",
     "failure_reasons",
-    "system_diagram",
     "api_folds",
     "line_breaks",
 ]

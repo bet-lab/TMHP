@@ -17,14 +17,6 @@ heat the unit reaches, one below it with the unit off. The
 Overview
 ========
 
-.. system-diagram:: ashp-cooling ashp
-   :name: ashp-system-diagram
-   :static:
-
-   The default 4 kW unit with R32 at a load of 3 kW: cooling a 27 °C room at
-   35 °C outdoors, or heating a 20 °C room at 7 °C outdoors. Tinted values are
-   given, the others are what the model finds.
-
 ``AirSourceHeatPump`` finds an operating point in four steps:
 
 #. It tries a pair of approach temperatures, one for each coil. The approach is

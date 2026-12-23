@@ -19,12 +19,6 @@ component object, and its dynamic results carry the component's keys.
 Variants
 ========
 
-.. system-diagram:: ashpb-stc-tank ashpb-stc-preheat ashpb-pv-ess gshpb-stc-tank gshpb-stc-preheat gshpb-stc-ground gshpb-stc-routed gshpb-pv-ess
-
-   What flows through each variant over one clear March day, in kWh: the day the
-   `examples below <Build a variant_>`_ run, with the default component. Choose a part to see what
-   sets it and which results describe it.
-
 Each variant needs a component object and, for a dynamic run, the
 irradiance schedules ``I_DN_schedule`` and ``I_dH_schedule``.
 

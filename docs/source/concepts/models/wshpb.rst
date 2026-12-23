@@ -16,13 +16,9 @@ ground, and this page describes the differences. For a working example and the m
 Overview
 ========
 
-.. system-diagram:: wshpb
-   :name: wshpb-system-diagram
-   :static:
-
-   The machine against a 55 °C tank, with liquid at 15 °C from the coil. The names ``T_bhe`` belong to
-   the coil: ``_in`` is the liquid that enters it and ``_out`` the liquid that leaves it for the
-   evaporator.
+A pump sends the loop liquid through a coil in the source water and through the evaporator. The keys
+that begin with ``T_bhe`` belong to the coil: ``T_bhe_f_in [°C]`` is the liquid that enters it and
+``T_bhe_f_out [°C]`` the liquid that leaves it for the evaporator.
 
 .. list-table:: What differs from the ground-source boiler
     :name: wshpb-differences

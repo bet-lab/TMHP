@@ -19,12 +19,16 @@ exchangers: an outdoor coil with a variable-speed fan, and a plate through which
 water. This page gives what is particular to that machine: the plate, the thermostat, the smallest
 duty and the outdoor coil.
 
-.. system-diagram:: ashpb
+.. figure:: ../../_static/system_schematic.png
     :name: ashpb-system-diagram
-    :static:
+    :alt: ASHPB system with outdoor unit, refrigerant loop, hot-water tank, and mixing valve.
+    :align: center
+    :width: 100%
 
-    The default unit heating a 55 °C tank with outdoor air at 7 °C. The condenser stands outside
-    the tank, and a pump sends tank water through it. The other models put the same compressor and
+    The outdoor unit, the refrigerant loop, the hot-water tank and the mixing valve. The condenser is
+    drawn as a coil in the tank; by default it is a plate outside it, through which a pump sends tank
+    water. The results call the heat of the evaporator ``Q_ref_ou``, that of the condenser
+    ``Q_ref_tank`` and the power of the fan ``E_ou_fan``. The other models put the same compressor and
     expansion valve between other heat exchangers.
 
 Sink-side mechanics
@@ -349,8 +353,8 @@ itself is not in the coil equation.
 Composed variants
 =================
 
-Three classes add a component to this boiler. :doc:`/models/solar-and-battery` shows them in a diagram,
-builds each one and lists the keys it adds; :doc:`/tutorials/solar-preheat` runs a day of the first.
+Three classes add a component to this boiler. :doc:`/models/solar-and-battery` lists what each adds,
+with its inputs and keys, and runs a day of the last; :doc:`/tutorials/solar-preheat` runs a day of the first.
 The equations of the collector, the battery and the UV lamp are in :doc:`/concepts/shared/subsystems`.
 
 - :class:`tmhp.ASHPB_STC_preheat`: a solar collector heats the mains water before it enters the tank.

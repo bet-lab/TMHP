@@ -14,7 +14,7 @@ adds. The class of a table says how its rows are read:
 ``former-index``
     As ``key-index``, for the keys of earlier releases.
 
-:func:`system_parts.reported_by` reads the models. :mod:`system_diagram` quotes the meanings.
+:func:`system_parts.reported_by` reads the models.
 """
 
 from __future__ import annotations

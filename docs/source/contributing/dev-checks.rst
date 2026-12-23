@@ -141,22 +141,8 @@ None of those numbers is typed by hand.
 
      uv run python -m scripts.data.figures
 
-- **A machine drawing** (``.. system-diagram::``) is made of Svelte
-  components in ``docs/drawings``, one per piece of equipment. The build
-  writes them to ``docs/source/_machines`` and needs Node 22.15 or newer.
-  ``docs/source/_ext/system_parts.py`` lists the arguments and result keys
-  each part shows.
-
-  .. code-block:: bash
-
-     cd docs/drawings
-     npm ci
-     npm run build
-
 - **A line drawing** (``.. drawing::``) is an SVG file in
   ``docs/source/_drawings``, without colours or fonts of its own: the page
   gives it both.
 
-``make -C docs html`` computes outdated chart data before it builds. It
-does not run Node: the tests fail when a component is newer than the
-drawings made from it.
+``make -C docs html`` computes outdated chart data before it builds.

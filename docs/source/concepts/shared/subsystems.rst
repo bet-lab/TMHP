@@ -10,14 +10,6 @@ follows a rule of its own, apart from the thermostat of the boiler. The lamp is 
 option of the base boilers (``uv=``). The others make variants of the
 :doc:`ASHPB </concepts/models/ashpb>` and the :doc:`GSHPB </concepts/models/gshpb>`.
 
-.. system-diagram:: ashpb-stc-tank ashpb-stc-preheat ashpb-pv-ess
-   :name: subsystems-diagram
-   :static:
-
-   Three ASHPB variants over one clear March day, heat and electricity in kWh. The
-   GSHPB has the same three, and two more that send the collector heat to the ground
-   loop (:doc:`/models/solar-and-battery`).
-
 .. list-table::
     :class: stack-narrow stack-term
     :header-rows: 1

@@ -579,8 +579,7 @@ pre.literal-block {
 .yue .nw { white-space: nowrap; }
 .yue :is(p, li, dd, figcaption) { text-wrap-style: pretty; }
 .yue :is(h1, h2, h3, h4, th, td, summary),
-.yue :is(th, td) > p,
-.yue .sd-meaning { text-wrap-style: balance; }
+.yue :is(th, td) > p { text-wrap-style: balance; }
 
 /* ---------------------------------------------------------------------------
  * Admonitions
@@ -676,10 +675,34 @@ figure img,
 .yue .start-links + section h2,
 .yue .setup-command + section h2 { margin-top: 1.75rem; }
 
+.power-comparison {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: clamp(1.5rem, 5vw, 4rem);
+    font-size: .95rem;
+    line-height: 1.4;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--rx-ink);
+    margin-block: 1.4rem;
+}
+.power-bars { display: grid; gap: .75rem; }
+.power-bar { height: .65rem; background: var(--rx-accent-9); margin-top: .35rem; }
+.power-input { background: var(--rx-gray-9); }
+.power-cop { text-align: center; }
+.power-cop strong {
+    display: block;
+    color: var(--rx-accent-11);
+    font-size: 2.5rem;
+    line-height: 1.25;
+}
 @media (max-width: 600px) {
     .yue .intro { font-size: 1rem; }
     .yue .start-links p { gap: .6rem .78rem; font-size: .875rem; }
     .yue .start-links a:first-child { padding: .45rem .65rem; }
+    .power-comparison { font-size: .86rem; gap: 1rem; }
+    .power-cop strong { font-size: 2rem; }
 }
 
 /* Native radio groups filter the static model examples. */

@@ -18,13 +18,6 @@ working example and the main inputs.
 Overview
 ========
 
-.. system-diagram:: gshp gshp-cooling
-   :name: gshp-system-diagram
-   :static:
-
-   Heating: a default 4 kW machine with one borehole of 150 m warms a 20 °C room
-   with 3 kW. Cooling: it takes 3 kW from a 27 °C room.
-
 The liquid that enters the heat pump comes from the response of the ground, which
 remembers every load of the run (:doc:`/concepts/shared/ground-response`). The ground
 starts at 16 °C (``Ts``). On the other side a room temperature ``T_a_room`` stands for

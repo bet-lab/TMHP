@@ -16,12 +16,9 @@ For a working example and the main inputs, see the :doc:`GSHPB guide </models/gs
 Overview
 ========
 
-.. system-diagram:: gshpb
-   :name: gshpb-system-diagram
-   :static:
-
-   The machine against a 55 °C tank, with liquid at 10 °C from the ground. The names ``T_bhe`` belong
-   to the borehole: its wall, and the liquid that enters (``_in``) and leaves (``_out``) it.
+A pump sends a liquid through the boreholes and the evaporator. The keys that begin with ``T_bhe``
+belong to the borehole: ``T_bhe [°C]`` is its wall, ``T_bhe_f_in [°C]`` the liquid that enters it and
+``T_bhe_f_out [°C]`` the liquid that leaves it for the evaporator.
 
 ``E_tot [W]`` is the whole electric draw: the compressor (``E_cmp [W]``) and the pump of the ground
 loop (``E_pmp [W]``), with the pump of a collector loop (``E_stc_pump [W]``) and the UV lamp
@@ -254,13 +251,6 @@ base boiler and ``GSHPB_PV_ESS`` accept a UV lamp; the STC variants do not simul
 refuse one.
 
 Two variants exist only here, because they put solar heat into the borehole field.
-
-.. system-diagram:: gshpb-stc-ground gshpb-stc-routed
-   :name: gshpb-solar-ground-diagram
-   :static:
-
-   Heat and electricity over one clear March day, in kWh. The first machine stores all solar heat in the
-   ground. The second gives it to the tank while the tank is cold, and to the ground otherwise.
 
 .. _stc-to-ground-loop:
 

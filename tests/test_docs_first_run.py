@@ -1,6 +1,5 @@
 """Execute the first-run and model-picker snippets as a reader would copy them."""
 
-import json
 import re
 import textwrap
 import warnings
@@ -33,8 +32,8 @@ def _first_point() -> dict:
     return scope
 
 
-def test_first_run_output_matches_the_text_the_drawing_and_the_transcript(capsys):
-    """The home page, the quick start and the drawing on both describe the point the code solves."""
+def test_first_run_output_matches_both_the_plot_and_the_transcript(capsys):
+    """The printed values, chart and thermostat warning describe the same solved point."""
     home = (DOCS / "index.rst").read_text(encoding="utf-8")
     guide = (DOCS / "getting-started/quickstart.rst").read_text(encoding="utf-8")
     assert "first-point.inc" in home and "first-point.inc" in guide
@@ -61,17 +60,11 @@ def test_first_run_output_matches_the_text_the_drawing_and_the_transcript(capsys
         f"Heat to tank {row['Q_ref_tank [W]'] / 1000:.2f} kW",
     ]
     assert suction in home and discharge in home
+    for line in output.splitlines()[2:]:
+        assert line in re.sub(r"<[^>]+>", "", home)
     electricity = f"{row['E_tot [W]'] / 1000:.2f} kW"
     assert electricity in home and electricity in guide
-    text = re.sub(r"\s+", " ", home)
-    assert f"delivers {row['Q_ref_tank [W]'] / 1000:.2f} kW of heat for {electricity} of electricity" in text
-    assert f"a system COP of {row['cop_sys [-]']:.2f}" in text
-    assert ".. system-diagram:: first-point\n" in home and ".. system-diagram:: first-point\n" in guide
-    examples = json.loads((DOCS / "_static/data/figures/system-examples.json").read_text(encoding="utf-8"))
-    drawn = examples["first-point"]
-    assert drawn["given"] == {"T0": 5, "T_tank_w": 55, "Q_ref_tank": 8000}
-    for key, value in drawn["results"].items():
-        assert row[key] == (pytest.approx(value, rel=1e-3) if isinstance(value, float) else value), key
+    assert f"{row['E_tot [W]'] / row['Q_ref_tank [W]']:.1%}" in home
 
 
 def test_quick_start_reports_seven_states_and_checks_tank_heat(capsys):

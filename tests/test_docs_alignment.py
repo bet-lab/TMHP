@@ -141,14 +141,31 @@ def test_a_result_key_stands_in_one_place_with_the_models_that_report_it() -> No
     assert not [entry.names for entry in entries() if entry.former and not entry.models]
 
 
-def test_the_result_key_lookup_offers_every_part_a_key_belongs_to() -> None:
-    parts = {
-        system_parts.part_of_result(key, source=source, demand=demand, heating=heating)
-        for family, (source, demand) in system_parts.FAMILIES.items()
-        for heating in ((True, False) if demand == "room" else (True,))
-        for key in result_keys(family)
-    }
-    assert parts == set(system_parts.PART_NAMES)
+#: The parts each model has. The outdoor and the indoor unit change roles between heating and cooling, not places.
+_CYCLE = {"machine", "compressor", "expansion"}
+_LOOP = _CYCLE | {"loop", "source-hx"}
+_TANK = {"tank-hx", "tank", "draw"}
+_PARTS = {
+    "ASHP": _CYCLE | {"outdoor", "indoor", "room"},
+    "GSHP": _LOOP | {"boreholes", "indoor", "room"},
+    "ASHPB": _CYCLE | {"outdoor"} | _TANK,
+    "GSHPB": _LOOP | {"boreholes"} | _TANK,
+    "WSHPB": _LOOP | {"source-coil"} | _TANK,
+}
+
+
+@pytest.mark.parametrize("family", _PARTS)
+def test_every_result_key_belongs_to_a_part_the_machine_has(family: str) -> None:
+    """The lookup of the page offers a model's parts, and each of them finds a key."""
+    source, demand = system_parts.FAMILIES[family]
+    for heating in (True, False) if demand == "room" else (True,):
+        found = {
+            key: system_parts.part_of_result(key, source=source, demand=demand, heating=heating)
+            for key in result_keys(family)
+        }
+        assert {key: part for key, part in found.items() if part not in _PARTS[family]} == {}
+        assert set(found.values()) == _PARTS[family]
+    assert set().union(*_PARTS.values()) == set(system_parts.PART_NAMES)
 
 
 def test_result_key_dictionary_names_the_keys_callers_branch_on() -> None:

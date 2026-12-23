@@ -37,9 +37,6 @@ For constructor options and method signatures, see the :doc:`/api/index`.
    Charge a 50 °C domestic hot-water (DHW) tank with outdoor air at 7 °C.
    A positive ``Q_ref_tank`` requests heat for the tank.
 
-   .. system-diagram:: air-dhw
-      :static:
-
    .. code-block:: python
 
       from tmhp import AirSourceHeatPumpBoiler
@@ -57,9 +54,6 @@ For constructor options and method signatures, see the :doc:`/api/index`.
 
    Heat a room at 20 °C. For space heating, ``Q_r_iu`` is negative.
 
-   .. system-diagram:: air-heating
-      :static:
-
    .. code-block:: python
 
       from tmhp import AirSourceHeatPump
@@ -75,9 +69,6 @@ For constructor options and method signatures, see the :doc:`/api/index`.
    :doc:`AirSourceHeatPump <ashp>` (ASHP)
 
    Cool a room at 27 °C. For space cooling, ``Q_r_iu`` is positive.
-
-   .. system-diagram:: air-cooling
-      :static:
 
    .. code-block:: python
 
@@ -95,9 +86,6 @@ For constructor options and method signatures, see the :doc:`/api/index`.
 
    Charge a 50 °C domestic hot-water (DHW) tank with a ground loop entering at 10 °C.
    A positive ``Q_ref_tank`` requests heat for the tank.
-
-   .. system-diagram:: ground-dhw
-      :static:
 
    .. code-block:: python
 
@@ -118,9 +106,6 @@ For constructor options and method signatures, see the :doc:`/api/index`.
    ``T0`` is the reference (dead-state) temperature for exergy and for the reported air
    energy flows; it does not change ``cop_sys`` or ``E_tot``. The undisturbed ground defaults to 16 °C.
 
-   .. system-diagram:: ground-heating
-      :static:
-
    .. code-block:: python
 
       from tmhp import GroundSourceHeatPump
@@ -139,9 +124,6 @@ For constructor options and method signatures, see the :doc:`/api/index`.
    ``T0`` is the reference (dead-state) temperature for exergy and for the reported air
    energy flows; it does not change ``cop_sys`` or ``E_tot``. The undisturbed ground defaults to 16 °C.
 
-   .. system-diagram:: ground-cooling
-      :static:
-
    .. code-block:: python
 
       from tmhp import GroundSourceHeatPump
@@ -158,9 +140,6 @@ For constructor options and method signatures, see the :doc:`/api/index`.
 
    Charge a 50 °C domestic hot-water (DHW) tank with source water entering at 10 °C.
    A positive ``Q_ref_tank`` requests heat for the tank.
-
-   .. system-diagram:: water-dhw
-      :static:
 
    .. code-block:: python
 

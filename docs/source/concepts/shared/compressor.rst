@@ -328,13 +328,13 @@ Superheat and subcooling
 
 **The suction superheat is fixed.** The vapour leaves the evaporator
 ``dT_superheat`` above the evaporating temperature (5 K by default) at every
-operating point of all five families. A heat pump's expansion valve controls
-that superheat: with a smaller load it closes and passes less refrigerant
-instead of letting the superheat fall. An electronic valve in a unit with
-variable capacity holds the calculated value, "for example 5 K", at part load
-(Bruderer & Hohl, 2008). Thermostatic valves also "tend to maintain fairly
-constant levels of evaporator exit superheat" (Oak Ridge National Laboratory,
-n.d.).
+operating point of all five families. This is a unit with an electronic
+expansion valve. With a smaller load the valve closes and passes less
+refrigerant instead of letting the superheat fall: at part load it can "keep
+the superheat stable on the calculated value, for example 5 K" (Bruderer &
+Hohl, 2008, section 2.2.2). With a thermostatic valve the superheat follows the
+load; the example in the same section is 5.5 K at the smallest load and 11 K at
+full load.
 
 The vapour cannot leave hotter than the fluid that heats it, less the smallest
 temperature difference of the exchanger, ``dT_hx_min`` (0.5 K). So the
@@ -357,18 +357,18 @@ says how the exchanger's columns read there.
 
 **The liquid subcooling is not controlled.** A valve that holds the superheat
 does not hold the subcooling, which is what the refrigerant charge leaves in
-the condenser. TMHP has no charge balance; a model with one finds the
-subcooling of a unit with a thermostatic valve from the fixed charge (Oak Ridge
-National Laboratory, n.d.). Here ``dT_subcool`` is the subcooling wherever the
+the condenser. TMHP has no charge balance; a model with one can hold the
+superheat and find the subcooling from the fixed charge (Oak Ridge National
+Laboratory, n.d.). Here ``dT_subcool`` is the subcooling wherever the
 condenser approach admits it, and less where it does not: the liquid leaves no
 colder than the entering water or air plus ``dT_hx_min``. A small condenser
 approach therefore reduces the subcooling, not the evaporating temperature.
 
-A unit whose controller lowers the superheat set point at part load is
-represented by a smaller ``dT_superheat``, which also applies at full load. The
-one case in which the model itself lowers the superheat is
-``x_suction_min`` below 1, to hold the discharge temperature
-(:ref:`suction-cooling-option`).
+One ``dT_superheat`` applies at every load. For a unit whose superheat falls
+with the load (a thermostatic valve, or a controller that lowers its set
+point), give the value at the load that matters most. The one case in which the
+model itself lowers the superheat is ``x_suction_min`` below 1, to hold the
+discharge temperature (:ref:`suction-cooling-option`).
 
 Suction state and the discharge-temperature limit
 =================================================
@@ -410,7 +410,9 @@ to hold the discharge temperature, as some R32 rotary units do. A state above
 2. if that is not enough, the suction becomes two-phase, down to a quality of
    ``x_suction_min``.
 
-The control stops at the driest suction that meets the limit. A state still
+The control stops at the driest suction that meets the limit. Where it lowers
+the superheat, the smallest evaporator approach (:ref:`fixed-superheat`) falls
+with it, to that superheat plus ``dT_hx_min``. A state still
 above the limit at ``x_suction_min`` is outside the envelope and is answered as
 it is by default. A state below the limit is not touched, so the option changes
 only the points the limit binds on. A row the control acted on carries
@@ -604,7 +606,7 @@ References
 
 Bruderer, H., & Hohl, H. (2008). Effects of electronic expansion valves on
 heat pump performance. *9th International IEA Heat Pump Conference*, Zürich,
-20-22 May 2008 (section 2.2.2).
+20-22 May 2008. https://etkhpcorderapi.extweb.sp.se/api/file/908
 
 Oak Ridge National Laboratory. (n.d.). *Notes on Predicting Off-Design
 Performance*. DOE/ORNL Heat Pump Design Model.

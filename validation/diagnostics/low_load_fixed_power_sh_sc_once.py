@@ -764,7 +764,7 @@ def main() -> None:
         ],
         "setpoints": [{"SH_set": sh, "SC_set": sc, "label": lbl} for (sh, sc), lbl in SETPOINTS.items()],
         "sh_sc_modes": {
-            "mode_A": "shipped model; actual_SH/SC clipped by the optimised approach",
+            "mode_A": "shipped model; actual_SH is SH_set, actual_SC clipped by the optimised condenser approach",
             "mode_B": (
                 "per-variable approach floors dT_ref_evap >= SH + dT_hx_min and "
                 "dT_ref_cond >= SC + dT_hx_min, imposed by rewriting the bounds "

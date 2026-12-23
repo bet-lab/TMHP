@@ -12,7 +12,9 @@ models and the rated state:
 * where it does not, the row is the one of before (values of e5e08b20);
 * the subcooling still follows the condenser: at most the approach less
   ``dT_hx_min``;
-* a superheat no approach of the search admits is refused at construction.
+* a superheat no approach of the search admits is refused at construction;
+* where the discharge-temperature control lowers the superheat, an evaporator
+  with area to spare still superheats the vapour by all its approach admits.
 """
 
 from __future__ import annotations
@@ -214,6 +216,33 @@ def test_the_air_source_search_does_not_stall_beside_the_smallest_approach(monke
     assert x_evap > 5.5
     for step in (-0.1, 0.1):
         assert searched["objective"]((max(x_evap + step, 5.5), x_cond)) > row["E_tot [W]"] - 0.1
+
+
+@pytest.mark.parametrize(
+    ("T0", "T_room", "duties", "too_small"),
+    [(-30.0, 20.0, (360.0, 370.0, 380.0, 400.0), 340.0), (-25.0, 25.0, (420.0, 430.0, 440.0), 390.0)],
+)
+def test_the_control_on_a_small_request_leaves_the_superheat_the_approach_admits(T0, T_room, duties, too_small):
+    """The control opens approaches below 5.5 K, down to the one whose full superheat discharges at ``T_dis_max``.
+
+    These requests are so small that the evaporator has area to spare at all of them, so they run at that one. (The
+    smallest of each group used to stay at 5.5 K with no superheat left, for up to 7 % more input than the next.)
+    """
+    model = _quiet(tmhp.AirSourceHeatPump, ref="R32", x_suction_min=0.9)
+    inputs = []
+    for duty in duties:
+        row = _quiet(model.analyze_steady, -duty, T0, T_room)
+        assert row["failure_reason"] == "none" and row["discharge_control"] is True
+        assert row["T_ref_cmp_out [°C]"] == pytest.approx(model.T_dis_max, abs=0.01)
+        admitted = T0 - row["T_ref_evap_sat [°C]"] - model.dT_hx_min
+        assert admitted < model.dT_superheat - 1.0
+        # Within what the search gains by letting the control act a little early, at a higher condensing temperature.
+        assert row["dT_ref_superheat [K]"] == pytest.approx(admitted, abs=0.2)
+        inputs.append(row["E_tot [W]"])
+    assert inputs == sorted(inputs)
+    # Below them the compressor delivers more at its lowest speed there, and the unit is off.
+    row = _quiet(model.analyze_steady, -too_small, T0, T_room)
+    assert row["hp_is_on"] is False and row["failure_reason"] == "compressor_min_speed"
 
 
 class _Limits:

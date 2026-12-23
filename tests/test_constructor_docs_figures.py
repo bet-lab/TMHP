@@ -2073,9 +2073,7 @@ def discharge_refused(scope: str, r32: float, other: float) -> None:
 
     By default the suction state is not changed to hold the limit: built with the default superheat, at a tank
     temperature where the full duty discharges 0.3 K above the limit (:func:`onset_tank`), the run discharges at no more than
-    the limit, and its suction superheat is ``dT_superheat`` capped by the evaporator approach alone: for ASHPB the cap is read off the row (outdoor air less
-    evaporating temperature less ``dT_hx_min``), for the liquid-source boilers the superheat is the one the same
-    model without the limit has at the duty the run delivers."""
+    the limit, and its suction superheat is ``dT_superheat``, as it is without the limit at the duty the run delivers."""
     if scope not in BOILERS:
         return
     model = build(scope, ref=HOT_REFRIGERANT, dT_superheat=0.0)
@@ -2095,12 +2093,7 @@ def discharge_refused(scope: str, r32: float, other: float) -> None:
         free = build(scope, ref=HOT_REFRIGERANT, T_dis_max=None).analyze_steady(**delivered)
     assert running(result) and running(free), (result, free)
     assert result["T_ref_cmp_out [°C]"] <= other + 0.01, result
-    if scope == "ASHPB":
-        approach = result["T_ou_a_in [°C]"] - result["T_ref_evap_sat [°C]"]
-        expected = min(model.dT_superheat, max(0.0, approach - model.dT_hx_min))
-    else:
-        expected = free[SUPERHEAT]
-    assert result[SUPERHEAT] == pytest.approx(expected, abs=1e-6), (result, free)
+    assert result[SUPERHEAT] == free[SUPERHEAT] == model.dT_superheat, (result, free)
 
 
 @functools.cache

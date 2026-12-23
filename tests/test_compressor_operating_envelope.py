@@ -878,6 +878,22 @@ def test_the_off_reason_is_the_limit_that_refuses_the_smallest_duty(T_tank_w, T0
         assert r["E_tot [W]"] == 0.0 and r["Q_request [W]"] == request
 
 
+@pytest.mark.current_defaults
+@pytest.mark.parametrize("request_W", [700.0, 1600.0, 4000.0, 5600.0])
+def test_a_ground_source_unit_the_discharge_limit_keeps_off_names_the_limit(request_W):
+    """R290 with a limit of 50 degC: at the small indoor approaches the coil is short of the duty, and at the larger
+    ones the discharge is too hot. Lifting the limit gives the request another answer, so the reason is the limit."""
+    machine = dict(ref="R290", hp_capacity=4000.0, N_1=2, N_2=1, H_b=100.0)
+    point = dict(Q_r_iu=-request_W, T0=-10.0, T_a_room=28.0, T_bhe_wall=3.0, return_dict=True)
+    hp = _quiet(tmhp.GroundSourceHeatPump, T_dis_max=50.0, **machine)
+    r = _quiet(hp.analyze_steady, **point)
+    assert r["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and not r["hp_is_on"]
+    assert r["Q_ref_iu [W]"] == 0.0 and r["E_tot [W]"] == 0.0
+    assert hp.T_dis_max == 50.0
+    unlimited = _quiet(tmhp.GroundSourceHeatPump, T_dis_max=None, **machine)
+    assert _quiet(unlimited.analyze_steady, **point)["failure_reason"] != DISCHARGE_TEMP_ABOVE_MAX
+
+
 def test_dynamic_step_reduces_like_the_steady_solve_for_another_limit(r134a_15kw, monkeypatch):
     """A-10, tank at 58 degC: the step's cycle is the one analyze_steady returns for the
     tank temperature the step solves at -- the same reduced duty and the same binding."""

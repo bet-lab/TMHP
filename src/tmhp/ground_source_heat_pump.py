@@ -62,6 +62,7 @@ from .compressor_efficiency import (
 from .compressor_envelope import (
     BINDING_DISCHARGE,
     CONTROL_KEY,
+    DISCHARGE_TEMP_ABOVE_MAX,
     ENVELOPE_REJECTIONS,
     PR_CYCLE_MAX_SINGLE_STAGE,
     QUALITY_KEY,
@@ -2212,7 +2213,30 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             reason = search.envelope_reason
         else:
             reason = "cycle_invalid"
+        if reason != DISCHARGE_TEMP_ABOVE_MAX and self._runs_without_discharge_limit(Q_r_iu, T0, T_a_room, wall_K):
+            reason = DISCHARGE_TEMP_ABOVE_MAX
         return self._report_part_load(self._failed_operating_point(reason, Q_r_iu, T0, T_a_room), Q_r_iu)
+
+    def _runs_without_discharge_limit(
+        self, Q_r_iu: float, T0: float, T_a_room: float, wall_K: WallTemperature | None
+    ) -> bool:
+        """Whether a request without an operating point has one, at its duty or below, once ``T_dis_max`` is lifted.
+
+        A heat exchanger that cannot carry the duty at a small approach carries
+        it at a larger one. Where the discharge limit refuses that larger
+        approach, it is the limit that keeps the unit off, not the exchanger.
+        """
+        if self.T_dis_max is None:
+            return False
+        limit, self.T_dis_max = self.T_dis_max, None
+        try:
+            search = _IndoorSearch(self, Q_r_iu, T0, T_a_room, wall_K)
+            self._search_indoor(search)
+            if search.best()[0] < OBJ_INFEASIBLE:
+                return True
+            return self._capacity_limited_operating_point(Q_r_iu, T0, T_a_room, wall_K) is not None
+        finally:
+            self.T_dis_max = limit
 
     # =============================================================
     # Part load: off without an operating point, unmet load above the maximum

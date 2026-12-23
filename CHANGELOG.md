@@ -327,8 +327,10 @@ behind a change are in its issue or pull request, not here.
   request is refused by the condensing limit, and runs short of the request on
   that limit when a tenth of it runs and the duty it is reduced to is held by
   the limit ([#136](https://github.com/bet-lab/TMHP/issues/136), merged
-  2026-11-14). It reported `cycle_invalid`, as it still does where a tenth of
-  the request is also at or above the critical point.
+  2026-11-14). It reported `cycle_invalid`, as it still does in every other
+  case but one: where the discharge temperature refuses that tenth, the
+  request reports `discharge_temp_above_max`
+  ([#357](https://github.com/bet-lab/TMHP/issues/357)).
 - `AirSourceHeatPump.max_capacity()` no longer sweeps a grid of approach
   temperatures: `grid_points` is accepted and unused (it was 13), and
   `rel_tol` defaults to 0.001 instead of 0.005

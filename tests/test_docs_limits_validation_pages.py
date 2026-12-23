@@ -296,7 +296,7 @@ def test_what_the_standards_and_the_held_units_are_kept_apart_in() -> None:
     # The strata: per standard, adopted units only.
     strata = parity_run.injection_strata(summary)
     assert set(strata.rating_standard) <= set(adopted.rating_standard) and "rating_standard" in strata
-    assert "discharge_control_strata" not in manifest  # no discharge-temperature control since #357
+    assert "discharge_control_strata" not in manifest  # the control is off by default (#357)
     # The site summary counts every unit, held ones included.
     site = json.loads((ROOT / "docs" / "source" / "_static" / "data" / "validation-summary.json").read_text())
     assert site["units"] == len(summary) and site["points"] == int(summary.points.sum())

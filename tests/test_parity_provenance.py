@@ -310,7 +310,9 @@ def test_boiler_capacity_probe_keeps_the_catalogue_water_conditions(
                 "cop_sys [-]": 3.0,
                 "E_tot [W]": 2_000.0,
                 "capacity_binding": "compressor",
+                "discharge_control": False,
                 "dT_ref_superheat [K]": 2.5,
+                "quality_ref_cmp_in [-]": 1.0,
                 "T_ref_cmp_out [°C]": 140.0,
             }
 

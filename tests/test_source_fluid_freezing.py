@@ -241,8 +241,8 @@ def test_water_entering_below_its_limit_does_not_run(machines, family, T_source)
     assert r["hp_is_on"] is False and r["converged"] is False
     assert r["Q_ref_tank [W]"] == 0.0 and r["E_cmp [W]"] == 0.0 and math.isnan(r["cop_ref [-]"])
     # The keys every steady result carries are there, in their off values.
-    assert r["efficiency_extrapolated"] is False
-    assert math.isnan(r["dT_ref_superheat [K]"])
+    assert r["efficiency_extrapolated"] is False and r["discharge_control"] is False
+    assert math.isnan(r["quality_ref_cmp_in [-]"]) and math.isnan(r["dT_ref_superheat [K]"])
     (message,) = _freezing_warnings(caught)
     # The limit of the liquid in the loop, and a remedy that removes it.
     assert "3.0 °C for water" in message and "antifreeze mixture" in message

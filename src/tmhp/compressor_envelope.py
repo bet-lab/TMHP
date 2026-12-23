@@ -45,18 +45,45 @@ Discharge temperature (``T_dis_max``)
     (``k_f = 0``, so ``f_loss = 0``) sends every loss into the gas and gives
     an upper estimate of the machine's.
 
-    The suction state is not moved to hold the limit. Every family solves
-    the cycle with a dry suction at the superheat ``dT_superheat`` it is
-    given (5 K by default), capped only by the evaporator approach less
-    ``dT_hx_min``; the discharge temperature is a result of that cycle and is
-    checked against ``T_dis_max`` (:func:`envelope_checked`). The compressor
-    efficiency maps were fitted to dry suction, and neither a superheat
-    lowered towards 0 K by the expansion valve nor a wet suction nor liquid
-    or vapour injection is modelled: a single-stage cycle without injection
-    whose discharge is too hot at the requested duty runs at a smaller duty or
-    stops, which is how this model reports what the limit allows.
+    By default the suction state is not moved to hold the limit
+    (``x_suction_min=1``). Every family solves the cycle with a dry suction at
+    the superheat ``dT_superheat`` it is given (5 K by default), capped only by
+    the evaporator approach less ``dT_hx_min``; the discharge temperature is a
+    result of that cycle and is checked against ``T_dis_max``
+    (:func:`envelope_checked`). A unit whose discharge is too hot at the
+    requested duty runs at a smaller duty or stops. Liquid or vapour injection
+    is not modelled.
 
-    How a family answers a point above the limit: the space-conditioning models
+    ``x_suction_min < 1`` switches the discharge-temperature control on, for a
+    machine that cools its suction to hold the limit, as some R32 rotary units
+    do. The cycle at a candidate operating point above the limit is then
+    re-solved, compressor speed included, first with the suction superheat
+    reduced from its value towards 0 K until the discharge temperature equals
+    ``T_dis_max``, then -- if 0 K is not enough -- with a two-phase suction of
+    quality ``x`` lowered towards ``x_suction_min``. Wet suction is modelled as
+    a homogeneous two-phase state at the evaporating pressure (see
+    :func:`tmhp.refrigerant.calc_ref_state`); the evaporator outlet is then
+    two-phase, the swept mass flow follows the homogeneous density, and the
+    isentropic work is that of the two-phase state, so the cycle energy balance
+    stays closed. Only a point that is still above the limit at
+    ``x_suction_min`` is outside the envelope. A controlled row is marked by
+    ``discharge_control`` and reports its suction quality.
+
+    Known limitations of the control. The efficiency maps were fitted to dry
+    suction, so applying them to wet suction is an extrapolation. The
+    reliability of the compressor (liquid slugging, oil dilution) is not
+    evaluated. The quality a machine can run at is the caller's statement: no
+    compressor maker's quality limit was found, and the values the literature
+    gives for R32 differ (issue #229). The order of the stages, and stopping at
+    the driest suction state that meets ``T_dis_max``, are the model's
+    assumptions and have not been confirmed against a manufacturer's control.
+    One patent describes a similar order (Daikin, US 6,581,397 B1, FIG. 10: wet
+    the suction down to quality 0.85--0.75 once the discharge pipe exceeds
+    125--135 degC, then lower the compressor frequency) without naming the
+    compressor type or the test.
+
+    How a family answers a point above the limit, or one the control cannot
+    bring inside it when it is on: the space-conditioning models
     (ASHP, GSHP) reject the candidate inside the operating-point search, so the
     search moves to a smaller lift if one carries the duty, and otherwise the
     existing capacity search returns the largest duty the envelope allows with
@@ -73,8 +100,8 @@ Discharge temperature (``T_dis_max``)
     (:func:`duty_reduction_binding`); ``capacity_binding`` names the limit.
     The envelope also has a lower side: at a large lift the overall
     efficiency falls towards low speed, so the discharge runs hotter there
-    (past the limit) -- while larger duties
-    run. A request refused there has no operating point and is answered
+    (past the limit, and with the control on past what it can hold) -- while
+    larger duties run. A request refused there has no operating point and is answered
     with the unit off, ``failure_reason='discharge_temp_above_max'``, by
     every model: no larger duty is run in its place (:mod:`tmhp.min_capacity`).
     The smallest duty that runs there is searched only where a boiler's
@@ -218,6 +245,8 @@ from collections.abc import Callable, Mapping
 from functools import lru_cache, wraps
 from typing import Any, Literal, TypeVar, cast
 
+from scipy.optimize import brentq
+
 from . import calc_util as cu
 from ._capacity_binding import BINDING_CONDENSING as _BINDING_CONDENSING
 from .compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
@@ -283,8 +312,12 @@ __all__ = [
     "steady_envelope",
     "reduce_duty_within_envelope",
     "raise_duty_within_envelope",
+    "X_SUCTION_DRY",
+    "resolve_x_suction_min",
     "envelope_checked",
     "SUPERHEAT_KEY",
+    "QUALITY_KEY",
+    "CONTROL_KEY",
 ]
 
 #: Reason code: pressure ratio is below ``PR_cycle_min`` (floor -> clamp).
@@ -363,6 +396,10 @@ CONDENSING_PRESSURE_MAX_REDUCED = 0.9
 #: limit has, and it keeps the verdict the same on every platform.
 CONDENSING_TOL_K = 0.01
 
+#: Suction vapour quality of a dry suction [-]: the default of ``x_suction_min`` for every refrigerant,
+#: with which the discharge-temperature control is off.
+X_SUCTION_DRY = 1.0
+
 #: ``rps_max`` default [rev/s]: 7200 rpm, the upper end of the speed ranges inverter rotary compressors
 #: of heat-pump size are specified for (see :func:`default_rps_max`) ...
 RPS_MAX_ABSOLUTE = 120.0
@@ -372,9 +409,10 @@ RPS_MAX_MIN_PER_RATED = 1.5
 RATED_SPEED_SEARCH_MAX = 150.0
 
 #: Tolerance of every discharge-temperature comparison [K]. A duty solved onto
-#: the limit by a boiler's duty reduction lands on it only to the search's
-#: residual, so the check accepts a point this close above it; 0.01 K is far
-#: below any meaning the limit has.
+#: the limit lands on it only to the search's residual, and the control solves
+#: T_dis = T_dis_max by root finding (1e-5 K for the predicted closure, ~1e-3 K
+#: for the bracketing fallback), so the check accepts a point this close above
+#: it; 0.01 K is far below any meaning the limit has.
 DISCHARGE_TOL_K = 0.01
 _DISCHARGE_TOL_K = DISCHARGE_TOL_K
 
@@ -414,6 +452,22 @@ def resolve_discharge_temp_max(value: float | Literal["auto"] | None, ref: str) 
     if not math.isfinite(limit):
         raise ValueError("T_dis_max must be finite (use None to switch the check off)")
     return limit
+
+
+def resolve_x_suction_min(value: float | Literal["auto"] | None) -> float:
+    """Constructor argument -> lowest suction quality of the discharge-temperature control.
+
+    :data:`X_SUCTION_DRY` (1, the default of every refrigerant; ``"auto"`` and
+    ``None`` read as it) keeps the suction dry at its superheat: the control
+    is off. A quality below 1 switches it on.
+    """
+    if value is None or (isinstance(value, str) and value == "auto"):
+        return X_SUCTION_DRY
+    if not isinstance(value, str):
+        x = float(value)
+        if math.isfinite(x) and 0.0 < x <= 1.0:
+            return x
+    raise ValueError(f"x_suction_min must be a vapour quality in (0, 1], 'auto' or None, got {value!r}")
 
 
 @lru_cache(maxsize=256)
@@ -1008,8 +1062,9 @@ def envelope_violation(result: Mapping[str, Any], model: Any) -> str | None:
     """Why a solved running state is outside the compressor envelope, or ``None``.
 
     :data:`CONDENSING_TEMP_ABOVE_MAX` or :data:`DISCHARGE_TEMP_ABOVE_MAX`
-    The condensing pressure is judged first: it does not depend on the
-    efficiency model, and a smaller duty always lowers it.
+    (after the discharge-temperature control, where it is on). The condensing
+    pressure is judged first: it does not depend on the efficiency model or on
+    the control, and a smaller duty always lowers it.
     """
     reason = condensing_violation(result, model)
     if reason is not None:
@@ -1104,13 +1159,20 @@ _DOMAIN_RTOL = 1e-6
 _F = TypeVar("_F", bound=Callable[..., Any])
 
 # ---------------------------------------------------------------------------
-# Envelope check of a candidate cycle (wraps a family's cycle evaluation)
+# Envelope check of a candidate cycle and discharge-temperature control
+# (wraps a family's cycle evaluation)
 # ---------------------------------------------------------------------------
 
-#: Result key the check adds to every running cycle state (all five families): the suction superheat the cycle
-#: was solved with, ``dT_superheat`` or less where the evaporator approach caps it.
+#: Result keys the check adds to every running cycle state (all five families): the suction superheat the cycle
+#: was solved with, ``dT_superheat`` or less where the evaporator approach caps it ...
 SUPERHEAT_KEY = "dT_ref_superheat [K]"
+#: ... its suction vapour quality, below 1 only where the discharge-temperature control wets the suction ...
+QUALITY_KEY = "quality_ref_cmp_in [-]"
+#: ... and whether that control moved the suction state to hold ``T_dis_max``.
+CONTROL_KEY = "discharge_control"
 _T_DIS_KEY = "T_ref_cmp_out [°C]"
+_SUPERHEAT_XTOL_K = 1e-3
+_QUALITY_XTOL = 1e-5
 
 
 #: Key under which a candidate whose heat exchanger did not close keeps its solved cycle.
@@ -1129,7 +1191,8 @@ def _solved_cycle(result: object) -> Mapping[str, Any] | None:
     discharge temperature: a family may hand it over under :data:`CYCLE_KEY`,
     and the check then judges it too -- a candidate whose cycle discharges
     above the limit is outside the envelope whichever side of the heat
-    exchanger's range it falls on.
+    exchanger's range it falls on. With the discharge-temperature control on,
+    that side is a question about the *controlled* cycle.
     """
     if _state_running(result):
         return cast("Mapping[str, Any]", result)
@@ -1138,6 +1201,11 @@ def _solved_cycle(result: object) -> Mapping[str, Any] | None:
         if isinstance(cycle, Mapping) and _T_DIS_KEY in cycle:
             return cycle
     return None
+
+
+def _discharge_of(state: object) -> float:
+    cycle = _solved_cycle(state)
+    return math.nan if cycle is None else _discharge(cycle)
 
 
 def _discharge(result: Mapping[str, Any]) -> float:
@@ -1158,23 +1226,29 @@ def _superheat(result: Mapping[str, Any]) -> float:
 def envelope_checked(reject: bool) -> Callable[[_F], _F]:
     """Wrap a family's cycle evaluation with the envelope check of the candidate it solves.
 
-    The wrapped method evaluates one candidate operating point with a dry
-    suction: the superheat is ``self.dT_superheat``, capped by the evaporator
-    approach less ``self.dT_hx_min``, and nothing moves it afterwards. With a
-    discharge limit, every running state gets :data:`SUPERHEAT_KEY` here; the
-    steady wrapper reports it for the others.
+    The wrapped method evaluates one candidate operating point; it reads the
+    suction superheat from ``self.dT_superheat``, capped by the evaporator
+    approach less ``self.dT_hx_min``, and the suction quality from
+    ``self._x_suction`` (1: dry). Every running state gets
+    :data:`SUPERHEAT_KEY`, :data:`QUALITY_KEY` and :data:`CONTROL_KEY`.
 
-    A state whose discharge temperature is above ``self.T_dis_max`` is
-    returned as is when ``reject`` is false (the boilers check the solved
-    operating point and reduce the duty), and is rejected -- ``None``, with
+    Where the state discharges above ``self.T_dis_max``, the
+    discharge-temperature control re-solves the candidate with a cooler
+    suction if it is on (``self.x_suction_min < 1``,
+    :func:`_hold_discharge`). With the control off, which is the default,
+    nothing moves the suction state. A state still above the limit is returned
+    as is when ``reject`` is false (the boilers check the solved operating
+    point and reduce the duty), and is rejected -- ``None``, with
     ``self._last_pr_event`` naming the discharge limit -- when ``reject`` is
     true (ASHP, GSHP: a candidate inside the search).
 
     With ``reject`` true the condensing limit (``self.T_cond_max``) is applied
     here too, before the discharge limit: a running state above it is
     rejected the same way (``_last_pr_event`` names
-    :data:`CONDENSING_TEMP_ABOVE_MAX`). The boilers judge it on the solved
-    operating point (:func:`envelope_violation`).
+    :data:`CONDENSING_TEMP_ABOVE_MAX`), since the suction state does not
+    change the condensing pressure. The boilers judge it on the solved
+    operating point (:func:`envelope_violation`), after the control, so that
+    the state they judge has a discharge state.
     """
 
     def decorate(function: _F) -> _F:
@@ -1188,16 +1262,22 @@ def envelope_checked(reject: bool) -> Callable[[_F], _F]:
                     self._last_pr_event = (CONDENSING_TEMP_ABOVE_MAX, limit + above, limit)
                     self._condensing_rejected = True  # read by `_condensing_limit_binds`
                     return None
-            T_max = self.T_dis_max
             cycle = _solved_cycle(result)
-            if T_max is None or cycle is None:
-                # No limit: the state is returned untouched (the steady wrapper
-                # still reports the superheat).
+            if cycle is None:
                 return result
             if _state_running(result):
-                result[SUPERHEAT_KEY] = _superheat(cycle)
+                result.update({SUPERHEAT_KEY: _superheat(cycle), QUALITY_KEY: self._x_suction, CONTROL_KEY: False})
+            T_max = self.T_dis_max
+            if T_max is None:
+                return result
             T_dis = _discharge(cycle)
-            if not reject or T_dis <= T_max + _DISCHARGE_TOL_K:
+            if T_dis <= T_max + _DISCHARGE_TOL_K:
+                return result
+            if self.x_suction_min < X_SUCTION_DRY:
+                controlled, held = _hold_discharge(self, function, args, kwargs, cycle)
+                if held or (controlled is not None and not reject):
+                    return controlled
+            if not reject:
                 return result
             self._last_pr_event = (DISCHARGE_TEMP_ABOVE_MAX, T_dis, float(T_max))
             return None
@@ -1205,6 +1285,250 @@ def envelope_checked(reject: bool) -> Callable[[_F], _F]:
         return cast(_F, wrapped)
 
     return decorate
+
+
+# --- The discharge-temperature control (``x_suction_min < 1``) ---
+
+
+def _hold_discharge(
+    model: Any, function: Callable[..., Any], args: tuple, kwargs: dict[str, Any], cycle: Mapping[str, Any]
+) -> tuple[dict | None, bool]:
+    """The candidate ``function(model, *args, **kwargs)`` with its suction cooled to hold ``model.T_dis_max``.
+
+    ``cycle`` is its cycle as solved, which discharges above the limit. The
+    same candidate is re-evaluated with the superheat reduced (root of
+    ``T_dis(superheat) = T_dis_max`` on ``[0, superheat]``) and, if 0 K is not
+    enough, with the quality reduced (root on ``[x_suction_min, 1]``). The
+    root is predicted from the fluid properties and corrected with two or
+    three evaluations (:func:`_control_predicted`); root finding on the
+    evaluations themselves is the fallback (:func:`_control_bracketed`).
+    Returns ``(state, held)`` as :func:`_control` does.
+    """
+    # A caller's diagnostics dict (ASHPB ``hx_diag``) must describe the state
+    # returned: each re-evaluation fills a fresh one, copied back only for the
+    # state the control keeps.
+    diag_out = kwargs.get("hx_diag") if isinstance(kwargs.get("hx_diag"), dict) else None
+    diags: dict[int, dict] = {}
+
+    def at(superheat: float, quality: float) -> dict | None:
+        saved = (model.dT_superheat, model._x_suction)
+        model.dT_superheat, model._x_suction = superheat, quality
+        call_kwargs = dict(kwargs)
+        fresh: dict = {}
+        if diag_out is not None:
+            call_kwargs["hx_diag"] = fresh
+        try:
+            state = function(model, *args, **call_kwargs)
+        except ValueError:
+            return None
+        finally:
+            model.dT_superheat, model._x_suction = saved
+        solved = _solved_cycle(state)
+        if not isinstance(state, dict) or solved is None or not math.isfinite(_discharge(solved)):
+            return None
+        if _state_running(state):
+            state.update({SUPERHEAT_KEY: _superheat(state), QUALITY_KEY: quality, CONTROL_KEY: True})
+        diags[id(state)] = fresh
+        return state
+
+    controlled, held = _control(
+        at, _superheat(cycle), model.T_dis_max, model.x_suction_min, getattr(model, "ref", None), cycle
+    )
+    if diag_out is not None and controlled is not None:
+        diag_out.clear()
+        diag_out.update(diags.get(id(controlled), {}))
+    return controlled, held
+
+
+#: The control is closed once the discharge is within this of ``T_dis_max`` [K].
+#: Far below :data:`DISCHARGE_TOL_K`, so that the controlled state is a smooth
+#: function of the operating point the searches minimise over (a looser
+#: closure leaves root-finding noise in the objective, and the minimiser
+#: spends its iterations on it).
+_CONTROL_TOL_K = 1e-5
+#: Full cycle evaluations the predicted closure may use before the bracketing one takes over.
+_CONTROL_MAX_EVALUATIONS = 8
+_FALLBACK = object()
+
+
+class _DischargeEstimate:
+    """Discharge enthalpy over the suction state, from one solved cycle state.
+
+    The suction pressure, the condensing pressure and the isentropic
+    efficiency of ``state`` are held; only the suction state moves. The
+    coordinate ``u`` is the suction superheat [K] where positive and the
+    vapour quality minus one where negative (``u = 0``: saturated vapour).
+    The efficiency follows the compressor speed, which the suction state
+    moves a little (a wetter suction is denser, so the same duty needs fewer
+    revolutions): ``slope`` is its change per unit suction enthalpy -- a
+    coordinate continuous across saturation -- taken from two solved states
+    (:func:`_control_predicted`).
+    """
+
+    def __init__(self, ref: str, state: Mapping[str, Any], u: float, T_max: float) -> None:
+        self.ref = ref
+        self.u = u
+        self.p_in = float(state["P_ref_cmp_in [Pa]"])
+        self.p_out = float(state["P_ref_cmp_out [Pa]"])
+        self.T_evap_K = cu.C2K(float(state["T_ref_evap_sat [°C]"]))
+        self.h_in = h_in = float(state["h_ref_cmp_in [J/kg]"])
+        h_out = float(state["h_ref_cmp_out [J/kg]"])
+        (h_isen,) = _props("H", "P", self.p_out, "S", float(state["s_ref_cmp_in [J/(kg·K)]"]), ref)
+        self.eta = (h_isen - h_in) / (h_out - h_in)
+        (self.h_target,) = _props("H", "T", cu.C2K(T_max), "P", self.p_out, ref)
+        if not (math.isfinite(self.eta) and self.eta > 0.0 and self.h_target > float(state["h_ref_cond_sat_v [J/kg]"])):
+            raise ValueError("no discharge estimate for this state")
+        self.slope = 0.0
+
+    def excess(self, u: float) -> float:
+        """Estimated discharge enthalpy above that of ``T_dis_max`` at suction state ``u`` [J/kg]."""
+        if u > 1e-6:  # below it the cycle state takes saturated vapour (calc_ref_state)
+            h_in, s_in = _props("HS", "T", self.T_evap_K + u, "P", self.p_in, self.ref)
+        else:
+            h_in, s_in = _props("HS", "P", self.p_in, "Q", 1.0 + min(u, 0.0), self.ref)
+        (h_isen,) = _props("H", "P", self.p_out, "S", s_in, self.ref)
+        eta = max(self.eta + self.slope * (h_in - self.h_in), 0.5 * self.eta)
+        return h_in + (h_isen - h_in) / eta - self.h_target
+
+    def root(self, u_min: float, u_max: float) -> float:
+        """Suction state in ``[u_min, u_max]`` at the limit (an end when the limit is outside)."""
+        if self.excess(u_max) <= 0.0:
+            return u_max
+        if u_max > 0.0 >= u_min:
+            # Superheat and quality are different scales: solve on one side of saturation.
+            if self.excess(0.0) > 0.0:
+                u_max = 0.0
+            else:
+                u_min = 0.0
+        if u_min >= u_max or self.excess(u_min) >= 0.0:
+            return u_min
+        return float(brentq(self.excess, u_min, u_max, xtol=1e-12, rtol=1e-14))
+
+
+def _control_predicted(
+    at: Callable[[float, float], dict | None],
+    base: Mapping[str, Any],
+    superheat0: float,
+    T_max: float,
+    x_min: float,
+    ref: str,
+) -> Any:
+    """The controlled state by thermodynamic prediction and a few full evaluations.
+
+    Brackets the limit between the uncontrolled state (above it) and the
+    driest suction state found inside it, and proposes the next suction state
+    from :class:`_DischargeEstimate` of the latest solved state -- a pure
+    property calculation -- with the efficiency's dependence on the suction
+    state taken from the last two solved states. Each proposal costs one full
+    cycle evaluation; two or three close the control to
+    :data:`_CONTROL_TOL_K`. Returns ``(state, held)`` as :func:`_control`
+    does, or :data:`_FALLBACK` when a proposal has no cycle or the closure
+    does not settle (the bracketing closure then decides).
+    """
+    u_min = x_min - 1.0
+    try:
+        estimate = _DischargeEstimate(ref, base, superheat0, T_max)
+    except (KeyError, TypeError, ValueError):
+        return _FALLBACK
+    low: float | None = None
+    low_state: dict | None = None
+    high = superheat0
+    for _ in range(_CONTROL_MAX_EVALUATIONS):
+        try:
+            u = estimate.root(u_min if low is None else low, high)
+        except (ValueError, RuntimeError):
+            return _FALLBACK
+        if (low is not None and u <= low) or u >= high:
+            if low is None:
+                return _FALLBACK
+            u = 0.5 * (low + high)
+            if not (low < u < high):
+                return low_state, True
+        state = at(max(u, 0.0), 1.0 + min(u, 0.0))
+        if state is None:
+            return _FALLBACK
+        above = _discharge_of(state) - T_max
+        if abs(above) <= _CONTROL_TOL_K:
+            return state, True
+        if above > 0.0:
+            if u <= u_min:
+                return state, False  # the control's last stage, still above the limit
+            high = u
+        else:
+            low, low_state = u, state
+        try:
+            latest = _DischargeEstimate(ref, _solved_cycle(state) or {}, u, T_max)
+        except (KeyError, TypeError, ValueError):
+            return _FALLBACK
+        if latest.h_in != estimate.h_in:
+            latest.slope = (latest.eta - estimate.eta) / (latest.h_in - estimate.h_in)
+        estimate = latest
+    return _FALLBACK
+
+
+def _control(
+    at: Callable[[float, float], dict | None],
+    superheat0: float,
+    T_max: float,
+    x_min: float,
+    ref: str | None,
+    base: Mapping[str, Any],
+) -> tuple[dict | None, bool]:
+    """``(state, held)``: the controlled state, and whether it holds the discharge limit.
+
+    ``held`` false means the control cannot bring the discharge inside the
+    limit; ``state`` is then its last stage (the suction at ``x_min``) when
+    that was solved, the state closest to the envelope this candidate has, or
+    ``None``.
+    """
+    if not math.isfinite(superheat0):
+        return None, False
+    if ref is not None:
+        controlled = _control_predicted(at, base, superheat0, T_max, x_min, ref)
+        if controlled is not _FALLBACK:
+            return cast("tuple[dict | None, bool]", controlled)
+    return _control_bracketed(at, superheat0, T_max, x_min)
+
+
+def _control_bracketed(
+    at: Callable[[float, float], dict | None], superheat0: float, T_max: float, x_min: float
+) -> tuple[dict | None, bool]:
+    """:func:`_control` by root finding on full cycle evaluations (about seven of them)."""
+
+    def excess(superheat: float, quality: float) -> float:
+        return _discharge_of(at(superheat, quality)) - T_max
+
+    def inside(state: dict | None) -> bool:
+        return state is not None and _discharge_of(state) <= T_max + DISCHARGE_TOL_K
+
+    dry_state = at(0.0, 1.0)
+    dry = _discharge_of(dry_state) - T_max
+    if not math.isfinite(dry):
+        return None, False
+    if dry <= 0.0:
+        if superheat0 <= _SUPERHEAT_XTOL_K:
+            return dry_state, True
+        try:
+            root = brentq(lambda sh: excess(sh, 1.0), 0.0, superheat0, xtol=_SUPERHEAT_XTOL_K)
+        except (ValueError, RuntimeError):
+            return dry_state, True
+        # Take the bracket side inside the limit.
+        state = at(root, 1.0)
+        if not inside(state):
+            state = at(max(0.0, root - _SUPERHEAT_XTOL_K), 1.0)
+        return state, inside(state)
+    wet_state = at(0.0, x_min)
+    wet = _discharge_of(wet_state) - T_max
+    if not (math.isfinite(wet) and wet <= 0.0):
+        return wet_state, False
+    try:
+        root = brentq(lambda x: excess(0.0, x), x_min, 1.0, xtol=_QUALITY_XTOL)
+    except (ValueError, RuntimeError):
+        return wet_state, True
+    state = at(0.0, root)
+    if not inside(state):
+        state = at(0.0, max(x_min, root - _QUALITY_XTOL))
+    return state, inside(state)
 
 
 # ---------------------------------------------------------------------------
@@ -1267,7 +1591,8 @@ _RAISE_REL_TOL = 5e-3
 #: Refusals of a duty above which :func:`raise_duty_within_envelope` looks
 #: for the smallest duty that runs: the limit the compressor meets towards *low*
 #: speed at a large lift. The overall efficiency falls there, so the
-#: discharge runs hotter (:data:`DISCHARGE_TEMP_ABOVE_MAX`). A larger duty leaves it behind.
+#: discharge runs hotter (:data:`DISCHARGE_TEMP_ABOVE_MAX`; with the
+#: discharge-temperature control on, once it is used up). A larger duty leaves it behind.
 #: The discharge limit also refuses duties from above (the lift grows with the
 #: duty); that side is :func:`reduce_duty_within_envelope`'s.
 _RAISED_OVER = frozenset({DISCHARGE_TEMP_ABOVE_MAX})
@@ -1306,9 +1631,11 @@ def _delivered(result: Mapping[str, Any], key: str) -> float:
 def _annotate(model: Any, result: dict) -> None:
     scale = getattr(model, "compressor_scale", None)
     result["efficiency_extrapolated"] = bool(_running(result) and efficiency_extrapolated_at(scale, result))
-    # Suction superheat on every steady result of every family.
+    # Suction state and control flag on every steady result of every family.
     running = _running(result) and _T_DIS_KEY in result
     result.setdefault(SUPERHEAT_KEY, _superheat(result) if running else math.nan)
+    result.setdefault(QUALITY_KEY, 1.0 if running else math.nan)
+    result.setdefault(CONTROL_KEY, False)
     if _running(result) and result.get("capacity_clamped") == "max" and "capacity_binding" not in result:
         # The boilers reach their ceiling only through the speed bound.
         result["capacity_binding"] = BINDING_COMPRESSOR
@@ -1592,8 +1919,7 @@ def reduce_duty_within_envelope(
     ``result`` is the solve at ``request``; ``solve(q)`` solves the same
     point at duty ``q``. When ``result`` failed on a limit a smaller duty can
     cure (:func:`duty_reduction_binding`: the condensing limit, the
-    discharge-temperature limit, the pressure-ratio
-    ceiling, the source heat exchanger's range), smaller duties are tried
+    discharge-temperature limit, the pressure-ratio ceiling, the source heat exchanger's range), smaller duties are tried
     (:func:`_reduce_to_envelope`) and the largest that runs is returned with
     ``capacity_clamped='max'``, ``Q_max [W]``, ``Q_request [W]`` and
     ``capacity_binding`` naming the limit active at that point
@@ -1714,7 +2040,8 @@ def raise_duty_within_envelope(
     speed floor is not the only lower end of continuous operation. At a large
     lift the overall efficiency falls towards low speed, and before
     ``rps_min`` is reached the envelope refuses the point for the discharge
-    temperature, which the falling efficiency drives above ``T_dis_max``.
+    temperature, which the falling efficiency drives above ``T_dis_max`` (or
+    past what the discharge-temperature control can hold, where it is on).
     Every duty below the one
     at which that limit lets go is refused, while larger duties run.
     (Variable-speed compressors are sold with that restriction: the

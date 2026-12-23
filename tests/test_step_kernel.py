@@ -66,7 +66,7 @@ def _assert_frames_close(df: pd.DataFrame, golden: pd.DataFrame) -> None:
             )
         else:
             # pandas 3 keeps NaN through astype(str); an off step's
-            # object columns hold NaN in both frames and must compare equal.
+            # discharge_control is NaN in both frames and must compare equal.
             assert (
                 d.astype(object).fillna("<NA>").astype(str).to_numpy()
                 == g.astype(object).fillna("<NA>").astype(str).to_numpy()

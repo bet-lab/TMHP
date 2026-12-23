@@ -5,8 +5,10 @@ points the models used to report as normal operation; the scenarios here are
 pinned again on the 2026-11-21 compressor maps of the ``earlier_defaults``
 marker (#222): dry discharge 197 degC (GSHPB R32 B-5/W60 8 kW), 197 degC (ASHPB
 R32 A-15/W60 15 kW) and 173.8 degC (ASHPB R32 A-7/W60 15 kW), and the
-low-speed / high-pressure-ratio corner. The suction is dry at the given superheat
-(#357): a point above the limit runs at a smaller duty or is off.
+low-speed / high-pressure-ratio corner. By default the suction is dry at the given
+superheat (#357): a point above the limit runs at a smaller duty or is off. The
+tests of the optional discharge-temperature control give ``x_suction_min`` below 1
+(:data:`_CONTROL`, :data:`_NARROW_CONTROL`).
 """
 
 from __future__ import annotations
@@ -29,11 +31,13 @@ from tmhp.compressor_envelope import (
     PR_CYCLE_MAX_SINGLE_STAGE,
     RATED_SPEED_SEARCH_MAX,
     RPS_MAX_ABSOLUTE,
+    X_SUCTION_DRY,
     default_discharge_temp_max,
     default_rps_max,
     discharge_temp_exceeded,
     raise_duty_within_envelope,
     resolve_discharge_temp_max,
+    resolve_x_suction_min,
 )
 
 pytestmark = [
@@ -87,6 +91,17 @@ def test_discharge_limit_resolution():
         resolve_discharge_temp_max("off", "R32")  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="finite"):
         resolve_discharge_temp_max(math.nan, "R32")
+
+
+def test_suction_quality_floor_resolution():
+    """``"auto"`` and ``None`` are the default of every refrigerant: a dry suction, the control off (#357)."""
+    assert X_SUCTION_DRY == 1.0
+    for value in ("auto", None, 1, 1.0):
+        assert resolve_x_suction_min(value) == 1.0
+    assert resolve_x_suction_min(0.8) == 0.8  # the caller's number takes precedence
+    for value in ("off", 0.0, -0.1, 1.01, math.nan, math.inf):
+        with pytest.raises(ValueError, match="x_suction_min"):
+            resolve_x_suction_min(value)
 
 
 def test_every_refrigerant_with_an_envelope_has_its_own_discharge_default():
@@ -177,6 +192,13 @@ _GSHPB_UNDERSIZED_HX = dict(UA_tank_hx=500.0, UA_ground=500.0, ground_flow_ref_l
 # 65 degC at 70 degC condensing, above the R32 condensing limit (65 degC): the
 # limit is off where the discharge control is what is tested.
 _R32_15KW = dict(ref="R32", hp_capacity=15000.0, T_cond_max=None)
+# The optional control, with a suction down to x 0.9. On the 2026-11-21 maps that
+# holds 150 degC on these R32 machines up to their pressure-ratio and speed ceilings
+# (the wettest suction needed is x 0.91, at PR 11 at A-15/W65), so a discharge
+# limit the control cannot hold is not reached there. The tests of a control
+# that runs out use a compressor that takes suction no wetter than x 0.97 (#222).
+_CONTROL = dict(x_suction_min=0.9)
+_NARROW_CONTROL = dict(x_suction_min=0.97)
 
 
 def test_gshpb_r32_b_minus5_w60_discharge_197C_is_not_an_operating_point():
@@ -398,14 +420,15 @@ def _balance(r: dict, q_cond: str, q_evap: str) -> float:
 
 
 def test_a_hot_point_keeps_its_superheat_and_runs_at_a_smaller_duty():
-    """A-3/W55 R32 15 kW: 151.9 degC at 5 K superheat. The superheat is not lowered
-    to hold 150 degC (the former control's first stage); a smaller duty is run."""
+    """A-3/W55 R32 15 kW: 151.9 degC at 5 K superheat. With the control off the superheat
+    is not lowered to hold 150 degC; a smaller duty is run."""
     hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0, defrost=False)
     r = _quiet(hp.analyze_steady, T_tank_w=55.0, T0=-3.0, Q_ref_tank=15000.0)
     assert _running(r)
     assert r["capacity_clamped"] == "max" and r["capacity_binding"] == BINDING_DISCHARGE
     assert 0.0 < r["Q_ref_tank [W]"] < 15000.0
     assert r["dT_ref_superheat [K]"] == pytest.approx(hp.dT_superheat)
+    assert r["quality_ref_cmp_in [-]"] == 1.0 and r["discharge_control"] is False
     assert r["T_ref_cmp_out [°C]"] <= hp.T_dis_max + DISCHARGE_TOL_K
     assert _balance(r, "Q_ref_tank [W]", "Q_ref_ou [W]") < 1e-9
 
@@ -435,15 +458,15 @@ def _count_cycle_evaluations(monkeypatch) -> list:
 
 
 def test_the_check_costs_no_cycle_evaluation(monkeypatch):
-    """A candidate above the limit is evaluated once, at the given superheat (the former
-    control evaluated it two to four times more to move the suction state)."""
+    """A candidate above the limit is evaluated once, at the given superheat: with the
+    control off no further cycle is solved to move the suction state."""
     hp = _quiet(tmhp.AirSourceHeatPumpBoiler, **_R32_15KW)
     calls = _count_cycle_evaluations(monkeypatch)
     state = hp._calc_state(8.0, 65.0, 15000.0, 2.0, flow_state=_NO_FLOW)
     assert len(calls) == 1
     assert state["T_ref_cmp_out [°C]"] > hp.T_dis_max + DISCHARGE_TOL_K
     assert state["dT_ref_superheat [K]"] == pytest.approx(hp.dT_superheat)
-    assert "x_ref_cmp_in [-]" not in state and "discharge_control" not in state
+    assert state["quality_ref_cmp_in [-]"] == 1.0 and state["discharge_control"] is False
 
 
 def test_steady_solve_evaluates_each_outdoor_approach_once(monkeypatch):
@@ -463,14 +486,13 @@ def test_steady_solve_evaluates_each_outdoor_approach_once(monkeypatch):
 
 
 @pytest.mark.parametrize("cls", FAMILIES)
-def test_x_suction_min_is_accepted_without_effect_on_every_family(cls):
-    """Deprecated (#357): a value given warns, is still checked, and changes nothing."""
+def test_control_arguments_on_every_family(cls):
+    assert _quiet(cls, ref="R32").x_suction_min == 1.0
+    assert _quiet(cls, ref="R32", x_suction_min="auto").x_suction_min == 1.0
+    assert _quiet(cls, ref="R32", x_suction_min=None).x_suction_min == 1.0
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
-        hp = _quiet(cls, ref="R32")
-    assert not hasattr(hp, "x_suction_min")
-    with pytest.warns(DeprecationWarning, match="x_suction_min"):
-        cls(ref="R32", x_suction_min=0.85)
+        assert cls(ref="R32", x_suction_min=0.85).x_suction_min == 0.85
     with pytest.raises(ValueError, match="x_suction_min"):
         _quiet(cls, ref="R32", x_suction_min=0.0)
     with pytest.raises(ValueError, match="x_suction_min"):
@@ -479,15 +501,16 @@ def test_x_suction_min_is_accepted_without_effect_on_every_family(cls):
         _quiet(cls, ref="R32", T_dis_max="off")
 
 
-def test_steady_results_report_the_suction_superheat():
+def test_steady_results_report_the_suction_state():
     hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0)
     dry = _quiet(hp.analyze_steady, T_tank_w=35.0, T0=7.0, Q_ref_tank=15000.0)
     # Superheat as solved: the set value capped by the outdoor approach.
     assert 0.0 <= dry["dT_ref_superheat [K]"] <= hp.dT_superheat + 1e-9
-    assert "x_ref_cmp_in [-]" not in dry and "discharge_control" not in dry
+    assert dry["discharge_control"] is False and dry["quality_ref_cmp_in [-]"] == 1.0
     off = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0, T_dis_max=None)
     r = _quiet(off.analyze_steady, T_tank_w=35.0, T0=7.0, Q_ref_tank=15000.0)
     assert r["dT_ref_superheat [K]"] == pytest.approx(dry["dT_ref_superheat [K]"])
+    assert r["discharge_control"] is False and r["quality_ref_cmp_in [-]"] == 1.0
 
 
 def test_air_to_air_above_the_limit_runs_at_a_smaller_duty_with_a_closed_balance():
@@ -500,28 +523,199 @@ def test_air_to_air_above_the_limit_runs_at_a_smaller_duty_with_a_closed_balance
 
 
 # ---------------------------------------------------------------------------
+# the optional discharge-temperature control (x_suction_min < 1): superheat, then wet suction
+# ---------------------------------------------------------------------------
+
+
+def test_gshpb_r32_b_minus5_w60_runs_at_a_smaller_duty_with_the_control():
+    """197 degC dry at the request, and no duty runs with the control off (above)."""
+    case = dict(T_tank_w=60.0, T_source=-5.0, Q_ref_tank=8000.0)
+    hp = _quiet(
+        tmhp.GroundSourceHeatPumpBoiler, ref="R32", hp_capacity=8000.0, **_NARROW_CONTROL, **_GSHPB_UNDERSIZED_HX
+    )
+    r = _quiet(hp.analyze_steady, **case)
+    # Wet suction holds 150 degC only at a smaller duty: the request is the ceiling.
+    assert _running(r) and r["discharge_control"] is True
+    assert r["capacity_clamped"] == "max" and r["capacity_binding"] == BINDING_DISCHARGE
+    assert r["Q_ref_tank [W]"] < 0.6 * 8000.0
+    assert hp.x_suction_min - 1e-9 <= r["quality_ref_cmp_in [-]"] < 1.0
+    assert r["T_ref_cmp_out [°C]"] <= 150.0 + DISCHARGE_TOL_K
+
+
+def test_ashpb_r32_a_minus15_w60_is_refused_even_with_control():
+    """197 degC dry at 15 kW (191 degC at the minimum speed): wet suction down to x 0.97
+    leaves every duty above 150 degC (a 160 degC limit still refuses the point)."""
+    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0, defrost=False, **_NARROW_CONTROL)
+    r = _quiet(hp.analyze_steady, T_tank_w=60.0, T0=-15.0, Q_ref_tank=15000.0)
+    _off(r, DISCHARGE_TEMP_ABOVE_MAX)
+
+
+def test_control_reduces_superheat_first():
+    """A-3/W55 R32 15 kW: 151.9 degC dry at 5 K superheat; ~3.6 K holds 150 degC."""
+    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0, defrost=False, **_CONTROL)
+    r = _quiet(hp.analyze_steady, T_tank_w=55.0, T0=-3.0, Q_ref_tank=15000.0)
+    assert _running(r) and r["discharge_control"] is True
+    assert r["quality_ref_cmp_in [-]"] == 1.0
+    assert 0.0 < r["dT_ref_superheat [K]"] < hp.dT_superheat
+    assert r["T_ref_cmp_out [°C]"] == pytest.approx(150.0, abs=0.05)
+    assert r["Q_ref_tank [W]"] == pytest.approx(15000.0, rel=1e-6)
+
+
+def test_control_then_uses_wet_suction_with_a_closed_cycle_balance():
+    """A-7/W60 R32 15 kW: 173.8 degC dry; wet suction x ~0.97 holds 150 degC."""
+    import CoolProp.CoolProp as CP
+
+    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0, defrost=False, **_CONTROL)
+    r = _quiet(hp.analyze_steady, T_tank_w=60.0, T0=-7.0, Q_ref_tank=15000.0)
+    assert _running(r) and r["discharge_control"] is True
+    x = r["quality_ref_cmp_in [-]"]
+    assert hp.x_suction_min <= x < 1.0
+    assert r["dT_ref_superheat [K]"] == 0.0
+    assert r["T_ref_cmp_out [°C]"] == pytest.approx(150.0, abs=0.05)
+    P1 = r["P_ref_cmp_in [Pa]"]
+    assert r["h_ref_cmp_in [J/kg]"] == pytest.approx(CP.PropsSI("H", "P", P1, "Q", x, "R32"), rel=1e-9)
+    assert r["T_ref_cmp_in [°C]"] == pytest.approx(r["T_ref_evap_sat [°C]"], abs=1e-9)
+    assert _balance(r, "Q_ref_tank [W]", "Q_ref_ou [W]") < 1e-9
+    assert r["Q_ref_tank [W]"] == pytest.approx(15000.0, rel=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("T_tank_w", "T0", "approach", "stage"),
+    [(65.0, 2.0, 8.0, "wet"), (65.0, 7.0, 8.0, "superheat")],
+)
+def test_control_closes_on_the_limit_in_a_few_cycle_evaluations(monkeypatch, T_tank_w, T0, approach, stage):
+    """The control at one candidate: the uncontrolled state plus at most three more.
+
+    The suction state at the limit is predicted from the fluid properties; root
+    finding on full cycle evaluations took eight to nine of them per candidate
+    and left 1e-3 K of noise in the objective the outdoor search minimises.
+    """
+    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, **_R32_15KW, **_CONTROL)
+    calls = _count_cycle_evaluations(monkeypatch)
+    state = hp._calc_state(approach, T_tank_w, 15000.0, T0, flow_state=_NO_FLOW)
+    assert state["discharge_control"] is True
+    assert state["T_ref_cmp_out [°C]"] == pytest.approx(hp.T_dis_max, abs=1e-4)
+    assert (state["quality_ref_cmp_in [-]"] < 1.0) is (stage == "wet")
+    assert len(calls) <= 4
+
+
+def test_predicted_and_bracketed_control_agree(monkeypatch):
+    """Both closures find the same suction state; the bracketing one is the fallback."""
+    from tmhp import compressor_envelope as envelope
+
+    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, **_R32_15KW, **_CONTROL)
+    predicted = hp._calc_state(8.0, 65.0, 15000.0, 2.0, flow_state=_NO_FLOW)
+    control = envelope._control
+    # Without a fluid for the property estimate the bracketing closure runs.
+    monkeypatch.setattr(envelope, "_control", lambda at, sh, T, x, ref, base: control(at, sh, T, x, None, base))
+    bracketed = hp._calc_state(8.0, 65.0, 15000.0, 2.0, flow_state=_NO_FLOW)
+    assert bracketed["discharge_control"] is True
+    assert bracketed["T_ref_cmp_out [°C]"] <= hp.T_dis_max + DISCHARGE_TOL_K
+    assert predicted["quality_ref_cmp_in [-]"] == pytest.approx(bracketed["quality_ref_cmp_in [-]"], abs=2e-5)
+    assert predicted["E_tot [W]"] == pytest.approx(bracketed["E_tot [W]"], rel=1e-5)
+
+
+def test_control_out_of_reach_costs_two_cycle_evaluations(monkeypatch):
+    """A-10/W65 R32: still above the limit at x_suction_min -- decided at once, not searched.
+
+    The state returned is the control's last stage (the suction at
+    ``x_suction_min``), the one closest to the envelope, not the uncontrolled one.
+    At this approach the pressure ratio is 10.75, near the ceiling of 11 that
+    bounds the dry discharge on the 2026-11-21 maps: 197.4 degC dry, 173.5 degC
+    at x 0.97.
+    """
+    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, **_R32_15KW, **_NARROW_CONTROL)
+    calls = _count_cycle_evaluations(monkeypatch)
+    state = hp._calc_state(7.0, 65.0, 15000.0, -10.0, flow_state=_NO_FLOW)
+    assert state["T_ref_cmp_out [°C]"] > hp.T_dis_max + 20.0
+    assert state["discharge_control"] is True and state["quality_ref_cmp_in [-]"] == pytest.approx(hp.x_suction_min)
+    assert len(calls) == 2
+    free = _quiet(tmhp.AirSourceHeatPumpBoiler, **_R32_15KW)
+    dry = free._calc_state(7.0, 65.0, 15000.0, -10.0, flow_state=_NO_FLOW)
+    assert dry["T_ref_cmp_out [°C]"] > state["T_ref_cmp_out [°C]"] + 20.0
+
+
+def test_control_on_air_to_air_meets_the_duty_at_the_limit():
+    hp = _quiet(tmhp.AirSourceHeatPump, ref="R32", hp_capacity=4000.0, T_dis_max=80.0, **_CONTROL)
+    r = _quiet(hp.analyze_steady, Q_r_iu=-3000.0, T0=-7.0, T_a_room=20.0, verbose=False)
+    assert _running(r) and r["discharge_control"] is True
+    assert r["capacity_clamped"] is None
+    assert r["T_ref_cmp_out [°C]"] <= 80.0 + DISCHARGE_TOL_K
+    assert _balance(r, "Q_ref_iu [W]", "Q_ref_ou [W]") < 1e-9
+
+
+def test_discharge_control_does_not_narrow_the_search_to_the_uncontrolled_coil_band():
+    """A-10/W50 and A-7/W55 R32 15 kW run at the request with wet suction.
+
+    Wet suction adds about 40 W to the evaporator duty, so the controlled
+    cycle's coil band lies at a larger outdoor approach than the uncontrolled
+    one. Read from the uncontrolled margins, the band missed the window the
+    controlled cycle's coil carries the duty in, and the request was 'reduced'
+    (on the earlier map A-6/W50 to 14.7 kW, A-3/W54 to 8.4 kW). On the
+    2026-11-21 maps a modulating fan's band is wide enough that its scan still
+    lands in the controlled window, so the outdoor fan here runs at constant
+    speed (both flow limits 2.25 m3/s, the marker's largest airflow): the band
+    is a single approach, where the uncontrolled cycle's coil margins are 37-40 W
+    off zero. With the uncontrolled margins this machine is reduced to 8.2 kW
+    and 7.0 kW (``outdoor_coil``).
+    """
+    hp = _quiet(
+        tmhp.AirSourceHeatPumpBoiler,
+        ref="R32",
+        hp_capacity=15000.0,
+        dV_fan_a_rated=2.25,
+        dV_fan_a_min=2.25,
+        **_CONTROL,
+    )
+    for T_tank_w, T0 in ((50.0, -10.0), (55.0, -7.0)):
+        r = _steady_ashpb(hp, T_tank_w, T0, 15000.0)
+        assert _running(r) and r["capacity_clamped"] is None
+        assert r["Q_ref_tank [W]"] == pytest.approx(15000.0, rel=1e-6)
+        assert r["discharge_control"] is True and hp.x_suction_min <= r["quality_ref_cmp_in [-]"] < 1.0
+        assert r["T_ref_cmp_out [°C]"] <= hp.T_dis_max + DISCHARGE_TOL_K
+
+
+# ---------------------------------------------------------------------------
 # dynamic steps answer like analyze_steady: a smaller duty, then off
 # ---------------------------------------------------------------------------
 
 
-def _one_call(T0: float, n: int = 1, dt: int = 600):
+def _one_call(T0: float, n: int = 1, dt: int = 600, **options):
     """R32 15 kW water heater whose thermostat calls on the first step (tank at 58 degC).
 
     The tank passes 60 degC inside the step, where the nameplate duty condenses
     above the R32 condensing limit; these tests are about the discharge limit.
     """
-    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, **_R32_15KW)
+    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, **_R32_15KW, **options)
     df = _quiet(hp.analyze_dynamic, n * dt, dt, 58.0, np.zeros(n), np.full(n, float(T0)))
     return hp, df
 
 
-def test_dynamic_step_runs_at_the_largest_duty_inside_the_limit():
-    """A-3: the request does not fit; the step runs at the duty analyze_steady
-    returns for the step-start state, and its step-average heat is that duty
-    times the run time."""
-    hp, df = _one_call(-3.0)
+@pytest.mark.parametrize("options", [{}, _CONTROL])
+def test_dynamic_step_holds_the_discharge_limit_by_the_control_only_when_it_is_on(options):
+    """A0: with the control the full duty runs, held at the limit by wet suction; without it the step runs short."""
+    hp, df = _one_call(0.0, **options)
     row = df.iloc[0]
-    steady = _quiet(hp.analyze_steady, T_tank_w=58.0, T0=-3.0, Q_ref_tank=15000.0)
+    assert bool(row["hp_is_on"]) and row["failure_reason"] == "none"
+    assert row["T_ref_cmp_out [°C]"] <= hp.T_dis_max + DISCHARGE_TOL_K
+    if options:
+        assert bool(row["discharge_control"])
+        assert hp.x_suction_min <= row["quality_ref_cmp_in [-]"] < 1.0
+        assert pd.isna(row["capacity_binding"])  # the request itself fits
+    else:
+        assert not bool(row["discharge_control"])
+        assert row["quality_ref_cmp_in [-]"] == 1.0
+        assert row["capacity_binding"] == BINDING_DISCHARGE
+
+
+@pytest.mark.parametrize(("T0", "options"), [(-3.0, {}), (-9.0, _NARROW_CONTROL)])
+def test_dynamic_step_runs_at_the_largest_duty_inside_the_limit(T0, options):
+    """The request does not fit at A-3, nor at A-9 with a control that runs out at x 0.97;
+    the step runs at the duty analyze_steady returns for the step-start state, and its
+    step-average heat is that duty times the run time."""
+    hp, df = _one_call(T0, **options)
+    row = df.iloc[0]
+    steady = _quiet(hp.analyze_steady, T_tank_w=58.0, T0=T0, Q_ref_tank=15000.0)
     assert steady["capacity_binding"] == BINDING_DISCHARGE and 0.0 < steady["Q_ref_tank [W]"] < 15000.0
     assert bool(row["hp_is_on"]) and row["failure_reason"] == "none"
     assert row["capacity_binding"] == BINDING_DISCHARGE

@@ -209,7 +209,7 @@ def check_discharge_limit(name: str, value: Any) -> float | None:
 
 
 def check_quality(name: str, value: Any) -> float | None:
-    """``"auto"`` (refrigerant default) or a vapour quality in (0, 1]."""
+    """``"auto"``, ``None`` (both the default, 1) or a vapour quality in (0, 1]."""
     expectation = "'auto', None or a vapour quality in (0, 1]"
     if isinstance(value, str):
         if value == "auto":
@@ -328,7 +328,6 @@ _CYCLE = {
     "m_dot_ref_rated": "pos",
     # Compressor envelope (tmhp.compressor_envelope): "auto" or a temperature, None = off.
     "T_dis_max": "T_dis",
-    # Without effect since the suction is always dry (DeprecationWarning when given; tmhp._deprecated_arguments).
     "x_suction_min": "quality",
 }
 _BOREHOLE = {

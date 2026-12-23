@@ -172,6 +172,8 @@ def main() -> None:
     ax_t.set_ylabel("Power [kW]")
     ax_t.set_xlim(0, SIM_HOURS)
     ax_t.set_xticks(np.arange(0, SIM_HOURS + 1, 3))
+    # room for the legend above the morning peak
+    ax_t.set_ylim(top=1.4 * max(e_hp.max(), e_grid.max()))
     ax_t.grid(True, alpha=0.25, linewidth=GRIDLINE)
     ax_t.legend(loc="upper left", bbox_to_anchor=(0.06, 1.0), frameon=False, fontsize=dm.fs(-1), ncol=2)
     _panels.append((ax_t, "a"))

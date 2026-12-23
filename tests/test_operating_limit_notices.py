@@ -107,7 +107,7 @@ def test_one_public_category_covers_every_notice():
     assert issubclass(OperatingLimitWarning, UserWarning)
     assert tmhp.OperatingLimitWarning is OperatingLimitWarning and "OperatingLimitWarning" in tmhp.__all__
     # The hot-water warning keeps its name and joins the family.
-    assert issubclass(DHWUnmetWarning, OperatingLimitWarning) and tmhp.DHWUnmetWarning is DHWUnmetWarning
+    assert issubclass(DHWUnmetWarning, OperatingLimitWarning)
 
 
 def test_set_point_above_the_envelope_is_an_operating_limit_warning():

@@ -33,7 +33,7 @@ import pandas as pd
 
 from . import fit as F
 from .maps import IDENTITY, Params, efficiencies
-from .unit import CATALOG_CSV, build_model, load_catalogue
+from .unit import build_model, catalogue_csv, load_catalogue
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results"
@@ -422,8 +422,9 @@ def part_report(ev: F.Evaluator) -> None:
     for extra in ("disp", "fan"):
         if (OUT / f"{extra}.json").exists():
             params[extra] = load(extra)
-    sha = hashlib.sha256(CATALOG_CSV.read_bytes()).hexdigest()
-    params["catalogue"] = {"path": str(CATALOG_CSV), "sha256": sha, "rated_points": len(CAT)}
+    catalogue = catalogue_csv()
+    sha = hashlib.sha256(catalogue.read_bytes()).hexdigest()
+    params["catalogue"] = {"path": str(catalogue), "sha256": sha, "rated_points": len(CAT)}
     save("fitted_parameters", params)
 
     from validation import study_provenance

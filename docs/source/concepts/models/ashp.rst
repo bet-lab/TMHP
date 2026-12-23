@@ -631,12 +631,12 @@ What it leaves out, beyond the assumptions above:
   refrigerant side of the indoor coil carries the latent heat and the air
   side only the temperature change, so their difference is not the coil's
   destruction (a 2.5 kW unit at 2 kW, 15 °C outdoor, 35 °C room and 90 %:
-  −2.6 W). ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]`` are
-  therefore NaN on those rows; rows that remove no water keep their values.
-  (``X_eff_sys [-]`` is the thermal exergy the room air gains over the
-  electrical input, and is negative on the dry coil too wherever the outdoor
-  air, the dead state, is colder than the room: cooling a room towards the
-  dead state lowers its air's exergy.)
+  −2.6 W). ``Xc_iu_hx [W]`` and ``X_eff_iu_hx [-]`` are therefore NaN on
+  those rows; rows that remove no water keep their values.
+  ``X_serv_net [W]``, the thermal exergy the room air gains, is reported on
+  every row and does not count the water removed. It is negative, on a dry
+  coil too, where the supply air ends nearer the outdoor temperature, the
+  dead state, than the room is: cooling a warm room on a cold day.
 - **Rating and defaults.** The reference state, the default inputs and
   :meth:`~tmhp.AirSourceHeatPump.operating_range` are those of the dry coil.
 - Heating humidification is not modelled. The outdoor coil in heating is a

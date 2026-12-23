@@ -655,12 +655,15 @@ falls). Hot water leaves
 from the top: the mixing valve, ``T_mix_w_out``, ``Q_tank_w_out`` and
 ``X_tank_w_out`` use ``T_tank_w_out [°C]``, the temperature of the water that
 left during the step. The multi-node modes add ``T_tank_w_out``,
-``T_tank_w_top``, ``T_tank_w_bottom`` and ``T_ref_cond_sat_l_peak`` to the
-result, and ``Q_tank_loss``
+``T_tank_w_top``, ``T_tank_w_bottom``, ``T_ref_cond_sat_l_peak`` and the
+geometric mean temperatures ``T_tank_w_geomean`` and
+``T_tank_w_geomean_start`` to the result, and ``Q_tank_loss``
 is the wall loss of the node profile. Each run closes
 ``Σ Q_ref_tank·dt = C_tank·ΔT_tank_w + Σ ρc·dV_tank_w_out·(T_tank_w_out −
-T_tank_w_in)·dt + Σ Q_tank_loss·dt``. The storage exergy ``Xst_tank`` is still
-evaluated at the mean temperature.
+T_tank_w_in)·dt + Σ Q_tank_loss·dt``. The storage exergy ``Xst_tank [W]`` is
+that of all the nodes: ``Σ C_i·[(T_i − T0) − T0·ln(T_i / T0)] = C_tank·[(T̄ −
+T0) − T0·ln(T_g / T0)]`` with their arithmetic mean ``T̄`` (``T_tank_w``) and
+geometric mean ``T_g`` (``T_tank_w_geomean``) by volume.
 
 Composed variants
 =================

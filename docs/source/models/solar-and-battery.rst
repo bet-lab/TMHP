@@ -251,6 +251,9 @@ Collector keys
        collector from running.
    * - ``Q_sol_stc [W]``, ``Q_l_stc [W]``, ``eta_stc [-]``
      - Heat the collector absorbs, its heat loss, and its efficiency.
+   * - ``X_sol_stc [W]``
+     - Exergy of the light the collector absorbs, part of
+       ``X_natural_in [W]``. NaN on a step it does not run in.
    * - ``T_stc_w_in [°C]``, ``T_stc_w_out [°C]``, ``T_stc_stag [°C]``
      - Collector inlet and outlet temperatures, and the temperature of the
        idle collector.
@@ -269,7 +272,8 @@ PV and battery keys
    * - ``E_pv_to_inv [W]``
      - Array power sent straight to the inverter.
    * - ``E_ess_chg [W]``, ``E_ess_dis [W]``, ``SOC_ess [-]``
-     - Battery charge and discharge power, and its state of charge.
+     - Battery charge and discharge power, and its state of charge at the
+       end of the step.
    * - ``E_inv_out [W]``, ``E_grid_import [W]``
      - Inverter output and grid import. Together they are ``E_tot [W]``.
    * - ``E_dump [W]``
@@ -280,6 +284,14 @@ PV and battery keys
    * - ``cop_grid [-]``
      - ``Q_tank_w_out [W]`` over ``E_grid_import [W]``. NaN on a step
        without grid import.
+   * - ``X_sol [W]``
+     - Exergy of the light the array absorbs, part of ``X_natural_in [W]``.
+   * - ``Xst_ess [W]``
+     - Change of the energy in the battery, which is all exergy. Negative
+       while the battery discharges.
+   * - ``X_tot_sys [W]``
+     - Exergy the system takes in: ``X_grid_fuel [W]``, which is the grid
+       import, and ``X_natural_in [W]``.
 
 Theory and API
 ==============

@@ -228,8 +228,8 @@ Air side
         ratio that is not a catalogue's *total* capacity. The exergy columns
         of the indoor air are the thermal exergy of a dry air stream; no
         moist-air exergy balance is modelled, so on a row whose coil removes
-        water ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]``
-        are NaN
+        water ``Xc_iu_hx [W]`` and ``X_eff_iu_hx [-]`` are NaN, and
+        ``X_serv_net [W]`` does not count the water removed
     * - Fans at the flow of least power
       - Each operating point is the one of least total electrical input the
         fan limits allow, to the tolerance of the search: it sets both air

@@ -190,6 +190,11 @@ AC power out of the inverter only (it excludes ``E_grid_import``). ``cop_grid`` 
 (``tmhp.subsystems.GRID_IMPORT_FLOOR_W``): without a grid draw there is no
 meaningful ratio.
 
+In the exergy columns the electricity bought ``X_grid_fuel [W]`` is
+``E_grid_import``, the light the array absorbs (``X_sol [W]``) is part of
+``X_natural_in [W]``, and ``Xst_ess [W]`` is ``C_ess_max * dSOC_ess/dt``. A UV
+lamp is in ``E_tot`` and so in the grid import. See :ref:`exergy-of-a-period`.
+
 The battery state of charge belongs to the run: every ``analyze_dynamic`` starts
 from ``ess.SOC_init`` again, so the same model run twice gives the same result.
 

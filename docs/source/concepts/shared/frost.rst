@@ -157,11 +157,28 @@ average it the same way:
 - ``Q_defrost [W]`` is the heat a reverse-cycle defrost takes from the room
   (ASHP) or back from the tank water (ASHPB)
   (``0.01 · t_frac · (7.222 − T_out) · hp_capacity / 1.01667``).
-- The row's heat and flow rates (``Q_ref_ou``, ``m_dot_ref``, ``dV_ou_a`` and,
-  for ASHPB, ``Q_ou_a``) are those of the frost-free cycle times the
-  delivered-heat factor, the mean delivered heat over the frost-free heat.
-  Temperatures, pressures, the compressor speed and efficiencies, and the
+- The refrigerant flow ``m_dot_ref`` and, for ASHP, the rates of the indoor
+  coil and its air are those of the frost-free cycle times the delivered-heat
+  factor, the mean delivered heat over the frost-free heat.
+- ``Q_ref_ou [W]``, the heat the outdoor coil takes up, is what the energy
+  balance of the row leaves: the delivered heat less ``E_cmp − Q_cmp_loss``.
+  The sensible and latent heat of that coil, the water it takes out, its
+  airflow ``dV_ou_a`` and, for ASHPB, ``Q_ou_a`` are scaled with it.
+- Temperatures, pressures, the compressor speed and efficiencies, and the
   state points are those of the frost-free cycle.
+
+The outdoor heat follows from the balance because EnergyPlus' multipliers set
+the delivered heat and the power, and nothing else. Frost lowers the heat by
+more than the power, so the coil takes up less than the delivered-heat factor
+times its frost-free heat. The default ASHPB delivering 5 kW to a 50 °C tank
+at 0 °C and 90 % takes up 3,362 W: 3,442 W while it heats, less 80 W that the
+defrost gives back to the coil. On such a row ``Q_ref_ou`` is therefore
+smaller than ``m_dot_ref`` times the enthalpy difference across the
+evaporator, 3,552 W here: the state points and the flow are not those of a
+frosted coil. The exergy balance makes the same choice. The compressor
+destroys its shell loss and what the entropy gain of the gas is worth, and the
+work the flow does not carry, 190 W here, is destroyed at the outdoor coil:
+it is in ``Xc_ou_hx [W]``, not in ``Xc_cmp [W]``.
 
 Outdoor humidity
 ================

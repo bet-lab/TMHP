@@ -30,6 +30,7 @@ from tmhp.borehole import calc_effective_borehole_thermal_resistance, calc_local
 from tmhp.constants import c_w, rho_w
 from tmhp.g_function import precompute_gfunction
 from tmhp.ground_loop import ground_flow_state
+from tmhp.standard_conditions import BRINE_TO_AIR
 from tmhp.subsystems import SolarThermalCollector
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
@@ -323,6 +324,27 @@ def test_gshp_heating_at_nameplate(gshp_page: str, gshp: GroundSourceHeatPump) -
         Q_r_iu=-4000.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0
     )
     assert water["failure_reason"] == "source_fluid_freezing"
+
+
+def test_gshp_rating_cop_falls_with_the_capacity(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
+    """The indoor airflow alone does it: with the small machine's airflow per kW the COP is the small machine's."""
+    heating = _sentence(
+        gshp_page,
+        "In heating, with brine at {} °C and a room at {} °C, the COP is {} at {} kW and {} at {} kW.",
+    )
+    cooling = _sentence(gshp_page, "In cooling, with brine at {} °C and a room at {} °C, it is {} and {}.")
+    brine, room, in_heating, small, in_heating_large, large = heating
+    assert [condition.name for condition in BRINE_TO_AIR] == [f"B{brine}/{room}", f"B{cooling[0]}/{cooling[1]}"]
+
+    def rating(kW: str, **airflow: float) -> list[float]:
+        machine = GroundSourceHeatPump(hp_capacity=1000.0 * _value(kW), **airflow)
+        return list(machine.operating_range()["cop_sys [-]"])
+
+    for kW, figures in ((small, (in_heating, cooling[2])), (large, (in_heating_large, cooling[3]))):
+        for figure, cop in zip(figures, rating(kW), strict=True):
+            _quotes(figure, cop, f"gshp.rst, COP at the rating point of {kW} kW")
+    airflow = gshp.dV_iu_fan_a_rated * _value(large) / _value(small)
+    assert rating(large, dV_iu_fan_a_rated=airflow) == pytest.approx(rating(small))
 
 
 def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> None:

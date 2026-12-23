@@ -30,12 +30,13 @@ from tests._docs_figures import NUMBER
 from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import value as _value
+from tmhp import air_properties, heat_exchanger
 from tmhp.compressor_envelope import (
     X_SUCTION_MIN,
     X_SUCTION_MIN_DEFAULT,
     condensing_tank_cutout,
 )
-from tmhp.constants import c_w
+from tmhp.constants import c_a, c_w
 from tmhp.hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS
 from tmhp.standard_conditions import AIR_TO_WATER
 
@@ -340,6 +341,54 @@ def test_the_outdoor_fan_curve_and_coil(page: str) -> None:
     # "the two ways together are refused"
     with pytest.raises(ValueError):
         tmhp.AirSourceHeatPumpBoiler(E_fan_rated=100.0, dP_fan_rated=model.dP_fan_rated)
+
+
+def test_the_heat_the_outdoor_air_gives(page: str) -> None:
+    """The latent heat of a wet coil is in the heat of the refrigerant and not in the cooling of the air."""
+    assert _flat(page).count("``c_a * rho(T0) * dV_ou_a * (T_ou_a_out - T0) = E_ou_fan - Q_ou_sensible``") == 1
+    for T0 in (7.0, 20.0):
+        row = _boiler().analyze_steady(T_tank_w=50.0, T0=T0, Q_ref_tank=8000.0, RH_out=0.87)
+        assert row["defrost_fraction [-]"] == 0.0 and row["Q_ou_latent [W]"] > 1000.0
+        gain = c_a * air_properties.air_density(T0) * row["dV_ou_a [m3/s]"] * (row["T_ou_a_out [°C]"] - T0)
+        assert gain == pytest.approx(row["E_ou_fan [W]"] - row["Q_ou_sensible [W]"])
+
+
+def test_what_the_density_of_the_outdoor_air_is_worth(page: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default boiler against the same boiler with standard air of 15 degC on its outdoor coil."""
+    standard, density, coldest_tank, warmest_tank, least, most, cold = _read(
+        page,
+        "Against standard air at {} °C ({} kg/m³), the COP at nameplate capacity with the tank at {} to {} °C is {} to "
+        "{} % higher at {} °C outdoors.",
+    )
+    mild_most, mild, warm_most, *warm = _read(
+        page, "The difference is within {} % at {} °C and within {} % from {} to {} °C."
+    )
+    _quotes(density, air_properties.air_density(_value(standard)), "ashpb.rst, the density of standard air")
+    model = _boiler()
+    tanks = np.linspace(_value(coldest_tank), _value(warmest_tank), 6)
+    outdoor = {"cold": [_value(cold)], "mild": [_value(mild)], "warm": [*map(_value, warm), 35.0]}
+
+    def cops() -> dict[str, np.ndarray]:
+        found = {}
+        for season, temperatures in outdoor.items():
+            rows = [
+                model.analyze_steady(T_tank_w=tank, T0=T0, Q_ref_tank=model.hp_capacity)
+                for T0 in temperatures
+                for tank in tanks
+            ]
+            assert all(row["capacity_clamped"] is None and row["failure_reason"] == "none" for row in rows)
+            found[season] = np.array([row["cop_sys [-]"] for row in rows])
+        return found
+
+    own = cops()
+    with monkeypatch.context() as patch:
+        for module in (air_properties, heat_exchanger):
+            patch.setattr(module, "air_density", lambda *_: _value(density))
+        change = {season: 100.0 * (own[season] / cop - 1.0) for season, cop in cops().items()}
+    _quotes(least, change["cold"].min(), "ashpb.rst, density, least the cold gains")
+    _quotes(most, change["cold"].max(), "ashpb.rst, density, most the cold gains")
+    assert np.abs(change["mild"]).max() < _value(mild_most)
+    assert np.abs(change["warm"]).max() < _value(warm_most)
 
 
 #: The tank heat-exchanger table whole: its header, and each row's argument, default and rule.

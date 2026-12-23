@@ -265,10 +265,13 @@ air, and a cubic metre of cold air is heavier than one of warm air (:ref:`ashp-a
    outdoor temperature ``T0``, and the air mass flow is ``air_density(T0) * dV_ou_a`` with the
    density of dry air at one standard atmosphere (:func:`tmhp.air_properties.air_density`; 1.42
    kg/m³ at −25 °C, 1.26 at 7 °C, 1.15 at 35 °C). ``NTU_ou [-]``, the outlet temperature
-   ``T_ou_a_out`` (fan heat included) and the air exergy flows use that one mass flow, so ``c_a *
-   rho(T0) * dV_ou_a * (T_ou_a_out - T0) = E_ou_fan - Q_ref_ou`` within a row. Against standard air
-   at 15 °C (1.225 kg/m³) the COP at nameplate capacity is 0.2 % higher at A7/W35 and 0.2 to 0.7 %
-   higher at −7 °C; from 25 to 45 °C outdoors it is typically 0.2 to 0.5 % lower.
+   ``T_ou_a_out`` (fan heat included) and the air exergy flows use that one mass flow. In a row
+   without frost, ``c_a * rho(T0) * dV_ou_a * (T_ou_a_out - T0) = E_ou_fan - Q_ou_sensible``: the
+   latent heat of a wet coil comes from the condensing water vapour and does not cool the air.
+
+   Against standard air at 15 °C (1.225 kg/m³), the COP at nameplate capacity with the tank at 30 to
+   55 °C is 0.6 to 1.0 % higher at −7 °C outdoors. The difference is within 0.2 % at 7 °C and within
+   0.4 % from 25 to 45 °C.
 
 .. _ashpb-wet-outdoor-coil:
 

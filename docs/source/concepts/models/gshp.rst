@@ -61,8 +61,7 @@ Defaults that follow the capacity
 =================================
 
 ``GroundSourceHeatPump(hp_capacity=...)`` is a complete machine. The loop, the
-borefield and the indoor airflow are sized from the capacity, so the COP at the
-rating point is the same from 1 to 100 kW:
+borefield and the indoor airflow are sized from the capacity:
 
 .. list-table::
    :class: stack-narrow stack-term
@@ -89,6 +88,11 @@ rating point is the same from 1 to 100 kW:
      - ``0.0491 × kW + 0.1305`` m³/s
      - 1,177 m³/h
      - 5,773 m³/h
+
+The indoor airflow grows more slowly than the capacity, so a larger machine has a lower
+COP at its rating point. In heating, with brine at 0 °C and a room at 20 °C, the COP is
+3.94 at 4 kW and 3.58 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
+is 5.76 and 4.93.
 
 A value you give replaces its default. Giving any one of ``N_1``, ``N_2`` and ``H_b``
 fixes the borefield, with 1, 1 and 100 m for the others; flow and pump power still

@@ -39,7 +39,7 @@ CI runs Ruff and mypy on Python 3.12.
    uv run ruff format --check src/tmhp tests scripts validation
    uv run mypy src/tmhp
 
-The test matrix runs on Python 3.12 through 3.14 for main pushes, weekly
+The test matrix runs on Python 3.12 through 3.14 for main pushes, monthly
 runs, manual runs and releases. Pull requests confined to the root README,
 changelog, third-party notices, the documentation tree ``docs/``, its UI checker,
 Python files and data fixtures under ``tests/`` and the root license run Python 3.12 and 3.14.
@@ -80,7 +80,7 @@ and downstream users. Change the minimum, classifiers, lock, matrix and
 installation guide together if the minimum moves.
 
 Run **Scientific dependency regression** manually before accepting a
-scientific update. It also runs every Monday. On Python 3.12 it checks
+scientific update. It has no schedule. On Python 3.12 it checks
 dependency consistency and reproduces every catalogue twice. The locked
 environment is compared with the published CSVs. A fresh consumer install
 selects the latest compatible stable packages, including CoolProp outside

@@ -104,7 +104,7 @@ def step_response_figure() -> None:
     ax_f.legend(loc="lower right", frameon=False, fontsize=dm.fs(-1))
 
     out = static_path("ground_step_response.svg").with_suffix("")
-    finalize(fig, out, mt="8%", formats=("svg", "png"))
+    finalize(fig, out, formats=("svg", "png"))
     plt.close(fig)
     print(f"wrote {out}.svg")
 

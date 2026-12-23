@@ -6,7 +6,7 @@ on:
       - main
   pull_request:
   schedule:
-    - cron: "13 4 * * 1"
+    - cron: "13 4 1 * *"
   workflow_dispatch:
   release:
     types: [published]

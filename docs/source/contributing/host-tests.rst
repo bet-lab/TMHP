@@ -286,8 +286,8 @@ The EnergyPlus plugin row of the compatibility matrix runs in
 The FMPy, fmusim, OpenModelica, Buildings and Simulink rows run in the
 ``Host compatibility`` workflow (``compat.yml``): on pull requests and
 ``main`` pushes that touch ``src/tmhp/integrations/``, ``tests/compat/``, the
-FMU build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and every
-Monday so a new host image or package release shows up. That workflow is
+FMU build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and once
+a month so a new host image or package release shows up. That workflow is
 informational, not a required check. Its OMSimulator FMI 3.0 job and its
 Simulink FMI 3.0 S3 job pass only while they show exactly the expected
 limitations listed in :doc:`/integrations/compatibility`; any red job is a

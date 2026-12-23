@@ -252,7 +252,7 @@ def main() -> None:
 
     out = static_path("pv_ess_energy_balance.svg").with_suffix("")
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    finalize(fig, out, margin="3%")
+    finalize(fig, out)
     plt.close(fig)
     record_figure(
         "pv_ess_energy_balance",

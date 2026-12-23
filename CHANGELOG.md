@@ -26,6 +26,25 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- TMHP requires dartwork-mpl 0.11.0 or later instead of 0.7.1 up to 0.8
+  ([#350](https://github.com/bet-lab/TMHP/issues/350), merged 2026-12-22).
+  The compressor figures show the same data; their margins, panel gaps and
+  legend text follow the new release. In `plot_compressor_map` both rows of
+  panels are now the same size, and a contour line runs on where its number
+  is left out. The rows are no subfigures any more, and `fig.axes` holds the
+  panels only: each colour bar is an inset of its row's last panel
+  (`ax.child_axes`), and each row heading is an annotation of its row's first
+  panel (gid `row-heading`).
+- `calc_h_vertical_plate` uses the correlation of Churchill and Chu (1975) for
+  every Rayleigh number, and takes four others by name with the new keyword
+  `correlation`: `"churchill_chu_laminar"`, `"mcadams"`, `"alamdari_hammond"`
+  and `"awbi_hatton"` ([#343](https://github.com/bet-lab/TMHP/issues/343),
+  merged 2026-12-22). The coefficient had dropped by 4.7 % at a Rayleigh
+  number of 1e9, which gave a heated plate two steady states. A plate 0.8 m
+  high at 70 °C in air at 20 °C has 5.12 instead of 4.23 W/m²K.
+  `correlation="mcadams"` keeps the former values except for Rayleigh numbers
+  of 1e9 to 1.78e9, where they rise by up to 4.9 %. `"awbi_hatton"` needs the
+  new keyword `width`. No TMHP model calls this function.
 - `gfunc_boundary_condition` of `GroundSourceHeatPumpEmpirical` is keyword
   only ([#366](https://github.com/bet-lab/TMHP/issues/366), merged
   2026-12-22). It had been placed between `sim_hours` and `Q_r_iu`, so a model
@@ -399,22 +418,15 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
-- `SolarThermalCollector` applies its loss law along the flow
-  ([#387](https://github.com/bet-lab/TMHP/issues/387), merged 2026-12-22), so
-  the outlet never passes the stagnation temperature. It took the loss once, at
-  the mean of inlet and outlet, and below 2 % of the test flow gave an outlet
-  above the idle collector's: 2 m² that idle at 49.0 °C (150 W/m², 20 °C air)
-  heated 0.0007 kg/s from 10 to 56.1 °C, now to 46.9 °C. At the test flow the heat
-  is the same within 0.4 W/m² of the default collector. A preheat model whose
-  draw is given as hourly means changes most: over a March day of 200 L the
-  solar heat of 2 or 4 m² moves by -12 to +22 %, and the electricity can move by
-  one heat-pump cycle. With the draw at 6 L/min, and in the pumped loops at the
-  default flow, the day's solar heat stays within 0.1 %. `T_stc [°C]` is now the
-  uniform temperature at which the running collector loses its heat; it was the
-  mean of inlet and outlet. Without sun the idle
-  collector is at the outdoor temperature also with `a1_stc = 0`, where
-  `T_stc_stag [°C]` was not a number or infinite (part of
-  [#364](https://github.com/bet-lab/TMHP/issues/364)).
+- Three scripts under `validation/` that stopped on a fresh clone
+  ([#398](https://github.com/bet-lab/TMHP/issues/398), merged 2026-12-23).
+  Without hplib's records, `auxiliary_power/pto_proxy.py` now stops before
+  writing and says how to get them, where it emptied its two committed input
+  tables. The LG KSSJB481A study takes its catalogue from
+  `LG_KSSJB481A_CATALOG` only and says so when it is unset; its `figures.py`
+  draws the figures from the committed results, without the catalogue.
+  `diagnostics/fan_model_sensitivity_once.py` is removed; its results stay as a
+  dated record.
 - Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
   no negative amount of it
   ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The
@@ -440,6 +452,22 @@ behind a change are in its issue or pull request, not here.
   would have. At 35 °C and 1000 W/m² the default array gives 629.2 W instead
   of 631.9 W; a cell colder than `T_ref_pv_K` gives slightly more than
   before.
+- `SolarThermalCollector` applies its loss law along the flow
+  ([#387](https://github.com/bet-lab/TMHP/issues/387), merged 2026-12-23), so
+  the outlet never passes the stagnation temperature. It took the loss once, at
+  the mean of inlet and outlet, and below 2 % of the test flow gave an outlet
+  above the idle collector's: 2 m² that idle at 49.0 °C (150 W/m², 20 °C air)
+  heated 0.0007 kg/s from 10 to 56.1 °C, now to 46.9 °C. At the test flow the heat
+  is the same within 0.4 W/m² of the default collector. A preheat model whose
+  draw is given as hourly means changes most: over a March day of 200 L the
+  solar heat of 2 or 4 m² moves by -12 to +22 %, and the electricity can move by
+  one heat-pump cycle. With the draw at 6 L/min, and in the pumped loops at the
+  default flow, the day's solar heat stays within 0.1 %. `T_stc [°C]` is now the
+  uniform temperature at which the running collector loses its heat; it was the
+  mean of inlet and outlet. Without sun the idle
+  collector is at the outdoor temperature also with `a1_stc = 0`, where
+  `T_stc_stag [°C]` was not a number or infinite (part of
+  [#364](https://github.com/bet-lab/TMHP/issues/364)).
 - `X_l_stc [W]` of the tank and preheat collectors takes the idle part of a
   step at the stagnation temperature
   ([#390](https://github.com/bet-lab/TMHP/issues/390), merged 2026-12-22). On a

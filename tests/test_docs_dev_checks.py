@@ -148,7 +148,7 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     page = " ".join(PAGE.read_text(encoding="utf-8").split())
     lint_python = re.search(r"CI runs Ruff and mypy on Python (\d+\.\d+)\.", page).group(1)
     major, first, last = re.search(
-        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes, weekly runs, manual runs and releases\.",
+        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes, monthly runs, manual runs and releases\.",
         page,
     ).groups()
     coverage_python = re.search(r"On Python (\d+\.\d+), CI runs pytest with coverage and requires", page).group(1)
@@ -159,7 +159,7 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     assert workflow[True] == {
         "push": {"branches": ["main"]},
         "pull_request": None,
-        "schedule": [{"cron": "13 4 * * 1"}],
+        "schedule": [{"cron": "13 4 1 * *"}],
         "workflow_dispatch": None,
         "release": {"types": ["published"]},
     }
@@ -236,6 +236,7 @@ def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> Non
     section = install.split("Install into an existing environment\n")[1].split("Clone and install\n")[0]
     commands = [command for block in _bash_blocks(section) for command in block]  # every command, nothing between
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert "dartwork-mpl>=0.11.0" in project["dependencies"]
     repository = project["urls"]["Repository"]
     assert commands == [
         f'python -m pip install "git+{repository}.git"',
@@ -253,8 +254,6 @@ def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> Non
     integrations = REPO_ROOT / "src" / "tmhp" / "integrations"
     assert "from pythonfmu import (" in (integrations / "fmu.py").read_text(encoding="utf-8")
     assert "from pythonfmu3 import (" in (integrations / "fmu3.py").read_text(encoding="utf-8")
-    assert "dartwork-mpl>=0.7.1,<0.8" in project["dependencies"]
-    assert "``dartwork-mpl>=0.7.1,<0.8``" in section
     requirements = " ".join(
         install.split("Requirements\n============\n")[1].split("Install into an existing environment\n")[0].split()
     )

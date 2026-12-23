@@ -19,12 +19,12 @@ A_PV_M2 = 10.0
 #: The larger battery first; the other has the default size.
 BATTERIES_KWH = (8.0, EnergyStorageSystem().C_ess_max / JOULES)
 
-#: The name of a power in the chart, its result key, and its colour.
+#: The name of a power in the chart, its result key, and its colour: that of the sun for what the array gives the boiler.
 FROM_THE_ARRAY = (
     ("Output", "E_pv_out", "context"),
-    ("To the boiler", "E_pv_to_inv", "power"),
+    ("To the boiler", "E_pv_to_inv", "heat"),
     ("To the battery", "E_ess_chg", "water"),
-    ("Discarded", "E_dump", "ink"),
+    ("Discarded", "E_dump", "power"),
 )
 
 #: The rows of the table: the energy and its result key.
@@ -76,9 +76,9 @@ def build() -> dict[str, Any]:
         eta = rows["E_inv_out [W]"].sum() / (to_inverter + given_back).sum()
         supply = (
             ("Load", rows["E_tot [W]"], "context"),
-            ("Array", eta * to_inverter, "power"),
+            ("Array", eta * to_inverter, "heat"),
             ("Battery", eta * given_back, "water"),
-            ("Grid", rows["E_grid_import [W]"], "ink"),
+            ("Grid", rows["E_grid_import [W]"], "power"),
         )
         array += [
             {"name": name, "role": role, "values": rounded(rows[f"{key} [W]"] / 1000, 3), "when": [at]}

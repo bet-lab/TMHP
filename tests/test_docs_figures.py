@@ -68,6 +68,7 @@ def _check_roles(series: list[dict[str, Any]]) -> None:
     roles = {item["role"] for item in series}
     assert roles <= ROLES
     assert not {"heat", "ground"} <= roles, "red-green colour-blind readers see one colour"
+    assert not {"ink", "power"} <= roles, "no reader tells the two apart"
 
 
 def _check_switches(data: dict[str, Any], items: list[dict[str, Any]]) -> None:
@@ -153,6 +154,8 @@ def test_every_value_lies_on_its_axis(name: str) -> None:
 def test_ranges_lie_on_their_axis(name: str) -> None:
     data = _payload(name)
     low, high = data["x"]["domain"]
+    parts = [part for row in data["rows"] for part in [*row.get("segments", []), *row.get("marks", [])]]
+    _check_roles([part for part in [*data.get("keys", []), *parts] if "role" in part])
     for row in data["rows"]:
         for part in row.get("segments", []):
             assert low <= part["from"] <= part["to"] <= high and part["role"] in ROLES, row["name"]

@@ -1,15 +1,15 @@
 /* The documentation's charts. A colour names a quantity and keeps it on every page.
  *
- * Checked for contrast and for colour-blind readers in these groups, which are the ones that may share a plot:
- * heat + power + water, water + ground, ink + any one of them, and ink against context for two runs of one thing.
- * Ground next to heat is not among them: red-green colour-blind readers see one colour. */
+ * Checked for contrast and for colour-blind readers, in both themes, in the groups that may share a plot: heat +
+ * power + water, water + ground, ink with heat, water or ground, and context with any of them. Two pairs may not:
+ * heat and ground are one colour to red-green colour-blind readers, ink and power nearly so to everybody. */
 .tmhp-chart, .tmhp-drawing {
     --tc-heat: #c2410c;
     --tc-power: #7443b8;
     --tc-water: #007fa3;
     --tc-ground: #5d7c0f;
     --tc-ink: #4540ad;
-    --tc-context: #838d9c;
+    --tc-context: #949494;
     --tc-text: var(--sy-c-text, #1c2024);
     --tc-muted: var(--gray-11, #505968);
     --tc-line: var(--gray-5, #e0e1e6);
@@ -43,7 +43,7 @@ html.dark :is(.tmhp-chart, .tmhp-drawing) {
     --tc-water: #1ab0b5;
     --tc-ground: #8fa336;
     --tc-ink: #8f88f0;
-    --tc-context: #7f8896;
+    --tc-context: #767676;
     --tc-wash: #262548;
     --tc-step-1: #6660b4;
     --tc-step-2: #837cd6;

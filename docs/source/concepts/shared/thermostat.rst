@@ -52,8 +52,9 @@ annual energy.
 The bounds of the band
 ======================
 
-The boilers request 60 and 65 °C as their lower and upper bounds. The condensing
-limit of a refrigerant can shift both down, for R32 to about 53 and 58 °C. Read
+An ASHPB asks for 60 and 65 °C as its lower and upper bounds, a GSHPB and a WSHPB
+for 55 and 65 °C. The condensing limit of a refrigerant can lower them: with R32
+the bounds are 53 and 58 °C on the ASHPB, 55 and 58 °C on the other two. Read
 ``T_tank_w_lower_bound`` and ``T_tank_w_upper_bound`` on the boiler for the
 effective values.
 

@@ -417,10 +417,11 @@ def test_model_guide_delivers_the_quoted_duty_and_system_cop(family):
     "page",
     [
         "models/ashp",
-        "models/gshp",
         "models/ashpb",
         "models/gshpb",
         "models/wshpb",
+        "shared/compressor",
+        "shared/discharge-limit",
         "shared/frost",
         "shared/loop-liquid",
         "shared/subsystems",

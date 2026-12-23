@@ -145,6 +145,18 @@ def test_the_map_is_described_with_its_own_numbers() -> None:
     assert "the smallest rises from {:.1f} to {:.1f} kW".format(*smallest) in alt
 
 
+def test_the_map_of_the_gshp_is_described_with_its_own_numbers() -> None:
+    alt = _alt("concepts/models/gshp.rst", "gshp-operating-map-chart")
+    heating = [_column("GSHP", "Heating, room 20 °C", at)["runs"] for at in (0, 20, -5)]
+    smallest = [runs[0]["kW"][0] for runs in heating]
+    largest = [runs[-1]["kW"][-1] for runs in heating]
+    assert (
+        f"In heating the smallest duty rises from {smallest[0]:.1f} kW at 0 °C to {smallest[1]:.1f} kW at 20 °C and the "
+        f"largest from {largest[0]:.1f} to {largest[1]:.1f} kW. In colder liquid the freezing limit lowers the largest "
+        f"duty, to {largest[2]:.1f} kW at −5 °C."
+    ) in alt
+
+
 def test_the_fan_and_condensing_charts_are_described_with_their_own_numbers() -> None:
     fan = {row[0]: row[1:] for row in _file("fan-power")["table"]["rows"]}
     alt = _alt("concepts/shared/fans.rst", "fan-power-chart")

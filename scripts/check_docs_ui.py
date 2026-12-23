@@ -273,7 +273,7 @@ def model_bookmarks(page: Page) -> None:
         ("ashp", 8, "Electricity of a heating season", frost),
         ("ashpb", 2, "Outdoor unit", "models/ashpb"),
         ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
-        ("ashpb", 4, "pv_ess_energy_balance.svg", "shared/subsystems"),
+        ("ashpb", 4, "State of charge", "shared/subsystems"),
         ("gshp", 1, "4 kW R32 unit, heating at 20 °C", "models/gshp"),
     ):
         page.goto(BASE + f"models/{family}.html#id{number}")
@@ -281,6 +281,8 @@ def model_bookmarks(page: Page) -> None:
         target = page.locator(":target")
         if content.endswith(".svg"):
             expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
+        elif (family, number) == ("ashpb", 4):
+            expect(target).to_contain_text(content)
         elif (family, number) == ("ashpb", 2):
             expect(target.locator(".sd-drawing")).to_contain_text(content)
         else:
@@ -290,6 +292,7 @@ def model_bookmarks(page: Page) -> None:
 #: A heading whose text changed: its page, the old id it keeps (conf.py ``renamed_sections`` or an explicit
 #: label) and its new text.
 RENAMED_HEADINGS = (
+    ("concepts/models/gshp.html", "cop-boundary", "What the COP includes"),
     (
         "concepts/refrigerant-and-coolprop.html",
         "subcritical-operation-r32-r290-r410a-r134a",
@@ -517,6 +520,27 @@ MOVED_PAGES = (
         "validation/indoor-coil.html#validation-implied-indoor-conductance",
     ),
     ("validation/index.html#id7", "validation/calibrated.html#validation-calibrated-cop"),
+    ("concepts/shared/compressor.html#discharge-control", "concepts/shared/discharge-limit.html#discharge-control"),
+    (
+        "concepts/shared/compressor.html#discharge-temperature-control",
+        "concepts/shared/discharge-limit.html#discharge-temperature-control",
+    ),
+    (
+        "concepts/shared/compressor.html#discharge-control-against-catalogues",
+        "concepts/shared/discharge-limit.html#discharge-control-against-catalogues",
+    ),
+    (
+        "concepts/shared/compressor.html#the-control-against-the-catalogues",
+        "concepts/shared/discharge-limit.html#the-control-against-the-catalogues",
+    ),
+    (
+        "concepts/shared/compressor.html#operating-point-search",
+        "concepts/shared/discharge-limit.html#operating-point-search",
+    ),
+    (
+        "concepts/shared/compressor.html#answering-a-point-outside-the-envelope",
+        "concepts/shared/discharge-limit.html#answering-a-point-outside-the-envelope",
+    ),
     (
         "results/operating-limits.html#compressor-efficiency-baseline-and-speed",
         "concepts/shared/compressor.html#compressor-efficiency-baseline-and-speed",
@@ -532,7 +556,7 @@ MOVED_PAGES = (
     ),
     (
         "results/operating-limits.html#discharge-control-against-catalogues",
-        "concepts/shared/compressor.html#discharge-control-against-catalogues",
+        "concepts/shared/discharge-limit.html#discharge-control-against-catalogues",
     ),
     (
         "results/operating-limits.html#ground-loop-api-and-migration",

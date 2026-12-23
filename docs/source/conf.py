@@ -277,6 +277,14 @@ moved_sections = {
         "solar-power-and-a-battery": "concepts/shared/subsystems#solar-power-and-a-battery",
         "gshpb-g-function-figure": "concepts/shared/bore-fields#ground-fields-chart",
     },
+    "concepts/shared/compressor": {
+        "discharge-control": "concepts/shared/discharge-limit#discharge-control",
+        "discharge-temperature-control": "concepts/shared/discharge-limit#discharge-temperature-control",
+        "discharge-control-against-catalogues": "concepts/shared/discharge-limit#discharge-control-against-catalogues",
+        "the-control-against-the-catalogues": "concepts/shared/discharge-limit#the-control-against-the-catalogues",
+        "operating-point-search": "concepts/shared/discharge-limit#operating-point-search",
+        "answering-a-point-outside-the-envelope": "concepts/shared/discharge-limit#answering-a-point-outside-the-envelope",
+    },
     "concepts/shared/ground-response": {
         "checks": "validation/ground-response",
         "bore-fields-and-pipe-configurations": "concepts/shared/bore-fields",
@@ -332,7 +340,7 @@ moved_sections = {
         # The two verdict tables have their own names now; these were their numbered ids.
         "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
         "id2": "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
-        "discharge-control-against-catalogues": "concepts/shared/compressor#discharge-control-against-catalogues",
+        "discharge-control-against-catalogues": "concepts/shared/discharge-limit#discharge-control-against-catalogues",
         "ground-loop-api-and-migration": "concepts/shared/ground-flow#loop-flow-inputs",
         "fan-api-and-migration": "concepts/shared/fans#fan-inputs",
         "constant-speed-fans": "concepts/shared/fans#constant-speed-fans",
@@ -374,6 +382,7 @@ moved_sections = {
 # too. Each old id, mapped to the id of the renamed heading, stays on the heading as a second id
 # (``_keep_renamed_ids``), so a bookmark of the heading still opens it.
 renamed_sections = {
+    "concepts/models/gshp": {"cop-boundary": "what-the-cop-includes"},
     "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
 }

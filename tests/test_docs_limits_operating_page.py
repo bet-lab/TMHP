@@ -3,9 +3,9 @@
 ``docs/source/results/operating-limits.rst`` gives the speed ceiling's rule with the rated speeds of the
 default machines, the tank cut-outs the thermostat band is capped at, and an
 operating point held by the pressure-ratio ceiling;
-``docs/source/concepts/shared/compressor.rst`` gives a few more points held by
+``docs/source/concepts/shared/discharge-limit.rst`` gives a few more points held by
 that ceiling or by the discharge-temperature control. Each figure is read off
-the page that gives it (the ``page``, ``charging`` and ``compressor``
+the page that gives it (the ``page``, ``charging``, ``compressor`` and ``discharge``
 fixtures) and compared with what the model (or ``validation/results``) gives:
 a quoted figure passes if it is a rounding of the value
 (:mod:`tests._docs_figures`). ``docs/source/concepts/shared/fans.rst`` and the flow inputs of ``ground-flow.rst`` give the
@@ -70,6 +70,8 @@ PAGE_PATH = ROOT / "docs" / "source" / "results" / "operating-limits.rst"
 #: The charging study and the compressor theory that left the operating-limits page.
 CHARGING_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "condensing-limit-charging.rst"
 COMPRESSOR_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "compressor.rst"
+#: The control of the discharge temperature and the searches for a smaller duty.
+DISCHARGE_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "discharge-limit.rst"
 #: The inputs of the fans and of the ground loop, which have pages of their own.
 FANS_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "fans.rst"
 GROUND_FLOW_PATH = ROOT / "docs" / "source" / "concepts" / "shared" / "ground-flow.rst"
@@ -92,8 +94,14 @@ def charging() -> str:
 
 @pytest.fixture(scope="module")
 def compressor() -> str:
-    """The compressor page: the efficiency maps, the discharge-temperature control and the duty searches."""
+    """The compressor page: sizing, the reference state and the efficiency maps."""
     return COMPRESSOR_PATH.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def discharge() -> str:
+    """The discharge-limit page: the discharge-temperature control and the duty searches."""
+    return DISCHARGE_PATH.read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
@@ -2306,8 +2314,8 @@ def r32_boiler():
     return _build(tmhp.AirSourceHeatPumpBoiler, ref="R32")
 
 
-def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, compressor: str, r32_boiler) -> None:
-    """The envelope's row on the operating-limits page, the running range in the compressor page's duty search."""
+def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, discharge: str, r32_boiler) -> None:
+    """The envelope's row on the operating-limits page, the running range in the duty search of the discharge-limit page."""
     capacity, asked, outdoor, tank, held = _in_sentence(
         page,
         rf"It binds at high lift inside the discharge limit: the default {_N} kW ASHPB with R32, asked "
@@ -2321,7 +2329,7 @@ def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, c
     assert full["T_ref_cmp_out [°C]"] < r32_boiler.T_dis_max  # inside the discharge limit
     _quotes(held, full["Q_ref_tank [W]"] / 1000.0, "duty held by the pressure ratio")
     capacity_b, outdoor_b, tank_b, low, high = _in_sentence(
-        compressor,
+        discharge,
         rf"The range that runs can be narrow: the {_N} kW R32 boiler at A{_N} against a {_N} °C tank runs from about "
         rf"{_N} kW, where its speed floor sets the least duty, to {_N} kW, where the pressure-ratio ceiling holds it\.",
     )
@@ -2335,12 +2343,11 @@ def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, c
     assert above["hp_is_on"] and above["failure_reason"] == "none"
 
 
-def test_r1234yf_request_below_the_ladder_rung(compressor: str) -> None:
+def test_r1234yf_request_below_the_ladder_rung(discharge: str) -> None:
     outdoor, tank, request, delivered, rung = _in_sentence(
-        compressor,
-        r"So when no rung runs, two neighbouring rungs refused for different reasons are bisected by reason, which "
-        rf"finds a running range narrower than the ladder spacing \(R1234yf at A{_N} against a {_N} °C tank: a {_N} "
-        rf"kW request runs at {_N} kW, below the {_N} % rung, held by the pressure ratio\)\.",
+        discharge,
+        rf"This finds a range that lies between two rungs: R1234yf at A{_N} against a {_N} °C tank, asked for {_N} kW, "
+        rf"runs at {_N} kW, below the {_N} % rung, held by the pressure ratio\.",
     )
     model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R1234yf")
     point = dict(T_tank_w=value(tank), T0=value(outdoor))
@@ -2359,9 +2366,9 @@ def test_r1234yf_request_below_the_ladder_rung(compressor: str) -> None:
     assert not lower_rung["hp_is_on"] and lower_rung["failure_reason"] not in ("none", "pr_above_max")
 
 
-def test_suction_qualities_of_the_full_duty_points(compressor: str, r32_boiler) -> None:
+def test_suction_qualities_of_the_full_duty_points(discharge: str, r32_boiler) -> None:
     full, a, b, tank_ab, c, tank_c, *qualities = _in_sentence(
-        compressor,
+        discharge,
         rf"On the default boiler with R32 the control acts at full duty: it delivers its full {_N} kW at A{_N} and A{_N} "
         rf"against a {_N} °C tank and at A{_N} against a {_N} °C tank, with suction qualities of {_N}, {_N} and "
         rf"{_N}\.",
@@ -2396,9 +2403,9 @@ def test_no_clipping_of_the_compressor_quantities(page: str, compressor: str) ->
         assert "Values above one are set to one" not in _flat(text)
 
 
-def test_no_stale_statements(page: str, charging: str, compressor: str) -> None:
+def test_no_stale_statements(page: str, charging: str, compressor: str, discharge: str) -> None:
     # The sections that left the page are checked where they went.
-    text = " ".join(_flat(each) for each in (page, charging, compressor))
+    text = " ".join(_flat(each) for each in (page, charging, compressor, discharge))
     assert "no shell heat loss" not in text
     _in_sentence(
         page,

@@ -317,8 +317,8 @@ envelope.
       repeated). When the tank itself is at the limit no duty runs: the off
       state with ``failure_reason == "condensing_temp_above_max"``.
 
-    An 8 kW R410A boiler with a 500 W/K tank coil (16 K approach, 71 °C at W55)
-    is a machine that is refused at construction.
+    An 8 kW R410A boiler with a 500 W/K tank coil and no circulating water (16 K
+    approach, 71 °C at W55) is refused at construction.
 
 The thermostat band at the cut-out
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -391,31 +391,21 @@ where it applies). The default ``"stop"`` ends the charge at the cut-out.
 Discharge-temperature control
 -----------------------------
 
-A running unit whose discharge runs hot opens its expansion valve and, if that
-is not enough, lets the suction go wet or injects liquid; it does not stop. So
-when the cycle at a candidate operating point discharges above ``T_dis_max``,
-the same candidate is solved again, compressor speed included:
-
-1. with the suction superheat reduced from its solved value -- the set
-   ``dT_superheat`` capped by the evaporator approach minus ``dT_hx_min``
-   (ASHP, ASHPB, GSHP; GSHPB and WSHPB use the set value) -- towards 0 K, to
-   the superheat at which the discharge temperature equals ``T_dis_max``;
-2. if 0 K is not enough, with a two-phase suction of quality ``x`` lowered
-   towards ``x_suction_min``, to the quality at which it equals the limit;
-3. if ``x_suction_min`` is not enough either, at a smaller duty
-   (:ref:`operating-point-search`).
+A running unit whose discharge gas gets too hot opens its expansion valve and, if
+that is not enough, lets the suction go wet or injects liquid; it does not stop.
+The models do the same. A point that discharges above ``T_dis_max`` is solved again
+with less suction superheat, then with a wet suction down to the quality
+``x_suction_min``, and only then at a smaller duty.
+:doc:`/concepts/shared/discharge-limit` shows the three steps and the catalogue
+points they act on.
 
 With the suction control on (the default), the suction superheat is therefore
 already at 0 K and the suction wetted down to ``x_suction_min`` when
 ``capacity_binding`` names the discharge temperature. With
 ``x_suction_min=None`` the control is off and the limit is reached at the set
 superheat ``dT_superheat``, capped at the evaporator approach minus
-``dT_hx_min`` and never below 0 K.
-
-How the suction state is solved, its known limits and the catalogue points it
-acts on are described with the :ref:`compressor <discharge-control>`. With the
-defaults no catalogue point of :doc:`/validation/index` stops on the discharge
-limit.
+``dT_hx_min`` and never below 0 K. With the defaults no catalogue point of
+:doc:`/validation/index` stops on the discharge limit.
 
 Efficiency outside the map data
 -------------------------------

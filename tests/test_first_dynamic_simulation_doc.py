@@ -19,6 +19,7 @@ import pytest
 from scripts.data._common import run_page
 
 import tmhp
+from tests._docs_figures import quotes, sentence
 from tmhp.compressor_envelope import condensing_tank_cutout
 
 DOCS = Path(__file__).resolve().parents[1] / "docs/source"
@@ -52,6 +53,32 @@ FAMILIES = {
     "WSHPB": tmhp.WaterSourceHeatPumpBoiler,
     "ASHPB R32": _r32_ashpb,
 }
+
+
+def test_the_bounds_of_the_band_are_the_ones_the_boilers_end_up_with():
+    """The default bounds of each family, and those the condensing limit of R32 leaves them."""
+    air, source = "ASHPB", ("GSHPB", "WSHPB")
+    models = {
+        air: tmhp.AirSourceHeatPumpBoiler,
+        "GSHPB": tmhp.GroundSourceHeatPumpBoiler,
+        "WSHPB": tmhp.WaterSourceHeatPumpBoiler,
+    }
+    low, high, low_s, high_s, r32_low, r32_high, r32_low_s, r32_high_s = sentence(
+        PAGE.read_text(encoding="utf-8"),
+        "An ASHPB asks for {} and {} °C as its lower and upper bounds, a GSHPB and a WSHPB for {} and {} °C. The "
+        "condensing limit of a refrigerant can lower them: with R32 the bounds are {} and {} °C on the ASHPB, {} and "
+        "{} °C on the other two.",
+    )
+    for names, ref, shown in (
+        ((air,), None, (low, high)),
+        (source, None, (low_s, high_s)),
+        ((air,), "R32", (r32_low, r32_high)),
+        (source, "R32", (r32_low_s, r32_high_s)),
+    ):
+        for name in names:
+            boiler = _quiet(models[name], **({"ref": ref} if ref else {}))
+            for cell, bound in zip(shown, (boiler.T_tank_w_lower_bound, boiler.T_tank_w_upper_bound), strict=True):
+                quotes(cell, bound, f"{name} {ref or 'default'}, bound of the band")
 
 
 def test_the_quoted_envelope_stops_are_the_models():

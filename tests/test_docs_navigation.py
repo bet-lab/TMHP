@@ -166,6 +166,20 @@ MOVED_SECTIONS = {
         "validation-implied-indoor-conductance",
     ): "validation/indoor-coil#validation-implied-indoor-conductance",
     ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
+    ("concepts/shared/compressor", "discharge-control"): "concepts/shared/discharge-limit#discharge-control",
+    ("concepts/shared/compressor", "discharge-temperature-control"): (
+        "concepts/shared/discharge-limit#discharge-temperature-control"
+    ),
+    ("concepts/shared/compressor", "discharge-control-against-catalogues"): (
+        "concepts/shared/discharge-limit#discharge-control-against-catalogues"
+    ),
+    ("concepts/shared/compressor", "the-control-against-the-catalogues"): (
+        "concepts/shared/discharge-limit#the-control-against-the-catalogues"
+    ),
+    ("concepts/shared/compressor", "operating-point-search"): "concepts/shared/discharge-limit#operating-point-search",
+    ("concepts/shared/compressor", "answering-a-point-outside-the-envelope"): (
+        "concepts/shared/discharge-limit#answering-a-point-outside-the-envelope"
+    ),
     ("results/operating-limits", "compressor-efficiency-baseline-and-speed"): (
         "concepts/shared/compressor#compressor-efficiency-baseline-and-speed"
     ),
@@ -175,7 +189,7 @@ MOVED_SECTIONS = {
     ("results/operating-limits", "id1"): "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
     ("results/operating-limits", "id2"): "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
     ("results/operating-limits", "discharge-control-against-catalogues"): (
-        "concepts/shared/compressor#discharge-control-against-catalogues"
+        "concepts/shared/discharge-limit#discharge-control-against-catalogues"
     ),
     ("results/operating-limits", "ground-loop-api-and-migration"): "concepts/shared/ground-flow#loop-flow-inputs",
     ("results/operating-limits", "fan-api-and-migration"): "concepts/shared/fans#fan-inputs",
@@ -208,6 +222,7 @@ MOVED_SECTIONS = {
 
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.
 RENAMED_SECTIONS = {
+    ("concepts/models/gshp", "cop-boundary"): "what-the-cop-includes",
     ("integrations/energyplus-python", "input-output-boundary"): "inputs-and-outputs",
     ("integrations/fmu", "input-output-boundary"): "inputs-and-outputs",
 }
@@ -331,7 +346,11 @@ def test_each_moved_section_left_a_page_that_still_links_its_new_page(source: st
     names = {f"/{page}"}  # a link from the docs root, or one relative to a page in the same folder
     if posixpath.dirname(page) == posixpath.dirname(source):
         names.add(posixpath.basename(page))
-    assert any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
+    # A link to a label of the new page names it as well: the label moved with its text.
+    target = (DOCS / f"{page}.rst").read_text(encoding="utf-8")
+    labels = "|".join(map(re.escape, re.findall(r"^\.\. _([\w-]+):$", target, re.M))) or "(?!)"
+    by_label = re.search(rf":ref:`(?:(?:{labels})`|[^`]*<(?:{labels})>`)", text)
+    assert by_label or any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
 
 
 def test_the_moved_sections_follow_their_anchors_in_the_browser() -> None:

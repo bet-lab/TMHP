@@ -147,7 +147,7 @@ the results:
 - :doc:`/validation/ashp-parity` and :doc:`/validation/ashpb-parity`: the mean
   errors in the first sentences and in the description of each chart, and the
   ASHPB table with one row per scored unit;
-- :doc:`/concepts/shared/compressor`: the discharge-control counts of the
+- :doc:`/concepts/shared/discharge-limit`: the discharge-control counts of the
   ASHPB points;
 - ``README.md``: the figures of each family.
 

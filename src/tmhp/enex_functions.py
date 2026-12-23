@@ -343,7 +343,7 @@ def calc_boussinessq_mixing_flow(T_upper, T_lower, A, dz, C_d=0.1):
 
     Notes
     -----
-    TODO: C_d value should be calculated based on physical equations.
+    ``C_d`` is an empirical constant. It is not derived from the geometry of the tank.
     """
     from .constants import beta, g
 

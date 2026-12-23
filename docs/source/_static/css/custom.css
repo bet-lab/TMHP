@@ -1444,6 +1444,8 @@ nav.toc a.is-active,
         border: 0;
         text-align: left;
     }
+    .yue .table-wrapper .stackable-table td,
+    .yue .table-wrapper .stackable-table td > p { text-wrap-style: pretty; }
     .stackable-table td::before {
         display: block;
         content: attr(data-column);

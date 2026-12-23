@@ -78,7 +78,7 @@ Host and path matrix
      - `2026-12-19 <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__
    * - `Modelica Buildings Library
        <https://simulationresearch.lbl.gov/modelica/>`_ 14.0.0, in OMSimulator
-     - FMI 2.0 FMU with the library's weather reader, Linux
+     - FMI 2.0 with its weather reader, Linux
      - Pass
      - Pass
      - Pass

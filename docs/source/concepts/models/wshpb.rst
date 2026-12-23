@@ -77,7 +77,12 @@ of 68.0 °C and stays off above it while the call stands -- with
 ``reduced_duty_fraction [-]`` 0 and ``reduced_duty_withheld ==
 "source_fluid_freezing"`` on the rows in which the cut-out acted. With ``Ts``
 itself at 5 °C or colder an upper set point above the cut-out is capped at the
-cut-out, as with ``"stop"``.
+cut-out, as with ``"stop"``. That cap holds in the whole run, so for warmer
+water in ``T_source_w_schedule`` give a ``Ts`` typical of it. The loop liquid
+of a step is colder than its source water by the coil's approach: just above
+that ``Ts``, up to 5.6 °C with R290 and 5.9 °C with R32, the higher cap stands
+although steps on water at ``Ts`` are withheld, and the tank is held at the
+cut-out.
 
 The cycle closures are those of :doc:`gshpb`: the suction superheat is fixed
 (:ref:`fixed-superheat`), and on a compressor speed bound

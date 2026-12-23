@@ -137,7 +137,8 @@ limit at one stated reference: the rating point's outdoor air for ASHPB,
 without frost, the source at ``Ts`` for GSHPB and WSHPB (``charge_limit_reference_C``;
 :func:`tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`). Where
 the reduced duty is withheld at that reference (*Where it applies*), as for the
-WSHPB with ``Ts`` at 5 °C or colder, the cap is the nameplate cut-out. Where
+WSHPB with ``Ts`` at 5 °C or colder, the cap is the nameplate cut-out, and the
+unit charges as with ``"stop"`` on every source, warmer ones included. Where
 a step's own stop lies below the set point the compressor stops there while
 the call stands, and the row says ``hp_stop_reason == "condensing_limit"``
 (``"boiling_limit"`` when the stop that acted was the boiling point: the row

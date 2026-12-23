@@ -361,12 +361,19 @@ WSHPB_CAP = (
 
 WSHPB_COLD_CAP = (
     "With ``Ts`` itself at {} °C or colder an upper set point above the cut-out is capped at the cut-out, as with "
-    '``"stop"``.'
+    '``"stop"``. That cap holds in the whole run, so for warmer water in ``T_source_w_schedule`` give a ``Ts`` typical '
+    "of it."
+)
+WSHPB_COIL_APPROACH = (
+    "The loop liquid of a step is colder than its source water by the coil's approach: just above that ``Ts``, up to {} "
+    "°C with R290 and {} °C with R32, the higher cap stands although steps on water at ``Ts`` are withheld, and the tank "
+    "is held at the cut-out."
 )
 #: The charging page says the same of the cap.
 WITHHELD_CAP = (
     "Where the reduced duty is withheld at that reference (*Where it applies*), as for the WSHPB with ``Ts`` at {} °C or "
-    "colder, the cap is the nameplate cut-out."
+    'colder, the cap is the nameplate cut-out, and the unit charges as with ``"stop"`` on every source, warmer ones '
+    "included."
 )
 
 
@@ -378,6 +385,26 @@ def test_the_water_source_cap_is_the_cut_out_where_the_loop_liquid_at_Ts_withhol
             model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, T_tank_w_upper_bound=asked)
             above = model.T_tank_w_upper_bound - condensing_tank_cutout(model)
             assert above == pytest.approx(0.0, abs=1e-9) if capped else above > 3.0, (ref, Ts)
+
+
+def test_the_water_just_above_that_Ts_on_which_steps_are_withheld_below_the_higher_cap() -> None:
+    """The figure is the warmest such water: 0.05 K below it the steps are withheld, 0.05 K above it they charge on."""
+    warmest_r290, warmest_r32 = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COIL_APPROACH)
+    for warmest, ref, asked in ((warmest_r290, "R290", 72.0), (warmest_r32, "R32", 65.0)):
+        for Ts, held in ((value(warmest) - 0.05, True), (value(warmest) + 0.05, False)):
+            band = dict(T_tank_w_lower_bound=asked - 2.0, T_tank_w_upper_bound=asked)  # called from the start
+            model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, **band)
+            cut_out = condensing_tank_cutout(model)
+            assert model.T_tank_w_upper_bound > cut_out + 3.0, (ref, Ts)
+            n = 6
+            df = _quiet(model.analyze_dynamic, n * 600.0, 600.0, cut_out - 1.0, np.zeros(n), np.full(n, 10.0))
+            withheld = df["reduced_duty_withheld"].dropna()
+            hottest = df["T_tank_w [°C]"].max()
+            if held:
+                assert set(withheld) == {"source_fluid_freezing"}, (ref, Ts)
+                assert hottest == pytest.approx(cut_out, abs=0.01), (ref, Ts)
+            else:
+                assert withheld.empty and hottest > cut_out + 1.0, (ref, Ts)
 
 
 def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:

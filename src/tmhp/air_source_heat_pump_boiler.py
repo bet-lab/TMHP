@@ -521,11 +521,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     is solved exactly as ``"stop"`` solves it, and ``reduced_duty_withheld``
     names what withheld it. The set points are capped where the smallest
     continuous duty meets the limit, evaluated at the rating point's outdoor
-    air (``charge_limit_reference_C``), or where ``"stop"`` caps them if the
-    reduced duty is withheld there; each step applies the limit of its own
-    source. ``analyze_steady`` is the same with either value. With a frosting
-    coil the limit binds the frost-free cycle and the heat delivered is its
-    mean over frosting and defrost.
+    air (``charge_limit_reference_C``); each step applies the limit of its own
+    source. If the reduced duty is withheld at that outdoor air, they are
+    capped where ``"stop"`` caps them, and the unit charges as with ``"stop"``
+    in warmer air too. ``analyze_steady`` is the same with either value. With a
+    frosting coil the limit binds the frost-free cycle and the heat delivered
+    is its mean over frosting and defrost.
     """
 
     _RATING_FAMILY = "ASHPB"

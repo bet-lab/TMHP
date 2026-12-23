@@ -253,9 +253,10 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ``reduced_duty_withheld`` names what withheld it. The set points are
     capped where the smallest continuous duty meets the limit, evaluated with
     the loop liquid entering the heat pump at ``Ts``
-    (``charge_limit_reference_C``), or where ``"stop"`` caps them if the
-    reduced duty is withheld there; each step applies the limit of its own
-    source. ``analyze_steady`` is the same with either value.
+    (``charge_limit_reference_C``); each step applies the limit of its own
+    source. If the reduced duty is withheld with that liquid, they are capped
+    where ``"stop"`` caps them, and the unit charges as with ``"stop"`` on
+    warmer source water too. ``analyze_steady`` is the same with either value.
     """
 
     # Heat and power rates of the running cycle; a step reports them

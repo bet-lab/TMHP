@@ -954,11 +954,13 @@ def limit_tank_setpoints_to_charge_limit(
     with ``floor_at`` and ``solve``). Where reduced-duty charging is withheld
     at the source the cap is evaluated at (:func:`condensing_stretch`, the
     check a step makes: another limit governs the stretch, or no smaller duty
-    runs), it is the nameplate cut-out, where the charge then ends. An upper
-    set point above the charging limit becomes it, the lower one
+    runs), it is the nameplate cut-out, where the charge ends at that source.
+    An upper set point above the charging limit becomes it, the lower one
     keeps the band's width, the values asked for stay in
     ``T_tank_w_setpoints_requested`` and an
-    :class:`~tmhp.OperatingLimitWarning` says what was changed.
+    :class:`~tmhp.OperatingLimitWarning` says what was changed. A band capped
+    at the cut-out is that of ``"stop"``, so no step of the run charges at a
+    reduced duty, on a warmer source either.
 
     The smallest continuous duty depends on the source (a warmer source gives
     the compressor denser suction gas, so more duty at its lowest speed, and

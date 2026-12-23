@@ -379,9 +379,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     withheld: the step is solved exactly as ``"stop"`` solves it, and
     ``reduced_duty_withheld`` names what withheld it. The set points are
     capped where the smallest continuous duty meets the limit, evaluated with
-    the fluid from the ground at ``Ts`` (``charge_limit_reference_C``), or
-    where ``"stop"`` caps them if the reduced duty is withheld there; each
-    step applies the limit of its own source. ``analyze_steady`` is the same
+    the fluid from the ground at ``Ts`` (``charge_limit_reference_C``); each
+    step applies the limit of its own source. If the reduced duty is withheld
+    with that fluid, they are capped where ``"stop"`` caps them, and the unit
+    charges as with ``"stop"``. ``analyze_steady`` is the same
     with either value. Reduced duty is the lumped tank's only: a multi-node
     tank (``tank_model="stratified"`` / ``"hybrid"``) holds the water around
     its coil at the coil's own cut-out, and ``"reduce_duty"`` is refused there.

@@ -45,11 +45,12 @@ gives is a representative one: a capacity does not identify a product.
     from tmhp import GroundSourceHeatPump
 
     hp = GroundSourceHeatPump(hp_capacity=8000)
-    print(hp.V_cmp_ref * 1e6)             # 24.1 cm³/rev
-    print(hp.rps_rated)                   # 41.3 rev/s
-    print(hp.m_dot_ref_rated)             # 0.0295 kg/s
-    print(hp.reference_state.cop)         # 6.36, load duty over compressor input
-    print(hp.rated_condition.standard)    # ISO 13256-1:2021 ground-loop cooling
+    print(hp.V_cmp_ref * 1e6)  # 24.1 cm³
+    print(hp.rps_rated)  # 41.3 rev/s
+    print(hp.m_dot_ref_rated)  # 0.0295 kg/s
+    print(hp.reference_state.cop)  # 6.36
+
+The COP of the reference state is the load duty over the input of the compressor alone.
 
 What each symbol means
 ======================
@@ -60,7 +61,7 @@ What each symbol means
     :widths: 22 78
 
     * - Symbol
-      - Meaning, the same in every model
+      - Meaning
     * - ``hp_capacity``
       - Rated capacity: the load-side duty at the rating condition.
     * - ``V_cmp_ref``
@@ -77,7 +78,8 @@ What each symbol means
         refrigerant-side resistance of the ground exchanger under
         ``variable_ground_hx_UA=True`` and has no other use.
 
-A value you give is used as it is; only what you leave out is solved.
+They mean the same in every model. A value you give is used as it is; only what you leave
+out is solved.
 
 .. dropdown:: Giving the rated speed and leaving the refrigerant flow out
 
@@ -142,8 +144,12 @@ A rating point of a manufacturer, or your own, replaces the standard one:
 
     from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
 
-    AirSourceHeatPump(rated_condition={"mode": "heating"})   # ISO 5151 H1
-    AirSourceHeatPumpBoiler(rated_condition={"source_T_C": 2.0, "load_T_C": 50.0})
+    # ISO 5151 H1
+    AirSourceHeatPump(rated_condition={"mode": "heating"})
+    # outdoor air 2 °C, water leaving at 50 °C
+    AirSourceHeatPumpBoiler(
+        rated_condition={"source_T_C": 2.0, "load_T_C": 50.0}
+    )
 
 The mapping accepts ``mode``, ``source_T_C``, ``load_T_C`` and ``standard``. For a
 boiler ``load_T_C`` is the water outlet, so the water of this example enters at
@@ -213,8 +219,8 @@ No isentropic or electromechanical efficiency is defined. A model takes no
 efficiencies of its own: a target
 machine is matched by scaling the maps, with ``compressor_scale`` (a
 :class:`~tmhp.compressor_efficiency.CompressorMapScale`) or a scale fitted to
-a catalogue by :func:`tmhp.calibrate_compressor`
-(:doc:`/tutorials/calibrate-compressor`).
+a catalogue by :func:`tmhp.calibrate_compressor`.
+:doc:`/tutorials/calibrate-compressor` shows how.
 
 The maps take the speed in rev/s and not as a share of ``rps_rated``. Two
 compressors that deliver the same duty at different speeds therefore differ in
@@ -266,14 +272,8 @@ constructor raises :class:`tmhp.reference_state.ReferenceStateError` (a
 when
 
 * the speed needed is outside ``[rps_min, rps_max]`` (``[rps_min, 150]``
-  when ``rps_max`` is omitted) -- typically a
-  displacement that does not match the capacity, e.g. a low-pressure fluid
-  such as R600a on the displacement of the R32 machine
-  (``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
-  9,359 W of its 15 kW at the speeds the search samples from ``rps_min``,
-  15 rev/s, to 150 rev/s; with ``rps_max=250`` it reaches 15 kW at
-  205.4 rev/s and builds; the default displacement follows the refrigerant,
-  203 cm³/rev for R600a, and builds);
+  when ``rps_max`` is omitted), as with a displacement that does not match the
+  capacity or the refrigerant;
 * the rating point condenses above the critical point, or above the limit
   ``T_cond_max`` (:ref:`condensing-limit`), as with a condenser that is too small;
 * the rated heat exchangers cannot carry the rated duty.
@@ -289,14 +289,21 @@ runs at a smaller duty, and says why (:doc:`/results/failure-reasons`). A
 machine whose discharge gas gets too hot has two more steps before that:
 :doc:`/concepts/shared/discharge-limit`.
 
-.. dropdown:: Two refusals in detail: a small condenser and CO₂
+.. dropdown:: Three refusals in detail: a small displacement, a small condenser and CO₂
 
-    An 8 kW R410A boiler with a condenser of 500 W/K (``UA_tank_hx``) condenses at
+    **Displacement.** R600a has a low pressure and needs a large one. On the 45 cm³ of
+    an R32 machine, ``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
+    9,359 W of its 15 kW at the speeds the search samples from ``rps_min``,
+    15 rev/s, to 150 rev/s. With ``rps_max=250`` it reaches 15 kW at
+    205.4 rev/s and builds. The default displacement follows the refrigerant,
+    203 cm³/rev for R600a, and builds.
+
+    **Condenser.** An 8 kW R410A boiler with a condenser of 500 W/K (``UA_tank_hx``) condenses at
     68.7 °C at W55, above the 65 °C limit of R410A. The error names the
     condensing temperature and the limit. Enlarge the condenser, give
     the ``T_cond_max`` of the actual compressor, or pass ``T_cond_max=None``.
 
-    Boilers check the delivery set point before the reference state. For example,
+    **CO₂.** Boilers check the delivery set point before the reference state. For example,
     ``AirSourceHeatPumpBoiler(ref="R744")`` raises ``ValueError`` because the default
     delivery temperature of 40 °C lies above the critical temperature of CO₂, about
     31 °C.

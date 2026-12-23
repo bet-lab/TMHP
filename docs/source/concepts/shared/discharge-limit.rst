@@ -31,34 +31,40 @@ Discharge-temperature control
     * - Step
       - What changes
       - In the results
-    * - 1. Less superheat
+    * - 1\. Less superheat
       - The suction superheat falls, at the lowest to 0 K, until the discharge gas is
         at ``T_dis_max``. The duty stays.
       - ``dT_ref_superheat [K]`` below its set value
-    * - 2. Wet suction
+    * - 2\. Wet suction
       - The suction becomes two-phase. Its quality falls, at the lowest to
         ``x_suction_min``. The duty stays.
       - ``x_ref_cmp_in [-]`` below 1
-    * - 3. Smaller duty
+    * - 3\. Smaller duty
       - The model searches for a duty that runs.
       - ``capacity_clamped == "max"``, ``capacity_binding == "discharge_temperature"``
 
 ``discharge_control`` is true in every row in which the control acts. All five model
 families have it, and it is on by default. ``T_dis_max`` is 150 °C for R32 and 135 °C
 for the other refrigerants, and ``x_suction_min`` is 0.9;
-:ref:`discharge-control-stages` says how to set them or switch the control off.
+:ref:`Operating limits <discharge-control-stages>` says how to set them or switch the control off.
 
 .. code-block:: python
 
     from tmhp import AirSourceHeatPumpBoiler
 
-    boiler = AirSourceHeatPumpBoiler(ref="R32", T_tank_w_lower_bound=50, T_tank_w_upper_bound=55)
-    row = boiler.analyze_steady(T_tank_w=55, T0=-7, Q_ref_tank=15000)
-    print(row["discharge_control"])         # True
-    print(row["T_ref_cmp_out [°C]"])        # 150.0
-    print(row["dT_ref_superheat [K]"])      # 0.0
-    print(row["x_ref_cmp_in [-]"])          # 0.971
-    print(row["Q_ref_tank [W]"])            # 15000
+    boiler = AirSourceHeatPumpBoiler(
+        ref="R32",
+        T_tank_w_lower_bound=50,
+        T_tank_w_upper_bound=55,
+    )
+    row = boiler.analyze_steady(
+        T_tank_w=55, T0=-7, Q_ref_tank=15000
+    )
+    print(row["discharge_control"])  # True
+    print(row["T_ref_cmp_out [°C]"])  # 150.0
+    print(row["dT_ref_superheat [K]"])  # 0.0
+    print(row["x_ref_cmp_in [-]"])  # 0.971
+    print(row["Q_ref_tank [W]"])  # 15000
 
 Without the two suction steps (``x_suction_min=None``) the limit would cut the duty of
 this point to 7.2 kW. Without the limit (``T_dis_max=None``) its gas would leave the
@@ -200,9 +206,9 @@ them.
     1. It is retried at 80/60/40/25/10 % and the boundary is bisected to 1 % of the
        request; the duty this search finds is the one returned.
     2. When no rung runs, two neighbouring rungs refused for different reasons are
-       bisected by reason. Above the duties that run it is the pressure ratio or the
-       heat exchanger that refuses, below them the discharge temperature, so a range
-       narrower than the ladder is found: R1234yf at A−15 against a 65 °C tank, asked
+       bisected by reason: above the duties that run it is the pressure ratio or the
+       heat exchanger that refuses, below them the discharge temperature. This finds a
+       range that lies between two rungs: R1234yf at A−15 against a 65 °C tank, asked
        for 15 kW, runs at 3.61 kW, below the 25 % rung, held by the pressure ratio.
     3. When nothing runs, the off state carries the request's own reason, or
        ``condensing_temp_above_max`` when the smallest duty tried condenses above the

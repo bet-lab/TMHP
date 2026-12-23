@@ -564,7 +564,7 @@ DISCHARGE_PAGE_SEARCH_PHRASES = (
     "When nothing runs, the off state carries the request's own reason, or ``condensing_temp_above_max`` when the "
     "smallest duty tried condenses above the limit, as every larger one then does.",
     "otherwise at the duty the same search finds, whose heat then sets the run time and the step-average rates",
-    "a step for which the search finds no duty that runs is an off step with the reason.",
+    "A step for which the search finds no duty that runs is an off step with the reason.",
 )
 LADDER = (
     "It is retried at {}/{}/{}/{}/{} % and the boundary is bisected to {} % of the request; the duty this search finds"

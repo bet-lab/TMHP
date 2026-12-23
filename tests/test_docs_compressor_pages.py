@@ -60,7 +60,6 @@ def test_the_printed_values_of_a_sized_machine() -> None:
         "hp.reference_state.cop": hp.reference_state.cop,
     }.items():
         quotes(_printed(page, expression).rstrip(","), number, expression)
-    assert f"# {hp.rated_condition.standard}" in page
 
 
 def test_the_sizing_chart_is_described_with_its_own_numbers() -> None:

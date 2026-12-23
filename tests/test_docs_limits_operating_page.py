@@ -2346,7 +2346,7 @@ def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, d
 def test_r1234yf_request_below_the_ladder_rung(discharge: str) -> None:
     outdoor, tank, request, delivered, rung = _in_sentence(
         discharge,
-        rf"so a range narrower than the ladder is found: R1234yf at A{_N} against a {_N} °C tank, asked for {_N} kW, "
+        rf"This finds a range that lies between two rungs: R1234yf at A{_N} against a {_N} °C tank, asked for {_N} kW, "
         rf"runs at {_N} kW, below the {_N} % rung, held by the pressure ratio\.",
     )
     model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R1234yf")

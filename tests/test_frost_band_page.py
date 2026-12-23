@@ -225,6 +225,21 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
         _quotes(figure, value, f"frost.rst, effect of the humidity reading at {site}")
 
 
+def test_page_sentence_on_the_resistance_heat(page: str, season: pd.DataFrame) -> None:
+    """The share of the season's load the unit leaves to resistance heat, most of it above 2 °C outdoor."""
+    shares = _sentence(
+        page,
+        "With 3 K and the dew-point reading this is about {} % of the season's load in Denver, {} % in Helena and "
+        "{} % in Fairbanks, most of it above 2 °C outdoor.",
+    )
+    by_class = pd.read_csv(RESULTS / "seasonal_by_temperature.csv", dtype={"band": str})
+    for figure, site in zip(shares, SITE_ROWS.values(), strict=True):
+        (row,) = season.query("site == @site and humidity == 'dew_point' and band == '3'").itertuples()
+        _quotes(figure, 100.0 * row.backup_kWh / row.load_kWh, f"frost.rst, resistance heat at {site}")
+        classes = by_class.query("site == @site and humidity == 'dew_point' and band == '3'").set_index("class")
+        assert classes.backup_kWh[["2 to 5", "5 to 16"]].sum() > 0.5 * row.backup_kWh, site
+
+
 def test_page_sentence_on_the_two_readings_in_cold_air(page: str) -> None:
     T_cell, from_dew_point, threshold, from_column = _sentence(
         page,

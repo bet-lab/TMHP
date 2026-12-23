@@ -355,8 +355,8 @@ the site's 99.6 % heating design temperature. Resistance heat makes up what
 the unit does not deliver. That includes the mildest hours, where the load
 line asks for less than the unit delivers at its speed floor and the study
 does not cycle the unit on and off: there resistance heat carries the whole
-load. With 3 K and the dew-point reading this is about 15 % of the season's
-load in Denver, 17 % in Helena and 11 % in Fairbanks, most of it above 2 °C
+load. With 3 K and the dew-point reading this is about 14 % of the season's
+load in Denver, 17 % in Helena and 14 % in Fairbanks, most of it above 2 °C
 outdoor. It hardly changes with the band, so it lowers the seasonal COPs
 below and narrows the differences between the bands. Each hour of the typical year (NREL TMY3) is taken
 at its own temperature and humidity, in bins of 1 K and 5 %.

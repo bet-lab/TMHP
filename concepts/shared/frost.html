@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Both air-source models account for the frost on their outdoor coil in heating: ASHP (air-to-air, tmhp.AirSourceHeatPump), which heats a room, and ASHPB (air-to-water, tmhp.AirSourceHeatPumpBoiler),..." />
 
-    <meta property="article:modified_time" content="2026-12-20T10:07:18+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T12:14:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -409,12 +409,28 @@ multiplied by <code class="docutils literal notranslate"><span class="pre">frost
 <li><p><code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> is the heat a reverse-cycle defrost takes from the room
 (ASHP) or back from the tank water (ASHPB)
 (<code class="docutils literal notranslate"><span class="pre">0.01</span> <span class="pre">·</span> <span class="pre">t_frac</span> <span class="pre">·</span> <span class="pre">(7.222</span> <span class="pre">−</span> <span class="pre">T_out)</span> <span class="pre">·</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">1.01667</span></code>).</p></li>
-<li><p>The row’s heat and flow rates (<code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span></code>, <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span></code> and,
-for ASHPB, <code class="docutils literal notranslate"><span class="pre">Q_ou_a</span></code>) are those of the frost-free cycle times the
-delivered-heat factor, the mean delivered heat over the frost-free heat.
-Temperatures, pressures, the compressor speed and efficiencies, and the
+<li><p>The refrigerant flow <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span></code> and, for ASHP, the rates of the indoor
+coil and its air are those of the frost-free cycle times the delivered-heat
+factor, the mean delivered heat over the frost-free heat.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code>, the heat the outdoor coil takes up, is what the energy
+balance of the row leaves: the delivered heat less <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">−</span> <span class="pre">Q_cmp_loss</span></code>.
+The sensible and latent heat of that coil, the water it takes out, its
+airflow <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span></code> and, for ASHPB, <code class="docutils literal notranslate"><span class="pre">Q_ou_a</span></code> are scaled with it.</p></li>
+<li><p>Temperatures, pressures, the compressor speed and efficiencies, and the
 state points are those of the frost-free cycle.</p></li>
 </ul>
+<p>The outdoor heat follows from the balance because EnergyPlus’ multipliers set
+the delivered heat and the power, and nothing else. Frost lowers the heat by
+more than the power, so the coil takes up less than the delivered-heat factor
+times its frost-free heat. The default ASHPB delivering 5 kW to a 50 °C tank
+at 0 °C and 90 % takes up 3,362 W: 3,442 W while it heats, less 80 W that the
+defrost gives back to the coil. On such a row <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span></code> is therefore
+smaller than <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span></code> times the enthalpy difference across the
+evaporator, 3,552 W here: the state points and the flow are not those of a
+frosted coil. The exergy balance makes the same choice. The compressor
+destroys its shell loss and what the entropy gain of the gas is worth, and the
+work the flow does not carry, 190 W here, is destroyed at the outdoor coil:
+it is in <code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code>, not in <code class="docutils literal notranslate"><span class="pre">Xc_cmp</span> <span class="pre">[W]</span></code>.</p>
 </section>
 <section id="outdoor-humidity">
 <h2>Outdoor humidity<a class="headerlink" href="#outdoor-humidity" title="Link to this heading">#</a></h2>
@@ -973,7 +989,7 @@ duty, not of a coil with frost on it. See
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a worked example, see the ASHP guide. analyze_steady() analyze_dynamic() Result keys AirSourceHeatPump: Air source heat pump — physics-based cycle model with indoor unit. Resolves a vapour-comp..." />
 
-    <meta property="article:modified_time" content="2026-12-23T00:31:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T12:14:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1337,7 +1337,8 @@ defrosting, <code class="docutils literal notranslate"><span class="pre">frost_c
 <code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_defrost</span> <span class="pre">[W]</span></code> the mean power and room
 heat the defrost takes, and <code class="docutils literal notranslate"><span class="pre">Q_ref_iu_frost_free</span> <span class="pre">[W]</span></code> /
 <code class="docutils literal notranslate"><span class="pre">E_tot_frost_free</span> <span class="pre">[W]</span></code> the frost-free cycle the row was solved
-at. Without frost those two repeat <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> and
+at. <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code> closes the energy balance with the mean heat
+and power. Without frost those two repeat <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> and
 <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>.</p>
 <p>The indoor coil’s heat is split on every row:
 <code class="docutils literal notranslate"><span class="pre">Q_iu_sensible</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> (air side, before

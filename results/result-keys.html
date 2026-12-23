@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Look up a dictionary key from analyze_steady or a column from analyze_dynamic. The letters(s) and(d) mark keys that appear only in steady results or only in dynamic runs. Status and flags Electrica..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:06:55+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T12:14:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -526,7 +526,7 @@ reference temperature <code class="docutils literal notranslate"><span class="pr
 </tr>
 <tr class="row-odd" id="key-Q_ref_ou-W"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
-<td><p>Outdoor-coil duty: heat absorbed from outdoor air in heating (and by the boiler), rejected to it in cooling.</p></td>
+<td><p>Outdoor-coil duty: heat absorbed from outdoor air in heating (and by the boiler), rejected to it in cooling. On a frosting row the net mean, what the defrost gives back to the coil taken off: the delivered heat less <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">−</span> <span class="pre">Q_cmp_loss</span></code>, which is less than <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span></code> times the enthalpy difference across the evaporator (<a class="reference internal" href="../concepts/shared/frost.html"><span class="doc">Frost and defrost</span></a>).</p></td>
 </tr>
 <tr class="row-even" id="key-Q_ref_tank-W"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHPB, GSHPB, WSHPB</p></td>
@@ -881,7 +881,7 @@ or <code class="docutils literal notranslate"><span class="pre">E_tot</span></co
 </tr>
 <tr class="row-even" id="key-dV_ou_a-m3-s"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code></p></td>
 <td><p>ASHP, ASHPB</p></td>
-<td><p>Outdoor airflow, a volume at the coil inlet temperature.</p></td>
+<td><p>Outdoor airflow, a volume at the coil inlet temperature. On a frosting row it is scaled with <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code>, so that <code class="docutils literal notranslate"><span class="pre">T_ou_a_mid</span></code> stays that of the frost-free coil.</p></td>
 </tr>
 <tr class="row-odd" id="key-dV_iu_a-m3-s"><td><p><code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code></p></td>
 <td><p>ASHP, GSHP</p></td>
@@ -1418,7 +1418,7 @@ without a running cycle carry NaN or 0.</p>
 </tr>
 <tr class="row-even" id="key-X_eff_ou_hx"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_ou_hx</span> <span class="pre">[-]</span></code></p></td>
 <td><p>ASHP, ASHPB (d)</p></td>
-<td><p>Exergy efficiency of the outdoor coil: <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">−</span> <span class="pre">Xc_ou_hx</span> <span class="pre">/</span> <span class="pre">(exergy</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">refrigerant</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">air</span> <span class="pre">entering</span> <span class="pre">it)</span></code>.</p></td>
+<td><p>Exergy efficiency of the outdoor coil: <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">−</span> <span class="pre">Xc_ou_hx</span> <span class="pre">/</span> <span class="pre">(exergy</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">refrigerant</span> <span class="pre">and</span> <span class="pre">the</span> <span class="pre">air</span> <span class="pre">entering</span> <span class="pre">it)</span></code>; on a frosting row the compressor work spent at the coil (<code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code>) enters it too.</p></td>
 </tr>
 <tr class="row-odd" id="key-X_eff_pmp"><td><p><code class="docutils literal notranslate"><span class="pre">X_eff_pmp</span> <span class="pre">[-]</span></code></p></td>
 <td><p>GSHP (d)</p></td>
@@ -1498,7 +1498,7 @@ without a running cycle carry NaN or 0.</p>
 </tr>
 <tr class="row-even" id="key-X_out_cmp-W"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_cmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
-<td><p>Exergy leaving the compressor.</p></td>
+<td><p>Exergy leaving the compressor: <code class="docutils literal notranslate"><span class="pre">X_ref_cmp_out</span> <span class="pre">[W]</span></code>, and on a frosting ASHP row the work it spends at the outdoor coil (<code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code>).</p></td>
 </tr>
 <tr class="row-odd" id="key-X_out_exp-W"><td><p><code class="docutils literal notranslate"><span class="pre">X_out_exp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d)</p></td>
@@ -1590,7 +1590,7 @@ without a running cycle carry NaN or 0.</p>
 </tr>
 <tr class="row-odd" id="key-Xc_cmp-W"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_cmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
-<td><p>Exergy consumed (destroyed) in the compressor.</p></td>
+<td><p>Exergy consumed (destroyed) in the compressor: its shell loss <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">T0</span></code> times the entropy gain of the gas. On a frosting row the compressor work that <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">[kg/s]</span></code> does not carry is in <code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code>.</p></td>
 </tr>
 <tr class="row-even" id="key-Xc_exp-W"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_exp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)</p></td>
@@ -1618,7 +1618,7 @@ without a running cycle carry NaN or 0.</p>
 </tr>
 <tr class="row-even" id="key-Xc_ou_hx-W"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_ou_hx</span> <span class="pre">[W]</span></code></p></td>
 <td><p>ASHP, ASHPB (d)</p></td>
-<td><p>Exergy consumed (destroyed) in the outdoor coil: refrigerant and outdoor air in, minus refrigerant and air (before the fan) out.</p></td>
+<td><p>Exergy consumed (destroyed) in the outdoor coil: refrigerant and outdoor air in, minus refrigerant and air (before the fan) out. On a frosting row it includes the compressor work that frost and defrost take, <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">−</span> <span class="pre">Q_cmp_loss</span> <span class="pre">−</span> <span class="pre">m_dot_ref</span> <span class="pre">(h_ref_cmp_out</span> <span class="pre">−</span> <span class="pre">h_ref_cmp_in)</span></code> (<a class="reference internal" href="../concepts/shared/frost.html"><span class="doc">Frost and defrost</span></a>).</p></td>
 </tr>
 <tr class="row-odd" id="key-Xc_pmp-W"><td><p><code class="docutils literal notranslate"><span class="pre">Xc_pmp</span> <span class="pre">[W]</span></code></p></td>
 <td><p>GSHP (d), GSHPB (d), WSHPB (d)</p></td>
@@ -1858,7 +1858,7 @@ leave demand unmet. See <a class="reference internal" href="failure-reasons.html
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

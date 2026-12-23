@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and summary tables of a dynamic run. The print_* functions of tmhp.simulation_summary print their tables to stdout when you call them with a result frame; n..." />
 
-    <meta property="article:modified_time" content="2026-12-22T16:05:17+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T12:14:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -3733,13 +3733,22 @@ points above the catalogue and made the A2/A7 ratio worse (-14.3 % against
 <p><a class="reference internal" href="#tmhp.defrost.apply_defrost" title="tmhp.defrost.apply_defrost"><code class="xref py py-func docutils literal notranslate"><span class="pre">apply_defrost()</span></code></a> turns the frost-free row of the chosen candidate into
 the mean over frosting and defrost:</p>
 <ul class="simple">
-<li><p>heat and flow rates are multiplied by <code class="docutils literal notranslate"><span class="pre">heat_factor</span></code> (delivered heat over
-frost-free heat), so the delivered heat is the request and the refrigerant
-cycle stays in balance with it. Power that only moves the delivered heat (an
-indoor fan) is averaged with it;</p></li>
+<li><p>the delivered heat, the refrigerant flow and the indoor rates are multiplied
+by <code class="docutils literal notranslate"><span class="pre">heat_factor</span></code> (delivered heat over frost-free heat), so the delivered
+heat is the request. Power that only moves the delivered heat (an indoor
+fan) is averaged with it;</p></li>
 <li><p>compressor power is multiplied by <code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">multiplier</span> <span class="pre">+</span> <span class="pre">t_frac</span></code> (heating,
 then defrosting) and outdoor-fan power by the power multiplier;</p></li>
-<li><p>temperatures, pressures, speed and efficiencies keep the frost-free values.</p></li>
+<li><p>the outdoor coil’s heat is what the cycle’s energy balance leaves,
+<code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">=</span> <span class="pre">delivered</span> <span class="pre">heat</span> <span class="pre">-</span> <span class="pre">(E_cmp</span> <span class="pre">-</span> <span class="pre">Q_cmp_loss)</span></code>, and the other rates of
+that coil and its air follow it in proportion (#386). EnergyPlus’ correction
+sets the delivered heat and the power only. Frost lowers the heat by more than
+the power, so the coil takes up less than <code class="docutils literal notranslate"><span class="pre">heat_factor</span></code> times its
+frost-free heat: it collects less while the unit heats, and the defrost
+gives heat back to it;</p></li>
+<li><p>temperatures, pressures, speed and efficiencies keep the frost-free values,
+and so do the state points: on such a row <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span></code> is not
+<code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">(h_1</span> <span class="pre">-</span> <span class="pre">h_4)</span></code>, which is larger.</p></li>
 </ul>
 <p>The row records the coil temperature the correction was evaluated at as
 <code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code> (<a class="reference internal" href="#tmhp.defrost.FROST_COIL_TEMPERATURE_KEY" title="tmhp.defrost.FROST_COIL_TEMPERATURE_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_COIL_TEMPERATURE_KEY</span></code></a>): the row’s own
@@ -4344,13 +4353,18 @@ evaluated.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.defrost.apply_defrost">
-<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">apply_defrost</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat_factor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_defrost</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_keys</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_power_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'E_cmp</span> <span class="pre">[W]'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_power_keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivery_power_keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total_power_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'E_tot</span> <span class="pre">[W]'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#apply_defrost"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.apply_defrost" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">tmhp.defrost.</span></span><span class="sig-name descname"><span class="pre">apply_defrost</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frost</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat_factor</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_defrost</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rate_keys</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_power_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'E_cmp</span> <span class="pre">[W]'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_power_keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivery_power_keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total_power_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'E_tot</span> <span class="pre">[W]'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delivered_heat_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">outdoor_rate_keys</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/defrost.html#apply_defrost"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.defrost.apply_defrost" title="Link to this definition">#</a></dt>
 <dd><p>Average a frost-free row over frosting and defrost (in place).</p>
 <p><code class="docutils literal notranslate"><span class="pre">rate_keys</span></code> and <code class="docutils literal notranslate"><span class="pre">delivery_power_keys</span></code> (power that runs only while heat
 is delivered, such as an indoor fan) are multiplied by <code class="docutils literal notranslate"><span class="pre">heat_factor</span></code>; the
 compressor power by <code class="docutils literal notranslate"><span class="pre">power</span> <span class="pre">multiplier</span> <span class="pre">+</span> <span class="pre">t_frac</span></code>; <code class="docutils literal notranslate"><span class="pre">outdoor_power_keys</span></code>
 by the power multiplier. <code class="docutils literal notranslate"><span class="pre">total_power_key</span></code> is reduced by what those
-powers lost. Adds the frost keys. COP columns are left to the caller.</p>
+powers lost. <code class="docutils literal notranslate"><span class="pre">outdoor_rate_keys</span></code> (the heat of the outdoor coil
+<code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code> and the rates that go with it) are multiplied by one
+factor of their own, with which <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code> is the averaged
+<code class="docutils literal notranslate"><span class="pre">delivered_heat_key</span></code> less the averaged compressor input, its shell loss
+<code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span> <span class="pre">[W]</span></code> left out. Adds the frost keys. COP columns are left to
+the caller.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -4363,6 +4377,8 @@ powers lost. Adds the frost keys. COP columns are left to the caller.</p>
 <li><p><strong>outdoor_power_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
 <li><p><strong>delivery_power_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
 <li><p><strong>total_power_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>delivered_heat_key</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
+<li><p><strong>outdoor_rate_keys</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]</span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -5178,7 +5194,7 @@ was called but did not run, or ran below the request.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 22, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

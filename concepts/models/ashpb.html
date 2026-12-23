@@ -36,7 +36,7 @@
 tank, and mixing valve." />
 <meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview:(air-to-water) solves the closed refrigerant cycle every step against an outdoor coil (ε-NTU air-side) and an external plate..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T12:14:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -736,7 +736,7 @@ standard atmosphere (<a class="reference internal" href="../../api/support/heat-
 −25 °C, 1.26 at 7 °C, 1.15 at 35 °C). <code class="docutils literal notranslate"><span class="pre">NTU_ou</span> <span class="pre">[-]</span></code>, the outlet temperature
 <code class="docutils literal notranslate"><span class="pre">T_ou_a_out</span></code> (fan heat included) and the air exergy flows use that one mass
 flow, so <code class="docutils literal notranslate"><span class="pre">c_a</span> <span class="pre">*</span> <span class="pre">rho(T0)</span> <span class="pre">*</span> <span class="pre">dV_ou_a</span> <span class="pre">*</span> <span class="pre">(T_ou_a_out</span> <span class="pre">-</span> <span class="pre">T0)</span> <span class="pre">=</span> <span class="pre">E_ou_fan</span> <span class="pre">-</span> <span class="pre">Q_ref_ou</span></code>
-within a row. Against standard air at 15 °C (1.225 kg/m³) the COP at
+within a row that is not averaged over frost. Against standard air at 15 °C (1.225 kg/m³) the COP at
 nameplate capacity is 0.2 % higher at A7/W35 and 0.2 to 0.7 % higher at −7 °C;
 from 25 to 45 °C outdoors it is typically 0.2 to 0.5 % lower. See <a class="reference internal" href="ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a> for what is left on
 the volume flow and what is left out.</p>
@@ -789,8 +789,8 @@ multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):</p
 <td><p>−1.74</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code></p></td>
-<td><p>1.174</p></td>
-<td><p>1.020</p></td>
+<td><p>1.117</p></td>
+<td><p>0.976</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code></p></td>
 <td><p>109.9</p></td>
@@ -805,8 +805,8 @@ multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):</p
 <td><p>2.881</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span></code> / <code class="docutils literal notranslate"><span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code></p></td>
-<td><p>4,456 / 0</p></td>
-<td><p>3,443 / 1,033</p></td>
+<td><p>4,241 / 0</p></td>
+<td><p>3,296 / 989</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span></code> → <code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[g/kg]</span></code></p></td>
 <td><p>3.68 → 3.68</p></td>
@@ -827,7 +827,7 @@ equation; that is the frost correction’s (above), which multiplies the
 frost-free cycle of the wet coil as it multiplied that of the dry one, at
 that cycle’s evaporating temperature.
 <code class="docutils literal notranslate"><span class="pre">m_dot_ou_condensate</span> <span class="pre">[kg/s]</span></code> is the water the frost-free coil takes out,
-scaled like every rate.</p></li>
+scaled like the heat of the coil (<a class="reference internal" href="../shared/frost.html"><span class="doc">Frost and defrost</span></a>).</p></li>
 <li><p><strong>The surface is at the evaporating temperature.</strong> A real fin surface is
 warmer by the fin, tube and refrigerant-side resistance (and, frosted, by the
 frost), so it starts to take water out at somewhat more humid air and takes
@@ -1032,7 +1032,7 @@ plot, the per-unit results and the catalogues shown but not scored.</p>
 </section>
 <div class="moved-sections" hidden><a href="../../tutorials/solar-preheat.html" tabindex="-1"><span class="moved-anchor" id="solar-preheat-example" data-hash=""></span></a><a href="../shared/frost.html" tabindex="-1"><span class="moved-anchor" id="ashpb-frost" data-hash="ashpb-frost"></span><span class="moved-anchor" id="ashpb-frost-example" data-hash="ashpb-frost-example"></span></a><a href="../shared/subsystems.html" tabindex="-1"><span class="moved-anchor" id="ashpb-solar-inputs" data-hash="ashpb-solar-inputs"></span><span class="moved-anchor" id="solar-inputs-and-the-collector-model" data-hash="solar-inputs-and-the-collector-model"></span><span class="moved-anchor" id="ashpb-stc-preheat" data-hash="ashpb-stc-preheat"></span><span class="moved-anchor" id="stc-preheat" data-hash="stc-preheat"></span><span class="moved-anchor" id="the-solar-preheat-circuit" data-hash="the-solar-preheat-circuit"></span><span class="moved-anchor" id="stc-tank-loop" data-hash="stc-tank-loop"></span><span class="moved-anchor" id="the-solar-tank-loop" data-hash="the-solar-tank-loop"></span><span class="moved-anchor" id="uv-lamp" data-hash="uv-lamp"></span><span class="moved-anchor" id="pv-ess" data-hash="pv-ess"></span><span class="moved-anchor" id="solar-power-and-a-battery" data-hash="solar-power-and-a-battery"></span><span class="moved-anchor" id="ashpb-pv-ess-balance" data-hash="ashpb-pv-ess-balance"></span></a><a href="../../tutorials/calibrate-compressor.html" tabindex="-1"><span class="moved-anchor" id="ashpb-compressor-calibration" data-hash="ashpb-compressor-calibration"></span><span class="moved-anchor" id="calibrating-the-compressor-to-a-catalogue" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

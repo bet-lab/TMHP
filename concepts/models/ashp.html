@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a working example and the main inputs, see the ASHP guide. Overview:(air-to-air), the class AirSourceHeatPump, solves a refrigerant cycle between an outdoor coil and an indoor coil. Use Q_r_iu ..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T12:14:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -430,7 +430,10 @@ air’s temperature change carries the coil’s sensible heat and the fan power,
 <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> besides (default 4 kW unit, 35/27 °C, 50 % room humidity:
 −3 217.9 W on the air, of which 23.1 W of fan heat, and 759.0 W latent for
 the 4 000 W the refrigerant takes up). A row averaged over frost keeps the
-identity on the indoor side.</p>
+identity on the indoor side. On its outdoor side the coil’s part holds
+(<code class="docutils literal notranslate"><span class="pre">T_ou_a_mid</span></code> with <code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span> <span class="pre">[W]</span></code>), and the fan’s does not: the
+fan’s power and the coil’s heat are averaged differently
+(<a class="reference internal" href="../shared/frost.html"><span class="doc">Frost and defrost</span></a>).</p>
 <p>At a fixed fan volume flow, cold outdoor air therefore carries more heat
 capacity than standard air at 15 °C (1.225 kg/m³): 16 % more at −25 °C, 6.5 %
 less at 35 °C. Room air
@@ -947,17 +950,17 @@ frost and defrost included:</p>
 <td><p>0</p></td>
 <td><p>1,056</p></td>
 <td><p>0</p></td>
-<td><p>957</p></td>
+<td><p>914</p></td>
 <td><p>0</p></td>
-<td><p>574</p></td>
+<td><p>545</p></td>
 </tr>
 <tr class="row-even"><td><p>Water taken out [kg/h]</p></td>
 <td><p>0</p></td>
 <td><p>1.52</p></td>
 <td><p>0</p></td>
-<td><p>1.22</p></td>
+<td><p>1.16</p></td>
 <td><p>0</p></td>
-<td><p>0.73</p></td>
+<td><p>0.69</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code></p></td>
 <td><p>4.45</p></td>
@@ -1354,7 +1357,7 @@ Prentice-Hall.</p>
 </section>
 <div class="moved-sections" hidden><a href="../shared/frost.html" tabindex="-1"><span class="moved-anchor" id="ashp-frost" data-hash="ashp-frost"></span><span class="moved-anchor" id="ashp-frost-coil" data-hash="ashp-frost-coil"></span><span class="moved-anchor" id="ashp-frost-adjustment" data-hash="ashp-frost-adjustment"></span><span class="moved-anchor" id="ashp-frost-load" data-hash="ashp-frost-load"></span><span class="moved-anchor" id="ashp-frost-load-cop" data-hash="ashp-frost-load-cop"></span><span class="moved-anchor" id="ashp-frost-dry" data-hash="ashp-frost-dry"></span><span class="moved-anchor" id="ashp-frost-band" data-hash="ashp-frost-band"></span><span class="moved-anchor" id="ashp-frost-band-cop" data-hash="ashp-frost-band-cop"></span><span class="moved-anchor" id="ashp-frost-band-capacity" data-hash="ashp-frost-band-capacity"></span><span class="moved-anchor" id="ashp-frost-band-figure" data-hash="ashp-frost-band-figure"></span><span class="moved-anchor" id="ashp-frost-season-energy" data-hash="ashp-frost-season-energy"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

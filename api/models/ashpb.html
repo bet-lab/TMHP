@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a worked example, see the ASHPB guide. The solar and battery variants inherit the simulation methods of AirSourceHeatPumpBoiler. analyze_steady() analyze_dynamic() step() Result keys AirSourceH..." />
 
-    <meta property="article:modified_time" content="2026-12-23T00:06:23+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T12:14:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1524,7 +1524,8 @@ coil, <code class="docutils literal notranslate"><span class="pre">E_defrost</sp
 and the tank heat the defrost takes, and the last two the
 frost-free cycle the row was solved at (heat, flow rates and
 <code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code> are its values scaled; temperatures, pressures
-and speed are its values). <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code> is the mean heat
+and speed are its values). <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code> closes the energy
+balance with the mean heat and power. <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code> is the mean heat
 delivered: the request, or less with
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> when the unit cannot make up for
 the frost. Without frost, and with <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code>, the

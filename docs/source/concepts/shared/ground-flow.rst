@@ -48,13 +48,18 @@ unit. A value given for only one role serves both.
 ``ground_hx_ua_per_capacity`` is ``None`` by default, which keeps these LMTDs.
 Giving a value (deprecated) selects a proportional rule instead,
 ``UA = ground_hx_ua_per_capacity * hp_capacity`` for both roles, an LMTD of
-one over the coefficient (0.18 K^-1 gives 1440 W/K at 8 kW). An explicit
-``LMTD_ground_cond_rated`` overrides it. The indoor coil takes its own
-``LMTD_iu_rated`` (7.5 K) at the rated indoor
-airflow, 1067 W/K at 8 kW. The physical UAs remain attached to the same
+one over the coefficient (0.18 K^-1 gives 1440 W/K at 8 kW).
+``LMTD_ground_cond_rated`` is refused beside it (ValueError);
+``LMTD_ground_evap_rated`` is taken beside it and sets the evaporating role.
+The indoor coil takes its own
+``LMTD_iu_rated`` (7.5 K) at the rated indoor airflow, 1067 W/K at 8 kW. The physical UAs remain attached to the same
 hardware in cooling and heating.
 The deprecated ``UA_cond``/``UA_evap`` inputs keep their cycle-role mapping
-only when explicitly supplied; physical inputs take precedence.
+only when explicitly supplied. An LMTD input given with them is refused
+(ValueError). A deprecated ``UA_ground_rated`` or ``UA_iu_rated`` given with
+them takes precedence for its exchanger; ``ground_hx_ua_per_capacity``, and
+``UA_ground_evap_rated`` without ``UA_ground_rated``, have no effect on the
+cycle beside them.
 
 A proportional coefficient is a reduced-order engineering sizing assumption,
 not an empirical correlation from Longo (2009). Approximately 3 L/min/kW water

@@ -75,9 +75,22 @@ class Source(TypedDict, total=False):
 
 
 class HeatExchanger(TypedDict, total=False):
-    """Coil conductances [W/K], approach and water temperature rise [K], water flow [kg/s]."""
+    """Rating-point LMTDs, approach and water temperature rise [K], water flow [kg/s], conductances [W/K].
+
+    Each exchanger is given by its ``LMTD_*_rated`` (``UA = hp_capacity / LMTD``); use only the
+    fields of your model. The ``UA_*`` conductances are deprecated.
+    """
 
     dT_hx_min: float
+    LMTD_tank_hx_rated: float | None
+    LMTD_ou_rated: float | None
+    LMTD_ou_cond_rated: float | None
+    LMTD_ou_evap_rated: float | None
+    LMTD_iu_rated: float | None
+    LMTD_ground_rated: float | None
+    LMTD_ground_cond_rated: float | None
+    LMTD_ground_evap_rated: float | None
+    LMTD_water_rated: float | None
     UA_ou_rated: float | None
     UA_ou_evap_rated: float | None
     UA_iu_rated: float | None

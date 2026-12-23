@@ -1,5 +1,6 @@
 """Compatibility of grouped inputs and results with the five model families."""
 
+from inspect import signature
 from pathlib import Path
 
 import numpy as np
@@ -78,6 +79,41 @@ def test_grouped_and_direct_calculations_match(model, source):
         assert view.tank.temperature_C is None
     assert view.keys() == tuple(frame.columns)
     assert view.keys(unit="W") == tuple(key for key in frame if key.endswith(" [W]"))
+
+
+MODELS = (
+    tmhp.AirSourceHeatPump,
+    tmhp.GroundSourceHeatPump,
+    tmhp.AirSourceHeatPumpBoiler,
+    tmhp.GroundSourceHeatPumpBoiler,
+    tmhp.WaterSourceHeatPumpBoiler,
+)
+#: Every rating-point LMTD argument of every model, read from the constructors so that a new one is covered.
+LMTD_OPTIONS = [
+    (model, name)
+    for model in MODELS
+    for name in signature(model).parameters
+    if name.startswith("LMTD_") and name.endswith("_rated")
+]
+
+
+@pytest.mark.parametrize(("model", "name"), LMTD_OPTIONS, ids=[f"{m.__name__}-{n}" for m, n in LMTD_OPTIONS])
+def test_every_rating_point_lmtd_goes_through_the_heat_exchanger_group(model, name):
+    """An LMTD given in the group builds the same exchangers as the same keyword given directly."""
+    extra = {"t_max_s": 86400} if model in (tmhp.GroundSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler) else {}
+    grouped = build_model(model, heat_exchanger={name: 3.0}, **extra)
+    direct = model(**{name: 3.0}, **extra)
+
+    def exchangers(hp):
+        return {key: value for key, value in vars(hp).items() if key.startswith(("LMTD_", "UA_"))}
+
+    assert getattr(grouped, name) == 3.0
+    assert exchangers(grouped) == exchangers(direct)
+
+
+def test_every_model_has_a_rating_point_lmtd_to_group():
+    """The signature scan above finds arguments for all five models (it cannot pass by being empty)."""
+    assert {model for model, _ in LMTD_OPTIONS} == set(MODELS)
 
 
 def test_explicit_none_is_distinct_from_an_omitted_option():

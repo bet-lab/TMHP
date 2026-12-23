@@ -1135,12 +1135,12 @@ finite on every row.
       - None
 
 - **Ground and source water.** The net exergy is ``X_bhe_f_out −
-  X_bhe_f_in`` of each row, and 0 where it is negative: a unit that rejects
-  heat into ground above the outdoor temperature gives exergy up and takes
-  none. Sunlight that a variant puts into the ground counts when the
-  collector absorbs it, and again as the ground's when the heat pump draws on
-  it, so the efficiency of ``GSHPB_STC_ground`` and ``GSHPB_STC_routed`` is
-  a low estimate.
+  X_bhe_f_in`` of each row, and 0 where it is negative: a unit that takes heat
+  from ground or water colder than the outdoor air, or puts heat into ground
+  warmer than it, gives exergy up and takes none. Sunlight that a variant puts
+  into the ground counts when the collector absorbs it, and again as the
+  ground's when the heat pump draws on it, so the efficiency of
+  ``GSHPB_STC_ground`` and ``GSHPB_STC_routed`` is a low estimate.
 - **Collector.** The light is that of every step the collector works in, the
   part of the step it idles included. A step it does not work in has none.
 - **PV array.** The light is all the array absorbs, the part whose power is

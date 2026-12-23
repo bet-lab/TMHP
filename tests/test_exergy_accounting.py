@@ -418,6 +418,15 @@ def test_product_storage_losses_and_destruction_are_the_input(name, settings):
     assert (df["Xc_tank [W]"] > 0.0).all()
 
 
+@pytest.mark.parametrize("sink", ["tank", "ground"])
+def test_the_routed_loop_is_in_the_tanks_balance_only_where_it_charges_the_tank(days, sink):
+    """A router that always names one sink destroys in the tank what the variant with that sink does."""
+    df = boiler_day(build("GSHPB_STC_routed", solar_router=lambda **_: sink))
+    assert (df["solar_route [-]"] == sink).any()
+    np.testing.assert_allclose(df["Xc_tank [W]"], days[f"GSHPB_STC_{sink}"]["Xc_tank [W]"], rtol=1e-9)
+    assert (df["Xc_tank [W]"] > 0.0).all()
+
+
 CLIMATES = [(-10.0, 5.0), (10.0, 10.0), (30.0, 25.0)]  # outdoor, mains [°C]
 SOURCES_C = [5.0, 15.0, 25.0]
 

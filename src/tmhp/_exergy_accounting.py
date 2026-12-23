@@ -115,8 +115,8 @@ def add_hot_water_service(df: pd.DataFrame, T0_K: pd.Series) -> None:
 def net_source_exergy(X_out: pd.Series, X_in: pd.Series) -> pd.Series:
     """Exergy the ground or the source water gives the loop [W]: what leaves it less what enters, at least 0.
 
-    A loop that gives exergy up to its source (heat put into the ground above
-    the outdoor temperature) receives none; what it gave up is lost to the
-    system.
+    A loop that gives exergy up to its source (heat taken from ground or water
+    colder than the outdoor air, or put into ground warmer than it) receives
+    none; what it gave up is lost to the system.
     """
     return (X_out - X_in).clip(lower=0.0).fillna(0.0)

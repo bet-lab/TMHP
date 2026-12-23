@@ -463,6 +463,10 @@ behind a change are in its issue or pull request, not here.
   or a slice processed again keeps its values. `tank_level [-]` of a GSHPB or
   WSHPB kept full reports the level its run was started with, which its balance
   uses, instead of always 1.
+- `Xc_tank [W]` of `GSHPB_STC_routed` counts the exergy the collector loop brings
+  on the steps it charges the tank, as `GSHPB_STC_tank` does
+  ([#384](https://github.com/bet-lab/TMHP/issues/384), merged 2026-12-24). It
+  had been left out, and the tank's destruction could come out negative.
 - `X_tot_sys [W]` of the PV variants counts a UV lamp once, and the exergy the
   ground gives in `GSHPB_PV_ESS`
   ([#384](https://github.com/bet-lab/TMHP/issues/384), merged 2026-12-24). The

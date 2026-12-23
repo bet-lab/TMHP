@@ -271,7 +271,7 @@ air, and a cubic metre of cold air is heavier than one of warm air (:ref:`ashp-a
 
    Against standard air at 15 °C (1.225 kg/m³), the COP at nameplate capacity with the tank at 30 to
    55 °C is 0.6 to 1.0 % higher at −7 °C outdoors. The difference is within 0.2 % at 7 °C and within
-   0.4 % from 25 to 45 °C.
+   0.5 % from 25 to 45 °C.
 
 .. _ashpb-wet-outdoor-coil:
 

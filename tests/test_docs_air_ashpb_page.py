@@ -365,8 +365,9 @@ def test_what_the_density_of_the_outdoor_air_is_worth(page: str, monkeypatch: py
     )
     _quotes(density, air_properties.air_density(_value(standard)), "ashpb.rst, the density of standard air")
     model = _boiler()
-    tanks = np.linspace(_value(coldest_tank), _value(warmest_tank), 6)
-    outdoor = {"cold": [_value(cold)], "mild": [_value(mild)], "warm": [*map(_value, warm), 35.0]}
+    # The warm days differ most, by 0.403 %, at 43 °C with the tank at 49.4 °C: a step of the airflow lies there.
+    tanks = np.append(np.linspace(_value(coldest_tank), _value(warmest_tank), 6), 49.4)
+    outdoor = {"cold": [_value(cold)], "mild": [_value(mild)], "warm": [*map(_value, warm), 35.0, 43.0]}
 
     def cops() -> dict[str, np.ndarray]:
         found = {}

@@ -551,8 +551,8 @@ adds to the averaged row:
 - In a dynamic step the thermostat asks for ``hp_capacity`` and the running
   cycle is that mean, searched the same way; ``E_defrost [W]`` and
   ``Q_defrost [W]`` are step averages like the other rates.
-- With ``condensing_limit_control="reduce_duty"`` a step can charge on the
-  condensing limit past the envelope stop. Over that stretch the duty falls
+- A dynamic step can charge on the condensing limit past the envelope stop
+  (``condensing_limit_control="reduce_duty"``, the default). Over that stretch the duty falls
   along a line in the tank temperature
   (:ref:`ashpb-reduced-duty-charging`), and the line is straight only with
   one frost state. So the line holds one frost correction and one defrost

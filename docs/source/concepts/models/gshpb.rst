@@ -117,17 +117,26 @@ The compressor envelope also ends at a condensing pressure (``T_cond_max``,
 by refrigerant: R410A, R32, R407C 65 °C; R290 75 °C; R134a 80 °C; see
 :doc:`/results/operating-limits`). The cycle condenses at the
 tank temperature plus the tank heat-exchanger approach, so the highest tank
-temperature the machine heats at its nameplate duty is ``T_cond_max`` less
-``hp_capacity / K_tank_hx``. A ``T_tank_w_upper_bound`` above that cut-out
-is capped at it (``UserWarning``; ``T_tank_w_setpoints_requested`` keeps the
-values asked for), and the thermostat stops the heat pump there. That is
-``condensing_limit_control="stop"``, the default: a fixed-speed unit, or a
-controller that ends the charge on its high-pressure protection. With
-``"reduce_duty"`` (an inverter unit) a dynamic run of the lumped tank charges
-on past the cut-out at the duty the limit leaves, ``K_tank_hx (T_reach − T)``,
-down to the smallest continuous duty; the set points are capped where that
-duty meets the limit, evaluated with the fluid from the ground at ``Ts``, and
-each step applies the stop of the ground as it finds it. The tank's approach
+temperature the machine heats at its nameplate duty, the *cut-out*, is
+``T_cond_max`` less ``hp_capacity / K_tank_hx``. ``condensing_limit_control``
+says what a dynamic run does there:
+
+- ``"reduce_duty"``, the default with the lumped tank, is an inverter unit. It
+  charges on past the cut-out at the duty the limit leaves,
+  ``K_tank_hx (T_reach − T)``, down to the smallest continuous duty. A
+  ``T_tank_w_upper_bound`` above the tank temperature at which that duty meets
+  the limit is capped there, evaluated with the fluid from the ground at
+  ``Ts``; each step applies the stop of the ground as it finds it.
+- ``"stop"`` is a fixed-speed unit, or a controller that ends the charge on its
+  high-pressure protection: the charge ends at the cut-out and the set point is
+  capped there. The multi-node tanks always stop. Their coil has its own
+  cut-out, at which the compressor already holds its water (below), and the
+  constructor refuses ``"reduce_duty"`` with them.
+
+A capped set point comes with an ``OperatingLimitWarning``, and
+``T_tank_w_setpoints_requested`` keeps the values asked for.
+
+With ``"reduce_duty"`` the tank's approach
 to the limit is solved inside the step: one hour from 50 °C with set points
 70–72 °C ends within 0.03 K, 0.01 % of heat and 0.6 % of electricity with
 60 s, 600 s and 3600 s steps (see
@@ -143,23 +152,22 @@ temperatures withholds some steps and not others, and the charge then depends
 on the step size (:ref:`Charging at the condensing limit <reduced-duty-charging>` has a measured case). Where
 another limit does -- the ground loop's freezing limit with a cold field -- reduced-duty
 charging is withheld: the step is solved exactly as ``"stop"`` solves it, and
-``reduced_duty_withheld`` names the limit (``"source_fluid_freezing"``). The
-multi-node tanks keep the stop: their coil has its own cut-out, at which the
-compressor already holds its water (below), and the constructor refuses the
-combination.
+``reduced_duty_withheld`` names the limit (``"source_fluid_freezing"``).
+
 ``analyze_steady`` against a hotter tank returns the duty that condenses on
 the limit (``capacity_clamped == "max"``, ``capacity_binding ==
 "condensing_temperature"``), or the off state with
 ``failure_reason == "condensing_temp_above_max"`` when no duty fits. A 65 °C
 set point is inside the envelope of R290 and R134a. For the other refrigerants
-the stop temperature is ``T_cond_max`` less the approach ``hp_capacity /
-K_tank_hx`` (7.0 K for the default machine): 57.9 °C for R410A, 58.0 °C for
-R32 and 54.2 °C for R407C, whose lower bound then moves from 55 to 44.2 °C
-(it stays 10 K below the upper one). This is why the default refrigerant is
-R290: the default machine charges its tank to the default 65 °C set point
-condensing at 72.0 °C at the nameplate duty, 3.0 K inside the 75 °C limit.
-With ``ref="R410A"`` give ``T_tank_w_upper_bound=57`` or lower; 60 is cut back
-to 57.9 °C with an ``OperatingLimitWarning``.
+the default machine is capped at 62.8 °C for R410A, 62.7 °C for R32 and
+58.8 °C for R407C; the lower set point stays at 55 °C. At its nameplate duty
+it reaches ``T_cond_max`` less the approach ``hp_capacity / K_tank_hx`` (7.0 K
+for the default machine): 57.9 °C, 58.0 °C and 54.2 °C, where ``"stop"`` caps
+the set points. This is why
+the default refrigerant is R290: the default machine charges its tank to the
+default 65 °C set point condensing at 72.0 °C at the nameplate duty, 3.0 K
+inside the 75 °C limit. With ``ref="R410A"`` give ``T_tank_w_upper_bound=62``
+or lower; the default 65 is cut back to 62.8 °C.
 
 Cycle closures
 ==============

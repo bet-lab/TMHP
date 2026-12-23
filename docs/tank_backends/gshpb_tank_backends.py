@@ -19,7 +19,8 @@ from tmhp.constants import c_w, rho_w
 HOURS = 24
 T_INIT = 56.0
 CONFIGS: list[tuple[str, dict]] = [
-    ("lumped", {}),
+    # the multi-node tanks end a charge at the nameplate cut-out, so the lumped tank they are compared with does too
+    ("lumped", dict(condensing_limit_control="stop")),
     ("stratified, N=1", dict(tank_model="stratified", n_tank_nodes=1)),
     ("stratified, N=10", dict(tank_model="stratified", n_tank_nodes=10)),
     ("hybrid, N=10", dict(tank_model="hybrid", n_tank_nodes=10)),

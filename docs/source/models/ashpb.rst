@@ -69,7 +69,7 @@ Common failures
 ===============
 
 With R32 or R410A the controller lowers the tank limits from 60–65 °C
-to about 53–58 °C and says so in an
+to about 60–63 °C and says so in an
 :ref:`OperatingLimitWarning <first-cycle-warning>`. If ``failure_reason``
 is ``condensing_temp_above_max``, check the tank temperature and the
 compressor's condensing limit.

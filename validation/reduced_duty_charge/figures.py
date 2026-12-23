@@ -81,7 +81,7 @@ def main() -> None:
 
     # ── a: time series ────────────────────────────────────────────────────
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=dm.figsize(*SIZE_A), sharex=True, gridspec_kw=dict(hspace=0.12))
-    ax1.plot(t_min, stop["T_tank_w [°C]"], color=C_STOP, lw=1.0, label="정지 방식(기본): 탱크 물")
+    ax1.plot(t_min, stop["T_tank_w [°C]"], color=C_STOP, lw=1.0, label="정지 방식: 탱크 물")
     ax1.plot(t_min, red["T_tank_w [°C]"], color=C_RED, lw=1.0, label="감속 충전: 탱크 물")
     on = red["runtime_fraction [-]"].fillna(0).to_numpy() > 0.5
     Tc = red["T_ref_cond_sat_l [°C]"].to_numpy(dtype=float)
@@ -289,8 +289,8 @@ def main() -> None:
         smallest_duty_on_condensing_limit,
     )
 
-    # Outdoor temperatures whose stop is marked [degC]. Below about 0 degC the discharge temperature of this R32
-    # unit reaches its limit before the condensing temperature does, and no charge runs on the condensing limit.
+    # Outdoor temperatures whose stop is marked [degC], each set by the speed floor. At 2 and 3 degC the discharge
+    # limit sets the stop of this R32 unit; colder, no charge runs on the condensing limit.
     T0_WINDOW = (5.0, 15.0, 35.0)
     SIZE_C = ("13cm", "7.6cm")
     T_reach, K = condensing_tank_reach(mr), float(mr.K_tank_hx)

@@ -50,8 +50,8 @@ def main() -> None:
     for bound in (lower, upper):
         tank.axhline(bound, color=COLORS["ink"], linewidth=0.7, linestyle=(0, (3, 3)))
     tank.set_ylabel("Tank [°C]")
-    tank.set_ylim(lower - 0.6, upper + 0.6)
-    tank.set_yticks([round(lower), 55, round(upper)])
+    tank.set_ylim(54.4, upper + 0.6)
+    tank.set_yticks([55, round(lower), round(upper)])
 
     for key, label, color in (("Q_ref_tank", "Heat to tank", "hot"), ("E_tot", "Total electric", "accent")):
         power.step(t, df[f"{key} [W]"] / 1_000, where="post", color=COLORS[color], linewidth=1.3, label=label)

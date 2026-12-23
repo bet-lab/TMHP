@@ -46,17 +46,18 @@ Values you pass are used as given; the constructor warns (``UserWarning``) for
 a coil above 80 W/m, a laminar default flow, and a ``T_tank_w_upper_bound``
 whose condensing temperature (set point + ``hp_capacity / K_tank_hx``) is at
 or above the refrigerant's critical temperature. The condensing limit of the
-compressor envelope (``T_cond_max``) acts as in :doc:`gshpb`: an upper set
-point above the tank temperature it allows at the nameplate duty is capped
-there with a ``UserWarning``, and ``analyze_steady`` against a hotter tank
+compressor envelope (``T_cond_max``) acts as in :doc:`gshpb`:
+``analyze_steady`` against a tank too hot for the nameplate duty
 returns a reduced duty (``capacity_binding == "condensing_temperature"``) or
-the off state with ``failure_reason == "condensing_temp_above_max"``.
-``condensing_limit_control="reduce_duty"`` (default ``"stop"``) lets a dynamic
-run charge on past that cut-out at the duty the limit leaves, as an inverter
-unit does, down to the smallest continuous duty; the set points are then
-capped where that duty meets the limit, evaluated with the loop liquid
+the off state with ``failure_reason == "condensing_temp_above_max"``. A dynamic
+run charges on past that *cut-out* at the duty the limit leaves, as an inverter
+unit does, down to the smallest continuous duty; an upper set point above the
+tank temperature where that duty meets the limit is capped there with an
+``OperatingLimitWarning``, evaluated with the loop liquid
 entering the heat pump at ``Ts``, as ``analyze_steady`` evaluates it with
-``T_source=Ts`` (:ref:`Charging at the condensing limit <reduced-duty-charging>`). That
+``T_source=Ts`` (:ref:`Charging at the condensing limit <reduced-duty-charging>`).
+With ``condensing_limit_control="stop"`` the charge ends at the cut-out and the
+set points are capped there. Charging at the reduced duty
 applies where the condensing limit governs the stretch from the cut-out to
 that stop, which is checked once per source-water temperature with three
 cycles (the default unit qualifies from 6 to 30 °C, the warmest tried). The

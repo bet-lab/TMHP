@@ -190,6 +190,11 @@ RENAMED_SECTIONS = {
     ("concepts/models/gshpb", "stc-preheat"): "the-solar-preheat-circuit",
     ("concepts/models/gshpb", "stc-tank-loop"): "the-solar-tank-loop",
     ("concepts/models/gshpb", "pv-ess"): "solar-power-and-a-battery",
+    ("concepts/models/ashp", "cop-boundary"): "what-the-power-and-the-cop-include",
+    ("concepts/models/ashp", "source-side-mechanics"): "fans-and-air",
+    ("concepts/models/ashp", "sink-side-mechanics"): "fans-and-air",
+    ("concepts/models/ashp", "frost-and-defrost"): "wet-outdoor-coil-heating",
+    ("concepts/models/ashp", "references"): "coils-in-humid-air",
     ("integrations/energyplus-python", "input-output-boundary"): "inputs-and-outputs",
     ("integrations/fmu", "input-output-boundary"): "inputs-and-outputs",
 }

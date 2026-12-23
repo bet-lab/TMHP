@@ -1,0 +1,6 @@
+{
+"inputs": "1c273f308865f8cd",
+"map": "operating-map",
+"machine": "ASHP",
+"table": {"title":"The edges of the map","columns":["Machine","Outdoor air [°C]","Smallest duty [kW]","Largest duty [kW]","Held by","COP at nameplate"],"digits":[null,0,null,null,null,2],"rows":[["ASHP, heating, room 20 °C",-15,"0.6","4.5","Highest speed",2.28],["ASHP, heating, room 20 °C",-5,"0.7","5.6","Highest speed",2.85],["ASHP, heating, room 20 °C",10,"1.2","7.6","Coil limit",5.11],["ASHP, cooling, room 27 °C",25,"1.0","7.0","Highest speed",5.37],["ASHP, cooling, room 27 °C",35,"1.0","6.6","Highest speed",3.99],["ASHP, cooling, room 27 °C",45,"0.9","6.2","Highest speed",2.98]]}
+}

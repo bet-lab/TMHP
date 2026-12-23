@@ -113,6 +113,25 @@ def test_the_wet_outdoor_coil_table(page: str) -> None:
             _quotes(rows[label][i], number, f"ashp.rst, wet outdoor coil table, {label}, {column}")
 
 
+def test_what_a_wet_coil_is_worth(page: str) -> None:
+    """The two sentences that stand for the folded tables, against those tables."""
+    outdoor = _table(page, "The default 4 kW unit heating a 20 °C room at 4 kW, 84 % outdoor")
+    evaporating, cop = ([_value(cell) for cell in outdoor[key]] for key in (WET_TABLE_ROWS[0], WET_TABLE_ROWS[3]))
+    warmer = [wet - dry for dry, wet in zip(evaporating[::2], evaporating[1::2], strict=True)]
+    higher = [100.0 * (wet / dry - 1.0) for dry, wet in zip(cop[::2], cop[1::2], strict=True)]
+    *kelvin, low, high = _read(page, "evaporates {} to {} K warmer than a dry one, and the COP is {} to {} % higher.")
+    for cell, figure in zip((*kelvin, low, high), (min(warmer), max(warmer), min(higher), max(higher)), strict=True):
+        _quotes(cell, figure, "ashp.rst, what the wet outdoor coil is worth")
+    indoor = _table(page, "Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat")
+    dry, humid, humidity, sensible_dry, sensible_humid = _read(
+        page,
+        "``E_tot`` falls from {} W with a dry coil to {} W at {} % room humidity, and the sensible part from {} to {} W.",
+    )
+    first, last = indoor["none, 0.3"], indoor[f"{_value(humidity) / 100:.1f}"]
+    assert [_value(dry), _value(humid)] == [_value(first[-2]), _value(last[-2])]
+    assert [_value(sensible_dry), _value(sensible_humid)] == [_value(row[2].split(" / ")[0]) for row in (first, last)]
+
+
 def test_what_the_density_of_the_inlet_air_is_worth(page: str, monkeypatch: pytest.MonkeyPatch) -> None:
     """The default unit against the same model with standard air of 15 degC on both coils."""
     unit = _unit()
@@ -213,7 +232,8 @@ def test_a_request_at_the_ceiling_answered_with_the_ceiling_state(page: str) -> 
 def test_just_above_the_least_floor_delivery_the_fans_turn_down(page: str) -> None:
     figures = _read(
         page,
-        "Those are at wider approaches — a coil turned down to its fan's smallest airflow — and their COP is lower: "
+        "The smallest requests run at wider approaches, with a coil turned down to its fan's smallest airflow, and "
+        "their COP is lower: "
         "the default unit at {}/{} °C heating runs {} kW at a COP of {} with the outdoor fan "
         "at {} m³/s, near its smallest airflow of {} m³/s, against {} at {} kW; at {}/{} °C cooling it runs {} kW at "
         "{} with the indoor fan at {} m³/s, near its smallest airflow of {} m³/s, against {} at {} kW.",
@@ -287,17 +307,18 @@ def test_the_room_sensible_request_under_frost(page: str) -> None:
 
 
 def test_the_room_sensible_request_at_the_ceiling(page: str) -> None:
-    clamped, request, T0, room, humidity, delivered, unmet, coil_max = _read(
+    request, delivered, unmet, coil_max = _read(
         page,
-        "**At the ceiling** the row is the ceiling's — the largest coil duty the unit delivers "
-        '(``capacity_clamped == "{w}"``) — and ``Q_unmet [W]`` is what the room is short of: {} kW of sensible '
-        "cooling in the room above ({} °C outdoor, a {} °C room at {} %) returns {} W with {} W unmet, at a coil heat "
-        "of {} W.",
+        "Asked for {} kW of sensible cooling in the room above, the unit delivers {} W with {} W unmet, at a coil "
+        "heat of {} W.",
     )
     unit = _unit()
-    conditions = dict(T0=_value(T0), T_a_room=_value(room), RH_room=_value(humidity) / 100.0)
+    # The room above is the zone of the example.
+    zone = re.search(r"zone = dict\(T0=([\d.]+), T_a_room=([\d.]+), RH_room=([\d.]+)\)", page)
+    assert zone
+    conditions = dict(zip(("T0", "T_a_room", "RH_room"), map(float, zone.groups()), strict=True))
     top = unit.analyze_steady(1000.0 * _value(request), **conditions, request_basis="sensible", return_dict=True)
-    assert top["capacity_clamped"] == clamped
+    assert top["capacity_clamped"] == "max"
     # The largest coil duty the unit delivers there.
     ceiling = unit.max_capacity(conditions["T0"], conditions["T_a_room"], mode="cooling", RH_room=conditions["RH_room"])
     assert top["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-6)
@@ -307,20 +328,15 @@ def test_the_room_sensible_request_at_the_ceiling(page: str) -> None:
 
 
 def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> None:
-    capacity, request, T0, room, humidity, difference = _read(
-        page,
-        "so their difference is not the coil's destruction (a {} kW unit at {} kW, {} °C outdoor, {} °C room and {} %: "
-        "{} W).",
-    )
-    unit = _unit(hp_capacity=1000.0 * _value(capacity))
-    row = unit.analyze_steady(
-        1000.0 * _value(request), _value(T0), _value(room), RH_room=_value(humidity) / 100.0, return_dict=True
-    )
+    assert (
+        "On a row whose coil removes water, ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]`` are therefore "
+        "NaN."
+    ) in _flat(page)
+    row = _unit(hp_capacity=2500.0).analyze_steady(2000.0, 15.0, 35.0, RH_room=0.9, return_dict=True)
     assert row["failure_reason"] == "none" and row["Q_iu_latent [W]"] > 0.0  # cooling, and the coil removes water
     # Exergy into the indoor coil less exergy out of it: refrigerant from the expansion valve to the compressor
     # suction, air from the coil inlet to the coil outlet (before the fan).
     balance = row["X_ref_exp_out [W]"] + row["X_a_iu_in [W]"] - row["X_ref_cmp_in [W]"] - row["X_a_iu_mid [W]"]
-    _quotes(difference, balance, "ashp.rst, refrigerant less air exergy of a wet indoor coil")
     assert balance < 0.0  # negative: not a destruction
     assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"))
 
@@ -328,9 +344,9 @@ def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> No
 def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str) -> None:
     capacity, T0, room, floor, top, reason, reported = _read(
         page,
-        "The default {} kW unit does not show this at {} °C outdoor and a {} °C room: it runs every duty from {} kW "
-        "up to its ceiling of {} kW, and a smaller request is off with "
-        '``failure_reason == "{w}"``. That off row reports ``Q_min [W]`` as {} kW, above the smallest duty that runs.',
+        "It is a diagnostic, not a threshold: the default {} kW unit at {} °C outdoor and a {} °C room runs every duty "
+        "from {} kW up to its ceiling of {} kW, a smaller request is off with "
+        '``failure_reason == "{w}"``, and that off row reports ``Q_min [W]`` as {} kW.',
     )
     unit = _unit()
     assert unit.hp_capacity == 1000.0 * _value(capacity)
@@ -404,7 +420,7 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
     # A refused request between them runs at a smaller duty, short of the request.
     reduced = solve(2000.0)
     assert reduced["failure_reason"] == "none" and reduced["capacity_clamped"] == "max"
-    assert reduced["capacity_binding"] == BINDING_DISCHARGE and f'``"{BINDING_DISCHARGE}"``' in text
+    assert reduced["capacity_binding"] == BINDING_DISCHARGE
     assert abs(smaller["Q_ref_iu [W]"]) <= abs(reduced["Q_ref_iu [W]"]) < 2000.0
     # A request just above 1.922 kW can be off although 1.922 kW runs.
     off = [solve(duty) for duty in (1922.75, 1923.0, 1923.25, 1923.5, 1923.75, 1924.0)]
@@ -417,7 +433,7 @@ def test_a_cooling_request_just_under_the_ceiling_can_run_at_the_ceiling(page: s
     text = _flat(page)
     assert (
         "A cooling request with a room humidity, just under the ceiling, can instead run at the ceiling, a little "
-        "above the request (*the two ends of the operating range*, above)."
+        "above the request (*Requests near the ends of the range with a wet coil*, below)."
     ) in text
     clamped, capacity, T0, room, humidity, _, binding = _read(page, CEILING_STATE)
     unit = _unit(hp_capacity=1000.0 * _value(capacity))
@@ -434,8 +450,7 @@ def test_a_request_refused_from_below_is_off_while_a_larger_one_runs(page: str) 
     ``hx_not_converged`` while a larger one runs: the default 4 kW unit at 0 degC outdoor and a 27 degC room at 2 %
     humidity, the case the page quotes for the coil equation."""
     text = _flat(page)
-    assert '``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``' in text
-    assert "from below) while 1 160 W runs" in text
+    assert 'with ``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``), while 1,160 W runs.' in text
     unit = _unit()
     refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
     assert refused["failure_reason"] == "hx_not_converged" and refused["capacity_clamped"] is None
@@ -462,6 +477,73 @@ def test_code_searches_no_smaller_duty_for_a_request_refused_from_below(monkeypa
     refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
     assert refused["failure_reason"] == "hx_not_converged" and not refused["hp_is_on"]
     assert 1150.0 not in searched, f"a smaller duty was searched under the refused request: {searched}"
+
+
+def test_the_sensible_heat_does_not_rise_with_the_coil_duty_everywhere(page: str) -> None:
+    capacity, T0, room, humidity, *figures = _read(
+        page,
+        "A {} kW unit at {} °C outdoor and a {} °C room at {} % takes {} W at a coil heat of {} W and {} W at {} W. A "
+        "request in such a stretch is met",
+    )
+    unit = _unit(hp_capacity=1000.0 * _value(capacity))
+    conditions = dict(T0=_value(T0), T_a_room=_value(room), RH_room=_value(humidity) / 100.0)
+    rows = [unit.analyze_steady(_value(duty), **conditions) for duty in figures[1::2]]
+    for row, sensible in zip(rows, figures[::2], strict=True):
+        _quotes(sensible, row["Q_room_sensible [W]"], "ashp.rst, sensible heat where condensation sets in")
+    assert rows[0]["Q_ref_iu [W]"] < rows[1]["Q_ref_iu [W]"]
+    assert rows[0]["Q_room_sensible [W]"] > rows[1]["Q_room_sensible [W]"]
+
+
+def test_a_held_outdoor_fan_leaves_a_sensible_request_without_a_duty(page: str) -> None:
+    capacity, T0, room, humidity, low, low_coil, high, high_coil = _read(
+        page,
+        "A {} kW unit at {} °C outdoor and a {} °C room at {} % takes {} W at a coil heat of {} W and {} W at {} W. A "
+        "request between the two gets the lower row and the difference as ``Q_unmet [W]``.",
+    )
+    largest = _unit().dV_ou_fan_a_max
+    unit = _unit(hp_capacity=1000.0 * _value(capacity), dV_ou_fan_a_min=largest, dV_ou_fan_a_max=largest)
+    conditions = dict(T0=_value(T0), T_a_room=_value(room), RH_room=_value(humidity) / 100.0)
+    for sensible, coil in ((low, low_coil), (high, high_coil)):
+        row = unit.analyze_steady(_value(coil), **conditions)
+        _quotes(sensible, row["Q_room_sensible [W]"], "ashp.rst, sensible heat with the outdoor fan held")
+    between = 0.5 * (_value(low) + _value(high))
+    row = unit.analyze_steady(between, **conditions, request_basis="sensible")
+    assert row["Q_room_sensible [W]"] == pytest.approx(_value(low), rel=0.01)
+    assert row["Q_unmet [W]"] == pytest.approx(between - row["Q_room_sensible [W]"])
+
+
+def test_a_held_fan_can_leave_a_request_short_under_the_ceiling(page: str) -> None:
+    capacity, T0, room, ceiling_W, below, delivered = _read(
+        page,
+        "A {} kW unit with its outdoor fan held at the largest flow, at {} °C outdoor and a saturated {} °C room, has "
+        "a ceiling of {} W and runs a request {} % under it at {} W.",
+    )
+    largest = _unit(hp_capacity=1000.0 * _value(capacity)).dV_ou_fan_a_max
+    unit = _unit(hp_capacity=1000.0 * _value(capacity), dV_ou_fan_a_min=largest, dV_ou_fan_a_max=largest)
+    ceiling = unit.max_capacity(_value(T0), _value(room), mode="cooling", RH_room=1.0)["Q_max [W]"]
+    row = unit.analyze_steady((1.0 - _value(below) / 100.0) * ceiling, _value(T0), _value(room), RH_room=1.0)
+    _quotes(ceiling_W, ceiling, "ashp.rst, ceiling with the outdoor fan held")
+    _quotes(delivered, row["Q_ref_iu [W]"], "ashp.rst, delivered under that ceiling")
+    assert row["capacity_clamped"] == "max" and row["Q_unmet [W]"] > 0.0
+
+
+def test_the_smallest_heat_of_a_wet_and_a_dry_coil_in_mild_weather(page: str) -> None:
+    wet, T0, room, humidity, dry = _read(
+        page,
+        "about {} kW is the least for the default unit at {} °C outdoor and a {} °C room at {} %, against {} kW with "
+        "the dry coil.",
+    )
+    unit = _unit()
+    for least, RH_room, reason in (
+        (wet, _value(humidity) / 100.0, "hx_not_converged"),
+        (dry, None, "compressor_min_speed"),
+    ):
+        duty = 1000.0 * _value(least)
+        above, under = (
+            unit.analyze_steady(duty + step, _value(T0), _value(room), RH_room=RH_room) for step in (15.0, -15.0)
+        )
+        assert above["failure_reason"] == "none" and above["Q_unmet [W]"] == 0.0
+        assert under["failure_reason"] == reason
 
 
 def test_the_calibration_solves_water_heating_rows_by_default() -> None:

@@ -357,6 +357,13 @@ renamed_sections = {
         "stc-tank-loop": "the-solar-tank-loop",
         "pv-ess": "solar-power-and-a-battery",
     },
+    "concepts/models/ashp": {
+        "cop-boundary": "what-the-power-and-the-cop-include",
+        "source-side-mechanics": "fans-and-air",
+        "sink-side-mechanics": "fans-and-air",
+        "frost-and-defrost": "wet-outdoor-coil-heating",
+        "references": "coils-in-humid-air",
+    },
     "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
 }

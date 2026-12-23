@@ -99,20 +99,22 @@ def table(page: str, marker: str) -> dict[str, list[str]]:
     """
     start = page.index(marker)
     line_start = page.rfind("\n", 0, start) + 1
-    titled = page.startswith(".. list-table::", line_start)
-    lines = page[line_start if titled else page.index(".. list-table::", start) :].splitlines()[1:]
+    titled = page[line_start:start].lstrip(" ").startswith(".. list-table::")
+    directive = page.index(".. list-table::", line_start if titled else start)
+    depth = directive - (page.rfind("\n", 0, directive) + 1)  # a table in a fold is indented
+    lines = page[directive:].splitlines()[1:]
     rows: dict[str, list[str]] = {}
     label: str | None = None
     for line in lines:
-        stripped = line.strip()
+        stripped = line.strip().replace("\u00a0", " ")
+        if stripped and len(line) - len(line.lstrip()) <= depth:
+            break  # the text after the table
         if stripped.startswith("* - "):
             label = stripped[4:]
             assert label not in rows, f"{marker}: two rows labelled {label!r}"
             rows[label] = []
         elif stripped.startswith("- ") and label is not None:
             rows[label].append(stripped[2:])
-        elif stripped and not line.startswith(" "):
-            break  # the text after the table
     assert rows, marker
     width = len(next(iter(rows.values())))
     uneven = {label: len(cells) for label, cells in rows.items() if len(cells) != width}

@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from tests._docs_figures import flat, quotes, sentence
+from tests._docs_figures import flat, quotes, sentence, states, table
 from tests.energyplus import run_smoke
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.calc_util import C2K
@@ -204,9 +204,12 @@ def test_fmu_platforms_in_the_table_are_the_archives() -> None:
         "The FMI 3.0 archive, yes: it carries macOS x86-64 and arm64 binaries. The FMI 2.0 archive carries "
         "Linux and Windows x86-64 only."
     )
-    assert "macOS (x86-64 and arm64); the FMI 2.0 archive carries Linux and Windows only" in _page(
-        "integrations/fmu.rst"
-    )
+    versions = table(_raw("integrations/fmu.rst"), ".. _fmu-two-versions:")
+    assert versions["Difference"] == ["FMI 2.0", "FMI 3.0"]
+    assert versions["Binaries"] == [
+        "Linux and Windows (x86-64)",
+        "Linux and Windows (x86-64), macOS (x86-64 and arm64)",
+    ]
 
 
 def test_matlab_needs_the_integrations_extra() -> None:
@@ -572,15 +575,78 @@ def _plugin_default(variable: str) -> str:
 
 
 def test_the_tables_give_the_adapters_default_refrigerant() -> None:
-    (fmu,) = re.findall(
-        r"\* - Parameter\s+- ``ref``\s+- Refrigerant name\. Default ``(\w+)``\.", _raw("integrations/fmu.rst")
-    )
+    (fmu,) = re.findall(r"\* - ``ref``\s+- ``(\w+)``\s+- Refrigerant name\.", _raw("integrations/fmu.rst"))
     assert {_fmu_default_ref(module) for module in ("fmu", "fmu3")} == {fmu}
     (energyplus,) = re.findall(
         r"\* - ``TMHP_ASHPB_REF``\s+- Refrigerant name\. Default ``(\w+)``\.",
         _raw("integrations/energyplus-python.rst"),
     )
     assert _plugin_default("TMHP_ASHPB_REF") == energyplus
+
+
+@pytest.mark.parametrize(("adapter", "slave"), [("fmu", "TmhpAshpbSlave"), ("fmu3", "TmhpAshpbFmi3Slave")])
+def test_the_fmu_tables_list_the_variables_the_archives_declare(adapter: str, slave: str) -> None:
+    """Parameters, inputs and outputs of the page: the names, start values, units and types of the archive."""
+    pytest.importorskip({"fmu": "pythonfmu", "fmu3": "pythonfmu3"}[adapter])
+    module = importlib.import_module(f"tmhp.integrations.{adapter}")
+    declared: dict[str, dict[str, tuple[str, str | None, str | None]]] = {"parameter": {}, "input": {}, "output": {}}
+    for variable in getattr(module, slave)(instance_name="page").to_xml().find("ModelVariables"):
+        if variable.get("causality") == "independent":  # the time of FMI 3.0
+            continue
+        fmi2 = variable.tag == "ScalarVariable"
+        kind = variable[0].tag if fmi2 else variable.tag
+        start = (variable[0] if fmi2 else variable).get("start")
+        if start is None and variable.find("Start") is not None:
+            start = variable.find("Start").get("value")
+        unit = (variable[0] if fmi2 else variable).get("unit")
+        declared[variable.get("causality")][variable.get("name")] = (kind, start, unit)
+    page = _raw("integrations/fmu.rst")
+    assert (
+        "the master can set seven parameters that stay fixed for the run. At each communication step it can update "
+        "four inputs and read eight outputs."
+    ) in flat(page)
+    assert [len(variables) for variables in declared.values()] == [7, 4, 8]
+    units = {"W": "W", "degC": "°C", "m3/s": "m³/s", "cm3": "cm³", "1": "1"}
+    for causality, title in (("parameter", "Parameters"), ("input", "Inputs")):
+        header, *rows = table(page, f".. list-table:: {title}").items()
+        assert header[1] == [{"parameter": "Default", "input": "Start value"}[causality], "Meaning"]
+        assert {name.strip("`") for name, _ in rows} == set(declared[causality])
+        for name, (cell, _) in rows:
+            kind, start, unit = declared[causality][name.strip("`")]
+            if kind == "String":
+                assert cell == (f"``{start}``" if start else "empty"), name
+            else:
+                figure, _, shown_unit = cell.strip("`").partition(" ")
+                states(figure, float(start), name)
+                assert shown_unit == ("" if unit == "1" else units[unit]), name
+    _, *rows = table(page, ".. list-table:: Outputs").items()
+    assert {name.strip("`") for name, _ in rows} == set(declared["output"])
+    for name, (cell, _) in rows:
+        kind, _, unit = declared["output"][name.strip("`")]
+        assert cell == (kind if unit is None else units[unit]), name
+
+
+def test_the_fmu_page_lists_what_each_version_can_do() -> None:
+    """Co-Simulation only, no saved FMU state, scalars only: the flags and variables of the two model descriptions."""
+    pytest.importorskip("pythonfmu")
+    pytest.importorskip("pythonfmu3")
+    from tmhp.integrations import fmu, fmu3
+
+    section = _section("integrations/fmu.rst", "FMI 2.0 or FMI 3.0")
+    assert (
+        "Both are for Co-Simulation only. They give no state derivatives for Model Exchange, and an importer cannot "
+        "save the FMU's state and roll back to it. The FMI 3.0 archive uses scalars only: no clocks, Scheduled "
+        "Execution or arrays."
+    ) in section
+    for root, flag in (
+        (fmu.TmhpAshpbSlave(instance_name="page").to_xml(), "canGetAndSetFMUstate"),
+        (fmu3.TmhpAshpbFmi3Slave(instance_name="page").to_xml(), "canGetAndSetFMUState"),
+    ):
+        interfaces = {"ModelExchange", "CoSimulation", "ScheduledExecution"} & {child.tag for child in root}
+        assert interfaces == {"CoSimulation"}
+        assert root.find("CoSimulation").get(flag, "false") == "false"
+        variables = root.find("ModelVariables")
+        assert variables.find(".//Dimension") is None and variables.find("Clock") is None
 
 
 def test_the_fmu_crash_figures_are_the_ones_measured() -> None:

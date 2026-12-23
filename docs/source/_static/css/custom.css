@@ -1403,6 +1403,24 @@ nav.toc a.is-active,
         margin-inline: auto;
         text-wrap: balance;
     }
+
+    /* A name, a short value and a text: the first two share a line, the text runs under them. */
+    .yue .table-wrapper .stack-entry.stackable-table tbody tr {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        column-gap: .75rem;
+        align-items: baseline;
+    }
+    .yue .table-wrapper .stack-entry.stackable-table td { padding-block: .1rem; }
+    .yue .table-wrapper .stack-entry.stackable-table td:last-child { grid-column: 1 / -1; }
+    .stack-entry.stackable-table td:not(:nth-child(2))::before { content: none; }
+    .stack-entry.stackable-table td:nth-child(2)::before {
+        display: inline;
+        margin-inline-end: .4em;
+        font-weight: 400;
+    }
+    .yue .stack-entry.stackable-table td > p { margin-block: 0; }
+    .yue .stack-entry.stackable-table td:nth-child(2) > p { display: inline; }
 }
 @media print {
     .reference-lookup, .model-navigation { display: none; }

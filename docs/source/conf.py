@@ -331,6 +331,11 @@ moved_sections = {
         "operating-range": "tutorials/standard-conditions#operating-range",
         "checking-the-standard-conditions-first-operating-range": "tutorials/standard-conditions",
     },
+    "integrations/fmu": {
+        "fmi-and-fmu-in-one-minute": "integrations/index#integration-vocabulary",
+        "compatible-host-examples": "integrations/index#fmu-hosts",
+        "api-reference": "api/support/integrations",
+    },
     "validation/defaults": {
         "compressor-efficiency": "validation/compressor-maps",
         "what-is-modelled-and-where-each-loss-sits": "validation/compressor-maps#what-is-modelled-and-where-each-loss-sits",

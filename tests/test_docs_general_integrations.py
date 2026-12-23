@@ -51,11 +51,9 @@ def test_the_fmpy_rows_summarise_the_compatibility_record() -> None:
     record = _page("integrations/compatibility.rst")
     fmpy = record.split("`FMPy <https://github.com/CATIA-Systems/FMPy>`_")[1].split("* - `fmusim")[0]
     assert "FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64 - L0–L3" in fmpy
-    for guide in ("integrations/index.rst", "integrations/fmu.rst"):
-        page = _page(guide)
-        row = page.split("`FMPy <https://github.com/CATIA-Systems/FMPy>`_")[1].split("* - `Simulink")[0]
-        assert row.rstrip().endswith("- FMI 2.0 and 3.0, L0–L3 (Linux, Windows)"), guide
-        assert "Adapter tests" not in page, guide
+    page = _page("integrations/index.rst")
+    row = page.split("`FMPy <https://github.com/CATIA-Systems/FMPy>`_")[1].split("* - `Simulink")[0]
+    assert row.rstrip().endswith("- FMI 2.0 and 3.0, L0–L3 (Linux, Windows)")
 
 
 def test_external_documentation_links_name_the_verified_versions() -> None:
@@ -90,10 +88,10 @@ def test_an_off_step_reports_a_cop_of_zero() -> None:
     assert (on["cop_sys"] > 0.0).all()
     assert (on["E_tot"] > on["E_cmp"]).all()  # so the two denominators give different COPs
     page = _page("integrations/fmu.rst")
-    # The runtime bullet.
+    # The paragraph under the outputs.
     assert "On a step on which the compressor did not run, ``cop_sys`` is therefore 0, not NaN" in page
     # The output table: the row's formula, evaluated on the run, and its off-step value.
-    row = page.split("* - Output - ``cop_sys`` -")[1].split("* -")[0]
+    row = page.split(".. list-table:: Outputs")[1].split("* - ``cop_sys`` -")[1].split("* -")[0]
     ((heat, power),) = re.findall(r"\(equal to ``(\w+) / (\w+)``\)", row)
     assert on["cop_sys"].to_numpy() == pytest.approx((on[heat] / on[power]).to_numpy())
     assert "0 on a step on which the compressor did not run (``hp_is_on`` false)" in row

@@ -135,7 +135,7 @@ None of those numbers is typed by hand.
   code or the script, run the command below. It computes the figures
   whose sources changed and writes the files whose numbers moved. Its
   first run in a clone, or the first docs build, computes every figure
-  and takes a few minutes.
+  and takes about ten minutes.
 
   .. code-block:: bash
 
@@ -143,6 +143,12 @@ None of those numbers is typed by hand.
 
 - **A line drawing** (``.. drawing::``) is an SVG file in
   ``docs/source/_drawings``, without colours or fonts of its own: the page
-  gives it both.
+  gives it both. The cycle on the :doc:`quick start
+  </getting-started/quickstart>` shows the run the page prints. If its
+  states move, draw it again:
+
+  .. code-block:: bash
+
+     uv run python -m scripts.visualization.first_cycle
 
 ``make -C docs html`` computes outdated chart data before it builds.

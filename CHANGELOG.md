@@ -438,7 +438,8 @@ behind a change are in its issue or pull request, not here.
   4.18. The effect of a band on the electricity changes by at most 0.8
   percentage points. `seasonal.csv` and `seasonal_by_temperature.csv` have the
   new columns `C_d`, `cycling_hours` and `cycling_load_kWh`, and a row for each
-  coefficient. No model result changes.
+  coefficient; `frosting_hours` counts the time the unit runs, so the hours of a
+  cycling bin count by the share of them it runs. No model result changes.
 - The refrigerant cycle's energy balance closes on a row averaged over frost
   and defrost, in ASHPB and in the heating of ASHP
   ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).

@@ -440,11 +440,14 @@ reading of the weather file's humidity moves it by as much: 1.0 % (Denver),
 1.3 % (Helena) and 4.0 % (Fairbanks) with 3 K.
 
 The loss at the starts lowers the seasonal COP by up to 0.08 and changes the
-effect of a band by at most 0.1 percentage points. The electricity of the
-cycling hours is on the high side: at its floor the unit runs with a fan
-turned down, at a lower COP than with more air at the same compressor speed
-(:doc:`/validation/part-load`), so a unit that cycles with more air draws less
-for the same heat.
+effect of a band by at most 0.1 percentage points. The operating point the unit
+cycles at matters more. At its least continuous duty the unit runs with its
+indoor fan turned down, at a lower COP than with more air at the same
+compressor speed (:doc:`/validation/part-load`), so the electricity of the
+cycling hours is on the high side. Cycling at the most efficient point at that
+speed instead would raise the seasonal COP by about 0.1 in Fairbanks and 0.3 in
+Denver and Helena, and change the effect of a band by at most 0.4 percentage
+points.
 
 What the literature says about it. No measurement of capacity or COP against
 the excess of the frost point over a known coil temperature was found, so 3 K

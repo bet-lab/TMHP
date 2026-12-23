@@ -164,16 +164,21 @@ def test_calc_performance_needs_the_time():
 
 
 def test_efficiency_follows_iso_9806_on_the_mean_temperature():
-    """Q_u = A·[S − a1·ΔT_m − a2·ΔT_m|ΔT_m|] and Q_u = G·(T_out − T_in) hold together."""
+    """Q_u = A·[S − a1·ΔT_m − a2·ΔT_m|ΔT_m|] and Q_u = G·(T_out − T_in) hold together.
+
+    Exactly at the reported collector temperature, and at the mean of inlet and outlet as closely as the straight
+    line between them describes the water at the test flow (tests/test_collector_low_flow.py has the other flows).
+    """
     stc = SolarThermalCollector(A_stc=3.0)
     T_in, T0 = cu.C2K(50.0), cu.C2K(15.0)
     r = stc.calc_performance(700.0, 150.0, T_in, T0, time_s=NOON)
     plane = stc.plane_irradiance(700.0, 150.0, NOON)
     S = stc.absorbed_irradiance(plane)
-    dTm = 0.5 * (T_in + r["T_stc_w_out_K"]) - T0
-    q_iso = stc.A_stc * (S - stc.a1_stc * dTm - stc.a2_stc * dTm * abs(dTm))
     G = c_w * rho_w * stc.loop_flow
-    assert r["Q_stc_w_out"] - r["Q_stc_w_in"] == pytest.approx(q_iso, rel=1e-9)
+    for T_m, tolerance in ((r["T_stc_K"], 1e-9), (0.5 * (T_in + r["T_stc_w_out_K"]), 5e-4)):
+        dTm = T_m - T0
+        q_iso = stc.A_stc * (S - stc.a1_stc * dTm - stc.a2_stc * dTm * abs(dTm))
+        assert r["Q_stc_w_out"] - r["Q_stc_w_in"] == pytest.approx(q_iso, rel=tolerance)
     assert r["Q_stc_w_out"] - r["Q_stc_w_in"] == pytest.approx(G * (r["T_stc_w_out_K"] - T_in), rel=1e-9)
     assert r["Q_sol_stc"] == pytest.approx(r["Q_stc_w_out"] - r["Q_stc_w_in"] + r["Q_l_stc"], rel=1e-12)
 
@@ -187,8 +192,9 @@ def test_efficiency_at_ambient_mean_temperature_is_eta0_times_the_incidence_modi
     S = stc.absorbed_irradiance(plane)
     G = c_w * rho_w * stc.loop_flow
     r = stc.calc_performance(0.0, 0.0, T0 - stc.A_stc * S / (2.0 * G), T0, plane=plane)
-    assert r["T_stc_K"] == pytest.approx(T0, abs=1e-6)
-    assert r["eta_stc"] == pytest.approx(stc.eta0_stc, rel=1e-6)
+    # Water that starts colder than the air warms a little faster at first, so it is 0.03 K above on average.
+    assert r["T_stc_K"] == pytest.approx(T0, abs=0.05)
+    assert r["eta_stc"] == pytest.approx(stc.eta0_stc, rel=3e-4)
 
 
 def test_default_collector_is_a_realistic_flat_plate():

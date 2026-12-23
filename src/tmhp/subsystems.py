@@ -25,6 +25,7 @@ Subsystem catalogue
 
 from __future__ import annotations
 
+import math
 import warnings
 from dataclasses import dataclass, field, fields
 from typing import TYPE_CHECKING
@@ -120,6 +121,37 @@ def _construction_loss_coefficient(h_o: float, h_r: float, k_ins: float, x_air: 
     R1 = (R_r * R_air) / (R_r + R_air) + R_o if np.isfinite(R_r) else R_air + R_o
     R2 = R_ins + R_o
     return 1.0 / R1 + 1.0 / R2
+
+
+def _rise_along_collector(y_in: float, s: float, S: float, a1: float, a2: float) -> float:
+    """Temperature rise [K] of water that enters a collector ``y_in`` [K] above the air.
+
+    Along the flow the water gains the absorbed sun less the loss at its own temperature,
+    ``dy/ds = S - a1·y - a2·y·|y|``, with ``s`` [m²·K/W] the collector area it has passed over its heat-capacity
+    flow. The right-hand side is a quadratic on either side of ``y = 0``, so each side has the closed solution
+    ``rise = f·t/(1 + k·t)``: ``f`` is the right-hand side and ``-2k`` its slope at the inlet, and
+    ``t = tanh(r·s)/r`` with ``4r²`` the discriminant (``tan`` where that is negative: water colder than the air
+    in strong sun). ``t`` grows with ``s`` to ``1/r`` at most, where the water is at the stagnation temperature.
+    """
+    f = S - a1 * y_in - a2 * y_in * abs(y_in)
+    k = 0.5 * a1 + a2 * abs(y_in)
+    discriminant = a1 * a1 + 4.0 * a2 * (S if y_in >= 0.0 else -S)
+    r = 0.5 * math.sqrt(abs(discriminant))
+    if y_in < 0.0:
+        # Water colder than the air reaches the air temperature after s_air, and goes on from there.
+        warming = S - 0.5 * a1 * y_in
+        t_air = -y_in / warming if warming > 0.0 else math.inf
+        if r == 0.0:
+            s_air = t_air
+        elif discriminant < 0.0:
+            s_air = math.atan(r * t_air) / r
+        else:
+            s_air = math.atanh(r * t_air) / r if r * t_air < 1.0 else math.inf
+        if s > s_air:
+            return -y_in + _rise_along_collector(0.0, s - s_air, S, a1, a2)
+    along = math.tan if discriminant < 0.0 else math.tanh
+    t = along(r * s) / r if r > 0.0 else s
+    return f * t / (1.0 + k * t)
 
 
 def _radiation_entropy(G_beam: float, G_diffuse: float) -> float:
@@ -240,13 +272,19 @@ class SolarThermalCollector(_SunFacingSurface):
 
     Thermal model
     -------------
-    Quasi-steady collector efficiency of ISO 9806 / EN 12975 on the mean
-    fluid temperature ``T_m = (T_in + T_out)/2``::
+    Quasi-steady heat balance with the coefficients of ISO 9806 / EN 12975,
+    applied along the flow: over each piece of the area the water at ``T``
+    gains::
 
-        Q_u = A·[η0·(K_b·G_b + K_d·G_d) − a1·(T_m − T_a) − a2·(T_m − T_a)·|T_m − T_a|]
-        Q_u = ṁ·c_p·(T_out − T_in)
+        ṁ·c_p·dT/dA = η0·(K_b·G_b + K_d·G_d) − a1·(T − T_a) − a2·(T − T_a)·|T − T_a|
 
-    solved in closed form for ``T_out``. ``G_b`` / ``G_d`` are the beam and
+    solved in closed form for ``T_out``. ISO 9806 writes the loss once, at the
+    mean of inlet and outlet; at its test flow the two give the same heat
+    within 0.4 W/m² of the default collector. At a few percent of that flow, as a
+    preheat collector sees when a draw is given as hourly means, the mean of
+    the ends no longer describes the water, while this outlet approaches the
+    stagnation temperature and never passes it. The coefficients are those of
+    the test flow at every flow. ``G_b`` / ``G_d`` are the beam and
     diffuse (sky + ground-reflected) irradiance **on the collector plane**,
     transposed from ``I_DN`` / ``I_dH`` with the sun position of the step
     (:meth:`plane_irradiance`); ``K_b = 1 − b0·(1/cos θ − 1)`` is the ASHRAE
@@ -256,7 +294,10 @@ class SolarThermalCollector(_SunFacingSurface):
     the heat absorbed (after optical losses) and the balance
     ``Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc`` closes exactly. The
     absolute-value form of the quadratic term keeps the loss odd in
-    ``T_m − T_a``.
+    ``T − T_a``. ``T_stc_K`` is the uniform temperature at which the collector
+    would lose ``Q_l_stc``: for the default collector at the test flow, in
+    sun up to 1200 W/m², within 0.1 K of the mean of inlet and outlet; nearer to
+    the outlet at small flows.
 
     The defaults describe a representative single-glazed selective flat-plate
     collector (Solar Keymark range η0 0.75–0.82, a1 3–4 W/(m²·K),
@@ -485,16 +526,16 @@ class SolarThermalCollector(_SunFacingSurface):
         G_b = plane["beam_iam"] if "beam_iam" in plane else K_b * plane["beam"]
         return float(self.eta0_stc * (G_b + K_sky * plane["sky"] + K_gnd * plane["ground"]))
 
+    def _excess_that_loses(self, q: float) -> float:
+        """Uniform temperature above the air [K] at which the collector loses ``q`` [W/m²]."""
+        if q == 0.0:
+            return 0.0
+        slope = self.a1_stc + math.sqrt(self.a1_stc**2 + 4.0 * self.a2_stc * abs(q))
+        return 2.0 * q / slope if slope > 0.0 else math.copysign(math.inf, q)
+
     def stagnation_temperature_K(self, plane: dict, T0_K: float) -> float:
         """Absorber temperature with no flow [K] (all absorbed heat lost)."""
-        S = self.absorbed_irradiance(plane)
-        if self.a2_stc > 0:
-            y = 2.0 * S / (self.a1_stc + np.sqrt(self.a1_stc**2 + 4.0 * self.a2_stc * S))
-        elif self.a1_stc > 0:
-            y = S / self.a1_stc
-        else:
-            y = np.inf
-        return float(T0_K + y)
+        return float(T0_K + self._excess_that_loses(self.absorbed_irradiance(plane)))
 
     def _resolve_plane(self, I_DN: float, I_dH: float, time_s: float | None, plane: dict | None) -> dict:
         if plane is not None:
@@ -552,7 +593,7 @@ class SolarThermalCollector(_SunFacingSurface):
             ``Q_sol_stc`` (absorbed), ``S_sol_stc``, ``X_sol_stc``,
             ``Q_stc_w_in``, ``Q_stc_w_out``, ``Q_stc_pump_w_out``,
             ``T_stc_w_out_K``, ``T_stc_pump_w_out_K``, ``T_stc_w_in_K``,
-            ``T_stc_K`` (mean fluid temperature), ``Q_l_stc``, ``eta_stc``,
+            ``T_stc_K`` (the temperature that loses ``Q_l_stc``), ``Q_l_stc``, ``eta_stc``,
             ``aoi_stc``, ``T_stc_stag_K`` and the plane components
             ``G_stc_beam`` / ``G_stc_sky`` / ``G_stc_ground``.
         """
@@ -597,13 +638,13 @@ class SolarThermalCollector(_SunFacingSurface):
         X_sol_stc = Q_sol_stc - S_sol_stc * T0_K
 
         G_stc = c_w * rho_w * dV_stc
-        x = T_stc_w_in_K - T0_K
-        b = 2.0 * G_stc + A * self.a1_stc
-        c = A * S + 2.0 * G_stc * x
-        # Mean-temperature form: A·a2·y|y| + b·y − c = 0 with y = T_m − T_a.
-        y = 2.0 * c / (b + np.sqrt(b * b + 4.0 * A * self.a2_stc * abs(c)))
-        T_out_K = 2.0 * (T0_K + y) - T_stc_w_in_K
-        Q_l_stc = A * (self.a1_stc * y + self.a2_stc * y * abs(y))
+        rise = _rise_along_collector(T_stc_w_in_K - T0_K, A / G_stc, S, self.a1_stc, self.a2_stc)
+        T_out_K = T_stc_w_in_K + rise
+        Q_l_stc = Q_sol_stc - G_stc * rise
+        if self.a1_stc > 0.0 or self.a2_stc > 0.0:
+            T_stc_K = T0_K + self._excess_that_loses(Q_l_stc / A)
+        else:
+            T_stc_K = T_stc_w_in_K + 0.5 * rise  # nothing is lost at any temperature
 
         T_stc_pump_w_out_K = T_out_K + self.E_stc_pump / G_stc
         Q_stc_w_in = calc_energy_flow(G_stc, T_stc_w_in_K, T0_K)
@@ -622,7 +663,7 @@ class SolarThermalCollector(_SunFacingSurface):
             "T_stc_pump_w_out_K": T_stc_pump_w_out_K,
             "T_stc_w_out_K": T_out_K,
             "T_stc_w_in_K": T_stc_w_in_K,
-            "T_stc_K": T0_K + y,
+            "T_stc_K": T_stc_K,
             "Q_l_stc": Q_l_stc,
             "eta_stc": (Q_stc_w_out - Q_stc_w_in) / (A * G_T) if G_T > 0 else np.nan,
         }

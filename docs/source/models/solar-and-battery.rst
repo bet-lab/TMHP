@@ -208,7 +208,7 @@ loop then runs if its controller allows it at that destination.
 
 On this day the collector runs for 108 steps. For 4 of them, during and
 just after the noon draw, the tank is below 55 °C and receives
-0.39 kWh (``Q_solar_tank [W]``). The other 104 put 9.41 kWh into the
+0.39 kWh (``Q_solar_tank [W]``). The other 104 put 9.40 kWh into the
 ground (``Q_solar_ground [W]``). The collector pump draws 0.45 kWh, which
 ``E_tot [W]`` includes.
 

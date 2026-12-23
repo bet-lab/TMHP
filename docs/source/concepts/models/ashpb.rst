@@ -473,7 +473,7 @@ standard atmosphere (:func:`tmhp.air_properties.air_density`; 1.42 kg/m³ at
 −25 °C, 1.26 at 7 °C, 1.15 at 35 °C). ``NTU_ou [-]``, the outlet temperature
 ``T_ou_a_out`` (fan heat included) and the air exergy flows use that one mass
 flow, so ``c_a * rho(T0) * dV_ou_a * (T_ou_a_out - T0) = E_ou_fan - Q_ref_ou``
-within a row. Against standard air at 15 °C (1.225 kg/m³) the COP at
+within a row that is not averaged over frost. Against standard air at 15 °C (1.225 kg/m³) the COP at
 nameplate capacity is 0.2 % higher at A7/W35 and 0.2 to 0.7 % higher at −7 °C;
 from 25 to 45 °C outdoors it is typically 0.2 to 0.5 % lower. See :ref:`ashp-air-density` for what is left on
 the volume flow and what is left out.
@@ -526,8 +526,8 @@ multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):
       - −2.32
       - −1.74
     * - ``dV_ou_a [m3/s]``
-      - 1.174
-      - 1.020
+      - 1.117
+      - 0.976
     * - ``E_ou_fan [W]``
       - 109.9
       - 71.4
@@ -538,8 +538,8 @@ multipliers differ: capacity 0.843 dry and 0.852 wet, power 0.919 and 0.928):
       - 2.761
       - 2.881
     * - ``Q_ou_sensible`` / ``Q_ou_latent [W]``
-      - 4,456 / 0
-      - 3,443 / 1,033
+      - 4,241 / 0
+      - 3,296 / 989
     * - ``w_ou_a_in`` → ``w_ou_a_out [g/kg]``
       - 3.68 → 3.68
       - 3.68 → 3.40
@@ -556,7 +556,7 @@ What the coil assumes, beyond the indoor wet coil's assumptions:
   frost-free cycle of the wet coil as it multiplied that of the dry one, at
   that cycle's evaporating temperature.
   ``m_dot_ou_condensate [kg/s]`` is the water the frost-free coil takes out,
-  scaled like every rate.
+  scaled like the heat of the coil (:doc:`/concepts/shared/frost`).
 - **The surface is at the evaporating temperature.** A real fin surface is
   warmer by the fin, tube and refrigerant-side resistance (and, frosted, by the
   frost), so it starts to take water out at somewhat more humid air and takes

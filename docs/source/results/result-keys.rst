@@ -230,7 +230,7 @@ reference temperature ``T0`` and can be negative; only their differences are hea
       - Indoor-coil duty on the refrigerant side, before indoor-fan heat: heat delivered in heating, heat removed in cooling. All sensible for a dry coil; with ``RH_room`` given (ASHP) the sum of ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]``.
     * - ``Q_ref_ou [W]``
       - ASHP, ASHPB
-      - Outdoor-coil duty: heat absorbed from outdoor air in heating (and by the boiler), rejected to it in cooling.
+      - Outdoor-coil duty: heat absorbed from outdoor air in heating (and by the boiler), rejected to it in cooling. On a frosting row the net mean, what the defrost gives back to the coil taken off: the delivered heat less ``E_cmp − Q_cmp_loss``, which is less than ``m_dot_ref`` times the enthalpy difference across the evaporator (:doc:`/concepts/shared/frost`).
     * - ``Q_ref_tank [W]``
       - ASHPB, GSHPB, WSHPB
       - Heat the condenser delivers to the tank water.
@@ -490,7 +490,7 @@ or ``E_tot``.
       - Supply air, fan heat included.
     * - ``dV_ou_a [m3/s]``
       - ASHP, ASHPB
-      - Outdoor airflow, a volume at the coil inlet temperature.
+      - Outdoor airflow, a volume at the coil inlet temperature. On a frosting row it is scaled with ``Q_ref_ou [W]``, so that ``T_ou_a_mid`` stays that of the frost-free coil.
     * - ``dV_iu_a [m3/s]``
       - ASHP, GSHP
       - Indoor airflow, a volume at the coil inlet temperature.
@@ -895,7 +895,7 @@ without a running cycle carry NaN or 0.
       - Exergy efficiency of the outdoor fan.
     * - ``X_eff_ou_hx [-]``
       - ASHP, ASHPB (d)
-      - Exergy efficiency of the outdoor coil: ``1 − Xc_ou_hx / (exergy of the refrigerant and the air entering it)``.
+      - Exergy efficiency of the outdoor coil: ``1 − Xc_ou_hx / (exergy of the refrigerant and the air entering it)``; on a frosting row the compressor work spent at the coil (``Xc_ou_hx [W]``) enters it too.
     * - ``X_eff_pmp [-]``
       - GSHP (d)
       - Exergy efficiency of the source-loop pump.
@@ -955,7 +955,7 @@ without a running cycle carry NaN or 0.
       - Exergy leaving the ground-side heat exchanger.
     * - ``X_out_cmp [W]``
       - ASHP, GSHP (d)
-      - Exergy leaving the compressor.
+      - Exergy leaving the compressor: ``X_ref_cmp_out [W]``, and on a frosting ASHP row the work it spends at the outdoor coil (``Xc_ou_hx [W]``).
     * - ``X_out_exp [W]``
       - ASHP, GSHP (d)
       - Exergy leaving the expansion valve.
@@ -1024,7 +1024,7 @@ without a running cycle carry NaN or 0.
       - Exergy consumed (destroyed) in the ground-side heat exchanger, both streams: the refrigerant from the expansion valve to the compressor inlet (superheating included; the reverse in cooling) and the loop fluid from the pump to the borehole. Not the same control volume as ``Xc_ground [W]``.
     * - ``Xc_cmp [W]``
       - ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)
-      - Exergy consumed (destroyed) in the compressor.
+      - Exergy consumed (destroyed) in the compressor: its shell loss ``Q_cmp_loss [W]`` and ``T0`` times the entropy gain of the gas. On a frosting row the compressor work that ``m_dot_ref [kg/s]`` does not carry is in ``Xc_ou_hx [W]``.
     * - ``Xc_exp [W]``
       - ASHP, GSHP (d), ASHPB (d), GSHPB (d), WSHPB (d)
       - Exergy consumed (destroyed) in the expansion valve.
@@ -1045,7 +1045,7 @@ without a running cycle carry NaN or 0.
       - Exergy consumed (destroyed) in the outdoor fan.
     * - ``Xc_ou_hx [W]``
       - ASHP, ASHPB (d)
-      - Exergy consumed (destroyed) in the outdoor coil: refrigerant and outdoor air in, minus refrigerant and air (before the fan) out.
+      - Exergy consumed (destroyed) in the outdoor coil: refrigerant and outdoor air in, minus refrigerant and air (before the fan) out. On a frosting row it includes the compressor work that frost and defrost take, ``E_cmp − Q_cmp_loss − m_dot_ref (h_ref_cmp_out − h_ref_cmp_in)`` (:doc:`/concepts/shared/frost`).
     * - ``Xc_pmp [W]``
       - GSHP (d), GSHPB (d), WSHPB (d)
       - Exergy consumed (destroyed) in the source-loop pump.

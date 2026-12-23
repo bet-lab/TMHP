@@ -176,7 +176,10 @@ air's temperature change carries the coil's sensible heat and the fan power,
 ``Q_iu_latent [W]`` besides (default 4 kW unit, 35/27 °C, 50 % room humidity:
 −3 217.9 W on the air, of which 23.1 W of fan heat, and 759.0 W latent for
 the 4 000 W the refrigerant takes up). A row averaged over frost keeps the
-identity on the indoor side.
+identity on the indoor side. On its outdoor side the coil's part holds
+(``T_ou_a_mid`` with ``Q_ou_sensible [W]``), and the fan's does not: the
+fan's power and the coil's heat are averaged differently
+(:doc:`/concepts/shared/frost`).
 
 At a fixed fan volume flow, cold outdoor air therefore carries more heat
 capacity than standard air at 15 °C (1.225 kg/m³): 16 % more at −25 °C, 6.5 %
@@ -687,16 +690,16 @@ frost and defrost included:
       - 0
       - 1,056
       - 0
-      - 957
+      - 914
       - 0
-      - 574
+      - 545
     * - Water taken out [kg/h]
       - 0
       - 1.52
       - 0
-      - 1.22
+      - 1.16
       - 0
-      - 0.73
+      - 0.69
     * - ``cop_sys [-]``
       - 4.45
       - 4.72

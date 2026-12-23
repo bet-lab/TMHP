@@ -67,6 +67,18 @@ jobs:
           test -s cycle_data.json
           touch cycle_data.full.stamp cycle_data.json
 
+      - name: Cache the record of the figure data
+        uses: actions/cache@v4
+        with:
+          # The record of the docs job in tests.yml: a deployment computes only the figures whose sources changed.
+          # An older record is safe to restore: a figure whose sources or file differ from it is computed again.
+          path: docs/build/figures.json
+          key: >-
+            figure-record-${{ runner.os }}-${{ env.UV_PYTHON }}-${{ hashFiles('uv.lock', 'src/tmhp/**', 'scripts/data/**',
+            'docs/source/**/*.rst', 'docs/source/_static/data/figures/*.json', 'validation/**') }}
+          restore-keys: |
+            figure-record-${{ runner.os }}-${{ env.UV_PYTHON }}-
+
       - name: Build Sphinx Documentation
         run: make -C docs html DOCS_DATA_PROFILE=full DOCS_FRESH_DATA=1
 

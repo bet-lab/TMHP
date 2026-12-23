@@ -489,7 +489,7 @@ warning category: ``tmhp.OperatingLimitWarning``, a ``UserWarning``. The run
 above ends with one, which counts both steps and says what to do.
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 22 78
 

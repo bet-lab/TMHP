@@ -1343,6 +1343,15 @@ nav.toc a.is-active,
 .yue :is(.failure-reason, .reduced-duty-limit) > details { margin-block: .25rem 0; }
 .yue :is(.reason-scope, .reason-meaning, .reason-next, .reason-result dd) code { font-weight: 500; }
 
+/* The host matrix: a word per level, and a tint only where a host does not pass. */
+.yue .host-matrix :is(th, td):nth-child(n + 3):nth-child(-n + 7) { padding-inline: .3rem; text-align: center; }
+.yue .host-matrix th .level { display: block; font-size: .75rem; font-weight: 400; color: var(--rx-ink-muted); }
+.yue .host-matrix td:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yue .host-matrix td:has(.level-fail) { background-color: var(--rx-red-3); }
+.yue .host-matrix td:has(.level-blocked) { background-color: var(--rx-amber-3); }
+.yue .host-matrix .level-fail { font-weight: 600; color: var(--rx-red-11); }
+.yue .host-matrix .level-blocked { font-weight: 600; color: var(--rx-amber-11); }
+
 /* Respond to the article column, which can narrow when a sidebar appears. */
 /* Constructor tables: an argument's name, default and unit are never broken inside, so
  * the automatic layout gives the meaning the rest of the width. */
@@ -1403,6 +1412,37 @@ nav.toc a.is-active,
         margin-inline: auto;
         text-wrap: balance;
     }
+
+    /* A name and its text: the name heads its row, and neither needs the label of its column. */
+    .stack-term.stackable-table td::before { content: none; }
+    .yue .stack-term.stackable-table td:first-child { font-weight: 600; }
+
+    /* The host, its path and the date take a line each; the five levels share one. */
+    .yue .table-wrapper .host-matrix.stackable-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: .15rem .25rem;
+    }
+    .yue .table-wrapper .host-matrix.stackable-table td:is(:nth-child(-n + 2), :last-child) { grid-column: 1 / -1; }
+    .yue .table-wrapper .host-matrix.stackable-table td:nth-child(n + 3):nth-child(-n + 7) {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: .25rem .1rem;
+        text-align: center;
+        overflow-wrap: normal;
+    }
+    .host-matrix.stackable-table td:nth-child(-n + 2)::before { content: none; }
+    .host-matrix.stackable-table td:nth-child(n + 3):nth-child(-n + 7)::before {
+        font-size: .72rem;
+        font-weight: 400;
+        line-height: 1.3;
+        text-wrap: balance;
+    }
+    .host-matrix.stackable-table td:last-child::before { display: inline; margin-inline-end: .4em; font-weight: 400; }
+    .yue .host-matrix.stackable-table td:first-child { font-weight: 600; }
+    .yue .host-matrix.stackable-table td > p { margin-block: 0; }
+    .yue .host-matrix.stackable-table td:last-child > p { display: inline; }
 
     /* A name, a short value and a text: the first two share a line where they fit, the text runs under them. */
     .yue .table-wrapper .stack-entry.stackable-table tbody tr {

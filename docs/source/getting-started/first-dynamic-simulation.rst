@@ -60,7 +60,7 @@ time step. These columns describe the run above:
 .. list-table::
     :header-rows: 1
     :widths: 32 68
-    :class: stack-narrow
+    :class: stack-narrow stack-term
 
     * - Column
       - What it holds

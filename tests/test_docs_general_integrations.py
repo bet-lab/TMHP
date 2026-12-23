@@ -47,18 +47,33 @@ def _raw(relative: str) -> str:
 # --- Verified hosts and links -----------------------------------------------------------------------------
 
 
-def test_the_fmpy_rows_summarise_the_compatibility_record() -> None:
+def test_the_overview_sums_up_the_compatibility_matrix() -> None:
+    """Each Verified cell of the overview's host table says what the matrix shows for that host."""
     record = _page("integrations/compatibility.rst")
-    fmpy = record.split("`FMPy <https://github.com/CATIA-Systems/FMPy>`_")[1].split("* - `fmusim")[0]
-    assert "FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64 - L0–L3" in fmpy
-    page = _page("integrations/index.rst")
-    row = page.split("`FMPy <https://github.com/CATIA-Systems/FMPy>`_")[1].split("* - `Simulink")[0]
-    assert row.rstrip().endswith("- FMI 2.0 and 3.0, L0–L3 (Linux, Windows)")
+    page = _page("integrations/index.rst").split("Programs that run the FMU ===", 1)[1]
+    rows = [row for row in re.split(r"(?:^| )\* - ", page.split(" The levels run from L0", 1)[0])[2:]]
+    verified = {re.sub(r"^`([^<`]+?) <.*", r"\1", row): row.rsplit(" - ", 1)[1].strip() for row in rows}
+    passed, l3_failed = "- Pass - Pass - Pass - Pass - –", "- Pass - Pass - Pass - :level-fail:`Fail` - –"
+    for host, words, shown in (
+        ("FMPy", "FMI 2.0 and 3.0, L0–L3 (Linux, Windows)", (f"FMI 2.0 and 3.0, Linux and Windows {passed}",)),
+        (
+            "Simulink FMU block",
+            "FMI 2.0; FMI 3.0 up to L2",
+            (f"FMI 2.0, Linux {passed}", f"FMI 3.0, Linux {l3_failed}"),
+        ),
+        ("OpenModelica / OMSimulator", "OMSimulator, FMI 2.0", (f"FMI 2.0, Linux {passed}",)),
+        ("Modelica Buildings Library", "Weather coupling (L4)", ("reader, Linux - Pass - Pass - Pass - – - Pass",)),
+        ("Dymola", "Not tested", ("**Dymola** and **MATLAB** through ``pyenv`` have not been tested.",)),
+    ):
+        assert verified[host] == words, host
+        first = {"Simulink FMU block": "`Simulink", "OpenModelica / OMSimulator": "* - OMSimulator"}.get(host, host)
+        after = record.split(first, 1)[1] if host != "Dymola" else record
+        assert all(line in after for line in shown), host
 
 
 def test_external_documentation_links_name_the_verified_versions() -> None:
     record = _page("integrations/compatibility.rst")
-    (energyplus,) = re.findall(r"Verified with EnergyPlus (\d+)\.(\d+)\.\d+", record)
+    (energyplus,) = re.findall(r"\* - EnergyPlus (\d+)\.(\d+)\.\d+", record)
     (openmodelica,) = re.findall(r"`OpenModelica <https://openmodelica.org/>`_ (\d+\.\d+\.\d+)", record)
     plugins = f"https://bigladdersoftware.com/epx/docs/{energyplus[0]}-{energyplus[1]}/input-output-reference/"
     users_guide = f"https://openmodelica.org/doc/OpenModelicaUsersGuide/v{openmodelica}/omsimulator.html"

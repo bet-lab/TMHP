@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 172">
+  <rect class="dw-box" x="1" y="53" width="148" height="66" rx="4"/>
+  <text class="dw-text dw-strong" x="15" y="81">Scenario</text>
+  <text class="dw-small" x="15" y="102">inputs of every step</text>
+
+  <path class="dw-line" d="M149 86H182"/>
+  <path class="dw-line" d="M207 34H182V138H207"/>
+  <path class="dw-head is-ink" d="M216 34L207 29V39Z"/>
+  <path class="dw-head is-ink" d="M216 138L207 133V143Z"/>
+
+  <rect class="dw-box" x="217" y="1" width="212" height="66" rx="4"/>
+  <text class="dw-text dw-strong" x="231" y="29">Host program</text>
+  <text class="dw-small" x="231" y="50">runs the FMU</text>
+
+  <rect class="dw-box" x="217" y="105" width="212" height="66" rx="4"/>
+  <text class="dw-text dw-strong" x="231" y="133">Python, same commit</text>
+  <text class="dw-small" x="231" y="154">runs the class inside the FMU</text>
+
+  <path class="dw-line" d="M429 34H520V60H532"/>
+  <path class="dw-line" d="M429 138H520V112H532"/>
+  <path class="dw-head is-ink" d="M541 60L532 55V65Z"/>
+  <path class="dw-head is-ink" d="M541 112L532 107V117Z"/>
+  <text class="dw-small" x="443" y="26">outputs</text>
+  <text class="dw-small" x="443" y="156">reference</text>
+
+  <rect class="dw-box" x="542" y="43" width="112" height="86" rx="4"/>
+  <text class="dw-text dw-strong" x="556" y="81">Comparator</text>
+  <text class="dw-small" x="556" y="102">within 1e-9</text>
+
+  <path class="dw-line" d="M654 86H674"/>
+  <path class="dw-head is-ink" d="M683 86L674 81V91Z"/>
+  <rect class="dw-box" x="684" y="53" width="99" height="66" rx="4"/>
+  <text class="dw-text dw-strong" x="698" y="81">Receipt</text>
+  <text class="dw-small" x="698" y="102">L0 to L4</text>
+</svg>

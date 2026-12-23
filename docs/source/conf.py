@@ -293,6 +293,10 @@ moved_sections = {
         "validation-implied-indoor-conductance": "validation/indoor-coil#validation-implied-indoor-conductance",
     },
     "integrations/compatibility": {
+        "scenarios": "contributing/host-protocol#scenarios",
+        "oracle-and-tolerances": "contributing/host-protocol#oracle-and-tolerances",
+        "receipts": "contributing/host-protocol#receipts",
+        "references": "contributing/host-protocol#references",
         "running-the-tests": "contributing/host-tests#running-the-tests",
         "running-fmusim": "contributing/host-tests#running-fmusim",
         "compat-fmusim": "contributing/host-tests#compat-fmusim",

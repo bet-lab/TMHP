@@ -139,7 +139,7 @@ Python version. The importing program then has to find them:
 .. list-table::
    :header-rows: 1
    :widths: 30 70
-   :class: stack-narrow
+   :class: stack-narrow stack-term
 
    * - Importing program
      - What it needs

@@ -16562,7 +16562,7 @@
     "cop_cat": 1.73,
     "cop_mod": null,
     "delta_pct": null,
-    "failure_reason": "condensing_temp_above_max",
+    "failure_reason": "discharge_temp_above_max",
     "usable": false
   },
   {

@@ -303,9 +303,7 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
 
     The compressor of the case is least efficient at mid speed (``_mid_speed_dip``), with the outdoor fan held at
     its largest airflow, at -25 degC outdoor and a 24 degC room: 3 kW runs as asked, a 2 kW request runs at a
-    smaller duty (1.06 kW, held by the discharge limit), and a 1.4 kW request is off although 1.05 kW runs. (With
-    the former discharge-temperature control, before #357: 1.922 kW and 2.6 kW ran, 2 kW ran at a smaller duty,
-    and one request from 1.92275 to 1.924 kW was off.)
+    smaller duty (1.06 kW, held by the discharge limit), and a 1.4 kW request is off although 1.05 kW runs.
     """
     text = _flat(page)
     assert (

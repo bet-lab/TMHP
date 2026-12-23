@@ -90,10 +90,12 @@ Common to all families
     * - ``discharge_temp_above_max``
       - The compressor discharge temperature exceeds ``T_dis_max``
         (default 150 °C for R32, 135 °C for every other refrigerant;
-        ``T_dis_max=None`` switches the check off) at the set suction
-        superheat, at the requested duty and at every smaller duty the model
-        tried. The suction is not wetted and no liquid is injected to hold
-        it. A
+        ``T_dis_max=None`` switches the check off) at the requested duty and
+        at every smaller duty the model tried, or, for a boiler, at the
+        smallest of them where another limit refused the request itself. The
+        suction is dry at the set superheat unless
+        ``x_suction_min`` below 1 lets the model cool it
+        (:ref:`suction-cooling-option`). A
         request for which the search finds a *smaller* duty that runs is not
         a failure: it returns that duty with ``capacity_clamped == "max"`` and
         ``capacity_binding == "discharge_temperature"``. A dynamic boiler step
@@ -121,8 +123,9 @@ Common to all families
         dynamic). The reason is reported when no duty fits — the tank, room
         or ground is itself at the limit — and for a boiler request with no
         cycle, its condensing temperature at or above the critical point,
-        when a tenth of the request is refused by the condensing limit.
-        Where a tenth of it is also at or above the critical point, the
+        when a tenth of the request is refused by the condensing limit
+        (``discharge_temp_above_max`` when the discharge temperature refuses
+        it). Where a tenth of it is also at or above the critical point, the
         request is ``cycle_invalid``.
       - Off row with zero heat and power, and NaN COP.
 
@@ -358,8 +361,10 @@ more than one is active, the first of these names it:
 ``"compressor"`` is also the value for a request met at the speed ceiling
 without any reduction. When the search finds no smaller duty that runs, the
 result is the off state with the request's own ``failure_reason``; a boiler
-whose smallest duty tried condenses above the limit reports
-``condensing_temp_above_max`` instead, since every larger duty does too.
+whose smallest duty tried is refused by the discharge or the condensing
+temperature reports ``discharge_temp_above_max`` or
+``condensing_temp_above_max`` instead, since that limit keeps the unit off
+whatever stopped the larger duties.
 
 Not reduced: ``cycle_invalid`` for any other cause, ``t_cond_below_t_in``,
 ``optimizer_failed`` and ASHPB's ``hx_not_converged`` with ``failure_detail ==
@@ -368,10 +373,10 @@ condensing temperature -- the tank temperature plus the condenser approach
 the duty needs -- at or above the critical point. With the condensing limit
 it is treated as beyond that limit: reduced onto it when a smaller duty runs
 and the duties that run end on the limit, reported as
-``condensing_temp_above_max`` when a tenth of the request is still above the
-limit, and otherwise left as it is. With ``T_cond_max=None`` it stays a
-failure: the largest smaller duty would sit on the critical point itself, a
-state no machine runs at.
+``condensing_temp_above_max`` or ``discharge_temp_above_max`` when that limit
+refuses a tenth of the request, and otherwise left as it is. With
+``T_cond_max=None`` it stays a failure: the largest smaller duty would sit on
+the critical point itself, a state no machine runs at.
 
 .. _failure-detail:
 
@@ -575,12 +580,12 @@ named by ``capacity_binding`` (the quoted values marked *binding*).
       - What to do
     * - ``discharge_temp_above_max``, ``"discharge_temperature"`` (binding)
       - The compressor discharge temperature is above its protection limit
-        T_dis_max at the given suction superheat (the suction is not wetted
-        and no liquid is injected to hold it).
+        T_dis_max.
       - Reduce the temperature lift (a lower tank or supply temperature, or a
         warmer source), or use a refrigerant that discharges cooler (R290,
         R134a) or the efficiency map of the actual compressor. T_dis_max=<°C>
-        sets the limit of another compressor.
+        sets the limit of another compressor, and x_suction_min=<x> below 1
+        describes one that cools its suction to hold the limit.
     * - ``condensing_temp_above_max``, ``"condensing_temperature"`` (binding)
       - The condensing temperature is above T_cond_max, the top of the
         compressor envelope.
@@ -766,12 +771,12 @@ the recommended lever to pull when you hit each one.
     :color: danger
 
     The solved operating point (boilers) or every candidate the search
-    tried (ASHP, GSHP) discharges above ``T_dis_max`` at the set suction
-    superheat, and the search of smaller duties finds no duty inside the
+    tried (ASHP, GSHP) discharges above ``T_dis_max``, and the search of
+    smaller duties finds no duty inside the
     limit. This reason also applies when the discharge limit rules out a
-    low-speed request but a larger duty would run. The suction is dry: the
-    superheat is not lowered and the suction is not wetted to hold the limit
-    (until #357 a discharge-temperature control did both). The defaults are
+    low-speed request but a larger duty would run. By default the suction is
+    dry: the superheat is not lowered and the suction is not wetted to hold
+    the limit. The defaults of ``T_dis_max`` are
     compressor protection settings (:mod:`tmhp.compressor_envelope`). The
     share of the compressor input that leaves the shell instead of reaching
     the gas is that of the one compressor the default maps were measured on
@@ -783,9 +788,11 @@ the recommended lever to pull when you hit each one.
     it discharges at 160 and 190 °C there. The same boiler against a 55 °C
     tank runs at −9 °C from its speed floor (2.61 kW) to about 3.5 kW, and at
     −10 °C no duty runs: every request from 0.5 to 15 kW is refused for the
-    discharge temperature. Real units at such conditions use injection
-    (liquid or vapour) or two-stage compression, which the single-stage cycle
-    does not describe.
+    discharge temperature. Real units at such conditions cool the suction or
+    use injection (liquid or vapour) or two-stage compression. The first can
+    be switched on with ``x_suction_min`` below 1
+    (:ref:`suction-cooling-option`); the single-stage cycle does not describe
+    the others.
 
     **What to do.** Treat the point as outside the single-stage envelope.
     For a sensitivity study, ``T_dis_max=None`` removes the discharge limit;

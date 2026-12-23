@@ -71,16 +71,9 @@ def _notices(fn, action: str = "always"):
 
 @pytest.fixture(scope="module")
 def machines() -> dict:
-    """One machine per family and limit, built once.
-
-    The air-source machines keep the superheat stage of the discharge-temperature control only
-    (``x_suction_min=1``). On the compressor maps of 2026-11-21 (#222) the wet-suction stage holds the
-    discharge of R32 at ``T_dis_max`` until the pressure-ratio ceiling binds (the boiler at W55 runs down
-    to A-21 at suction quality 0.925 and stops on ``pr_above_max`` at A-25), so with that stage the
-    discharge limit is not reached in a reachable scenario.
-    """
+    """One machine per family and limit, built once (the default dry suction: the discharge limit stops R32)."""
     return {
-        "ASHPB": _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", x_suction_min=1.0),
+        "ASHPB": _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32"),
         "GSHPB": _quiet(tmhp.GroundSourceHeatPumpBoiler, source_fluid="water"),
         "WSHPB": _quiet(tmhp.WaterSourceHeatPumpBoiler),
         # A pressure-ratio ceiling just above the floor: no cycle for the lift asked.
@@ -92,7 +85,7 @@ def machines() -> dict:
             PR_cycle_min=1.0,
             PR_cycle_max=2.0,
         ),
-        "ASHP": _quiet(tmhp.AirSourceHeatPump, x_suction_min=1.0),
+        "ASHP": _quiet(tmhp.AirSourceHeatPump),
         "GSHP": _quiet(tmhp.GroundSourceHeatPump),
         "GSHP-pr": _quiet(tmhp.GroundSourceHeatPump, ref="R32", Ts=0.0, PR_cycle_max=1.6, R_b=0.12, t_max_s=3600),
     }

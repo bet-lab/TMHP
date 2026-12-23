@@ -1057,9 +1057,9 @@ def test_surrogate_with_real_model_at_the_discharge_temperature_ceiling(monkeypa
     (150 degC) at a reduced duty (``capacity_clamped='max'``). The loop gets that duty, not
     the request, and the machine is metered for all of it.
 
-    Between #222 and #357 the scenario was the condensing-temperature ceiling: the wet-suction
-    control held the discharge of this machine at 150 degC until the condensing temperature
-    bound. With the suction always dry the discharge limit binds first again.
+    With the optional discharge-temperature control the scenario would be the
+    condensing-temperature ceiling: a wet suction holds the discharge of this machine at
+    150 degC until the condensing temperature binds.
     """
     from tmhp.integrations import energyplus_plugin as plugin
 

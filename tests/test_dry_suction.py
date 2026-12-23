@@ -1,11 +1,11 @@
-"""Every model compresses a dry suction (issue #357).
+"""By default every model compresses a dry suction (issue #357).
 
-No state any model computes has a suction quality below 1: the cycle runs at the given superheat, capped by the
-evaporator approach, and a discharge above ``T_dis_max`` is answered with a smaller duty or the unit off -- the suction
-is never wetted to hold the limit. A spy on the one function every family computes its suction state with records
-the quality of every cycle evaluated, the operating-point searches' candidates included, over steady points where the
-discharge limit binds and over short dynamic runs. A mutation that wets the suction to quality 0.9 (the floor of the
-former control) is caught by the same check.
+With the default ``x_suction_min=1`` no state any model computes has a suction quality below 1: the cycle runs at the
+given superheat, capped by the evaporator approach, and a discharge above ``T_dis_max`` is answered with a smaller duty
+or the unit off. A spy on the one function every family computes its suction state with records the quality of every
+cycle evaluated, the operating-point searches' candidates included, over steady points where the discharge limit binds
+and over short dynamic runs. The spy sees the wet suction of the optional discharge-temperature control
+(``x_suction_min=0.9``), and a mutation that wets the suction without reporting it is caught by the row check.
 """
 
 from __future__ import annotations
@@ -159,8 +159,20 @@ def test_no_dynamic_run_computes_a_wet_suction(key: str, monkeypatch: pytest.Mon
     _assert_dry(seen)
 
 
+@pytest.mark.parametrize("key", list(CASES))
+def test_the_spy_sees_the_wet_suction_of_the_option(key: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The same points with ``x_suction_min=0.9``: wet states are computed, none below that quality."""
+    seen = _spy(monkeypatch)
+    case, kwargs = CASES[key][-1]
+    model, result = FAMILIES[key].run("R32", case, x_suction_min=0.9, **kwargs)
+    qualities = [x for x in seen if math.isfinite(x)]
+    assert 0.9 - 1e-9 <= min(qualities) < 1.0
+    if is_reported_running(result):
+        assert check_suction_quality(model, result) == []
+
+
 def test_a_suction_wetted_to_quality_0_9_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The mutation the former control made: the spy and the row check both see it."""
+    """A wet suction the row does not report: the spy and the row check both see it."""
     seen = _spy(monkeypatch, wet_quality=0.9)
     model, result = FAMILIES["ASHPB"].run("R32", CASES["ASHPB"][0][0])
     assert seen and min(seen) == pytest.approx(0.9)

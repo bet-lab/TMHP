@@ -531,8 +531,9 @@ SEARCH_METHOD = (
 )
 OFF_STATE = (
     "When the search finds no smaller duty that runs, the result is the off state with the request's own "
-    "``failure_reason``; a boiler whose smallest duty tried condenses above the limit reports "
-    "``condensing_temp_above_max`` instead, since every larger duty does too."
+    "``failure_reason``; a boiler whose smallest duty tried is refused by the discharge or the condensing temperature "
+    "reports ``discharge_temp_above_max`` or ``condensing_temp_above_max`` instead, since that limit keeps the unit "
+    "off whatever stopped the larger duties."
 )
 COIL_EXCESS = (
     "Boilers report this reason when their search of smaller duties finds none that runs, and ASHPB also at once when "
@@ -565,8 +566,9 @@ LIMITS_PAGE_SEARCH_PHRASES = (CONSTANT_FAN,)
 #: The boilers' duty search, on the compressor page (*Answering a point outside the envelope*).
 COMPRESSOR_PAGE_SEARCH_PHRASES = (
     "The limits are not monotone in the duty, so the duty the search finds need not be the largest one that runs. If "
-    "it finds none the off state carries the request's own reason (``condensing_temp_above_max`` instead when the "
-    "smallest duty tried condenses above the limit, as every larger one then does),",
+    "it finds none the off state carries the request's own reason, or ``discharge_temp_above_max`` or "
+    "``condensing_temp_above_max`` when the smallest duty tried is refused by that limit: no smaller request would run "
+    "either, whatever stopped the larger one.",
     "otherwise at the duty the same search finds, whose heat then sets the run time and the step-average rates",
     "a step for which the search finds no duty that runs is an off step with the reason.",
 )
@@ -645,9 +647,8 @@ def _own_solve(model):
 
 
 def test_a_boiler_search_between_rungs_refused_by_different_limits() -> None:
-    # R290 with a discharge limit of 110 degC: the default R32 unit had this at a 55 degC tank and -24 degC outdoors
-    # with the former discharge-temperature control; with the suction dry at the set superheat (#357) no default
-    # unit has a duty that runs between two rungs refused for different reasons.
+    # R290 with a discharge limit of 110 degC: with the suction dry at the set superheat (#357) no default unit has a
+    # duty that runs between two rungs refused for different reasons.
     model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", T_dis_max=110.0)
 
     def own(*args) -> dict:  # a duty's own solve, without the search

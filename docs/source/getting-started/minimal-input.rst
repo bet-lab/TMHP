@@ -265,7 +265,8 @@ Each can be switched off to see the bare cycle.
         superheat) or condensing above ``T_cond_max``. A request that a
         smaller duty meets runs at that duty
       - ``PR_cycle_max``, ``T_dis_max=None``, ``T_cond_max=None``
-        (:doc:`/results/operating-limits`)
+        (:doc:`/results/operating-limits`); ``x_suction_min`` below 1 cools
+        the suction to hold ``T_dis_max`` (:ref:`suction-cooling-option`)
     * - Below the minimum speed
       - No on/off cycling and no minimum output set beforehand: a request no
         operating point delivers is the unit off, the whole request unmet
@@ -326,7 +327,7 @@ the default size.
         single U-tube in a 160 mm borehole
       - GSHP, GSHPB
     * - Superheat and subcooling
-      - 3 K / 3 K (ASHP, GSHPB), 5 K / 5 K (GSHP, ASHPB, WSHPB)
+      - 5 K / 3 K (ASHP, GSHPB), 5 K / 5 K (GSHP, ASHPB, WSHPB)
       - all
     * - Room temperature when none is given
       - 27 °C (the cooling rating condition) — pass ``T_a_room`` for heating

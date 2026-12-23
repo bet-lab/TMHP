@@ -444,7 +444,7 @@
    "none",
    "none",
    "none",
-   "condensing_temp_above_max",
+   "discharge_temp_above_max",
    "capacity_short",
    "capacity_short",
    "capacity_short",
@@ -546,7 +546,7 @@
    "none",
    "none",
    "none",
-   "condensing_temp_above_max",
+   "discharge_temp_above_max",
    "capacity_short",
    "capacity_short",
    "capacity_short",
@@ -764,7 +764,7 @@
   },
   {
    "row": 10,
-   "reason": "condensing_temp_above_max"
+   "reason": "discharge_temp_above_max"
   },
   {
    "row": 11,

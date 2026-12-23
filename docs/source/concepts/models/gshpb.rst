@@ -170,6 +170,8 @@ Two relations hold in every running result (``analyze_steady`` and each
 - **Suction superheat.** The gas leaves the evaporator no hotter than the
   entering ground fluid: the superheat is ``dT_superheat`` or the evaporator
   approach less ``dT_hx_min``, whichever is smaller (the same cap as ASHPB).
+  With ``x_suction_min`` below 1 the discharge limit can lower it further
+  (:ref:`suction-cooling-option`).
 - **Tank heat exchanger on a speed bound.** When the request is below what the
   compressor delivers at ``rps_min`` (``capacity_clamped == "min"``) or above
   its ``rps_max`` duty (``"max"``), the condensing temperature is solved from

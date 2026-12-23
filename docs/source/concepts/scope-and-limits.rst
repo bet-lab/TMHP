@@ -149,14 +149,17 @@ The refrigerant cycle
       - Not flagged. ``T_ref_cmp_out [°C]`` follows the discharge
         temperatures of that compressor, not those of the machine modelled
     * - Discharge temperature held by the duty alone
-      - The suction stays dry at the set superheat. A point whose discharge is
-        above ``T_dis_max`` runs at a smaller duty or is off; a smaller
-        superheat, a wet suction and liquid or vapour injection, by which real
-        units also hold it, are not modelled
-      - The limit binds on 16 of the 153 air-to-water catalogue points of the
-        scored units, all R32: 10 are delivered short and 6 are off. None of
+      - By default the suction stays dry at the set superheat, and a point
+        whose discharge is above ``T_dis_max`` runs at a smaller duty or is
+        off. ``x_suction_min`` below 1 adds a smaller superheat and a wet
+        suction (:ref:`suction-cooling-option`), on maps fitted to dry
+        suction and without evaluating whether the compressor tolerates it.
+        Liquid and vapour injection are not modelled
+      - The limit binds on 17 of the 153 air-to-water catalogue points of the
+        scored units, all R32: 10 are delivered short and 7 are off. None of
         them is scored (:ref:`the limit against the catalogues
-        <discharge-limit-against-catalogues>`)
+        <discharge-limit-against-catalogues>`). Rows the option acted on have
+        ``discharge_control == True``
     * - No pressure drop
       - Heat exchangers and lines are isobaric and the expansion is
         isenthalpic; superheat and subcooling are set values, not the result

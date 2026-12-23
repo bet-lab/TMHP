@@ -48,8 +48,9 @@
       ``AirSourceHeatPumpBoiler``;
     - the 3 K suction superheat of ``AirSourceHeatPump`` and
       ``GroundSourceHeatPumpBoiler`` of before the 5 K of every model
-      (issue #357, ``dT_superheat=3.0``). The wet suction of the former
-      discharge-temperature control is not held: no model has it any more.
+      (issue #357, ``dT_superheat=3.0``). The discharge-temperature control
+      that was on by default then is not held: a test that needs it gives
+      ``x_suction_min``.
 
     These are explicit inputs given on the test's behalf -- the constructors
     still take them through ``default_input_estimates`` -- so the scenario

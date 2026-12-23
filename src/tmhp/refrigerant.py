@@ -153,6 +153,7 @@ def calc_ref_state(
     dT_superheat: float = 0.0,  # [K] evaporator outlet superheat (State 1* → 1)
     dT_subcool: float = 0.0,  # [K] condenser outlet subcool (State 3* → 3)
     is_active: bool = True,  # active flag (returns nan-filled dict when False)
+    x_suction: float = 1.0,  # [-] compressor-inlet vapour quality (< 1: wet suction, superheat ignored)
 ) -> dict[str, Any]:
     """Compute the four thermodynamic state points of the refrigerant cycle.
 
@@ -175,9 +176,16 @@ def calc_ref_state(
     expander ports; the ``mode`` argument is preserved verbatim under the
     ``"mode"`` key but does not change the key naming.
 
-    The suction (State 1) is always dry: saturated vapour at ``dT_superheat = 0``
-    and superheated vapour above it. The compressor efficiency maps were fitted
-    to dry suction, and no model moves the suction into the two-phase dome.
+    Wet suction
+    -----------
+    ``x_suction < 1`` puts State 1 inside the two-phase dome at the evaporating
+    pressure (the evaporator outlet is two-phase, so the evaporator duty is
+    ``m_dot (h_1 - h_4)`` with the wet ``h_1``). The suction density is the
+    homogeneous two-phase density ``1 / (x v_g + (1 - x) v_l)`` -- it is what
+    sets the swept mass flow -- and the isentropic discharge state is the
+    isentropic compression of that two-phase state. Only the
+    discharge-temperature control of :mod:`tmhp.compressor_envelope` uses it,
+    which a model has with ``x_suction_min < 1``.
 
     Note
     ----
@@ -237,6 +245,7 @@ def calc_ref_state(
         mode=mode,
         dT_superheat=dT_superheat,
         dT_subcool=dT_subcool,
+        x_suction=x_suction,
     )
 
     return with_discharge_state(state, h2_isen, eta_ov, f_loss, refrigerant)
@@ -250,6 +259,7 @@ def calc_ref_state_without_discharge(
     mode: str = "heating",
     dT_superheat: float = 0.0,
     dT_subcool: float = 0.0,
+    x_suction: float = 1.0,
 ) -> tuple[dict[str, Any], float]:
     """The cycle state of :func:`calc_ref_state` before the compressor's efficiencies are known.
 
@@ -272,7 +282,7 @@ def calc_ref_state_without_discharge(
     T_ref_evap_sat_K = T_evap_K
     T_ref_cond_sat_l_K = T_cond_K
 
-    dry_saturated = abs(dT_superheat) < _SATURATION_MARGIN_K
+    dry_saturated = not x_suction < 1.0 and abs(dT_superheat) < _SATURATION_MARGIN_K
     if dry_saturated:
         P_evap, h_ref_evap_sat, s_ref_evap_sat, rho_ref_cmp_in = _props(
             "PHSD", "T", T_ref_evap_sat_K, "Q", 1, refrigerant
@@ -284,7 +294,11 @@ def calc_ref_state_without_discharge(
     # Step 2: State 1 — actual superheated vapour at the compressor inlet.
     T_ref_cmp_in_K = T_ref_evap_sat_K + dT_superheat
 
-    if dry_saturated:
+    if x_suction < 1.0:
+        # Wet suction (see "Wet suction" above): saturation temperature, no superheat.
+        T_ref_cmp_in_K = T_ref_evap_sat_K
+        h_ref_cmp_in, s_ref_cmp_in, rho_ref_cmp_in = _props("HSD", "P", P_evap, "Q", x_suction, refrigerant)
+    elif dry_saturated:
         h_ref_cmp_in = h_ref_evap_sat
         s_ref_cmp_in = s_ref_evap_sat
     else:

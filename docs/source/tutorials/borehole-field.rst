@@ -2,11 +2,10 @@
 Configure a borehole field
 ==========================
 
-Match the borehole field of a ground-source model to a real one. Read the
-field the model sizes from the heat pump's capacity, describe your own
-field, and compare what the field changes over a run. This page assumes you
-have run a ground-source model with its defaults (:doc:`/getting-started/minimal-input`). The examples
-use the GSHPB (:class:`~tmhp.GroundSourceHeatPumpBoiler`). The GSHP
+Match the borehole field of a ground-source model to a real one: read the field
+the model sizes by itself, describe your own, and see over a run whether it is
+long enough. The examples use the GSHPB
+(:class:`~tmhp.GroundSourceHeatPumpBoiler`). The GSHP
 (:class:`~tmhp.GroundSourceHeatPump`) takes the same field
 arguments with the same names and units, and makes the same 80 W/m check;
 its default boreholes are 100 m deep instead of 200 m.
@@ -44,8 +43,14 @@ sizes that follow the capacity.
 Describe your field
 ===================
 
-Give the geometry of the field and the properties of the ground. The units,
-in brackets, are those of the constructor's docstring:
+Three views show what each length and count sets:
+
+.. drawing:: borehole-field
+   :name: borehole-field-arguments
+   :alt: A borehole field from above, from the side and in a cut across one borehole. N_1 and N_2 count the boreholes along the two sides, B is the distance between neighbours, D_b the depth of the borehole tops, H_b the length of a borehole, r_b its radius, D_s the distance from its axis to the centre of a pipe, r_out and r_in the radii of the pipe.
+
+   The arguments of a field, here with 3 × 2 boreholes. The lengths are the
+   defaults, which the constructor takes in metres.
 
 .. code-block:: python
 
@@ -69,73 +74,40 @@ in brackets, are those of the constructor's docstring:
    print(0.75 * model.hp_capacity / model.total_borehole_length)  # 25.0 [W/m]
    print(round(model.R_b, 3))                                     # 0.141 [m·K/W]
 
-.. list-table:: Field arguments of GSHPB and GSHP
-    :header-rows: 1
-    :widths: 18 12 16 54
+.. dropdown:: The thermal arguments and their defaults
+   :name: thermal-arguments
 
-    * - Argument
-      - Unit
-      - Default
-      - Meaning
-    * - ``N_1``, ``N_2``
-      - –
-      - sized from ``hp_capacity``
-      - Boreholes along the two sides of the rectangular field.
-    * - ``H_b``
-      - m
-      - 200 (GSHP: 100)
-      - Length of each borehole below ``D_b``.
-    * - ``B``
-      - m
-      - 6
-      - Distance between neighbouring boreholes, the same along both sides.
-    * - ``D_b``
-      - m
-      - 0
-      - Buried depth: from the ground surface to the top of each borehole.
-    * - ``r_b``
-      - m
-      - 0.08
-      - Borehole radius.
-    * - ``r_out``, ``r_in``
-      - m
-      - 0.016, 0.013
-      - Outer and inner radius of each U-tube pipe.
-    * - ``D_s``
-      - m
-      - 0.025
-      - Shank spacing: half the distance between the centres of the two
-        U-tube legs.
-    * - ``k_p``
-      - W/(m·K)
-      - 0.4
-      - Thermal conductivity of the pipe wall.
-    * - ``k_g``
-      - W/(m·K)
-      - 1.5
-      - Thermal conductivity of the grout.
-    * - ``R_b``
-      - m·K/W
-      - computed
-      - Effective borehole resistance between the mean loop fluid and the
-        borehole wall.
-    * - ``k_s``
-      - W/(m·K)
-      - 2.0
-      - Thermal conductivity of the ground.
-    * - ``c_s``
-      - J/(kg·K)
-      - 800
-      - Specific heat capacity of the ground.
-    * - ``rho_s``
-      - kg/m³
-      - 2,000
-      - Density of the ground.
-    * - ``Ts``
-      - °C
-      - 16
-      - Undisturbed ground temperature. The borehole wall and the loop fluid
-        start at it.
+   .. list-table:: Thermal arguments of the field
+       :name: borehole-field-thermal-arguments
+       :header-rows: 1
+       :widths: 16 26 58
+
+       * - Argument
+         - Default
+         - Meaning
+       * - ``k_s``
+         - 2.0 W/(m·K)
+         - Thermal conductivity of the ground.
+       * - ``Ts``
+         - 16 °C
+         - Undisturbed ground temperature, at which the borehole wall and the loop
+           fluid start.
+       * - ``c_s``
+         - 800 J/(kg·K)
+         - Specific heat capacity of the ground.
+       * - ``rho_s``
+         - 2,000 kg/m³
+         - Density of the ground.
+       * - ``k_g``
+         - 1.5 W/(m·K)
+         - Thermal conductivity of the grout.
+       * - ``k_p``
+         - 0.4 W/(m·K)
+         - Thermal conductivity of the pipe wall.
+       * - ``R_b``
+         - computed
+         - Effective borehole resistance between the mean loop fluid and the
+           borehole wall [m·K/W].
 
 Once you give any of ``N_1``, ``N_2`` and ``H_b``, the model uses the field
 as given: a side you leave out has 1 borehole, and a depth you leave out is
@@ -157,10 +129,9 @@ flow is laminar; give the flow of your loop as ``ground_flow_ref_lpm``
 
 Build a field that is not a rectangle of equal single U-tube boreholes
 (other positions, mixed depths, double U-tubes, boreholes in series) with
-:mod:`tmhp.borefield`; see *Bore fields and pipe configurations* in
-:doc:`/concepts/shared/ground-response`. Every constructor argument, with the
-checks the constructor makes, is in the :doc:`GSHPB API reference
-</api/models/gshpb>`.
+:mod:`tmhp.borefield`; see :doc:`/concepts/shared/bore-fields`. Every
+constructor argument, with the checks the constructor makes, is in the
+:doc:`GSHPB API reference </api/models/gshpb>`.
 
 Catch a field that is too small
 ===============================
@@ -168,36 +139,39 @@ Catch a field that is too small
 The constructor checks a field you describe at the rated point. When the
 rated source-side heat is more than 80 W per metre of borehole, it issues a
 ``UserWarning``. The default field never does, because it is sized for
-50 W/m.
+50 W/m. The model still runs the field as given; the warning tells you what
+temperatures to expect, which the next section shows.
 
-.. code-block:: python
+.. dropdown:: Record the warning in a script
 
-   import warnings
+   A warning goes to the error stream, where it is easy to miss among the output of
+   a script, and Python shows the same warning from the same line only once.
+   Record the warnings, or turn them into errors with
+   ``warnings.simplefilter("error", UserWarning)``.
 
-   from tmhp import GroundSourceHeatPumpBoiler
+   .. code-block:: python
 
-   with warnings.catch_warnings(record=True) as caught:
-       warnings.simplefilter("always")  # record it even if it was shown before
-       # 8 kW on one 60 m borehole
-       small = GroundSourceHeatPumpBoiler(N_1=1, N_2=1, H_b=60.0)
-   print(caught[0].category.__name__)                             # UserWarning
-   print(0.75 * small.hp_capacity / small.total_borehole_length)  # 100.0 [W/m]
+      import warnings
 
-The message gives the load, 100 W per metre of the 1 × 60 m field, and two
-references: the warning limit of 80 W/m and the 50 W/m the default field is
-sized for. A warning goes to the error stream, where it is easy to miss among
-the output of a script, and Python shows the same warning from the same line only
-once. Record the warnings as above, or turn them into errors with
-``warnings.simplefilter("error", UserWarning)``. The model still runs the
-field as given; the warning tells you what temperatures to expect, which the
-next section shows.
+      from tmhp import GroundSourceHeatPumpBoiler
+
+      with warnings.catch_warnings(record=True) as caught:
+          warnings.simplefilter("always")  # record it even if it was shown before
+          # 8 kW on one 60 m borehole
+          small = GroundSourceHeatPumpBoiler(N_1=1, N_2=1, H_b=60.0)
+      print(caught[0].category.__name__)                             # UserWarning
+      print(0.75 * small.hp_capacity / small.total_borehole_length)  # 100.0 [W/m]
+
+   The message gives the load, 100 W per metre of the 1 × 60 m field, and two
+   references: the warning limit of 80 W/m and the 50 W/m the default field is
+   sized for.
 
 Compare fields over a run
 =========================
 
 A field shows its effect over time. Run the same hot-water load on three
-fields for four weeks: the default 200 m borehole, one of 100 m and the
-60 m borehole of the previous section, which warns again.
+fields for four weeks: the default 200 m borehole, one of 100 m and one of
+60 m, which is short enough to warn.
 
 .. code-block:: python
 
@@ -218,25 +192,31 @@ fields for four weeks: the default 200 m borehole, one of 100 m and the
        T0_schedule=np.full(len(draw), 5.0),
    )
 
+   runs = {}
    summary = {}
    for H_b in (200.0, 100.0, 60.0):
-       run = GroundSourceHeatPumpBoiler(N_1=1, N_2=1, H_b=H_b).analyze_dynamic(**inputs)
+       model = GroundSourceHeatPumpBoiler(N_1=1, N_2=1, H_b=H_b)
+       run = runs[H_b] = model.analyze_dynamic(**inputs)
        on = run["runtime_fraction [-]"]  # weights a step by the time it ran
        into_hp = (run["T_bhe_f_out_running [°C]"] * on).sum() / on.sum()
        summary[f"1 × {H_b:.0f} m"] = {
-           "Wall after 1 week [°C]": run["T_bhe [°C]"].iloc[7 * 24 - 1],
-           "Wall after 4 weeks [°C]": run["T_bhe [°C]"].iloc[-1],
            "Into the heat pump, running [°C]": into_hp,
-           "Coldest loop fluid [°C]": run["T_bhe_f_in_running [°C]"].min(),
            "Heat to the tank [kWh]": run["Q_ref_tank [W]"].sum() * dt_s / 3.6e6,
            "Electricity [kWh]": run["E_tot [W]"].sum() * dt_s / 3.6e6,
            "COP [-]": run["Q_ref_tank [W]"].sum() / run["E_tot [W]"].sum(),
        }
    print(pd.DataFrame(summary).round(2))
 
-Rounded, the summary reads:
+.. chart:: run-chart
+   :data: borehole-fields
+   :name: borehole-fields-run
+   :alt: Four weeks on boreholes of 200, 100 and 60 m. The wall falls from 16 °C to 13.3, 10.9 and 8.2 °C, most of it in the first days. The coldest loop liquid reaches 7.7, 1.8 and −5.1 °C, above its limit of −8 °C.
+
+   Day by day, the wall temperature at midnight and the lowest temperature of the
+   liquid that leaves the heat pump while it runs.
 
 .. list-table:: 8 kW GSHPB, 4 L/min of hot water for 8 hours a day, four weeks in hourly steps
+    :name: borehole-fields-result
     :header-rows: 1
     :widths: 40 20 20 20
 
@@ -244,22 +224,10 @@ Rounded, the summary reads:
       - 1 × 200 m
       - 1 × 100 m
       - 1 × 60 m
-    * - Wall after 1 week [°C]
-      - 13.8
-      - 11.7
-      - 9.4
-    * - Wall after 4 weeks [°C]
-      - 13.3
-      - 10.9
-      - 8.2
     * - Into the heat pump, running [°C]
       - 11.9
       - 7.1
       - 1.3
-    * - Coldest loop fluid [°C]
-      - 7.7
-      - 1.8
-      - −5.1
     * - Heat to the tank [kWh]
       - 1,588
       - 1,588
@@ -273,40 +241,36 @@ Rounded, the summary reads:
       - 2.47
       - 2.22
 
-What to read in it:
+The tank gets the same heat from every field, because the thermostat charges it at
+``hp_capacity`` whatever the ground gives. The field changes the electricity:
+9.5 % more on 100 m and 21.7 % more on 60 m than on 200 m.
 
-- **Heat to the tank is the same on every field.** The thermostat charges the
-  tank at ``hp_capacity`` whatever the ground gives, so the field changes the
-  electricity: 9.5 % more on 100 m and 21.7 % more on 60 m than on 200 m.
-- ``T_bhe [°C]`` **is the borehole wall temperature.** It starts at ``Ts``
-  (16 °C) and falls as the ground around the borehole gives up heat, fast at
-  first and then more slowly. On a field half as long, each metre carries
-  nearly twice the heat and the wall falls nearly twice as far below ``Ts``.
-  In a field that only gives heat the decline goes on for years, so judge a
-  field on a run of a year or more with your own load.
-- ``T_bhe_f_out_running [°C]`` **is the temperature of the fluid entering the
-  heat pump** while the compressor runs, the fluid the cycle evaporates
-  against. Once the borehole has settled, the mean loop fluid sits below the
-  wall by the effective borehole resistance times the heat per metre,
-  :math:`\bar T_f = T_b - q' R_b^*`; after each start and stop the difference
-  between the fluid and the wall takes a while to reach that value, because
-  the borehole holds heat (:doc:`/concepts/shared/ground-response`). So a
-  short field loses twice, with a colder wall and a larger drop from the wall
-  to the fluid. The colder source lowers the COP.
-- ``T_bhe_f_in_running [°C]`` **is the temperature of the coldest fluid**,
-  leaving the heat pump. Keep it above the operating limit of the loop liquid,
-  ``model.source_fluid.limit_C`` (−8.0 °C for the default 25 % ethylene
-  glycol; see :ref:`source-fluid`). On a field small enough to reach it, the
-  model reduces the duty (``capacity_binding == "source_fluid_freezing"``)
-  and the tank can fall short (``Q_dhw_unmet [W]``).
+- **The wall** (``T_bhe [°C]``) starts at ``Ts`` (16 °C) and falls as the ground
+  gives up heat, fast at first and then more slowly. On a field half as long,
+  each metre carries nearly twice the heat and the wall falls nearly twice as
+  far below ``Ts``. In a field that only gives heat the decline goes on for
+  years, so judge a field on a run of a year or more with your own load.
+- **The liquid** loses twice on a short field: the wall is colder, and the drop
+  from the wall to the liquid grows with the heat per metre
+  (:doc:`/concepts/shared/ground-response`). The cycle evaporates against
+  the liquid that enters the heat pump (``T_bhe_f_out_running [°C]``), so the
+  COP falls.
+- **The limit** is ``model.source_fluid.limit_C`` (−8.0 °C for the default 25 %
+  ethylene glycol; see :ref:`source-fluid`). The coldest liquid is the one that
+  leaves the heat pump (``T_bhe_f_in_running [°C]``). On a field small enough to
+  reach the limit, the model reduces the duty
+  (``capacity_binding == "source_fluid_freezing"``) and the tank can fall short
+  (``Q_dhw_unmet [W]``).
 
-``T_bhe_f_in [°C]``, ``T_bhe_f_out [°C]`` and their mean ``T_bhe_f [°C]`` are
-step means, which mix the running and the idle part of each step. The
-``_running`` keys hold the fluid temperatures while the compressor runs and
-are NaN on a step in which it does not run (:doc:`/results/result-keys`).
+.. dropdown:: What the columns of the loop liquid hold
 
-The runs include the heat capacity of the fluid, pipe and grout and the
-transit of the fluid through the U-tube, which ``borehole_dynamics=None``
-(the default) adds wherever the model can; ``borehole_dynamics=False`` gives
-the steady borehole. See *Dynamic borehole model* in
-:doc:`/concepts/shared/ground-response`.
+   ``T_bhe_f_in [°C]``, ``T_bhe_f_out [°C]`` and their mean ``T_bhe_f [°C]`` are
+   step means, which mix the running and the idle part of each step. The
+   ``_running`` keys hold the fluid temperatures while the compressor runs and
+   are NaN on a step in which it does not run (:doc:`/results/result-keys`).
+
+   The runs include the heat capacity of the fluid, pipe and grout and the
+   transit of the fluid through the U-tube, which ``borehole_dynamics=None``
+   (the default) adds wherever the model can; ``borehole_dynamics=False`` gives
+   the steady borehole. See *Dynamic borehole model* in
+   :doc:`/concepts/shared/ground-response`.

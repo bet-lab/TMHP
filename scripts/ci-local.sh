@@ -83,6 +83,7 @@ if [[ $do_docs -eq 1 ]]; then
     fi
     run_step "docs" make -C docs html SPHINXOPTS="-W --keep-going" DOCS_DATA_PROFILE="ci" DOCS_FRESH_DATA=1
     if [[ ${step_codes[${#step_codes[@]}-1]} -eq 0 ]]; then
+        run_step "figure-data" git diff --exit-code -- docs/source/_static/data/figures
         run_step "docs-ui" uv run scripts/check_docs_ui.py --install chromium
     fi
 fi

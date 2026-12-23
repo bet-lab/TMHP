@@ -435,7 +435,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     outdoor-approach search evaluates it for every candidate, solves the
     candidate's frost-free cycle at the larger duty
     ``(Q_ref_tank + Q_defrost) / frost_capacity_factor`` of its own frost and
-    ranks the candidates by the mean (#280). The compressor draws its power
+    ranks the candidates by the mean. The compressor draws its power
     while it defrosts too, and a reverse-cycle defrost takes
     ``Q_defrost [W]`` from the tank. A request the unit cannot meet under
     frost is delivered short (``capacity_clamped == "max"``).
@@ -968,7 +968,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.defrost = resolve_defrost(defrost)
         if not isinstance(outdoor_wet_coil, bool):
             raise ValueError(f"outdoor_wet_coil must be True or False, got {outdoor_wet_coil!r}")
-        #: Whether the outdoor coil takes water out of the outdoor air (the wet coil, #279).
+        #: Whether the outdoor coil takes water out of the outdoor air (the wet coil).
         self.outdoor_wet_coil: bool = outdoor_wet_coil
         #: Outdoor relative humidity of the step being solved (None: the frost model's default).
         self._RH_out_step: float | None = None

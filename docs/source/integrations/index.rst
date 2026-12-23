@@ -18,6 +18,7 @@ Can I…?
 ========
 
 .. list-table::
+   :class: stack-narrow stack-term
    :header-rows: 1
    :widths: 38 62
 
@@ -66,52 +67,17 @@ How EnergyPlus and an FMI master run the ASHPB
 ==============================================
 
 Every model runs directly in Python. EnergyPlus and an FMI master each
-call a different method of the ASHPB.
+call a different method of the ASHPB. Choose a path to see which tool
+supplies the inputs, which TMHP method runs and what the host receives.
 
 .. raw:: html
 
    <div class="tmhp-diagram" data-diagram="hero"></div>
 
-Choose a path to see which tool supplies the inputs, which TMHP
-method runs and what the host receives. The two paths differ in who
-advances the tank state.
+The two paths differ in who advances the tank state:
 
-- **EnergyPlus** calls :meth:`~tmhp.AirSourceHeatPumpBoiler.analyze_steady`.
-  EnergyPlus already owns the plant loop, the storage tank, the timestep, and
-  the meters, so the plugin only needs a *steady* answer for the current
-  conditions.
-- **An FMI master** calls :meth:`~tmhp.AirSourceHeatPumpBoiler.step` through
-  the FMU. The FMU owns the dynamic tank state and advances it one
-  communication step at a time, while the master owns the schedule.
-
-So each path has one tank: EnergyPlus's in the first, the FMU's in the
-second. Do not model the same tank in both.
-
-What integrations enable
-========================
-
-.. grid:: 1 2 2 3
-    :gutter: 3
-
-    .. grid-item-card:: Keep EnergyPlus as the building model
-
-        Replace an empirical plant component with a TMHP steady
-        refrigerant-cycle solve while EnergyPlus still owns the IDF,
-        schedules, plant loop, and reporting.
-
-    .. grid-item-card:: Export the heat pump as a reusable FMU
-
-        Package the ASHPB's dynamic ``step()`` behind FMI
-        variables so a co-simulation master can set weather and DHW draw
-        inputs and read power, heat, COP, tank temperature, and diagnostics.
-
-    .. grid-item-card:: Connect to other simulation ecosystems
-
-        Use the ASHPB FMU in Python smoke tests, Modelica-based
-        plant and controls studies, Simulink controller workflows, or
-        composite FMU co-simulation while keeping the cycle physics in TMHP.
-
-Two adapter paths are supported:
+.. _what-integrations-enable:
+.. _which-path-should-i-use:
 
 .. grid:: 1 2 2 2
     :gutter: 3
@@ -120,122 +86,96 @@ Two adapter paths are supported:
         :link: energyplus-python
         :link-type: doc
 
-        Use TMHP as a ``PlantComponent:UserDefined`` surrogate. EnergyPlus
-        owns the plant loop and tank state; TMHP answers each heating request
-        through ``analyze_steady()``.
+        EnergyPlus owns the plant loop and tank state; TMHP answers each
+        heating request through ``analyze_steady()``.
+
+        For an EnergyPlus model whose catalogue heat-pump curve you want to
+        replace with a solved refrigerant cycle. The schedules, the timestep
+        and the meters stay in EnergyPlus.
 
     .. grid-item-card:: FMU export
         :link: fmu
         :link-type: doc
 
-        Export the ASHPB's dynamic ``step()`` as a
-        co-simulation FMU with named inputs, outputs, units and diagnostics.
-        TMHP provides separate FMI 2.0 and FMI 3.0 artifacts.
+        The FMU owns the tank state and advances it through ``step()``, one
+        communication step at a time; the FMI master owns the schedule.
 
-Integration vocabulary
-======================
+        For coupling the boiler to a plant, a controller or a building in
+        another tool. There is one archive for FMI 2.0 and one for FMI 3.0.
 
-**EnergyPlus** is a whole-building energy simulation program. Its Python
-Plugin interface lets EnergyPlus call user-defined Python classes at specific
-points during a run; a plugin is just a class derived from
-``EnergyPlusPlugin`` whose overridden methods decide when EnergyPlus calls
-your code (`EnergyPlus Python Plugin documentation
+So each path has one tank: EnergyPlus's in the first, the FMU's in the
+second. Do not model the same tank in both.
+
+.. _integration-vocabulary:
+
+Terms
+=====
+
+An **EnergyPlus Python plugin** is a class derived from
+``EnergyPlusPlugin``. EnergyPlus calls its methods at fixed points of a run,
+from a Python interpreter inside EnergyPlus (`EnergyPlus Python Plugin
+documentation
 <https://bigladdersoftware.com/epx/docs/24-2/input-output-reference/group-python-plugins.html>`_).
-TMHP uses that mechanism to answer a plant-component request without moving
-the building model out of EnergyPlus.
 
 **FMI**, the Functional Mock-up Interface, is a Modelica Association standard
 for exchanging dynamic models between tools. An **FMU** (Functional Mock-up
-Unit) is the packaged model: a ZIP archive with XML metadata, binaries, and
-source exposed through the FMI API. FMI defines several interface types; TMHP
-exports *Co-Simulation* FMUs, where the importing tool sets scalar inputs,
-calls ``do_step``, and reads scalar outputs (`FMI specification
+Unit) is the packaged model: a ZIP archive with XML metadata and binaries.
+TMHP exports *Co-Simulation* FMUs. The importing tool, the **FMI master**,
+sets the inputs, calls ``do_step`` to advance the FMU by one communication
+step, and reads the outputs (`FMI specification
 <https://fmi-standard.org/docs/main/>`_).
 
-**FMI 3.0** is a separate major version, not a container that automatically
-includes FMI 2.0. The 3.0 specification adds features such as Scheduled
-Execution, clocks, early return, and array variables (`FMI 3.0.2 specification
-<https://fmi-standard.org/docs/3.0.2/>`_). TMHP therefore ships two adapters
-over the ASHPB's ``step()`` — see :doc:`fmu` for how they differ.
+**FMI 3.0** is a separate major version, not a container that includes
+FMI 2.0 (`FMI 3.0.2 specification <https://fmi-standard.org/docs/3.0.2/>`_).
+TMHP therefore ships two adapters over the same ``step()``
+(:ref:`fmu-two-versions`).
 
-The reason this matters is reach. The FMI project's tools catalog covers
-hundreds of FMI-capable tools (`FMI tools <https://fmi-standard.org/tools/>`_),
-and a 2025 project note reported 250 listed tools, including 178
-Co-Simulation importers (`FMI tools milestone
-<https://fmi-standard.org/news/2025-07-14-fmi-supported-by-250-tools/>`_).
-Actual compatibility still depends on the importer and on the Python runtime
-that TMHP's PythonFMU-based package needs, but the interface is standard
-FMI, not a TMHP-specific protocol.
+.. _examples-of-fmu-host-workflows:
+.. _fmu-hosts:
 
-Which path should I use?
-========================
-
-Use :doc:`energyplus-python` when EnergyPlus already owns the plant loop,
-schedule, and tank objects, and you want TMHP to replace an empirical
-heat-pump curve with a refrigerant-cycle-resolved answer.
-
-Use :doc:`fmu` when an FMI master should own the co-simulation schedule and
-TMHP should advance the ASHPB's tank state across each communication
-step. This path is best for tool-to-tool coupling, and for comparing the
-FMU's dynamic run with a native Python ``analyze_dynamic()`` run.
-
-Examples of FMU host workflows
-==============================
+Programs that run the FMU
+=========================
 
 .. list-table::
    :header-rows: 1
-   :widths: 24 30 30 16
+   :widths: 30 46 24
 
-   * - Host ecosystem
-     - Why it matters
-     - Example use with TMHP
+   * - Program
+     - Use with TMHP
      - Verified
+   * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
+     - Runs the FMU from Python: a first check, a parameter sweep, or a
+       comparison with a native ``analyze_dynamic()`` run.
+     - FMI 2.0 and 3.0, L0–L3 (Linux, Windows)
+   * - `Simulink FMU block
+       <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
+     - Drives the heat pump from a controller model.
+     - FMI 2.0; FMI 3.0 up to L2
+   * - `OpenModelica / OMSimulator
+       <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html>`_
+     - Couples the heat pump to Modelica hydronic loops, tanks, district
+       plants or controllers.
+     - OMSimulator, FMI 2.0
    * - `Modelica Buildings Library
        <https://simulationresearch.lbl.gov/modelica/>`_
-     - LBNL's Buildings library provides dynamic models for building,
-       district-energy, HVAC, storage, and control systems, and its
-       project materials explicitly cover Spawn/EnergyPlus coupling.
-     - Use a Modelica plant and controls model around a TMHP heat-pump
-       FMU, or compare TMHP against a Modelica heat-pump model in a
-       district-energy study.
+     - Supplies the weather, the plant or the controls around the FMU, or a
+       Modelica heat pump to compare it with.
      - Weather coupling (L4)
+   * - `Dymola
+       <https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software>`_
+     - As OpenModelica.
+     - Not tested
    * - `Spawn of EnergyPlus
        <https://www.energy.gov/cmei/buildings/articles/spawn-energyplus-spawn>`_
        and `EnergyPlusToFMU
        <https://simulationresearch.lbl.gov/fmu/EnergyPlus/export/>`_
-     - Spawn combines EnergyPlus loads/envelope with Modelica controls
-       through FMI-based co-simulation; EnergyPlusToFMU exports
-       EnergyPlus as an FMU for co-simulation.
-     - Co-simulate an EnergyPlus envelope FMU with a TMHP heat-pump FMU
-       and a supervisory controller, keeping each domain in the tool that
-       models it best.
+     - Couple the FMU to an EnergyPlus envelope that takes part in the same
+       FMI co-simulation.
      - Not tested
-   * - `OpenModelica / OMSimulator
-       <https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html>`_
-       and `Dymola
-       <https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software>`_
-     - Modelica tools can import/export FMUs and build composite
-       co-simulation models that mix Modelica and non-Modelica
-       submodels.
-     - Put TMHP's cycle-resolved ASHPB FMU next to Modelica hydronic loops,
-       tanks, district plants, or controllers.
-     - OMSimulator, FMI 2.0
-   * - `FMPy <https://github.com/CATIA-Systems/FMPy>`_
-     - FMPy is a Python library and GUI for inspecting and simulating
-       FMUs across FMI major versions, including Co-Simulation FMUs.
-     - Run local smoke tests, parameter sweeps, notebooks, and regression
-       comparisons between FMU output and native TMHP Python output.
-     - FMI 2.0 and 3.0, L0–L3 (Linux, Windows)
-   * - `Simulink FMU block
-       <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
-     - Simulink can import FMUs and run Co-Simulation FMUs as external
-       components in controller-oriented models.
-     - Couple TMHP to controller prototypes or hardware-in-the-loop style
-       experiments while keeping the heat-pump physics in the FMU.
-     - FMI 2.0; FMI 3.0 up to L2
 
-Which hosts have been verified, at which level and how, is recorded on
-:doc:`compatibility`.
+The levels run from L0, the program accepts the file, to L4, the FMU gives
+the right results connected to another component. :doc:`compatibility`
+defines them and records what was run, on which version and when.
 
 .. toctree::
    :maxdepth: 1

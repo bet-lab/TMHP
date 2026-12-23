@@ -109,10 +109,10 @@ def test_refrigerant_figure_matches_four_default_frost_corrected_cycles() -> Non
     exec(_rst_python_blocks(SOURCE / "tutorials" / "swap-refrigerant.rst")[0], namespace)
     records = _record("refrigerant_compare_ph")["data"]
     assert list(records) == namespace["refrigerants"] == ["R32", "R290", "R410A", "R134a"]
-    for row in namespace["df"].to_dict("records"):
-        point = records[row["ref"]]
+    for ref, row in namespace["df"].items():
+        point = records[ref]
         assert point["cop_sys [-]"] == pytest.approx(row["cop_sys [-]"])
         assert point["Q_ref_tank [W]"] == pytest.approx(8_000)
         assert point["defrost_fraction [-]"] > 0
-        assert point["P_ref_cond_sat_v [Pa]"] / 1e6 == pytest.approx(row["P_cond [MPa]"])
-        assert point["P_ref_evap_sat [Pa]"] / 1e6 == pytest.approx(row["P_evap [MPa]"])
+        assert point["P_ref_cond_sat_v [Pa]"] == pytest.approx(row["P_ref_cond_sat_v [Pa]"])
+        assert point["P_ref_evap_sat [Pa]"] == pytest.approx(row["P_ref_evap_sat [Pa]"])

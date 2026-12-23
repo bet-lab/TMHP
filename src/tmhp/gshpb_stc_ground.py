@@ -6,9 +6,9 @@ ground.
 
 Physical configuration
 ----------------------
-The collector loop circulates **ground-loop fluid** (inlet = current borehole
-fluid temperature ``T_bhe_f``), is warmed by solar irradiance, and returns to the
-borehole field, **injecting** the collected heat into the ground (seasonal /
+The collector loop circulates **ground-loop fluid** (inlet = the borehole-wall
+temperature ``T_bhe`` of the step before), is warmed by solar irradiance, and returns
+to the borehole field, **injecting** the collected heat into the ground (seasonal /
 inter-seasonal charging). This raises the ground temperature and therefore the
 heat-pump source temperature — improving COP later — at the cost of the collector
 pump electricity. The loop runs under the collector-loop controller of
@@ -59,6 +59,19 @@ class GSHPB_STC_ground(STCScenario, GroundSourceHeatPumpBoiler):
     power, below boiling, not drained by the freeze protection and not locked
     out after stagnation: ``stc_freeze_protected [-]``,
     ``stc_stagnation_lockout [-]``).
+
+    Parameters
+    ----------
+    stc : SolarThermalCollector
+        Collector, loop pump and controller settings, site and clock.
+    **kwargs
+        Forwarded to :class:`~tmhp.GroundSourceHeatPumpBoiler`.
+
+    Raises
+    ------
+    TypeError
+        If *stc* is not a :class:`SolarThermalCollector` instance, or if a UV lamp is
+        given (``uv=``): this variant does not simulate one.
     """
 
     def __init__(self, *, stc: SolarThermalCollector, **kwargs) -> None:

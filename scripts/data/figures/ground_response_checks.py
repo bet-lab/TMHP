@@ -81,7 +81,7 @@ def build() -> dict[str, Any]:
                 "draw": "dots",
                 "x": [float(value) for value in at],
                 "y": rounded(theirs, 3),
-                "text": [f"{label}: {value:.2f} K" for label, value in zip(checked, theirs, strict=True)],
+                "text": ["Independent solution"] * len(checked),
                 "when": [index],
             }
         )

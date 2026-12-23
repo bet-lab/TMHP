@@ -129,7 +129,7 @@ def build() -> dict[str, Any]:
                 "digits": 1,
                 "domain": [0, 36],
                 "height": 230,
-                "limits": [{"value": ashpb.hp_capacity / 1000, "label": "rated capacity", "below": True}],
+                "limits": [{"value": ashpb.hp_capacity / 1000, "label": "Rated capacity", "below": True}],
             },
             {"name": "COP", "digits": 2, "domain": [0, 4], "ticks": [0, 2, 4], "height": 120},
         ],

@@ -153,9 +153,9 @@ switches it.
    :name: operating-map-ashpb-chart
    :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.9 kW at −15 °C to 8.1 kW at 35 °C, and the largest from 15.7 kW to over 40 kW. Requests below the smallest duty are off.
 
-   Steady results of the default ASHPB, over the outdoor temperature. Below the coloured field the
-   request is off; the line above it is the largest duty, with the limit that holds it. The step at
-   5 °C is the frost correction, which applies from there down.
+   Steady results of the default ASHPB, over the outdoor temperature. The line is the largest duty,
+   with the limit that holds it; select its name for the way past it. Below the coloured area the
+   unit is off. The step at 5 °C is the frost correction, which applies from there down.
 
 The row of such a request says so:
 

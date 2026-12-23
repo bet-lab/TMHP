@@ -124,7 +124,7 @@ def build() -> dict[str, Any]:
             },
         ],
         "table": {
-            "title": "The day's energy",
+            "title": "The day’s energy",
             "columns": ["Battery", "Energy", "kWh"],
             "digits": [None, None, 2],
             "rows": table,

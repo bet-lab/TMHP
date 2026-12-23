@@ -119,7 +119,7 @@ def build() -> dict[str, Any]:
     for i, ref in enumerate(REFRIGERANTS):
         model = tmhp.AirSourceHeatPumpBoiler(ref=ref)
         limits.append(
-            {"value": model.T_dis_max, "label": f"limit, {model.T_dis_max:g} °C", "below": True, "when": [i, None]}
+            {"value": model.T_dis_max, "label": f"Limit, {model.T_dis_max:g} °C", "below": True, "when": [i, None]}
         )
         for j, outdoor in enumerate(OUTDOOR_C):
             when = [i, j]
@@ -164,7 +164,7 @@ def build() -> dict[str, Any]:
                             for panel in range(4)
                         ]
             if stopped:
-                bands.append({"from": tanks[-1], "to": TANK_C[1], "label": "off", "when": when})
+                bands.append({"from": tanks[-1], "to": TANK_C[1], "label": "Off", "when": when})
             held = list(dict.fromkeys(point.held for point in points if point.held))
             rows.append(
                 [

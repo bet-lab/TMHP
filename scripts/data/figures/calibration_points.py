@@ -74,7 +74,13 @@ def build() -> dict[str, Any]:
         "series": series,
         "table": {
             "title": "Mean deviation of each unit",
-            "columns": ["Unit", "Mean absolute, default [%]", "calibrated [%]", "Mean, default [%]", "calibrated [%]"],
+            "columns": [
+                "Unit",
+                "Mean absolute, default [%]",
+                "Mean absolute, calibrated [%]",
+                "Mean, default [%]",
+                "Mean, calibrated [%]",
+            ],
             "digits": [None, 1, 1, 1, 1],
             "rows": rows,
         },

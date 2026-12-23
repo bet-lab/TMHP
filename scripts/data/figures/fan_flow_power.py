@@ -56,8 +56,8 @@ def build() -> dict[str, Any]:
             series.append({"name": "Compressor", "role": "context", **shared, **every})
             series.append(
                 {
-                    **{"name": "The model's choice", "role": "ink", "draw": "dots", "panel": panel, "when": when},
-                    **{"x": [place], "y": [round(best["E_tot"], 1)], "text": ["The model's choice"]},
+                    **{"name": "The model’s choice", "role": "ink", "draw": "dots", "panel": panel, "when": when},
+                    **{"x": [place], "y": [round(best["E_tot"], 1)], "text": ["The model’s choice"]},
                     **{"labels": ["Model’s choice"], "sides": ["above"]},
                 }
             )

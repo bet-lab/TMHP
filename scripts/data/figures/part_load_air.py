@@ -78,7 +78,7 @@ def build() -> dict[str, Any]:
                 "Most heat [kW]",
                 "COP, least heat",
                 "Highest COP",
-                "at % of the most",
+                "Highest COP at [% of most heat]",
                 "COP, 3.5 kW",
                 "COP, most heat",
             ],

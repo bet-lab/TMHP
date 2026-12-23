@@ -185,9 +185,10 @@ Condensing pressure (``T_cond_max``)
     the step, so without the cap a long step overran the limit and the
     temperature at which the heat pump stopped depended on the step.
 
-    That is the boiler constructors' ``condensing_limit_control="stop"``, the
-    default: a fixed-speed unit, or one whose controller ends the charge on
-    its high-pressure protection. ``"reduce_duty"`` is the inverter unit,
+    That is the boiler constructors' ``condensing_limit_control="stop"``: a
+    fixed-speed unit, or one whose controller ends the charge on its
+    high-pressure protection. ``"reduce_duty"``, the default (but for the
+    multi-node tanks of the ground-source boiler), is the inverter unit,
     which slows the compressor on the limit and keeps charging: a dynamic step
     then runs past the nameplate cut-out at the largest duty inside the limit,
     ``K_tank_hx (T_reach - T)`` (:func:`condensing_tank_reach`), which is what
@@ -285,6 +286,7 @@ __all__ = [
     "resolve_condensing_limit_control",
     "smallest_continuous_duty",
     "smallest_duty_on_condensing_limit",
+    "steady_cycle",
     "steady_smallest_duty",
     "limit_tank_setpoints_to_charge_limit",
     "on_condensing_limit",
@@ -725,7 +727,8 @@ def limit_tank_setpoints_to_envelope(model: Any, what: str) -> None:
     )
 
 
-#: Fixed-point steps :func:`smallest_duty_on_condensing_limit` takes at most.
+#: Fixed-point steps :func:`smallest_duty_on_condensing_limit` takes at most
+#: before it halves the bracket they left.
 _FLOOR_ITERATIONS = 4
 #: ... and the tank temperature within which it is closed [K]: 0.005 K of
 #: condenser approach, half the tolerance of the limit itself
@@ -734,7 +737,10 @@ _FLOOR_CLOSE_K = 0.005
 
 
 def smallest_continuous_duty(
-    model: Any, solve: Callable[[float], Any], delivered_key: str = "Q_ref_tank [W]"
+    model: Any,
+    solve: Callable[[float], Any],
+    delivered_key: str = "Q_ref_tank [W]",
+    at_most: float | None = None,
 ) -> float | None:
     """Smallest duty a boiler's compressor runs at continuously at one operating point [W].
 
@@ -752,7 +758,11 @@ def smallest_continuous_duty(
       (:func:`raise_duty_within_envelope`).
 
     ``None`` when no such duty runs (the point is beyond the condensing limit
-    at every duty, or refused for another reason). The solves run silently.
+    at every duty, or refused for another reason). ``at_most`` [W] is the
+    largest duty of interest, the condensing limit's duty at this point. The
+    discharge limit refuses duties from below, so where it refuses that duty
+    as well as the probe, no duty of interest runs and the smallest one is
+    not searched for. The solves run silently.
     """
     probe = _REDUCTION_LADDER[-1] * float(model.hp_capacity)
     if not (probe > 0.0 and math.isfinite(probe)):
@@ -766,6 +776,8 @@ def smallest_continuous_duty(
 
     result = quiet(probe)
     if not _running(result) and result.get("failure_reason") in _RAISED_OVER:
+        if at_most is not None and quiet(at_most).get("failure_reason") in _RAISED_OVER:
+            return None
         result = raise_duty_within_envelope(model, result, quiet, probe, delivered_key)
     if not _running(result):
         return None
@@ -774,21 +786,42 @@ def smallest_continuous_duty(
 
 
 def smallest_duty_on_condensing_limit(
-    model: Any, floor_at: Callable[[float], float | None], line: tuple[float, float] | None = None
+    model: Any,
+    floor_at: Callable[[float], float | None],
+    line: tuple[float, float] | None = None,
+    solve: Callable[[float, float], Any] | None = None,
 ) -> float | None:
-    """Smallest continuous duty of a boiler where that duty condenses on the limit [W].
+    """Smallest duty a boiler's compressor runs at continuously on the condensing limit [W].
+
+    The limit leaves the duty ``K_tank_hx (T_reach - T)`` at tank temperature
+    ``T`` [degC] (:func:`condensing_tank_reach`), or ``K (T_zero - T)`` on
+    another duty line ``line = (T_zero, K)`` (a frosting coil's: the duties
+    are then the mean over frosting and defrost,
+    ``AirSourceHeatPumpBoiler._duty_line``). The duty returned is that one at
+    the hottest tank at which the compressor runs at it. The tank temperature
+    it gives, ``T_reach - duty / K_tank_hx``, is the charging limit of
+    ``condensing_limit_control="reduce_duty"``.
 
     ``floor_at(T)`` is the smallest continuous duty at tank temperature ``T``
-    [degC] (:func:`smallest_continuous_duty` at the source of interest). The
-    tank temperature at which it condenses on the limit is
-    ``T_reach - floor / K_tank_hx`` (:func:`condensing_tank_reach`), or
-    ``T_zero - floor / K`` on another duty line ``line = (T_zero, K)`` (a
-    frosting coil's: the duties are then the mean over frosting and defrost,
-    ``AirSourceHeatPumpBoiler._duty_line``); the floor
-    depends on that temperature only through the condensing pressure, weakly,
-    so a fixed-point iteration from the nameplate cut-out closes in two or
-    three evaluations (to :data:`_FLOOR_CLOSE_K`). A trial the limit refuses
-    is retried half-way back.
+    (:func:`smallest_continuous_duty` at the source of interest). Where the
+    compressor's speed floor sets it, it depends on that temperature only
+    through the condensing pressure, weakly, so a fixed-point iteration from
+    the nameplate cut-out closes in two or three evaluations (to
+    :data:`_FLOOR_CLOSE_K`), where the limit's duty is that smallest one.
+
+    Where the discharge limit acts first, the iteration does not close: the
+    smallest duty rises with the tank by about as much per kelvin as the
+    condensing limit's duty falls, or by more, or the condensing limit's own
+    duty discharges too hot while a smaller one, with the condenser below the
+    limit, still runs. The next trial then lies past the temperature looked
+    for. That temperature is bracketed by the last trial that ran and the one
+    that did not, and halved to :data:`_FLOOR_CLOSE_K` by asking whether the
+    compressor runs at the limit's own duty: ``solve(T, q)``, the cycle at
+    tank temperature ``T`` asked for ``q`` [W], one solve per trial. (Without
+    ``solve`` that duty is compared with ``floor_at``, which does not see the
+    second of the two cases.) The duty returned is the limit's at the last
+    temperature that ran, so the stop it gives is one the compressor was seen
+    to run at.
 
     The search stays where a tank can be: no trial is above the boiling point
     of the stored water (:data:`tmhp.dynamic_context.T_WATER_BOIL_C`, the
@@ -799,34 +832,74 @@ def smallest_duty_on_condensing_limit(
     (``T_reach - duty / K_tank_hx``) is above the boiling point, and the
     boiling cut-out, not the condensing limit, ends the charge.
 
-    Above the tank temperature the returned duty gives,
-    ``T_reach - duty / K_tank_hx``, no duty runs: the charging limit of
-    ``condensing_limit_control="reduce_duty"``. ``None`` without a condensing
-    limit, or when no duty below the nameplate runs at the nameplate cut-out
-    (there is then no reduced stretch: the cut-out is the limit).
+    Above the tank temperature the returned duty gives the compressor does not
+    run on the condensing limit. In the second case above it could run on at
+    less than that limit's duty, held by the discharge limit, for up to about
+    1 K (R32 with the source at 1 to 1.5 °C); the models do not follow that
+    limit, and the charge ends at the temperature given. ``None`` without a
+    condensing limit, or when no duty below the nameplate runs at the
+    nameplate cut-out (there is then no reduced stretch: the cut-out is the
+    limit).
     """
-    T_reach = condensing_tank_reach(model)
-    if T_reach is None:
+    T_zero = condensing_tank_reach(model)
+    if T_zero is None:
         return None
     K, capacity = float(model.K_tank_hx), float(model.hp_capacity)
     if line is not None:
-        T_reach, K = float(line[0]), float(line[1])
-    T = min(T_reach - capacity / K, T_WATER_BOIL_C)
+        T_zero, K = float(line[0]), float(line[1])
+    T = min(T_zero - capacity / K, T_WATER_BOIL_C)
     floor = floor_at(T)
     if floor is None or not floor < capacity:
         return None
+    # The hottest trial below the stop, and the coldest above it.
+    T_runs, T_refused = T, math.inf
     for _ in range(_FLOOR_ITERATIONS):
-        T_next = min(T_reach - floor / K, T_WATER_BOIL_C)
+        T_next = min(T_zero - floor / K, T_WATER_BOIL_C)
         if abs(T_next - T) <= _FLOOR_CLOSE_K:
-            break
+            return floor
         floor_next = floor_at(T_next)
         if floor_next is None:
-            T_next = 0.5 * (T + T_next)
-            floor_next = floor_at(T_next)
-            if floor_next is None:
-                break
+            T_refused = min(T_refused, T_next)
+            break
         T, floor = T_next, min(floor_next, capacity)
-    return floor
+        if floor <= K * (T_zero - T):
+            T_runs = max(T_runs, T)
+        else:
+            T_refused = min(T_refused, T)
+    if not T_runs < T_refused < math.inf:
+        return floor
+
+    def runs(T_tank_w: float) -> bool:
+        duty = K * (T_zero - T_tank_w)
+        if solve is None:
+            smallest = floor_at(T_tank_w)
+            return smallest is not None and smallest <= duty * (1.0 + DUTY_MATCH_RTOL)
+        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
+            warnings.simplefilter("ignore")
+            out = solve(T_tank_w, duty)
+        return _other_limit(out, duty) is None
+
+    while T_refused - T_runs > _FLOOR_CLOSE_K:
+        T = 0.5 * (T_runs + T_refused)
+        T_runs, T_refused = (T, T_refused) if runs(T) else (T_runs, T)
+    return K * (T_zero - T_runs)
+
+
+def steady_cycle(model: Any, **source: Any) -> Callable[[float, float], dict]:
+    """``solve`` of :func:`smallest_duty_on_condensing_limit` from a boiler's ``analyze_steady``.
+
+    ``source`` are the steady call's source arguments (``T0=...`` or
+    ``T_source=...``). The solves run silently.
+    """
+    from .operating_limits import silenced
+
+    def solve(T_tank_w: float, q: float) -> dict:
+        with silenced(), warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
+            warnings.simplefilter("ignore")
+            row = model.analyze_steady(T_tank_w=T_tank_w, Q_ref_tank=q, **source)
+        return row if isinstance(row, dict) else {}
+
+    return solve
 
 
 def steady_smallest_duty(model: Any, **source: Any) -> Callable[[float], float | None]:
@@ -840,15 +913,8 @@ def steady_smallest_duty(model: Any, **source: Any) -> Callable[[float], float |
     deliver; a probe the discharge limit refuses at low speed is followed up
     to the smallest duty that runs (:func:`raise_duty_within_envelope`).
     """
-    from .operating_limits import silenced
-
     probe = _REDUCTION_LADDER[-1] * float(model.hp_capacity)
-
-    def solve(T_tank_w: float, q: float) -> dict:
-        with silenced(), warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
-            warnings.simplefilter("ignore")
-            row = model.analyze_steady(T_tank_w=T_tank_w, Q_ref_tank=q, **source)
-        return row if isinstance(row, dict) else {}
+    solve = steady_cycle(model, **source)
 
     def floor_at(T_tank_w: float) -> float | None:
         row = solve(T_tank_w, probe)
@@ -866,18 +932,22 @@ def steady_smallest_duty(model: Any, **source: Any) -> Callable[[float], float |
 
 
 def limit_tank_setpoints_to_charge_limit(
-    model: Any, what: str, floor_at: Callable[[float], float | None], reference: str
+    model: Any,
+    what: str,
+    floor_at: Callable[[float], float | None],
+    reference: str,
+    solve: Callable[[float, float], Any] | None = None,
 ) -> None:
     """Cap a reduced-duty boiler's thermostat band at its charging limit.
 
     The counterpart of :func:`limit_tank_setpoints_to_envelope` for
     ``condensing_limit_control="reduce_duty"``, called at the end of
     construction (it solves cycles). Past the nameplate cut-out the compressor
-    charges on at the duty the condensing limit leaves, down to its smallest
-    continuous duty; the charging limit is the tank temperature at which that
-    duty condenses on the limit,
+    charges on at the duty the condensing limit leaves, down to the smallest
+    one it runs at continuously there; the charging limit is the tank
+    temperature at which the limit leaves that duty,
     ``T_reach - Q_min / K_tank_hx`` (:func:`smallest_duty_on_condensing_limit`
-    with ``floor_at``). An upper set point above it becomes it, the lower one
+    with ``floor_at`` and ``solve``). An upper set point above it becomes it, the lower one
     keeps the band's width, the values asked for stay in
     ``T_tank_w_setpoints_requested`` and an
     :class:`~tmhp.OperatingLimitWarning` says what was changed.
@@ -885,7 +955,7 @@ def limit_tank_setpoints_to_charge_limit(
     The smallest continuous duty depends on the source (a warmer source gives
     the compressor denser suction gas, so more duty at its lowest speed, and
     the limit is met at a colder tank). The cap is evaluated once, at the
-    source ``floor_at`` solves at -- ``reference`` names it in the warning --
+    source ``floor_at`` and ``solve`` solve at -- ``reference`` names it in the warning --
     and each dynamic step applies the stop of its own source: below the cap
     the compressor then stops at that stop
     (``hp_stop_reason == "condensing_limit"``) and, while the call stands,
@@ -901,7 +971,7 @@ def limit_tank_setpoints_to_charge_limit(
     T_reach = condensing_tank_reach(model)
     if cutout is None or T_reach is None or upper <= cutout:
         return
-    floor = smallest_duty_on_condensing_limit(model, floor_at)
+    floor = smallest_duty_on_condensing_limit(model, floor_at, solve=solve)
     limit = cutout if floor is None else max(cutout, T_reach - floor / float(model.K_tank_hx))
     if upper <= limit:
         return
@@ -913,7 +983,7 @@ def limit_tank_setpoints_to_charge_limit(
     bubble = f", whose pressure has its bubble point at {T_reach:.1f} °C," if glide > 0.05 else ""
     warnings.warn(
         f"{what}: T_tank_w_upper_bound={upper:g} °C is above the tank temperature the compressor envelope "
-        f"of {model.ref} allows at the smallest continuous duty, {limit:.1f} °C (T_cond_max="
+        f"of {model.ref} allows at the smallest continuous duty on its condensing limit, {limit:.1f} °C (T_cond_max="
         f"{float(model.T_cond_max):g} °C{bubble} less the {duty / float(model.K_tank_hx):.1f} K tank heat-exchanger "
         f"approach of {duty:.0f} W, {reference}). The compressor reduces its duty from {cutout:.1f} °C and "
         f"the thermostat stops it at {limit:.1f} °C{moved}. Lower the set points, use a refrigerant with a "
@@ -927,6 +997,18 @@ def limit_tank_setpoints_to_charge_limit(
 #: :func:`condensing_stretch`: no continuous duty below the nameplate runs on
 #: the condensing limit at this source, so there is no stretch to charge on.
 WITHHELD_NO_SMALLER_DUTY = "no_smaller_duty"
+
+
+def _other_limit(out: object, duty: float, delivered_key: str = "Q_ref_tank [W]") -> str | None:
+    """What but the condensing limit governs a cycle asked for that limit's ``duty`` [W] (``None``: nothing)."""
+    result: Mapping[str, Any] = out if isinstance(out, Mapping) else {}
+    if not _running(result):
+        reason = result.get("failure_reason")
+        return str(reason) if reason and reason != "none" else BINDING_CYCLE
+    binding = result.get("capacity_binding")
+    if not abs(_delivered(result, delivered_key) - duty) <= DUTY_MATCH_RTOL * duty:
+        return str(binding) if binding else BINDING_COMPRESSOR
+    return str(binding) if binding and binding != BINDING_CONDENSING else None
 
 
 def condensing_stretch(
@@ -988,14 +1070,7 @@ def condensing_stretch(
         with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
             warnings.simplefilter("ignore")
             out = solve(T, duty)
-        result: Mapping[str, Any] = out if isinstance(out, Mapping) else {}
-        if not _running(result):
-            reason = result.get("failure_reason")
-            return str(reason) if reason and reason != "none" else BINDING_CYCLE
-        binding = result.get("capacity_binding")
-        if not abs(_delivered(result, delivered_key) - duty) <= DUTY_MATCH_RTOL * duty:
-            return str(binding) if binding else BINDING_COMPRESSOR
-        return str(binding) if binding and binding != BINDING_CONDENSING else None
+        return _other_limit(out, duty, delivered_key)
 
     T_knee = min(T_zero_C - Q_knee / K, T_WATER_BOIL_C)
     withheld = other_limit(T_knee)

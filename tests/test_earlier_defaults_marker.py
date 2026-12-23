@@ -17,7 +17,7 @@ import pytest
 
 import tmhp.reference_state as reference_state
 from tests import conftest
-from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
+from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import IDENTITY_SCALE
 from tmhp.compressor_envelope import default_rps_max
 
@@ -64,6 +64,19 @@ def test_a_marked_machine_has_the_library_maps_and_the_earlier_speed_ceiling():
 def test_a_marked_test_keeps_what_it_gives_itself():
     hp = _build(**EXPLICIT, rps_max=95.0)
     assert hp.rps_max == 95.0
+
+
+@pytest.mark.parametrize(
+    "cls",
+    [AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler],
+    ids=lambda cls: cls.__name__,
+)
+def test_a_marked_boiler_stops_at_the_condensing_limit(cls):
+    """The charge past the nameplate cut-out is a later default (#227): a marked test gives it itself."""
+    with conftest.earlier_default_inputs():
+        assert _build(cls).condensing_limit_control == "stop"
+        assert _build(cls, condensing_limit_control="reduce_duty").condensing_limit_control == "reduce_duty"
+    assert _build(cls).condensing_limit_control == "reduce_duty"
 
 
 @pytest.mark.earlier_defaults

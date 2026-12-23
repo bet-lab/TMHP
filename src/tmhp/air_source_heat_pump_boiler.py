@@ -96,7 +96,6 @@ from .compressor_envelope import (
     BINDING_CYCLE,
     CONDENSING_TEMP_ABOVE_MAX,
     CONTROL_REDUCE_DUTY,
-    CONTROL_STOP,
     CYCLE_KEY,
     DISCHARGE_TEMP_ABOVE_MAX,
     PR_CYCLE_MAX_SINGLE_STAGE,
@@ -118,6 +117,7 @@ from .compressor_envelope import (
     resolve_x_suction_min,
     smallest_continuous_duty,
     smallest_duty_on_condensing_limit,
+    steady_cycle,
     steady_envelope,
     steady_smallest_duty,
     superheat_rule,
@@ -215,6 +215,18 @@ _OBJ_UNPHYSICAL = 3.0 * PENALTY  # solved cycle, not an operating point
 _OBJ_SPEED_UNSOLVED = 3.5 * PENALTY  # compressor speed root did not settle
 _OBJ_COIL_UNMATCHED = 4.0 * PENALTY  # outdoor coil cannot carry the duty (+ deficit [W])
 _OBJ_NO_CYCLE = 5.0 * PENALTY  # no refrigerant cycle at this approach
+
+#: Cycles :meth:`AirSourceHeatPumpBoiler._frost_mean_terms` solves at most for the knee of a frosting unit's duty line ...
+_KNEE_ITERATIONS = 8
+#: ... and the move of the knee at which it is settled [K]: a tenth of the
+#: tolerance of the condensing limit it sits on
+#: (:data:`tmhp.compressor_envelope.CONDENSING_TOL_K`). The next move would be
+#: about a hundredth of the last one, the ratio of successive moves.
+_KNEE_CLOSE_K = 1e-3
+#: How far below the knee of the coldest possible coil the lower bound of the
+#: knee is taken [K] (:meth:`AirSourceHeatPumpBoiler._coldest_knee`): the step
+#: of the saturation humidity at the triple point moves a knee by 1e-4 K.
+_KNEE_MARGIN_K = 0.01
 
 #: ``capacity_binding`` of a duty reduced to what the outdoor coil absorbs
 #: (the family's name for the shared ``"source_heat_exchanger"``).
@@ -479,28 +491,30 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     **Charging at the condensing limit.** ``condensing_limit_control`` says
     what a dynamic run does where the nameplate duty condenses on
     ``T_cond_max`` (the tank at ``T_cond_max`` less ``hp_capacity /
-    K_tank_hx``). ``"stop"``, the default, ends the charge there and caps the
-    set points at it: a fixed-speed unit, or a controller that stops on its
-    high-pressure protection. ``"reduce_duty"`` is an inverter unit: the
+    K_tank_hx``). ``"reduce_duty"``, the default, is an inverter unit: the
     compressor slows down and keeps charging at the largest duty inside the
     limit, ``K_tank_hx (T_reach - T)``, which is the duty ``analyze_steady``
-    reports there, down to the smallest duty it runs at continuously. The
-    tank's first-order approach to the limit is solved inside each step
-    (:func:`tmhp.dynamic_context.resolve_step_operation`, which also says how
-    far the result is independent of the step); rows carry
+    reports there, down to the smallest duty it runs at continuously.
+    ``"stop"`` ends the charge there and caps the set points at it: a
+    fixed-speed unit, or a controller that stops on its high-pressure
+    protection.
+
+    With reduced duty the tank's first-order approach to the limit is solved
+    inside each step (:func:`tmhp.dynamic_context.resolve_step_operation`,
+    which also says how far the result is independent of the step); rows carry
     ``reduced_duty_fraction [-]``. That covers the outdoor states in which the
-    condensing limit governs the whole stretch down to that duty, checked once
-    per outdoor state with three cycles
+    condensing limit governs the whole stretch down to the smallest duty,
+    checked once per outdoor state with three cycles
     (:func:`tmhp.compressor_envelope.condensing_stretch`). Where another limit
     governs on it (the pressure ratio in cold air, a discharge-temperature
-    limit, a low speed ceiling), reduced-duty charging is withheld: the step is solved exactly as
-    ``"stop"`` solves it, and ``reduced_duty_withheld`` names what withheld
-    it. The set points are then capped where the
-    smallest continuous duty meets the limit, evaluated at the rating point's outdoor air
-    (``charge_limit_reference_C``); each step applies the limit of its own
-    source. ``analyze_steady`` is the same with either value. With a
-    frosting coil the limit binds the frost-free cycle and the heat delivered
-    is its mean over frosting and defrost.
+    limit, a low speed ceiling), reduced-duty charging is withheld: the step
+    is solved exactly as ``"stop"`` solves it, and ``reduced_duty_withheld``
+    names what withheld it. The set points are capped where the smallest
+    continuous duty meets the limit, evaluated at the rating point's outdoor
+    air (``charge_limit_reference_C``); each step applies the limit of its own
+    source. ``analyze_steady`` is the same with either value. With a frosting
+    coil the limit binds the frost-free cycle and the heat delivered is its
+    mean over frosting and defrost.
     """
 
     _RATING_FAMILY = "ASHPB"
@@ -646,9 +660,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # Frost on the outdoor coil and its defrost (None / False: off).
         defrost: DefrostModel | bool | None = True,
         # What a dynamic run does where the nameplate duty meets the condensing
-        # limit: "stop" (the charge ends there) or "reduce_duty" (an inverter:
-        # the compressor slows down and keeps charging). See the class docstring.
-        condensing_limit_control: str = CONTROL_STOP,
+        # limit: "reduce_duty" (an inverter: the compressor slows down and keeps
+        # charging) or "stop" (the charge ends there). See the class docstring.
+        condensing_limit_control: str = CONTROL_REDUCE_DUTY,
         # Outdoor coil (evaporator) as a wet coil: it takes water out of the
         # outdoor air below its dew / frost point (False: the dry coil).
         outdoor_wet_coil: bool = True,
@@ -770,11 +784,12 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         condensing_limit_control
             What a dynamic run does where ``hp_capacity`` condenses on ``T_cond_max``, which happens with the tank
             at ``T_cond_max`` (the bubble point of that pressure for a blend) less ``hp_capacity / K_tank_hx``.
-            ``"stop"``: the charge ends there, and a ``T_tank_w_upper_bound`` above that tank temperature is
-            lowered to it. ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest
-            duty inside the limit, down to its smallest continuous duty; the upper set point is lowered only where
-            that smallest duty meets the limit, or, where the search finds no continuous duty below ``hp_capacity``
-            at the tank temperature of ``"stop"``, to that temperature. A lowered set point comes with an
+            ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest duty inside the
+            limit, down to its smallest continuous duty; a ``T_tank_w_upper_bound`` is lowered only where that
+            smallest duty meets the limit, or, where the search finds no continuous duty below ``hp_capacity`` at the
+            tank temperature of ``"stop"``, to that temperature. ``"stop"``: the charge ends where ``hp_capacity``
+            meets the limit, and an upper set point above that tank temperature is lowered to it. A lowered set point
+            comes with an
             :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
             ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
             raises ValueError. The ``"reduce_duty"`` cap is evaluated at the rating point's outdoor air
@@ -1231,28 +1246,38 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 "AirSourceHeatPumpBoiler",
                 self._frost_free_steady_floor(self.charge_limit_reference_C),
                 f"at the rating point's {self.charge_limit_reference_C:g} °C outdoor air",
+                self._frost_free_steady_cycle(self.charge_limit_reference_C),
             )
 
-    def _frost_free_steady_floor(self, T0: float) -> Callable[[float], float | None]:
-        """Smallest continuous duty of the frost-free cycle at outdoor ``T0`` [°C], by tank temperature.
+    def _frost_free(self, solve: Callable[..., Any]) -> Callable[..., Any]:
+        """``solve`` with the frost correction switched off for the duration of each call.
 
         The condensing limit binds the frost-free cycle (the mean over frost
-        and defrost is taken afterwards), so the steady solve that gives the
-        floor (:func:`~tmhp.compressor_envelope.steady_smallest_duty`) runs
-        with the frost correction switched off for its duration.
+        and defrost is taken afterwards), so the steady solves that find the
+        charging limit run without it.
         """
-        # The outdoor humidity is resolved before the frost model is switched
-        # off: the wet coil sees the air the model sees.
-        floor_at = steady_smallest_duty(self, T0=T0, RH_out=outdoor_humidity(None, self.defrost))
 
-        def frost_free(T_tank_w: float) -> float | None:
+        def frost_free(*args: float) -> Any:
             defrost, self.defrost = self.defrost, None
             try:
-                return floor_at(T_tank_w)
+                return solve(*args)
             finally:
                 self.defrost = defrost
 
         return frost_free
+
+    def _frost_free_steady_floor(self, T0: float) -> Callable[[float], float | None]:
+        """Smallest continuous duty of the frost-free cycle at outdoor ``T0`` [°C], by tank temperature.
+
+        :func:`~tmhp.compressor_envelope.steady_smallest_duty` without the
+        frost correction. The outdoor humidity is resolved before the frost
+        model is switched off: the wet coil sees the air the model sees.
+        """
+        return self._frost_free(steady_smallest_duty(self, T0=T0, RH_out=outdoor_humidity(None, self.defrost)))
+
+    def _frost_free_steady_cycle(self, T0: float) -> Callable[[float, float], dict]:
+        """The frost-free cycle at outdoor ``T0`` [°C], by tank temperature and duty asked for (as the floor above)."""
+        return self._frost_free(steady_cycle(self, T0=T0, RH_out=outdoor_humidity(None, self.defrost)))
 
     def _rating_side(self, role: str, mode: str, T_in_C: float) -> HXSide:
         """Outdoor-air evaporator (source) and the tank heat exchanger (load).
@@ -2803,6 +2828,33 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     # ---- reduced-duty charging (condensing_limit_control="reduce_duty") ----
 
+    def _knee_at(self, T_reach: float, multiplier: float, q_defrost: float) -> float:
+        """Tank temperature at which the condensing limit leaves the nameplate duty with that frost [°C]."""
+        return T_reach - (self.hp_capacity + q_defrost) / (multiplier * self.K_tank_hx)
+
+    def _coldest_knee(self, ctx: StepContext) -> float:
+        """A tank temperature the knee of the step's duty line is never below [°C], known without a cycle.
+
+        The line carries the frost of a cycle the model solves
+        (:meth:`_frost_mean_terms`). That cycle's coil is no colder than the
+        outdoor air less the largest approach the search looks at
+        (``_OUTDOOR_APPROACH_BOUNDS``), and a colder coil frosts more: the
+        capacity multiplier falls, the defrost heat rises, and the knee is at
+        a colder tank. The frost of the coldest coil therefore gives the
+        coldest knee. It is taken :data:`_KNEE_MARGIN_K` lower, for the last
+        digits of the saturation humidity (:meth:`FrostCondition.kinks`).
+        Without frost the line has one knee, the nameplate cut-out. ``inf``
+        without a condensing limit.
+        """
+        T_reach = condensing_tank_reach(self)
+        condition = self._step_frost_condition(ctx)
+        if T_reach is None:
+            return math.inf
+        if condition is None or not condition.frosts:
+            return self._knee_at(T_reach, 1.0, 0.0) - _KNEE_MARGIN_K
+        coldest = condition.state(ctx.T0 - self._OUTDOOR_APPROACH_BOUNDS[1])
+        return self._knee_at(T_reach, coldest.capacity_multiplier, condition.defrost_load(coldest)) - _KNEE_MARGIN_K
+
     def _frost_mean_terms(self, ctx: StepContext) -> tuple[float, float]:
         """``(m, Q_defrost)`` of the step's duty line: the heat delivered is ``m`` times the frost-free heat less ``Q_defrost``.
 
@@ -2810,13 +2862,20 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         temperature, which moves with its duty. The duty line
         (:meth:`_duty_line`) is straight in the tank temperature with one
         frost state, so it takes the frost of the cycle at its knee, where the
-        nameplate duty meets the condensing limit: the cycle that delivers
-        ``hp_capacity`` at the frost-free knee is solved, the knee moved by
-        its frost, and the cycle there solved once more. The line is exact at
-        the knee; below it the duty falls, the coil warms and frosts less,
-        which the line does not follow (the stretch's own cycles do, as they
-        are solved with :meth:`_solve_cycle_at`). ``(1, 0)`` without frost,
-        and where no cycle runs at the knee. Kept per outdoor state.
+        nameplate duty meets the condensing limit. That cycle and the knee
+        depend on each other. They are solved together, from the coldest the
+        knee can be (:meth:`_coldest_knee`): the cycle that delivers
+        ``hp_capacity`` there, the knee its frost gives, the cycle at that
+        knee, until the knee moves by less than :data:`_KNEE_CLOSE_K`. A knee
+        left short of that is above the true one, its cycle condenses on the
+        far side of the limit and delivers less than the line says, and the
+        whole stretch would be withheld for it (:meth:`_charge_stretch`).
+        From the cold side the cycles stay inside the limit, so each pass is
+        one solve. The line is exact at the knee; below it the duty falls, the
+        coil warms and frosts less, which the line does not follow (the
+        stretch's own cycles do, as they are solved with
+        :meth:`_solve_cycle_at`). ``(1, 0)`` without frost, and where no cycle
+        runs at the knee. Kept per outdoor state.
         """
         condition = self._step_frost_condition(ctx)
         T_reach = condensing_tank_reach(self)
@@ -2827,9 +2886,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         if cached is not None and cached[0] == key:
             return cached[1]
         terms = (1.0, 0.0)
-        K = float(self.K_tank_hx)
-        T_knee = T_reach - self.hp_capacity / K
-        for _ in range(2):
+        T_knee = self._coldest_knee(ctx)
+        for _ in range(_KNEE_ITERATIONS):
             row = self._solve_cycle_at(ctx, min(T_knee, T_WATER_BOIL_C))
             running = bool(row.get("hp_is_on", False)) and row.get("failure_reason", "none") == "none"
             multiplier = float(row.get("frost_capacity_factor [-]", math.nan))
@@ -2837,7 +2895,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             if not (running and multiplier > 0.0 and math.isfinite(q_defrost)):
                 break
             terms = (multiplier, q_defrost)
-            T_knee = T_reach - (self.hp_capacity + q_defrost) / (multiplier * K)
+            T_from, T_knee = T_knee, self._knee_at(T_reach, *terms)
+            if abs(T_knee - T_from) <= _KNEE_CLOSE_K:
+                break
         self._frost_terms_cache = (key, terms)
         return terms
 
@@ -2886,12 +2946,16 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 # frost: the line carries the knee's frost, heavier than the
                 # floor's, and the floor's frost-free duty is then below the
                 # condensing limit (the line is not exceeded by it).
+                T_zero, K = line
                 return smallest_duty_on_condensing_limit(
                     self,
                     lambda T_tank_w: smallest_continuous_duty(
-                        self, lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q)
+                        self,
+                        lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
+                        at_most=K * (T_zero - T_tank_w),
                     ),
                     line,
+                    lambda T_tank_w, q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
                 )
 
             cached = (
@@ -3474,7 +3538,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         on_limit: dict[str, Any] = {}
         if reducing and cutout is not None:
             on_limit = dict(
-                duty_line=self._duty_line(ctx),
+                duty_line=lambda: self._duty_line(ctx),
+                knee_min_C=self._coldest_knee(ctx),
                 min_duty=lambda: self._charge_stretch(ctx)[0],
                 solve_cycle_at_duty=lambda T_C, q, _fraction: self._solve_cycle_on_limit(ctx, T_C, q),
                 rate_keys=self._RUNTIME_SCALED_KEYS,

@@ -148,18 +148,9 @@ Steady state below the minimum capacity
 =======================================
 
 The compressor cannot deliver less than its lowest speed gives, and that smallest duty grows with the
-outdoor temperature. A steady request below it is off: no heat, no power, a COP of NaN. A dynamic run
-does not meet this case, because the thermostat stores what the compressor delivers in the tank and
-switches it.
-
-.. chart:: operating-map
-   :data: operating-map-ashpb
-   :name: operating-map-ashpb-chart
-   :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.9 kW at −15 °C to 8.1 kW at 35 °C, and the largest from 15.7 kW to over 40 kW. Requests below the smallest duty are off.
-
-   Steady results of the default ASHPB, over the outdoor temperature. The line is the largest duty,
-   with the limit that holds it; select its name for the way past it. Below the coloured area the
-   unit is off. The step at 5 °C is the frost correction, which applies from there down.
+outdoor temperature (:ref:`operating map <ashpb-operating-map>`). A steady request below it is off: no
+heat, no power, a COP of NaN. A dynamic run does not meet this case, because the thermostat stores what
+the compressor delivers in the tank and switches it.
 
 The row of such a request says so:
 

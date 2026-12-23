@@ -17,6 +17,7 @@ the ASHP, and the test suite runs it at representative operating points (:doc:`/
    `Base usage`_
    `Inputs`_
    `Key results`_
+   `Operating range`_
    `Common failures`_
    :doc:`Model theory </concepts/models/wshpb>`
    :doc:`API reference </api/models/wshpb>`
@@ -61,6 +62,23 @@ for the heat the draw schedule requested but did not receive.
 
 See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
+
+Operating range
+===============
+
+.. chart:: operating-map
+   :data: operating-map-wshpb
+   :name: wshpb-operating-map
+   :alt: The duties the default 8 kW WSHPB runs at against a 50 °C tank, over the temperature of the liquid from the coil. The largest duty is 5.7 kW at 5 °C, where the freezing limit of the loop liquid holds it, and rises from 16.4 kW at 10 °C to 22.8 kW at 30 °C, where the compressor is at its highest speed. The smallest rises from 2.3 to 4.3 kW. A switch gives other tank temperatures.
+
+   Steady results of the default 8 kW machine, over the temperature of the entering liquid
+   (``T_source``). The line is the largest duty, with the limit that holds it; select its name for
+   the way past it. The dotted line is the nameplate duty.
+
+A request above the line is reduced to a duty that runs. One below the coloured area is off in steady
+state. A dynamic run does not meet that case: the tank takes up what the compressor delivers, and the
+thermostat switches it. For a machine of your own, ``operating_range()`` solves the
+:doc:`standard test conditions </tutorials/standard-conditions>`.
 
 Common failures
 ===============

@@ -18,6 +18,7 @@ outdoor air. This is the model used in the
    `Base usage`_
    `Inputs`_
    `Key results`_
+   `Operating range`_
    `Common failures`_
    :doc:`Model theory </concepts/models/ashpb>`
    :doc:`API reference </api/models/ashpb>`
@@ -64,6 +65,23 @@ ran and ``Q_dhw_unmet [W]`` for a hot-water shortfall.
 
 See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
+
+Operating range
+===============
+
+.. chart:: operating-map
+   :data: operating-map-ashpb
+   :name: ashpb-operating-map
+   :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.9 kW at −15 °C to 8.1 kW at 35 °C, and the largest from 15.7 kW to over 40 kW. Requests below the smallest duty are off.
+
+   Steady results of the default 15 kW machine. The line is the largest duty, with the limit that
+   holds it; select its name for the way past it. The step at 5 °C is the frost correction, which
+   applies from there down. The dotted line is the nameplate duty.
+
+A request above the line is reduced to a duty that runs. One below the coloured area is off in steady
+state. A dynamic run does not meet that case: the tank takes up what the compressor delivers, and the
+thermostat switches it. For a machine of your own, ``operating_range()`` solves the
+:doc:`standard test conditions </tutorials/standard-conditions>`.
 
 Common failures
 ===============

@@ -426,7 +426,7 @@ renumbered_captions = {
         "id19": "api",
     },
     "getting-started/first-dynamic-simulation": {"id1": "first-day-run"},
-    "models/index": {"id1": "choose-a-model"},
+    "models/index": {"id1": "source-sink-matrix"},
     "tutorials/borehole-field": {"id1": "borehole-field-arguments", "id2": "borehole-fields-result"},
     "tutorials/swap-refrigerant": {"id1": "refrigerant-cycles"},
     "tutorials/visualize-the-cycle": {"id1": "solved-cycle-diagrams", "id2": "solved-cycle-diagrams"},

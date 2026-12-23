@@ -576,8 +576,10 @@ def test_where_the_default_unit_leaves_the_data_of_its_maps(page: str) -> None:
     assert not row["efficiency_extrapolated"]
 
 
-def test_the_step_of_the_map_is_the_frost_correction(page: str) -> None:
-    (edge,) = _read(page, "The step at {} °C is the frost correction, which applies from there down.")
+def test_the_step_of_the_map_is_the_frost_correction() -> None:
+    """The caption of the operating map, on the guide of the boiler."""
+    guide = (DOCS / "models/ashpb.rst").read_text(encoding="utf-8")
+    (edge,) = _read(guide, "The step at {} °C is the frost correction, which applies from there down.")
     model, plain = _boiler(), _boiler(defrost=False)
 
     def cop(machine, T0: float) -> float:

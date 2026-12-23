@@ -76,19 +76,11 @@ the same warnings.
 Where the machine runs
 ======================
 
-.. chart:: operating-map
-   :data: operating-map-wshpb
-   :name: wshpb-operating-map
-   :alt: The duties the default 8 kW WSHPB runs at against a 50 °C tank, over the temperature of the liquid from the coil. The largest duty is 5.7 kW at 5 °C, where the freezing limit of the loop liquid holds it, and rises from 16.4 kW at 10 °C to 22.8 kW at 30 °C, where the compressor is at its highest speed. The smallest rises from 2.3 to 4.3 kW. A switch gives other tank temperatures.
-
-   Steady results of the default machine. The line is the largest duty, with the limit that holds it;
-   select its name for the way past it. The dotted line is the nameplate, and the horizontal axis is
-   ``T_source``.
-
-``analyze_steady`` does not run a request below the region: with liquid at 10 °C and a 35 °C tank the
-default machine delivers 2.78 kW at its lowest speed, which the off row gives in ``Q_min [W]``. How
-such a row reads, and why a dynamic run does not meet the case, is the same as for the GSHPB
-(:ref:`boiler-steady-min-capacity`).
+The :ref:`operating map <wshpb-operating-map>` shows the smallest and the largest duty of the default
+machine over the temperature of the entering liquid. ``analyze_steady`` does not run a request below the
+smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers 2.78 kW at its lowest speed,
+which the off row gives in ``Q_min [W]``. How such a row reads, and why a dynamic run does not meet the
+case, is the same as for the GSHPB (:ref:`boiler-steady-min-capacity`).
 
 Against a hot tank the largest duty is the one the :ref:`condensing limit <condensing-limit>` leaves. A
 unit that charges on at this duty (:ref:`Charging at the condensing limit <reduced-duty-charging>`) has
@@ -97,9 +89,10 @@ its set points capped for one source temperature: that of ``Ts``, also when you 
 Loop liquid and its freezing limit
 ==================================
 
-The steep edge at the left of the map is the limit of the water in the loop, which may leave the
-evaporator at 3 °C at the coldest. It cools by about 3 K at full duty, so the machine delivers its 8 kW
-down to about 6 °C. Below that it delivers less, and below about 4 °C it does not run.
+The steep edge at the left of the :ref:`operating map <wshpb-operating-map>` is the limit of the water
+in the loop, which may leave the evaporator at 3 °C at the coldest. It cools by about 3 K at full duty,
+so the machine delivers its 8 kW down to about 6 °C. Below that it delivers less, and below about 4 °C
+it does not run.
 
 For water near 0 °C in winter, fill the coil with a mixture:
 

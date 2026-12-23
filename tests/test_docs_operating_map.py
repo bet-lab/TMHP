@@ -280,7 +280,7 @@ def test_the_map_is_described_with_its_own_numbers() -> None:
 
 
 def test_the_map_of_the_gshp_is_described_with_its_own_numbers() -> None:
-    alt = _alt("concepts/models/gshp.rst", "gshp-operating-map-chart")
+    alt = _alt("models/gshp.rst", "gshp-operating-map")
     heating = [_column("GSHP", "Heating, room 20 °C", at)["runs"] for at in (0, 20, -5)]
     smallest = [runs[0]["kW"][0] for runs in heating]
     largest = [runs[-1]["kW"][-1] for runs in heating]
@@ -289,6 +289,49 @@ def test_the_map_of_the_gshp_is_described_with_its_own_numbers() -> None:
         f"largest from {largest[0]:.1f} to {largest[1]:.1f} kW. In colder liquid the freezing limit lowers the largest "
         f"duty, to {largest[2]:.1f} kW at −5 °C."
     ) in alt
+
+
+def test_the_maps_of_the_air_source_machines_are_described_with_their_own_numbers() -> None:
+    boiler = {(row[0], row[1]): row[2:] for row in FILES["operating-map-ashpb"]["table"]["rows"]}
+    coldest, warmest = boiler["ASHPB, 50 °C", -15.0], boiler["ASHPB, 50 °C", 35.0]
+    assert (
+        f"the smallest duty rises from {coldest[0]} kW at −15 °C to {warmest[0]} kW at 35 °C, and the largest from "
+        f"{coldest[1]} kW to {warmest[1].removesuffix('.0')} kW."
+    ) in _alt("models/ashpb.rst", "ashpb-operating-map")
+    unit = {(row[0], row[1]): row[2:] for row in FILES["operating-map-ashp"]["table"]["rows"]}
+    alt = _alt("models/ashp.rst", "ashp-operating-map")
+    cold, mild = (unit["ASHP, heating, room 20 °C", at] for at in (-15.0, 10.0))
+    assert mild[2] == "Coil limit"
+    assert (
+        f"In heating the largest heat rises from {cold[1]} kW at −15 °C to {mild[1]} kW at 10 °C, where the indoor "
+        f"coil limits it, and the smallest from {cold[0]} to {mild[0]} kW."
+    ) in alt
+    warm, hot = (unit["ASHP, cooling, room 27 °C", at] for at in (25.0, 45.0))
+    assert (
+        f"In cooling the unit runs from about {warm[0]} kW to {warm[1]} kW at 25 °C and from {hot[0]} to {hot[1]} kW "
+        "at 45 °C."
+    ) in alt
+
+
+@pytest.mark.parametrize(
+    ("family", "model"),
+    [
+        ("ashpb", tmhp.AirSourceHeatPumpBoiler),
+        ("gshpb", tmhp.GroundSourceHeatPumpBoiler),
+        ("wshpb", tmhp.WaterSourceHeatPumpBoiler),
+        ("ashp", tmhp.AirSourceHeatPump),
+        ("gshp", tmhp.GroundSourceHeatPump),
+    ],
+)
+def test_the_guide_of_a_machine_shows_its_map(family: str, model: type) -> None:
+    """One map per machine, on its guide; the theory page refers to it."""
+    guide = (DOCS / f"models/{family}.rst").read_text(encoding="utf-8")
+    section = guide.split("Operating range\n===============\n")[1].split("\nCommon failures\n===")[0]
+    assert f"   :data: operating-map-{family}\n   :name: {family}-operating-map\n" in section
+    assert f"Steady results of the default {model().hp_capacity / 1000:.0f} kW " in section
+    assert "`Operating range`_\n" in guide.split("Base usage\n===")[0]
+    theory = (DOCS / f"concepts/models/{family}.rst").read_text(encoding="utf-8")
+    assert f"<{family}-operating-map>" in theory and ".. chart:: operating-map" not in theory
 
 
 def test_the_fan_and_condensing_charts_are_described_with_their_own_numbers() -> None:

@@ -244,7 +244,7 @@ RENUMBERED_CAPTIONS = {
     ("concepts/shared/ground-response", "id18"): "references",
     ("concepts/shared/ground-response", "id19"): "api",
     ("getting-started/first-dynamic-simulation", "id1"): "first-day-run",
-    ("models/index", "id1"): "choose-a-model",
+    ("models/index", "id1"): "source-sink-matrix",
     ("tutorials/borehole-field", "id1"): "borehole-field-arguments",
     ("tutorials/borehole-field", "id2"): "borehole-fields-result",
     ("tutorials/swap-refrigerant", "id1"): "refrigerant-cycles",

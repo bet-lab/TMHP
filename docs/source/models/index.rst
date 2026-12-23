@@ -194,6 +194,14 @@ All other families support steady and dynamic runs. The GSHPB has no
 point-state ``step()``: the borehole temperature depends on its history
 (:doc:`/concepts/shared/ground-response`), so run a schedule with ``analyze_dynamic()``.
 
+.. figure:: ../_static/source_sink_matrix.svg
+   :name: source-sink-matrix
+   :alt: Air and ground sources serve both tank charging and space conditioning. The water loop serves tank charging only.
+   :align: center
+   :width: 100%
+
+   The five families share the same refrigerant cycle and diagnostics.
+
 The ASHPB (air-to-water) and the ASHP (air-to-air) are compared with
 manufacturer catalogues (see :doc:`/validation/index`). The GSHPB, GSHP and
 WSHPB solve the same refrigerant cycle; the test suite runs them at

@@ -119,19 +119,12 @@ the constructor lowers the set points to that temperature and warns.
 Where the machine runs
 ======================
 
-.. chart:: operating-map
-   :data: operating-map-gshpb
-   :name: gshpb-operating-map
-   :alt: The duties the default 8 kW GSHPB runs at against a 50 °C tank, over the temperature of the liquid from the ground. The largest duty rises from 9.9 kW at −5 °C, where the freezing limit of the loop liquid holds it, to 13.4 kW at 0 °C and 19.2 kW at 20 °C, where the compressor is at its highest speed. The smallest rises from 1.7 to 3.3 kW. A switch gives other tank temperatures.
+The :ref:`operating map <gshpb-operating-map>` shows the smallest and the largest duty of the default
+machine over the temperature of the entering liquid. A request above the largest duty runs at it or just
+below it, with ``capacity_clamped == "max"`` and the limit in ``capacity_binding``
+(:ref:`capacity-binding`).
 
-   Steady results of the default machine. The line is the largest duty, with the limit that holds it;
-   select its name for the way past it. The dotted line is the nameplate, and the horizontal axis is
-   ``T_source``.
-
-A request above the coloured region runs at its edge or just below it, with ``capacity_clamped == "max"``
-and the limit in ``capacity_binding`` (:ref:`capacity-binding`).
-
-A request below the region is not run. The compressor delivers more than it even at its lowest speed,
+A request below the smallest is not run. The compressor delivers more than it even at its lowest speed,
 and ``analyze_steady`` reports no part-time average: the row is off, with no heat, no power and a NaN COP.
 It has ``failure_reason == "compressor_min_speed"`` and ``capacity_clamped == "min"``, and
 ``Q_min [W]`` says how much the machine would have delivered. With liquid at 0 °C and a 35 °C tank the

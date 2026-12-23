@@ -416,7 +416,7 @@ RENUMBERED_CAPTIONS = (
     ("concepts/shared/ground-response.html", "id18", "References"),
     ("concepts/shared/ground-response.html", "id19", "API"),
     ("getting-started/first-dynamic-simulation.html", "id1", "The run of the code above"),
-    ("models/index.html", "id1", "Choose a model"),
+    ("models/index.html", "id1", "The five families share the same refrigerant cycle"),
     ("tutorials/borehole-field.html", "id1", "The arguments of a field"),
     ("tutorials/borehole-field.html", "id2", "8 kW GSHPB, 4 L/min of hot water"),
     ("tutorials/swap-refrigerant.html", "id1", "The four cycles of the sweep"),

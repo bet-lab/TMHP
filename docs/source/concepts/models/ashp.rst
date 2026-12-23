@@ -79,17 +79,10 @@ changes in the direction opposite to the requested one, which
 Part load: the bottom of the range and unmet load
 =================================================
 
-.. chart:: operating-map
-   :data: operating-map-ashp
-   :name: ashp-operating-map
-   :alt: The heat the default 4 kW ASHP (air-to-air) runs at, over the outdoor temperature. In heating the largest heat rises from 4.5 kW at −15 °C to 7.6 kW at 10 °C, where the indoor coil limits it, and the smallest from 0.6 to 1.2 kW. In cooling the unit runs from about 1.0 kW to 7.0 kW at 25 °C and from 0.9 to 6.2 kW at 45 °C.
-
-   The default 4 kW unit in steady operation. The line is the largest heat, with
-   the limit that holds it; select its name for the way past it. Below the
-   coloured area the unit is off. The dotted line is the nameplate duty.
-
-The compressor speed varies between ``rps_min`` and ``rps_max``. Every request
-gets an answer, and the result says which of three it is:
+The compressor speed varies between ``rps_min`` and ``rps_max``, and the range of
+heat this gives changes with the outdoor temperature (:ref:`operating map
+<ashp-operating-map>`). Every request gets an answer, and the result says which of
+three it is:
 
 .. list-table::
    :class: stack-narrow

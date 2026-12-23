@@ -1,8 +1,8 @@
-"""The theory pages of the ground- and the water-source boiler quote sizes, edges and duties: these tests keep them.
+"""The pages of the ground- and the water-source boiler quote sizes, edges and duties: these tests keep them.
 
-``docs/source/concepts/models/gshpb.rst`` and ``wshpb.rst``, each with an operating map of its machine alone
-(``scripts/data/figures/operating_map_gshpb.py``, ``operating_map_wshpb.py``). The condensing limit, the tank set
-points and the g-function of the GSHPB page are in ``test_docs_ground_theory.py``.
+``docs/source/concepts/models/gshpb.rst`` and ``wshpb.rst``, and on their guides in ``docs/source/models`` the
+operating map of each machine (``scripts/data/figures/operating_map_gshpb.py``, ``operating_map_wshpb.py``). The
+condensing limit, the tank set points and the g-function of the GSHPB page are in ``test_docs_ground_theory.py``.
 """
 
 from __future__ import annotations
@@ -59,12 +59,13 @@ def _edges(family: str) -> dict[tuple[str, float], list[Any]]:
     return {(row[0].split(", ")[1], row[1]): row[2:] for row in rows["table"]["rows"]}
 
 
-def _alt(page: str, name: str) -> str:
-    return page.split(f"   :name: {name}\n   :alt: ")[1].split("\n")[0]
+def _alt(family: str) -> str:
+    guide = (DOCS / f"models/{family}.rst").read_text(encoding="utf-8")
+    return guide.split(f"   :name: {family}-operating-map\n   :alt: ")[1].split("\n")[0]
 
 
-def test_the_map_of_the_gshpb_is_described_with_its_own_edges(pages: dict[str, str]) -> None:
-    alt, edges = _alt(pages["gshpb"], "gshpb-operating-map"), _edges("gshpb")
+def test_the_map_of_the_gshpb_is_described_with_its_own_edges() -> None:
+    alt, edges = _alt("gshpb"), _edges("gshpb")
     cold, brine, warm = sentence(
         alt,
         "rises from {} kW at −5 °C, where the freezing limit of the loop liquid holds it, to {} kW at 0 °C and {} kW "
@@ -75,8 +76,8 @@ def test_the_map_of_the_gshpb_is_described_with_its_own_edges(pages: dict[str, s
     assert sentence(alt, "The smallest rises from {} to {} kW") == [edges["50 °C", at][0] for at in (-5, 20)]
 
 
-def test_the_map_of_the_wshpb_is_described_with_its_own_edges(pages: dict[str, str]) -> None:
-    alt, edges = _alt(pages["wshpb"], "wshpb-operating-map"), _edges("wshpb")
+def test_the_map_of_the_wshpb_is_described_with_its_own_edges() -> None:
+    alt, edges = _alt("wshpb"), _edges("wshpb")
     shown = sentence(
         alt,
         "is {} kW at 5 °C, where the freezing limit of the loop liquid holds it, and rises from {} kW at 10 °C to {} "

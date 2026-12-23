@@ -144,7 +144,7 @@ Some parts of the model do not follow the liquid. With glycol, the hydraulic pum
 power. For the options that compute the loop as water, ``source_fluid="water"`` is the consistent
 choice where the liquid from the ground stays above 6 °C.
 
-.. dropdown:: The five parts that do not follow the liquid
+.. dropdown:: The six parts that do not follow the liquid
 
    ``UA_ground``
       The conductance is the one you give, or the default from an approach temperature. It is not
@@ -181,6 +181,13 @@ choice where the liquid from the ground stays above 6 °C.
       loop temperature difference with a heat capacity flow 7 % larger than that of the default glycol.
       The liquid that enters the heat pump then starts 0.11 K above the ground instead of at it (8 kW
       machine, rated duty).
+
+   Solar collector on the ground loop
+      :class:`~tmhp.GSHPB_STC_ground`, and :class:`~tmhp.GSHPB_STC_routed` while it charges the ground,
+      send the liquid of the ground loop through the collector, and the collector computes it as water.
+      The default glycol would leave it warmer. At noon, with 600 W/m² of direct and 150 W/m² of diffuse
+      radiation on 10 m² and 12 L/min entering at 15 °C, it would rise by 7.31 K, and the model reports
+      6.82 K. The heat collected differs by 0.2 %.
 
 .. dropdown:: Where the properties come from
 

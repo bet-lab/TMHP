@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import io
 import json
+import signal
 import sys
 from pathlib import Path
 
@@ -225,7 +227,7 @@ def test_driver_blocks_when_fmpy_is_not_installed(tmp_path, monkeypatch):
     _fake_fmu(tmp_path, monkeypatch)
     monkeypatch.setitem(sys.modules, "fmpy", None)
     out = tmp_path / "out"
-    assert run.main(["--fmi", "fmi2", "--scenario", "S1", "--out", str(out)]) == 1
+    assert run.run_scenario("fmi2", SCENARIOS["S1"], out) == 1
     receipt = json.loads((out / f"receipt-fmpy-{run.os_tag()}-fmi2-S1.json").read_text())
     assert validate_receipt(receipt) == []
     assert receipt["levels"] == {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"}
@@ -248,7 +250,7 @@ def test_driver_judges_a_faithful_run_and_removes_an_earlier_receipt(tmp_path, m
     out.mkdir()
     stem = f"fmpy-{run.os_tag()}-fmi2-S2-3600"
     (out / f"receipt-{stem}.json").write_text('{"levels": {"L2": "fail"}}')
-    assert run.main(["--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)]) == 0
+    assert run.run_scenario("fmi2", SCENARIOS["S2-3600"], out) == 0
     receipt = json.loads((out / f"receipt-{stem}.json").read_text())
     assert receipt["levels"]["L0"] == receipt["levels"]["L1"] == receipt["levels"]["L2"] == "pass"
     assert receipt["unrecorded_outputs"] == ["failure_reason"]
@@ -267,7 +269,126 @@ def test_driver_fails_l1_when_fmpy_stops_with_an_error(tmp_path, monkeypatch):
     partial = native_reference(SCENARIOS["S2-3600"], "fmi2").drop(columns="failure_reason").iloc[:3]
     monkeypatch.setattr(run, "simulate", lambda fmu, sc, calls: (partial, "error: fmi2DoStep failed with status 3"))
     out = tmp_path / "out"
-    assert run.main(["--fmi", "fmi2", "--scenario", "S2-3600", "--out", str(out)]) == 1
+    assert run.run_scenario("fmi2", SCENARIOS["S2-3600"], out) == 1
     receipt = json.loads((out / f"receipt-fmpy-{run.os_tag()}-fmi2-S2-3600.json").read_text())
     assert receipt["levels"]["L1"] == "fail"
     assert receipt["levels"]["L2"] == "fail"
+
+
+# --- The driver's child process and its exit (#315) ----------------------------------------------------------
+
+#: What a child does before it exits: the receipt of a passed run, then (``{last}``) its last line.
+_CHILD = """
+import json, os, pathlib, signal, sys, time
+receipt = pathlib.Path(sys.argv[1])
+print("FMPy 0.3.29 fmi2 S1: ended=completed L0=pass L1=pass L3=n/a")
+receipt.write_text(json.dumps(dict(levels=dict(L0="pass", L1="pass", L2="pass"), notes=[])))
+{last}
+{end}
+"""
+_ANNOUNCE = 'print("FMPy scenario judged, exit code {code}", flush=True)'
+_posix = pytest.mark.skipif(sys.platform == "win32", reason="a process ends by a signal on POSIX only")
+
+
+def _supervised(tmp_path: Path, last: str, end: str, **kwargs) -> tuple[int, dict]:
+    """``supervise`` on a stand-in child that ends as told: the driver's exit code and the receipt it leaves."""
+    from .hosts.fmpy import run
+
+    receipt = tmp_path / "receipt.json"
+    code = _CHILD.format(last=last, end=end)
+    result = run.supervise([sys.executable, "-u", "-c", code, str(receipt)], receipt, **kwargs)
+    return result, json.loads(receipt.read_text())
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_driver_returns_the_verdict_of_a_child_that_exits_cleanly(tmp_path, monkeypatch, code):
+    monkeypatch.setenv("PYTHONIOENCODING", "utf-16-le")  # the driver sets the encoding it reads
+    result, receipt = _supervised(tmp_path, _ANNOUNCE.format(code=code), f"sys.exit({code})")
+    assert result == code
+    assert receipt["notes"] == [] and receipt["levels"]["L1"] == "pass"
+
+
+def test_driver_repeats_output_that_its_console_cannot_encode(monkeypatch):
+    """A character outside the console's encoding must not stop the driver before it reads the verdict."""
+    from .hosts.fmpy import run
+
+    console = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+    monkeypatch.setattr(sys, "stdout", console)
+    run._repeat("heat 3 W/m\u00b2\n")
+    assert console.buffer.getvalue().split() == [b"heat", b"3", b"W/m\\xb2"]
+
+
+@_posix
+@pytest.mark.parametrize("name", ["SIGSEGV", "SIGABRT"])
+@pytest.mark.parametrize("code", [0, 1])
+def test_driver_keeps_the_verdict_when_the_child_dies_at_exit(tmp_path, name, code):
+    """SIGSEGV or SIGABRT after the last line is the known exit crash: the verdict stands, pass or fail."""
+    result, receipt = _supervised(tmp_path, _ANNOUNCE.format(code=code), f"os.kill(os.getpid(), signal.{name})")
+    assert result == code
+    assert receipt["levels"]["L1"] == "pass"
+    assert len(receipt["notes"]) == 1 and name in receipt["notes"][0] and "issues/315" in receipt["notes"][0]
+
+
+@pytest.mark.parametrize(
+    ("last", "end"),
+    [
+        pytest.param("", "os.kill(os.getpid(), signal.SIGABRT)", marks=_posix, id="crash-before-the-last-line"),
+        pytest.param(
+            _ANNOUNCE.format(code=0) + "; print('more')",
+            "os.kill(os.getpid(), signal.SIGABRT)",
+            marks=_posix,
+            id="last-line-not-last",
+        ),
+        pytest.param(_ANNOUNCE.format(code=0), "os.kill(os.getpid(), signal.SIGKILL)", marks=_posix, id="sigkill"),
+        pytest.param(_ANNOUNCE.format(code=0), "os.kill(os.getpid(), signal.SIGTERM)", marks=_posix, id="sigterm"),
+        pytest.param(_ANNOUNCE.format(code=0), "sys.exit(3)", id="another-exit-code"),
+        pytest.param(_ANNOUNCE.format(code=0), "sys.exit(1)", id="exit-1-after-announcing-0"),
+        pytest.param("", "sys.exit(0)", id="exit-0-without-a-verdict"),
+    ],
+)
+def test_driver_fails_any_other_end_of_the_child(tmp_path, last, end):
+    """Only the exit crash is excused; otherwise the run fails and its receipt does not claim a clean L1."""
+    result, receipt = _supervised(tmp_path, last, end)
+    assert result == 1
+    assert receipt["levels"]["L1"] == "fail"
+    assert len(receipt["notes"]) == 1 and "issues/315" not in receipt["notes"][0]
+
+
+def test_driver_fails_a_child_that_does_not_exit(tmp_path):
+    result, receipt = _supervised(tmp_path, _ANNOUNCE.format(code=0), "time.sleep(60)", timeout=3)
+    assert result == 1
+    assert receipt["levels"]["L1"] == "fail" and "did not exit within 3 s" in receipt["notes"][0]
+
+
+def test_driver_does_not_judge_an_earlier_receipt(tmp_path):
+    """A child that dies before writing its receipt leaves none, also when an earlier run had left one."""
+    from .hosts.fmpy import run
+
+    receipt = tmp_path / "receipt.json"
+    receipt.write_text('{"levels": {"L1": "pass"}, "notes": []}')
+    assert run.supervise([sys.executable, "-c", "import sys; sys.exit(1)"], receipt) == 1
+    assert not receipt.exists()
+
+
+def test_driver_runs_the_scenario_in_a_child_and_reads_its_last_line(tmp_path, monkeypatch, capsys):
+    """``main`` starts itself with ``--child``; the child prints the line :func:`supervise` waits for."""
+    from .hosts.fmpy import run
+
+    started = {}
+
+    def supervise(command, receipt):
+        started.update(command=command, receipt=receipt)
+        return 0
+
+    monkeypatch.setattr(run, "supervise", supervise)
+    arguments = ["--fmi", "fmi3", "--scenario", "S3", "--out", str(tmp_path)]
+    assert run.main(arguments) == 0
+    assert started["command"][:4] == [sys.executable, "-u", "-m", "tests.compat.hosts.fmpy.run"]
+    assert started["receipt"] == tmp_path.resolve() / f"receipt-fmpy-{run.os_tag()}-fmi3-S3.json"
+    monkeypatch.setattr(run, "run_scenario", lambda fmi, scenario, out: 1)
+    assert run.main(started["command"][4:]) == 1
+    output = capsys.readouterr().out
+    assert run.finished_code(output) == 1
+    assert run.finished_code("") is None and run.finished_code(output + "Traceback\n") is None
+    if sys.platform != "win32":
+        assert run.exit_crash_note(output, -signal.SIGABRT) is not None

@@ -37,6 +37,7 @@ def _conf_value(name: str) -> object:
 REDIRECTS: dict[str, str] = _conf_value("redirects")  # type: ignore[assignment]
 SECTIONS: dict[str, dict[str, str]] = _conf_value("moved_sections")  # type: ignore[assignment]
 RENAMED: dict[str, dict[str, str]] = _conf_value("renamed_sections")  # type: ignore[assignment]
+RENUMBERED: dict[str, dict[str, str]] = _conf_value("renumbered_captions")  # type: ignore[assignment]
 TEMPLATE = DOCS / str(_conf_value("redirect_html_template_file"))
 
 #: Every page that moved, and the document its old address opens.
@@ -101,6 +102,39 @@ MOVED_SECTIONS = {
         "ashpb-compressor-calibration",
     ): "tutorials/calibrate-compressor#ashpb-compressor-calibration",
     ("concepts/models/ashpb", "calibrating-the-compressor-to-a-catalogue"): "tutorials/calibrate-compressor",
+    ("concepts/models/ashpb", "id1"): "concepts/shared/condensing-limit-charging#charging-verdicts-dry-coil",
+    ("concepts/models/gshpb", "gshpb-tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
+    ("concepts/models/gshpb", "tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
+    ("concepts/models/gshpb", "source-fluid"): "concepts/shared/loop-liquid#source-fluid",
+    ("concepts/models/gshpb", "ground-loop-liquid-and-its-freezing-limit"): "concepts/shared/loop-liquid",
+    ("concepts/models/gshpb", "stc-preheat"): "concepts/shared/subsystems#stc-preheat",
+    ("concepts/models/gshpb", "the-solar-preheat-circuit"): "concepts/shared/subsystems#the-solar-preheat-circuit",
+    ("concepts/models/gshpb", "stc-tank-loop"): "concepts/shared/subsystems#stc-tank-loop",
+    ("concepts/models/gshpb", "the-solar-tank-loop"): "concepts/shared/subsystems#the-solar-tank-loop",
+    ("concepts/models/gshpb", "pv-ess"): "concepts/shared/subsystems#pv-ess",
+    ("concepts/models/gshpb", "solar-power-and-a-battery"): "concepts/shared/subsystems#solar-power-and-a-battery",
+    ("concepts/models/gshpb", "gshpb-g-function-figure"): "concepts/shared/bore-fields#ground-fields-chart",
+    ("concepts/shared/ground-response", "checks"): "validation/ground-response",
+    ("concepts/shared/ground-response", "bore-fields-and-pipe-configurations"): "concepts/shared/bore-fields",
+    ("concepts/shared/ground-response", "id4"): "validation/ground-response#ground-response-part-step-error",
+    ("concepts/shared/ground-response", "id5"): "validation/ground-response#ground-response-checks-chart",
+    ("concepts/shared/ground-response", "id6"): "validation/ground-response#ground-response-checks-chart",
+    ("concepts/shared/ground-response", "id7"): "validation/ground-response#ground-response-checks-chart",
+    ("concepts/shared/ground-response", "id13"): "concepts/shared/bore-fields#borehole-resistance-by-pipe",
+    ("concepts/shared/ground-response", "id14"): "concepts/shared/bore-fields#ground-fields-chart",
+    ("concepts/shared/ground-response", "id17"): "concepts/shared/bore-fields",
+    (
+        "integrations/energyplus-python",
+        "what-energyplus-python-plugins-are",
+    ): "integrations/index#integration-vocabulary",
+    ("integrations/energyplus-python", "api-reference"): "api/support/integrations",
+    ("integrations/fmu", "fmi-and-fmu-in-one-minute"): "integrations/index#integration-vocabulary",
+    ("integrations/fmu", "compatible-host-examples"): "integrations/index#fmu-hosts",
+    ("integrations/fmu", "api-reference"): "api/support/integrations",
+    ("integrations/compatibility", "scenarios"): "contributing/host-protocol#scenarios",
+    ("integrations/compatibility", "oracle-and-tolerances"): "contributing/host-protocol#oracle-and-tolerances",
+    ("integrations/compatibility", "receipts"): "contributing/host-protocol#receipts",
+    ("integrations/compatibility", "references"): "contributing/host-protocol#references",
     ("integrations/compatibility", "running-the-tests"): "contributing/host-tests#running-the-tests",
     ("integrations/compatibility", "running-fmusim"): "contributing/host-tests#running-fmusim",
     ("integrations/compatibility", "compat-fmusim"): "contributing/host-tests#compat-fmusim",
@@ -114,18 +148,47 @@ MOVED_SECTIONS = {
     ("integrations/compatibility", "running-simulink"): "contributing/host-tests#running-simulink",
     ("integrations/compatibility", "compat-simulink"): "contributing/host-tests#compat-simulink",
     ("integrations/compatibility", "manual-hosts"): "contributing/host-tests#manual-hosts",
+    ("getting-started/first-dynamic-simulation", "adding-two-hot-water-draws"): (
+        "tutorials/realistic-dynamic-simulation"
+    ),
+    ("getting-started/first-dynamic-simulation", "time-step-and-the-thermostat"): "concepts/shared/thermostat",
+    ("getting-started/first-dynamic-simulation", "time-step-and-thermostat"): (
+        "concepts/shared/thermostat#time-step-and-thermostat"
+    ),
     ("getting-started/installation", "running-the-dev-checks"): "contributing/dev-checks#lint-types-and-tests",
     ("getting-started/installation", "building-the-docs-locally"): "contributing/dev-checks#build-the-docs",
     ("validation/index", "capacity"): "validation/ashpb-parity#capacity",
-    ("validation/index", "cooling-and-latent-load"): "validation/ashp-parity#cooling-and-latent-load",
-    ("validation/index", "indoor-coil-conductance"): "validation/ashp-parity#indoor-coil-conductance",
+    ("validation/index", "cooling-and-latent-load"): "validation/indoor-coil#cooling-and-latent-load",
+    ("validation/index", "indoor-coil-conductance"): "validation/indoor-coil#indoor-coil-conductance",
     ("validation/index", "calibrated-parity"): "validation/calibrated",
     ("validation/index", "validation-calibrated-parity"): "validation/calibrated",
     ("validation/index", "id3"): "validation/ashp-parity#validation-residual-figure",
-    ("validation/index", "id4"): "validation/ashp-parity#validation-daikin-wet-coil",
-    ("validation/index", "id5"): "validation/ashp-parity#validation-fujitsu-wet-coil",
-    ("validation/index", "id6"): "validation/ashp-parity#validation-implied-indoor-conductance",
+    ("validation/index", "id4"): "validation/indoor-coil#validation-daikin-wet-coil",
+    ("validation/index", "id5"): "validation/indoor-coil#validation-fujitsu-wet-coil",
+    ("validation/index", "id6"): "validation/indoor-coil#validation-implied-indoor-conductance",
+    ("validation/ashp-parity", "cooling-and-latent-load"): "validation/indoor-coil#cooling-and-latent-load",
+    ("validation/ashp-parity", "indoor-coil-conductance"): "validation/indoor-coil#indoor-coil-conductance",
+    ("validation/ashp-parity", "validation-daikin-wet-coil"): "validation/indoor-coil#validation-daikin-wet-coil",
+    ("validation/ashp-parity", "validation-fujitsu-wet-coil"): "validation/indoor-coil#validation-fujitsu-wet-coil",
+    (
+        "validation/ashp-parity",
+        "validation-implied-indoor-conductance",
+    ): "validation/indoor-coil#validation-implied-indoor-conductance",
     ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
+    ("concepts/shared/compressor", "discharge-control"): "concepts/shared/discharge-limit#discharge-control",
+    ("concepts/shared/compressor", "discharge-temperature-control"): (
+        "concepts/shared/discharge-limit#discharge-temperature-control"
+    ),
+    ("concepts/shared/compressor", "discharge-control-against-catalogues"): (
+        "concepts/shared/discharge-limit#discharge-control-against-catalogues"
+    ),
+    ("concepts/shared/compressor", "the-control-against-the-catalogues"): (
+        "concepts/shared/discharge-limit#the-control-against-the-catalogues"
+    ),
+    ("concepts/shared/compressor", "operating-point-search"): "concepts/shared/discharge-limit#operating-point-search",
+    ("concepts/shared/compressor", "answering-a-point-outside-the-envelope"): (
+        "concepts/shared/discharge-limit#answering-a-point-outside-the-envelope"
+    ),
     ("results/operating-limits", "compressor-efficiency-baseline-and-speed"): (
         "concepts/shared/compressor#compressor-efficiency-baseline-and-speed"
     ),
@@ -135,8 +198,12 @@ MOVED_SECTIONS = {
     ("results/operating-limits", "id1"): "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
     ("results/operating-limits", "id2"): "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
     ("results/operating-limits", "discharge-control-against-catalogues"): (
-        "concepts/shared/compressor#discharge-control-against-catalogues"
+        "concepts/shared/discharge-limit#discharge-control-against-catalogues"
     ),
+    ("results/operating-limits", "ground-loop-api-and-migration"): "concepts/shared/ground-flow#loop-flow-inputs",
+    ("results/operating-limits", "fan-api-and-migration"): "concepts/shared/fans#fan-inputs",
+    ("results/operating-limits", "constant-speed-fans"): "concepts/shared/fans#constant-speed-fans",
+    ("results/result-keys", "checking-a-result-in-code"): "results/failure-reasons#how-to-branch-on-it",
     ("results/failure-reasons", "operating-range"): "tutorials/standard-conditions#operating-range",
     ("results/failure-reasons", "checking-the-standard-conditions-first-operating-range"): (
         "tutorials/standard-conditions"
@@ -162,11 +229,45 @@ MOVED_SECTIONS = {
     ("validation/defaults", "id10"): "validation/compressor-maps#compressor-maps-en14825-verdict",
 }
 
+#: Figures, tables and entries of a list of contents that had a number for an address: (page, that number) and the id
+#: of what shows their content now.
+RENUMBERED_CAPTIONS = {
+    ("concepts/shared/ground-response", "id2"): "ground-step-response-chart",
+    ("concepts/shared/ground-response", "id3"): "ground-step-response-chart",
+    ("concepts/shared/ground-response", "id8"): "ground-step-response-chart",
+    ("concepts/shared/ground-response", "id9"): "ground-step-response-chart",
+    ("concepts/shared/ground-response", "id10"): "ground-cycling-chart",
+    ("concepts/shared/ground-response", "id11"): "ground-cycling-chart",
+    ("concepts/shared/ground-response", "id12"): "ground-cycling-chart",
+    ("concepts/shared/ground-response", "id15"): "the-steady-model",
+    ("concepts/shared/ground-response", "id16"): "dynamic-borehole-model",
+    ("concepts/shared/ground-response", "id18"): "references",
+    ("concepts/shared/ground-response", "id19"): "api",
+    ("getting-started/first-dynamic-simulation", "id1"): "first-day-run",
+    ("models/index", "id1"): "source-sink-matrix",
+    ("tutorials/borehole-field", "id1"): "borehole-field-arguments",
+    ("tutorials/borehole-field", "id2"): "borehole-fields-result",
+    ("tutorials/swap-refrigerant", "id1"): "refrigerant-cycles",
+    ("tutorials/visualize-the-cycle", "id1"): "solved-cycle-diagrams",
+    ("tutorials/visualize-the-cycle", "id2"): "solved-cycle-diagrams",
+    ("validation/defaults", "id3"): "defaults-example",
+    ("validation/defaults", "id4"): "defaults-displacement",
+    ("validation/defaults", "id5"): "defaults-example",
+    ("validation/defaults", "id6"): "defaults-airflow-laws",
+    ("validation/defaults", "id7"): "defaults-fan-airflow",
+    ("validation/index", "id2"): "catalogue-coverage",
+    ("validation/part-load", "id1"): "part-load-chart",
+    ("validation/part-load", "id2"): "part-load-air-chart",
+}
+
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.
 RENAMED_SECTIONS = {
-    ("concepts/models/gshpb", "stc-preheat"): "the-solar-preheat-circuit",
-    ("concepts/models/gshpb", "stc-tank-loop"): "the-solar-tank-loop",
-    ("concepts/models/gshpb", "pv-ess"): "solar-power-and-a-battery",
+    ("concepts/models/gshp", "cop-boundary"): "what-the-cop-includes",
+    ("concepts/models/ashp", "cop-boundary"): "what-the-power-and-the-cop-include",
+    ("concepts/models/ashp", "source-side-mechanics"): "fans-and-air",
+    ("concepts/models/ashp", "sink-side-mechanics"): "fans-and-air",
+    ("concepts/models/ashp", "frost-and-defrost"): "wet-outdoor-coil-heating",
+    ("concepts/models/ashp", "references"): "coils-in-humid-air",
     ("integrations/energyplus-python", "input-output-boundary"): "inputs-and-outputs",
     ("integrations/fmu", "input-output-boundary"): "inputs-and-outputs",
 }
@@ -290,7 +391,11 @@ def test_each_moved_section_left_a_page_that_still_links_its_new_page(source: st
     names = {f"/{page}"}  # a link from the docs root, or one relative to a page in the same folder
     if posixpath.dirname(page) == posixpath.dirname(source):
         names.add(posixpath.basename(page))
-    assert any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
+    # A link to a label of the new page names it as well: the label moved with its text.
+    target = (DOCS / f"{page}.rst").read_text(encoding="utf-8")
+    labels = "|".join(map(re.escape, re.findall(r"^\.\. _([\w-]+):$", target, re.M))) or "(?!)"
+    by_label = re.search(rf":ref:`(?:(?:{labels})`|[^`]*<(?:{labels})>`)", text)
+    assert by_label or any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
 
 
 def test_the_moved_sections_follow_their_anchors_in_the_browser() -> None:
@@ -321,9 +426,48 @@ def test_each_renamed_heading_keeps_an_id_no_label_could_keep(page: str, old: st
     assert elsewhere or shared, f"#{old} is used nowhere else; keep it on {page} as an explicit label"
 
 
+def test_conf_keeps_each_caption_number() -> None:
+    assert {(page, old): new for page, ids in RENUMBERED.items() for old, new in ids.items()} == RENUMBERED_CAPTIONS
+
+
+@pytest.mark.parametrize(("page", "number"), sorted(RENUMBERED_CAPTIONS))
+def test_each_caption_number_opens_something_named_on_its_page(page: str, number: str) -> None:
+    """The browser check opens the number and reads what it lands on; the build refuses a number in use."""
+    assert re.fullmatch(r"id\d+", number), number
+    assert RENUMBERED_CAPTIONS[page, number] in _anchors(page), (page, RENUMBERED_CAPTIONS[page, number])
+    assert (page, number) not in MOVED_SECTIONS
+    script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
+    assert f'("{page}.html", "{number}", "' in script, (page, number)
+
+
 #: Renamed headings whose old id only that heading used: an explicit label above the heading keeps it.
 #: (page, old id) and the id of the renamed heading.
 LABELLED_RENAMES = {
+    (
+        "concepts/refrigerant-and-coolprop",
+        "subcritical-operation-r32-r290-r410a-r134a",
+    ): "the-critical-temperature-is-a-hard-limit",
+    (
+        "concepts/refrigerant-and-coolprop",
+        "supercritical-transcritical-operation-r744-not-supported",
+    ): "the-critical-temperature-is-a-hard-limit",
+    (
+        "concepts/refrigerant-and-coolprop",
+        "mapping-coolprop-errors-to-failure-reason",
+    ): "the-critical-temperature-is-a-hard-limit",
+    ("concepts/refrigerant-and-coolprop", "why-coolprop-specifically"): "why-coolprop",
+    ("tutorials/swap-refrigerant", "refrigerant-properties"): "which-refrigerants-run",
+    ("tutorials/swap-refrigerant", "refrigerant-catalogue"): "which-refrigerants-run",
+    ("tutorials/swap-refrigerant", "picking-by-application"): "which-refrigerants-run",
+    ("tutorials/swap-refrigerant", "screening-criteria-summary"): "which-refrigerants-run",
+    ("tutorials/swap-refrigerant", "sweep"): "sweep-four-refrigerants",
+    ("tutorials/swap-refrigerant", "the-cycles-side-by-side"): "reading-the-result",
+    ("tutorials/swap-refrigerant", "compare-two-cycle-diagrams"): "reading-the-result",
+    ("tutorials/visualize-the-cycle", "the-t-s-companion-view"): "plot-a-solved-boiler-cycle",
+    ("validation/part-load", "two-different-curves"): "what-the-curves-show",
+    ("validation/part-load", "panel-a-fixed-temperatures"): "what-the-curves-show",
+    ("validation/part-load", "panel-b-the-certification-trajectory"): "against-certified-units",
+    ("concepts/shared/frost", "the-averaged-row"): "what-the-row-reports",
     ("concepts/models/gshpb", "stc-to-ground-loop"): "solar-heat-to-the-ground-loop",
     ("concepts/models/gshpb", "stc-routed-between-tank-and-ground"): "solar-heat-routed-between-tank-and-ground",
     ("integrations/index", "model-core-and-adapter-seams"): "how-energyplus-and-an-fmi-master-run-the-ashpb",
@@ -334,6 +478,8 @@ LABELLED_RENAMES = {
     ("api/models/wshpb", "water-source-boiler-api-wshpb"): "wshpb-api",
     ("api/models/ashp", "air-source-space-conditioning-api-ashp"): "ashp-api",
     ("api/models/gshp", "ground-source-space-conditioning-api-gshp"): "gshp-api",
+    ("results/failure-reasons", "off-mode-fallback"): "what-an-off-row-contains",
+    ("results/failure-reasons", "how-to-branch-on-it"): "checking-a-run-in-code",
 }
 
 
@@ -355,7 +501,8 @@ def test_the_renamed_headings_keep_their_ids_in_the_browser() -> None:
     """``scripts/check_docs_ui.py`` opens every kept old id in Chromium (and from the model guide)."""
     script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
     for page, old in sorted({**RENAMED_SECTIONS, **LABELLED_RENAMES}):
-        assert f'("{page}.html", "{old}", ' in " ".join(script.split()), (page, old)
+        # The formatter puts an entry too long for one line on several.
+        assert re.search(rf'\(\s*"{re.escape(page)}\.html",\s*"{re.escape(old)}",\s', script), (page, old)
 
 
 def test_moved_text_points_where_its_references_went() -> None:

@@ -27,7 +27,7 @@ import tmhp.compressor_efficiency as ce
 import tmhp.compressor_envelope as envelope
 import tmhp.gshp_empirical as gshp_empirical
 import tmhp.hx_fan as hx_fan
-from tests._docs_figures import flat
+from tests._docs_figures import failure_reason_entries, flat
 from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import sentence as _sentence
 from tmhp import (
@@ -177,37 +177,37 @@ def test_a_space_conditioning_unit_refuses_r744_with_a_reference_state_error(cls
 
 
 def test_the_pages_say_where_r744_fails() -> None:
-    """The tutorial's critical temperature, set point and quoted message are the ones the code gives."""
+    """The critical temperature, the set point and the quoted message of the pages are the ones the code gives."""
     tutorial = _page("tutorials/swap-refrigerant.rst")
-    assert "CoolProp ``ValueError``" not in tutorial and "analyze_steady`` fails" not in tutorial
     critical, set_point = _sentence(
         tutorial,
-        "the boiler constructors refuse R744 with a ``ValueError`` because its critical temperature ({} °C) "
-        "is not above the delivery set point ({} °C by default).",
+        "The boiler constructors refuse R744 with a ``ValueError`` because its critical temperature ({} °C) "
+        "is not above the delivery set point ({} °C by default). The space-conditioning constructors raise "
+        "``ReferenceStateError``.",
     )
     _quotes(critical, _critical_C("R744"), "R744 critical temperature")
-    (quoted,) = re.findall(r'raise a ``ValueError`` before any point is solved: "(.+?) …"\.', tutorial)
+    theory = _page("concepts/refrigerant-and-coolprop.rst")
+    (quoted,) = re.findall(r"# ValueError: (.+?); \.\.\. choose", theory)
+    quoted = quoted.replace(" # ", " ")
     for cls in BOILERS:
         assert float(set_point) == _default(cls, "T_mix_w_out")
         with pytest.raises(ValueError) as refused:
             cls(ref="R744")
         assert not isinstance(refused.value, ReferenceStateError)
         assert str(refused.value).startswith(quoted), cls.__name__
-    # The space-conditioning units: the sentence's comparison is the one the rating-point solve makes.
-    (side,) = re.findall(
-        r"The space-conditioning constructors raise ``ReferenceStateError`` because the rating point would "
-        r"condense (\w+) the critical temperature —",
-        tutorial,
+    # The space-conditioning units: the message names the two temperatures the page says it does.
+    assert "The message starts with ``reference_capacity_inconsistent`` and names the condensing and the critical" in (
+        theory
     )
     for cls in SPACE:
-        with pytest.raises(ReferenceStateError) as refused:
+        with pytest.raises(ReferenceStateError, match="^reference_capacity_inconsistent") as refused:
             cls(ref="R744")
         ((condensing, critical),) = re.findall(
             r"condensing temperature ([\d.]+) °C at .+? is at or above the critical temperature of R744 \(([\d.]+) °C\)",
             str(refused.value),
         )
         _quotes(critical, _critical_C("R744"), f"{cls.__name__}: R744 critical temperature")
-        assert side == ("above" if float(condensing) >= float(critical) else "below"), (cls.__name__, side)
+        assert float(condensing) >= float(critical), cls.__name__
     assert ".. _refused-outside-models:" in (DOCS / "concepts/scope-and-limits.rst").read_text(encoding="utf-8")
 
 
@@ -277,19 +277,18 @@ def test_a_mixture_fails_in_coolprop_at_construction(cls: type, ref: str) -> Non
 
 
 def test_a_mixture_with_a_displacement_still_fails() -> None:
-    """The mixtures row: which failure goes with the default displacement and which with ``V_cmp_ref``."""
-    page = _page("concepts/scope-and-limits.rst")
+    """The fold on mixtures: which failure goes with the default displacement and which with ``V_cmp_ref``."""
+    assert "**Mixtures you define yourself** (``HEOS::`` names). Construction fails" in _page(
+        "concepts/scope-and-limits.rst"
+    )
+    page = _page("concepts/refrigerant-and-coolprop.rst")
+    assert "With the default compressor displacement, every model raises CoolProp's ``ValueError``" in page
+    (first, first_message), (second, second_message) = MIXTURES.items()
+    assert f"``{first_message}`` for ``{first}``" in page
+    assert f"``{second_message}" in page and f"for ``{second}``" in page
     assert (
-        "With the default compressor displacement every family raises CoolProp's ``ValueError`` while it sizes "
-        "the compressor at the rating point, whatever ``T_cond_max`` is:"
-    ) in page
-    quoted = re.findall(r'"([^"]+) …" for ``(HEOS::[^`]+)``', page)
-    assert dict((ref, message) for message, ref in quoted) == MIXTURES
-    (first, first_message), (second, _) = ((ref, message) for message, ref in quoted)
-    assert (
-        "With ``V_cmp_ref`` given, the first fails the same way and the second raises TMHP's ``ValueError`` "
-        "(no default ``T_cond_max`` for a mixture); with ``T_cond_max=None`` as well, ``AirSourceHeatPump`` "
-        "raises ``ReferenceStateError``"
+        f"With ``V_cmp_ref`` given, ``{first}`` fails with the same ``Tcrit`` error and ``{second}`` raises TMHP's "
+        "own ``ValueError``, ``no default T_cond_max``."
     ) in page
     with pytest.raises(ValueError, match=re.escape(first_message)):
         AirSourceHeatPumpBoiler(ref=first, V_cmp_ref=2e-5)
@@ -298,15 +297,14 @@ def test_a_mixture_with_a_displacement_still_fails() -> None:
     assert "phase envelope" not in str(refused.value)
     with pytest.raises(ReferenceStateError):
         AirSourceHeatPump(ref=second, V_cmp_ref=2e-5, T_cond_max=None)
-    assert "the default ``T_cond_max`` is not defined for a mixture" not in page
     # The condition of all this, and what happens when the reference state is given instead.
     assert (
-        "Not supported. With the reference state left to be solved (``rps_rated`` and ``m_dot_ref_rated`` "
-        "omitted), construction fails."
+        "With the reference state left to be solved (``rps_rated`` and ``m_dot_ref_rated`` omitted), construction "
+        "fails in one of two ways."
     ) in page
     assert (
-        "With ``V_cmp_ref``, ``T_cond_max=None``, ``rps_rated`` and ``m_dot_ref_rated`` all given, the second "
-        'mixture builds, and the points tried are off with ``failure_reason == "cycle_invalid"``'
+        f"``{second}`` with ``V_cmp_ref=45e-6``, ``T_cond_max=None``, ``rps_rated=60`` and ``m_dot_ref_rated=0.04`` "
+        "then builds every model"
     ) in page
     given = dict(V_cmp_ref=45e-6, T_cond_max=None, rps_rated=60.0, m_dot_ref_rated=0.04)
     model = AirSourceHeatPumpBoiler(ref=second, **given)
@@ -389,8 +387,10 @@ def test_only_the_air_source_unit_takes_a_sensible_room_load() -> None:
     assert "request_basis" in inspect.signature(AirSourceHeatPump.analyze_dynamic).parameters
     assert "request_basis" not in inspect.signature(GroundSourceHeatPump.analyze_steady).parameters
     page = _page("concepts/scope-and-limits.rst")
-    assert "in GSHP a request stated as the room's sensible load" in page
-    assert 'ASHP takes one with ``request_basis="sensible"``' in page
+    assert (
+        "A request stated as the room's sensible load is not modelled; ASHP takes one with "
+        '``request_basis="sensible"``'
+    ) in page
 
 
 def test_gshp_reduces_a_refused_duty_and_the_page_says_so() -> None:
@@ -403,8 +403,8 @@ def test_gshp_reduces_a_refused_duty_and_the_page_says_so() -> None:
     cold = gshp.analyze_steady(Q_r_iu=-8000.0, T0=0.0, T_bhe_wall=-2.0)
     assert cold["capacity_clamped"] == "max" and cold["capacity_binding"] == "source_fluid_freezing"
     page = _page("results/failure-reasons.rst")
-    section = page.split("A request above a limit ---")[1].split("The request fails with")[0]
-    assert "``GroundSourceHeatPump``" in section
+    section = page.split("A request above a limit ===")[1].split("The values ===")[0]
+    assert "``GroundSourceHeatPump``" in section and 'ASHP and GSHP also report ``"cycle"``' in section
     for binding in ("compressor", "discharge_temperature", "condensing_temperature", "source_fluid_freezing", "cycle"):
         assert f'``"{binding}"``' in section, binding
 
@@ -414,7 +414,8 @@ def test_each_family_closes_its_duty_search_to_its_own_tolerance() -> None:
     page = _page("results/failure-reasons.rst")
     boiler, air, ground = _sentence(
         page,
-        "(to {} % of the request by a boiler, to {} % by ``AirSourceHeatPump`` and {} % by ``GroundSourceHeatPump``)",
+        "A boiler closes its search to {} % of the request, ``AirSourceHeatPump`` to {} % and ``GroundSourceHeatPump`` "
+        "to {} %.",
     )
     gshp = inspect.signature(GroundSourceHeatPump._capacity_limited_operating_point).parameters["rel_tol"].default
     assert "self._capacity_limited_operating_point(Q_r_iu, T0, T_a_room, wall_K)" in inspect.getsource(
@@ -463,28 +464,13 @@ def test_a_boiler_request_with_no_cycle_is_refused_by_the_limit_only_where_a_ten
     assert reason(limited, 70.0, 16000.0) == "cycle_invalid"
 
 
-def _reason_rows(section: str) -> dict[str, list[str]]:
-    """The rows of the one table of a section of raw reStructuredText: value -> its flattened cells."""
-    (table,) = section.split(".. list-table::")[1:]
-    rows = {}
-    for chunk in table.split("\n    * - ")[1:]:
-        label, *cells = chunk.split("\n      - ")
-        rows[label.strip()] = [flat(cell).strip() for cell in cells]
-    return rows
-
-
 def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each row of the curve-fit GSHP's reasons, checked against a run that produces it."""
     from tmhp.cop import GSHP_EQFIT_DOMAIN
 
-    raw = (DOCS / "results/failure-reasons.rst").read_text(encoding="utf-8")
-    section = raw.split("Curve-fit GSHP (``GroundSourceHeatPumpEmpirical``)")[1].split("A request above a limit")[0]
-    rows = _reason_rows(section)
-    assert set(rows) == {"Value", "``outside_curve_domain``", "``not_converged``"}
-    assert ":class: reason-index" in section  # the failure-reason lookup offers both values
-    domain, unsettled = rows["``outside_curve_domain``"], rows["``not_converged``"]
-    assert rows["Value"] == ["Means", "Result", "Next step"]
-    assert domain[2] == (
+    entries = failure_reason_entries()
+    domain, unsettled = (entries[name].paragraphs for name in ("outside_curve_domain", "not_converged"))
+    assert domain[1] == (
         "Read ``failure_detail``: it names the mode, the variable (``w`` the entering air, ``x`` the entering "
         "water), its value and the fitted range. The entering water follows the borehole length, the ground "
         "temperature ``T_g`` and the load history; a change that brings a value above the range back inside can take "
@@ -492,15 +478,13 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
         "dry-bulb in heating and as the wet-bulb at 50 % relative humidity in cooling. "
         "Otherwise use ``GroundSourceHeatPump``, which solves the refrigerant cycle instead of reading fitted curves."
     )
-    assert unsettled[2] == (
+    assert unsettled[1] == (
         "Treat the step of the curve-fit model as unsolved, and report a condition that fails repeatedly."
     )
     assert domain[0].startswith("The entering air, or the entering water once it has converged, is outside")
     assert "fitted range of the EquationFit curves (``GSHP_EQFIT_DOMAIN`` in ``tmhp.cop``)" in domain[0]
     assert "``failure_detail`` names the variable and its value" in domain[0]
-    assert domain[1].startswith("The unit is off for the step")
     assert unsettled[0].startswith("The loop fluid temperature did not settle against the borehole response")
-    assert unsettled[1] == "The same off step as ``outside_curve_domain``."
     (iterations, tolerance) = _sentence(unsettled[0], "within {} iterations (to {} K at the borehole inlet)")
     source = inspect.getsource(GroundSourceHeatPumpEmpirical.system_update)
     match = re.search(r"max_iter, tol = (\d+), ([\d.e-]+)", source)
@@ -508,13 +492,14 @@ def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: p
     assert int(iterations) == int(match.group(1)) and float(tolerance) == float(match.group(2))
     assert "abs(T_f_in - T_f_in_old) < tol" in source  # T_f_in: the fluid entering the borehole
 
-    # The result cell of outside_curve_domain, with what it gives the two COPs and converged read off it.
-    cell = re.fullmatch(
-        r"The unit is off for the step: no heat, compressor, pump or fan power, no load on the borehole, "
+    # What either value leaves the step with; the two COPs and converged are read off the sentence.
+    cell = re.search(
+        r"Either value leaves the unit off for the step: no heat, compressor, pump or fan power, no load on the "
+        r"borehole, "
         r"``COP`` and ``COP_sys`` (\w+) and ``converged == (\w+)``\.",
-        domain[1],
+        _page("results/failure-reasons.rst"),
     )
-    assert cell, domain[1]
+    assert cell
     cop_word, converged_word = cell.groups()
     stated_cop = {"NaN": math.nan, "0": 0.0}[cop_word]
     stated_converged = {"True": True, "False": False}[converged_word]

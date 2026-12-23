@@ -7,6 +7,13 @@ lists constructor parameters, simulation methods and return types.
 For a worked example, :doc:`choose a model </models/index>` or
 :doc:`set up a model and read results </tutorials/configuration-results>`.
 
+The public names are the classes and functions of ``tmhp.__all__`` and the
+module paths ``tmhp.<module>`` and ``tmhp.<module>.<name>``, for example
+``from tmhp.subsystems import SolarThermalCollector``. Other names that
+``tmhp`` still answers at the top level, such as ``tmhp.K2C`` for
+``tmhp.calc_util.K2C``, raise a ``DeprecationWarning`` that gives the module
+path. They are removed in the release after 0.1.0.
+
 Model classes
 =============
 

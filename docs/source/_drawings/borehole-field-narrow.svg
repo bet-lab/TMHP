@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 716">
+  <text class="dw-text dw-strong" x="0" y="16">From above</text>
+  <rect class="dw-wash is-ground" x="0" y="64" width="184" height="126"/>
+  <circle class="dw-fill is-ground" cx="22" cy="92" r="7"/>
+  <circle class="dw-fill is-ground" cx="92" cy="92" r="7"/>
+  <circle class="dw-fill is-ground" cx="162" cy="92" r="7"/>
+  <circle class="dw-fill is-ground" cx="22" cy="162" r="7"/>
+  <circle class="dw-fill is-ground" cx="92" cy="162" r="7"/>
+  <circle class="dw-fill is-ground" cx="162" cy="162" r="7"/>
+  <path class="dw-line" d="M22 127L92 127M22 123v8M92 123v8"/>
+  <text x="57" y="120" text-anchor="middle"><tspan class="dw-code dw-strong">B</tspan><tspan class="dw-small" dx="6">6 m</tspan></text>
+  <path class="dw-line" d="M200 92L200 162M196 92h8M196 162h8"/>
+  <text x="208" y="131"><tspan class="dw-code dw-strong">B</tspan><tspan class="dw-small" dx="6">6 m</tspan></text>
+  <text class="dw-small" x="92" y="52" text-anchor="middle"><tspan class="dw-code dw-strong">N_1</tspan> = 3 boreholes</text>
+  <text class="dw-small" x="92" y="210" text-anchor="middle"><tspan class="dw-code dw-strong">N_2</tspan> = 2 rows</text>
+  <text class="dw-text dw-strong" x="0" y="246">From the side</text>
+  <rect class="dw-wash is-ground" x="0" y="294" width="150" height="176"/>
+  <path class="dw-line" d="M0 294L150 294"/>
+  <text class="dw-small" x="0" y="287">Ground surface</text>
+  <rect class="dw-box" x="15" y="320" width="14" height="130"/>
+  <path class="dw-flow is-water" d="M19 320V443a3 3 0 0 0 6 0V320"/>
+  <rect class="dw-box" x="51" y="320" width="14" height="130"/>
+  <path class="dw-flow is-water" d="M55 320V443a3 3 0 0 0 6 0V320"/>
+  <rect class="dw-box" x="87" y="320" width="14" height="130"/>
+  <path class="dw-flow is-water" d="M91 320V443a3 3 0 0 0 6 0V320"/>
+  <path class="dw-line" d="M128 294L128 320M124 294h8M124 320h8"/>
+  <path class="dw-line" d="M128 320L128 450M124 320h8M124 450h8"/>
+  <text x="158" y="311"><tspan class="dw-code dw-strong">D_b</tspan><tspan class="dw-small" dx="6">0 m</tspan></text>
+  <text x="158" y="389"><tspan class="dw-code dw-strong">H_b</tspan><tspan class="dw-small" dx="6">200 m</tspan></text>
+  <text class="dw-small" x="158" y="406">GSHP: 100 m</text>
+  <text class="dw-text dw-strong" x="0" y="512">One borehole, cut across</text>
+  <rect class="dw-wash is-ground" x="0" y="536" width="176" height="176"/>
+  <circle class="dw-box" cx="88" cy="624" r="80"/>
+  <circle class="dw-box" cx="63" cy="624" r="16"/>
+  <circle class="dw-fill is-water" cx="63" cy="624" r="13"/>
+  <circle class="dw-box" cx="113" cy="624" r="16"/>
+  <circle class="dw-fill is-water" cx="113" cy="624" r="13"/>
+  <path class="dw-line" d="M88 624L88 660"/>
+  <path class="dw-line" d="M113 624L113 660"/>
+  <path class="dw-line" d="M88 656L113 656M88 652v8M113 652v8"/>
+  <text x="100.5" y="676" text-anchor="middle"><tspan class="dw-code dw-strong">D_s</tspan><tspan class="dw-small" dx="6">25 mm</tspan></text>
+  <path class="dw-line" d="M88 624L40 560"/>
+  <text x="62" y="576"><tspan class="dw-code dw-strong">r_b</tspan><tspan class="dw-small" dx="6">80 mm</tspan></text>
+  <path class="dw-line" d="M183 552L160 552"/>
+  <text class="dw-small" x="186" y="556">Ground</text>
+  <text class="dw-text" x="186" y="573"><tspan class="dw-code dw-strong">k_s, Ts</tspan></text>
+  <path class="dw-line" d="M183 598L146 598"/>
+  <text class="dw-small" x="186" y="602">Grout</text>
+  <text class="dw-text" x="186" y="619"><tspan class="dw-code dw-strong">k_g</tspan></text>
+  <path class="dw-line" d="M183 646L124 646"/>
+  <text class="dw-small" x="186" y="650">Pipe</text>
+  <text class="dw-text" x="186" y="667"><tspan class="dw-code dw-strong">k_p</tspan></text>
+  <text x="186" y="684"><tspan class="dw-code dw-strong">r_out</tspan><tspan class="dw-small" dx="6">16 mm</tspan></text>
+  <text x="186" y="701"><tspan class="dw-code dw-strong">r_in</tspan><tspan class="dw-small" dx="6">13 mm</tspan></text>
+</svg>

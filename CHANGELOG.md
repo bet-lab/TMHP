@@ -309,6 +309,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Deprecated
 
+- 196 names that `tmhp` also answers at the top level, such as `tmhp.K2C`,
+  `tmhp.c_w` and `tmhp.SolarThermalCollector`, raise `DeprecationWarning`
+  ([#302](https://github.com/bet-lab/TMHP/issues/302), merged 2026-12-23).
+  They return the same objects as before and are removed in the release after
+  0.1.0. The warning names the module path to use instead, for example
+  `tmhp.calc_util.K2C`. The public names are the 23 in `tmhp.__all__` and the
+  module paths `tmhp.<module>` and `tmhp.<module>.<name>`; `dir(tmhp)` no
+  longer lists the 196. `from tmhp import *` gives the same names as before.
 - The constructor arguments that no calculation uses raise
   `DeprecationWarning` when given
   ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
@@ -418,6 +426,44 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- The refrigerant cycle's energy balance closes on a row averaged over frost
+  and defrost, in ASHPB and in the heating of ASHP
+  ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).
+  `Q_ref_ou [W]` is now the delivered heat less `E_cmp − Q_cmp_loss`. It had
+  been scaled with the delivered heat and was too large. At the default settings
+  and a tank up to 60 °C it falls by 2 to 14 % up to the nameplate duty, and by
+  up to 16 % at 1.3 times the nameplate; with
+  `DefrostModel(coil_temperature="correlation")` by up to 20 %. For 5 kW into a
+  50 °C tank at 0 °C and 90 % outdoor humidity it goes from 3,552 to 3,362 W.
+  `Q_ou_a [W]`, `Q_ou_sensible [W]`, `Q_ou_latent [W]`,
+  `m_dot_ou_condensate [kg/s]` and `dV_ou_a [m3/s]` change by the same factor.
+  The delivered heat, the power and the COP do not change, nor does any row
+  without frost. On a frosting row `Q_ref_ou` is no longer
+  `m_dot_ref (h_1 − h_4)`: the state points and `m_dot_ref [kg/s]` stay those of
+  the frost-free cycle, the flow scaled with the delivered heat. The work that
+  flow does not carry had been counted as destroyed in the compressor. It is now
+  in `Xc_ou_hx [W]`, which grows to 3 to 9 times its value in the days checked,
+  while `Xc_cmp [W]` falls by 17 to 42 % to the shell loss and the gas's entropy
+  gain times `T0`. `X_ref_ou [W]`, `X_a_ou_mid [W]`, `X_a_ou_out [W]`,
+  `Xc_ou_fan [W]`, `X_eff_cmp [-]`, `X_eff_ou_hx [-]`, `X_eff_ou_fan [-]` and
+  the `X_in_*` and `X_out_*` columns of these parts follow.
+- The FMU and EnergyPlus adapters of a TMHP that another package carries under
+  its own name use that copy's classes, and the models of the copy read the
+  copy's data files for their default inputs
+  ([#351](https://github.com/bet-lab/TMHP/issues/351), merged 2026-12-23). Both
+  named `tmhp` absolutely: they took the classes and data of the TMHP installed
+  beside the copy, and failed when that one was too old or when there was none.
+  An FMU built from a copy still runs the installed `tmhp`, because its script
+  is loaded outside any package.
+- Three scripts under `validation/` that stopped on a fresh clone
+  ([#398](https://github.com/bet-lab/TMHP/issues/398), merged 2026-12-23).
+  Without hplib's records, `auxiliary_power/pto_proxy.py` now stops before
+  writing and says how to get them, where it emptied its two committed input
+  tables. The LG KSSJB481A study takes its catalogue from
+  `LG_KSSJB481A_CATALOG` only and says so when it is unset; its `figures.py`
+  draws the figures from the committed results, without the catalogue.
+  `diagnostics/fan_model_sensitivity_once.py` is removed; its results stay as a
+  dated record.
 - Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
   no negative amount of it
   ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The
@@ -448,6 +494,22 @@ behind a change are in its issue or pull request, not here.
   change. With a subsystem of your own that returns `T_tank_w_in_override_K`,
   the tank columns take the mains water as well, as they do in ASHPB, not the
   inlet the subsystem gives (still open in #352).
+- The compressor-speed search finds the solution when the efficiencies have no
+  value at some speeds ([#296](https://github.com/bet-lab/TMHP/issues/296),
+  merged 2026-12-23), as with a `compressor_scale` that takes one to zero at
+  low speed, or with a residual of your own given to `solve_compressor_speed`.
+  Over a range of 15–150 rev/s, a request met at 25 rev/s by a residual valid
+  only up to 30 rev/s was reported as `converged == False`, a gap between two
+  stretches of valid speeds could raise `ValueError`, and a model whose lowest
+  speed is invalid was off at every load. Where the search meets invalid speeds
+  and no solution, the range is now sampled at 65 speeds and each stretch of
+  valid ones is searched, from the lowest speed up. ASHP with
+  `CompressorMapScale(w_N=0.5, delta_N=25)` heating 2800 W at 2 °C now runs at
+  43.9 rev/s; it was off with `cycle_invalid`. A residual that answers `-inf`
+  instead of raising can no longer have the edge of such a gap reported as its
+  solution. A request above the duty of every valid speed runs at the valid
+  speed of the largest duty, with `capacity_clamped == "max"`. Results with the
+  default efficiency maps do not change.
 - `PhotovoltaicSystem` solves the cell temperature and the efficiency
   together ([#385](https://github.com/bet-lab/TMHP/issues/385), merged
   2026-12-22): the reported `eta_pv` is the one at the reported `T_pv_K`. It

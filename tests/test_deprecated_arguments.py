@@ -22,12 +22,11 @@ from tmhp import (
     GSHPB_STC_preheat,
     GSHPB_STC_routed,
     GSHPB_STC_tank,
-    PhotovoltaicSystem,
-    SolarThermalCollector,
     WaterSourceHeatPumpBoiler,
 )
 from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS, deprecation_message
 from tmhp.hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS
+from tmhp.subsystems import PhotovoltaicSystem, SolarThermalCollector
 
 from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
 

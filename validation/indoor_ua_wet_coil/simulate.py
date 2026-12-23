@@ -1,10 +1,10 @@
 """The indoor coil's conductance read from the catalogues' sensible heat ratio, on the present compressor map.
 
 The air-to-air model's indoor coil defaults to ``UA_iu_rated = 0.16 W/K per W
-of nameplate`` (``INDOOR_UA_PER_CAPACITY``, a rule kept provisionally). With
-the wet indoor coil (``RH_room``, #205) the cooling rows of the adopted
-catalogues have a COP bias of -3.1 % where the dry coil gives -12.8 %, and it
-runs with the size of the unit, from -13.4 % (2.0 kW) to +12.6 % (5.0 kW)
+of nameplate`` (``INDOOR_UA_PER_CAPACITY``, a rule kept provisionally). At
+the room humidity of the rows the cooling rows of the adopted catalogues have
+a COP bias of -3.1 % where the dry coil gives -12.8 %, and it runs with the
+size of the unit, from -13.4 % (2.0 kW) to +12.6 % (5.0 kW)
 (``validation/wet_coil_shr``). This study asks what the catalogue data say
 that conductance is, what the model does with it in cooling and in heating,
 where the bias that is left lies, and what a rule for it would move if it
@@ -66,11 +66,13 @@ Every cooling row of the adopted units is run in these passes
 capacity; a row whose delivered duty is more than ``CAPACITY_SHORT_TOL``
 short of it, or met only as an on/off mean, is not scored):
 
-``dry``                  no ``RH_room``: the shipped path. Its COP must equal
-                         the committed ``validation/results/<slug>.csv`` row
-                         for row; that gate runs before anything is written.
+``dry``                  ``RH_room=0``: room air without water vapour, the
+                         dry coil, with the shipped conductance.
 ``wet``                  ``RH_room`` of the row, the shipped conductance: the
-                         wet pass of ``validation/wet_coil_shr``.
+                         harness's path and the wet pass of
+                         ``validation/wet_coil_shr``. Its COP must equal the
+                         committed ``validation/results/<slug>.csv`` row for
+                         row; that gate runs before anything is written.
 ``wet_ua_shr``           the unit's conductance of step 1, **the compressor
                          left as shipped**: the rated speed is the shipped
                          build's (``rps_rated`` passed), so only the coil
@@ -129,7 +131,7 @@ one the published COP leaves for it at the model's delivery and fan powers
 The indoor coil is the condenser in heating, and the heating grids print no
 ratio, so the conductance cannot be solved there. The heating rows are run
 with the shipped conductance (``heat``; gated on the committed results like
-``dry``), with the conductance of step 1 (``heat_ua_shr``), with the shipped
+``wet``), with the conductance of step 1 (``heat_ua_shr``), with the shipped
 one halved and doubled (``heat_ua_x50``, ``heat_ua_x200``) and with each
 rule's (``heat_rule_<rule>``), the compressor as shipped
 (``heating_passes.csv``, ``heating_by_unit.csv``).
@@ -163,13 +165,13 @@ Nothing of theirs enters a number of the adopted units.
 Each rule, fitted on the five adopted units, is put in place of the default:
 ``UA_iu_rated`` alone is overridden, so the reference state is re-solved as
 it would be with a new default. The five units are run on the two paths of
-the shipped parity results -- cooling with the dry coil, heating -- and on
-the wet cooling path (``default_passes.csv``, one row per rule, path and
-catalogue row). ``default_summary.csv`` has the COP bias and error of each
-rule by path and unit beside those of the shipped conductance; the path
-``parity`` is the dry cooling rows and the heating rows together, which is
-what ``validation/results/<slug>.csv`` holds for these units. Nothing is
-written to those files.
+the shipped parity results -- cooling at the room humidity of the row,
+heating -- and on the dry cooling path (``default_passes.csv``, one row per
+rule, path and catalogue row). ``default_summary.csv`` has the COP bias and
+error of each rule by path and unit beside those of the shipped conductance;
+the path ``parity`` is the wet cooling rows and the heating rows together,
+which is what ``validation/results/<slug>.csv`` holds for these units.
+Nothing is written to those files.
 
 Run (about six minutes)::
 
@@ -187,12 +189,13 @@ import functools
 import hashlib
 import json
 import math
-import re
 import warnings
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from validation.parity.spec import P_ATM
 
 #: The bytes this code was compiled from, when it runs through :func:`main`
 #: (which reads the file once, compiles those bytes and runs the result with
@@ -232,6 +235,8 @@ COMMAND = "python -m validation.indoor_ua_wet_coil.simulate"
 UNITS = ("daikin_rxm20a", "daikin_rxm25a", "daikin_rxm35a", "daikin_rxm42a", "daikin_rxm50a")
 #: Held catalogues with cooling rows (``status: hold``): run the same way, reported apart.
 HELD_UNITS = ("fujitsu_asuh09lpas", "fujitsu_asuh12lpas")
+#: Room humidity of the dry pass: no water vapour, so the coil has nothing to condense.
+RH_DRY = 0.0
 #: Half of the last printed digit of a published sensible heat ratio (two decimals).
 SHR_ROUNDING = 0.005
 #: Indoor dry bulb of the cooling rating point (ISO 5151 T1), where a unit's heat capacity rate is taken [degC].
@@ -271,29 +276,13 @@ T_EVAP_EDGES = (8.0, 10.0, 12.0, 14.0, 16.0)
 # 1. The conductance a row publishes
 # ---------------------------------------------------------------------------
 
-# The reading of a row and the coil line are written out here although the
-# wet-coil study (``validation/wet_coil_shr/simulate.py``) has the same
-# functions: that file is outside what a run of this study records (the model,
-# the harness and the catalogues through ``source_state``, and this script's
-# own bytes), so nothing this study computes with is taken from it. A test
-# holds the two sets of functions to the same values.
-
-P_ATM = 101325.0
-
-_NOTE = re.compile(r"WB\s+(-?\d+(?:\.\d+)?)\s*C,\s*SHR\s+(\d+(?:\.\d+)?)")
-
-
-def parse_note(note: str) -> tuple[float, float] | None:
-    """``(indoor wet bulb [degC], sensible heat ratio)`` of a cooling row's note, or ``None``."""
-    match = _NOTE.search(note)
-    return (float(match.group(1)), float(match.group(2))) if match else None
-
-
-def room_humidity(t_db_C: float, t_wb_C: float) -> float:
-    """Relative humidity (0-1) of air at dry bulb ``t_db_C`` and wet bulb ``t_wb_C``, one standard atmosphere."""
-    from CoolProp.HumidAirProp import HAPropsSI
-
-    return float(HAPropsSI("R", "T", t_db_C + 273.15, "B", t_wb_C + 273.15, "P", P_ATM))
+# The wet bulb, the ratio and the room humidity of a row are read by the harness
+# (``validation.parity.spec``), whose tree a run of this study records. The coil
+# line is written out here although the wet-coil study
+# (``validation/wet_coil_shr/simulate.py``) has the same functions: that file is
+# outside what the record covers (the model, the harness and the catalogues
+# through ``source_state``, and this script's own bytes), so nothing this study
+# computes with is taken from it. A test holds the two to the same values.
 
 
 def coil_line_shr(t_db_C: float, w_in: float, t_coil_C: float) -> float:
@@ -430,11 +419,9 @@ def catalogue_coils(slug: str) -> pd.DataFrame:
     for point in catalog.points:
         if point.mode != "cooling":
             continue
-        parsed = parse_note(point.note)
-        if parsed is None:
+        wet_bulb, shr, rh = point.indoor_wet_bulb_C, point.published_shr, point.room_RH
+        if shr is None or rh is None:
             raise SystemExit(f"{slug} point {point.id}: no indoor wet bulb and sensible heat ratio in {point.note!r}")
-        wet_bulb, shr = parsed
-        rh = room_humidity(point.t_sink_C, wet_bulb)
         q_W = point.q_kW * 1000.0
         solved = functools.partial(_coil_of_published, point.t_sink_C, rh, q_W, airflow)
         coil = solved(shr, fan_W)
@@ -827,11 +814,9 @@ def run_cooling(
     for point in catalog.points:
         if point.mode != "cooling" or (point_ids is not None and point.id not in point_ids):
             continue
-        parsed = parse_note(point.note)
-        if parsed is None:
+        wet_bulb, shr, rh = point.indoor_wet_bulb_C, point.published_shr, point.room_RH
+        if shr is None or rh is None:
             raise SystemExit(f"{slug} point {point.id}: no indoor wet bulb and sensible heat ratio in {point.note!r}")
-        wet_bulb, shr = parsed
-        rh = room_humidity(point.t_sink_C, wet_bulb)
         row = {
             "slug": slug,
             "unit": catalog.name,
@@ -857,7 +842,7 @@ def run_cooling(
                 Q_r_iu=point.q_kW * 1000.0,
                 T0=point.t_source_C,
                 T_a_room=point.t_sink_C,
-                RH_room=rh if wet else None,
+                RH_room=rh if wet else RH_DRY,
                 return_dict=True,
                 verbose=False,
             )
@@ -933,8 +918,8 @@ def run_heating(slug: str, conductances: dict[str, float], point_ids: tuple[int,
     return pd.DataFrame(rows)
 
 
-#: Paths of the scan and of the default passes: name -> (rows of which mode, wet coil?). ``dry`` and ``heat`` are the
-#: paths of the shipped parity results, ``wet`` the wet pass of ``validation/wet_coil_shr``.
+#: Paths of the scan and of the default passes: name -> (rows of which mode, wet coil?). ``wet`` and ``heat`` are the
+#: paths of the shipped parity results, ``dry`` the dry pass of ``validation/wet_coil_shr``.
 DEFAULT_PATHS: dict[str, tuple[str, bool]] = {
     "dry": ("cooling", False),
     "wet": ("cooling", True),
@@ -951,19 +936,13 @@ def _solve_row(model, catalog, point, wet: bool) -> dict:
     """One catalogue row with ``model``: the heating row as the harness runs it, the cooling row dry or wet."""
     from validation.parity.run import _run_point
 
-    if point.mode == "heating":
+    if point.mode == "heating" or wet:
         return _run_point(model, catalog, point)
-    humidity = None
-    if wet:
-        parsed = parse_note(point.note)
-        if parsed is None:
-            raise SystemExit(f"{catalog.slug} point {point.id}: no indoor wet bulb in {point.note!r}")
-        humidity = room_humidity(point.t_sink_C, parsed[0])
     return model.analyze_steady(
         Q_r_iu=point.q_kW * 1000.0,
         T0=point.t_source_C,
         T_a_room=point.t_sink_C,
-        RH_room=humidity,
+        RH_room=RH_DRY,
         return_dict=True,
         verbose=False,
     )
@@ -1176,7 +1155,7 @@ def default_summary(defaults: pd.DataFrame, points: pd.DataFrame, heating: pd.Da
     """What each rule moves as the default: COP bias and error by path and unit, the shipped conductance beside.
 
     One row per (rule, path, unit) and per (rule, path) over all units, plus
-    the path ``parity``: the dry cooling rows and the heating rows together,
+    the path ``parity``: the wet cooling rows and the heating rows together,
     which is what the shipped per-unit results hold for these units.
     ``*_shipped`` are the same rows with the shipped conductance (the ``dry``,
     ``wet`` and ``heat`` passes); ``*_common`` are taken on the rows both
@@ -1191,7 +1170,7 @@ def default_summary(defaults: pd.DataFrame, points: pd.DataFrame, heating: pd.Da
             before = shipped_frames[source][["slug", "point_id", f"cop_{name}", f"usable_{name}"]]
             before = before.rename(columns={f"cop_{name}": "cop_shipped", f"usable_{name}": "usable_shipped"})
             parts[path] = frame.merge(before, on=["slug", "point_id"], how="left", validate="one_to_one")
-        parts["parity"] = pd.concat([parts["dry"], parts["heat"]], ignore_index=True)
+        parts["parity"] = pd.concat([parts["wet"], parts["heat"]], ignore_index=True)
         for path, frame in parts.items():
             groups = [(slug, part) for slug, part in frame.groupby("slug", sort=False)]
             for slug, part in [*groups, ("all", frame)]:
@@ -1922,10 +1901,10 @@ def run(argv: list[str] | None = None) -> None:
             raise SystemExit(
                 f"the rows of the scan at {path} / {scale:g} / {slug} are not the catalogue's; nothing written"
             )
-    worst = max(parity_gate(points, "dry"), parity_gate(held, "dry"), parity_gate(heating, "heat"))
+    worst = max(parity_gate(points, "wet"), parity_gate(held, "wet"), parity_gate(heating, "heat"))
     print(f"shipped passes against the committed parity results: largest relative COP difference {worst:.3e}")
     if not worst <= 1e-6:
-        raise SystemExit("GATE FAILED: the dry or the heating pass is not the shipped parity path; nothing written")
+        raise SystemExit("GATE FAILED: the wet or the heating pass is not the shipped parity path; nothing written")
     if run_state() != state:
         raise SystemExit("the model, the harness or a catalogue changed while the study ran; nothing written")
 
@@ -2001,7 +1980,7 @@ def run(argv: list[str] | None = None) -> None:
             "overrides": "UA_iu_rated of the pass (of the scale, in the scan); with it rps_rated of the shipped build, "
             "except in wet_ua_shr_rerated and the default passes (UA_iu_rated alone) and in dry, wet and heat (none)",
             "scan_scales": list(SCAN_SCALES),
-            "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); None (dry)",
+            "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); 0 (dry)",
             "request": "the published capacity, as the parity harness passes it",
             "ua_scales": UA_SCALES,
             "heating_scales": HEATING_SCALES,

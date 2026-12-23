@@ -1,26 +1,23 @@
 """Why the air-to-air residuals look the way they do.
 
-The parity harness reports that two Fujitsu units sit about +33 % above their
-published COP while five Daikin units scatter around zero. A bias equal to the
-error means a systematic cause, and this module finds it.
-
-It turned out to be three causes, not one, and an early reading of this data
-attributed the whole gap to the first of them. The decomposition below is the
-correction.
+The parity harness reports that two Fujitsu units sit well above their
+published COP while five Daikin units scatter around theirs. A bias equal to
+the error means a systematic cause, and this module separates the causes.
 
 1. **Residual hardware efficiency.** Compared at each machine's own nominal
    heating rating point -- no latent load, no forced maximum output, the
-   cleanest comparison available -- Daikin lands 6-11 % low and Fujitsu 13-15 %
+   cleanest comparison available -- Daikin lands 0-5 % low and Fujitsu 19-20 %
    high. That ~20 point gap is real: the two product lines are built to
    different efficiency targets, and a rule written per kilowatt cannot know
    which one it is looking at.
 
-2. **Dehumidification (cooling half).** TMHP's indoor coil is a dry sensible
-   exchanger. A real machine removing moisture must hold its coil below the
-   dew point, which is far colder than a sensible-only coil needs to move the
-   same total heat, and a colder coil means more lift and less COP. At its
-   rating point the Fujitsu removes 34 % of its duty as latent heat and the
-   Daikin 2 %, so the dry-coil idealisation costs the Fujitsu far more.
+2. **Indoor coil size (cooling half).** Each machine runs at the room humidity
+   of its rating point (27/19 degC, and 26.7/19.4 degC for the Fujitsu pair),
+   so its coil removes water in the model as in the unit. The default indoor
+   conductance is proportional to the nameplate; the published sensible heat
+   ratios say that of the wall-mounted units is not
+   (``validation.indoor_ua_wet_coil``). The Daikin bias at the cooling rating
+   point therefore runs with size, from -16 % at 2.0 kW to +12 % at 5.0 kW.
 
 3. **Maximum-capacity tables (heating half).** Fujitsu's heating grid is
    published at maximum capacity -- the machine pinned at full compressor
@@ -29,8 +26,8 @@ correction.
    available range. That is a different operating point, and the comparison
    flatters the model.
 
-Only the first is a property of the defaults. The second is a stated model
-boundary and the third is a property of the source document.
+The first two are properties of the defaults. The third is a property of the
+source document.
 
 Run
 ---
@@ -49,6 +46,7 @@ from scipy.optimize import brentq
 
 from tmhp import AirSourceHeatPump
 from tmhp.reference_state import ReferenceStateError
+from validation.parity.spec import room_humidity
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -85,8 +83,9 @@ class Nameplate:
     heating_kW: float
     heating_power_kW: float
     indoor_flow_m3_s: float
-    #: Indoor dry bulb at the cooling rating point [degC].
+    #: Indoor dry and wet bulb at the cooling rating point [degC].
     cooling_indoor_C: float
+    cooling_indoor_wet_bulb_C: float
     #: Sensible heat ratio at the cooling rating point, from the capacity grid.
     cooling_shr: float
 
@@ -104,13 +103,13 @@ class Nameplate:
 #: column is printed as "Nominal efficiency EER".
 #: Fujitsu: ASUH/AOUH LPAS design & technical manual section 1.
 NAMEPLATES = (
-    Nameplate("FTXM20A / RXM20A", "Daikin", "R32", 2.00, 0.37, 2.50, 0.50, 10.3 / 60, 27.0, 0.98),
-    Nameplate("FTXM25A / RXM25A", "Daikin", "R32", 2.50, 0.48, 2.80, 0.56, 11.9 / 60, 27.0, 0.98),
-    Nameplate("FTXM35A / RXM35A", "Daikin", "R32", 3.50, 0.76, 4.00, 0.88, 12.4 / 60, 27.0, 0.96),
-    Nameplate("FTXM42A / RXM42A", "Daikin", "R32", 4.20, 1.00, 5.40, 1.29, 13.4 / 60, 27.0, 0.95),
-    Nameplate("FTXM50A / RXM50A", "Daikin", "R32", 5.00, 1.36, 5.80, 1.40, 14.0 / 60, 27.0, 0.94),
-    Nameplate("ASUH09LPAS", "Fujitsu", "R410A", 2.64, 0.72, 2.93, 0.74, 700 / 3600, 26.7, 0.66),
-    Nameplate("ASUH12LPAS", "Fujitsu", "R410A", 3.52, 1.09, 4.10, 1.10, 770 / 3600, 26.7, 0.66),
+    Nameplate("FTXM20A / RXM20A", "Daikin", "R32", 2.00, 0.37, 2.50, 0.50, 10.3 / 60, 27.0, 19.0, 1.00),
+    Nameplate("FTXM25A / RXM25A", "Daikin", "R32", 2.50, 0.48, 2.80, 0.56, 11.9 / 60, 27.0, 19.0, 0.98),
+    Nameplate("FTXM35A / RXM35A", "Daikin", "R32", 3.50, 0.76, 4.00, 0.88, 12.4 / 60, 27.0, 19.0, 0.82),
+    Nameplate("FTXM42A / RXM42A", "Daikin", "R32", 4.20, 1.00, 5.40, 1.29, 13.4 / 60, 27.0, 19.0, 0.74),
+    Nameplate("FTXM50A / RXM50A", "Daikin", "R32", 5.00, 1.36, 5.80, 1.40, 14.0 / 60, 27.0, 19.0, 0.69),
+    Nameplate("ASUH09LPAS", "Fujitsu", "R410A", 2.64, 0.72, 2.93, 0.74, 700 / 3600, 26.7, 19.4, 0.66),
+    Nameplate("ASUH12LPAS", "Fujitsu", "R410A", 3.52, 1.09, 4.10, 1.10, 770 / 3600, 26.7, 19.4, 0.66),
 )
 
 #: Rating conditions. Cooling: 35 degC outdoor (AHRI 210/240 and EN 14511
@@ -149,6 +148,7 @@ def predicted_cop(plate: Nameplate, mode: str, ua_divisor: float | None = None) 
             Q_r_iu=plate.cooling_kW * 1000.0,
             T0=COOLING_OUTDOOR_C,
             T_a_room=plate.cooling_indoor_C,
+            RH_room=room_humidity(plate.cooling_indoor_C, plate.cooling_indoor_wet_bulb_C),
             verbose=False,
         )
     else:
@@ -280,11 +280,10 @@ def main() -> None:
     print("      the two product lines are built to different efficiency targets")
     print("      and a per-kilowatt rule cannot tell which one it is looking at.")
     print()
-    print("2. The rest of the harness-wide +33 % is not the defaults:")
-    print("   - cooling: the Fujitsu removes 34 % of its duty as latent heat")
-    print("     (SHR 0.66) against the Daikin's 2-6 %, and TMHP computes a dry")
-    print("     coil, so it holds the evaporator far warmer than the real")
-    print("     machine can.")
+    print("2. What else is in the harness-wide figures:")
+    print("   - cooling: the default indoor conductance is proportional to the")
+    print("     nameplate and that of the wall-mounted units is not, so the bias")
+    print("     at the rating point runs with the size of the Daikin units.")
     print("   - heating: Fujitsu's published grid is at *maximum* capacity, with")
     print("     the compressor pinned at full speed where its efficiency is")
     print("     worst; the model meets the same duty at about half the range.")
@@ -300,11 +299,12 @@ def main() -> None:
         print(f"   {r.unit:<20} Q/{r.implied_ua_divisor:<5.1f} {mark}")
     inside = resolved.implied_ua_divisor.between(lo, hi)
     print(f"   {inside.sum()}/{len(resolved)} inside.")
+    unresolved = df[df.implied_ua_divisor.isna()].unit.tolist()
+    if unresolved:
+        print(f"   No conductance in Q/{GRID[0]:g}-Q/{GRID[-1]:g} reproduces: {', '.join(unresolved)}.")
     print()
-    print("   Every Daikin unit is inside; both Fujitsu units sit just outside the")
-    print("   low-conductance end. That is the honest reading: the Fujitsu behaves")
-    print("   like a machine with less coil per kilowatt than 90 % of the component")
-    print("   population, which is why a median default over-predicts it.")
+    print("   Above the band the machine behaves like one with less coil per kilowatt")
+    print("   than 90 % of the component population, and a median default over-predicts it.")
     print()
     print(f"   wrote {OUT_CSV.relative_to(REPO_ROOT)}")
 

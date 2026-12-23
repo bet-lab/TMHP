@@ -11,8 +11,8 @@ candidate rules, and runs each rule as the default
 - the committed coils and a sample of the model rows, rerun (``rel=1e-6``, as
   the other studies in ``tests/test_study_results_current.py``; saturation
   temperatures as ``tests/test_wet_coil_shr_study.py`` holds them), with the
-  dry and the heating pass equal to the shipped parity results and the wet
-  pass equal to the wet-coil study's;
+  wet and the heating pass equal to the shipped parity results and the dry
+  and the wet pass equal to the wet-coil study's;
 - the tables and the manifest, recomputed from the committed rows;
 - the record: made by the script as it is, from a commit, all of its files;
 - what the study found, in the direction it is reported;
@@ -30,6 +30,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from validation.indoor_ua_wet_coil import simulate as study
+from validation.parity.spec import room_humidity
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS = REPO_ROOT / "validation" / "results"
@@ -107,7 +108,7 @@ def _mismatches(fresh: pd.DataFrame, old: pd.DataFrame, *, rerun: bool = False) 
 
 def test_coil_from_ratio_is_the_inverse_of_the_models_coil():
     """FTXM35A at its rating point: 3.5 kW net at a ratio of 0.82, 27 / 19 degC, 0.2067 m3/s, a 20.67 W fan."""
-    rh = study.room_humidity(27.0, 19.0)
+    rh = room_humidity(27.0, 19.0)
     q_W, fan_W, airflow = 3500.0, 20.67, 0.2067
     coil = study._coil_of_published(27.0, rh, q_W, airflow, 0.82, fan_W)
     assert coil["solve"] == "ok"
@@ -133,8 +134,8 @@ def test_coil_from_ratio_is_the_inverse_of_the_models_coil():
 def test_the_study_computes_with_nothing_outside_its_record():
     """What a run records is the model, the harness, the catalogues and this script: it imports nothing else that computes.
 
-    The reading of a row and the coil line are also in the wet-coil study; this study has its own, and the
-    two give the same values.
+    The reading of a row is the harness's. The coil line is also in the wet-coil study; this study has its own,
+    and the two give the same values.
     """
     import re
 
@@ -145,13 +146,10 @@ def test_the_study_computes_with_nothing_outside_its_record():
     # The harness (within the recorded source state) and the helper that writes the record.
     assert imported == {"validation", "validation.parity.run", "validation.parity.spec"}, imported
     assert re.findall(r"^\s*from validation import (\w+)", source, flags=re.M) == ["study_provenance"]
-    for note in ("WB 19 C, SHR 0.74, wet coil", "WB 19.4 C, SHR 0.66, wet coil", "outdoor WB"):
-        assert study.parse_note(note) == wet_study.parse_note(note)
     for t_db, t_wb, shr in ((27.0, 19.0, 0.74), (20.0, 14.0, 0.93), (32.0, 24.0, 0.59), (26.7, 19.4, 0.66)):
-        rh = study.room_humidity(t_db, t_wb)
-        assert rh == wet_study.room_humidity(t_db, t_wb)
+        rh = room_humidity(t_db, t_wb)
         assert study.apparatus_dew_point(t_db, rh, shr) == wet_study.apparatus_dew_point(t_db, rh, shr)
-    assert math.isnan(study.apparatus_dew_point(27.0, study.room_humidity(27.0, 19.0), 0.55))
+    assert math.isnan(study.apparatus_dew_point(27.0, room_humidity(27.0, 19.0), 0.55))
     assert study.catalogue_ratio_on_the_coil(0.74, 4200.0, 22.0) == wet_study.catalogue_ratio_on_the_coil(
         0.74, 4200.0, 22.0
     )
@@ -242,7 +240,7 @@ def test_sample_rows_reproduce_and_the_shipped_passes_are_the_shipped_ones(commi
         old = committed[table]
         old = old[(old.slug == slug) & old.point_id.isin(ids)].reset_index(drop=True)
         mismatches += [f"{slug} {m}" for m in _mismatches(fresh, old, rerun=True)]
-        assert study.parity_gate(fresh, "dry") <= 1e-6, slug
+        assert study.parity_gate(fresh, "wet") <= 1e-6, slug
     # Two heating rows of the largest unit: the coldest, and 6 degC wet bulb outdoors at 20 degC indoors.
     fresh = study.run_heating(
         "daikin_rxm50a", study.heating_conductances("daikin_rxm50a", units, loo), point_ids=(37, 47)
@@ -271,12 +269,15 @@ def test_tables_and_manifest_are_those_of_the_committed_rows(committed):
     assert len(points) == len(heating) == 180 and list(dict.fromkeys(points.slug)) == list(study.UNITS)
     assert len(held) == 144 and list(dict.fromkeys(held.slug)) == list(study.HELD_UNITS)
     assert set(points.status) == {"adopted"} and set(held.status) == {"hold"}
-    assert study.parity_gate(points, "dry") <= 1e-6 and study.parity_gate(held, "dry") <= 1e-6
+    assert study.parity_gate(points, "wet") <= 1e-6 and study.parity_gate(held, "wet") <= 1e-6
     assert study.parity_gate(heating, "heat") <= 1e-6
-    # The wet pass is the wet pass of the study this one starts from, row for row.
+    # The two passes are those of the study this one starts from, row for row.
     wet_study = pd.read_csv(RESULTS / "wet_coil_shr_once" / "wet_coil_shr_once.csv")
-    both = points.merge(wet_study[["slug", "point_id", "cop_wet"]], on=["slug", "point_id"], suffixes=("", "_other"))
-    assert len(both) == 180 and ((both.cop_wet - both.cop_wet_other).abs() <= 1e-6 * both.cop_wet_other).all()
+    cops = ["cop_dry", "cop_wet"]
+    both = points.merge(wet_study[["slug", "point_id", *cops]], on=["slug", "point_id"], suffixes=("", "_other"))
+    assert len(both) == 180
+    for cop in cops:
+        assert ((both[cop] - both[f"{cop}_other"]).abs() <= 1e-6 * both[f"{cop}_other"]).all(), cop
     loo = study.with_model_results(study.leave_one_out(units), points, heating)
     for_held = study.with_model_results(study.rules_for_held(units, held_units), held)
     defaults = committed[study.DEFAULT_NAME]
@@ -414,7 +415,7 @@ def test_what_the_conductance_of_the_ratio_does_in_cooling(committed):
     numbers = _numbers(committed)
     by_unit = committed[study.BY_UNIT_NAME].set_index("slug")
     slugs = list(study.UNITS)
-    # The shipped passes: the dry coil of the parity results and the wet pass of the wet-coil study.
+    # The two coils with the shipped conductance: the dry one, and the wet one of the parity results.
     assert numbers["cop_bias_pct_dry"] == pytest.approx(-12.85, abs=0.01)
     assert numbers["cop_bias_pct_wet"] == pytest.approx(-3.10, abs=0.01)
     assert numbers["scored_dry"] == numbers["scored_wet"] == numbers["scored_wet_ua_shr"] == 180

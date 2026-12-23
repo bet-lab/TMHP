@@ -15,8 +15,8 @@ The cooling grids head each indoor column with a dry bulb and, on the next
 line, its wet bulb (``°CDB 17.8 21.1 ...`` / ``°CWB 12.2 15.6 ...``): six
 pairs, one wet bulb per dry bulb. Both are read, and the wet bulb goes into
 the row's ``note`` with the sensible heat ratio (``"WB 19.4 C, SHR 0.66, wet
-coil"``), the form the Daikin catalogues use, so that a row can be run at the
-room humidity it was published at (``validation.wet_coil_shr``).
+coil"``), the form the Daikin catalogues use, and the parity harness runs the
+row at the room humidity it was published at (:mod:`validation.parity.spec`).
 
 One caveat carried forward
 --------------------------
@@ -49,8 +49,7 @@ PAGES = range(10, 14)
 #: Nominal cooling capacity [kW] from the specifications table.
 NOMINAL_COOLING_KW = {"ASUH09LPAS": 2.64, "ASUH12LPAS": 3.52}
 
-#: Cooling rows below this sensible heat ratio carry a latent duty TMHP does
-#: not compute; they are tagged, not dropped.
+#: Cooling rows below this sensible heat ratio are tagged ``wet coil`` in their note.
 DRY_COIL_SHR = 0.95
 
 _MODEL = re.compile(r"Model:\s*(ASUH\d+LPAS)")
@@ -193,9 +192,10 @@ def write_catalogs(units: dict[str, dict]) -> list[str]:
 # six dry bulb / wet bulb pairs (64/54, 70/60, 75/63, 80/67, 85/71, 90/73 degF;
 # 17.8/12.2, 21.1/15.6, 23.9/17.2, 26.7/19.4, 29.4/21.7, 32.2/22.8 degC in the
 # SI block), one wet bulb per dry bulb, and the ratio is SHC / TC of the cell,
-# rounded to two decimals here. Without a room humidity TMHP's indoor coil is
-# a dry sensible exchanger, so rows below SHR {DRY_COIL_SHR:.2f} ask it to carry a latent
-# duty it does not compute; the parity harness runs them that way.
+# rounded to two decimals here. The parity harness runs each row at the room
+# humidity of its dry and wet bulb, so the coil removes water where it is below
+# the dew point; the ratio is what the manual prints, not an input. "wet coil"
+# marks SHR below {DRY_COIL_SHR:.2f}.
 #
 # No compressor displacement is published, so this unit exercises the derived
 # displacement rule rather than a specification input.

@@ -8,7 +8,7 @@ units, and the two held Fujitsu units in files of their own. Checked here:
 - its inputs: the indoor wet bulb and the ratio read from a row's note, the
   room humidity they give, and the coil temperature a published ratio implies;
 - a sample of its rows, rerun, against the committed CSVs (``rel=1e-6``, as the
-  other studies in ``tests/test_study_results_current.py``), with the dry pass
+  other studies in ``tests/test_study_results_current.py``), with the wet pass
   equal to the shipped parity result of the same row and the net-matched
   passes delivering the published capacity net of the indoor fan's heat;
 - the band and unit tables and the two headlines, recomputed from the
@@ -28,6 +28,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from validation.parity.spec import OperatingPoint, room_humidity
 from validation.wet_coil_shr import simulate as study
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -94,23 +95,27 @@ def _mismatches(fresh: pd.DataFrame, old: pd.DataFrame, *, rerun: bool = False) 
 
 
 def test_note_gives_the_indoor_wet_bulb_and_the_ratio():
-    assert study.parse_note("WB 19 C, SHR 0.74, wet coil") == (19.0, 0.74)
-    assert study.parse_note("WB 14 C, SHR 0.98") == (14.0, 0.98)
-    assert study.parse_note("WB 19.4 C, SHR 0.66, wet coil") == (19.4, 0.66)  # a Fujitsu row: one decimal
-    assert study.parse_note("SHR 0.67, wet coil") is None  # no indoor wet bulb recorded
-    assert study.parse_note("outdoor WB") is None
+    def read(note: str) -> tuple[float | None, float | None]:
+        point = OperatingPoint(1, 35.0, 27.0, 3.5, power_kW=0.8, mode="cooling", note=note)
+        return point.indoor_wet_bulb_C, point.published_shr
+
+    assert read("WB 19 C, SHR 0.74, wet coil") == (19.0, 0.74)
+    assert read("WB 14 C, SHR 0.98") == (14.0, 0.98)
+    assert read("WB 19.4 C, SHR 0.66, wet coil") == (19.4, 0.66)  # a Fujitsu row: one decimal
+    assert read("SHR 0.67, wet coil") == (None, 0.67)  # no indoor wet bulb recorded
+    assert read("outdoor WB") == (None, None)
 
 
 def test_room_humidity_of_the_rating_condition():
-    # ISO 5151 T1 indoor air, 27 °C dry bulb / 19 °C wet bulb: 47 % relative humidity.
-    assert study.room_humidity(27.0, 19.0) == pytest.approx(0.4697, abs=5e-4)
-    assert study.room_humidity(32.0, 24.0) > study.room_humidity(32.0, 22.0)
+    # Indoor air of the standard rating condition, 27 °C dry bulb / 19 °C wet bulb: 47 % relative humidity.
+    assert room_humidity(27.0, 19.0) == pytest.approx(0.4697, abs=5e-4)
+    assert room_humidity(32.0, 24.0) > room_humidity(32.0, 22.0)
 
 
 def test_apparatus_dew_point_inverts_the_coil_line():
     from tmhp.defrost import humidity_ratio
 
-    rh = study.room_humidity(27.0, 19.0)
+    rh = room_humidity(27.0, 19.0)
     w_in = humidity_ratio(27.0, rh)
     assert study.coil_line_shr(27.0, w_in, 20.0) == 1.0  # above the 14.7 °C dew point: dry
     coil = study.apparatus_dew_point(27.0, rh, 0.74)
@@ -138,12 +143,12 @@ def test_every_cooling_row_has_its_indoor_wet_bulb():
         (catalog,) = load_all(slug)
         cooling = [p for p in catalog.points if p.mode == "cooling"]
         assert catalog.status == "adopted" and len(cooling) == 36, slug
-        assert all(study.parse_note(p.note) is not None for p in cooling), slug
+        assert not [p.id for p in cooling if p.indoor_wet_bulb_C is None or p.published_shr is None], slug
     for slug in study.HELD_UNITS:
         (catalog,) = load_all(slug)
         cooling = [p for p in catalog.points if p.mode == "cooling"]
         assert catalog.status == "hold" and len(cooling) == 72, slug
-        assert all(study.parse_note(p.note) is not None for p in cooling), slug
+        assert not [p.id for p in cooling if p.indoor_wet_bulb_C is None or p.published_shr is None], slug
     # No other air-to-air catalogue has cooling rows.
     others = [c for c in load_all() if c.slug not in (*study.UNITS, *study.HELD_UNITS)]
     assert not [c.slug for c in others if any(p.mode == "cooling" for p in c.points)]
@@ -162,12 +167,11 @@ def test_fujitsu_rows_carry_the_wet_bulb_the_table_prints(slug):
     (catalog,) = load_all(slug)
     cooling = [p for p in catalog.points if p.mode == "cooling"]
     for point in cooling:
-        wet_bulb, _ = study.parse_note(point.note)
-        assert wet_bulb == FUJITSU_INDOOR_WET_BULB[point.t_sink_C], point.id
+        assert point.indoor_wet_bulb_C == FUJITSU_INDOOR_WET_BULB[point.t_sink_C], point.id
     # The rating condition, 80/67 degF indoor at 95 degF outdoor (point 58 of both files).
     rating = next(p for p in cooling if p.id == 58)
-    assert (rating.t_source_C, rating.t_sink_C) == (35.0, 26.7) and study.parse_note(rating.note)[0] == 19.4
-    assert study.room_humidity(26.7, 19.4) == pytest.approx(0.507, abs=2e-3)
+    assert (rating.t_source_C, rating.t_sink_C) == (35.0, 26.7) and rating.indoor_wet_bulb_C == 19.4
+    assert room_humidity(26.7, 19.4) == pytest.approx(0.507, abs=2e-3)
 
 
 # ---------------------------------------------------------------------------
@@ -183,11 +187,11 @@ def _sample_mismatches(sample: dict[str, tuple[int, ...]], frame: pd.DataFrame) 
         mismatches += [f"{slug} {m}" for m in _mismatches(fresh, old, rerun=True)]
         shipped = pd.read_csv(REPO_ROOT / "validation" / "results" / f"{slug}.csv").set_index("point_id")
         for row in fresh.itertuples():
-            assert row.cop_dry == pytest.approx(shipped.at[row.point_id, "cop_pred"], rel=1e-6), (slug, row.point_id)
+            assert row.cop_wet == pytest.approx(shipped.at[row.point_id, "cop_pred"], rel=1e-6), (slug, row.point_id)
     return mismatches
 
 
-def test_sample_rows_reproduce_and_the_dry_pass_is_the_shipped_one(committed):
+def test_sample_rows_reproduce_and_the_wet_pass_is_the_shipped_one(committed):
     # A dry row (SHR 0.98), the rating point and the wettest row of the smallest and the largest unit.
     mismatches = _sample_mismatches({"daikin_rxm20a": (1, 23, 36), "daikin_rxm50a": (1, 23, 36)}, committed)
     assert not mismatches, f"validation/results/wet_coil_shr_once: {HINT}.\n  " + "\n  ".join(mismatches[:15])
@@ -226,7 +230,7 @@ def test_tables_and_headlines_are_those_of_the_committed_rows(committed, held):
     assert len(held) == 144 and list(dict.fromkeys(held.slug)) == list(study.HELD_UNITS)
     assert set(committed.status) == {"adopted"} and set(held.status) == {"hold"}
     assert list(committed.columns) == list(held.columns)
-    assert study.shipped_dry_gate(committed) <= 1e-6 and study.shipped_dry_gate(held) <= 1e-6
+    assert study.shipped_gate(committed) <= 1e-6 and study.shipped_gate(held) <= 1e-6
     for name, fresh in (
         (study.BANDS_NAME, study.by_band(committed)),
         (study.UNITS_NAME, study.by_unit(committed)),
@@ -353,8 +357,8 @@ def test_what_the_held_units_show(committed, held):
     numbers = study.headline(held)
     units = study.by_unit(held).set_index("slug")
     assert numbers["rows_scored_dry"] == numbers["rows_scored_wet"] == 144
-    # The dry bias of the shipped (held) results, and a wet coil that adds to it: away from the
-    # catalogue here, where the dry bias is already above zero.
+    # The dry coil's bias, and a wet coil (the shipped results of these held units) that adds to it:
+    # away from the catalogue here, where the dry bias is already above zero.
     assert units.cop_bias_pct_dry["fujitsu_asuh09lpas"] == pytest.approx(
         0.39, abs=0.01
     )  # 0.38 on the ln PR maps (#247)

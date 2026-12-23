@@ -1,12 +1,12 @@
 """Catalogue cooling points with the dry and the wet indoor coil: sensible heat ratio and COP bias.
 
-The parity harness (``validation/parity/run.py``) runs every cooling row with
-the dry indoor coil: the whole published capacity is sensible heat in the
-model, although the manufacturer's row removes moisture as well. Each
-air-to-air cooling row records its indoor wet bulb and its sensible heat ratio
-in the catalogue ``note`` (``"WB 19 C, SHR 0.74, wet coil"``), so the same rows
-can be run with the room humidity the table was published at
-(``AirSourceHeatPump.analyze_steady(RH_room=...)``, #205). This study does that
+The parity harness (``validation/parity/run.py``) runs every cooling row at
+the room humidity its table was published at: each air-to-air cooling row
+records its indoor wet bulb and its sensible heat ratio in the catalogue
+``note`` (``"WB 19 C, SHR 0.74, wet coil"``;
+:class:`validation.parity.spec.OperatingPoint`). This study runs the same rows
+with the dry coil as well (``RH_room=0``: the whole published capacity is
+sensible heat in the model, although the manufacturer's row removes moisture)
 and asks two things:
 
 1. **Does the wet coil reproduce the published sensible heat ratio?** Model
@@ -15,7 +15,7 @@ and asks two things:
    heat ratio, dry against wet.
 
 It writes its own files and touches nothing the harness ships
-(``validation/results/<slug>.csv`` are the dry-coil results and stay so).
+(``validation/results/<slug>.csv``, the wet pass's COP).
 
 Units
 -----
@@ -30,11 +30,11 @@ number of the adopted units.
 
 Passes
 ------
-``dry``      ``RH_room`` not given. The shipped path: its COP must equal the
+``dry``      ``RH_room=0``: room air without water vapour, the dry coil.
+``wet``      ``RH_room`` from the row's indoor dry bulb and wet bulb, at one
+             standard atmosphere. The harness's path: its COP must equal the
              committed ``validation/results/<slug>.csv`` row for row; that
              gate runs before anything is written.
-``wet``      ``RH_room`` from the row's indoor dry bulb and wet bulb, at one
-             standard atmosphere.
 ``wet_ua50`` / ``wet_ua200``
              The wet pass with the indoor coil's rated conductance halved and
              doubled. A sensitivity, not a calibration: the default
@@ -102,10 +102,11 @@ import argparse
 import hashlib
 import json
 import math
-import re
 from pathlib import Path
 
 import pandas as pd
+
+from validation.parity.spec import P_ATM
 
 #: The bytes this code was compiled from, when it runs through :func:`main`
 #: (which reads the file once, compiles those bytes and runs the result with
@@ -155,22 +156,8 @@ BANDS: tuple[tuple[str, float, float], ...] = (
     ("0.75 to 0.95", 0.75, 0.95),
     ("0.95 and above", 0.95, 2.0),
 )
-P_ATM = 101325.0
-
-_NOTE = re.compile(r"WB\s+(-?\d+(?:\.\d+)?)\s*C,\s*SHR\s+(\d+(?:\.\d+)?)")
-
-
-def parse_note(note: str) -> tuple[float, float] | None:
-    """``(indoor wet bulb [degC], sensible heat ratio)`` of a cooling row's note, or ``None``."""
-    match = _NOTE.search(note)
-    return (float(match.group(1)), float(match.group(2))) if match else None
-
-
-def room_humidity(t_db_C: float, t_wb_C: float) -> float:
-    """Relative humidity (0-1) of air at dry bulb ``t_db_C`` and wet bulb ``t_wb_C``, one standard atmosphere."""
-    from CoolProp.HumidAirProp import HAPropsSI
-
-    return float(HAPropsSI("R", "T", t_db_C + 273.15, "B", t_wb_C + 273.15, "P", P_ATM))
+#: Room humidity of the dry passes: no water vapour, so the coil has nothing to condense.
+RH_DRY = 0.0
 
 
 def coil_line_shr(t_db_C: float, w_in: float, t_coil_C: float) -> float:
@@ -242,7 +229,7 @@ def _leaving_air_saturated(result: dict) -> bool:
     return w_out >= saturation_humidity_ratio(float(result["T_iu_a_mid [°C]"])) * (1.0 - 1e-9)
 
 
-def run_point(catalog, point, model, name: str, rh: float | None) -> dict:
+def run_point(catalog, point, model, name: str, rh: float) -> dict:
     """One catalogue row in one pass, scored as ``validation.parity.run.run_catalog`` scores it."""
     from validation.parity.run import CAPACITY_SHORT, CAPACITY_SHORT_TOL, _result_number
 
@@ -281,7 +268,7 @@ def run_point(catalog, point, model, name: str, rh: float | None) -> dict:
     }
 
 
-def run_point_net(point, model, name: str, rh: float | None) -> dict:
+def run_point_net(point, model, name: str, rh: float) -> dict:
     """One catalogue row with the net delivery matched to the published capacity.
 
     The request (the coil's heat) is raised from the published capacity by
@@ -361,11 +348,9 @@ def run_unit(
     for point in catalog.points:
         if point.mode != "cooling" or (point_ids is not None and point.id not in point_ids):
             continue
-        parsed = parse_note(point.note)
-        if parsed is None:
+        wet_bulb, shr_catalog, rh = point.indoor_wet_bulb_C, point.published_shr, point.room_RH
+        if shr_catalog is None or rh is None:
             raise SystemExit(f"{slug} point {point.id}: no indoor wet bulb and sensible heat ratio in {point.note!r}")
-        wet_bulb, shr_catalog = parsed
-        rh = room_humidity(point.t_sink_C, wet_bulb)
         row = {
             "slug": slug,
             "unit": catalog.name,
@@ -383,10 +368,10 @@ def run_unit(
         }
         for name in passes:
             wet, scale = PASSES[name]
-            row.update(run_point(catalog, point, models[scale], name, rh if wet else None))
+            row.update(run_point(catalog, point, models[scale], name, rh if wet else RH_DRY))
         for name in net_passes:
             wet, scale = PASSES[NET_PASSES[name]]
-            row.update(run_point_net(point, models[scale], name, rh if wet else None))
+            row.update(run_point_net(point, models[scale], name, rh if wet else RH_DRY))
         if "wet_net" in net_passes:
             # The published ratio on the coil's boundary, with the model's fan heat at the published net capacity.
             fan_W = row["fan_W_wet_net"]
@@ -460,18 +445,18 @@ def by_unit(points: pd.DataFrame, passes: tuple[str, ...] | None = None) -> pd.D
     return pd.DataFrame(rows)
 
 
-def shipped_dry_gate(points: pd.DataFrame, results_dir: Path = REPO_ROOT / "validation" / "results") -> float:
-    """Largest relative difference between the dry pass and the committed parity results (COP, row for row)."""
+def shipped_gate(points: pd.DataFrame, results_dir: Path = REPO_ROOT / "validation" / "results") -> float:
+    """Largest relative difference between the wet pass and the committed parity results (COP, row for row)."""
     worst = 0.0
     for slug, frame in points.groupby("slug", sort=False):
         shipped = pd.read_csv(results_dir / f"{slug}.csv").set_index("point_id")
         for row in frame.itertuples():
             committed = shipped.at[row.point_id, "cop_pred"]
-            if pd.isna(committed) or pd.isna(row.cop_dry):
-                if not (pd.isna(committed) and pd.isna(row.cop_dry)):
+            if pd.isna(committed) or pd.isna(row.cop_wet):
+                if not (pd.isna(committed) and pd.isna(row.cop_wet)):
                     return math.inf
                 continue
-            worst = max(worst, abs(row.cop_dry - committed) / committed)
+            worst = max(worst, abs(row.cop_wet - committed) / committed)
     return worst
 
 
@@ -661,10 +646,10 @@ def run(argv: list[str] | None = None) -> None:
         computed = {slug: [int(i) for i in rows.point_id] for slug, rows in frame.groupby("slug", sort=False)}
         if computed != expected:
             raise SystemExit(f"the {label} rows computed are not the cooling rows of the catalogues; nothing written")
-    worst = max(shipped_dry_gate(points), shipped_dry_gate(held))
-    print(f"dry pass against the committed parity results: largest relative COP difference {worst:.3e}")
+    worst = max(shipped_gate(points), shipped_gate(held))
+    print(f"wet pass against the committed parity results: largest relative COP difference {worst:.3e}")
     if not worst <= 1e-6:
-        raise SystemExit("GATE FAILED: the dry pass is not the shipped parity path; nothing written")
+        raise SystemExit("GATE FAILED: the wet pass is not the shipped parity path; nothing written")
     if run_state() != state:
         raise SystemExit("the model, the harness or a catalogue changed while the study ran; nothing written")
 
@@ -697,7 +682,7 @@ def run(argv: list[str] | None = None) -> None:
             name: {"coil_of": base, "net_match_rel_tol": NET_MATCH_TOL} for name, base in NET_PASSES.items()
         },
         "shr_bands": [list(band) for band in BANDS],
-        "dry_pass_vs_committed_parity_max_rel_cop_difference": worst,
+        "wet_pass_vs_committed_parity_max_rel_cop_difference": worst,
         "headline": numbers,
         "headline_held": numbers_held,
     }
@@ -718,7 +703,7 @@ def run(argv: list[str] | None = None) -> None:
             "model": "validation.parity.run._build_model(catalog, None, 'cooling'): the shipped parity construction",
             "passes": manifest["passes"],
             "net_matched_passes": manifest["net_matched_passes"],
-            "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); None (dry)",
+            "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); 0 (dry)",
             "units": list(UNITS),
             "held_units": list(HELD_UNITS),
         },

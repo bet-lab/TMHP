@@ -130,10 +130,8 @@ def max_table(params: Params, setting: F.Setting) -> dict:
     for _, r in MAX.iterrows():
         if r["mode"] != "cooling":
             kw = {"RH_out": r["RH_out"]}
-        elif setting.wet_coil:  # the same coil hypothesis as the rated points (unit.run_point)
-            kw = {"RH_room": float(r["RH_in"])}
-        else:
-            kw = {}
+        else:  # the same coil hypothesis as the rated points (unit.run_point)
+            kw = {"RH_room": float(r["RH_in"]) if setting.wet_coil else 0.0}
         try:
             q = hp.max_capacity(T0=r["T_out_DB_C"], T_a_room=r["T_in_DB_C"], mode=r["mode"], **kw)
             ratios.append((r["mode"], float(q.get("Q_max [W]", math.nan)) / 1000.0 / r["TC_kW"]))

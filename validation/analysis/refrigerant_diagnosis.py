@@ -1,7 +1,7 @@
 """Why one refrigerant looks badly predicted, and why that reading is wrong.
 
-The air-to-air parity panel shows R410A sitting well above the diagonal --
-33 % mean error against 9 % for R32 -- which invites the conclusion that the
+The air-to-air parity panel shows R410A sitting above the diagonal, with
+about twice the mean error of R32, which invites the conclusion that the
 compressor correlations mishandle that fluid. They do not. The R410A in that
 panel is two Fujitsu units and nothing else, and those two are also the only
 units in the air-to-air set rated to AHRI 210/240 rather than EN 14511.
@@ -41,7 +41,7 @@ import pandas as pd
 from tmhp import AirSourceHeatPump
 
 from ..parity.run import run_catalog
-from ..parity.spec import load_all
+from ..parity.spec import load_all, room_humidity
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA = REPO_ROOT / "validation" / "data"
@@ -60,19 +60,27 @@ CONTROL = "daikin_rxm25a"
 #: One operating point both documents describe, as close as the two rating
 #: standards come to naming the same condition: outdoor 35 degC, indoor around
 #: 27 degC, cooling near the nameplate. ``(slug, refrigerant, nameplate W,
-#: indoor flow m3/s, room degC, duty W, declared COP)``.
+#: indoor flow m3/s, room dry bulb degC, room wet bulb degC, duty W, declared
+#: COP)``; each machine runs at the room humidity its own document states.
 MATCHED = (
-    ("Fujitsu ASUH09LPAS", "R410A", 2640.0, 0.1944, 26.7, 2640.0, 3.67),
-    ("Daikin RXM25A", "R32", 2500.0, 0.1500, 27.0, 2500.0, 5.21),
+    ("Fujitsu ASUH09LPAS", "R410A", 2640.0, 0.1944, 26.7, 19.4, 2640.0, 3.67),
+    ("Daikin RXM25A", "R32", 2500.0, 0.1500, 27.0, 19.0, 2500.0, 5.21),
 )
 
 
 def matched_point() -> pd.DataFrame:
     """What the model says about each machine at one shared condition."""
     rows = []
-    for name, refrigerant, nameplate_w, indoor_flow, t_room, duty_w, declared in MATCHED:
+    for name, refrigerant, nameplate_w, indoor_flow, t_room, t_room_wb, duty_w, declared in MATCHED:
         model = AirSourceHeatPump(hp_capacity=nameplate_w, ref=refrigerant, dV_iu_fan_a_rated=indoor_flow)
-        result = model.analyze_steady(Q_r_iu=duty_w, T0=35.0, T_a_room=t_room, return_dict=True, verbose=False)
+        result = model.analyze_steady(
+            Q_r_iu=duty_w,
+            T0=35.0,
+            T_a_room=t_room,
+            RH_room=room_humidity(t_room, t_room_wb),
+            return_dict=True,
+            verbose=False,
+        )
         assert isinstance(result, dict)
         rows.append(
             {
@@ -169,7 +177,8 @@ def main() -> None:
             "validation/analysis/refrigerant_diagnosis.py",
             [OUT_MATCHED, OUT_SWEEP],
             {
-                "matched_point": "library defaults (cooling at the nameplate: no cycling, no frost)",
+                "matched_point": "library defaults (cooling at the nameplate: no frost); RH_room from each document's "
+                "indoor dry and wet bulb",
                 "nameplate_sweep": "the parity harness's own model (validation.parity.run._build_model)",
             },
             "is the air-to-air R410A parity offset the refrigerant, or the machine-level block it comes with",

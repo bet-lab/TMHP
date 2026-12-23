@@ -34,6 +34,11 @@ refrigerant, and whatever the manufacturer publishes about the machine. No
 efficiency coefficient, conductance or approach temperature is touched. That
 is the point: the derivation work in ``validation/extraction/`` is only worth
 anything if the numbers it produces are then used without adjustment.
+
+The operating point is the catalogue's, the room humidity included: an
+air-to-air cooling row runs at the relative humidity of its published indoor
+dry and wet bulb (:attr:`validation.parity.spec.OperatingPoint.room_RH`,
+column ``rh_room``), not at the library's default humidity.
 """
 
 from __future__ import annotations
@@ -63,6 +68,9 @@ SUMMARY_CSV = RESULTS_DIR / "summary.csv"
 #: Harness overload for air-to-water units. This reaches more limits than a
 #: 1.25x request and tests a smaller extrapolation than 2x (see issue #202).
 BOILER_PROBE_MULTIPLIER = 1.5
+#: What the predicted COP of an air-to-air unit counts: the heat of the final indoor air, that is the coil's
+#: sensible and latent heat with the indoor fan's heat taken off in cooling and added in heating.
+SPACE_CONDITIONING_COP_BASIS = "final_indoor_air_total"
 #: Relative numerical tolerance used by the validation results reproduction test.
 CAPACITY_PROBE_REL_TOL = 1e-6
 
@@ -136,6 +144,11 @@ def _build_model(catalog: Catalog, overrides: dict | None = None, mode: str = "c
     return AirSourceHeatPump(**kwargs)
 
 
+def _room_RH(catalog: Catalog, point: OperatingPoint) -> float | None:
+    """The published room humidity of an air-to-air cooling point; ``None`` where the model takes none."""
+    return point.room_RH if catalog.model_class == "ASHP" and point.mode == "cooling" else None
+
+
 def _run_point(model, catalog: Catalog, point: OperatingPoint, *, request_multiplier: float = 1.0) -> dict:
     """Solve at the catalogue boundary conditions, or mark a non-finite request unusable."""
     duty = point.q_kW * 1000.0
@@ -162,6 +175,7 @@ def _run_point(model, catalog: Catalog, point: OperatingPoint, *, request_multip
             Q_r_iu=load_w,
             T0=point.t_source_C,
             T_a_room=point.t_sink_C,
+            RH_room=_room_RH(catalog, point),
             return_dict=True,
             verbose=False,
         )
@@ -200,7 +214,8 @@ def _probe_capacity(
 ) -> tuple[float, str | None]:
     """Return the probed duty in kW and label it as a ceiling or lower bound.
 
-    Air-to-air uses the model's maximum-capacity solve. The boiler overload
+    Air-to-air uses the model's maximum-capacity solve, at the row's room
+    humidity in cooling. The boiler overload
     holds the catalogue water inlet temperature and flow and gives a lower
     bound when it meets the overload to the validation tolerance. Clamp a
     numerical inversion to the ordinary duty in both paths. A failed probe
@@ -210,7 +225,9 @@ def _probe_capacity(
         return math.nan, None
     kind = "ceiling"
     if catalog.model_class == "ASHP":
-        ceiling = model.max_capacity(T0=point.t_source_C, T_a_room=point.t_sink_C, mode=point.mode)
+        ceiling = model.max_capacity(
+            T0=point.t_source_C, T_a_room=point.t_sink_C, mode=point.mode, RH_room=_room_RH(catalog, point)
+        )
         probed_kW = _result_number(ceiling, "Q_max [W]") / 1000.0
     else:
         if point.q_kW == 0.0:
@@ -269,10 +286,11 @@ def run_catalog(catalog: Catalog, overrides: dict | None = None) -> pd.DataFrame
                 "mode": point.mode,
                 "t_source_C": point.t_source_C,
                 "t_sink_C": point.t_sink_C,
+                "rh_room": _room_RH(catalog, point),
                 "q_kW": point.q_kW,
                 "cop_target": cop_target,
                 "cop_pred": cop_pred if usable else float("nan"),
-                "cop_basis": "final_indoor_air_sensible" if catalog.model_class == "ASHP" else "tank_duty",
+                "cop_basis": SPACE_CONDITIONING_COP_BASIS if catalog.model_class == "ASHP" else "tank_duty",
                 "abs_error": abs(cop_pred - cop_target) if usable else float("nan"),
                 "abs_pct_error": abs(cop_pred - cop_target) / cop_target * 100.0 if usable else float("nan"),
                 "power_target_kW": point.q_kW / cop_target if cop_target != 0.0 else point.power_kW,
@@ -581,7 +599,7 @@ def summarize(catalogs: list[Catalog], results_dir: Path) -> tuple[pd.DataFrame,
     manifest = {
         **provenance,
         "provenance": f"{PROVENANCE_DIR_NAME}/<slug>.json, one per unit",
-        "space_conditioning_cop_basis": "final_indoor_air_sensible",
+        "space_conditioning_cop_basis": SPACE_CONDITIONING_COP_BASIS,
         "units": int(len(summary)),
         "adopted_units": int(len(adopted)),
         "held_units": sorted(held.slug.tolist()),

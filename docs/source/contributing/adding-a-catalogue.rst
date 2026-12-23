@@ -315,14 +315,16 @@ Latent load
 ===========
 
 Cooling grids publish total capacity and sensible capacity; the difference is
-dehumidification. The parity harness runs the dry indoor coil, so a row with
-a low sensible heat ratio asks the model to carry as sensible heat a duty that
-is partly latent. The ASHP (air-to-air) catalogues record each cooling point's
-sensible heat ratio in its ``note`` field for exactly this reason, and its
-indoor wet bulb with it (``"WB 19 C, SHR 0.74, wet coil"``). Record both: the
-wet-coil study (``validation/wet_coil_shr/simulate.py``; :doc:`/validation/ashp-parity`, *Cooling
-and latent load*) needs the wet bulb to run a row at the humidity it was
-published at. Look for the wet bulb in the table's header before concluding
+dehumidification. The parity harness runs an ASHP (air-to-air) cooling row
+with the wet indoor coil, at the room humidity of the row's own dry and wet
+bulb. The ``note`` field of a cooling point therefore starts with the indoor
+wet bulb and gives the published sensible heat ratio after it
+(``"WB 19 C, SHR 0.74, wet coil"``). The wet bulb is required: an ASHP
+catalogue with a cooling point that states none is refused when it is loaded.
+The sensible heat ratio is what the wet-coil study
+(``validation/wet_coil_shr/simulate.py``; :doc:`/validation/ashp-parity`,
+*Cooling and latent load*) compares the model's with; record it where the
+table gives one. Look for the wet bulb in the table's header before concluding
 that a source does not give one: Fujitsu prints it on a line of its own under
 the indoor dry bulbs (``°CDB 17.8 21.1 …`` / ``°CWB 12.2 15.6 …``), one per
 column, and the first transcription of those tables kept the dry bulbs only.

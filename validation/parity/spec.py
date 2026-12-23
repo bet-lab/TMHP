@@ -43,6 +43,15 @@ Fields
     and 10 K at 65 degC, linear in between
     (:func:`tmhp.standard_conditions.en14511_water_rise`, the same convention
     the models' ``operating_range()`` uses).
+
+    ``note`` carries what the table prints beside the point. Of an air-to-air
+    **cooling** point it must state the indoor wet bulb, and it may state the
+    sensible heat ratio after it: ``"WB 19 C, SHR 0.82, wet coil"``. The point
+    is run at the room humidity of its dry and wet bulb
+    (:attr:`OperatingPoint.room_RH`), so a cooling point without a wet bulb is
+    refused when the file is read: the library's default humidity
+    (:data:`tmhp.standard_conditions.RH_ROOM_COOLING_DEFAULT`) is a rating
+    condition, not what another row of the table was measured at.
 ``mode``
     ``heating`` or ``cooling``; may be set per point.
 
@@ -53,6 +62,7 @@ finding to report, not a field to add.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -83,6 +93,19 @@ RATING_STANDARDS = frozenset({"EN 14511", "AHRI 210/240", "ISO 5151", "unknown"}
 #: run and written (they are diagnostics) but never enter a headline figure.
 CATALOG_STATUSES = frozenset({"adopted", "hold"})
 
+#: Pressure of the room air a catalogue row is run at [Pa]: one standard atmosphere, as the rating standards state it.
+P_ATM = 101325.0
+
+_WET_BULB = re.compile(r"\bWB\s+(-?\d+(?:\.\d+)?)\s*C\b")
+_SHR = re.compile(r"\bSHR\s+(\d+(?:\.\d+)?)")
+
+
+def room_humidity(t_db_C: float, t_wb_C: float) -> float:
+    """Relative humidity (0-1) of air at dry bulb ``t_db_C`` and wet bulb ``t_wb_C``, one standard atmosphere."""
+    from CoolProp.HumidAirProp import HAPropsSI
+
+    return float(HAPropsSI("R", "T", t_db_C + 273.15, "B", t_wb_C + 273.15, "P", P_ATM))
+
 
 @dataclass(frozen=True)
 class OperatingPoint:
@@ -94,6 +117,24 @@ class OperatingPoint:
     power_kW: float | None = None
     mode: str = "heating"
     note: str = ""
+
+    @property
+    def indoor_wet_bulb_C(self) -> float | None:
+        """Indoor wet bulb the row was published at [degC], from its ``note``; ``None`` where it states none."""
+        match = _WET_BULB.search(self.note)
+        return float(match.group(1)) if match else None
+
+    @property
+    def published_shr(self) -> float | None:
+        """Sensible heat ratio the row publishes [-], from its ``note``; ``None`` where it states none."""
+        match = _SHR.search(self.note)
+        return float(match.group(1)) if match else None
+
+    @property
+    def room_RH(self) -> float | None:
+        """Relative humidity (0-1) of the room the row was published at, or ``None`` without an indoor wet bulb."""
+        wet_bulb = self.indoor_wet_bulb_C
+        return None if wet_bulb is None else room_humidity(self.t_sink_C, wet_bulb)
 
     def target_cop(self) -> float:
         if self.cop is not None:
@@ -146,6 +187,14 @@ class Catalog:
         injection = self.published_inputs.get("injection")
         if injection is not None and injection not in INJECTION_KINDS:
             raise ValueError(f"{self.slug}: injection must be one of {sorted(INJECTION_KINDS)}; got {injection!r}")
+        if self.model_class == "ASHP":
+            unstated = [p.id for p in self.points if p.mode == "cooling" and p.indoor_wet_bulb_C is None]
+            if unstated:
+                raise ValueError(
+                    f"{self.slug}: cooling points {unstated} state no indoor wet bulb. The indoor coil condenses "
+                    'water out of the room air, so the note must give it as printed ("WB 19 C, SHR 0.82"); the '
+                    "library's default humidity is not used for a published row."
+                )
 
     @property
     def injected(self) -> bool | None:

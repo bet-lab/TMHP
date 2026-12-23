@@ -19,10 +19,12 @@ Scoring (as the benchmark and the parity harness):
 
 Heating requests carry the outdoor RH from the catalogue dry and wet bulb.
 
-Wet indoor coil (opt-in, ``run_point(..., wet_coil=True)``; needs ``RH_room`` of
-PR #233): cooling requests also carry the room RH from the catalogue indoor dry
-and wet bulb (``RH_in``), so the indoor coil removes latent heat and the
-requested total capacity is sensible plus latent. Heating is unchanged.
+The indoor coil in cooling is a choice of the call. ``run_point(...)`` runs the
+dry coil (``RH_room=0``: the requested total capacity is all sensible heat), as
+the benchmark did; ``run_point(..., wet_coil=True)`` passes the room RH from the
+catalogue indoor dry and wet bulb (``RH_in``), so the coil removes latent heat
+and the requested total capacity is sensible plus latent. The library's default
+room humidity enters neither. Heating is unchanged.
 """
 
 from __future__ import annotations
@@ -128,7 +130,8 @@ def run_point(
     that outdoor temperature). Not a library feature.
 
     ``wet_coil``: in cooling, pass ``RH_room`` = the catalogue indoor RH
-    (``RH_in``), so the indoor coil is wet where it is below the room dew point.
+    (``RH_in``), so the indoor coil is wet where it is below the room dew point;
+    without it ``RH_room=0``, the dry coil.
     """
     cooling = row["mode"] == "cooling"
     requested_w = row["TC_kW"] * 1000.0
@@ -138,8 +141,8 @@ def run_point(
     kwargs = dict(Q_r_iu=requested_w if cooling else -requested_w, T0=T0, T_a_room=row["T_in_DB_C"], return_dict=True)
     if not cooling:
         kwargs["RH_out"] = row["RH_out"]
-    elif wet_coil:
-        kwargs["RH_room"] = float(row["RH_in"])
+    else:
+        kwargs["RH_room"] = float(row["RH_in"]) if wet_coil else 0.0
     try:
         res = hp.analyze_steady(**kwargs)
     except Exception as exc:  # noqa: BLE001 - a candidate that cannot solve is a failed point

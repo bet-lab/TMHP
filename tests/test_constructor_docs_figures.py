@@ -2181,7 +2181,7 @@ def condensing_enforced(groups: tuple[tuple[str, ...], ...]) -> Callable[..., No
       limit allows (found from the rating with no limit, where the condensing temperature follows the water one to
       one) is refused, and the one 1 K cooler builds.
     - A blend on the tank (the boilers): built for R407C (a blend with a glide, at its listed limit) with the
-      default set points, the upper set point is lowered to the tank temperature where ``hp_capacity`` condenses on
+      default set points and ``condensing_limit_control="stop"``, which caps them at the nameplate duty, the upper set point is lowered to the tank temperature where ``hp_capacity`` condenses on
       the limit, the bubble point of the limit's dew pressure (CoolProp) less ``hp_capacity / K_tank_hx``, and the
       lower one keeps the band's width; an upper set point 0.3 K above that temperature is lowered to it too (a
       lower one below it stays). The limit is a dew point for the rating as well: a rating point whose condensing
@@ -2194,7 +2194,8 @@ def condensing_enforced(groups: tuple[tuple[str, ...], ...]) -> Callable[..., No
     def rule(scope: str, *figures: float) -> None:
         if scope in BOILERS:
             dew = float(figures[blend])
-            model = build(scope, ref="R407C")
+            blend_call = dict(ref="R407C", condensing_limit_control="stop")
+            model = build(scope, **blend_call)
             assert model.T_cond_max == dew, model.T_cond_max
             pressure = CoolProp.PropsSI("P", "T", dew + 273.15, "Q", 1.0, "R407C")
             bubble = float(CoolProp.PropsSI("T", "P", pressure, "Q", 0.0, "R407C")) - 273.15
@@ -2203,7 +2204,7 @@ def condensing_enforced(groups: tuple[tuple[str, ...], ...]) -> Callable[..., No
             cap = bubble - model.hp_capacity / model.K_tank_hx
             assert cap < upper and model.T_tank_w_upper_bound == pytest.approx(cap, rel=1e-9), (model, cap)
             assert model.T_tank_w_lower_bound == pytest.approx(cap - (upper - lower), rel=1e-9), model
-            near = build(scope, ref="R407C", T_tank_w_upper_bound=cap + 0.3, T_tank_w_lower_bound=cap - 10.0)
+            near = build(scope, **blend_call, T_tank_w_upper_bound=cap + 0.3, T_tank_w_lower_bound=cap - 10.0)
             assert near.T_tank_w_upper_bound == pytest.approx(cap, rel=1e-9), near.T_tank_w_upper_bound
             assert near.T_tank_w_lower_bound == cap - 10.0, near.T_tank_w_lower_bound
             above = blend_rating_above(scope, dew, pressure)

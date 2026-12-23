@@ -6,12 +6,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from scripts.data.gen_timeseries_data import main
+from scripts.data.gen_timeseries_data import main, running_cop
 
-from tests._expected_warnings import DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT
+from tests._expected_warnings import DYNAMIC_BELOW_DUTY, DYNAMIC_OFF_AND_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT
 from tests.test_docs_examples import _rst_python_blocks
+from tmhp.compressor_envelope import condensing_tank_cutout
 
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, DYNAMIC_BELOW_DUTY)
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, DYNAMIC_BELOW_DUTY, DYNAMIC_OFF_AND_BELOW_DUTY)
 SOURCE = Path(__file__).resolve().parents[2] / "docs" / "source"
 
 
@@ -67,47 +68,74 @@ def test_widget_matches_every_minute_of_the_example(payload: dict, tutorial: dic
     ):
         np.testing.assert_allclose(data[key], df[column] / scale, atol=1e-6, err_msg=key)
     assert data["limit"].fillna("").tolist() == df["capacity_binding"].fillna("").tolist()
-    # In the cold morning the discharge limit reduces the duty for 15 minutes and stops the unit for 63 (ten and
-    # none before the superheat was held, #373).
-    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 15
-    assert set(df["capacity_binding"].dropna()) == {"discharge_temperature"}
-    assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 63
+    # The default charges on at the condensing limit; in the cold morning the discharge limit holds the duty or
+    # stops the unit.
+    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 419
+    assert set(df["capacity_binding"].dropna()) == {"condensing_temperature", "discharge_temperature"}
+    assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 42
     assert set(df["failure_reason"]) == {"none", "discharge_temp_above_max"}
     assert payload["unmet_kwh"] == 0
 
 
 def test_the_page_tells_the_day_the_code_runs(tutorial: dict) -> None:
     """The times, duties and totals in the running text are those of the run."""
-    df = tutorial["df"].reset_index(drop=True)
+    df, model = tutorial["df"].reset_index(drop=True), tutorial["ashpb"]
     flat = " ".join((SOURCE / "tutorials" / "realistic-dynamic-simulation.rst").read_text(encoding="utf-8").split())
 
     def clock(minute: int) -> str:
         return f"{minute // 60:02d}:{minute % 60:02d}"
 
     started = df.index[df["hp_starts [-]"] > 0]
-    morning = started[started < 720]
+    morning = started[(started > 60) & (started < 720)]
     assert f"starts {len(started)} times, {len(morning)} of them in the cold morning" in flat
-    first, noon = int(morning[0]), df.index < 720
-    last = int(df.index[noon & (df["runtime_fraction [-]"] > 0)][-1])
-    heat = df["Q_ref_tank [W]"] / 1000.0
-    outdoor = f"{tutorial['T0_schedule'][first]:.1f}".replace("-", "−")
-    assert f"At **{clock(first)}** the boiler starts in outdoor air of {outdoor} °C" in flat
+    tank, heat, run = df["T_tank_w [°C]"], df["Q_ref_tank [W]"] / 1000.0, df["runtime_fraction [-]"]
+    outdoor = [f"{T:.1f}".replace("-", "−") for T in tutorial["T0_schedule"]]
+    # Midnight: on the condensing limit from the first minute, to where the discharge ends the charge.
+    assert started[0] == 0 and df["capacity_binding"][0] == "condensing_temperature"
     assert (
-        f"{heat[first + 1]:.1f} kW in the first full minute, {heat[first + 3]:.1f} kW at {clock(first + 3)}. "
-        f"With the tank at {df['T_tank_w [°C]'][first + 3]:.1f} °C no duty"
-    ) in flat
-    assert df["failure_reason"][first + 4] == "discharge_temp_above_max"
-    assert f"Until **{clock(last)}** it runs a minute at a time" in flat
-    evening = started[started >= 720]
-    assert f"The first evening start is at **{clock(int(evening[0]))}**" in flat
-    assert heat[df.index >= 720].max() == pytest.approx(15.0) and "its full 15 kW" in flat
+        f"At **00:00** the tank is below the lower bound and the boiler starts in outdoor air of {outdoor[0]} °C"
+        in flat
+    )
+    assert f"{heat[1]:.1f} kW in the second minute, {heat[7]:.1f} kW at 00:07" in flat
+    assert run[7] == 1.0 and run[9] == 0.0 and f"It stops at {tank[8]:.1f} °C" in flat
+    # The cold morning: no reduced duty, the nameplate cut-out, no duty at all, single minutes, the hold.
+    cut_out = condensing_tank_cutout(model)
+    assert f"the boiler heats the tank to {cut_out:.1f} °C at most" in flat
+    below = int(df.index[tank < cut_out - 0.01][df.index[tank < cut_out - 0.01] > 60][0])
+    assert (
+        f"When it falls below {cut_out:.1f} °C at **{clock(below)}**, the outdoor air is at {outdoor[below]} °C" in flat
+    )
+    assert run[9 : below + 1].max() == 0.0 and tank[below - 1] < model.T_tank_w_lower_bound
+    assert df["failure_reason"][below + 1] == "discharge_temp_above_max"
+    hold = int(morning[-1])
+    assert f"From **{clock(int(morning[0]))}** the boiler runs a minute at a time" in flat
+    assert f"from {clock(hold)} it holds the tank at {cut_out:.1f} °C" in flat
+    resumed = int(df.index[tank > cut_out + 0.01][df.index[tank > cut_out + 0.01] > hold][0])
+    assert tank[hold : resumed - 1].to_numpy() == pytest.approx(cut_out, abs=0.01)
+    assert f"At **{clock(resumed)}** the air is at {outdoor[resumed]} °C" in flat
+    upper = int(df.index[(df.index > resumed) & (run == 0.0)][0]) - 1
+    assert tank[upper] == pytest.approx(model.T_tank_w_upper_bound, abs=0.02)
+    assert f"to the upper bound at {clock(upper)}" in flat
+    (evening,) = started[started >= 720]
+    assert f"The evening start is at **{clock(int(evening))}**" in flat
+    last = int(df.index[run > 0][-1])
+    assert f"holds it near the upper bound until {clock(last)}" in flat
+    assert tank[evening + 4 : last].min() > model.T_tank_w_upper_bound - 0.5
+    low, high = model.T_tank_w_lower_bound, model.T_tank_w_upper_bound
+    assert f"the effective tank band is **{low:.0f}–{high:.0f} °C**" in flat
+    assert f"needs {model.T_cond_max - high:.1f} K of that across the tank heat exchanger" in flat
     assert (
         f"delivers **{tutorial['Q_cond_kWh']:.2f} kWh** to the tank and uses **{tutorial['E_tot_kWh']:.2f} kWh** of "
         f"electricity for a **system COP of {tutorial['cop_sys_day']:.2f}**"
     ) in flat
     off = int((df["failure_reason"] != "none").sum())
-    limited = int(df["capacity_binding"].notna().sum())
-    assert f"In {limited} minutes of the cold morning" in flat and f"In {off} others" in flat
+    # The rows that count as limited: the hold at the stop carries the binding on a row without heat too.
+    bindings = df.attrs["operating_limits"]["limited_bindings"]
+    limited = {name: row["steps [-]"] for name, row in bindings.items()}
+    assert f"In {limited['condensing_temperature']} minutes the compressor runs at the condensing limit" in flat
+    assert f"in {limited['discharge_temperature']} minutes of the cold morning its discharge" in flat
+    assert df.index[df["capacity_binding"] == "discharge_temperature"].max() < 720
+    assert f"In {off} other minutes the thermostat calls" in flat
     assert f"The other {len(df) - off:,} rows report" in flat
 
 
@@ -115,11 +143,12 @@ def test_running_system_cop_counts_auxiliaries_and_is_undefined_until_start(payl
     """Every prefix uses total electrical energy, including partially run minutes."""
     df = tutorial["df"]
     rows = payload["series"]
-    assert "cop_running" in rows[0]
-    assert rows[0]["cop_running"] is None
     cumulative = df["Q_ref_tank [W]"].cumsum() / df["E_tot [W]"].cumsum()
     np.testing.assert_allclose(pd.DataFrame(rows)["cop_running"], cumulative, atol=1e-6)
     assert rows[-1]["cop_running"] == pytest.approx(tutorial["cop_sys_day"])
+    # This day starts at midnight; a day that starts later has no ratio before the first start.
+    late = pd.DataFrame({"Q_ref_tank [W]": [0.0, 0.0, 300.0], "E_tot [W]": [0.0, 0.0, 100.0]})
+    assert running_cop(late).isna().tolist() == [True, True, False] and running_cop(late).iloc[-1] == 3.0
 
 
 def test_figure_totals_match_the_tutorial(tutorial: dict) -> None:

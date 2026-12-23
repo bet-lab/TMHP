@@ -352,8 +352,8 @@ def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
 # ---------------------------------------------------------------------------
 
 WSHPB_CAP = (
-    "the set points are then capped where that duty meets the limit, evaluated with the loop liquid entering the heat "
-    "pump at ``Ts``, as ``analyze_steady`` evaluates it with ``T_source=Ts``"
+    "an upper set point above the tank temperature where that duty meets the limit is capped there with an "
+    "``OperatingLimitWarning``, evaluated with the loop liquid entering the heat pump at ``Ts``, as ``analyze_steady`` evaluates it with ``T_source=Ts``"
 )
 
 
@@ -397,9 +397,10 @@ REDUCE_DUTY_ROW = (
     "condenses on the limit, ``K_tank_hx (T_reach − T)`` (``T_reach``: ``T_cond_max`` as the cycle's bubble point). "
     "On a frosting coil it is the mean over frosting and defrost, with one frost correction ``m`` and one defrost heat "
     "``Q_defrost`` held over the stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``; the stretch's cycles, solved with "
-    "their own frost, condense at the limit or below it. The charge ends where "
-    "the smallest duty meets the line: ``T_reach − Q_min / K_tank_hx`` without frost, "
-    "``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil. The set points are capped at the first, "
+    "their own frost, condense at the limit or below it. The charge ends at the "
+    "hottest tank at which the compressor runs at the line's duty: ``T_reach − Q_min / K_tank_hx`` without frost, "
+    "``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil, where ``Q_min`` is the duty at the speed "
+    "floor, or the larger one at which the discharge reaches ``T_dis_max`` first. The set points are capped at the first, "
     "evaluated at the rating point's outdoor air (``charge_limit_reference_C``)."
 )
 FROST_STATE = (

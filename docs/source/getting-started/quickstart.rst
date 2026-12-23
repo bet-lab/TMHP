@@ -179,10 +179,11 @@ Why R32 and R410A warn
 
 Creating the R32 or the R410A boiler shows an ``OperatingLimitWarning``.
 At rated duty the default tank heat exchanger needs a 7 K temperature
-difference. The compressor's 65 °C condensing limit then leaves about
-58 °C for the tank, so TMHP shifts the default thermostat range from
-60–65 °C to about **53–58 °C**. A 55 °C tank lies inside that range: the
-8 kW request above still runs in full with either refrigerant. R290 and
+difference, so the compressor's 65 °C condensing limit leaves about
+58 °C for the tank. Above that the compressor reduces its duty, down to its
+lowest speed at about 63 °C. TMHP therefore shifts the default thermostat
+range from 60–65 °C to about **60–63 °C**. The 8 kW request above, against a
+55 °C tank, still runs in full with either refrigerant. R290 and
 R134a keep the 60–65 °C range.
 
 Next steps

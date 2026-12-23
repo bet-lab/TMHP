@@ -1906,6 +1906,32 @@ def _duty_on_condensing_limit(
     return None
 
 
+#: Limits that keep a unit off at every duty when they refuse the smallest one.
+_REFUSES_SMALLEST_DUTY = frozenset({CONDENSING_TEMP_ABOVE_MAX, DISCHARGE_TEMP_ABOVE_MAX})
+
+
+def _refused_at_every_duty(result: dict, solved: Mapping[float, tuple[dict, bool]]) -> dict:
+    """The off row of a request at a point where no duty runs, with the reason that keeps the unit off.
+
+    ``solved`` holds the smaller duties tried. A larger duty can be refused by
+    another limit than a smaller one (at a large lift the source heat
+    exchanger, the pressure ratio or the condensing temperature refuse the
+    request and the discharge temperature the duties below it), and the
+    request's own refusal is then not why the unit stays off: without that
+    limit a smaller duty still would not run. So where the smallest duty tried
+    is refused by the condensing or the discharge temperature
+    (:data:`_REFUSES_SMALLEST_DUTY`), the row carries that reason. Heat and
+    power are those of the off state either way.
+    """
+    lowest = solved[min(solved)][0] if solved else {}
+    reason = lowest.get("failure_reason")
+    if reason not in _REFUSES_SMALLEST_DUTY or result.get("failure_reason") == reason:
+        return result
+    refused = {key: value for key, value in result.items() if key != "failure_detail"}
+    refused["failure_reason"] = reason
+    return refused
+
+
 def reduce_duty_within_envelope(
     model: Any,
     result: dict,
@@ -1940,6 +1966,11 @@ def reduce_duty_within_envelope(
     limit: reduced onto it when a smaller duty runs, and otherwise reported
     with ``failure_reason='condensing_temp_above_max'`` when the lowest duty
     tried is refused by the limit.
+
+    When no duty runs, the off row names what keeps the unit off
+    (:func:`_refused_at_every_duty`): the condensing or the discharge
+    temperature where it refuses the smallest duty tried, whatever limit the
+    request itself met first.
     """
     reducible = duty_reduction_binding(result, bindings) is not None
     # A request with no cycle at all may lie beyond the condensing limit (its
@@ -1973,10 +2004,8 @@ def reduce_duty_within_envelope(
         q_lowest = _REDUCTION_LADDER[-1] * request
         lowest = quiet(q_lowest)
         solved[q_lowest] = (lowest, nothing_below())
-        if lowest.get("failure_reason") == CONDENSING_TEMP_ABOVE_MAX:
-            return {**result, "failure_reason": CONDENSING_TEMP_ABOVE_MAX}
         if not _running(lowest):
-            return result
+            return _refused_at_every_duty(result, solved)
         reduced, above = _reduce_to_envelope(quiet, request, delivered_key, nothing_below, solved=solved)
         if reduced is None or above is None or above.get("failure_reason") != CONDENSING_TEMP_ABOVE_MAX:
             return result
@@ -1985,19 +2014,7 @@ def reduce_duty_within_envelope(
             quiet, request, delivered_key, nothing_below, result, on_condensing_limit, solved
         )
     if reduced is None:
-        lowest = solved.get(_REDUCTION_LADDER[-1] * request)
-        if (
-            lowest is not None
-            and lowest[0].get("failure_reason") == CONDENSING_TEMP_ABOVE_MAX
-            and result.get("failure_reason") != CONDENSING_TEMP_ABOVE_MAX
-        ):
-            # No duty runs, and the smallest one tried condenses above the
-            # limit: so does every larger one, the request included, whatever
-            # limit its own solve met first. That is why nothing runs.
-            refused = {key: value for key, value in result.items() if key != "failure_detail"}
-            refused["failure_reason"] = CONDENSING_TEMP_ABOVE_MAX
-            return refused
-        return result
+        return _refused_at_every_duty(result, solved)
     binding = _reduced_binding(model, reduced, above if above is not None else result, bindings)
     reduced.update(
         {

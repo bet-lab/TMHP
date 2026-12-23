@@ -845,6 +845,21 @@ def test_every_failure_is_the_same_off_state_row(ref, options, T_tank_w, T0, Q, 
     assert r["capacity_clamped"] is None and r["capacity_binding"] is None
 
 
+@pytest.mark.parametrize(("T_tank_w", "T0"), [(55.0, -16.0), (50.0, -20.0)])
+def test_the_off_reason_is_the_limit_that_refuses_the_smallest_duty(T_tank_w, T0):
+    """R32 at a large lift: the outdoor coil is short at 15 kW and the discharge temperature refuses every smaller
+    duty, so every request at the point is off for the discharge temperature."""
+    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, **_R32_15KW)
+    unlimited = _quiet(tmhp.AirSourceHeatPumpBoiler, T_dis_max=None, **_R32_15KW)
+    # Without the discharge limit the unit runs, short of 15 kW.
+    assert 0.0 < _steady_ashpb(unlimited, T_tank_w, T0, 15000.0)["Q_ref_tank [W]"] < 14900.0
+    for request in (15000.0, 9000.0, 3000.0):
+        r = _steady_ashpb(hp, T_tank_w, T0, request)
+        _off(r, "discharge_temp_above_max")
+        assert r["failure_detail"] is None  # the outdoor coil's detail goes with its reason
+        assert r["E_tot [W]"] == 0.0 and r["Q_request [W]"] == request
+
+
 def test_dynamic_step_reduces_like_the_steady_solve_for_another_limit(r134a_15kw, monkeypatch):
     """A-12, tank at 58 degC: the step's cycle is the one analyze_steady returns for the
     tank temperature the step solves at -- the same reduced duty and the same binding."""

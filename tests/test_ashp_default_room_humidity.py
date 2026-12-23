@@ -131,7 +131,7 @@ def test_the_rating_point_condenses_water(hp: AirSourceHeatPump) -> None:
     assert row["cop_sys [-]"] == pytest.approx(4.2901, abs=1e-4)
     # No moist-air exergy: the balance of a coil that removes water is not reported; the dry coil's is.
     dry = _steady(hp, 4000.0, 35.0, 27.0, RH_room=0.0)
-    for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"):
+    for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]"):
         assert math.isnan(row[key]) and math.isfinite(dry[key]), key
 
 

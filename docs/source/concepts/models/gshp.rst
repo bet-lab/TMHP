@@ -314,7 +314,13 @@ Its conventions differ from the refrigerant-cycle model: the borehole load
 and ``T_f_out`` are in kelvin, ``COP`` is 0 when idle, the entering-water
 temperature is the mean fluid temperature minus half the loop temperature
 change, and refrigerant temperatures for the exergy terms use fixed
-approaches (±3 K to the ground fluid, ∓15 K to the room air). The indoor
+approaches: on the ground side 3 K beyond the loop water, above its warmer
+end in cooling and below its colder end in heating (the water leaving the heat
+pump, ``T_f_in``, at all but very small heating loads), and ∓15 K to the room
+air. The curves take the entering water at the rated flow, so a flow far below
+the design (4 L/min for 12 kW of cooling, where the loop water warms by about
+50 K) puts the refrigerant beyond what their COP can reach, and ``X_c_r`` is
+negative. A unit that does not run draws no power, the fan's included. The indoor
 airflow carries the served heat across a 10 K change at the density of the
 room air (``dV_a``); the design airflow of the fan curve is that change in
 15 °C standard air at the rated capacity. The borehole resistance takes water

@@ -260,7 +260,7 @@ uses two values of its own besides ``none``:
         is outside the fitted range of the EquationFit curves
         (``GSHP_EQFIT_DOMAIN`` in ``tmhp.cop``). ``failure_detail`` names the
         variable and its value.
-      - The unit is off for the step: no heat, compressor or pump power,
+      - The unit is off for the step: no heat, compressor, pump or fan power,
         no load on the borehole, ``COP`` and ``COP_sys`` NaN and
         ``converged == False``.
       - Read ``failure_detail``: it names the mode, the variable (``w``

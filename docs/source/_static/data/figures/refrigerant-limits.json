@@ -1,5 +1,5 @@
 {
-"inputs": "5232cc5a4a7f0b40",
+"inputs": "666259b19954433a",
 "left": 92,
 "right": 104,
 "x": {"name":"Condensing temperature","unit":"°C","domain":[40.0,140],"ticks":[40,60,80,100,120,140]},

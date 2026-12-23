@@ -1,5 +1,5 @@
 {
-"inputs": "34a1087767c3ca07",
+"inputs": "646993a0c27abb50",
 "x": {"name":"Shaft speed","unit":"rev/s","digits":0,"domain":[0,120.0],"ticks":[0,15,30,60,90,120]},
 "at": 57.7,
 "right": 62,

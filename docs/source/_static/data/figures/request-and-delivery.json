@@ -1,5 +1,5 @@
 {
-"inputs": "b46dd3e6e9828fd6",
+"inputs": "ad7777390ba7f172",
 "x": {"name":"Requested duty","unit":"kW","digits":1,"domain":[0,20.0]},
 "at": 12.25,
 "panels": [{"name":"Heat to the tank","unit":"kW","digits":1,"domain":[0,20],"height":250}],

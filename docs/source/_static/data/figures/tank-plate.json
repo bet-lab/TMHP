@@ -1,5 +1,5 @@
 {
-"inputs": "e82a50c7b68c2bf6",
+"inputs": "afbfa0d7b3ebdba1",
 "x": {"name":"Share of the plate the water has passed","unit":"%","digits":0,"domain":[0,104],"ticks":[0,50,100]},
 "columns": 2,
 "panels": [{"name":"7.5 kW","unit":"°C","digits":1,"domain":[48.5,58.5],"ticks":[50,52,54,56,58],"height":220},{"name":"15 kW","unit":"°C","digits":1,"domain":[48.5,58.5],"ticks":[50,52,54,56,58],"height":220}],

@@ -1,5 +1,5 @@
 {
-"inputs": "fa41f059c30ee3bb",
+"inputs": "ac8f40a074ac3a0e",
 "x": {"name":"Month","labels":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"at":0},
 "y": {"name":"Electricity","unit":"kWh","digits":0},
 "stacked": true,

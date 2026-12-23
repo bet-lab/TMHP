@@ -1,5 +1,5 @@
 {
-"inputs": "845d95ce0618ce1a",
+"inputs": "69480b4905a5ccd4",
 "x": [{"name":"Air temperature","unit":"°C","digits":1,"domain":[6,30],"at":23,"when":[0,null]},{"name":"Air temperature","unit":"°C","digits":1,"domain":[-3,9],"at":5,"when":[1,null]}],
 "choices": [{"name":"Coil","options":["Indoor, cooling","Outdoor, heating"]},{"name":"Humidity of the entering air","options":["30 %","50 %","80 %"],"at":1}],
 "notes": [{"text":"4,000 W from the air: 4,000 W sensible and no latent heat; the coil stays dry.","when":[0,0]},{"text":"4,000 W from the air: 3,241 W sensible and 759 W latent.","when":[0,1]},{"text":"4,000 W from the air: 1,807 W sensible and 2,193 W latent.","when":[0,2]},{"text":"3,257 W from the air: 3,257 W sensible and no latent heat; the coil stays dry.","when":[1,0]},{"text":"3,257 W from the air: 3,257 W sensible and no latent heat; the coil stays dry.","when":[1,1]},{"text":"3,285 W from the air: 2,369 W sensible and 916 W latent.","when":[1,2]}],

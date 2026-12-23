@@ -1,5 +1,5 @@
 {
-"inputs": "dae70b4887b4888c",
+"inputs": "8e231172540ec58b",
 "x": {"name":"Airflow","unit":"% of largest","digits":0,"domain":[20,100]},
 "at": 60,
 "right": 48,

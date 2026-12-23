@@ -39,6 +39,8 @@ _FIELDS = (
     ("errors", {"Raises"}),
     ("warnings", {"Warns"}),
 )
+#: Headings that every docstring may have; the line of a fold does not name them.
+_COMMON = {"Notes", "Example", "Examples", "References"}
 _MEMBERS = (
     ("method", "methods", {"method", "classmethod", "staticmethod"}),
     ("property", "properties", {"property"}),
@@ -130,11 +132,16 @@ def _title(blocks: Sequence[nodes.Node]) -> str:
 def _shortened(blocks: list[nodes.Node], prose: str = "") -> list[nodes.Node]:
     """``blocks`` in a fold, or as they are when they are short.
 
-    The line of the fold is ``prose`` with the subjects of the blocks where that is given, else what they hold.
+    The line of the fold is ``prose`` with the subjects of the blocks where that is given, else what they hold, after
+    the headings of the docstring where it has some.
     """
     if sum(map(_lines, blocks)) < _WORTH_A_FOLD:
         return blocks
-    return [_fold(prose, blocks, topics=_topics(blocks)) if prose else _fold(_title(blocks), blocks)]
+    if prose:
+        return [_fold(prose, blocks, topics=_topics(blocks))]
+    title = _title(blocks)
+    headings = [b.astext() for b in blocks if isinstance(b, nodes.rubric) and b.astext() not in _COMMON]
+    return [_fold("Details", blocks, topics=[*headings, title]) if headings else _fold(title, blocks)]
 
 
 def _join_constructor(entry: addnodes.desc) -> None:

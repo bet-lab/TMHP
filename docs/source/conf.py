@@ -738,6 +738,20 @@ def _show_colon(_app: Sphinx, _what: str, _name: str, _obj: object, _options: ob
     lines[:] = [line.replace(_COLON, ":") for line in lines]
 
 
+def _head_with_rubrics(_app: Sphinx, what: str, _name: str, _obj: object, _options: object, lines: list[str]) -> None:
+    """Set the underlined headings of a class or a function as rubrics: no section can stand inside an entry.
+
+    Napoleon has replaced the headings it knows ("Parameters", "Notes") by then.
+    """
+    if what == "module":
+        return
+    for i in range(len(lines) - 1, 0, -1):
+        heading = lines[i - 1]
+        alone = i == 1 or not lines[i - 2].strip()
+        if alone and heading[:1].strip() and re.fullmatch(r"([-=~])\1{2,}", lines[i].rstrip()):
+            lines[i - 1 : i + 1] = [f".. rubric:: {heading.strip()}", ""]
+
+
 def _tables_its_constructor(what: str, obj: object) -> bool:
     """Whether a documented class is a model whose constructor docstring groups its arguments."""
     if what != "class" or getattr(obj, "__name__", "") not in _DEPRECATED_SCOPES:
@@ -797,6 +811,7 @@ def setup(app: Sphinx) -> None:
     app.connect("autodoc-process-docstring", _drop_type_fields, priority=600)
     app.connect("autodoc-process-docstring", _hide_colon, priority=400)
     app.connect("autodoc-process-docstring", _show_colon, priority=600)
+    app.connect("autodoc-process-docstring", _head_with_rubrics, priority=600)
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _keep_renamed_ids)

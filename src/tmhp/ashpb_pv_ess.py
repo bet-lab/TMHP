@@ -6,8 +6,10 @@ the subsystems are pure physics):
 1. PV generation  → ``pv.calc_performance()`` (array output ``E_pv_out``, then the
    charge controller: ``E_ctrl_out = eta_ctrl · E_pv_out``)
 2. DC routing of ``E_ctrl_out``:
-   - PV surplus   → ``ess.charge()``; leftover → dump
-   - PV deficit   → ``ess.discharge()``; leftover →  grid import
+
+   - PV surplus → ``ess.charge()``; leftover → dump
+   - PV deficit → ``ess.discharge()``; leftover → grid import
+
 3. Inverter conversion loss applied to the DC supply (PV direct + battery discharge)
 4. Grid import covers any remaining AC shortfall
 

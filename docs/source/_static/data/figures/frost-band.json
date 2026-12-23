@@ -1,5 +1,5 @@
 {
-"inputs": "3c4cd265002f69bf",
+"inputs": "8f55df8448069524",
 "x": {"name":"Outdoor air","unit":"°C","digits":0,"domain":[-30,5],"at":-15},
 "choices": [{"name":"Multiplier","options":["COP","Capacity"]},{"name":"Outdoor humidity","options":["60 %","70 %","85 %","100 %"],"at":1}],
 "panels": [{"name":"COP multiplier","unit":"","digits":3,"height":240,"domain":[0.74,1.01],"when":[0,null]},{"name":"Capacity multiplier","unit":"","digits":3,"height":240,"domain":[0.74,1.01],"when":[1,null]}],

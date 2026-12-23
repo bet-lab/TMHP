@@ -1,5 +1,5 @@
 {
-"inputs": "2edba42d499ca7ec",
+"inputs": "750e8324edfa2cad",
 "x": {"name":"Displacement per kilowatt","unit":"cm³/rev","domain":[0,8],"ticks":[0,1,2,3,4,5,6,7,8]},
 "left": 80,
 "right": 112,

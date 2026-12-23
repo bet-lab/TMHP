@@ -1,5 +1,5 @@
 {
-"inputs": "f2f9b2c7e725a3e0",
+"inputs": "bf48898081ae02ac",
 "x": {"name":"Rated capacity","unit":"kW","digits":1,"domain":[1.8,5.2],"ticks":[2.0,2.5,3.5,4.2,5.0]},
 "at": 5.0,
 "panels": [{"name":"Sensible heat ratio","digits":2,"height":170,"domain":[0.6,1],"ticks":[0.6,0.8,1]},{"name":"COP bias","unit":"%","digits":1,"height":200,"domain":[-20,20],"ticks":[-20,-10,0,10,20],"limits":[{"value":0,"label":"Catalogue","left":true}]}],

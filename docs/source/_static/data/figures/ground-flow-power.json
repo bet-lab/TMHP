@@ -1,5 +1,5 @@
 {
-"inputs": "f1957229c200cc68",
+"inputs": "970aecf7301f4499",
 "choices": [{"name":"Heating","options":["4 kW","5 kW","8 kW"],"at":1}],
 "at": 44.9,
 "x": {"name":"Loop flow","unit":"L/min","digits":0,"domain":[16,96],"ticks":[16,32,48,64,80,96]},

@@ -1,5 +1,5 @@
 {
-"inputs": "4a63707c88b8fa69",
+"inputs": "55352af8ddd3240a",
 "x": {"name":"Time since the load started","duration":true,"log":true,"domain":[3600.0,946080000.0],"ticks":[3600.0,86400.0,2592000.0,31536000.0,946080000.0]},
 "at": 946080000.0,
 "right": 78,

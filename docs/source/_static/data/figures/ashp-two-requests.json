@@ -1,5 +1,5 @@
 {
-"inputs": "e7533807da205ec7",
+"inputs": "109706880ca0b2ae",
 "x": {"name":"Heat","unit":"W","domain":[0,6000],"ticks":[0,2000,4000,6000]},
 "left": 164,
 "right": 96,

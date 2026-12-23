@@ -5,8 +5,8 @@ with a boiler. Their ASHPB and GSHPB versions used to be two near-identical
 copies; the solar side lives here once and the classes are thin compositions
 ``class ASHPB_STC_tank(STCTankLoop, AirSourceHeatPumpBoiler)``. The boilers
 themselves are not changed: the mixins use the boilers' template hooks
-(``_run_subsystems``, ``_build_residual_fn``, ``_augment_results``,
-``_postprocess``).
+(``_run_subsystems``, ``_build_residual_fn``, ``_augment_results``) and extend
+``postprocess_exergy``.
 
 Placements
 ----------
@@ -165,6 +165,26 @@ class STCScenario:
 
     def _needs_solar_input(self) -> bool:
         return True
+
+    def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
+        """The boiler's exergy columns, with the collector pump's electricity and the sunlight in the system's input."""
+        return self._solar_input_exergy(super().postprocess_exergy(df))  # type: ignore[misc]
+
+    @staticmethod
+    def _solar_input_exergy(df: pd.DataFrame) -> pd.DataFrame:
+        """Add the pump to ``X_tot`` and ``X_grid_fuel`` and the light the collector absorbs to ``X_natural_in``.
+
+        ``X_sol_stc [W]`` is the light absorbed over a step the collector works
+        in, the part of the step it idles included, as in its balance
+        ``Xc_stc``. A step the collector does not work in reports none, and its
+        light, all lost at the collector, is no input of the system.
+        """
+        if "E_stc_pump [W]" not in df.columns:
+            return df
+        df["X_tot [W]"] = df["X_tot [W]"] + df["E_stc_pump [W]"].fillna(0)
+        df["X_grid_fuel [W]"] = df["X_tot [W]"]
+        df["X_natural_in [W]"] = df["X_natural_in [W]"] + df["X_sol_stc [W]"].fillna(0)
+        return df
 
     def _stc_plane(self, ctx: StepContext, dt: float) -> dict:
         """Irradiance on the collector plane, averaged over the step."""
@@ -487,7 +507,6 @@ class STCScenario:
             - df["X_l_stc [W]"].fillna(0)
         )
         df["Xc_stc [W]"] = np.where(active, Xc_raw, 0.0)
-        df["X_tot [W]"] = df["X_tot [W]"].add(E_pump, fill_value=0)
         if tank_boundary:
             X_in_tank_add = df["X_stc_pump_w_out [W]"].fillna(0)
             X_out_tank_add = df["X_stc_w_in [W]"].fillna(0)
@@ -570,9 +589,9 @@ class STCTankLoop(STCScenario):
         r.update(cols)
         return r
 
-    def _postprocess(self, df: pd.DataFrame) -> pd.DataFrame:
-        df = super()._postprocess(df)  # type: ignore[misc]
-        return self._stc_exergy(df, tank_boundary=True)
+    def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
+        """The boiler's exergy columns with the collector's, whose loop flows cross the tank's boundary."""
+        return self._stc_exergy(super().postprocess_exergy(df), tank_boundary=True)
 
 
 class STCPreheat(STCScenario):
@@ -718,41 +737,6 @@ class STCPreheat(STCScenario):
         r["Q_solar_tank [W]"] = gain
         return r
 
-    def _postprocess(self, df: pd.DataFrame) -> pd.DataFrame:
-        df = super()._postprocess(df)  # type: ignore[misc]
-        return self._stc_exergy(df, tank_boundary=False)
-
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
-        """The boiler's exergy columns, with the mixing valve's cold side at the mains temperature.
-
-        ``analyze_dynamic`` calls it for its result, and calling it again on
-        that result gives the same table.
-        """
-        return self._mixer_cold_side_exergy(super().postprocess_exergy(df))  # type: ignore[misc]
-
-    @staticmethod
-    def _mixer_cold_side_exergy(df: pd.DataFrame) -> pd.DataFrame:
-        """Exergy of the mixing valve's cold side at the mains temperature.
-
-        Only the tank make-up passes through the collector; the valve's cold
-        side takes unheated mains water. A base model that evaluates
-        ``X_mix_sup_w_in`` at ``T_tank_w_in`` (GSHPB) would credit that water
-        with the preheat, so it is re-evaluated at the mains temperature
-        (``T_stc_w_in``) and ``Xc_mix`` follows. Unchanged where the base model
-        already uses the mains temperature (ASHPB).
-        """
-        from .thermodynamics import calc_exergy_flow
-
-        need = {"X_mix_sup_w_in [W]", "Xc_mix [W]", "dV_mix_sup_w_in [m3/s]", "T_stc_w_in [°C]", "T0 [°C]"}
-        if not need <= set(df.columns):
-            return df
-        x_base = df["X_mix_sup_w_in [W]"]
-        x_mains = calc_exergy_flow(
-            c_w * rho_w * df["dV_mix_sup_w_in [m3/s]"].fillna(0),
-            cu.C2K(df["T_stc_w_in [°C]"]),
-            cu.C2K(df["T0 [°C]"]),
-        )
-        x_mains = x_mains.where(df["T_stc_w_in [°C]"].notna(), x_base)  # rows without a collector record
-        df["Xc_mix [W]"] = df["Xc_mix [W]"] + (x_mains.fillna(0) - x_base.fillna(0))
-        df["X_mix_sup_w_in [W]"] = x_mains
-        return df
+        """The boiler's exergy columns with the collector's, which heats the make-up before it enters the tank."""
+        return self._stc_exergy(super().postprocess_exergy(df), tank_boundary=False)

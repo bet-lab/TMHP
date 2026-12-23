@@ -75,6 +75,14 @@ class GroundSourceHeatPumpEmpirical:
     including the response to the step's own load (step-mean g-function, the
     same convention as the physics-based ground-source models).
 
+    **Exergy of a period.** The model keeps the last step only, as attributes.
+    ``X_serv_net``, ``X_grid_fuel`` and ``X_natural_in`` [W] are the step's
+    exergy given to the room air, electricity and net exergy from the ground
+    loop, 0 while the unit is off: the columns ``X_serv_net [W]``,
+    ``X_grid_fuel [W]`` and ``X_natural_in [W]`` of the cycle models' results.
+    Collect them after each step with ``dt_sec`` as ``dt [s]`` for
+    enex-analysis-engine's ``period_exergy_efficiency``.
+
     For a full refrigerant-cycle model, see :class:`~tmhp.GroundSourceHeatPump`.
     """
 
@@ -476,12 +484,11 @@ class GroundSourceHeatPumpEmpirical:
             self.X_c_iu = self.X_in_iu - self.X_out_iu
 
         # -------------------------------------------------------------
-        # Exergy efficiency
+        # Exergy delivered, bought and taken from the ground
         # -------------------------------------------------------------
-        if not running:
-            self.X_eff = 0.0
-        else:
-            self.X_eff = (self.X_a_iu_out - self.X_a_iu_in) / (self.E_fan_iu + self.E_cmp + E_pmp_active)
+        self.X_serv_net = self.X_a_iu_out - self.X_a_iu_in
+        self.X_grid_fuel = total_pwr
+        self.X_natural_in = max(self.X_f_out - self.X_f_in, 0.0)
 
         # -------------------------------------------------------------
         # Structured exergy balance

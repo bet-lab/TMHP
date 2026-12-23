@@ -30,10 +30,16 @@ from ._boiler_results import (
     fill_missing,
     mixed_water_exergy,
     report_condenser_dew_point,
-    seconds_since_previous_row,
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._exergy_accounting import (
+    add_hot_water_service,
+    mains_temperature,
+    net_source_exergy,
+    tank_exergy_storage_rate,
+    write_step_start,
+)
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
@@ -712,7 +718,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         dt_s [s]
             Time step kept on the model as ``dt`` until the first ``analyze_dynamic``, which steps with the
             ``dt_s`` passed to it and keeps that instead. No result depends on it: ``postprocess_exergy`` reads the
-            step of the tank's stored exergy ``Xst_tank [W]`` from the ``time [s]`` of its table. Must be positive.
+            step of each row from its ``dt [s]``. Must be positive.
 
         Arguments without effect
         ------------------------
@@ -1707,10 +1713,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         r["dV_tank_w_in [m3/s]"] = flow_state["dV_tank_w_in"]
         r["dV_tank_w_out [m3/s]"] = flow_state["dV_tank_w_out"]
         r["dV_mix_sup_w_in [m3/s]"] = flow_state["dV_mix_sup_w_in"]
-        r["tank_level [-]"] = 1.0  # lumped capacitance
+        r["tank_level [-]"] = level_solved
 
         if not self.tank_always_full or (self.tank_always_full and self.prevent_simultaneous_flow):
-            r["tank_level [-]"] = level_solved
             r["dV_mix_w_out_unmet [m3/s]"] = flow_state.get("dV_mix_w_out_unmet", 0.0)
 
         # Hot-water service: the heat the draw schedule asked for at the set
@@ -2152,6 +2157,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
             # Assemble step results
             step_record = self._assemble_core_results(ctx, ctrl, T_solved_K, level_next, hp_result, flow_state_final)
+            write_step_start(step_record, ctx, dt_s)
             self._augment_results(step_record, ctx, ctrl, sub_states, T_solved_K)
             results_data.append(step_record)
 
@@ -2391,7 +2397,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         # 2. Exergy flows of the source loop: evaluated at the running state
         # and averaged over the step like the heat and power in the row.
-        X_bhe_in, X_bhe_out, X_water_in, X_water_out = source_loop_exergy_flows(df, T0_K)
+        X_bhe_in, X_bhe_out, X_water_in, X_water_out = source_loop_exergy_flows(df, T0_K, self.source_fluid)
         # Loop boundary flows (step averages) so the source-side balance can be read from the frame.
         df["X_bhe_f_in [W]"] = X_bhe_in
         df["X_bhe_f_out [W]"] = X_bhe_out
@@ -2418,17 +2424,13 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         df["X_mix_w_out [W]"] = mixed_water_exergy(df, T0_K)
         df["X_mix_sup_w_in [W]"] = calc_exergy_flow(
-            c_w * rho_w * df["dV_mix_sup_w_in [m3/s]"].fillna(0), cu.C2K(df["T_tank_w_in [°C]"]), T0_K
+            c_w * rho_w * df["dV_mix_sup_w_in [m3/s]"].fillna(0), cu.C2K(mains_temperature(df)), T0_K
         )
+        add_hot_water_service(df, T0_K)
 
         df["X_tank_loss [W]"] = df["Q_tank_loss [W]"] * (1 - T0_K / T_tank_K)
 
-        tank_lvl = df["tank_level [-]"].fillna(1.0) if "tank_level [-]" in df.columns else 1.0
-        C_tank_actual = self.C_tank * tank_lvl
-        T_tank_K_prev = T_tank_K.shift(1)
-        elapsed_s = seconds_since_previous_row(df)
-        df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / elapsed_s
-        df.loc[elapsed_s.isna(), "Xst_tank [W]"] = 0.0  # no step before the row
+        df["Xst_tank [W]"] = tank_exergy_storage_rate(df, self.C_tank, T0_K)
 
         import typing
 
@@ -2437,9 +2439,12 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         X_sub_tot_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_tot_add
         X_sub_in_tank_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_in_tank_add
         X_sub_out_tank_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_out_tank_add
+        X_sub_natural_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_natural_add
 
         # Components Destruction
         df["X_tot [W]"] = df["E_cmp [W]"] + df["E_pmp [W]"] + df.get("X_uv [W]", 0.0) + X_sub_tot_add
+        df["X_grid_fuel [W]"] = df["X_tot [W]"]
+        df["X_natural_in [W]"] = net_source_exergy(X_bhe_out, X_bhe_in) + X_sub_natural_add
 
         df["Xc_cmp [W]"] = df["X_cmp [W]"] + df["X_ref_cmp_in [W]"] - df["X_ref_cmp_out [W]"]
         ref_tank_active = Q_ref_tank > 0
@@ -2465,9 +2470,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             df["X_tank_w_out [W]"].fillna(0) + df["X_mix_sup_w_in [W]"].fillna(0) - df["X_mix_w_out [W]"].fillna(0)
         )
 
-        # Efficiency
-        df["X_eff_ref [-]"] = df["X_ref_tank [W]"] / df["X_cmp [W]"].replace(0, np.nan)
-        df["X_eff_sys [-]"] = df["X_ref_tank [W]"] / df["X_tot [W]"].replace(0, np.nan)
+        # Exergy given to the tank per compressor electricity: a ratio, not an efficiency (what the source gives
+        # is not in the denominator).
+        df["X_ratio_ref_to_tank [-]"] = df["X_ref_tank [W]"] / df["X_cmp [W]"].replace(0, np.nan)
 
         return df
 

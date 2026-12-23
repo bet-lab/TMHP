@@ -64,6 +64,7 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._exergy_accounting import write_step_start
 from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
 from ._subsystem_coupling import (
     SUBSYSTEM_ALTERNATIVES,
@@ -1805,7 +1806,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 "Q_mix_sup_w_in [W]": Q_mix_sup_w_in,
                 "Q_mix_w_out [W]": Q_mix_w_out,
                 "E_tot [W]": E_cmp + E_ou_fan,
-                # COP metrics (analogous to X_eff_ref / X_eff_sys)
+                # COP metrics
                 "cop_ref [-]": (Q_ref_tank_calc / E_cmp if E_cmp > 0 else np.nan),
                 "cop_sys [-]": (Q_ref_tank_calc / (E_cmp + E_ou_fan) if (E_cmp + E_ou_fan) > 0 else np.nan),
             }
@@ -3263,9 +3264,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     def _postprocess(self, df: "pd.DataFrame") -> "pd.DataFrame":
         """Post-process the result DataFrame (exergy calculations).
 
-        Default: delegates to ``self.postprocess_exergy()`` (backward-compat).
-        Scenario subclasses override to append subsystem-specific exergy columns
-        after calling ``super()._postprocess(df)``.
+        Default: ``self.postprocess_exergy()``, which the scenario subclasses extend
+        with the exergy of their collector, or of their array and battery.
         """
         return self.postprocess_exergy(df)
 
@@ -3559,6 +3559,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ier,
             flows=flows,
         )
+        write_step_start(r, ctx, dt_s)
         r = self._augment_results(r, ctx, ctrl, sub_states, T_tank_w_K)
 
         new_state = DynamicState(
@@ -3767,15 +3768,17 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         3. Air exergy (outdoor unit)
         4. Heat exchanger Carnot exergy (condenser, evaporator)
         5. Water exergy (tank inlet/outlet, mixing valve)
-        6. Heat loss exergy, tank stored exergy
+        6. Heat loss exergy, change of the tank's stored exergy over the step
         7. Subsystem exergy via ``calc_exergy()`` protocol
-        8. Component-level exergy destruction
-        9. Exergetic efficiency metrics
+        8. The service, the electricity and the natural input of the system
+           (``X_serv_net [W]``, ``X_grid_fuel [W]``, ``X_natural_in [W]``)
+        9. Component-level exergy destruction and efficiency
 
         Parameters
         ----------
         df : pd.DataFrame
-            Result DataFrame from ``analyze_dynamic()``.
+            Result DataFrame from ``analyze_dynamic()``. Each row carries the
+            state its step began at, so a part of a result gives the same rows.
 
         Returns
         -------

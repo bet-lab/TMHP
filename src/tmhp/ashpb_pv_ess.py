@@ -154,9 +154,8 @@ class ASHPB_PV_ESS(AirSourceHeatPumpBoiler):
 
     # ── post-processing ───────────────────────────────────────────
 
-    def _postprocess(self, df: pd.DataFrame) -> pd.DataFrame:
+    def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
+        """The boiler's exergy columns with those of the array, the battery and the grid."""
         if df.empty:
             return df
-
-        df = super()._postprocess(df)
-        return pv_ess_postprocess(df)
+        return pv_ess_postprocess(super().postprocess_exergy(df))

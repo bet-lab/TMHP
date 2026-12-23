@@ -272,12 +272,16 @@ class SubsystemExergy:
     X_out_tank_add : pd.Series | float
         Additive exergy leaving the tank boundary
         (e.g. water drawn to STC in ``tank_circuit``).
+    X_natural_add : pd.Series | float
+        Additive exergy the subsystem takes from nature, at least 0
+        (e.g. the sunlight a collector absorbs): ``X_natural_in [W]``.
     """
 
     columns: dict  # dict[str, pd.Series]
     X_tot_add: object = 0.0  # pd.Series | float
     X_in_tank_add: object = 0.0  # pd.Series | float
     X_out_tank_add: object = 0.0  # pd.Series | float
+    X_natural_add: object = 0.0  # pd.Series | float
 
 
 # ------------------------------------------------------------------
@@ -383,7 +387,9 @@ class Subsystem(Protocol):
     ------
     A subsystem may also have ``calc_exergy(df, T0_K)``, returning a :class:`SubsystemExergy` or ``None``; the
     model calls it after the run when the subsystem has it, and adds its columns and terms to the exergy
-    balance.
+    balance: ``X_tot_add`` to ``X_tot [W]`` and the electricity bought ``X_grid_fuel [W]``, ``X_natural_add`` to
+    ``X_natural_in [W]``. On a boiler with a photovoltaic system and a battery ``X_grid_fuel [W]`` is what the
+    grid supplies of ``E_tot [W]``, which has no part of ``X_tot_add``.
     """
 
     def step(

@@ -435,7 +435,7 @@ def test_exergy_of_a_row_is_the_frames_to_the_last_bit(ashp, steady_rows, index)
     assert row["hp_is_on"] and "h_ref_cmp_in [J/kg]" in row
     now = ashp._exergy_of_row(dict(row))
     _same_row(now, _frame_row(ashp, dict(row)))
-    assert len([key for key in now if key not in row]) == 47  # the exergy columns, none missing, none extra
+    assert len([key for key in now if key not in row]) == 49  # the exergy columns, none missing, none extra
 
 
 def test_a_steady_point_is_post_processed_without_a_frame(ashp, monkeypatch):
@@ -446,7 +446,7 @@ def test_a_steady_point_is_post_processed_without_a_frame(ashp, monkeypatch):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         result = ashp.analyze_steady(**STEADY_ROWS[0])
-    assert result["X_tot [W]"] == result["E_tot [W]"] and "X_eff_sys [-]" in result
+    assert result["X_tot [W]"] == result["E_tot [W]"] and "X_serv_net [W]" in result
 
 
 def test_the_dataframe_result_of_a_steady_point_is_the_dict_result(ashp):

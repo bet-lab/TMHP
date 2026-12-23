@@ -249,8 +249,9 @@ def test_the_exergy_of_an_off_row_below_the_range_is_that_of_an_off_row():
     assert below["failure_reason"] == BELOW_MIN_CAPACITY
     for key in ("X_cmp [W]", "X_tot [W]", "X_iu_fan [W]", "X_ou_fan [W]", "Xc_iu_hx [W]"):
         assert below[key] == zero[key] == 0.0, key
-    for key in ("X_eff_sys [-]", "X_eff_cmp [-]"):
-        assert math.isnan(below[key]) and math.isnan(zero[key]), key
+    for key in ("X_serv_net [W]", "X_grid_fuel [W]", "X_natural_in [W]"):
+        assert below[key] == zero[key] == 0.0, key
+    assert math.isnan(below["X_eff_cmp [-]"]) and math.isnan(zero["X_eff_cmp [-]"])
 
 
 def test_the_operating_range_table_reports_the_off_row():

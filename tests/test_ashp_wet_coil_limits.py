@@ -368,7 +368,7 @@ def test_a_number_of_any_real_type_is_a_humidity(hp, value):
 # 3. Exergy columns of a row whose coil removes water
 # ---------------------------------------------------------------------------
 
-INCOMPLETE = ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]")
+INCOMPLETE = ("Xc_iu_hx [W]", "X_eff_iu_hx [-]")
 
 
 def test_dehumidifying_row_has_no_indoor_coil_exergy_balance():
@@ -380,6 +380,8 @@ def test_dehumidifying_row_has_no_indoor_coil_exergy_balance():
     # The thermal exergy of the dry air stream and the refrigerant states are reported as before.
     for key in ("X_a_iu_in [W]", "X_a_iu_mid [W]", "X_a_iu_out [W]", "X_in_iu_hx [W]", "X_out_iu_hx [W]"):
         assert math.isfinite(row[key]), key
+    # The service is the thermal exergy the room air gains: the water taken from it is not counted.
+    assert row["X_serv_net [W]"] == row["X_a_iu_out [W]"] - row["X_a_iu_in [W]"]
     for key in ("Xc_cmp [W]", "Xc_exp [W]", "Xc_ou_hx [W]", "Xc_iu_fan [W]", "X_eff_cmp [-]", "X_eff_ou_hx [-]"):
         assert math.isfinite(row[key]), key
     # The frame form gives the same row.

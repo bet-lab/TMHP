@@ -37,6 +37,7 @@ from tqdm import tqdm
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._exergy_accounting import net_source_exergy
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
@@ -3065,6 +3066,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
             hp_result["time [s]"] = t_s
             hp_result["time [h]"] = hr
+            hp_result["dt [s]"] = float(dt_s)
             results_data.append(hp_result)
 
         self._bhe_step_mean = None
@@ -3153,6 +3155,11 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         X_bhe_f_out = df.get("X_bhe_f_out [W]", pd.Series(0.0, index=df.index)).fillna(0)
         X_evap_in = df.get("X_evap_in [W]", pd.Series(0.0, index=df.index)).fillna(0)
 
+        # The service, the electricity bought, and what the ground gives the loop net.
+        df["X_serv_net [W]"] = X_a_iu_out - X_a_iu_in
+        df["X_grid_fuel [W]"] = X_tot
+        df["X_natural_in [W]"] = net_source_exergy(X_bhe_f_out, X_bhe_f_in)
+
         if "X_cmp [W]" not in df.columns:
             return df
 
@@ -3206,7 +3213,6 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         df["Xc_iu_fan [W]"] = df["X_in_iu_fan [W]"] - df["X_out_iu_fan [W]"]
 
         # ── 7. Efficiencies ──
-        df["X_eff_sys [-]"] = (X_a_iu_out - X_a_iu_in) / df["X_tot [W]"].replace(0, np.nan)
         df["X_eff_cmp [-]"] = 1 - df["Xc_cmp [W]"] / df["X_in_cmp [W]"].replace(0, np.nan)
         df["X_eff_exp [-]"] = 1 - df["Xc_exp [W]"] / df["X_in_exp [W]"].replace(0, np.nan)
         df["X_eff_iu_hx [-]"] = 1 - df["Xc_iu_hx [W]"] / df["X_in_iu_hx [W]"].replace(0, np.nan)

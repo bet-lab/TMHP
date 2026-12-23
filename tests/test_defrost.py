@@ -535,7 +535,8 @@ def test_exergy_post_processing_runs_on_a_frosted_row(hp):
     out = hp.analyze_steady(Q_r_iu=-3000.0, **A2, verbose=False)
     for key in ("Xc_cmp [W]", "Xc_exp [W]", "Xc_iu_hx [W]", "Xc_ou_hx [W]", "Xc_iu_fan [W]", "Xc_ou_fan [W]"):
         assert out[key] >= -1e-9, key
-    assert 0.0 < out["X_eff_sys [-]"] < 1.0
+    assert 0.0 < out["X_serv_net [W]"] < out["X_grid_fuel [W]"]
+    assert out["X_grid_fuel [W]"] == pytest.approx(out["E_tot [W]"], rel=1e-12)
 
 
 def test_dynamic_run_takes_a_humidity_schedule(hp):

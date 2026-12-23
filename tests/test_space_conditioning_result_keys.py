@@ -245,5 +245,5 @@ def test_ashp_one_row_and_frame_exergy_agree_for_a_zeotrope(cooling):
     one_row = model.analyze_steady(**point, verbose=False, postprocess=True)
     frame = model.postprocess_exergy(pd.DataFrame([plain])).iloc[0]
     assert plain["T_ref_cond_sat_v [°C]"] > plain["T_ref_cond_sat_l [°C]"] + 3.5
-    for key in ("X_ref_iu [W]", "X_ref_ou [W]", "X_eff_sys [-]", "Xc_iu_hx [W]", "Xc_ou_hx [W]"):
+    for key in ("X_ref_iu [W]", "X_ref_ou [W]", "X_serv_net [W]", "Xc_iu_hx [W]", "Xc_ou_hx [W]"):
         assert one_row[key] == frame[key], key

@@ -247,7 +247,8 @@ def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> No
     balance = row["X_ref_exp_out [W]"] + row["X_a_iu_in [W]"] - row["X_ref_cmp_in [W]"] - row["X_a_iu_mid [W]"]
     _quotes(difference, balance, "ashp.rst, refrigerant less air exergy of a wet indoor coil")
     assert balance < 0.0  # negative: not a destruction
-    assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"))
+    assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]"))
+    assert math.isfinite(row["X_serv_net [W]"])
 
 
 def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str) -> None:

@@ -106,7 +106,7 @@ def test_running_fluid_state_keeps_the_injection_at_its_own_rate():
 # exergy: step averages proportional to the run fraction, balance closes
 # ---------------------------------------------------------------------------
 
-TANK_SIDE = ("X_tank", "X_mix", "Xst_tank", "Xc_tank", "Xc_mix", "X_eff")
+TANK_SIDE = ("X_tank", "X_mix", "X_feed", "X_serv", "Xst_tank", "Xc_tank", "Xc_mix", "X_eff", "X_ratio")
 
 
 def _model(family: str):
@@ -148,9 +148,9 @@ def test_exergy_is_the_full_run_value_times_the_run_fraction(family):
         for c in cols:
             ref = float(out[c].iloc[0])
             assert float(out[c].iloc[i]) == pytest.approx(f * ref, rel=1e-9, abs=1e-9), (f, c)
-    # Efficiencies (ratios of step averages) are those of the running machine.
-    for c in ("X_eff_ref [-]", "X_eff_sys [-]"):
-        assert out[c].iloc[2] == pytest.approx(out[c].iloc[0], rel=1e-9)
+    # A ratio of step averages is that of the running machine.
+    ratio = out["X_ratio_ref_to_tank [-]"]
+    assert ratio.iloc[2] == pytest.approx(ratio.iloc[0], rel=1e-9)
 
 
 def _balance_residual(family: str, out: pd.DataFrame) -> pd.Series:

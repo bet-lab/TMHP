@@ -31,7 +31,7 @@ I_DN = np.array([0.0, 400.0, 600.0, 0.0])
 I_dH = np.array([0.0, 100.0, 150.0, 0.0])
 Q_HEATER, E_HEATER = 300.0, 100.0
 #: The exergy terms of :class:`ExergyHeater`: its input to the system, and what it carries into and out of the tank.
-X_HEATER, X_HEATER_IN_TANK, X_HEATER_OUT_TANK = 10.0, 7.0, 2.0
+X_HEATER, X_HEATER_IN_TANK, X_HEATER_OUT_TANK, X_HEATER_NATURAL = 10.0, 7.0, 2.0, 3.0
 
 #: The variants each refusal names, by boiler and argument, written out here so that a variant dropped from a
 #: refusal, or one added to the package but not named, fails.
@@ -86,6 +86,7 @@ class ExergyHeater(Heater):
             X_tot_add=X_HEATER,
             X_in_tank_add=X_HEATER_IN_TANK,
             X_out_tank_add=X_HEATER_OUT_TANK,
+            X_natural_add=X_HEATER_NATURAL,
         )
 
 
@@ -439,7 +440,9 @@ def test_each_boiler_adds_a_parts_exergy_to_the_balance(scope) -> None:
     with_exergy = _run(_build(scope, uv=ExergyHeater()), scope)
     assert "X_heater [W]" not in plain.columns
     assert (with_exergy["X_heater [W]"] == X_HEATER).all()
-    pd.testing.assert_series_equal(with_exergy["X_tot [W]"], plain["X_tot [W]"] + X_HEATER, check_exact=False)
+    # Its electricity is bought with the boiler's own, and what it takes from nature joins the source's.
+    for key, added in (("X_tot", X_HEATER), ("X_grid_fuel", X_HEATER), ("X_natural_in", X_HEATER_NATURAL)):
+        pd.testing.assert_series_equal(with_exergy[f"{key} [W]"], plain[f"{key} [W]"] + added, check_exact=False)
     # The tank's exergy consumption gains what the part carries in less what it carries out.
     pd.testing.assert_series_equal(
         with_exergy["Xc_tank [W]"],

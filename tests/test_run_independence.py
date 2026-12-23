@@ -2,8 +2,8 @@
 
 The mains and surroundings temperatures of a step are written to the model
 for its helpers to read, and a run without a schedule starts from the same
-attributes; the exergy step needs the length of the table's steps. Each of
-these once came from the model's previous run.
+attributes; the exergy step needs the length of each row's step and the state
+it began at. Each of these once came from the model's previous run.
 """
 
 from __future__ import annotations
@@ -134,7 +134,7 @@ def test_a_step_leaves_the_temperatures_as_they_were():
 
 @pytest.mark.parametrize("name", BASE)
 def test_the_exergy_of_a_table_does_not_depend_on_the_models_last_run(name):
-    """The stored exergy takes the step from the table, after a run at another step and on a model that never ran."""
+    """The stored exergy takes each step from its row, after a run at another step and on a model that never ran."""
     model = build(name)
     table = run(model)
     assert table["Xst_tank [W]"].abs().max() > 100.0
@@ -144,49 +144,31 @@ def test_the_exergy_of_a_table_does_not_depend_on_the_models_last_run(name):
 
 
 @pytest.mark.parametrize("name", BASE)
-def test_rows_that_follow_no_step_store_no_exergy(name):
-    """One row, the first row of an appended run, and rows without a time."""
+def test_the_exergy_of_a_row_does_not_depend_on_the_rows_around_it(name):
+    """A row carries the state its step began at: one row alone, rows left out and two runs in one table."""
     model = build(name)
     coarse, fine = run(model), run_something_else(model)
-    assert model.postprocess_exergy(coarse.iloc[[5]])["Xst_tank [W]"].tolist() == [0.0]
+    for rows in ([5], [0], [1, 4, 9], [7, 3]):
+        part = coarse.iloc[rows]
+        pd.testing.assert_frame_equal(model.postprocess_exergy(part), part, check_exact=True)
 
     both = model.postprocess_exergy(pd.concat([coarse, fine]))  # the index repeats
-    assert both["Xst_tank [W]"].tolist() == [*coarse["Xst_tank [W]"], *fine["Xst_tank [W]"]]
-    assert both["Xc_tank [W]"].tolist() == [*coarse["Xc_tank [W]"], *fine["Xc_tank [W]"]]
+    for key in ("Xst_tank [W]", "Xc_tank [W]"):
+        assert both[key].tolist() == [*coarse[key], *fine[key]]
 
-    # The time may be the index, be given in hours only, or be a date.
-    dates = pd.date_range("2026-01-01", periods=len(coarse), freq=f"{coarse['time [s]'].iloc[1]:.0f}s")
+    # Nor on what the table says of the time, or on its index.
     timeless = coarse.drop(columns=["time [s]", "time [h]"])
-    for frame in (
-        timeless.set_index(dates),
-        timeless.set_index(dates.rename("time [s]")),
-        timeless.set_index((dates - dates[0]).rename("time [h]")),
-        timeless.set_index(dates.to_period().rename("time [s]")),
-        timeless.set_index(dates.to_period()),
-        timeless.assign(**{"time [s]": dates}),
-        timeless.set_index(dates - dates[0]),
-        coarse.set_index("time [s]"),
-        coarse.drop(columns=["time [s]"]),
-        coarse.drop(columns=["time [s]"]).set_index("time [h]"),
-    ):
-        stored = model.postprocess_exergy(frame)["Xst_tank [W]"]
-        assert stored.tolist() == pytest.approx(coarse["Xst_tank [W]"].tolist(), rel=1e-9)
+    timeless.index = pd.date_range("2026-01-01", periods=len(coarse), freq="h")
+    assert model.postprocess_exergy(timeless)["Xst_tank [W]"].tolist() == coarse["Xst_tank [W]"].tolist()
 
-    points = model.postprocess_exergy(timeless)
+
+@pytest.mark.parametrize("name", BASE)
+@pytest.mark.parametrize("key", ["dt [s]", "T_tank_w_start [°C]", "tank_level_start [-]"])
+def test_rows_without_a_step_store_no_exergy(name, key):
+    """A table of steady points has no step: its rows are points in time, and nothing is stored at one."""
+    model = build(name)
+    points = model.postprocess_exergy(run(model, n=4).drop(columns=key))
     assert (points["Xst_tank [W]"] == 0.0).all()
-
-
-def test_seconds_since_previous_row():
-    from tmhp._boiler_results import seconds_since_previous_row
-
-    def seconds(*times: float) -> list[float]:
-        return seconds_since_previous_row(pd.DataFrame({"time [s]": times})).fillna(-1.0).tolist()
-
-    assert seconds(0.0) == [-1.0]
-    assert seconds(0, 60, 120) == [-1.0, 60.0, 60.0]
-    assert seconds(0, 600, 1800) == [-1.0, 600.0, 1200.0]  # a row left out: the time that passed
-    assert seconds(0, 600, 0, 60) == [-1.0, 600.0, -1.0, 60.0]  # a second run below the first
-    assert seconds_since_previous_row(pd.DataFrame({"T0 [°C]": [7.0, 7.0]})).isna().all()
 
 
 @pytest.mark.parametrize("name", ["ASHPB_STC_preheat", "GSHPB_STC_preheat"])

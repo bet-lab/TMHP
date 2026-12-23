@@ -12,16 +12,16 @@ import numpy as np
 import pandas as pd
 
 from . import calc_util as cu
-from ._boiler_results import seconds_since_previous_row
+from ._exergy_accounting import add_hot_water_service, tank_exergy_storage_rate
 from .constants import c_w, rho_w
 
 if TYPE_CHECKING:
     from .dynamic_context import SubsystemExergy
 
 #: Exergy columns left NaN on a row whose indoor coil removes water: the
-#: indoor coil's destruction and the two efficiencies that presuppose its
-#: complete balance (``AirSourceHeatPump.postprocess_exergy``).
-_NO_MOIST_AIR_BALANCE: tuple[str, ...] = ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]")
+#: indoor coil's destruction and its efficiency, which need the exergy of the
+#: water in the air (``AirSourceHeatPump.postprocess_exergy``).
+_NO_MOIST_AIR_BALANCE: tuple[str, ...] = ("Xc_iu_hx [W]", "X_eff_iu_hx [-]")
 
 
 #: Columns :func:`_defrost_work` reads.
@@ -188,6 +188,11 @@ def space_exergy_row(
         X_a_ou_in, X_a_ou_mid, X_a_ou_out = air("X_a_ou_in [W]"), air("X_a_ou_mid [W]"), air("X_a_ou_out [W]")
         X_a_iu_in, X_a_iu_mid, X_a_iu_out = air("X_a_iu_in [W]"), air("X_a_iu_mid [W]"), air("X_a_iu_out [W]")
 
+        # The service, the electricity bought and what nature gives: the outdoor air is the dead state.
+        row["X_serv_net [W]"] = X_a_iu_out - X_a_iu_in
+        row["X_grid_fuel [W]"] = X_tot
+        row["X_natural_in [W]"] = np.float64(0.0)
+
         if "X_cmp [W]" not in row:
             return {key: _boxed(value) for key, value in row.items()}
 
@@ -232,8 +237,7 @@ def space_exergy_row(
         row["X_in_iu_fan [W]"], row["X_out_iu_fan [W]"] = X_in_iu_fan, X_a_iu_out
         row["Xc_iu_fan [W]"] = Xc_iu_fan = X_in_iu_fan - X_a_iu_out
 
-        # ── 7. Exergetic efficiency metrics ─────────────
-        row["X_eff_sys [-]"] = divided(X_a_iu_out - X_a_iu_in, X_tot)
+        # ── 7. Exergy efficiency of each component ──────
         row["X_eff_cmp [-]"] = 1 - divided(Xc_cmp, X_in_cmp)
         row["X_eff_exp [-]"] = 1 - divided(Xc_exp, X_ref_exp_in)
         row["X_eff_iu_hx [-]"] = 1 - divided(Xc_iu_hx, X_in_iu)
@@ -340,6 +344,11 @@ def space_exergy(
     X_a_iu_mid = df.get("X_a_iu_mid [W]", pd.Series(0.0, index=df.index)).fillna(0)
     X_a_iu_out = df.get("X_a_iu_out [W]", pd.Series(0.0, index=df.index)).fillna(0)
 
+    # The service, the electricity bought and what nature gives: the outdoor air is the dead state.
+    df["X_serv_net [W]"] = X_a_iu_out - X_a_iu_in
+    df["X_grid_fuel [W]"] = X_tot
+    df["X_natural_in [W]"] = 0.0
+
     if "X_cmp [W]" not in df.columns:
         return df
 
@@ -398,10 +407,7 @@ def space_exergy(
     df["X_out_iu_fan [W]"] = X_a_iu_out
     df["Xc_iu_fan [W]"] = df["X_in_iu_fan [W]"] - df["X_out_iu_fan [W]"]
 
-    # ── 7. Exergetic efficiency metrics ─────────────
-    # System exergetic efficiency
-    df["X_eff_sys [-]"] = (X_a_iu_out - X_a_iu_in) / df["X_tot [W]"].replace(0, np.nan)
-
+    # ── 7. Exergy efficiency of each component ──────
     # Compressor exergetic efficiency
     df["X_eff_cmp [-]"] = 1 - df["Xc_cmp [W]"] / df["X_in_cmp [W]"].replace(0, np.nan)
 
@@ -505,17 +511,13 @@ def boiler_exergy(
         cu.C2K(df["T_sup_w [°C]"]),
         T0_K,
     )
+    add_hot_water_service(df, T0_K)
 
     # ── 6. Heat loss exergy ────────────────────────────
     df["X_tank_loss [W]"] = df["Q_tank_loss [W]"] * (1 - T0_K / T_tank_K)
 
     # ── 7. Tank stored exergy ──────────────────────────
-    tank_level = df["tank_level [-]"] if "tank_level [-]" in df.columns else 1.0
-    C_tank_actual = C_tank * tank_level
-    T_tank_K_prev = T_tank_K.shift(1)
-    elapsed_s = seconds_since_previous_row(df)
-    df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / elapsed_s
-    df.loc[elapsed_s.isna(), "Xst_tank [W]"] = 0.0  # no step before the row
+    df["Xst_tank [W]"] = tank_exergy_storage_rate(df, C_tank, T0_K)
 
     # ── 8. Subsystem exergy (calc_exergy of the Subsystem protocol) ──
     sub_exergy = subsystem_exergy(df, T0_K) if subsystem_exergy is not None else None
@@ -527,6 +529,11 @@ def boiler_exergy(
     if sub_exergy is not None:
         X_tot = X_tot + sub_exergy.X_tot_add
     df["X_tot [W]"] = X_tot
+    df["X_grid_fuel [W]"] = X_tot
+    # The outdoor air is the dead state and gives no exergy.
+    df["X_natural_in [W]"] = 0.0
+    if sub_exergy is not None:
+        df["X_natural_in [W]"] = df["X_natural_in [W]"] + sub_exergy.X_natural_add
 
     # ── 10. Component exergy destruction ───────────────
     # Xc = ΣX_in − ΣX_out ≥ 0 (2nd law)
@@ -562,9 +569,9 @@ def boiler_exergy(
 
     df["Xc_tank [W]"] = X_in_tank - X_out_tank
 
-    # ── 11. Exergetic efficiency metrics ───────────────
-    df["X_eff_ref [-]"] = df["X_ref_tank [W]"] / df["X_cmp [W]"].replace(0, np.nan)
-    df["X_eff_sys [-]"] = df["X_ref_tank [W]"] / df["X_tot [W]"].replace(0, np.nan)
+    # ── 11. Exergy efficiency of each component ────────
+    # Exergy given to the tank per compressor electricity: a ratio, not an efficiency.
+    df["X_ratio_ref_to_tank [-]"] = df["X_ref_tank [W]"] / df["X_cmp [W]"].replace(0, np.nan)
 
     df["X_eff_tank [-]"] = 1 - df["Xc_tank [W]"] / X_in_tank.replace(0, np.nan)
 

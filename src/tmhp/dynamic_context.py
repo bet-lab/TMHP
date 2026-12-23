@@ -9,10 +9,11 @@ and future models can share the same infrastructure.
 from __future__ import annotations
 
 import dataclasses
+import functools
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, cast, runtime_checkable
 
 from ._capacity_binding import BINDING_CONDENSING
 from .constants import c_w, rho_w
@@ -42,6 +43,7 @@ __all__ = [
     "determine_tank_refill_flow",
     "in_step_stop_reason",
     "resolve_step_operation",
+    "restores_attributes",
     "scale_running_rates",
     "simulate_thermostat_step",
     "step_hp_result",
@@ -60,6 +62,36 @@ __all__ = [
     "unphysical_cycle_detail",
     "warn_if_tank_boiling",
 ]
+
+
+# ------------------------------------------------------------------
+# Model attributes a run writes for its own steps
+# ------------------------------------------------------------------
+
+
+def restores_attributes[F: Callable[..., Any]](*names: str) -> Callable[[F], F]:
+    """Decorate a method that writes its step inputs to the attributes *names*: they end as they were at the call.
+
+    The boilers' cycle and tank helpers read the mains and surroundings
+    temperatures from the model, so a step writes its own there. The same
+    attributes are what a run without a schedule starts from: left at the last
+    step's values, they would carry one run's inputs into the next. They are
+    put back when the method returns and when it raises.
+    """
+
+    def decorate(function: F) -> F:
+        @functools.wraps(function)
+        def wrapped(self: Any, *args: Any, **kwargs: Any) -> Any:
+            before = {name: getattr(self, name) for name in names}
+            try:
+                return function(self, *args, **kwargs)
+            finally:
+                for name, value in before.items():
+                    setattr(self, name, value)
+
+        return cast(F, wrapped)
+
+    return decorate
 
 
 # ------------------------------------------------------------------

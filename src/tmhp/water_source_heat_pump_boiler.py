@@ -30,6 +30,7 @@ from ._boiler_results import (
     fill_missing,
     mixed_water_exergy,
     report_condenser_dew_point,
+    seconds_since_previous_row,
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
@@ -111,6 +112,7 @@ from .dynamic_context import (
     determine_tank_refill_flow,
     in_step_stop_reason,
     resolve_step_operation,
+    restores_attributes,
     step_hp_result,
     tank_mass_energy_residual,
     tank_step_flows,
@@ -319,7 +321,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         stc: Subsystem | None = None,
         pv: Subsystem | None = None,
         uv: Subsystem | None = None,
-        # 10. t_max_s has no effect; dt_s is the exergy time step until the first run
+        # 10. t_max_s and dt_s have no effect on any result
         t_max_s: float | None = None,
         dt_s: float = 3600,
         T_sur: float = 20.0,
@@ -619,8 +621,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Temperature of the air around the tank. The tank loses ``UA_tank_wall (T_tank - T_sur)``, where
             ``UA_tank_wall`` combines the shell and the insulation (radial conduction through the side wall, plane
             conduction through the top and the bottom) with ``h_o`` outside. It is the value a dynamic run uses
-            when ``analyze_dynamic`` gets no ``T_sur_schedule``. A run with a schedule keeps its last step's value
-            on the model, so a later run without a schedule uses that value. ``analyze_steady`` has no wall loss.
+            when ``analyze_dynamic`` gets no ``T_sur_schedule``; a run with a schedule leaves this value as it is.
+            ``analyze_steady`` has no wall loss.
 
         Tank water level
         ----------------
@@ -709,8 +711,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         ------
         dt_s [s]
             Time step kept on the model as ``dt`` until the first ``analyze_dynamic``, which steps with the
-            ``dt_s`` passed to it and keeps that instead; only ``postprocess_exergy`` reads ``dt``, for the tank's
-            stored exergy ``Xst_tank [W]``. Must be positive.
+            ``dt_s`` passed to it and keeps that instead. No result depends on it: ``postprocess_exergy`` reads the
+            step of the tank's stored exergy ``Xst_tank [W]`` from the ``time [s]`` of its table. Must be positive.
 
         Arguments without effect
         ------------------------
@@ -1782,6 +1784,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # =============================================================
 
     @dynamic_notice
+    @restores_attributes("T_sur_K")
     def analyze_dynamic(
         self,
         simulation_period_sec: float,
@@ -1830,7 +1833,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Optional path for the result CSV.
         T_sur_schedule : array-like | None
             Temperature around the tank for heat losses [°C]. Defaults
-            to the model's current ``T_sur``.
+            to the model's ``T_sur``, which a run does not change.
 
         Returns
         -------
@@ -2423,8 +2426,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         tank_lvl = df["tank_level [-]"].fillna(1.0) if "tank_level [-]" in df.columns else 1.0
         C_tank_actual = self.C_tank * tank_lvl
         T_tank_K_prev = T_tank_K.shift(1)
-        df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / self.dt
-        df.loc[df.index[0], "Xst_tank [W]"] = 0.0
+        elapsed_s = seconds_since_previous_row(df)
+        df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / elapsed_s
+        df.loc[elapsed_s.isna(), "Xst_tank [W]"] = 0.0  # no step before the row
 
         import typing
 

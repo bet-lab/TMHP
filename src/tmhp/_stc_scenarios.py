@@ -720,8 +720,15 @@ class STCPreheat(STCScenario):
 
     def _postprocess(self, df: pd.DataFrame) -> pd.DataFrame:
         df = super()._postprocess(df)  # type: ignore[misc]
-        df = self._stc_exergy(df, tank_boundary=False)
-        return self._mixer_cold_side_exergy(df)
+        return self._stc_exergy(df, tank_boundary=False)
+
+    def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
+        """The boiler's exergy columns, with the mixing valve's cold side at the mains temperature.
+
+        ``analyze_dynamic`` calls it for its result, and calling it again on
+        that result gives the same table.
+        """
+        return self._mixer_cold_side_exergy(super().postprocess_exergy(df))  # type: ignore[misc]
 
     @staticmethod
     def _mixer_cold_side_exergy(df: pd.DataFrame) -> pd.DataFrame:

@@ -126,7 +126,7 @@ of it. Every input is a constructor argument, and a value you give replaces
 the default.
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 18 36 46
 
@@ -242,7 +242,7 @@ envelope.
 .. dropdown:: Basis of each default limit
 
     .. list-table::
-        :class: stack-narrow
+        :class: stack-narrow stack-term
         :header-rows: 1
         :widths: 16 84
 

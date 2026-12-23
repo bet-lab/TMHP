@@ -51,6 +51,7 @@ distance.
 Three quantities set that distance. Give a flow or a conductance to describe another plate.
 
 .. list-table::
+   :class: stack-narrow stack-term
    :header-rows: 1
    :widths: 22 34 44
 
@@ -304,6 +305,7 @@ destruction, because the air side carries only the temperature change.
    0.852 wet, power 0.919 and 0.928):
 
    .. list-table::
+      :class: stack-narrow stack-term
       :header-rows: 1
       :widths: 40 30 30
 

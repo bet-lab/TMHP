@@ -74,7 +74,8 @@
         "table.constructor-parameters, table.stack-narrow"
     )) {
       const headers = table.tHead?.rows;
-      if (headers?.length !== 1 || !table.tBodies.length) continue;
+      // The table under a chart scrolls in its own frame.
+      if (headers?.length !== 1 || !table.tBodies.length || table.closest(".tc-scroll")) continue;
       const labels = [...headers[0].cells].map(cell => cell.textContent.trim());
       const rows = [...table.tBodies[0].rows];
       if (!rows.every(row => row.cells.length === labels.length)) continue;

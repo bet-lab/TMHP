@@ -56,7 +56,7 @@ What each symbol means
 ======================
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 22 78
 
@@ -100,7 +100,7 @@ The rating condition only sizes the compressor. A simulation can use any
 temperatures and loads.
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 12 12 22 22 32
 

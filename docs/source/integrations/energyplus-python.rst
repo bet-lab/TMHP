@@ -242,7 +242,7 @@ them unset rather than empty.
    .. list-table::
       :header-rows: 1
       :widths: 24 30 46
-      :class: stack-narrow
+      :class: stack-narrow stack-term
 
       * - Line
         - When

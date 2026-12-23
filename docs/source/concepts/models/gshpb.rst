@@ -36,7 +36,7 @@ Default sizing
 given.
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 24 76
 
@@ -174,7 +174,7 @@ times in a long step (:ref:`time-step-and-thermostat`). Heat and power in a row 
 whole step. The temperatures of the loop liquid come twice:
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 40 60
 

@@ -74,7 +74,7 @@
   }
 
   /** Where the word at a point stands: its offset and the end it is anchored at. */
-  const SIDES = { left: [-9, -4, "end"], right: [9, 4, "start"], above: [0, -10, "middle"], below: [3, 19, "start"] };
+  const SIDES = { left: [-9, -4, "end"], right: [9, -5, "start"], above: [0, -10, "middle"], below: [3, 19, "start"] };
 
   /** The place of the smallest distance. */
   const closest = distances => distances.reduce((best, distance, i) => distance < distances[best] ? i : best, 0);

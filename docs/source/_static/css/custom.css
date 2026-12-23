@@ -426,6 +426,8 @@ pre.literal-block {
  * don't accidentally retype the sidebar / right toc / breadcrumbs.
  * ------------------------------------------------------------------------- */
 
+/* The link of a heading takes no room, or it would run to a line of its own after a full one. */
+.yue :is(h1, h2, h3, h4, h5, h6) > a.headerlink { position: absolute; }
 .yue h1 {
     font-size: var(--rx-fs-8);          /* 35px */
     line-height: var(--rx-lh-8);        /* 40px */
@@ -1413,9 +1415,13 @@ nav.toc a.is-active,
         text-wrap: balance;
     }
 
-    /* A name and its text: the name heads its row, and neither needs the label of its column. */
-    .stack-term.stackable-table td::before { content: none; }
-    .yue .stack-term.stackable-table td:first-child { font-weight: 600; }
+    /* The first cell heads its row, and the label of its column runs into it ("Request 200 W").
+     * A column of names needs no label, nor does the text beside a name in a table of two. */
+    .stackable-table td:first-child::before { display: inline; margin-inline-end: .4em; font-weight: 400; }
+    .yue .stackable-table td:first-child > p:first-child { display: inline; }
+    .yue .stackable-table:not(.key-index, .former-index) td:first-child { font-weight: 600; }
+    .stackable-table:is(.stack-term, .constructor-parameters) td:first-child::before,
+    .stack-term.stackable-table td:nth-child(2):last-child::before { content: none; }
 
     /* The host, its path and the date take a line each; the five levels share one. */
     .yue .table-wrapper .host-matrix.stackable-table tbody tr {

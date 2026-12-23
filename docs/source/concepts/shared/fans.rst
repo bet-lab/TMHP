@@ -19,7 +19,7 @@ Airflow limits and rated airflow
 --------------------------------
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 22 39 39
 

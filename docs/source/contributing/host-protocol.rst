@@ -25,7 +25,7 @@ not pass a parameter runs another model and fails L2.
 .. list-table::
    :header-rows: 1
    :widths: 14 49 37
-   :class: stack-narrow
+   :class: stack-narrow stack-term
 
    * - Scenario
      - Inputs

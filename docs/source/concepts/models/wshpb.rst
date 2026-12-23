@@ -26,6 +26,7 @@ Overview
 
 .. list-table:: What differs from the ground-source boiler
     :name: wshpb-differences
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 26 37 37
 

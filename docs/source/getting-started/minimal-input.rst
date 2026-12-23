@@ -15,7 +15,7 @@ What you give
 - ``ref`` is the refrigerant, a CoolProp fluid name.
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 40 30 30
 
@@ -337,7 +337,7 @@ What is on by default
 These defaults describe how a real unit behaves at the edges of its range.
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 18 45 37
 

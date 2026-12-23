@@ -60,7 +60,7 @@ def build() -> dict[str, Any]:
                 "name": "Temperature",
                 "unit": "°C",
                 "digits": 1,
-                "domain": [48, 68],
+                "domain": [48, 71],
                 "ticks": [50, 55, 60, 65],
                 "series": [
                     {"name": "Condensing", "role": "heat", "draw": "line", "values": rounded(condensing, 2)},

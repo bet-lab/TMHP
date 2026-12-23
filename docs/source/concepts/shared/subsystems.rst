@@ -19,7 +19,7 @@ option of the base boilers (``uv=``). The others make variants of the
    loop (:doc:`/models/solar-and-battery`).
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 24 38 38
 
@@ -98,7 +98,7 @@ When the collector loop runs
 The *sink* is the tank or the ground loop, whichever the variant heats.
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 12 38 24 26
 
@@ -291,7 +291,7 @@ capacity. Give ``SOC_init=0.10`` for a battery that has been in use. Every
     **Efficiencies.**
 
     .. list-table::
-        :class: stack-narrow
+        :class: stack-narrow stack-term
         :header-rows: 1
         :widths: 34 20 46
 

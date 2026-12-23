@@ -96,7 +96,7 @@ injection: a machine with injection runs from 15 % below its catalogue (9 kW) to
    are within it:
 
    .. list-table::
-       :class: stack-narrow
+       :class: stack-narrow stack-term
        :header-rows: 1
        :widths: 26 14 14 16 30
 

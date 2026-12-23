@@ -43,7 +43,7 @@ What the power and the COP include
 ==================================
 
 .. list-table::
-   :class: stack-narrow
+   :class: stack-narrow stack-term
    :header-rows: 1
    :widths: 30 70
 
@@ -486,7 +486,7 @@ evaporates 1.4 to 2.6 K warmer than a dry one, and the COP is 5 to 12 % higher.
    frost and defrost included:
 
    .. list-table::
-       :class: fan-flow-cop
+       :class: fan-flow-cop stack-term
        :header-rows: 1
        :widths: 22 13 13 13 13 13 13
 
@@ -581,7 +581,7 @@ can do, not a prediction of a controller:
 
 .. list-table:: System COP by fan flow
    :name: ashp-fan-cop
-   :class: fan-flow-cop
+   :class: fan-flow-cop stack-term
    :header-rows: 1
    :widths: 40 15 15 15 15
 

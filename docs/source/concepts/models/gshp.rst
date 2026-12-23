@@ -65,7 +65,7 @@ borefield and the indoor airflow are sized from the capacity, so the COP at the
 rating point is the same from 1 to 100 kW:
 
 .. list-table::
-   :class: stack-narrow
+   :class: stack-narrow stack-term
    :header-rows: 1
    :widths: 24 44 16 16
 

@@ -29,6 +29,7 @@ Each variant needs a component object and, for a dynamic run, the
 irradiance schedules ``I_DN_schedule`` and ``I_dH_schedule``.
 
 .. list-table::
+   :class: stack-narrow stack-term
    :header-rows: 1
    :widths: 23 7 28 20 22
 

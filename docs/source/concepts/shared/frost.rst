@@ -35,7 +35,7 @@ Which settings change it
 :class:`tmhp.DefrostModel`:
 
 .. list-table::
-   :class: stack-narrow
+   :class: stack-narrow stack-term
    :header-rows: 1
    :widths: 34 48 18
 
@@ -344,7 +344,7 @@ ASHPB: charging a tank under frost
 
    .. list-table:: The default 15 kW unit delivering 8 kW to a 45 °C tank
        :name: ashpb-frost-example
-       :class: fan-flow-cop
+       :class: fan-flow-cop stack-term
        :header-rows: 1
        :widths: 30 12 12 12 12 12 12
 
@@ -606,6 +606,7 @@ of zero switches the whole fixed loss on at the frost point.
 
    .. list-table:: Electricity of a heating season against a band of 3 K (humidity read from the dew point / from the relative-humidity column)
       :name: ashp-frost-season-energy
+      :class: stack-narrow stack-term
       :header-rows: 1
       :widths: 28 14 14 15 15 14
 

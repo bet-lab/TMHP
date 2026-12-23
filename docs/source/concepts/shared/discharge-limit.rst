@@ -24,7 +24,7 @@ Discharge-temperature control
 =============================
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 24 40 36
 
@@ -168,7 +168,7 @@ another limit: the pressure ratio, the condensing temperature, the speed ceiling
 the range of a heat exchanger. The same three answers hold in every family:
 
 .. list-table::
-    :class: stack-narrow
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 40 60
 

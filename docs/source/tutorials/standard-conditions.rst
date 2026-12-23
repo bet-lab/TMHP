@@ -82,7 +82,7 @@ the indoor air (space heat pumps).
     ISO 13256-1.
 
     .. list-table::
-        :class: stack-narrow
+        :class: stack-narrow stack-term
         :header-rows: 1
         :widths: 14 30 56
 
@@ -112,7 +112,7 @@ the indoor air (space heat pumps).
 .. dropdown:: Which model input each temperature sets
 
     .. list-table::
-        :class: stack-narrow
+        :class: stack-narrow stack-term
         :header-rows: 1
         :widths: 40 60
 

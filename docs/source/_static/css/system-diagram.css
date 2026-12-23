@@ -323,9 +323,11 @@ html.dark .sd-dial-mark { stroke: var(--sd-steel-hi); }
 
 .sd-choices { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 24px; }
 .sd-choice > div { display: flex; flex-wrap: wrap; width: fit-content; border: 1px solid var(--gray-7, #cdced6); border-radius: 7px; overflow: hidden; }
-.sd-choice label + label { border-inline-start: 1px solid var(--gray-7, #cdced6); }
+/* The choices fill each line they run over, and the frame hides the outer half of their rules. */
+.system-diagram .sd-choice label { flex: 1 1 auto; margin: -1px 0 0 -1px; border: solid var(--gray-7, #cdced6); border-width: 1px 0 0 1px; }
+.sd-choice span { justify-content: center; }
 .sd-many > div { gap: 6px; border: 0; border-radius: 0; overflow: visible; }
-.sd-many label, .sd-many label + label { border: 1px solid var(--gray-7, #cdced6); border-radius: 7px; overflow: hidden; }
+.system-diagram .sd-many label { flex: none; margin: 0; border-width: 1px; border-radius: 7px; overflow: hidden; }
 .system-diagram fieldset label[hidden] { display: none; }
 
 .sd-parts { margin-top: 6px; }

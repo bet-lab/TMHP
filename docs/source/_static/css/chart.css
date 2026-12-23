@@ -91,10 +91,10 @@ html.dark :is(.tmhp-chart, .tmhp-drawing) {
 .tc-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
 .tc-choice legend { padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--tc-muted); }
 .tc-choice > div { display: flex; flex-wrap: wrap; width: fit-content; border: 1px solid var(--tc-edge); border-radius: 7px; overflow: hidden; }
-.tc-choice label { position: relative; display: block; margin: 0; cursor: pointer; }
-.tc-choice label + label { border-inline-start: 1px solid var(--tc-edge); }
+/* The choices fill each line they run over, and the frame hides the outer half of their rules. */
+.tc-choice label { position: relative; display: block; flex: 1 1 auto; margin: -1px 0 0 -1px; border: solid var(--tc-edge); border-width: 1px 0 0 1px; cursor: pointer; }
 .tc-choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.tc-choice span { display: flex; align-items: center; min-height: 40px; padding: 0 13px; font-size: 14px; }
+.tc-choice span { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 13px; font-size: 14px; }
 .tc-choice input:hover + span { background: var(--gray-3, #f2f3f5); }
 .tc-choice input:checked + span { background: var(--tc-wash); color: var(--tc-ink); font-weight: 600; }
 html.dark .tc-choice input:checked + span { color: #c0baff; }

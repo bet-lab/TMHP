@@ -104,7 +104,7 @@ importer recover from a refused step:
 .. list-table::
    :header-rows: 1
    :widths: 28 34 38
-   :class: stack-narrow
+   :class: stack-narrow stack-term
 
    * - Difference
      - FMI 2.0
@@ -375,7 +375,7 @@ values of the last accepted step.
 .. list-table::
    :header-rows: 1
    :widths: 52 24 24
-   :class: stack-narrow
+   :class: stack-narrow stack-term
 
    * - Refused step
      - FMI 3.0 status

@@ -7,8 +7,8 @@
   "settings": "ASHPB defaults, including frost and defrost",
   "dt_s": 60,
   "T_tank_w_init_C": 55.0,
-  "T_tank_w_lower_bound": 52.99224440753476,
-  "T_tank_w_upper_bound": 57.99224440753476,
+  "T_tank_w_lower_bound": 60.0,
+  "T_tank_w_upper_bound": 63.19217199163833,
   "T_cond_max": 65.0,
   "draws": "40 L at 07:00 and 60 L at 19:00 (Gaussian widths 0.6 and 0.8 h)",
   "outdoor": "cosine, -3 °C at 05:00 and 13 °C at 17:00"
@@ -17,7 +17,7 @@
   "docs/source/_static/dynamic_24h_timeseries.svg"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "8a92fa83945b30be51101b4ad779e8141ce185ff",
+ "git_head": "752420c1e83956cd424b8533cc4a1a3d702447ff",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -27,18 +27,18 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "32dadc80c06ecfb3c99f891d932211b7e41046f8",
+ "src_tmhp_tree": "17c059a5e8e08e1676c0f443e249c6d2a1b72e25",
  "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
  "python": "3.13.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-23T17:24:08+00:00",
+ "run_at": "2026-12-23T19:19:50+00:00",
  "data": {
-  "Q_ref_tank_kWh": 3.5822679725712443,
-  "E_cmp_kWh": 1.4717987266861945,
-  "E_tot_kWh": 1.4927050903928074,
-  "T_tank_w_end_C": 53.370977363311965,
-  "hp_on_steps": 24,
-  "cop_sys_day": 2.3998497731581825
+  "Q_ref_tank_kWh": 5.392078244461506,
+  "E_cmp_kWh": 2.4565048060032093,
+  "E_tot_kWh": 2.477497541637834,
+  "T_tank_w_end_C": 62.64485787489156,
+  "hp_on_steps": 420,
+  "cop_sys_day": 2.1764212290184126
  }
 }

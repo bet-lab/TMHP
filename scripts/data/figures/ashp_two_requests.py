@@ -21,10 +21,10 @@ def build() -> dict[str, Any]:
                 "name": f"{title}: coil",
                 "text": f"uses {row['E_tot [W]']:,.0f} W",
                 "segments": [
-                    {"from": 0, "to": round(sensible), "role": "water", "label": f"{sensible:,.0f} W"},
+                    {"from": 0, "to": round(sensible, 0), "role": "water", "label": f"{sensible:,.0f} W"},
                     {
-                        "from": round(sensible),
-                        "to": round(sensible + latent),
+                        "from": round(sensible, 0),
+                        "to": round(sensible + latent, 0),
                         "role": "context",
                         "label": f"{latent:,.0f} W",
                     },
@@ -32,14 +32,14 @@ def build() -> dict[str, Any]:
             },
             {
                 "name": f"{title}: room",
-                "segments": [{"from": 0, "to": round(room), "role": "water", "label": f"{room:,.0f} W"}],
+                "segments": [{"from": 0, "to": round(room, 0), "role": "water", "label": f"{room:,.0f} W"}],
             },
         ]
         table.append(
             [
                 basis,
-                *(round(value) for value in (sensible + latent, sensible, latent, row["E_iu_fan [W]"], room)),
-                round(row["E_tot [W]"]),
+                *(round(value, 0) for value in (sensible + latent, sensible, latent, row["E_iu_fan [W]"], room)),
+                round(row["E_tot [W]"], 0),
             ]
         )
     return {

@@ -7,7 +7,8 @@ result of ``validation/``. Modules whose name starts with an underscore are shar
 
 A file carries a digest of the figure's own sources: its module, the shared ones, its inputs and the code of the
 pages it runs. When only the library changed, a file is written again if a number moved by more than the last digit
-it is printed with, so that a change of the library touches the figures it changes and no others.
+it is printed with, so that a change of the library touches the figures it changes and no others. An integer is a
+count or a position, which has to be the same: write a value rounded to whole units as a float, ``round(watts, 0)``.
 
 ``RECORD`` remembers what each file was last held against, the library included. A figure whose record still matches
 is left alone: a build after an edit to the text costs nothing, and a build after a change of the library never shows
@@ -117,6 +118,10 @@ def _is_number(value: object) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
+def _is_count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _decimals(value: float) -> int:
     """The decimals a number is printed with: 2 for 2.95, 0 for 50.0."""
     exponent = Decimal(repr(value)).normalize().as_tuple().exponent
@@ -124,7 +129,7 @@ def _decimals(value: float) -> int:
 
 
 def agree(old: Any, new: Any, decimals: int = 0) -> bool:
-    """Whether two payloads hold the same, numbers to within one unit of the last digit they are printed with.
+    """Whether two payloads hold the same: integers exactly, other numbers to within one unit of their last digit.
 
     The numbers of a series share the digits of the longest: 50.0 beside 51.42 has two.
     """
@@ -136,6 +141,8 @@ def agree(old: Any, new: Any, decimals: int = 0) -> bool:
         filled = [value for value in (*old, *new) if value is not None]
         digits = max(map(_decimals, filled), default=0) if all(map(_is_number, filled)) else 0
         return all(agree(before, after, digits) for before, after in zip(old, new, strict=True))
+    if _is_count(old) and _is_count(new):
+        return bool(old == new)
     if _is_number(old) and _is_number(new):
         step = 10.0 ** -max(decimals, _decimals(old), _decimals(new))
         return abs(old - new) <= 1.5 * step or math.isclose(old, new, rel_tol=1e-9)

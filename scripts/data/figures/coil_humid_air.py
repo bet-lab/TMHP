@@ -116,8 +116,8 @@ def build() -> dict[str, Any]:
                     *state["entering"],
                     *state["leaving"],
                     state["supply"],
-                    round(state["sensible"]),
-                    round(state["latent"]),
+                    round(state["sensible"], 0),
+                    round(state["latent"], 0),
                 ]
             )
     return {

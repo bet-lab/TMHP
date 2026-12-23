@@ -167,8 +167,11 @@ def test_a_file_names_the_sources_of_its_figure_and_not_the_library(monkeypatch:
     [
         (2.95, 2.96, True),
         (2.95, 2.97, False),
-        (2708, 2709, True),
-        (2708, 2710, False),
+        (2708.0, 2709.0, True),
+        (2708.0, 2710.0, False),
+        # A whole number is a count or a position: 146 points are not 145.
+        (145, 146, False),
+        (["Samsung", 145, 6.4], ["Samsung", 146, 6.4], False),
         # Beside 51.42 a 50.0 has two decimals.
         ([50.0, 51.42], [50.01, 51.42], True),
         ([50.0, 51.42], [50.1, 51.42], False),

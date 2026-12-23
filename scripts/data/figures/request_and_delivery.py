@@ -51,7 +51,7 @@ def build() -> dict[str, Any]:
             "rows": [
                 [
                     request,
-                    round(row["Q_ref_tank [W]"]),
+                    round(row["Q_ref_tank [W]"], 0),
                     row["failure_reason"],
                     row["capacity_clamped"],
                     row["capacity_binding"],

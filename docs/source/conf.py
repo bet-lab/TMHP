@@ -331,6 +331,10 @@ moved_sections = {
         "operating-range": "tutorials/standard-conditions#operating-range",
         "checking-the-standard-conditions-first-operating-range": "tutorials/standard-conditions",
     },
+    "integrations/energyplus-python": {
+        "what-energyplus-python-plugins-are": "integrations/index#integration-vocabulary",
+        "api-reference": "api/support/integrations",
+    },
     "integrations/fmu": {
         "fmi-and-fmu-in-one-minute": "integrations/index#integration-vocabulary",
         "compatible-host-examples": "integrations/index#fmu-hosts",

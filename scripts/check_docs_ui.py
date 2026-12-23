@@ -436,6 +436,11 @@ MOVED_PAGES = (
         "tutorials/calibrate-compressor.html#ashpb-compressor-calibration",
     ),
     ("concepts/models/ashpb.html#calibrating-the-compressor-to-a-catalogue", "tutorials/calibrate-compressor.html"),
+    (
+        "integrations/energyplus-python.html#what-energyplus-python-plugins-are",
+        "integrations/index.html#integration-vocabulary",
+    ),
+    ("integrations/energyplus-python.html#api-reference", "api/support/integrations.html"),
     ("integrations/fmu.html#fmi-and-fmu-in-one-minute", "integrations/index.html#integration-vocabulary"),
     ("integrations/fmu.html#compatible-host-examples", "integrations/index.html#fmu-hosts"),
     ("integrations/fmu.html#api-reference", "api/support/integrations.html"),

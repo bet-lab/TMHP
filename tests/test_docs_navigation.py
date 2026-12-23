@@ -105,6 +105,11 @@ MOVED_SECTIONS = {
     ("concepts/models/gshpb", "tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
     ("concepts/shared/ground-response", "checks"): "validation/ground-response",
     ("concepts/shared/ground-response", "bore-fields-and-pipe-configurations"): "concepts/shared/bore-fields",
+    (
+        "integrations/energyplus-python",
+        "what-energyplus-python-plugins-are",
+    ): "integrations/index#integration-vocabulary",
+    ("integrations/energyplus-python", "api-reference"): "api/support/integrations",
     ("integrations/fmu", "fmi-and-fmu-in-one-minute"): "integrations/index#integration-vocabulary",
     ("integrations/fmu", "compatible-host-examples"): "integrations/index#fmu-hosts",
     ("integrations/fmu", "api-reference"): "api/support/integrations",

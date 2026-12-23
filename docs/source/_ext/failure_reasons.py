@@ -18,39 +18,19 @@ section, it is a block with that id. The lookup at the top of the page (``js/cor
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from docutils import nodes
 from docutils.parsers.rst import directives
+from failure_words import around_names, limit_of, sentences
 from sphinx import addnodes
 from sphinx.application import Sphinx
 from sphinx.util.docutils import SphinxDirective
 
-from tmhp.operating_limits import LIMITS, Limit
 
-#: An argument, attribute or result key inside a sentence of ``LIMITS``, with the value or the unit it is given with.
-_NAME = re.compile(r"[A-Za-z]\w*_\w+(?:=(?:<[^>]+>|'[^']+'))?(?: \[W\])?")
-
-
-def limit_of(name: str) -> Limit | None:
-    """The limit a ``failure_reason`` names or, for one that only reduces a duty, a ``capacity_binding``."""
-    return next((limit for limit in LIMITS if name in (limit.reason, None if limit.reason else limit.binding)), None)
-
-
-def sentences(limit: Limit) -> tuple[str, str]:
-    """The meaning as a sentence of its own, and the remedy."""
-    return limit.meaning[0].upper() + limit.meaning[1:] + ".", limit.remedy
-
-
-def with_code(text: str) -> list[nodes.Node]:
+def _with_code(text: str) -> list[nodes.Node]:
     """``text`` with the names of arguments and keys set as code."""
-    parts: list[nodes.Node] = []
-    end = 0
-    for found in _NAME.finditer(text):
-        parts += [nodes.Text(text[end : found.start()]), nodes.literal("", found.group())]
-        end = found.end()
-    return [*parts, nodes.Text(text[end:])]
+    return [nodes.literal("", piece) if i % 2 else nodes.Text(piece) for i, piece in enumerate(around_names(text))]
 
 
 class FailureReason(SphinxDirective):
@@ -68,7 +48,7 @@ class FailureReason(SphinxDirective):
         added = nodes.Element()
         self.state.nested_parse(self.content, self.content_offset, added)
         if limit:
-            meaning, remedy = (nodes.paragraph("", "", *with_code(text)) for text in sentences(limit))
+            meaning, remedy = (nodes.paragraph("", "", *_with_code(text)) for text in sentences(limit))
         elif [type(node) for node in added.children[:2]] == [nodes.paragraph] * 2:
             meaning, remedy = added.children[:2]
         else:

@@ -35,16 +35,18 @@ FAMILIES = {
 
 
 def test_the_directive_writes_the_words_of_the_library() -> None:
-    spec = importlib.util.spec_from_file_location("failure_reasons", DOCS / "_ext/failure_reasons.py")
+    spec = importlib.util.spec_from_file_location("failure_words", DOCS / "_ext/failure_words.py")
     assert spec and spec.loader
-    directive = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(directive)
+    words = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(words)
     for limit in LIMITS:
-        assert directive.limit_of(limit.reason or limit.binding) is limit
-        meaning, remedy = directive.sentences(limit)
+        assert words.limit_of(limit.reason or limit.binding) is limit
+        meaning, remedy = words.sentences(limit)
         assert meaning.removesuffix(".").lower() == limit.meaning.lower() and remedy == limit.remedy
         for text in (meaning, remedy):
-            assert "".join(node.astext() for node in directive.with_code(text)) == text
+            pieces = words.around_names(text)
+            assert "".join(pieces) == text and all("_" in name for name in pieces[1::2])
+            assert not re.search(r"\w_\w", "".join(pieces[::2]))
 
 
 @pytest.mark.parametrize(

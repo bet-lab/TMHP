@@ -1,5 +1,5 @@
 {
-"inputs": "a5536cdcb1cfd4fb",
+"inputs": "cee06bc5a20b0d91",
 "left": 156,
 "right": 84,
 "x": {"name":"Liquid leaving the evaporator","unit":"°C","domain":[-20,20.0],"ticks":[-20,-10,0,10,20]},

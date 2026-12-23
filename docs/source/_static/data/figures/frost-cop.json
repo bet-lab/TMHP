@@ -1,5 +1,5 @@
 {
-"inputs": "51c858f2b81c036d",
+"inputs": "a124433dcc02b637",
 "x": {"name":"Outdoor air","unit":"°C","digits":0,"domain":[-20,12],"at":2},
 "choices": [{"name":"Machine","options":["ASHP, 20 °C room","ASHPB, 45 °C tank"]},{"name":"Outdoor humidity","options":["50 %","70 %","84 %","95 %"],"at":2}],
 "panels": [{"name":"System COP","unit":"","digits":2,"height":230,"domain":[1.5,6]},{"name":"Time in defrost","unit":"%","digits":1,"height":110,"domain":[0,8]}],

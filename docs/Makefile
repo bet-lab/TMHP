@@ -63,9 +63,9 @@ endif
 data: $(DATA_TARGETS) figures
 	cd "$(REPOROOT)" && $(PYTHON) -m scripts.data.split_cycle_data "$(CYCLE_DATA_JSON)"
 
-# Each figure's data file records a digest of the library, the figure's module and the code of the
-# pages it runs. The command computes the figures whose digest changed and leaves the others alone,
-# so neither checkout times nor an edit to the text can publish numbers of another version.
+# The command computes the figures whose sources, the library included, changed since docs/build/figures.json
+# was written, and leaves the others alone. A data file changes only where a number of it moved, so neither
+# checkout times nor an edit to the text can publish numbers of another version.
 figures:
 	cd "$(REPOROOT)" && $(PYTHON) -m scripts.data.figures
 

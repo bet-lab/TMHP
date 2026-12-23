@@ -12,6 +12,7 @@ import json
 import re
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -142,16 +143,81 @@ def test_every_table_row_has_a_cell_for_each_column(name: str) -> None:
     assert len(table.get("digits", table["columns"])) == len(table["columns"])
 
 
-def test_a_figure_is_due_when_the_library_its_module_or_its_page_changes(monkeypatch: pytest.MonkeyPatch) -> None:
-    before = figures.inputs_digest("first-day")
-    assert figures.inputs_digest("first-day") == before != figures.inputs_digest("one-step")
+@pytest.mark.parametrize("name", sorted(FILES))
+def test_every_file_was_written_by_its_module_as_it_is(name: str) -> None:
+    assert _payload(name)["inputs"] == figures.own_digest(name), (
+        f"the module of {name}, a shared one, its inputs or the example it runs changed: "
+        "run uv run python -m scripts.data.figures"
+    )
+
+
+def test_a_file_names_the_sources_of_its_figure_and_not_the_library(monkeypatch: pytest.MonkeyPatch) -> None:
+    before = figures.own_digest("first-day")
+    assert before != figures.own_digest("one-step")
     with monkeypatch.context() as patch:
         patch.setattr(figures, "page_code", lambda page: ["another example"])
-        assert figures.inputs_digest("first-day") != before
+        assert figures.own_digest("first-day") != before
     with monkeypatch.context() as patch:
-        patch.setattr(figures, "_shared_inputs", lambda: b"another library")
-        assert figures.inputs_digest("first-day") != before
-    assert figures.inputs_digest("first-day") == before
+        patch.setattr(figures, "_library", lambda: b"another library")
+        assert figures.own_digest("first-day") == before
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "same"),
+    [
+        (2.95, 2.96, True),
+        (2.95, 2.97, False),
+        (2708, 2709, True),
+        (2708, 2710, False),
+        # Beside 51.42 a 50.0 has two decimals.
+        ([50.0, 51.42], [50.01, 51.42], True),
+        ([50.0, 51.42], [50.1, 51.42], False),
+        ([1.5, None], [1.5, None], True),
+        ([1.5, None], [None, 1.5], False),
+        ([1.5], [1.5, 1.5], False),
+        (1 / 60, 1 / 60 * (1 + 1e-12), True),
+        ({"COP": 3.0}, {"EER": 3.0}, False),
+        ("R32", "R290", False),
+    ],
+)
+def test_numbers_agree_to_the_last_digit_they_are_printed_with(old: object, new: object, same: bool) -> None:
+    assert figures.agree(old, new) is same
+
+
+def test_a_change_of_the_library_writes_only_the_files_whose_numbers_moved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    computed = {"cop": 2.95}
+    for module in (_common, figures):
+        monkeypatch.setattr(module, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(figures, "RECORD", tmp_path / "build/figures.json")
+    monkeypatch.setattr(figures, "figure_names", lambda: ["answer"])
+    monkeypatch.setattr(figures, "own_digest", lambda name: "sources")
+    monkeypatch.setattr(figures, "_module", lambda name: SimpleNamespace(build=lambda: dict(computed)))
+    monkeypatch.setattr(figures, "_library", lambda: b"one library")
+    written = tmp_path / "figures/answer.json"
+
+    assert not figures.is_current("answer"), "no file yet"
+    figures.write("answer")
+    assert not figures.is_current("answer"), "nothing is on record"
+    figures.record("answer")
+    assert figures.is_current("answer")
+
+    monkeypatch.setattr(figures, "_library", lambda: b"another library")
+    assert not figures.is_current("answer")
+    computed["cop"] = 2.96
+    figures.write("answer")
+    figures.record("answer")
+    assert json.loads(written.read_text(encoding="utf-8"))["cop"] == 2.95
+    assert figures.is_current("answer"), "held against this library too"
+
+    computed["cop"] = 3.1
+    figures.write("answer")
+    figures.record("answer")
+    assert json.loads(written.read_text(encoding="utf-8"))["cop"] == 3.1
+
+    written.write_text(written.read_text(encoding="utf-8").replace("3.1", "3.2"), encoding="utf-8")
+    assert not figures.is_current("answer"), "edited by hand"
 
 
 def test_a_figure_runs_the_code_its_page_prints(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

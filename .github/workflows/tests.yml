@@ -199,8 +199,23 @@ jobs:
           test -s cycle_data.json
           touch cycle_data.ci.stamp cycle_data.json
 
+      - name: Cache the record of the figure data
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          # What each committed data file was last held against. An older record is safe to restore: a
+          # figure whose sources or file differ from it is computed again.
+          path: docs/build/figures.json
+          key: >-
+            figure-record-${{ runner.os }}-${{ env.UV_PYTHON }}-${{ hashFiles('uv.lock', 'src/tmhp/**', 'scripts/data/**',
+            'docs/source/**/*.rst', 'docs/source/_static/data/figures/*.json', 'validation/**') }}
+          restore-keys: |
+            figure-record-${{ runner.os }}-${{ env.UV_PYTHON }}-
+
       - name: Build docs with interactive data (warnings-as-errors)
         run: make -C docs html SPHINXOPTS="-W --keep-going" DOCS_DATA_PROFILE="ci" DOCS_FRESH_DATA=1
+
+      - name: Check that the committed figure data are what the library gives
+        run: git diff --exit-code -- docs/source/_static/data/figures
 
       - name: Check documentation in desktop and mobile Chromium
         run: uv run scripts/check_docs_ui.py --install chromium-with-deps

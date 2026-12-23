@@ -127,7 +127,7 @@ the results and are committed:
   CSVs alone;
 - the data of the charts on the validation pages (``scripts.data.figures``,
   into ``docs/source/_static/data/figures/``). Run it without a name: it
-  rewrites every chart whose inputs changed. A new ASHPB (air-to-water) unit
+  computes every chart whose inputs changed. A new ASHPB (air-to-water) unit
   joins the charts by itself, and so does an ASHP (air-to-air) unit of Daikin or
   Fujitsu. An ASHP unit of another manufacturer needs a group of its own in
   ``scripts/data/figures/parity_groups.py``.

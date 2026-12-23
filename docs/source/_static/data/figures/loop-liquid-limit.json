@@ -1,5 +1,5 @@
 {
-"inputs": "98cdb0c4c35c1865",
+"inputs": "a85f136c4e4fe963",
 "choices": [{"name":"Loop flow","options":["Default","Twice the default"],"at":0}],
 "at": 5.0,
 "x": {"name":"Liquid from the ground","unit":"°C","digits":1,"domain":[-16.0,12.0],"ticks":[-16,-12,-8,-4,0,4,8,12]},

@@ -1,5 +1,5 @@
 {
-"inputs": "1fdef0822fa15780",
+"inputs": "fb83de7397033738",
 "x": {"name":"Outdoor air","unit":"°C","digits":0,"domain":[-17,36],"ticks":[-15,-7,2,7,16,25]},
 "at": 2,
 "choices": [{"name":"Compressor","options":["All units","No injection","Injection"]}],

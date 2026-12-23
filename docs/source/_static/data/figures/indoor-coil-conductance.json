@@ -1,5 +1,5 @@
 {
-"inputs": "540cd694a428669f",
+"inputs": "bfc6e101e5732d34",
 "x": {"name":"Rated capacity","unit":"kW","digits":1,"domain":[1.8,5.2],"ticks":[2.0,2.5,3.5,4.2,5.0]},
 "at": 5.0,
 "right": 78,

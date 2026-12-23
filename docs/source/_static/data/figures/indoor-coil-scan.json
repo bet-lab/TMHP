@@ -1,5 +1,5 @@
 {
-"inputs": "dc902ef89dd25e12",
+"inputs": "ff49ada8bd719b07",
 "x": {"name":"Indoor conductance","title":"Indoor conductance, multiple of the default","unit":"× the default","digits":1,"log":true,"domain":[0.5,10.0],"ticks":[0.5,1,2,5,10]},
 "at": 1.0,
 "choices": [{"name":"Unit","options":["All five","2.0 kW","2.5 kW","3.5 kW","4.2 kW","5.0 kW"]}],

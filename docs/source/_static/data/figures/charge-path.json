@@ -1,5 +1,5 @@
 {
-"inputs": "fadc80544ea5edc0",
+"inputs": "e9f6f48eba78f3b9",
 "x": {"name":"Tank temperature","unit":"°C","digits":1,"domain":[52.0,66],"ticks":[52,54,56,58,60,62,64,66],"at":61},
 "choices": [{"name":"Outdoor air","options":["−15 °C","−7 °C","15 °C","35 °C"],"at":2},{"name":"At the limit","options":["Stop","Reduce the duty"],"at":1}],
 "notes": [{"text":"The charge ends at the cut-out, 58.0 °C.","when":[0,0]},{"text":"Withheld: the outdoor coil cannot carry the nameplate duty there. The charge ends at the cut-out, 58.0 °C, as with “Stop”.","when":[0,1]},{"text":"The charge ends at the cut-out, 58.0 °C.","when":[1,0]},{"text":"The charge goes on to the upper set point, 63.0 °C.","when":[1,1]},{"text":"The charge ends at the cut-out, 58.0 °C.","when":[2,0]},{"text":"The charge goes on to 62.8 °C, where the limit leaves the smallest duty, 4.7 kW.","when":[2,1]},{"text":"The charge ends at the cut-out, 58.0 °C.","when":[3,0]},{"text":"The charge goes on to 61.4 °C, where the limit leaves the smallest duty, 7.6 kW.","when":[3,1]}],

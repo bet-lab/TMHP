@@ -1,5 +1,5 @@
 {
-"inputs": "dbe885b0af200a83",
+"inputs": "ddf0441779234dcf",
 "x": {"name":"Tank water","unit":"°C","digits":0,"domain":[14.0,68.0],"ticks":[20,30,40,50,60]},
 "at": 45,
 "choices": [{"name":"Refrigerant","options":["R717","R32","R290"]},{"name":"Outdoor air","options":["0 °C","−15 °C"]}],

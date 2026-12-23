@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from scripts.data import figures
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TESTS_WORKFLOW = ".github/workflows/tests.yml"
@@ -73,6 +74,24 @@ def test_github_workflows_cache_generated_docs_data() -> None:
         assert refresh["if"] == "steps.docs-data-cache.outputs.cache-hit == 'true'", relative
         assert f"cycle_data.{profile}.stamp" in refresh["run"]
         assert any("DOCS_FRESH_DATA=1" in step.get("run", "") for step in steps)
+
+
+def test_the_docs_job_keeps_the_record_of_the_figures_and_compares_their_files() -> None:
+    """The record saves computing the charts again; the comparison after the build finds data left uncommitted."""
+    steps = _workflow(TESTS_WORKFLOW)["jobs"]["docs"]["steps"]
+    record = figures.RECORD.relative_to(REPO_ROOT).as_posix()
+
+    (cache,) = [step for step in steps if step.get("with", {}).get("path") == record]
+    assert cache["uses"].startswith("actions/cache@")
+    assert cache["with"]["key"].startswith(cache["with"]["restore-keys"].strip())
+    for source in ("uv.lock", "src/tmhp/**", "scripts/data/**", "docs/source/**/*.rst", "validation/**"):
+        assert f"'{source}'" in cache["with"]["key"], source
+
+    runs = [step.get("run", "") for step in steps]
+    (build,) = [index for index, run in enumerate(runs) if "make -C docs html" in run]
+    (compare,) = [index for index, run in enumerate(runs) if run.startswith("git diff --exit-code")]
+    data = (figures.DATA_DIR / "figures").relative_to(REPO_ROOT).as_posix()
+    assert steps.index(cache) < build < compare and runs[compare].split()[-1] == data
 
 
 def test_fresh_checkout_regenerates_tracked_data_and_reuses_matching_grid(tmp_path: Path) -> None:

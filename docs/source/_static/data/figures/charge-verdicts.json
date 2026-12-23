@@ -1,5 +1,5 @@
 {
-"inputs": "761dee01ffce1df2",
+"inputs": "a2abd970835e63b7",
 "x": {"name":"Outdoor air, source water or undisturbed ground","unit":"°C","domain":[-31,21],"ticks":[-30,-20,-10,0,10,20]},
 "left": 164,
 "keys": [{"role":"ink","mark":"fill","label":"Charges on at reduced duty"},{"role":"water","mark":"fill","label":"Withheld: frost correction"},{"role":"context","mark":"fill","label":"Withheld: limit of a cold source"}],

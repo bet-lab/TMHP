@@ -140,12 +140,44 @@
     (link || image).after(controls);
   }
 
+  /** The place the address points to, if the page has it. */
+  function addressed() {
+    try {
+      return document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    } catch {
+      return null; // a "%" that encodes nothing
+    }
+  }
+
+  /**
+   * Keep the place an address points to in view while the charts above it draw and push it down, until the reader
+   * moves. A page that is shown again stands where the reader left it instead.
+   */
+  function holdTarget() {
+    const target = addressed();
+    if (!target || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
+    let held = null;
+    const watcher = new ResizeObserver(() => {
+      target.scrollIntoView();
+      held = window.scrollY;
+    });
+    const release = () => watcher.disconnect();
+    watcher.observe(document.body);
+    for (const move of ["wheel", "touchstart", "pointerdown", "keydown", "hashchange"]) {
+      window.addEventListener(move, release, { once: true, passive: true });
+    }
+    // A drag of the scroll bar moves the page without any of these.
+    window.addEventListener("scroll", () => {
+      if (held !== null && window.scrollY !== held) release();
+    }, { passive: true });
+  }
+
   /**
    * Open the folds around the place an address points to and bring it into view; not every browser does.
    * An entry of the API reference with one fold of its own shows that too.
    */
   function revealTarget() {
-    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const target = addressed();
     const folds = [];
     for (let fold = target?.closest("details"); fold; fold = fold.parentElement.closest("details")) {
       if (!fold.open) folds.push(fold);
@@ -161,5 +193,6 @@
   document.querySelectorAll(".model-picker").forEach(enablePicker);
   document.querySelectorAll('.yue figure img[src$=".svg"]').forEach(addFigureControls);
   window.addEventListener("hashchange", revealTarget);
+  window.addEventListener("load", holdTarget);
   revealTarget();
 })();

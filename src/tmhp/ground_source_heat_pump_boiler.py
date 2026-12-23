@@ -379,7 +379,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     withheld: the step is solved exactly as ``"stop"`` solves it, and
     ``reduced_duty_withheld`` names what withheld it. The set points are
     capped where the smallest continuous duty meets the limit, evaluated with
-    the fluid from the ground at ``Ts`` (``charge_limit_reference_C``); each
+    the fluid from the ground at ``Ts`` (``charge_limit_reference_C``), or
+    where ``"stop"`` caps them if the reduced duty is withheld there; each
     step applies the limit of its own source. ``analyze_steady`` is the same
     with either value. Reduced duty is the lumped tank's only: a multi-node
     tank (``tank_model="stratified"`` / ``"hybrid"``) holds the water around
@@ -679,8 +680,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest duty inside the
             limit, down to its smallest continuous duty; a ``T_tank_w_upper_bound`` is lowered only where that
             smallest duty meets the limit with the loop liquid entering at ``Ts`` (``charge_limit_reference_C``), or,
-            where the search finds no continuous duty below ``hp_capacity`` there at the tank temperature of
-            ``"stop"``, to that temperature; each step applies the limit of its own source. Where another limit
+            where another limit withholds the reduced duty there or the search finds no continuous duty below
+            ``hp_capacity`` there at the tank temperature of ``"stop"``, to that temperature; each step applies the
+            limit of its own source. Where another limit
             governs that stretch (the ground loop's freezing limit) or no cycle runs on it, a step is solved as with
             ``"stop"`` and ``reduced_duty_withheld`` names why. It needs ``tank_model="lumped"`` (ValueError
             otherwise). ``"stop"``: the charge ends where ``hp_capacity`` meets the limit, and an upper set point

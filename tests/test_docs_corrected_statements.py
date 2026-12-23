@@ -8,7 +8,8 @@ Each test reads its sentence off the page (:mod:`tests._docs_figures`) and check
 * the outdoor humidity a call without one uses (``concepts/shared/frost.rst``);
 * the constant ground-loop flow and where the loop pump's heat goes (``concepts/shared/ground-flow.rst``);
 * the rise of the boilers' tank circulation at the rating point (``validation/defaults.rst``);
-* where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
+* where the water-source boiler's reduced-duty cap is evaluated, and what it is where the reduced duty is withheld
+  there (``wshpb.rst``);
 * the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``, ``concepts/shared/frost.rst``);
 * the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
   ``results/operating-limits.rst``, ``concepts/shared/compressor.rst``, ``ashp.rst``).
@@ -39,6 +40,7 @@ from tests.test_docs_limits_operating_page import (
 from tmhp.compressor_envelope import (
     _REDUCTION_LADDER,
     _REDUCTION_REL_TOL,
+    condensing_tank_cutout,
     condensing_tank_reach,
     smallest_duty_on_condensing_limit,
     steady_smallest_duty,
@@ -355,6 +357,27 @@ WSHPB_CAP = (
     "an upper set point above the tank temperature where that duty meets the limit is capped there with an "
     "``OperatingLimitWarning``, evaluated with the loop liquid entering the heat pump at ``Ts``, as ``analyze_steady`` evaluates it with ``T_source=Ts``"
 )
+
+
+WSHPB_COLD_CAP = (
+    "With ``Ts`` itself at {} °C or colder an upper set point above the cut-out is capped at the cut-out, as with "
+    '``"stop"``.'
+)
+#: The charging page says the same of the cap.
+WITHHELD_CAP = (
+    "Where the reduced duty is withheld at that reference (*Where it applies*), as for the WSHPB with ``Ts`` at {} °C or "
+    "colder, the cap is the nameplate cut-out."
+)
+
+
+def test_the_water_source_cap_is_the_cut_out_where_the_loop_liquid_at_Ts_withholds_the_charge() -> None:
+    (coldest,) = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COLD_CAP)
+    assert sentence(_page("concepts", "shared", "condensing-limit-charging.rst"), WITHHELD_CAP) == [coldest]
+    for ref, asked in (("R290", 72.0), ("R32", 65.0)):
+        for Ts, capped in ((value(coldest) - 2.0, True), (value(coldest), True), (value(coldest) + 1.0, False)):
+            model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, T_tank_w_upper_bound=asked)
+            above = model.T_tank_w_upper_bound - condensing_tank_cutout(model)
+            assert above == pytest.approx(0.0, abs=1e-9) if capped else above > 3.0, (ref, Ts)
 
 
 def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:

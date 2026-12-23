@@ -622,6 +622,61 @@ def test_the_set_points_are_capped_where_the_limits_own_duty_stops_running(cls, 
     assert share(T_cap + 0.02) < 1.0 - DUTY_MATCH_RTOL
 
 
+@pytest.mark.parametrize(
+    ("cls", "kwargs", "withheld"),
+    [
+        (tmhp.WaterSourceHeatPumpBoiler, dict(ref="R32", Ts=4.0), "source_fluid_freezing"),
+        (tmhp.WaterSourceHeatPumpBoiler, dict(ref="R410A", Ts=5.0), "source_fluid_freezing"),
+        (
+            tmhp.GroundSourceHeatPumpBoiler,
+            dict(GROUND, ref="R32", Ts=4.0, source_fluid="water"),
+            "source_fluid_freezing",
+        ),
+        (
+            tmhp.AirSourceHeatPumpBoiler,
+            dict(hp_capacity=15_000.0, rps_max=60.0, T_tank_w_upper_bound=72.0),
+            "compressor",
+        ),
+    ],
+    ids=["WSHPB R32", "WSHPB R410A", "GSHPB on water", "ASHPB with a low speed ceiling"],
+)
+def test_the_set_points_are_capped_at_the_cut_out_where_the_reference_withholds_the_charge(cls, kwargs, withheld):
+    """At a reference source at which another limit withholds the reduced duty the charge ends at the nameplate cut-out.
+
+    The cap asked for the smallest duty alone, which runs there, and left a set point the unit cannot
+    reach at its own reference source: the call never ended, and the compressor held the tank at the
+    cut-out all day instead of letting it cool to the lower set point.
+    """
+    with pytest.warns(tmhp.OperatingLimitWarning, match=rf"allows at the nameplate duty, .*\({withheld}\)"):
+        model = cls(**kwargs)
+    with pytest.warns(tmhp.OperatingLimitWarning):
+        stop = cls(**kwargs, condensing_limit_control="stop")
+    assert model.condensing_limit_control == "reduce_duty"
+    assert model.T_tank_w_upper_bound == stop.T_tank_w_upper_bound == condensing_tank_cutout(model)
+    assert (model.T_tank_w_lower_bound, model.T_tank_w_setpoints_requested) == (
+        stop.T_tank_w_lower_bound,
+        stop.T_tank_w_setpoints_requested,
+    )
+
+
+@pytest.mark.parametrize("ref", ["R32", "R410A"])
+def test_a_water_source_boiler_on_cold_water_runs_as_with_the_stop(ref):
+    """Source water at 4 degC, twelve hours without a draw: the call ends at the cut-out, and the tank cools from there to
+    the lower set point before the next one."""
+    out = {}
+    for control in ("reduce_duty", "stop"):
+        model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=4.0, condensing_limit_control=control)
+        n = 72
+        out[control] = _quiet(model.analyze_dynamic, n * 600.0, 600.0, 54.0, np.zeros(n), np.full(n, 10.0))
+    df = out["reduce_duty"]
+    _assert_same_columns(df, out["stop"])
+    assert df["hp_stop_reason"].isna().all() and df["reduced_duty_withheld"].isna().all()
+    tank = df["T_tank_w [°C]"].to_numpy()
+    first = int(np.argmax(tank))
+    assert tank[first] == pytest.approx(condensing_tank_cutout(model), abs=0.01)
+    assert tank[first:].min() < model.T_tank_w_lower_bound + 0.05 and df["hp_starts [-]"].sum() == 2
+
+
 # ---------------------------------------------------------------------------
 # the run past the cut-out does not depend on the step
 # ---------------------------------------------------------------------------

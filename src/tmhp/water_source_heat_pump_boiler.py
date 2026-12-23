@@ -253,7 +253,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ``reduced_duty_withheld`` names what withheld it. The set points are
     capped where the smallest continuous duty meets the limit, evaluated with
     the loop liquid entering the heat pump at ``Ts``
-    (``charge_limit_reference_C``); each step applies the limit of its own
+    (``charge_limit_reference_C``), or where ``"stop"`` caps them if the
+    reduced duty is withheld there; each step applies the limit of its own
     source. ``analyze_steady`` is the same with either value.
     """
 
@@ -499,10 +500,10 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             at ``T_cond_max`` (the bubble point of that pressure for a blend) less ``hp_capacity / K_tank_hx``.
             ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest duty inside the
             limit, down to its smallest continuous duty; a ``T_tank_w_upper_bound`` is lowered only where that
-            smallest duty meets the limit, or, where the search finds no continuous duty below ``hp_capacity`` at the
-            tank temperature of ``"stop"``, to that temperature. ``"stop"``: the charge ends where ``hp_capacity``
-            meets the limit, and an upper set point above that tank temperature is lowered to it. A lowered set point
-            comes with an
+            smallest duty meets the limit, or, where another limit withholds the reduced duty or the search finds no
+            continuous duty below ``hp_capacity`` at the tank temperature of ``"stop"``, to that temperature.
+            ``"stop"``: the charge ends where ``hp_capacity`` meets the limit, and an upper set point above that tank
+            temperature is lowered to it. A lowered set point comes with an
             :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
             ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
             raises ValueError. The ``"reduce_duty"`` cap is evaluated as ``Ts`` says

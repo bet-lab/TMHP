@@ -100,7 +100,7 @@ class Controls(TypedDict, total=False):
     min_off_time_s: float
     hp_on_schedule: list[tuple[float, float]] | None
     prevent_simultaneous_flow: bool
-    condensing_limit_control: Literal["stop", "reduce_duty"]
+    condensing_limit_control: Literal["stop", "reduce_duty"] | None
 
 
 class Tank(TypedDict, total=False):

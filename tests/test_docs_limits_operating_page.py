@@ -615,12 +615,14 @@ def test_cut_outs_and_the_capped_band(page: str) -> None:
             assert cut == pytest.approx(condensing_tank_reach(model) - model.hp_capacity / model.K_tank_hx)
             _quotes(cell, cut, f"{type(model).__name__} {ref} cut-out")
     # Per option: the cap, and the band the ASHPB's default becomes with R410A.
-    reduced = _whole(
+    *reduced, coldest_Ts = _whole(
         _bullet(page, "at the tank temperature at which the smallest duty the compressor runs at"),
         r"with ``\"reduce_duty\"`` at the tank temperature at which the smallest duty the compressor runs at condenses "
         r"on the limit, evaluated at the rating point's source "
         r"\(:func:`tmhp\.compressor_envelope\.limit_tank_setpoints_to_charge_limit`; "
-        rf"the ASHPB's {_N}–{_N} °C becomes {_N}–{_N} °C with R410A\);",
+        rf"the ASHPB's {_N}–{_N} °C becomes {_N}–{_N} °C with R410A\), or at the cut-out where another limit withholds "
+        r"the reduced duty at that source \(such as the freezing limit of the WSHPB's water loop with ``Ts`` at "
+        rf"{_N} °C or colder\);",
     )
     stopped = _whole(
         _bullet(page, "at the cut-out (:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_envelope`"),
@@ -653,6 +655,16 @@ def test_cut_outs_and_the_capped_band(page: str) -> None:
             assert ashpb.condensing_limit_control == "reduce_duty"
             assert ashpb.T_tank_w_upper_bound > condensing_tank_cutout(ashpb) + 1.0
             assert ashpb.T_tank_w_lower_bound == value(asked_low)
+    for ref in ("R32", "R410A"):  # the default set points, above the cut-out of both
+        for Ts, withheld in (
+            (value(coldest_Ts), True),
+            (value(coldest_Ts) - 1.0, True),
+            (value(coldest_Ts) + 1.0, False),
+        ):
+            wshpb = _build(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts)
+            assert wshpb.condensing_limit_control == "reduce_duty"
+            above = wshpb.T_tank_w_upper_bound - condensing_tank_cutout(wshpb)
+            assert (above == pytest.approx(0.0, abs=1e-9)) if withheld else (above > 5.0), (ref, Ts)
     (untouched,) = _in_sentence(
         page,
         rf"A set point inside the envelope is untouched and nothing warns -- {_N} °C with R290 or R134a, which is why "
@@ -1485,10 +1497,14 @@ _ASKED_ON_THE_LINE = (
     "the stretch and at the stop, each time asked for the duty of the straight line there (*The limit as a duty*; "
     "with a frosting coil, the line with its one frost correction)."
 )
-_NONE_NEEDED_IT = (
-    "None of the charges of the default machines measured here needed it (delivered over asked: {} where the "
-    "compressor runs above its speed floor, and {} where it runs at the floor: at the stop, and on the first run of "
-    "the case with a minimum rest, whose mean water temperature, {} °C, lies below the stop)."
+_ONE_NEEDED_IT = (
+    "Of the charges of the default machines measured here only that of the R32 GSHPB on ground at {} °C needed it "
+    "(*Where the charge ends*)."
+)
+_DELIVERED_OVER_ASKED = (
+    "In the others the cycles delivered {} of the duty asked where the compressor runs above its speed floor, and {} "
+    "where it runs at the floor: at the stop, and on the first run of the case with a minimum rest, whose mean water "
+    "temperature, {} °C, lies below the stop."
 )
 
 
@@ -1514,7 +1530,7 @@ def test_what_the_cycles_of_the_stretch_deliver(charging: str) -> None:
     # The charges of this page: the hour's charge in the section on the event model stops short of the stop and
     # runs above the speed floor; the case of the minimum rest runs at the floor at the stop and on its first run,
     # below the stop; without minimum times the same case holds at the stop.
-    above, at_floor, first_mean = _sentence_of(charging, _NONE_NEEDED_IT)
+    above, at_floor, first_mean = _sentence_of(charging, _DELIVERED_OVER_ASKED)
 
     def check(cycles: list[tuple[float, bool]], what: str) -> None:
         for ratio, floor in cycles:
@@ -1547,6 +1563,108 @@ def test_what_the_cycles_of_the_stretch_deliver(charging: str) -> None:
             assert any(not floor for *_, floor in seen)  # the second run starts lower and runs above the floor
         else:
             assert all(floor for *_, floor in seen)  # held at the stop, at the floor
+
+
+# ---------------------------------------------------------------------------
+# Reduced-duty charging: the hold of the ground-source boiler on cold ground
+# ---------------------------------------------------------------------------
+
+_COLD_GROUND = (
+    "That is the case of the {} kW R32 unit on undisturbed ground at {} to {} °C, where its stop lies between {} °C (at "
+    "{} °C) and {} °C (at {} °C)."
+)
+_WARMER_GROUND = (
+    "From {} °C up the speed floor sets its stop, as it sets that of the default R290 unit on ground at {} to {} °C."
+)
+#: The end of the paragraph, in front of its table.
+_COLD_HOURS = rf" Three hours of the R32 unit from {_N} °C without a draw, on ground at {_N} °C:$"
+_COLD_WITHHELD = (
+    'Without a minimum rest {} of the {} rows of {} s are withheld (``"cycle"``; *Where it applies*): at such a stop '
+    "the discharge is on its limit, and the step's own cycle, which runs for a part of the step, can discharge slightly "
+    "above it."
+)
+
+
+def _ground_stop(ref: str, Ts: float) -> tuple[float, dict]:
+    """The stop [°C] of a default GSHPB in its first step against undisturbed ground at ``Ts``, and the cycle there."""
+    model = _build(tmhp.GroundSourceHeatPumpBoiler, ref=ref, Ts=Ts)
+    cut, reach = condensing_tank_cutout(model), condensing_tank_reach(model)
+    model.T_tank_w_lower_bound, model.T_tank_w_upper_bound = cut + 1.0, reach - 0.3
+    found = {}
+    inner = model._charge_stretch
+
+    def stretch(ctx):
+        Q_min, reason = inner(ctx)
+        assert reason is None, (ref, Ts, reason)
+        T_stop = reach - Q_min / model.K_tank_hx
+        found["stop"] = T_stop, model._solve_cycle_at_duty(ctx, T_stop, Q_min)
+        return Q_min, reason
+
+    model._charge_stretch = stretch
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        model.analyze_dynamic(60.0, 60.0, cut + 0.1, np.zeros(1), np.full(1, 10.0))
+    T_stop, cycle = found["stop"]
+    at_floor = cycle["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=1e-4)
+    at_limit = cycle["T_ref_cmp_out [°C]"] == pytest.approx(model.T_dis_max, abs=0.011)
+    assert at_floor != at_limit, (ref, Ts)
+    return T_stop, {"speed floor": at_floor, "discharge limit": at_limit}
+
+
+def test_what_sets_the_stop_of_the_ground_source_boiler(charging: str) -> None:
+    kW, low, high, at_low, T_low, at_high, T_high = _sentence_of(charging, _COLD_GROUND)
+    warmer, r290_low, r290_high = _sentence_of(charging, _WARMER_GROUND)
+    assert _build(tmhp.GroundSourceHeatPumpBoiler, ref="R32").hp_capacity == value(kW) * 1000.0
+    assert _build(tmhp.GroundSourceHeatPumpBoiler).ref == "R290"
+    assert (value(low), value(high)) == (value(T_low), value(T_high))
+    for quoted, Ts in ((at_low, T_low), (at_high, T_high)):
+        stop, by = _ground_stop("R32", value(Ts))
+        assert by["discharge limit"], Ts
+        _quotes(quoted, stop, f"the stop of the R32 GSHPB on ground at {Ts} °C")
+    for ref, Ts in (("R32", value(warmer)), ("R32", 10.0), ("R290", value(r290_low)), ("R290", value(r290_high))):
+        assert _ground_stop(ref, Ts)[1]["speed floor"], (ref, Ts)
+
+
+def test_the_hold_on_cold_ground_depends_on_the_step(charging: str) -> None:
+    """Heat and starts of the three hours by step length, with and without a minimum rest time, and the rows withheld.
+
+    The starts of the 60 s steps without a rest, and the rows withheld there, hang on the 0.01 K the discharge limit is
+    held to (a ground warmer by 0.001 K gives 88 starts for 82), so they are compared to a tenth and to two rows; the
+    small counts exactly.
+    """
+    paragraph = "The hold of GSHPB at a stop that the discharge limit sets depends on the step."
+    run = re.search(_COLD_HOURS, _flat(_block(charging, paragraph)).strip())
+    assert run, "the run of the table"
+    start, Ts = run.groups()
+    seconds = 3 * 3600.0
+    assert value(_sentence_of(charging, _ONE_NEEDED_IT)[0]) == value(Ts)
+    low, high = (value(cell) for cell in _sentence_of(charging, _COLD_GROUND)[1:3])
+    assert low <= value(Ts) <= high
+    withheld, rows, withheld_dt = _sentence_of(charging, _COLD_WITHHELD)
+    _, (header, *body) = _cells(charging, paragraph)
+    assert header[:2] == ["steps", "no minimum rest (default)"]
+    (rest,) = _whole(header[2], rf"``min_off_time_s={_N}``")
+    assert _build(tmhp.GroundSourceHeatPumpBoiler).min_off_time_s == 0.0
+    starts = {}
+    for cells in body:
+        (dt,) = _whole(cells[0], rf"{_N} s")
+        for cell, off in ((cells[1], 0.0), (cells[2], value(rest))):
+            heat, count = _whole(cell, rf"{_N} kWh of heat, {_N} starts")
+            n = round(seconds / value(dt))
+            model = _build(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=value(Ts), min_off_time_s=off)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                df = model.analyze_dynamic(seconds, value(dt), value(start), np.zeros(n), np.full(n, 10.0))
+            _quotes(heat, _kwh(df, "Q_ref_tank [W]", value(dt)), f"heat, {dt} s steps, rest {off:g} s")
+            starts[value(dt), off] = int(df["hp_starts [-]"].sum())
+            assert starts[value(dt), off] == pytest.approx(value(count), rel=0.1), (dt, off)
+            held = df["reduced_duty_withheld"].dropna()
+            if (value(dt), off) == (value(withheld_dt), 0.0):
+                assert len(df) == value(rows) and set(held) == {"cycle"}
+                assert len(held) == pytest.approx(value(withheld), abs=2)
+            else:
+                assert held.empty, (dt, off)
+    # Without a rest the count follows the step; with one it does not.
+    assert len({count for (_, off), count in starts.items() if off}) == 1
+    assert max(starts.values()) > 10 * min(starts.values())
 
 
 # ---------------------------------------------------------------------------

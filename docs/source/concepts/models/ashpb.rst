@@ -315,8 +315,11 @@ default ``"reduce_duty"``:
    from 60 °C, reaches
    72.00 °C with 2.114 kWh at −12 °C but stops at 67.99 °C with 1.456 kWh at
    −13 °C (``reduced_duty_withheld == "pressure_ratio"``). The R32 unit's
-   charge ends at 57.99 °C below 5 °C outdoor, or below 2 °C with the default
-   wet coil, although its set points stay above that.
+   charge ends at 57.99 °C from −1 to 4 °C outdoor, or from −1 to 1 °C with the
+   default wet coil, although its set points stay above that. In colder air the
+   discharge limit stops it at a colder tank. With the wet coil and 60 s steps
+   from 50 °C the charge ends at 56.89 °C at −2 °C and at 53.21 °C at −5 °C,
+   and the unit does not start at −10 °C.
 2. A step that meets the limit costs more cycle solves, most of all where the
    outdoor air changes from step to step
    (:ref:`Charging at the condensing limit <reduced-duty-charging>` has the

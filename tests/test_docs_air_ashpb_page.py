@@ -140,6 +140,7 @@ def _hour(model, dt: float, T_init: float, T0: float) -> dict:
         "heat_kWh": float(df["Q_ref_tank [W]"].sum() * dt / 3.6e6),
         "electricity_kWh": float(df["E_tot [W]"].sum() * dt / 3.6e6),
         "withheld": set(df["reduced_duty_withheld"].dropna()) if "reduced_duty_withheld" in df else set(),
+        "failures": set(df["failure_reason"].dropna()) - {"none"},
     }
     if "reduced_duty_fraction [-]" in df:
         out["limit_s"] = float((df["reduced_duty_fraction [-]"] * dt).sum())
@@ -544,19 +545,37 @@ BREAK = (
 )
 
 
-def test_the_outdoor_temperature_below_which_the_r32_charge_ends_at_the_envelope_stop(page: str) -> None:
-    ref, stop, dry, wet = _read(
-        page,
-        "The {w} unit's charge ends at {} °C below {} °C outdoor, or below {} °C with the default wet coil, although its "
-        "set points stay above that.",
-    )
+R32_END = (
+    "The {w} unit's charge ends at {} °C from {} to {} °C outdoor, or from {} to {} °C with the default wet coil, "
+    "although its set points stay above that. In colder air the discharge limit stops it at a colder tank. With the wet "
+    "coil and {} s steps from {} °C the charge ends at {} °C at {} °C and at {} °C at {} °C, and the unit does not start "
+    "at {} °C."
+)
+
+
+def test_the_outdoor_temperatures_at_which_the_r32_charge_ends_at_the_envelope_stop(page: str) -> None:
+    """At both ends of each range, and on the degree beyond them: warmer the charge goes on, colder it ends sooner."""
+    ref, stop, *dry, wet_lo, wet_hi, dt, start, end_a, T0_a, end_b, T0_b, no_start = _read(page, R32_END)
     assert ref == R32_CHARGE["ref"] and _boiler().outdoor_wet_coil
-    for coil, warmest in ((False, _whole(dry)), (True, _whole(wet))):
-        model = _boiler(**{**R32_CHARGE, "outdoor_wet_coil": coil})
-        _quotes(stop, condensing_tank_cutout(model), "ashpb.rst, the envelope stop of the R32 unit")
-        assert model.T_tank_w_lower_bound > condensing_tank_cutout(model)
-        assert _verdict(model, float(warmest)) == ("qualifies", None), coil
-        assert _verdict(model, float(warmest - 1))[0] == "withheld", coil
+    dt, start = _value(dt), _value(start)
+    for wet, (coldest, warmest) in ((False, map(_whole, dry)), (True, map(_whole, (wet_lo, wet_hi)))):
+        unit = R32_CHARGE | dict(outdoor_wet_coil=wet)
+        cut_out = condensing_tank_cutout(_boiler(**unit))
+        _quotes(stop, cut_out, "ashpb.rst, the envelope stop of the R32 unit")
+        assert R32_CHARGE["T_tank_w_lower_bound"] > cut_out
+        for T0 in (coldest, warmest):
+            run = _hour(_boiler(**unit), dt, start, float(T0))
+            assert run["T_max"] == pytest.approx(cut_out, abs=0.005) and run["withheld"], (wet, T0)
+        assert _hour(_boiler(**unit), dt, start, float(warmest + 1))["T_max"] > cut_out + 2.0, wet
+        colder = _hour(_boiler(**unit), dt, start, float(coldest - 1))
+        assert colder["T_max"] < cut_out - 0.5 and colder["failures"] == {"discharge_temp_above_max"}, wet
+    wet_unit = R32_CHARGE | dict(outdoor_wet_coil=True)
+    for end, T0 in ((end_a, T0_a), (end_b, T0_b)):
+        run = _hour(_boiler(**wet_unit), dt, start, _value(T0))
+        _quotes(end, run["T_max"], f"ashpb.rst, the R32 charge at {T0} degC")
+        assert run["failures"] == {"discharge_temp_above_max"} and not run["withheld"], T0
+    run = _hour(_boiler(**wet_unit), dt, start, _value(no_start))
+    assert run["run_s"] == 0.0 == run["heat_kWh"] and run["failures"] == {"discharge_temp_above_max"}
 
 
 def test_the_break_of_the_r290_charge_between_minus_12_and_minus_13(page: str) -> None:

@@ -104,6 +104,14 @@ def test_envelope_stop_temperatures_by_refrigerant(gshpb_page: str, boiler: Grou
     _quotes(capped, nodal.T_tank_w_upper_bound, "gshpb.rst, R32 set point cap of a multi-node tank")
 
 
+def test_where_the_charge_at_reduced_duty_depends_on_the_step(gshpb_page: str) -> None:
+    """The page names the ground of the charging page, where that hold is measured
+    (``tests/test_docs_limits_operating_page.py``)."""
+    named = _sentence(gshpb_page, "a tank that loses much heat, and the R32 unit on undisturbed ground at {} to {} °C;")
+    charging = _read(CONCEPTS.parent / "shared" / "condensing-limit-charging.rst")
+    assert named == _sentence(charging, "the 8 kW R32 unit on undisturbed ground at {} to {} °C, where its stop lies")
+
+
 def test_default_machine_condenses_inside_the_limit_at_the_default_set_point(
     gshpb_page: str, boiler: GroundSourceHeatPumpBoiler
 ) -> None:

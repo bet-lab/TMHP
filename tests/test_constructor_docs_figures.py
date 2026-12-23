@@ -3986,12 +3986,16 @@ def test_the_result_columns_a_meaning_names_are_ones_the_results_can_hold() -> N
 
 
 @pytest.mark.parametrize("scope", ["ASHPB", "GSHPB", "WSHPB"])
-def test_reduce_duty_lowers_to_the_stop_temperature_where_no_smaller_duty_is_found(scope: str) -> None:
+def test_reduce_duty_lowers_to_the_stop_temperature_where_the_charge_ends_there(scope: str) -> None:
     """``condensing_limit_control``: with ``"reduce_duty"`` the upper set point goes to the tank temperature of
     ``"stop"`` where the search finds no continuous duty below ``hp_capacity`` there (a pressure-ratio cap of 2.5
-    refuses them), and above it where it finds one (the default cap)."""
-    assert "where the search finds no continuous duty below ``hp_capacity``" in text(scope, "condensing_limit_control")
-    assert 'at the tank temperature of ``"stop"``, to that temperature' in text(scope, "condensing_limit_control")
+    refuses them) or another limit withholds the reduced duty (a low speed ceiling, a loop of cold water), and above it
+    where neither is so (the defaults)."""
+    there = " there" if scope == "GSHPB" else ""
+    assert (
+        f"or, where another limit withholds the reduced duty{there} or the search finds no continuous duty below "
+        f'``hp_capacity``{there} at the tank temperature of ``"stop"``, to that temperature'
+    ) in text(scope, "condensing_limit_control")
     asked = dict(T_tank_w_upper_bound=78.0, T_tank_w_lower_bound=45.0)
     with quiet():
         capped = {
@@ -4001,6 +4005,14 @@ def test_reduce_duty_lowers_to_the_stop_temperature_where_no_smaller_duty_is_fou
     assert capped["stop"].T_tank_w_upper_bound < 78.0
     assert capped["reduce_duty"].T_tank_w_upper_bound == capped["stop"].T_tank_w_upper_bound
     assert free["reduce_duty"].T_tank_w_upper_bound > free["stop"].T_tank_w_upper_bound + 1.0
+    other_limit = {
+        "ASHPB": dict(rps_max=60.0),
+        "GSHPB": dict(source_fluid="water", Ts=5.0),
+        "WSHPB": dict(Ts=5.0),
+    }[scope]
+    with quiet():
+        withheld = {c: build(scope, condensing_limit_control=c, **other_limit, **asked) for c in capped}
+    assert withheld["reduce_duty"].T_tank_w_upper_bound == withheld["stop"].T_tank_w_upper_bound < 78.0
 
 
 def test_wshpb_steady_reports_its_own_source_and_the_constructor_ts() -> None:

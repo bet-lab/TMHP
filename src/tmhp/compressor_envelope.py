@@ -760,10 +760,13 @@ def smallest_continuous_duty(
 
     ``None`` when no such duty runs (the point is beyond the condensing limit
     at every duty, or refused for another reason). ``at_most`` [W] is the
-    largest duty of interest, the condensing limit's duty at this point. The
-    discharge limit refuses duties from below, so where it refuses that duty
-    as well as the probe, no duty of interest runs and the smallest one is
-    not searched for. The solves run silently.
+    largest duty of interest, the condensing limit's duty at this point.
+    Where the discharge limit refuses that duty as well as the probe, the
+    compressor does not run on the condensing limit here, whatever its
+    smallest duty is, and ``None`` is returned without a search for it. (A
+    duty between the two, held by the discharge limit with the condenser
+    below its own limit, may still run; the models do not follow it,
+    :func:`smallest_duty_on_condensing_limit`.) The solves run silently.
     """
     probe = _REDUCTION_LADDER[-1] * float(model.hp_capacity)
     if not (probe > 0.0 and math.isfinite(probe)):
@@ -937,7 +940,7 @@ def limit_tank_setpoints_to_charge_limit(
     what: str,
     floor_at: Callable[[float], float | None],
     reference: str,
-    solve: Callable[[float, float], Any] | None = None,
+    solve: Callable[[float, float], Any],
 ) -> None:
     """Cap a reduced-duty boiler's thermostat band at its charging limit.
 
@@ -948,7 +951,11 @@ def limit_tank_setpoints_to_charge_limit(
     one it runs at continuously there; the charging limit is the tank
     temperature at which the limit leaves that duty,
     ``T_reach - Q_min / K_tank_hx`` (:func:`smallest_duty_on_condensing_limit`
-    with ``floor_at`` and ``solve``). An upper set point above it becomes it, the lower one
+    with ``floor_at`` and ``solve``). Where reduced-duty charging is withheld
+    at the source the cap is evaluated at (:func:`condensing_stretch`, the
+    check a step makes: another limit governs the stretch, or no smaller duty
+    runs), it is the nameplate cut-out, where the charge then ends. An upper
+    set point above the charging limit becomes it, the lower one
     keeps the band's width, the values asked for stay in
     ``T_tank_w_setpoints_requested`` and an
     :class:`~tmhp.OperatingLimitWarning` says what was changed.
@@ -972,22 +979,36 @@ def limit_tank_setpoints_to_charge_limit(
     T_reach = condensing_tank_reach(model)
     if cutout is None or T_reach is None or upper <= cutout:
         return
-    floor = smallest_duty_on_condensing_limit(model, floor_at, solve=solve)
-    limit = cutout if floor is None else max(cutout, T_reach - floor / float(model.K_tank_hx))
+    K, capacity = float(model.K_tank_hx), float(model.hp_capacity)
+    floor, withheld = condensing_stretch(
+        solve, T_reach, K, capacity, lambda: smallest_duty_on_condensing_limit(model, floor_at, solve=solve)
+    )
+    limit = cutout if floor is None else max(cutout, T_reach - floor / K)
     if upper <= limit:
         return
     moved = _cap_tank_setpoints(model, limit)
-    duty = float(model.hp_capacity) if floor is None else floor
     # A blend condenses over a glide: the limit is the dew point of T_cond_max,
     # and the tank is held below the bubble point of that pressure.
     glide = float(model.T_cond_max) - T_reach
     bubble = f", whose pressure has its bubble point at {T_reach:.1f} °C," if glide > 0.05 else ""
+    duty = capacity if floor is None else floor
+    approach = (
+        f"T_cond_max={float(model.T_cond_max):g} °C{bubble} less the {duty / K:.1f} K tank heat-exchanger approach"
+    )
+    if floor is None:
+        where = (
+            f"the nameplate duty, {limit:.1f} °C ({approach}). The charge does not go on at a reduced duty "
+            f"{reference} ({withheld}), so the thermostat stops the compressor at {limit:.1f} °C{moved}"
+        )
+    else:
+        where = (
+            f"the smallest continuous duty on its condensing limit, {limit:.1f} °C ({approach} of {duty:.0f} W, "
+            f"{reference}). The compressor reduces its duty from {cutout:.1f} °C and the thermostat stops it at "
+            f"{limit:.1f} °C{moved}"
+        )
     warnings.warn(
         f"{what}: T_tank_w_upper_bound={upper:g} °C is above the tank temperature the compressor envelope "
-        f"of {model.ref} allows at the smallest continuous duty on its condensing limit, {limit:.1f} °C (T_cond_max="
-        f"{float(model.T_cond_max):g} °C{bubble} less the {duty / float(model.K_tank_hx):.1f} K tank heat-exchanger "
-        f"approach of {duty:.0f} W, {reference}). The compressor reduces its duty from {cutout:.1f} °C and "
-        f"the thermostat stops it at {limit:.1f} °C{moved}. Lower the set points, use a refrigerant with a "
+        f"of {model.ref} allows at {where}. Lower the set points, use a refrigerant with a "
         "higher limit (e.g. R290, R134a), or give the T_cond_max of the actual compressor (None switches "
         "the limit off)",
         OperatingLimitWarning,

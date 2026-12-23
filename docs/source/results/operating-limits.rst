@@ -465,7 +465,9 @@ constructor therefore caps the thermostat band:
 * with ``"reduce_duty"`` at the tank temperature at which the smallest duty the
   compressor runs at condenses on the limit, evaluated at the rating point's
   source (:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`;
-  the ASHPB's 60–65 °C becomes 60–63.2 °C with R410A);
+  the ASHPB's 60–65 °C becomes 60–63.2 °C with R410A), or at the cut-out where
+  another limit withholds the reduced duty at that source (such as the freezing
+  limit of the WSHPB's water loop with ``Ts`` at 5 °C or colder);
 * with ``"stop"`` at the cut-out
   (:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_envelope`; the
   ASHPB's 60–65 °C becomes 52.9–57.9 °C with R410A);

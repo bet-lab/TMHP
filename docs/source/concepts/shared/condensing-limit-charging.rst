@@ -136,6 +136,8 @@ so a step uses the limit of its own source, and the thermostat's cap is that
 limit at one stated reference: the rating point's outdoor air for ASHPB,
 without frost, the source at ``Ts`` for GSHPB and WSHPB (``charge_limit_reference_C``;
 :func:`tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`). Where
+the reduced duty is withheld at that reference (*Where it applies*), as for the
+WSHPB with ``Ts`` at 5 °C or colder, the cap is the nameplate cut-out. Where
 a step's own stop lies below the set point the compressor stops there while
 the call stands, and the row says ``hp_stop_reason == "condensing_limit"``
 (``"boiling_limit"`` when the stop that acted was the boiling point: the row
@@ -216,6 +218,41 @@ yet, the compressor starts in the next step. A step with reduced-duty
 charging withheld holds at its nameplate cut-out with the kernel of
 ``"stop"``, which in the same situation counts a second
 start.
+
+The hold of GSHPB at a stop that the discharge limit sets depends on the step.
+The boiler finds its stop anew in each step, against the ground as the step
+finds it and with the compressor running the whole step. Where the speed floor
+sets the stop, ground cooled by the hold moves it up a little and the hold goes
+on. Where the discharge limit sets it, colder ground moves it down: the tank is
+then above the stop of the next step, waits until it has cooled to it and
+starts again, and each such start is counted. A longer step also finds colder
+ground, and so a lower stop. That is the case of the 8 kW R32 unit on
+undisturbed ground at 1 to 3.5 °C, where its stop lies between 60.21 °C (at
+1 °C) and 63.23 °C (at 3.5 °C). From 4 °C up the speed floor sets its stop, as
+it sets that of the default R290 unit on ground at 3 to 20 °C. Three hours of
+the R32 unit from 54 °C without a draw, on ground at 3 °C:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 40 40
+
+   * - steps
+     - no minimum rest (default)
+     - ``min_off_time_s=1800``
+   * - 60 s
+     - 1.122 kWh of heat, 82 starts
+     - 1.112 kWh of heat, 6 starts
+   * - 600 s
+     - 1.117 kWh of heat, 2 starts
+     - 1.107 kWh of heat, 6 starts
+   * - 3600 s
+     - 1.052 kWh of heat, 2 starts
+     - 1.051 kWh of heat, 6 starts
+
+Without a minimum rest 11 of the 180 rows of 60 s are withheld (``"cycle"``;
+*Where it applies*): at such a stop the discharge is on its limit, and the
+step's own cycle, which runs for a part of the step, can discharge slightly
+above it. Give the unit's minimum rest time where the number of starts matters.
 
 Where it applies
 ================
@@ -334,11 +371,12 @@ That goes for a full-duty cycle that fails outright too: whether the
 compressor runs in that step, and with which cycle, is then what ``"stop"``
 resolves (its own solves at its own mean and run time, and at the start of
 the run where the cycle has no operating point at that mean).
-None of the charges of the default machines measured here needed it
-(delivered over asked: 1.000000 where the compressor runs above its speed
+Of the charges of the default machines measured here only that of the R32 GSHPB
+on ground at 3 °C needed it (*Where the charge ends*). In the others the cycles
+delivered 1.000000 of the duty asked where the compressor runs above its speed
 floor, and 1.000100 where it runs at the floor: at the stop, and on the first
 run of the case with a minimum rest, whose mean water temperature, 61.68 °C,
-lies below the stop).
+lies below the stop.
 
 That second check is made at the means of the step's own stretches, and
 those move with the step length and with the tank temperature the step

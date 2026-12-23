@@ -126,7 +126,8 @@ says what a dynamic run does there:
   ``K_tank_hx (T_reach − T)``, down to the smallest continuous duty. A
   ``T_tank_w_upper_bound`` above the tank temperature at which that duty meets
   the limit is capped there, evaluated with the fluid from the ground at
-  ``Ts``; each step applies the stop of the ground as it finds it.
+  ``Ts``, or at the cut-out where another limit withholds the reduced duty
+  with that fluid; each step applies the stop of the ground as it finds it.
 - ``"stop"`` is a fixed-speed unit, or a controller that ends the charge on its
   high-pressure protection: the charge ends at the cut-out and the set point is
   capped there. The multi-node tanks always stop. Their coil has its own
@@ -141,7 +142,8 @@ to the limit is solved inside the step: one hour from 50 °C with set points
 70–72 °C ends within 0.03 K, 0.01 % of heat and 0.6 % of electricity with
 60 s, 600 s and 3600 s steps (see
 :ref:`Charging at the condensing limit <reduced-duty-charging>` for where that
-stops holding, a tank that loses much heat; rows carry
+stops holding: a tank that loses much heat, and the R32 unit on undisturbed
+ground at 1 to 3.5 °C; rows carry
 ``reduced_duty_fraction [-]``). It applies where the condensing limit governs
 the stretch from the cut-out to that stop, which every step that gets there
 checks with three cycles against the ground as it finds it (the default unit

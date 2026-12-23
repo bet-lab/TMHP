@@ -51,7 +51,10 @@ behind a change are in its issue or pull request, not here.
   ends at that temperature. The duty line is solved only in steps that reach
   it. The check of a frosting unit ends at the first cycle that the discharge
   limit or the pressure ratio holds, so `reduced_duty_withheld` names the other
-  of the two at some outdoor temperatures.
+  of the two at some outdoor temperatures. Set points above the nameplate
+  cut-out are capped at it where the reduced duty is withheld at the source the
+  cap is evaluated at, as for WSHPB with `Ts` at 5 °C or colder. The R32 unit
+  was capped at 63.1 °C there, which its charge does not reach.
 - The suction superheat is `dT_superheat` at every operating point of every
   model ([#373](https://github.com/bet-lab/TMHP/issues/373)). It was lowered
   where the evaporator approach was below `dT_superheat + dT_hx_min` (5.5 K by

@@ -82,7 +82,10 @@ Host and path matrix
        four scenarios, and L3 passes (the refusal in S3, both S2 step
        sizes). Every receipt records a largest difference of 0 from the
        same-machine reference. FMPy's recorder keeps no String variables,
-       so ``failure_reason`` is not compared on this host.
+       so ``failure_reason`` is not compared on this host. On Linux the
+       process can die at its exit after a complete run (3 of about 200 CI
+       jobs of four runs each); the receipt notes it (see
+       :ref:`compat-fmpy`).
 
        Checked on 2026-12-19 (`CI run <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__).
    * - `fmusim <https://github.com/modelica/fmusim>`__ 0.18.0, the

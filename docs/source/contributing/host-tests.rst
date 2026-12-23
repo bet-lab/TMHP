@@ -93,13 +93,16 @@ last step, and fmusim exits with 1. The job deletes the outputs, call log and
 receipt of an earlier run before it starts, and builds the FMU again when a
 ``tmhp`` source file, the builder version or the platform changed.
 
+.. _compat-fmpy:
+
 Running FMPy
 ------------
 
-The FMPy job is ``tests/compat/hosts/fmpy/run.py``. FMPy loads the FMU into
-the driver's own Python process, so the embedded interpreter needs no
-preload. L0 is ``fmpy.validation.validate_fmu``. Each scenario then runs in a
-process of its own through ``fmpy.simulate_fmu`` in co-simulation, with the
+The FMPy job is ``tests/compat/hosts/fmpy/run.py``. For each scenario the
+driver starts a Python process of its own; FMPy loads the FMU into that
+process, so the embedded interpreter needs no preload. L0 is
+``fmpy.validation.validate_fmu``. The scenario then runs through
+``fmpy.simulate_fmu`` in co-simulation, with the
 scenario's step as output interval, its inputs as a table and its parameters
 as start values. FMPy sets each input at the start of a step, where the
 table holds the value exactly. The driver extracts the archive and creates
@@ -118,6 +121,16 @@ step after it), for FMI 2.0 also the ``fmi2Terminated`` query answered 1,
 and when every recorded output read after the refusal equals its value at
 10800 s. The
 job writes the call log next to the outputs.
+
+On Linux the process can die at its exit after a complete run, as under
+OMSimulator (see :ref:`compat-omsimulator`): 3 of about 200 CI jobs ended
+with ``corrupted double-linked list`` after every level had passed. The
+process therefore writes its receipt, prints its verdict as its last line and
+only then exits. The driver keeps that verdict when the process ends with the
+exit code it announced, or with SIGSEGV or SIGABRT after that line; the
+receipt then carries a note naming the crash. Another signal, a crash before
+the last line, any other exit code, or no exit within 20 minutes fails the
+run, and a passed L1 in a receipt already written becomes a failed one.
 
 .. _compat-omsimulator:
 

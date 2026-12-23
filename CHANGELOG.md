@@ -426,6 +426,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- The FMU and EnergyPlus adapters of a TMHP that another package carries under
+  its own name use that copy's classes, and the models of the copy read the
+  copy's data files for their default inputs
+  ([#351](https://github.com/bet-lab/TMHP/issues/351), merged 2026-12-23). Both
+  named `tmhp` absolutely: they took the classes and data of the TMHP installed
+  beside the copy, and failed when that one was too old or when there was none.
+  An FMU built from a copy still runs the installed `tmhp`, because its script
+  is loaded outside any package.
 - Three scripts under `validation/` that stopped on a fresh clone
   ([#398](https://github.com/bet-lab/TMHP/issues/398), merged 2026-12-23).
   Without hplib's records, `auxiliary_power/pto_proxy.py` now stops before

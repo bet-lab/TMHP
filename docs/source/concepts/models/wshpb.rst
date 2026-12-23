@@ -9,8 +9,8 @@ WSHPB theory
    <span class="glossary" data-term="wshpb">WSHPB</span>
 
 The |wshpb| heats a hot-water tank with heat from water whose temperature you give: a well, a lake, or
-the loop of another simulation. It is the boiler of :doc:`gshpb` with water in place of the ground, and
-this page describes the differences. For a working example and the main inputs, see the
+the loop of another simulation. It is the :doc:`ground-source boiler <gshpb>` with water in place of the
+ground, and this page describes the differences. For a working example and the main inputs, see the
 :doc:`WSHPB guide </models/wshpb>`.
 
 Overview

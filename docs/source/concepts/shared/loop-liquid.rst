@@ -57,6 +57,7 @@ In heating the coldest liquid is the one that leaves the evaporator (``T_bhe_f_i
 limit is held there.
 
 .. list-table::
+    :class: stack-narrow
     :header-rows: 1
     :widths: 34 26 40
 
@@ -77,19 +78,21 @@ limit is held there.
 The last two rows come with an :class:`tmhp.OperatingLimitWarning` that names the limit and the
 temperature the request would have needed.
 
+The comments of this example give the duty and the temperature of the liquid that leaves the evaporator:
+
 .. code-block:: python
 
    import tmhp
 
-   gshpb = tmhp.GroundSourceHeatPumpBoiler()                         # 8 kW, 25 % ethylene glycol
-   gshpb.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)    # 8.0 kW, leaves at −2.6 °C
-   gshpb.analyze_steady(T_tank_w=50, T_source=-6, Q_ref_tank=8000)   # 6.2 kW, leaves at −7.9 °C
-   gshpb.analyze_steady(T_tank_w=50, T_source=-10, Q_ref_tank=8000)  # off: source_fluid_freezing
+   gshpb = tmhp.GroundSourceHeatPumpBoiler()  # 25 % ethylene glycol
+   gshpb.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)     # 8.0 kW at −2.6 °C
+   gshpb.analyze_steady(T_tank_w=50, T_source=-6, Q_ref_tank=8000)    # 6.2 kW at −7.9 °C
+   gshpb.analyze_steady(T_tank_w=50, T_source=-10, Q_ref_tank=8000)   # off
 
    water = tmhp.GroundSourceHeatPumpBoiler(source_fluid="water")
-   water.analyze_steady(T_tank_w=50, T_source=10, Q_ref_tank=8000)   # 8.0 kW, leaves at 7.1 °C
-   water.analyze_steady(T_tank_w=50, T_source=5, Q_ref_tank=8000)    # 5.7 kW, leaves at 3.0 °C
-   water.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)    # off: source_fluid_freezing
+   water.analyze_steady(T_tank_w=50, T_source=10, Q_ref_tank=8000)    # 8.0 kW at 7.1 °C
+   water.analyze_steady(T_tank_w=50, T_source=5, Q_ref_tank=8000)     # 5.7 kW at 3.0 °C
+   water.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)     # off
 
 In ``analyze_dynamic`` the limit is held on the liquid while the compressor runs
 (``T_bhe_f_in_running [°C]``). Every step carries the same keys, and one warning at the end of the run

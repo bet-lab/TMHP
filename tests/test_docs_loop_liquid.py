@@ -167,7 +167,7 @@ def test_the_examples_deliver_what_their_comments_say(page: str) -> None:
     assert len(calls) == 6
     for name, tank, source, duty, comment in calls:
         row = models[name].analyze_steady(T_tank_w=float(tank), T_source=float(source), Q_ref_tank=float(duty))
-        if comment == "off: source_fluid_freezing":
+        if comment == "off":
             assert (row["hp_is_on"], row["failure_reason"]) == (False, "source_fluid_freezing")
             assert row["Q_ref_tank [W]"] == row["E_tot [W]"] == 0
             continue

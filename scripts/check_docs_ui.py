@@ -407,11 +407,17 @@ MOVED_PAGES = (
     ("concepts/models/gshpb.html#source-fluid", "concepts/shared/loop-liquid.html#source-fluid"),
     ("concepts/models/gshpb.html#ground-loop-liquid-and-its-freezing-limit", "concepts/shared/loop-liquid.html"),
     ("concepts/models/gshpb.html#stc-preheat", "concepts/shared/subsystems.html#stc-preheat"),
-    ("concepts/models/gshpb.html#the-solar-preheat-circuit", "concepts/shared/subsystems.html#the-solar-preheat-circuit"),
+    (
+        "concepts/models/gshpb.html#the-solar-preheat-circuit",
+        "concepts/shared/subsystems.html#the-solar-preheat-circuit",
+    ),
     ("concepts/models/gshpb.html#stc-tank-loop", "concepts/shared/subsystems.html#stc-tank-loop"),
     ("concepts/models/gshpb.html#the-solar-tank-loop", "concepts/shared/subsystems.html#the-solar-tank-loop"),
     ("concepts/models/gshpb.html#pv-ess", "concepts/shared/subsystems.html#pv-ess"),
-    ("concepts/models/gshpb.html#solar-power-and-a-battery", "concepts/shared/subsystems.html#solar-power-and-a-battery"),
+    (
+        "concepts/models/gshpb.html#solar-power-and-a-battery",
+        "concepts/shared/subsystems.html#solar-power-and-a-battery",
+    ),
     ("concepts/models/gshpb.html#gshpb-g-function-figure", "concepts/shared/bore-fields.html#ground-fields-chart"),
     # The figure's number on the guide, from before the guide and the theory were two pages.
     ("models/gshpb.html#id2", "concepts/shared/bore-fields.html#ground-fields-chart"),

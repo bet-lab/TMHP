@@ -54,13 +54,14 @@ given.
         full in ``cop_sys [-]`` and warms the liquid on its way to the evaporator. ``hydraulic_pump``
         replaces it with a pump model.
     * - ``UA_ground``
-      - An approach of 3.47 K at the leaving end of the evaporator, at the rated loop flow
-        (:doc:`/validation/defaults`, *Heat-exchanger conductance*).
+      - The evaporator that leaves 3.47 K between the outgoing liquid and the evaporating refrigerant, at
+        the rated loop flow (:doc:`/validation/defaults`, *Heat-exchanger conductance*).
     * - ``m_dot_w_rated``
       - The water flow through the plate condenser that the nameplate heat warms by 5 K
         (``dT_w_rated``). ``0`` selects a coil without circulating water; give its ``UA_tank_hx``.
     * - ``UA_tank_hx``
-      - An approach of 2.01 K at the leaving end of the plate condenser, at that water flow.
+      - The plate condenser that leaves 2.01 K between the condensing refrigerant and the outgoing water, at
+        that water flow.
     * - ``rps_rated``
       - The compressor speed that delivers the nameplate at :doc:`B0/W55 </concepts/shared/compressor>`,
         with water at 50 °C entering the condenser and at 55 °C leaving it.
@@ -148,10 +149,12 @@ Cycle closures
 Two rules hold in every running row.
 
 - **Superheat.** The gas leaves the evaporator no hotter than the liquid that enters it. The superheat
-  is ``dT_superheat`` or the evaporator approach less ``dT_hx_min``, whichever is smaller.
+  is ``dT_superheat``, or the evaporator approach (the entering liquid less the evaporating refrigerant)
+  less ``dT_hx_min``, whichever is smaller.
 - **Tank heat exchanger.** The condensing temperature follows from the heat that is delivered, not from
-  the request: ``Q_ref_tank = K_tank_hx × dT_ref_tank``. ``dT_ref_tank [K]`` is the approach at which
-  the cycle ran. This matters where the compressor is at its lowest or highest speed.
+  the request: ``Q_ref_tank = K_tank_hx × dT_ref_tank``. ``dT_ref_tank [K]``, the condensing refrigerant
+  less the tank water, is the difference the cycle ran at. This matters where the compressor is at its
+  lowest or highest speed.
 
 .. dropdown:: How the approaches are found
 

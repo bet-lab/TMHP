@@ -341,8 +341,8 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="111">            <span class="bp">self</span><span class="o">.</span><span class="n">api</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span>
 </span><span data-line="112">
 </span><span data-line="113">
-</span><span data-line="114"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
-</span><span data-line="115"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.integrations</span><span class="w"> </span><span class="kn">import</span> <span class="n">_fmi_common</span>
+</span><span data-line="114"><span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
+</span><span data-line="115"><span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_fmi_common</span>
 </span><span data-line="116">
 </span><span data-line="117"><span class="c1"># --- Configuration (read once at import) ------------------------------------</span>
 </span><span data-line="118"><span class="n">REF</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;TMHP_ASHPB_REF&quot;</span><span class="p">,</span> <span class="s2">&quot;R290&quot;</span><span class="p">)</span>

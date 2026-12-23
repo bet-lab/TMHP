@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:06:55+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T00:31:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -345,7 +345,10 @@ failure) gets the same blocked receipt; one MATLAB started and died in fails.</p
 four scenarios, and L3 passes (the refusal in S3, both S2 step
 sizes). Every receipt records a largest difference of 0 from the
 same-machine reference. FMPy’s recorder keeps no String variables,
-so <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is not compared on this host.</p>
+so <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is not compared on this host. On Linux the
+process can die at its exit after a complete run (3 of about 200 CI
+jobs of four runs each); the receipt notes it (see
+<a class="reference internal" href="../contributing/host-tests.html#compat-fmpy"><span class="std std-ref">Running FMPy</span></a>).</p>
 <p>Checked on 2026-12-19 (<a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">CI run</a>).</p>
 </td>
 </tr>
@@ -621,7 +624,7 @@ the FMI++ TRNSYS FMU Export Utility, <a class="reference external" href="https:/
 </section>
 <div class="moved-sections" hidden><a href="../contributing/host-tests.html" tabindex="-1"><span class="moved-anchor" id="running-the-tests" data-hash="running-the-tests"></span><span class="moved-anchor" id="running-fmusim" data-hash="running-fmusim"></span><span class="moved-anchor" id="compat-fmusim" data-hash="compat-fmusim"></span><span class="moved-anchor" id="running-fmpy" data-hash="running-fmpy"></span><span class="moved-anchor" id="running-omsimulator" data-hash="running-omsimulator"></span><span class="moved-anchor" id="compat-omsimulator" data-hash="compat-omsimulator"></span><span class="moved-anchor" id="coupling-with-modelica-buildings" data-hash="coupling-with-modelica-buildings"></span><span class="moved-anchor" id="running-simulink" data-hash="running-simulink"></span><span class="moved-anchor" id="compat-simulink" data-hash="compat-simulink"></span><span class="moved-anchor" id="manual-hosts" data-hash="manual-hosts"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

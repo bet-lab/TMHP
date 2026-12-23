@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB’s tank state and advances it through step()..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T00:31:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -429,8 +429,10 @@ value.</p></li>
 <code class="docutils literal notranslate"><span class="pre">SIGABRT</span></code> when its process exits, after a complete run whose result file
 is already written: 1 of 1500 runs with the adapters’ defaults, 0 of 1500
 with <code class="docutils literal notranslate"><span class="pre">OPENBLAS_NUM_THREADS=1</span></code> set in the environment
-(<a class="reference internal" href="../contributing/host-tests.html#compat-omsimulator"><span class="std std-ref">Running OMSimulator</span></a>). Judge such a run by its result file, not by
-the exit status alone.</p></li>
+(<a class="reference internal" href="../contributing/host-tests.html#compat-omsimulator"><span class="std std-ref">Running OMSimulator</span></a>). A Linux process that runs the FMU in FMPy can
+end the same way, in 3 of about 200 CI jobs of four runs each
+(<a class="reference internal" href="../contributing/host-tests.html#compat-fmpy"><span class="std std-ref">Running FMPy</span></a>). Judge such a run by its result file, not by the exit
+status alone.</p></li>
 </ul>
 <p>Both adapters intentionally target Co-Simulation only:</p>
 <ul class="simple">
@@ -765,7 +767,7 @@ same schedule, especially <code class="docutils literal notranslate"><span class
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

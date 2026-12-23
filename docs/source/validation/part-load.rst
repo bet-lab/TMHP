@@ -251,7 +251,7 @@ speed, which takes some of it back. Their balance is measured by
 ``validation/fixed_boundary_plr/decompose`` on the running cycle: with the
 default maps the same model gains 0.8 % between full load and the speed floor
 (R32, 7 °C air, water entering at 42.5 °C); ASHP, at pressure
-ratios of 2.4 to 2.6 at full load, changes by −6 to +22 %. (These ends are the
+ratios of 2.2 to 2.6 at full load, changes by −25 to +22 %. (These ends are the
 smallest duties that run, where the coil is turned down.) None of these shapes
 is prescribed.
 
@@ -295,7 +295,8 @@ follow from the compressor maps and the outdoor coil.
 
     At air 7 °C, water entering at 42.5 °C and 9 kW R32 the outdoor fan stays
     above 19 % of rated flow over the whole sweep and the air-side temperature
-    drop stays within 5.20 K; the ASHP sweep stays above 34 % and 6.6 K.
+    drop stays within 5.20 K; the ASHP sweep stays above 15 % and within
+    12.5 K.
     Below the smallest duty that runs the model
     does not run (``failure_reason == "compressor_min_speed"``,
     :mod:`tmhp.min_capacity`): in panel (a) each curve ends at its floor (the
@@ -418,11 +419,14 @@ defrost off (the sweep isolates what the correlations and heat exchangers do as
 the load moves), from the maximum capacity down to below the speed floor. The
 horizontal axis is the refrigerant-side coil duty over its maximum at the same
 temperatures (``AirSourceHeatPump.max_capacity``), and the nameplate is the
-3.5 kW cooling capacity for both duties. The COP and EER divide the heat the
-indoor air carries by the electrical input; that heat differs from the coil duty
-by at most 1.3 % over the six curves. The maximum is the top speed's, 120 rev/s,
-except in heating at +2 and +7 °C: there a coil reaches its largest airflow
-first and the ceiling is at 119 and 104 rev/s (``capacity_binding == "cycle"``).
+3.5 kW cooling capacity for both duties. Cooling is at
+:ref:`the default room humidity <ashp-default-room-humidity>`, 47 %, and its
+heat is the sensible and the latent heat together. The COP and EER divide the
+heat the indoor air carries by the electrical input; that heat differs from the
+coil duty by at most 1.3 % over the six curves. The maximum is the top speed's,
+120 rev/s, except in heating at +2 and +7 °C: there a coil reaches its largest
+airflow first and the ceiling is at 119 and 104 rev/s
+(``capacity_binding == "cycle"``).
 
 .. list-table::
     :header-rows: 1
@@ -457,38 +461,38 @@ first and the ceiling is at 119 and 104 rev/s (``capacity_binding == "cycle"``).
       - 4.80
       - 3.28
     * - Cooling, 35 °C
-      - 0.89 kW
-      - 5.93 kW
-      - 59 %
-      - 3.53
-      - 4.09
-      - 2.20
+      - 0.98 kW
+      - 7.04 kW
+      - 50 %
+      - 3.24
+      - 4.34
+      - 2.43
     * - Cooling, 30 °C
-      - 0.91 kW
-      - 6.09 kW
-      - 57 %
-      - 4.02
-      - 4.73
-      - 2.46
+      - 1.01 kW
+      - 7.30 kW
+      - 48 %
+      - 3.71
+      - 5.03
+      - 2.74
     * - Cooling, 25 °C
-      - 0.90 kW
-      - 6.25 kW
-      - 56 %
-      - 3.78
-      - 5.51
-      - 2.76
+      - 1.05 kW
+      - 7.53 kW
+      - 46 %
+      - 4.27
+      - 5.90
+      - 3.07
 
 Each of the six curves rises as the load falls down to a peak near the bottom of
 its range, and falls over the last stretch, where the only operating points of a
 smaller request turn a fan down towards its smallest airflow (a request
 runs wherever an operating point delivers it); the COP at the end of each curve
-is 27 to 48 % under the peak. From the maximum to the minimum COP rises by 8 to
-18 % in heating and by 37 to 63 % in cooling, against 1 to 16 % for the
+is 27 to 42 % under the peak. From the maximum to the minimum COP rises by 8 to
+18 % in heating and by 33 to 39 % in cooling, against 1 to 16 % for the
 ASHPB curves above. At 3.5 kW, heating at +7 °C goes from COP 3.28 at the
 maximum to 4.80 at the nameplate and 3.55 at the minimum, and cooling at 35 °C
-from 2.20 to 4.09 and 3.53. The maps' data cover the middle of each curve: the
-flag is clear from 27–32 % to 92–100 % of the maximum in heating and from 45–46 %
-to 94–96 % in cooling, so in cooling everything below about 45 % of the maximum,
+from 2.43 to 4.34 and 3.24. The maps' data cover the middle of each curve: the
+flag is clear from 27–32 % to 92–100 % of the maximum in heating and from 37–38 %
+to 94–95 % in cooling, so in cooling everything below about 37 % of the maximum,
 the rise to the peak and the fall after it, is extrapolated.
 
 

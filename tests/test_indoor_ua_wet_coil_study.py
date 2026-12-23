@@ -599,7 +599,7 @@ def test_what_a_scan_of_the_conductance_reaches(committed):
         assert 0.0 <= best.best_minus_scale_5_and_above_pct_points_max[path, "all"] < 0.02, path
     # With every row at its best conductance of the scan: the wet coil leaves the two smaller units 9 % low,
     assert [round(v, 1) for v in best.cop_bias_pct["wet"][slugs]] == [-9.3, -9.0, -3.1, 4.4, 14.2]
-    # the dry coil of the parity path is low for every unit,
+    # the dry coil is low for every unit,
     assert [round(v, 1) for v in best.cop_bias_pct["dry"][slugs]] == [-9.6, -9.9, -10.5, -6.6, -1.7]
     assert best.cop_bias_pct["dry", "all"] == pytest.approx(-7.67, abs=0.01)
     # and so is heating (-4.0 % over all units with the estimated coil temperature, before #280).
@@ -670,12 +670,13 @@ def test_candidate_rules_out_of_sample(committed):
 
 def test_no_rule_improves_the_shipped_parity_results_as_the_default(committed):
     summary = committed[study.DEFAULT_SUMMARY_NAME].set_index(["rule", "path", "slug"]).sort_index()
-    # The shipped figures of the two parity paths of these units, and of the two together.
+    # The shipped figures of the two parity paths of these units, cooling at each row's room humidity and heating,
+    # and of the two together.
     before = summary.xs(("constant", "all"), level=("rule", "slug"))
-    assert before.cop_bias_pct_shipped["dry"] == pytest.approx(-12.85, abs=0.01)
+    assert before.cop_bias_pct_shipped["wet"] == pytest.approx(-3.10, abs=0.01)
     assert before.cop_bias_pct_shipped["heat"] == pytest.approx(-5.85, abs=0.01)
-    assert before.cop_bias_pct_shipped["parity"] == pytest.approx(-9.35, abs=0.01)
-    assert before.cop_MAPE_pct_shipped["parity"] == pytest.approx(10.12, abs=0.01)
+    assert before.cop_bias_pct_shipped["parity"] == pytest.approx(-4.47, abs=0.01)
+    assert before.cop_MAPE_pct_shipped["parity"] == pytest.approx(8.49, abs=0.01)
     assert before.scored_shipped["parity"] == before.points["parity"] == 360
     # ... which are those of the committed per-unit results.
     shipped = pd.concat([pd.read_csv(RESULTS / f"{slug}.csv") for slug in study.UNITS])
@@ -683,30 +684,38 @@ def test_no_rule_improves_the_shipped_parity_results_as_the_default(committed):
     assert len(shipped) == 360 and shipped.usable.all()
     assert before.cop_bias_pct_shipped["parity"] == pytest.approx(relative.mean(), rel=1e-9)
     assert before.cop_MAPE_pct_shipped["parity"] == pytest.approx(relative.abs().mean(), rel=1e-9)
-    # Every rule lowers both paths, on the rows it still scores, and raises the error of the two together.
+    # Every rule lowers both paths, on the rows it still scores, and raises the error of the two together. So it
+    # does with the dry coil.
     for rule in study.RULES:
         of_rule = summary.xs((rule, "all"), level=("rule", "slug"))
-        for path in ("dry", "heat", "parity"):
-            assert of_rule.cop_bias_pct[path] < of_rule.cop_bias_pct_shipped[path] - 2.5, (rule, path)
-            assert of_rule.cop_bias_pct_common[path] < of_rule.cop_bias_pct_shipped_common[path] - 2.5, (rule, path)
-            assert of_rule.cop_MAPE_pct[path] > of_rule.cop_MAPE_pct_shipped[path] + 2.0, (rule, path)
-        assert -14.5 < of_rule.cop_bias_pct["parity"] < -13.0, rule
+        for path, lower, error in (("wet", 1.9, None), ("heat", 2.5, 2.0), ("parity", 2.4, 0.8), ("dry", 2.5, 2.0)):
+            assert of_rule.cop_bias_pct[path] < of_rule.cop_bias_pct_shipped[path] - lower, (rule, path)
+            assert of_rule.cop_bias_pct_common[path] < of_rule.cop_bias_pct_shipped_common[path] - lower, (rule, path)
+            if error is not None:
+                assert of_rule.cop_MAPE_pct[path] > of_rule.cop_MAPE_pct_shipped[path] + error, (rule, path)
+        assert -8.0 < of_rule.cop_bias_pct["parity"] < -6.9, rule
         assert of_rule.scored["dry"] <= 180 and of_rule.scored["wet"] == 180
+        # In cooling alone the error falls, but for the nameplate rule: a smaller conductance brings the larger
+        # units, which run high, down.
+        assert (of_rule.cop_MAPE_pct["wet"] < of_rule.cop_MAPE_pct_shipped["wet"]) == (rule != "nameplate"), rule
     one = summary.xs(("constant", "all"), level=("rule", "slug"))
-    assert one.cop_bias_pct["dry"] == pytest.approx(-18.11, abs=0.01) and one.scored["dry"] == 179
-    assert one.cop_bias_pct["heat"] == pytest.approx(-9.28, abs=0.01) and one.scored["heat"] == 179
-    assert one.cop_bias_pct["parity"] == pytest.approx(-13.69, abs=0.01) and one.scored["parity"] == 358
-    assert one.cop_MAPE_pct["parity"] == pytest.approx(14.24, abs=0.01)
-    # On the wet cooling path a rule lowers the bias as well, and the error with it for all but the nameplate rule.
     assert one.cop_bias_pct["wet"] == pytest.approx(-5.79, abs=0.01)
     assert one.cop_MAPE_pct["wet"] == pytest.approx(8.70, abs=0.01)
-    assert one.cop_MAPE_pct["wet"] < one.cop_MAPE_pct_shipped["wet"]
+    assert one.cop_bias_pct["heat"] == pytest.approx(-9.28, abs=0.01) and one.scored["heat"] == 179
+    assert one.cop_bias_pct["parity"] == pytest.approx(-7.53, abs=0.01) and one.scored["parity"] == 359
+    assert one.cop_MAPE_pct["parity"] == pytest.approx(9.54, abs=0.01)
+    assert one.cop_bias_pct["dry"] == pytest.approx(-18.11, abs=0.01) and one.scored["dry"] == 179
     # As the default the reference state is re-solved: the largest unit's rated speed rises from 51 to 60 rev/s.
-    assert summary.rps_rated["constant", "dry", LARGE] == pytest.approx(60.4, abs=0.05)
-    # By unit, one conductance moves the smallest unit up and the three larger ones down, the largest by 11 points.
+    assert summary.rps_rated["constant", "wet", LARGE] == pytest.approx(60.4, abs=0.05)
+    # By unit, one conductance moves the smallest unit up and the three larger ones down, the largest by 8 points.
     change = summary.cop_bias_pct["constant", "parity"] - summary.cop_bias_pct_shipped["constant", "parity"]
-    assert change[SMALL] == pytest.approx(2.06, abs=0.01) and change[LARGE] == pytest.approx(-10.93, abs=0.01)
-    assert (change[["daikin_rxm35a", "daikin_rxm42a", LARGE]] < -4.0).all()
+    assert change[SMALL] == pytest.approx(1.40, abs=0.01) and change[LARGE] == pytest.approx(-7.69, abs=0.01)
+    assert (change[["daikin_rxm35a", "daikin_rxm42a", LARGE]] < -3.0).all()
+    # The two largest units come closer to the catalogue in cooling and go further from it in heating.
+    for slug in ("daikin_rxm42a", LARGE):
+        now, shipped_bias = summary.cop_bias_pct["constant"], summary.cop_bias_pct_shipped["constant"]
+        assert abs(now["wet", slug]) < abs(shipped_bias["wet", slug]), slug
+        assert abs(now["heat", slug]) > abs(shipped_bias["heat", slug]), slug
 
 
 # ---------------------------------------------------------------------------
@@ -771,15 +780,16 @@ def test_docs_prose_quotes_the_study(committed):
     scan_summary = committed[study.SCAN_SUMMARY_NAME]
     best = scan_summary[scan_summary.which == "best"].set_index(["path", "slug"]).sort_index()
     assert best.best_minus_scale_5_and_above_pct_points_max.xs("all", level="slug").between(0.0, 0.01).all()
-    # "low for every unit", and "every rule lowers both parity paths".
-    assert (best.cop_bias_pct["dry"][list(study.UNITS)] < 0.0).all()
+    # "the heating rows ..., low for every unit", "every rule lowers both parity paths and raises the mean absolute
+    # error of the two together".
     assert (best.cop_bias_pct["heat"][list(study.UNITS)] < 0.0).all()
     for rule in study.RULES:
-        for path in ("dry", "heat"):
+        for path in ("wet", "heat"):
             assert summary.cop_bias_pct[rule, path, "all"] < summary.cop_bias_pct_shipped[rule, path, "all"], (
                 rule,
                 path,
             )
+        assert summary.cop_MAPE_pct[rule, "parity", "all"] > summary.cop_MAPE_pct_shipped[rule, "parity", "all"], rule
     # Rows of the pass with the solved conductance whose indoor airflow is below the published one.
     cooling = committed[study.COOLING_NAME].merge(
         units.airflow_m3_s.rename("published"), left_on="slug", right_index=True
@@ -851,16 +861,19 @@ def test_docs_prose_quotes_the_study(committed):
         f"{min(held[r]['shr_abs_error_mean'] for r in study.RULES):.2f} to "
         f"{max(held[r]['shr_abs_error_mean'] for r in study.RULES):.2f} off with any rule",
         # As the default.
-        f"the cooling rows with the dry coil go from {_signed(one.cop_bias_pct_shipped['dry'])} % to "
-        f"{_signed(one.cop_bias_pct['dry'])} % and the heating rows from {_signed(one.cop_bias_pct_shipped['heat'])} % "
-        f"to {_signed(one.cop_bias_pct['heat'])} %",
+        f"the cooling rows go from {_signed(one.cop_bias_pct_shipped['wet'])} % to {_signed(one.cop_bias_pct['wet'])} % "
+        f"(mean absolute error {one.cop_MAPE_pct_shipped['wet']:.1f} % to {one.cop_MAPE_pct['wet']:.1f} %) and the "
+        f"heating rows from {_signed(one.cop_bias_pct_shipped['heat'])} % to {_signed(one.cop_bias_pct['heat'])} % "
+        f"({one.cop_MAPE_pct_shipped['heat']:.1f} % to {one.cop_MAPE_pct['heat']:.1f} %)",
         f"the bias goes from {_signed(one.cop_bias_pct_shipped['parity'])} % to {_signed(one.cop_bias_pct['parity'])} % "
         f"and the mean absolute error from {one.cop_MAPE_pct_shipped['parity']:.1f} % to "
         f"{one.cop_MAPE_pct['parity']:.1f} %, with {one.scored['parity']} of the {one.points['parity']} rows scored",
         f"between {_signed(max(parity))} % and {_signed(min(parity))} %",
-        f"from {_signed(one.cop_bias_pct_shipped['wet'])} % to {_signed(one.cop_bias_pct['wet'])} % "
-        f"(mean absolute error {one.cop_MAPE_pct_shipped['wet']:.1f} % to {one.cop_MAPE_pct['wet']:.1f} %)",
-        f"the dry-coil cooling rows are still {_signed(best.cop_bias_pct['dry', 'all'])} % and the heating rows "
+        f"With a dry indoor coil the same rule moves the cooling bias from {_signed(one.cop_bias_pct_shipped['dry'])} % "
+        f"to {_signed(one.cop_bias_pct['dry'])} %",
+        f"the cooling rows are at {_signed(best.cop_bias_pct['wet', 'all'])} %, from "
+        f"{_signed(best.cop_bias_pct['wet', SMALL])} % for the 2.0 kW unit to "
+        f"{_signed(best.cop_bias_pct['wet', LARGE])} % for the 5.0 kW unit, and the heating rows at "
         f"{_signed(best.cop_bias_pct['heat', 'all'])} %, low for every unit",
         f"on {180 - int(best.rows_highest_at_the_largest_scale.xs('all', level='slug').min())} of the 180 rows of a path "
         f"at most",

@@ -31,7 +31,7 @@ What you give
       - :class:`~tmhp.AirSourceHeatPump` (4 kW, R32)
       - ISO 5151 T1 cooling: outdoor 35 °C, indoor 27 °C
       - ``Q_r_iu`` (load: negative heating, positive cooling), ``T0``
-        (outdoor air), ``T_a_room``
+        (outdoor air), ``T_a_room``; in cooling ``RH_room``, 47 % unless given
     * - GSHP — ground to air, heating and cooling
       - :class:`~tmhp.GroundSourceHeatPump` (4 kW, R32)
       - ISO 13256-1 ground-loop cooling: liquid entering 25 °C, indoor 27 °C

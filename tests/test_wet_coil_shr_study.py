@@ -675,7 +675,7 @@ def test_docs_prose_quotes_the_study(committed, held):
         f"all {numbers['scored_wet_net']} rows",
         f"raises it by {numbers['catalogue_adp_fan_minus_adp_K_mean']:.2f} K on average",
         # The held units.
-        f"the {len(held)} cooling rows of the two units are run wet as well",
+        f"the {len(held)} cooling rows of the two units are run both ways as well",
         f"The published ratio lies between {held_low.shr_catalog.min():.2f} and {held_low.shr_catalog.max():.2f} on "
         f"{len(held_low)} of the {len(held)} rows",
         f"The two correlate weakly (*r* = {held_numbers['shr_correlation']:.2f}, mean absolute difference "

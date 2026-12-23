@@ -430,7 +430,7 @@ How each family answers a point the control cannot hold:
   the boilers below.
 
   For ASHP, :ref:`ashp-part-load` states the outcomes for a refused request,
-  among them a cooling request with a room humidity just under the ceiling,
+  among them a cooling request just under the ceiling with a wet indoor coil,
   which can run at the ceiling, a little above the request. As for ASHPB
   below, the control also acts on a candidate whose coils do not carry the
   cycle, so the coil margins the search reads are those of the controlled

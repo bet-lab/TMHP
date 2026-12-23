@@ -35,8 +35,8 @@ COP over the year
 =================
 
 ``cop_sys [-]`` times ``E_tot [W]`` is the heat the room air received or
-gave up in a step. Sum it over the hours of one mode and divide by the
-electricity of those hours.
+gave up in a step, latent heat included where the coil condensed water. Sum it
+over the hours of one mode and divide by the electricity of those hours.
 
 .. code-block:: python
 

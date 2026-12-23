@@ -40,10 +40,11 @@ to the best the fans can do in this model, not a prediction of a
 controller.
 
 How much rides on it, for the default 4 kW unit (cooling at 35 °C outdoor and
-a 27 °C room, heating at 7 °C outdoor and a 20 °C room). The search runs the
-indoor fan at its largest flow, 0.232 m³/s, in three of the four cases. In
-heating at 2 kW it stops at 0.229 m³/s, where the total input is within 0.1 W
-of the input at the largest flow, inside the tolerance of the search:
+a 27 °C room at the default 47 % humidity, heating at 7 °C outdoor and a 20 °C
+room). The search runs the indoor fan at its largest flow, 0.232 m³/s, in three
+of the four cases. In heating at 2 kW it stops at 0.229 m³/s, where the total
+input is within 0.1 W of the input at the largest flow, inside the tolerance of
+the search:
 
 .. list-table:: System COP by fan flow
    :name: ashp-fan-cop
@@ -59,33 +60,34 @@ of the input at the largest flow, inside the tolerance of the search:
    * - Least power (the model)
      - 5.28
      - 5.59
-     - 3.99
+     - 4.29
      - 4.72
    * - Indoor fan held at 70 % of its largest flow
      - 5.00
      - 5.36
-     - 3.35
+     - 4.05
      - 4.18
    * - Indoor fan held at 50 %
-     - 4.44
+     - 4.72
      - 4.90
-     - 2.65
+     - 3.62
      - 3.54
    * - Both fans held at their largest flow
      - 5.00
      - 5.07
-     - 3.99
+     - 4.29
      - 4.65
 
-With the indoor flow at half, the COP is 16 % and 12 % lower at half load and
-34 % and 25 % lower at nameplate load: the coil needs a larger temperature
-difference to carry the duty, and the compressor pays for it. Holding both
+With the indoor flow at half, the COP is 11 % and 12 % lower at half load and
+16 % and 25 % lower at nameplate load: the coil needs a larger temperature
+difference to carry the duty, and the compressor pays for it. In cooling the
+colder coil also takes more water out of the air, and the latent heat makes up
+part of the lost flow. Holding both
 fans at full flow costs 5 % and 9 % at half load — the outdoor fan draws
 more than the compressor saves — and at most 1.6 % at nameplate load. At half
-the indoor flow the unit no longer carries its nameplate either: its coil
-takes 3.90 kW in cooling and gives 3.98 kW in heating (refrigerant side),
-and the figures in that row are at those duties. A fan is held at one flow
-with equal limits:
+the indoor flow the unit no longer carries its nameplate in heating: its coil
+gives 3.98 kW (refrigerant side), and the figure in that row is at that duty.
+A fan is held at one flow with equal limits:
 
 .. code-block:: python
 
@@ -195,9 +197,10 @@ against the same model with that standard air on both coils:
   7 °C / 20 °C at nameplate capacity and at most 0.4 % higher down to −15 °C,
   at nameplate capacity or half load.
 - **Cooling.** Both coils move warm, lighter air. At 35 °C outdoors and a
-  27 °C room the evaporating temperature at nameplate capacity is 0.5 K lower
-  and the COP 2.7 % lower (1.7 % at half load); at a 30 °C room the COP at
-  nameplate capacity is 3.0 % lower, 3.5 % at 45 °C outdoors.
+  27 °C room the evaporating temperature at nameplate capacity is 0.2 K lower
+  and the COP 1.8 % lower (1.7 % at half load); at a 30 °C room the COP at
+  nameplate capacity is 1.9 % lower, 2.4 % at 45 °C outdoors (room humidity at
+  its default).
 - **Ceiling.** The largest duty the indoor coil carries inside the approach
   bounds (``dT_approach_bounds``) falls with the room-air density, by 1.3 % at
   a 20 °C room. It is the heating ceiling of the default unit in mild
@@ -216,7 +219,7 @@ in the volume flow at the rated static pressure. The fan laws give a pressure
 rise, and so a fan power, proportional to the air density at a fixed volume
 flow; that is not applied. Applied, it would add 16 % to the outdoor fan's
 power at −25 °C, which is 0.35 to 0.52 % of the total input, and
-take 0.34 to 0.42 % off the total input at 35 °C. Humidity is left out — per cubic metre moist air
+take 0.38 to 0.43 % off the total input at 35 °C. Humidity is left out — per cubic metre moist air
 carries 0.2 to 0.4 % more sensible heat capacity than dry air at room and
 summer conditions — and so is altitude (one standard atmosphere; 18 % less
 density at 1 600 m).
@@ -246,10 +249,11 @@ fan's largest airflow unless ``dV_iu_fan_a_max`` is given.
 
 The airflow decides the supply-air temperature and, through the indoor coil's
 approach, most of the temperature lift. At the default a unit delivering its
-nameplate capacity supplies air about 14 K from the room: 34 °C in heating at a
-20 °C room, 12 °C in cooling at a 27 °C room, with the refrigerant saturated
-16 K from the room air. The indoor fan draws about 0.6 % of the
-nameplate capacity at rated flow, both fans together 1.5 to 2.1 %.
+nameplate capacity supplies air at 34 °C in heating a 20 °C room and at 15 °C
+in cooling a 27 °C room at the default humidity, with the refrigerant saturated
+16 K and 14 K from the room air. In cooling the air changes temperature less,
+because part of the duty is latent heat. The indoor fan draws about 0.6 % of the
+nameplate capacity at rated flow, both fans together 1.3 to 2.1 %.
 
 Because the fan power is small against the compressor's, the least-power
 operating point keeps the indoor fan at its largest airflow, to the tolerance
@@ -276,10 +280,8 @@ A unit that slows its fan for comfort is described with ``dV_iu_fan_a_max``.
 Wet indoor coil (cooling)
 =========================
 
-Without a room humidity the indoor coil is dry: all of the coil heat is
-sensible and the model removes no moisture. Give the room's relative humidity
-and a cooling coil that runs below the room air's dew point also condenses
-water:
+In cooling the indoor coil is a wet coil. Where it runs below the room air's
+dew point it condenses water, and the coil heat is sensible plus latent:
 
 .. code-block:: python
 
@@ -295,12 +297,30 @@ water:
    row["m_dot_iu_condensate [kg/s]"]  # 3.08e-4 (1.1 kg/h)
    row["Q_room_sensible [W]"]         # 3218: sensible, less the indoor fan's 23 W
    row["w_iu_a_out [kg/kg]"]          # 0.01007 (room air: 0.01120)
+   row["RH_room_source"]              # "given"
 
-``RH_room`` is a fraction (0–1) at ``T_a_room`` and one standard atmosphere;
+``RH_room`` is the relative humidity of the room air as a fraction (0–1) at
+``T_a_room`` and one standard atmosphere;
 :meth:`~tmhp.AirSourceHeatPump.max_capacity` takes the same argument and
-``analyze_dynamic`` a ``RH_room_schedule``. Heating does not read it (the
-indoor coil is the condenser there), nor does an off point, and ``None`` — the
-default — is the dry coil. A schedule holds one
+``analyze_dynamic`` a ``RH_room_schedule``.
+
+.. _ashp-default-room-humidity:
+
+**The default is 47 %.** Where no room humidity is given (``None``), a cooling
+point is solved at a relative humidity of 0.47
+(``tmhp.standard_conditions.RH_ROOM_COOLING_DEFAULT``). It is that of the
+indoor air of the standard rating condition for air-to-air cooling, 27 °C dry
+bulb and 19 °C wet bulb at 101 325 Pa (EN 14511-2:2022, Table 4). The relative
+humidity is held, not the humidity ratio, so the water in the air follows the
+room temperature: 10.5 g/kg at 27 °C, 8.8 g/kg at 24 °C. A row reports the
+humidity it was solved at as ``RH_room [-]`` and where it came from as
+``RH_room_source`` (``"given"`` or ``"default"``). The default describes the
+rating condition, not a room: give the humidity of the room where it is known.
+``RH_room=0``, air without water vapour, is the dry coil, with all of the coil
+heat sensible.
+
+Heating does not read ``RH_room`` (the indoor coil is the condenser there),
+nor does an off point. A schedule holds one
 entry per step (a list, an array or a Series). Only the cooling steps are
 read, each as ``RH_room`` is: a cooling step whose entry is not a number in
 0–1 stops the run with a ``ValueError`` that names the step, and what a
@@ -338,14 +358,14 @@ and the capacity ceiling are solved as before, with that driving difference.
 
 That statement is about the coil equation, not about every result. The
 searches around it treat a request the fans' smallest airflows refuse
-differently once a room humidity is given (*the two ends of the operating
-range*, below), also where no water condenses: the default 4 kW unit refuses
-``analyze_steady(1150, 0, 27)`` (0 W, ``"cycle_invalid"``) and, with
-``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``: the fans'
-smallest airflows refuse it from below) while 1 160 W runs — with no latent
+differently where the room air holds water vapour (*the two ends of the
+operating range*, below), also where none condenses: the default 4 kW unit
+answers a cooling request of 1 150 W at 0 °C outdoor and a 27 °C room with 0 W
+and ``"cycle_invalid"`` at ``RH_room=0``, and with 0 W and
+``"hx_not_converged"`` at ``RH_room=0.02`` (the fans'
+smallest airflows refuse it from below), while 1 160 W runs — with no latent
 heat either way, the coil at −1.5 °C being far above that room's dew point of
-−24 °C. Room air with no water vapour at all (``RH_room=0``) is solved as the
-dry coil is.
+−24 °C.
 
 What the model assumes:
 
@@ -423,7 +443,7 @@ What the model assumes:
       - Condensate [kg/h]
       - ``E_tot`` [W]
       - ``cop_sys``
-    * - none, 0.3
+    * - 0, 0.3
       - – / 8.0
       - 10.8
       - 4000 / 0
@@ -439,6 +459,14 @@ What the model assumes:
       - 0.31
       - 972
       - 4.09
+    * - 0.47 (default)
+      - 14.7
+      - 13.2
+      - 3402 / 598
+      - 0.85
+      - 0.87
+      - 927
+      - 4.29
     * - 0.5
       - 15.7
       - 13.9
@@ -475,12 +503,12 @@ What the model assumes:
 At a fixed total duty a wetter room needs a smaller temperature difference at
 the coil, so the evaporating temperature rises — while less of the duty is
 sensible cooling. In this example the electrical input falls with it (997 W
-dry, 909 W at 50 %), as it does on 179 of the 180 Daikin catalogue rows
+dry, 909 W at 50 %), as it does on all 180 Daikin catalogue rows
 (:doc:`/validation/ashp-parity`, *Cooling and latent load*). That is what these
 conditions give, not a rule. Where the pressure ratio is on its floor a warmer
 evaporator lifts the condensing temperature with it, and the input can rise:
 a 2.5 kW unit delivering 2 kW at 15 °C outdoor and 35 °C room draws 248.9 W
-dry and 251.0 W at 90 % room humidity.
+dry (``RH_room=0``) and 251.0 W at 90 % room humidity.
 
 By default (``request_basis="total"``), ``Q_r_iu`` specifies the total heat
 removed by the indoor coil. If a zone model supplies the room's net
@@ -498,8 +526,8 @@ coil carries more at a given evaporating temperature:
   coil, and a request above it runs there (``capacity_clamped == "max"``,
   ``Q_unmet [W]``). An indoor coil that sets the ceiling of the dry model sets
   a higher one wet: with ``UA_iu_rated=150`` the default unit delivers
-  3 465 W dry at 35/27 °C, 5 835 W at 50 % room humidity (the coil at its
-  largest airflow and widest approach in both) and 7 131 W at 80 %, where the
+  3 465 W dry at 35/27 °C, 5 929 W at the default room humidity (the coil at its
+  largest airflow and widest approach in both) and 7 127 W at 80 %, where the
   compressor's speed binds instead. The ceiling is found by the same search
   as the dry one, on the duty; where the least-lift point of a duty names no
   limit of the machine the search starts it again from other approaches and
@@ -551,7 +579,8 @@ coil carries more at a given evaporating temperature:
   would make room for the outdoor coil makes a wet indoor coil carry more
   than a small duty, so below some duty no pair of approaches runs
   continuously: about 1.55 kW for the default unit at 10 °C outdoor, 27 °C
-  room and 80 % (the dry coil runs down to about 1.06 kW there). A smaller
+  room and 80 %, 1.28 kW at the default 47 % (the dry coil runs down to about
+  1.06 kW there). A smaller
   request has no operating point and is answered with the unit off,
   ``failure_reason == "hx_not_converged"`` (a coil cannot carry so little
   inside its fan's flow range); no larger duty is run in its place.
@@ -602,7 +631,7 @@ remembered — the ordinary search of a duty, the ceiling — but only as what
 solving them again would give, so a step's row is the row of that step solved
 alone, in any order of the steps; so is a dry step's.
 
-  This is the wet coil's behaviour only. Without ``RH_room``, a request that
+  This is the wet coil's behaviour only. With ``RH_room=0``, a request that
   the fans' smallest airflows refuse on the pressure-ratio floor leaves the
   unit off there, with ``failure_reason == "cycle_invalid"``. For the default
   unit with a 27 °C room and 0 °C outdoor, 1 200 W (30 % of the nameplate)
@@ -616,12 +645,11 @@ What it leaves out, beyond the assumptions above:
 
 - **The catalogue comparison is not settled by it.** With the default coil
   the model's sensible heat ratio is above the published one on average and
-  moves less with the size of the unit. The wet coil brings the cooling COP
-  of the Daikin rows closer to the catalogue on average — the dry coil runs
-  them low — but not evenly: above the catalogue on the rows with the most
-  latent load, still well below it on those with the least
-  (:doc:`/validation/ashp-parity`, *Cooling and latent load*). The
-  validation results are those of the dry coil.
+  moves less with the size of the unit. Run at the room humidity of each row,
+  the cooling COP of the Daikin rows is above the catalogue on the rows with
+  the most latent load and well below it on those with the least; the dry coil
+  runs them all lower
+  (:doc:`/validation/ashp-parity`, *Cooling and latent load*).
 - **Re-evaporation.** The water that evaporates off a wet coil while the
   compressor is off (the latent degradation of EnergyPlus) is not modelled.
 - **Exergy.** ``X_a_iu_*`` are the thermal exergy of a dry air stream, with
@@ -632,13 +660,15 @@ What it leaves out, beyond the assumptions above:
   side only the temperature change, so their difference is not the coil's
   destruction (a 2.5 kW unit at 2 kW, 15 °C outdoor, 35 °C room and 90 %:
   −2.6 W). ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]`` are
-  therefore NaN on those rows; rows that remove no water keep their values.
+  therefore NaN on those rows, among them most cooling rows at the default
+  room humidity; rows that remove no water keep their values, and
+  ``RH_room=0`` gives them at every cooling point.
   (``X_eff_sys [-]`` is the thermal exergy the room air gains over the
   electrical input, and is negative on the dry coil too wherever the outdoor
   air, the dead state, is colder than the room: cooling a room towards the
   dead state lowers its air's exergy.)
-- **Rating and defaults.** The reference state, the default inputs and
-  :meth:`~tmhp.AirSourceHeatPump.operating_range` are those of the dry coil.
+- **Rating and defaults.** The reference state and the default inputs are
+  those of the dry coil.
 - Heating humidification is not modelled. The outdoor coil in heating is a
   wet coil of its own (:ref:`ashp-wet-outdoor-coil`).
 
@@ -770,7 +800,7 @@ Those are at wider approaches — a coil turned down to its fan's smallest
 airflow — and their COP is lower: the default unit at 7/20 °C heating runs
 1.2 kW at a COP of 5.48 with the outdoor fan at 0.106 m³/s, near its smallest
 airflow of 0.092 m³/s, against 5.83 at 1.4 kW; at 35/27 °C cooling it runs
-1.0 kW at 3.47 with the indoor fan at 0.036 m³/s, near its smallest airflow
+1.2 kW at 4.12 with the indoor fan at 0.038 m³/s, near its smallest airflow
 of 0.035 m³/s, against 4.79 at 1.4 kW. Among the operating points of a
 request the ranking is the least input, as at any load.
 
@@ -857,9 +887,9 @@ A request below the ceiling that is refused either runs at a smaller duty,
 again with ``capacity_clamped == "max"`` and the binding that names the limit,
 as the water-heating models do, or is off with a ``failure_reason``. The
 smaller duty need not be the largest one that runs, and a request can be off
-although a smaller duty runs. A cooling request with a room humidity, just
-under the ceiling, can instead run at the ceiling, a little above the request
-(*the two ends of the operating range*, above).
+although a smaller duty runs. A cooling request just under the ceiling can
+instead run at the ceiling, a little above the request, where the indoor coil
+is solved wet (*the two ends of the operating range*, above).
 
 .. note::
 
@@ -998,7 +1028,7 @@ closes on a duty just beyond a kink.
 
 **How close.** ``Q_room_sensible [W]`` equals the request to 1e-6 of it where
 the first three solves reach that, which they do on a row whose coil is dry
-(no ``RH_room``, a coil above the room's dew point, heating) of a unit whose
+(``RH_room=0``, a coil above the room's dew point, heating) of a unit whose
 fans modulate. Otherwise the match is to 1e-4: the operating point of a wet
 coil is the optimiser's, located to 0.001 K of approach and 0.1 W of input,
 and the sensible share of neighbouring wet duties scatters by up to that
@@ -1085,14 +1115,13 @@ Opposite-direction transfer or zero airflow during active operation gives
 NaN system COP; off operation has zero air energy flows and NaN COP.
 This reporting diagnostic does not alter the coil-load solver.
 
-Without ``RH_room`` the coil is dry and the model reports sensible cooling,
-not total latent-plus-sensible cooling or a certified rating. With it
-(`Wet indoor coil (cooling)`_) the numerator of ``cop_sys [-]`` is what the
-room air gives up in total: ``Q_room_sensible [W] + Q_iu_latent [W]``, that
-is, the coil's sensible and latent heat less the indoor fan's heat.
-Compare with a catalogue on the catalogue's
-own capacity and electrical-input boundary. ``Q_ref_iu / E_tot`` is a
-coil-duty COP, not the system COP; label it so where it is used.
+In cooling (`Wet indoor coil (cooling)`_) the numerator of ``cop_sys [-]`` is
+what the room air gives up in total: ``Q_room_sensible [W] + Q_iu_latent [W]``,
+that is, the coil's sensible and latent heat less the indoor fan's heat. With
+``RH_room=0`` it is sensible cooling only. Compare with a catalogue on the
+catalogue's own capacity, indoor humidity and electrical-input boundary.
+``Q_ref_iu / E_tot`` is a coil-duty COP, not the system COP; label it so where
+it is used.
 For a seasonal performance factor, sum actual mode-specific air delivery
 times timestep duration and divide by summed system electricity times duration;
 an arithmetic mean of hourly COP is a different statistic.

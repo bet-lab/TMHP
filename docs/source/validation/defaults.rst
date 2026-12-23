@@ -458,9 +458,10 @@ larger (the airflow laws have an intercept).
       handled by the defrost adjustment, not by the conductance.
     * **Microchannel coils.** The archive has none; the strata are
       fin-and-tube coils.
-    * **Wet cooling coils.** Indoor coils run wet in cooling and TMHP's coils
-      are dry, so those rows are excluded. The indoor values come from the dry
-      condensing role and are used in both modes.
+    * **Wet cooling coils.** Indoor coils run wet in cooling, and the rated
+      conductance is that of a dry coil, so those rows are excluded. The indoor
+      values come from the dry condensing role and are used in both modes, with
+      the same conductance where the coil is wet (:ref:`ashp-wet-coil`).
     * **Immersed or wrapped tank coils.** No measured row pairs a condensing
       pressure with a tank temperature, so no value is issued. Build the
       boiler with ``m_dot_w_rated=0`` and pass ``UA_tank_hx``.
@@ -755,15 +756,18 @@ a case, below the smallest water-to-air row.
       - 0.912
       - 1.517
 
-.. admonition:: Where the catalogue airflow meets the dry-coil model
+.. admonition:: Where the catalogue airflow meets the dry rated state
     :class: note
 
     The indoor laws give 150 to 160 m³/h per kW for wall-mounted units of
-    9 kW and above and for floor-standing units of any size. TMHP's coils are
-    dry, so the whole nameplate is sensible heat, and at that airflow the room
+    9 kW and above and for floor-standing units of any size. The rated state is
+    solved with a dry coil, so the whole nameplate is sensible heat, and at
+    that airflow the room
     air has to change by about 20 K: the refrigerant then stands 20 to 25 K
     from the room air at nameplate capacity (a 15 kW unit condenses at 42 °C
-    in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).
+    in a 20 °C room and evaporates at 4.6 °C in a 27 °C one; an ASHP cooling
+    point at the default room humidity, where part of the duty is latent,
+    evaporates at 10.7 °C).
 
     That is why the approach-temperature search box of ``AirSourceHeatPump``
     (``dT_approach_bounds``) is 1 to 30 K, the box the catalogue parity runs
@@ -771,7 +775,7 @@ a case, below the smallest water-to-air row.
     and either rated duty, delivers its nameplate at both rating points. In
     mild weather the ceiling of the default 4 kW unit is 189 % of the
     nameplate at 7/20 °C, where a coil is at the edge of the search, and
-    166 % at 35/27 °C, where the compressor sets it.
+    198 % at 35/27 °C (165 % with the coil dry), where the compressor sets it.
 
 The air-to-water outdoor stratum is the weakest of the airflow laws and says
 so. It has 59 rows from 13 families and 6 manufacturers (Daikin, LG,

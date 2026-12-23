@@ -227,7 +227,7 @@ reference temperature ``T0`` and can be negative; only their differences are hea
       - Meaning
     * - ``Q_ref_iu [W]``
       - ASHP, GSHP
-      - Indoor-coil duty on the refrigerant side, before indoor-fan heat: heat delivered in heating, heat removed in cooling. All sensible for a dry coil; with ``RH_room`` given (ASHP) the sum of ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]``.
+      - Indoor-coil duty on the refrigerant side, before indoor-fan heat: heat delivered in heating, heat removed in cooling. All sensible for a dry coil, as the GSHP's always is; for ASHP the sum of ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]``.
     * - ``Q_ref_ou [W]``
       - ASHP, ASHPB
       - Outdoor-coil duty: heat absorbed from outdoor air in heating (and by the boiler), rejected to it in cooling. On a frosting row the net mean, what the defrost gives back to the coil taken off: the delivered heat less ``E_cmp − Q_cmp_loss``, which is less than ``m_dot_ref`` times the enthalpy difference across the evaporator (:doc:`/concepts/shared/frost`).
@@ -263,7 +263,7 @@ reference temperature ``T0`` and can be negative; only their differences are hea
       - Sensible heat across the indoor coil, air side, before the indoor fan: air heat capacity rate times ``|T_iu_a_in − T_iu_a_mid|``, ≥ 0. All of the coil heat for a dry coil and in heating.
     * - ``Q_iu_latent [W]``
       - ASHP
-      - Latent heat the indoor coil takes from the room air in cooling: ``m_dot_iu_condensate [kg/s]`` times the latent heat of water at the evaporating temperature. 0 unless ``RH_room`` is given and the coil is below the room air's dew point. ``Q_iu_sensible + Q_iu_latent`` equals ``Q_ref_iu [W]`` within the coil solver's tolerance (1e-5 of the duty).
+      - Latent heat the indoor coil takes from the room air in cooling: ``m_dot_iu_condensate [kg/s]`` times the latent heat of water at the evaporating temperature. 0 where the coil is at or above the room air's dew point, with ``RH_room=0`` and in heating. ``Q_iu_sensible + Q_iu_latent`` equals ``Q_ref_iu [W]`` within the coil solver's tolerance (1e-5 of the duty).
     * - ``Q_room_sensible [W]``
       - ASHP
       - Net sensible heat the room air gives up in cooling (``Q_iu_sensible − E_iu_fan``) or receives in heating (``Q_iu_sensible + E_iu_fan``): the coil's sensible heat with the indoor fan's heat counted, the magnitude of ``Q_a_iu_out − Q_a_iu_in``. Negative in cooling where the fan heat exceeds the coil's sensible cooling. This, not ``Q_ref_iu [W]``, is the sensible load a zone model takes off its air node; the moisture it loses is ``m_dot_iu_condensate [kg/s]``. With ``request_basis="sensible"`` it is what the request is matched with (:ref:`ASHP sensible load example <ashp-sensible-request>`).
@@ -448,7 +448,10 @@ or ``E_tot``.
       - Room air temperature given for the row.
     * - ``RH_room [-]``
       - ASHP
-      - Room relative humidity the wet indoor coil was solved with (fraction): the ``RH_room`` given for a cooling row. NaN where none applies (not given, heating, a row not asked to cool).
+      - Room relative humidity the wet indoor coil was solved with (fraction), on a cooling row: the ``RH_room`` given, or :ref:`the default 0.47 <ashp-default-room-humidity>`. NaN where none applies (heating, a row not asked to cool).
+    * - ``RH_room_source``
+      - ASHP
+      - Where ``RH_room [-]`` comes from: ``"given"``, or ``"default"`` where the call gave no room humidity. ``None`` where ``RH_room [-]`` is NaN.
     * - ``w_iu_a_in [kg/kg]``
       - ASHP
       - Humidity ratio of the air entering the indoor coil [kg water per kg dry air]: room air at ``T_a_room`` and ``RH_room``, one standard atmosphere. NaN without ``RH_room [-]``.
@@ -1036,7 +1039,7 @@ without a running cycle carry NaN or 0.
       - Exergy consumed (destroyed) in the indoor fan.
     * - ``Xc_iu_hx [W]``
       - ASHP, GSHP (d)
-      - Exergy consumed (destroyed) in the indoor coil. NaN on an ASHP row whose coil removes water (``Q_iu_latent [W]`` > 0): the refrigerant side carries the latent heat and the air side only the thermal exergy of dry air, so ``X_in_iu_hx − X_out_iu_hx`` is not the coil's destruction there.
+      - Exergy consumed (destroyed) in the indoor coil. NaN on an ASHP row whose coil removes water (``Q_iu_latent [W]`` > 0, which most cooling rows at the default room humidity have): the refrigerant side carries the latent heat and the air side only the thermal exergy of dry air, so ``X_in_iu_hx − X_out_iu_hx`` is not the coil's destruction there. ``RH_room=0`` gives it at every cooling point.
     * - ``Xc_mix [W]``
       - ASHPB (d), GSHPB (d), WSHPB (d)
       - Exergy consumed (destroyed) in the mixing valve.

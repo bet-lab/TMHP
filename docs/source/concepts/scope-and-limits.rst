@@ -129,7 +129,7 @@ The refrigerant cycle
         same for every refrigerant and every compressor. The electrical input
         is that of the inverter input; there is no separate drive model.
         Applied without calibration the defaults run low against the
-        air-to-air catalogues (COP bias −9.3 %) and come close to the
+        air-to-air catalogues (COP bias −4.5 %) and come close to the
         air-to-water ones on average (+1.2 %: low where the coil frosts, high
         in warm, humid air).
         A model can only scale these maps (``compressor_scale``), not replace
@@ -205,31 +205,36 @@ Air side
       - Not flagged. ``dV_ou_a [m3/s]`` and ``dV_iu_a [m3/s]`` are volumes at
         the coil inlet; at 1 600 m the real density is 18 % lower
         (:ref:`ashp-air-density`)
-    * - Dehumidification only on request (ASHP), never in GSHP
-      - Without a room humidity the indoor coil is dry: all of the cooling
-        duty is sensible and no moisture is removed. With ``RH_room``
-        (``RH_room_schedule`` in a dynamic run) the ASHP coil condenses water
-        below the room's dew point: an apparatus-dew-point / bypass-factor
+    * - Dehumidification with one surface temperature (ASHP)
+      - In cooling the ASHP indoor coil condenses water below the room's dew
+        point: an apparatus-dew-point / bypass-factor
         coil whose surface is at the evaporating temperature, with the dry
         coil's ``UA``, Lewis number 1 and condensate leaving at the coil
-        temperature (:ref:`ashp-wet-coil`). Not modelled: wet-surface
+        temperature (:ref:`ashp-wet-coil`). Where no room humidity is given
+        (``RH_room``, ``RH_room_schedule`` in a dynamic run) it is 47 %, that
+        of the EN 14511-2 rating condition; ``RH_room=0`` is the dry coil.
+        Not modelled: wet-surface
         enhancement, re-evaporation while the compressor cycles, frost on the
-        indoor coil, heating humidification, and in GSHP a request stated as
-        the room's sensible load (ASHP takes one with
-        ``request_basis="sensible"``).
+        indoor coil and heating humidification.
         The default indoor ``UA`` was not derived for a wet coil, and the
         model's sensible heat ratio lies above the catalogues'
-        (:doc:`/validation/ashp-parity`, *Cooling and latent load*). The GSHP
-        indoor coil is always dry
-      - ``Q_iu_sensible [W]``, ``Q_iu_latent [W]``, ``SHR_iu [-]`` and
+        (:doc:`/validation/ashp-parity`, *Cooling and latent load*)
+      - ``RH_room [-]`` and ``RH_room_source`` on every cooling row
+        (``"default"`` where none was given).
+        ``Q_iu_sensible [W]``, ``Q_iu_latent [W]``, ``SHR_iu [-]`` and
         ``m_dot_iu_condensate [kg/s]`` on every ASHP row (latent 0, ratio 1
-        for a dry coil); ``RH_room [-]`` is NaN where no humidity was used.
-        A dry coil's ``Q_ref_iu [W]`` is all sensible: at a low sensible heat
-        ratio that is not a catalogue's *total* capacity. The exergy columns
+        for a dry coil). The exergy columns
         of the indoor air are the thermal exergy of a dry air stream; no
         moist-air exergy balance is modelled, so on a row whose coil removes
         water ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]``
         are NaN
+    * - Dry indoor coil in GSHP
+      - The GSHP indoor coil is always dry: all of the cooling duty is
+        sensible and no moisture is removed. The model takes no room humidity,
+        and no request stated as the room's sensible load (ASHP takes one with
+        ``request_basis="sensible"``)
+      - Not flagged. ``Q_ref_iu [W]`` in cooling is all sensible: at a low
+        sensible heat ratio that is not a catalogue's *total* capacity
     * - Fans at the flow of least power
       - Each operating point is the one of least total electrical input the
         fan limits allow, to the tolerance of the search: it sets both air
@@ -240,8 +245,8 @@ Air side
         points of :ref:`ashp-fan-control` the default 4 kW air-to-air unit
         runs its indoor fan at its largest flow (in heating at 2 kW, to the
         tolerance of the search); with the indoor flow held at half of that,
-        the COP is 12 to 16 % lower at half load and 25 to 34 % lower at
-        nameplate load, which the unit then falls 1 to 3 % short of
+        the COP is 11 to 12 % lower at half load and 16 to 25 % lower at
+        nameplate load, which the unit then falls 0.6 % short of in heating
       - Not flagged. ``dV_iu_a [m3/s]`` and ``dV_ou_a [m3/s]`` are the flows
         the search chose. Equal limits hold a fan at one flow:
         ``dV_iu_fan_a_min`` / ``dV_iu_fan_a_max`` and ``dV_ou_fan_a_min`` /

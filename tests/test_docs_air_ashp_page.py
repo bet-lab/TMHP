@@ -167,13 +167,13 @@ def test_the_input_can_rise_with_the_room_humidity_on_the_pressure_ratio_floor(p
     capacity, request, T0, room, dry, humid, humidity = _read(
         page,
         "Where the pressure ratio is on its floor a warmer evaporator lifts the condensing temperature with it, and "
-        "the input can rise: a {} kW unit delivering {} kW at {} °C outdoor and {} °C room draws {} W dry and {} W "
-        "at {} % room humidity.",
+        "the input can rise: a {} kW unit delivering {} kW at {} °C outdoor and {} °C room draws {} W dry "
+        "(``RH_room=0``) and {} W at {} % room humidity.",
     )
     unit = _unit(hp_capacity=1000.0 * _value(capacity))
     conditions = (1000.0 * _value(request), _value(T0), _value(room))  # cooling: a positive request
     rows = [
-        unit.analyze_steady(*conditions, return_dict=True),
+        unit.analyze_steady(*conditions, RH_room=0.0, return_dict=True),
         unit.analyze_steady(*conditions, RH_room=_value(humidity) / 100.0, return_dict=True),
     ]
     assert all(row["failure_reason"] == "none" for row in rows)
@@ -337,12 +337,12 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
 
 
 def test_a_cooling_request_just_under_the_ceiling_can_run_at_the_ceiling(page: str) -> None:
-    """With a room humidity, a cooling request a little under the ceiling can run at the ceiling, above the request:
+    """With a wet indoor coil, a cooling request a little under the ceiling can run at the ceiling, above the request:
     at the hot-day condition the page quotes for a request at the ceiling, 0.001 % under its ceiling."""
     text = _flat(page)
     assert (
-        "A cooling request with a room humidity, just under the ceiling, can instead run at the ceiling, a little "
-        "above the request (*the two ends of the operating range*, above)."
+        "A cooling request just under the ceiling can instead run at the ceiling, a little above the request, where "
+        "the indoor coil is solved wet (*the two ends of the operating range*, above)."
     ) in text
     clamped, capacity, T0, room, humidity, _, binding = _read(page, CEILING_STATE)
     unit = _unit(hp_capacity=1000.0 * _value(capacity))
@@ -359,9 +359,14 @@ def test_a_request_refused_from_below_is_off_while_a_larger_one_runs(page: str) 
     ``hx_not_converged`` while a larger one runs: the default 4 kW unit at 0 degC outdoor and a 27 degC room at 2 %
     humidity, the case the page quotes for the coil equation."""
     text = _flat(page)
-    assert '``RH_room=0.02``, off for the coil (0 W, ``"hx_not_converged"``' in text
-    assert "from below) while 1 160 W runs" in text
+    assert (
+        "answers a cooling request of 1 150 W at 0 °C outdoor and a 27 °C room with 0 W and "
+        '``"cycle_invalid"`` at ``RH_room=0``, and with 0 W and ``"hx_not_converged"`` at ``RH_room=0.02``'
+    ) in text
+    assert "from below), while 1 160 W runs" in text
     unit = _unit()
+    dry = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.0)
+    assert dry["failure_reason"] == "cycle_invalid" and dry["Q_ref_iu [W]"] == 0.0
     refused = unit.analyze_steady(1150.0, 0.0, 27.0, return_dict=True, RH_room=0.02)
     assert refused["failure_reason"] == "hx_not_converged" and refused["capacity_clamped"] is None
     assert refused["Q_ref_iu [W]"] == 0.0 and refused["Q_unmet [W]"] == pytest.approx(1150.0, rel=1e-12)

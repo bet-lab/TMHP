@@ -235,15 +235,16 @@ parity pages with three properties of those maps:
       - Scroll compressors with vapour or flash injection, which the
         single-stage cycle does not represent; reported, not corrected
     * - ASHP, Daikin, 5 units
-      - 10.1 %
-      - −9.3 %
+      - 8.5 %
+      - −4.5 %
       - 360 / 360
       - EN 14511; low in cooling and in heating
     * - Daikin cooling
-      - 12.8 %
-      - −12.8 %
+      - 9.6 %
+      - −3.1 %
       - 180 / 180
-      - Low at every outdoor temperature, least at 40 °C
+      - Run at each row's indoor wet bulb; low where the latent load is small,
+        high where it is large
     * - Daikin heating
       - 7.4 %
       - −5.9 %
@@ -255,11 +256,11 @@ parity pages with three properties of those maps:
       - 60 / 60
       - Low at −10 °C, optimistic at −15 °C
     * - ASHP, Fujitsu, 2 units
-      - 23.7 %
-      - **+16.7 %**
+      - 26.0 %
+      - **+19.5 %**
       - 244 / 244
       - Shown but not scored: AHRI 210/240, COP boundary not stated;
-        +4.4 % in cooling, +34.4 % in heating
+        +9.2 % in cooling, +34.4 % in heating
 
 
 Scope

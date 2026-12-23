@@ -69,7 +69,10 @@ conditions are solved with ``T_bhe_f_out`` at the brine temperature. A GSHP
 with ground-flow control solves its source from the borehole wall instead, so
 no brine temperature can be imposed and ``operating_range()`` refuses it
 (``ValueError``) rather than report a condition it did not solve. The indoor
-air is ``T_a_room``.
+air is ``T_a_room``. The ASHP cooling condition is solved at
+:ref:`the model's default room humidity <ashp-default-room-humidity>`, 47 %,
+which is the 19 °C indoor wet bulb of the standard (column ``RH_room [-]``);
+the GSHP takes no room humidity.
 
 For a boiler, **W55** specifies a target of 55 °C for the water
 *leaving* the heat pump (``T_load_side [°C]``). The ``T_tank_w [°C]``

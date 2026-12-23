@@ -20,7 +20,7 @@ The authority for every statement is the archive,
       compressor of the machine (`Limits`_).
     * Uncalibrated, the defaults run **low** against the ASHP catalogues and
       come close to the ASHPB ones on average: a COP bias of +1.2 % for the
-      ASHPB units and −9.3 % for the ASHP units (:doc:`index`). The ASHPB
+      ASHPB units and −4.5 % for the ASHP units (:doc:`index`). The ASHPB
       mean is close because two errors offset: the COP runs low where the
       outdoor coil frosts and high in warm, humid air.
 
@@ -215,7 +215,7 @@ compressors are not modelled.
 
 **Uncalibrated, the defaults run low against the ASHP catalogues.**
 Applied unchanged, the defaults give a COP bias of +1.2 % for the ten
-ASHPB units and −9.3 % for the five ASHP units, low in cooling
+ASHPB units and −4.5 % for the five ASHP units, low in cooling
 and in heating (:doc:`index`). The ASHPB mean is a balance, not a
 match: those units run low where the coil frosts and high in warm air, where
 the wet outdoor coil takes latent heat from air at the default relative

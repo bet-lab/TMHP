@@ -217,10 +217,14 @@ window.tmhpCharts = (() => {
   /** The place of the smallest distance. */
   const closest = distances => distances.reduce((best, distance, i) => distance < distances[best] ? i : best, 0);
 
-  /** Whether a finger or a mouse button is down, until its release is over: Firefox moves a slider once more with that. */
+  /**
+   * Whether a finger or a mouse button moves a slider. That lasts until its release is over, since Firefox moves the
+   * slider once more with it, or until a key is pressed: a browser can put the timer off until after that key.
+   */
   let held = false;
   addEventListener("pointerdown", () => { held = true; }, true);
   for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => setTimeout(() => { held = false; }), true);
+  addEventListener("keydown", () => { held = false; }, true);
 
   /**
    * The slider under a chart moves its cursor from the keyboard and with a finger. It counts in the pixels of the plot,

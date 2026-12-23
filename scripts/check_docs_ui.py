@@ -1447,11 +1447,12 @@ def charts(page: Page, root: Path, mobile: bool) -> None:
                 stops.append((slider.input_value(), slider.get_attribute("aria-valuetext")))
                 assert slider.evaluate(THUMB, stops[-1][0])[1] < 1.5, (path, stops[-1])
             assert len(set(stops)) == 4, (path, stops)
-            # A press on the track takes the cursor to the stop there.
+            # A press on the track takes the cursor to the stop there, and a key pressed at once goes on from it.
             slider.hover(position={"x": slider.evaluate(THUMB, stops[2][0])[0], "y": 20})
             page.mouse.down()
             page.mouse.up()
-            assert slider.input_value() == stops[2][0], (path, stops)
+            slider.press("ArrowLeft")
+            assert slider.input_value() == stops[1][0], (path, stops)
             assert len(slider.evaluate(HEIGHTS)) == 1, (path, stops)
     assert drawn >= 40, drawn
     page.set_viewport_size(usual)

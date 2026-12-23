@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Bore fields and pipe configurations - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Ground-loop flow" href="ground-flow.html" /><link rel="prev" title="Ground response" href="ground-response.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/shared/bore-fields.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/drawing.css?v=865f0b15" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Bore fields and pipe configurations" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/bore-fields.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="The ground-source models take a rectangular N_1 × N_2 field of equal single U-tube boreholes ( Configure a borehole field). Any other field is set up with tmhp.borefield and attached to the model: ..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="The ground-source models take a rectangular N_1 × N_2 field of equal single U-tube boreholes ( Configure a borehole field). Any other field is set up with tmhp.borefield and attached to the model: ..." />
+
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Models</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../../tutorials/index.html">How-to guides</a></li><li><a href="../../results/index.html">Results & troubleshooting</a></li><li><a href="../../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../index.html">Model theory</a></li><li><a href="../../api/index.html">API reference</a></li><li><a href="../../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Install</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Size your machine</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/solar-and-battery.html">Solar and battery variants</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/borehole-field.html">Configure a borehole field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/operating-limits.html">Operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Host compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Model theory</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Shared submodels</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tank.html">Hot-water tank</a></li>
+<li class="toctree-l3"><a class="reference internal" href="condensing-limit-charging.html">Charging at the condensing limit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="fans.html">Fans</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ground-response.html">Ground response</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Bore fields and pipe configurations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="loop-liquid.html">Loop liquid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="subsystems.html">Solar collector, PV and battery</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshp.html">GSHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#attach-a-field-to-a-model">Attach a field to a model</a></li>
+<li><a class="reference internal" href="#what-the-layout-changes">What the layout changes</a></li>
+<li><a class="reference internal" href="#what-you-can-describe">What you can describe</a></li>
+<li><a class="reference internal" href="#groundwater-and-other-backends">Groundwater and other backends</a></li>
+<li><a class="reference internal" href="#references">References</a></li>
+<li><a class="reference internal" href="#api">API</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">Model theory</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Shared submodels</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Bore fields and pipe configurations</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="bore-fields-and-pipe-configurations">
+<h1>Bore fields and pipe configurations<a class="headerlink" href="#bore-fields-and-pipe-configurations" title="Link to this heading">#</a></h1>
+<p>The ground-source models take a rectangular <code class="docutils literal notranslate"><span class="pre">N_1</span> <span class="pre">×</span> <span class="pre">N_2</span></code> field of equal single U-tube
+boreholes (<a class="reference internal" href="../../tutorials/borehole-field.html"><span class="doc">Configure a borehole field</span></a>). Any other field is set up with
+<a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.borefield" title="tmhp.borefield"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borefield</span></code></a> and attached to the model: other positions, unequal depths, other pipes,
+boreholes in series. The physics is pygfunction’s (Cimmino’s g-functions and network model).</p>
+<section id="attach-a-field-to-a-model">
+<h2>Attach a field to a model<a class="headerlink" href="#attach-a-field-to-a-model" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
+</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.borefield</span><span class="w"> </span><span class="kn">import</span> <span class="n">BoreField</span><span class="p">,</span> <span class="n">FieldGroundResponse</span>
+</span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.borehole</span><span class="w"> </span><span class="kn">import</span> <span class="n">BoreholePipe</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="n">field</span> <span class="o">=</span> <span class="n">BoreField</span><span class="o">.</span><span class="n">from_coordinates</span><span class="p">(</span>
+</span><span data-line="6">    <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">)],</span> <span class="n">H</span><span class="o">=</span><span class="p">[</span><span class="mf">150.0</span><span class="p">,</span> <span class="mf">200.0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">])</span>    <span class="c1"># any positions, any depths</span>
+</span><span data-line="7"><span class="n">response</span> <span class="o">=</span> <span class="n">FieldGroundResponse</span><span class="p">(</span>
+</span><span data-line="8">    <span class="n">field</span><span class="p">,</span> <span class="n">BoreholePipe</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">&quot;double_u_parallel&quot;</span><span class="p">,</span> <span class="n">D_s</span><span class="o">=</span><span class="mf">0.04</span><span class="p">),</span>
+</span><span data-line="9">    <span class="n">k_s</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">alpha_s</span><span class="o">=</span><span class="mf">1.25e-6</span><span class="p">,</span>
+</span><span data-line="10">    <span class="n">m_flow_total</span><span class="o">=</span><span class="mf">1.2</span><span class="p">,</span>                  <span class="c1"># kg/s through the whole field</span>
+</span><span data-line="11">    <span class="n">t_max_s</span><span class="o">=</span><span class="mi">10</span> <span class="o">*</span> <span class="mi">8760</span> <span class="o">*</span> <span class="mi">3600</span><span class="p">)</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="n">model</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="o">**</span><span class="n">response</span><span class="o">.</span><span class="n">model_kwargs</span><span class="p">(),</span> <span class="n">hp_capacity</span><span class="o">=</span><span class="mf">12000.0</span><span class="p">)</span>
+</span><span data-line="14"><span class="n">response</span><span class="o">.</span><span class="n">attach</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">model_<wbr/>kwargs()</span></code> gives the model the borehole count, the mean depth (so that its total length is
+the field’s), the field resistance and the flow. <code class="docutils literal notranslate"><span class="pre">attach</span></code> replaces the model’s rectangular
+g-function and checks that the two describe the same field. The borehole stays dynamic
+(<a class="reference internal" href="ground-response.html"><span class="doc">Ground response</span></a>), with the heat capacity and transit of this field’s
+pipes and circuits; <code class="docutils literal notranslate"><span class="pre">attach(model,</span> <span class="pre">borehole_dynamics=False)</span></code> gives the steady borehole.</p>
+<p>Four things to know:</p>
+<ul class="simple">
+<li><p><strong>Flow is per field.</strong> <code class="docutils literal notranslate"><span class="pre">m_flow_total</span></code> is shared by the circuits, and the resistance depends on
+it strongly: four boreholes sharing the 24 L/⁠min of one run laminar and have a resistance of
+0.306 instead of 0.164 m·K/⁠W at 96 L/⁠min. The rectangular arguments of the models behave the
+same way.</p></li>
+<li><p><strong>One flow.</strong> The field resistance and the g-function of coupled boreholes hold for the flow they
+were built with, so <code class="docutils literal notranslate"><span class="pre">attach</span></code> requires constant ground flow.</p></li>
+<li><p><strong>Water.</strong> The field is computed with water at 20 °C. <code class="docutils literal notranslate"><span class="pre">attach</span></code> accepts no other density and
+heat capacity; <code class="docutils literal notranslate"><span class="pre">mu_f</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> give the resistance the viscosity and conductivity of the
+loop liquid. A model with the default 25 % ethylene glycol differs from its own rectangle by
+about 0.1 K in the loop temperatures.</p></li>
+<li><p><strong>pygfunction’s solver.</strong> The default <code class="docutils literal notranslate"><span class="pre">'equivalent'</span></code> solver groups similar boreholes, and the
+load shares are per group; <code class="docutils literal notranslate"><span class="pre">method='similarities'</span></code> resolves every borehole. <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> passes the
+boreholes sorted by depth, because the default solver assigns interleaved depths to the wrong
+groups.</p></li>
+</ul>
+</section>
+<section id="what-the-layout-changes">
+<h2>What the layout changes<a class="headerlink" href="#what-the-layout-changes" title="Link to this heading">#</a></h2>
+<figure aria-label="Drop of the borehole wall per W/m of constant load over 30 years for one borehole and for fields of 2, 4, 9 and 25 boreholes. All fields follow one curve for the first month. After 30 years the drop is 0.49 K for one borehole and 2.19 K for 5 × 5." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/ground-fields.json?v=85390393" id="ground-fields-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Response of each field [m·K/⁠W] and its borehole resistance [m·K/⁠W]</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Response of each field [m·K/W] and its borehole resistance [m·K/W]"><table><thead><tr><th scope="col">Field</th><th scope="col">1 h</th><th scope="col">1 day</th><th scope="col">1 year</th><th scope="col">30 years</th><th scope="col">Resistance</th></tr></thead><tbody><tr><td>1 borehole</td><td>0.031</td><td>0.145</td><td>0.374</td><td>0.486</td><td>0.164</td></tr><tr><td>1 × 2</td><td>0.031</td><td>0.145</td><td>0.416</td><td>0.630</td><td>0.164</td></tr><tr><td>2 × 2</td><td>0.031</td><td>0.145</td><td>0.482</td><td>0.885</td><td>0.164</td></tr><tr><td>3 × 3</td><td>0.031</td><td>0.145</td><td>0.550</td><td>1.334</td><td>0.164</td></tr><tr><td>5 × 5</td><td>0.031</td><td>0.145</td><td>0.621</td><td>2.190</td><td>0.164</td></tr><tr><td>2 × 2, one inlet temperature</td><td>0.031</td><td>0.145</td><td>0.483</td><td>0.895</td><td>0.164</td></tr><tr><td>150, 200 and 100 m deep</td><td>0.031</td><td>0.145</td><td>0.441</td><td>0.695</td><td>0.163</td></tr><tr><td>Two in series</td><td>0.028</td><td>0.135</td><td>0.402</td><td>0.619</td><td>0.186</td></tr><tr><td>Two in series, double flow</td><td>0.030</td><td>0.142</td><td>0.413</td><td>0.630</td><td>0.161</td></tr></tbody></table></div></details><figcaption><p>The g-function of rectangular fields: 200 m boreholes 6 m apart, ground with 2.0 W/⁠(m·K) and
+1.6 MJ/⁠(m³·K). Multiply by the net load per metre of borehole: what is extracted over a
+year minus what is rejected, as a mean rate.</p>
+</figcaption></figure>
+<p>For about a month the boreholes do not feel each other, and the size of the field does not matter.
+After that a constant load per metre cools a large field much further than a single borehole: after 30 years 4.5 times as far in a 5 × 5 field.</p>
+<figure class="tmhp-drawing" id="field-load-shares"><svg role="img" aria-label="Plans of three fields with the share of the load each borehole carries after 30 years. In a 3 × 3 field a corner borehole carries 13.2 %, an edge one 10.1 % and the centre one 6.8 %. Of three boreholes 150, 200 and 100 m deep they carry 32.7, 45.3 and 22.0 %. Of two in series the first carries 55.9 % and the second 44.1 %." class="dw-drawing dw-wide" style="max-width:760px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 236">
+  <text class="dw-text dw-strong" x="112" y="16" text-anchor="middle">Nine equal boreholes</text>
+  <text class="dw-text dw-strong" x="374" y="16" text-anchor="middle">Three depths</text>
+  <text class="dw-text dw-strong" x="632" y="16" text-anchor="middle">Two in series</text>
+  <circle class="dw-wash is-ground" cx="48" cy="58" r="26.1589"/>
+  <circle class="dw-line" cx="48" cy="58" r="26.1589"/>
+  <text class="dw-text" x="48" y="62.5" text-anchor="middle">13.2</text>
+  <circle class="dw-wash is-ground" cx="48" cy="122" r="22.882"/>
+  <circle class="dw-line" cx="48" cy="122" r="22.882"/>
+  <text class="dw-text" x="48" y="126.5" text-anchor="middle">10.1</text>
+  <circle class="dw-wash is-ground" cx="48" cy="186" r="26.1589"/>
+  <circle class="dw-line" cx="48" cy="186" r="26.1589"/>
+  <text class="dw-text" x="48" y="190.5" text-anchor="middle">13.2</text>
+  <circle class="dw-wash is-ground" cx="112" cy="58" r="22.882"/>
+  <circle class="dw-line" cx="112" cy="58" r="22.882"/>
+  <text class="dw-text" x="112" y="62.5" text-anchor="middle">10.1</text>
+  <circle class="dw-wash is-ground" cx="112" cy="122" r="18.7753"/>
+  <circle class="dw-line" cx="112" cy="122" r="18.7753"/>
+  <text class="dw-text" x="112" y="126.5" text-anchor="middle">6.8</text>
+  <circle class="dw-wash is-ground" cx="112" cy="186" r="22.882"/>
+  <circle class="dw-line" cx="112" cy="186" r="22.882"/>
+  <text class="dw-text" x="112" y="190.5" text-anchor="middle">10.1</text>
+  <circle class="dw-wash is-ground" cx="176" cy="58" r="26.1589"/>
+  <circle class="dw-line" cx="176" cy="58" r="26.1589"/>
+  <text class="dw-text" x="176" y="62.5" text-anchor="middle">13.2</text>
+  <circle class="dw-wash is-ground" cx="176" cy="122" r="22.882"/>
+  <circle class="dw-line" cx="176" cy="122" r="22.882"/>
+  <text class="dw-text" x="176" y="126.5" text-anchor="middle">10.1</text>
+  <circle class="dw-wash is-ground" cx="176" cy="186" r="26.1589"/>
+  <circle class="dw-line" cx="176" cy="186" r="26.1589"/>
+  <text class="dw-text" x="176" y="190.5" text-anchor="middle">13.2</text>
+  <circle class="dw-wash is-ground" cx="311" cy="172" r="24.7614"/>
+  <circle class="dw-line" cx="311" cy="172" r="24.7614"/>
+  <text class="dw-text" x="311" y="176.5" text-anchor="middle">32.7</text>
+  <text class="dw-small" x="311" y="213.761" text-anchor="middle">150 m</text>
+  <circle class="dw-wash is-ground" cx="437" cy="172" r="25.2395"/>
+  <circle class="dw-line" cx="437" cy="172" r="25.2395"/>
+  <text class="dw-text" x="437" y="176.5" text-anchor="middle">45.3</text>
+  <text class="dw-small" x="437" y="214.239" text-anchor="middle">200 m</text>
+  <circle class="dw-wash is-ground" cx="374" cy="67" r="24.8747"/>
+  <circle class="dw-line" cx="374" cy="67" r="24.8747"/>
+  <text class="dw-text" x="374" y="71.5" text-anchor="middle">22.0</text>
+  <text class="dw-small" x="374" y="108.875" text-anchor="middle">100 m</text>
+  <path class="dw-flow is-water" d="M537.566 122H565.566M618.434 122H652.521M699.479 122H725.479"/>
+  <path class="dw-head is-water" d="M557.566 122L549.566 126.4L549.566 117.6Z"/>
+  <path class="dw-head is-water" d="M639.478 122L631.478 126.4L631.478 117.6Z"/>
+  <path class="dw-head is-water" d="M727.479 122L719.479 126.4L719.479 117.6Z"/>
+  <circle class="dw-wash is-ground" cx="592" cy="122" r="26.4339"/>
+  <circle class="dw-line" cx="592" cy="122" r="26.4339"/>
+  <text class="dw-text" x="592" y="126.5" text-anchor="middle">55.9</text>
+  <circle class="dw-wash is-ground" cx="676" cy="122" r="23.4787"/>
+  <circle class="dw-line" cx="676" cy="122" r="23.4787"/>
+  <text class="dw-text" x="676" y="126.5" text-anchor="middle">44.1</text>
+  <text class="dw-small" x="592" y="165.434" text-anchor="middle">first</text>
+  <text class="dw-small" x="676" y="165.434" text-anchor="middle">second</text>
+</svg>
+<svg role="img" aria-label="Plans of three fields with the share of the load each borehole carries after 30 years. In a 3 × 3 field a corner borehole carries 13.2 %, an edge one 10.1 % and the centre one 6.8 %. Of three boreholes 150, 200 and 100 m deep they carry 32.7, 45.3 and 22.0 %. Of two in series the first carries 55.9 % and the second 44.1 %." class="dw-drawing dw-narrow" style="max-width:342px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 424">
+  <text class="dw-text dw-strong" x="171" y="16" text-anchor="middle">Nine equal boreholes</text>
+  <circle class="dw-wash is-ground" cx="111" cy="52" r="25.0689"/>
+  <circle class="dw-line" cx="111" cy="52" r="25.0689"/>
+  <text class="dw-text" x="111" y="56.5" text-anchor="middle">13.2</text>
+  <circle class="dw-wash is-ground" cx="111" cy="112" r="21.9285"/>
+  <circle class="dw-line" cx="111" cy="112" r="21.9285"/>
+  <text class="dw-text" x="111" y="116.5" text-anchor="middle">10.1</text>
+  <circle class="dw-wash is-ground" cx="111" cy="172" r="25.0689"/>
+  <circle class="dw-line" cx="111" cy="172" r="25.0689"/>
+  <text class="dw-text" x="111" y="176.5" text-anchor="middle">13.2</text>
+  <circle class="dw-wash is-ground" cx="171" cy="52" r="21.9285"/>
+  <circle class="dw-line" cx="171" cy="52" r="21.9285"/>
+  <text class="dw-text" x="171" y="56.5" text-anchor="middle">10.1</text>
+  <circle class="dw-wash is-ground" cx="171" cy="112" r="17.993"/>
+  <circle class="dw-line" cx="171" cy="112" r="17.993"/>
+  <text class="dw-text" x="171" y="116.5" text-anchor="middle">6.8</text>
+  <circle class="dw-wash is-ground" cx="171" cy="172" r="21.9285"/>
+  <circle class="dw-line" cx="171" cy="172" r="21.9285"/>
+  <text class="dw-text" x="171" y="176.5" text-anchor="middle">10.1</text>
+  <circle class="dw-wash is-ground" cx="231" cy="52" r="25.0689"/>
+  <circle class="dw-line" cx="231" cy="52" r="25.0689"/>
+  <text class="dw-text" x="231" y="56.5" text-anchor="middle">13.2</text>
+  <circle class="dw-wash is-ground" cx="231" cy="112" r="21.9285"/>
+  <circle class="dw-line" cx="231" cy="112" r="21.9285"/>
+  <text class="dw-text" x="231" y="116.5" text-anchor="middle">10.1</text>
+  <circle class="dw-wash is-ground" cx="231" cy="172" r="25.0689"/>
+  <circle class="dw-line" cx="231" cy="172" r="25.0689"/>
+  <text class="dw-text" x="231" y="176.5" text-anchor="middle">13.2</text>
+  <text class="dw-text dw-strong" x="82" y="238" text-anchor="middle">Three depths</text>
+  <circle class="dw-wash is-ground" cx="28" cy="374" r="21.79"/>
+  <circle class="dw-line" cx="28" cy="374" r="21.79"/>
+  <text class="dw-text" x="28" y="378.5" text-anchor="middle">32.7</text>
+  <text class="dw-small" x="28" y="412.79" text-anchor="middle">150 m</text>
+  <circle class="dw-wash is-ground" cx="136" cy="374" r="22.2107"/>
+  <circle class="dw-line" cx="136" cy="374" r="22.2107"/>
+  <text class="dw-text" x="136" y="378.5" text-anchor="middle">45.3</text>
+  <text class="dw-small" x="136" y="413.211" text-anchor="middle">200 m</text>
+  <circle class="dw-wash is-ground" cx="82" cy="284" r="21.8897"/>
+  <circle class="dw-line" cx="82" cy="284" r="21.8897"/>
+  <text class="dw-text" x="82" y="288.5" text-anchor="middle">22.0</text>
+  <text class="dw-small" x="82" y="322.89" text-anchor="middle">100 m</text>
+  <text class="dw-text dw-strong" x="258" y="238" text-anchor="middle">Two in series</text>
+  <path class="dw-flow is-water" d="M175.796 330H203.796M248.204 330H272.278M311.722 330H337.722"/>
+  <path class="dw-head is-water" d="M195.796 330L187.796 334.4L187.796 325.6Z"/>
+  <path class="dw-head is-water" d="M264.241 330L256.241 334.4L256.241 325.6Z"/>
+  <path class="dw-head is-water" d="M339.722 330L331.722 334.4L331.722 325.6Z"/>
+  <circle class="dw-wash is-ground" cx="226" cy="330" r="22.2045"/>
+  <circle class="dw-line" cx="226" cy="330" r="22.2045"/>
+  <text class="dw-text" x="226" y="334.5" text-anchor="middle">55.9</text>
+  <circle class="dw-wash is-ground" cx="292" cy="330" r="19.7221"/>
+  <circle class="dw-line" cx="292" cy="330" r="19.7221"/>
+  <text class="dw-text" x="292" y="334.5" text-anchor="middle">44.1</text>
+  <text class="dw-small" x="226" y="369.204" text-anchor="middle">first</text>
+  <text class="dw-small" x="292" y="369.204" text-anchor="middle">second</text>
+</svg>
+<figcaption><p>Share of the field load each borehole carries after 30 years, in per cent. The area of a disc is
+the load per metre. The two boreholes in series have 24 L/⁠min.</p>
+</figcaption></figure>
+<p>The boreholes of a field do not work equally. Those at the edge reach undisturbed ground and carry
+more, a deep one carries more than its share of the length, and in a series circuit the first one
+meets the coldest fluid. <code class="docutils literal notranslate"><span class="pre">response.<wbr class="in-text"/>borehole_<wbr class="in-text"/>load_<wbr class="in-text"/>shares(t)</span></code> returns these shares. The models still
+see one field temperature; the shares say how unevenly the ground is used.</p>
+</section>
+<section id="what-you-can-describe">
+<span id="bore-field-boundary"></span><h2>What you can describe<a class="headerlink" href="#what-you-can-describe" title="Link to this heading">#</a></h2>
+<dl class="simple">
+<dt><a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.borefield.BoreField" title="tmhp.borefield.BoreField"><code class="xref py py-class docutils literal notranslate"><span class="pre">Bore<wbr/>Field</span></code></a></dt><dd><p>Positions, depth and buried depth of each borehole: <code class="docutils literal notranslate"><span class="pre">from_coordinates</span></code>, <code class="docutils literal notranslate"><span class="pre">rectangle</span></code>, and
+pygfunction’s <code class="docutils literal notranslate"><span class="pre">l_shape</span></code>, <code class="docutils literal notranslate"><span class="pre">u_shape</span></code>, <code class="docutils literal notranslate"><span class="pre">box</span></code>, <code class="docutils literal notranslate"><span class="pre">circle</span></code>.</p>
+</dd>
+<dt><a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.borehole.BoreholePipe" title="tmhp.borehole.BoreholePipe"><code class="xref py py-class docutils literal notranslate"><span class="pre">Borehole<wbr/>Pipe</span></code></a></dt><dd><p>The pipe, the same in every borehole (table below).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">connectivity</span></code></dt><dd><p>Which boreholes are in series, in pygfunction’s convention: <code class="docutils literal notranslate"><span class="pre">-1</span></code> is fed from the header, <code class="docutils literal notranslate"><span class="pre">j</span></code>
+by the outlet of borehole <code class="docutils literal notranslate"><span class="pre">j</span></code>. Every circuit receives an equal share of the flow.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">boundary_<wbr/>condition</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">'auto'</span></code> keeps one wall temperature for the whole field (<code class="docutils literal notranslate"><span class="pre">UBWT</span></code>) when all boreholes are in
+parallel and equally deep, as the models’ own rectangle does. Otherwise the boreholes share one
+inlet temperature and are coupled through the fluid (<code class="docutils literal notranslate"><span class="pre">MIFT</span></code>, Cimmino 2015). The g-function of
+that case is defined with the effective wall temperature <span class="math notranslate nohighlight">\(T_b^*\)</span> that makes
+<span class="math notranslate nohighlight">\((T_{in} + T_{out})/2 = T_b^* - q' R_{field}\)</span> hold with the field resistance, which is the
+relation the models use. For the 2 × 2 field the two differ by 1 % after 30 years.</p>
+</dd>
+</dl>
+<div class="table-wrapper colwidths-given docutils container" id="borehole-resistance-by-pipe">
+<table class="docutils align-default" id="borehole-resistance-by-pipe">
+<caption><span class="caption-text">Borehole resistance by pipe: 24 L/⁠min of water per borehole, 200 m deep, 160 mm wide [m·K/⁠W]</span><a class="headerlink" href="#borehole-resistance-by-pipe" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 14.0%" />
+<col style="width: 40.0%" />
+<col style="width: 23.0%" />
+<col style="width: 23.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Section</p></th>
+<th class="head"><p>Pipe</p></th>
+<th class="head"><p>Local <span class="math notranslate nohighlight">\(R_b\)</span></p></th>
+<th class="head"><p>Effective <span class="math notranslate nohighlight">\(R_b^*\)</span></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><figure class="tmhp-drawing"><svg role="img" aria-label="Two pipes side by side in the grout." class="dw-drawing dw-wide" style="max-width:72px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <circle class="dw-box" cx="36" cy="36" r="32"/>
+  <circle class="dw-wash is-context" cx="36" cy="36" r="32"/>
+  <circle class="dw-box" cx="26" cy="36" r="6.4"/>
+  <circle class="dw-wash is-water" cx="26" cy="36" r="5.2"/>
+  <circle class="dw-line" cx="26" cy="36" r="5.8"/>
+  <circle class="dw-box" cx="46" cy="36" r="6.4"/>
+  <circle class="dw-wash is-water" cx="46" cy="36" r="5.2"/>
+  <circle class="dw-line" cx="46" cy="36" r="5.8"/>
+</svg>
+<figcaption></figcaption></figure>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">single_u</span></code> (default): one U-tube DN32, legs 25 mm off the axis</p></td>
+<td><p>0.153</p></td>
+<td><p>0.164</p></td>
+</tr>
+<tr class="row-odd"><td><figure class="tmhp-drawing"><svg role="img" aria-label="Four pipes around the axis of the borehole." class="dw-drawing dw-wide" style="max-width:72px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <circle class="dw-box" cx="36" cy="36" r="32"/>
+  <circle class="dw-wash is-context" cx="36" cy="36" r="32"/>
+  <circle class="dw-box" cx="20" cy="36" r="6.4"/>
+  <circle class="dw-wash is-water" cx="20" cy="36" r="5.2"/>
+  <circle class="dw-line" cx="20" cy="36" r="5.8"/>
+  <circle class="dw-box" cx="36" cy="20" r="6.4"/>
+  <circle class="dw-wash is-water" cx="36" cy="20" r="5.2"/>
+  <circle class="dw-line" cx="36" cy="20" r="5.8"/>
+  <circle class="dw-box" cx="52" cy="36" r="6.4"/>
+  <circle class="dw-wash is-water" cx="52" cy="36" r="5.2"/>
+  <circle class="dw-line" cx="52" cy="36" r="5.8"/>
+  <circle class="dw-box" cx="36" cy="52" r="6.4"/>
+  <circle class="dw-wash is-water" cx="36" cy="52" r="5.2"/>
+  <circle class="dw-line" cx="36" cy="52" r="5.8"/>
+</svg>
+<figcaption></figcaption></figure>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">double_<wbr class="in-cell"/>u_<wbr class="in-cell"/>parallel</span></code>: two U-tubes DN32 in parallel, legs 40 mm off the axis</p></td>
+<td><p>0.083</p></td>
+<td><p>0.101</p></td>
+</tr>
+<tr class="row-even"><td><figure class="tmhp-drawing"><svg role="img" aria-label="Four pipes around the axis of the borehole." class="dw-drawing dw-wide" style="max-width:72px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <circle class="dw-box" cx="36" cy="36" r="32"/>
+  <circle class="dw-wash is-context" cx="36" cy="36" r="32"/>
+  <circle class="dw-box" cx="20" cy="36" r="6.4"/>
+  <circle class="dw-wash is-water" cx="20" cy="36" r="5.2"/>
+  <circle class="dw-line" cx="20" cy="36" r="5.8"/>
+  <circle class="dw-box" cx="36" cy="20" r="6.4"/>
+  <circle class="dw-wash is-water" cx="36" cy="20" r="5.2"/>
+  <circle class="dw-line" cx="36" cy="20" r="5.8"/>
+  <circle class="dw-box" cx="52" cy="36" r="6.4"/>
+  <circle class="dw-wash is-water" cx="52" cy="36" r="5.2"/>
+  <circle class="dw-line" cx="52" cy="36" r="5.8"/>
+  <circle class="dw-box" cx="36" cy="52" r="6.4"/>
+  <circle class="dw-wash is-water" cx="36" cy="52" r="5.2"/>
+  <circle class="dw-line" cx="36" cy="52" r="5.8"/>
+</svg>
+<figcaption></figcaption></figure>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">double_u_series</span></code>: the same two in series</p></td>
+<td><p>0.082</p></td>
+<td><p>0.104</p></td>
+</tr>
+<tr class="row-odd"><td><figure class="tmhp-drawing"><svg role="img" aria-label="A pipe inside a wider pipe on the axis of the borehole." class="dw-drawing dw-wide" style="max-width:72px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <circle class="dw-box" cx="36" cy="36" r="32"/>
+  <circle class="dw-wash is-context" cx="36" cy="36" r="32"/>
+  <circle class="dw-box" cx="36" cy="36" r="22"/>
+  <circle class="dw-wash is-water" cx="36" cy="36" r="19.48"/>
+  <circle class="dw-line" cx="36" cy="36" r="20.74"/>
+  <circle class="dw-line" cx="36" cy="36" r="9.42"/>
+</svg>
+<figcaption></figcaption></figure>
+</td>
+<td><p><code class="docutils literal notranslate"><span class="pre">coaxial</span></code>: 110 mm outer pipe, flow down the annulus</p></td>
+<td><p>0.102</p></td>
+<td><p>0.164</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The effective resistance includes the heat the channels exchange along the depth. The coaxial pipe
+loses its low local resistance over 200 m because its inner pipe is not insulated from the annulus.</p>
+</section>
+<section id="groundwater-and-other-backends">
+<h2>Groundwater and other backends<a class="headerlink" href="#groundwater-and-other-backends" title="Link to this heading">#</a></h2>
+<p>Groundwater flow, and responses pygfunction does not compute, come from the optional <code class="docutils literal notranslate"><span class="pre">geolink</span></code>
+package, which <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> does not depend on. <a class="reference internal" href="../../api/support/integrations.html#tmhp.integrations.geolink.geolink_gfunction" title="tmhp.integrations.geolink.geolink_gfunction"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>integrations.<wbr class="in-text"/>geolink.<wbr class="in-text"/>geolink_<wbr class="in-text"/>gfunction()</span></code></a>
+returns a g-function for the same chain, and <a class="reference internal" href="../../api/support/integrations.html#module-tmhp.integrations.geolink" title="tmhp.integrations.geolink"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.geolink</span></code></a> says when to use
+which route. Keep the total borehole length the same on both sides.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Geolink’s own backend as the ground coupler</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">geolink.<wbr/>coupling.<wbr/>Network<wbr/>Ground<wbr/>Coupler</span></code> can be given to the boiler as <code class="docutils literal notranslate"><span class="pre">ground_coupler</span></code> when
+it follows the contract of <a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.ground_coupling" title="tmhp.ground_coupling"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.ground_coupling</span></code></a>: it takes the load per metre of total
+borehole length (<code class="docutils literal notranslate"><span class="pre">q_unit</span> <span class="pre">=</span> <span class="pre">Q</span> <span class="pre">/</span> <span class="pre">(N</span> <span class="pre">H)</span></code>) and returns the mean rise over the step, and it has the
+<code class="docutils literal notranslate"><span class="pre">preview_<wbr class="in-text"/>wall_<wbr class="in-text"/>temperature_<wbr class="in-text"/>rise</span></code> method the coupled ground-flow mode needs
+(<a class="reference internal" href="ground-flow.html"><span class="doc">Ground-loop flow</span></a>). A geolink version that divides the load by the number of
+boreholes again and evaluates the response at the start of the step returns <code class="docutils literal notranslate"><span class="pre">1/N</span></code> of the rise
+of an <code class="docutils literal notranslate"><span class="pre">N</span></code>-borehole field and no rise for the first loaded step.</p>
+</div>
+</details></section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<p>Cimmino, M. (2015). The effects of borehole thermal resistances and fluid flow rate on the
+g-functions of geothermal bore fields. <em>International Journal of Heat and Mass Transfer</em>, 91,
+1119-1127.</p>
+</section>
+<section id="api">
+<h2>API<a class="headerlink" href="#api" title="Link to this heading">#</a></h2>
+<p>The classes and functions of <a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.borefield" title="tmhp.borefield"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borefield</span></code></a> and <a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.borehole" title="tmhp.borehole"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borehole</span></code></a> are documented on
+<a class="reference internal" href="../../api/support/heat-transfer.html"><span class="doc">Heat transfer &amp; exchangers</span></a>.</p>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 23, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ground-response.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Ground response</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="ground-flow.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Ground-loop flow</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../../_static/js/widgets/xy-chart.js?v=fc612619"></script>
+      <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
+      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

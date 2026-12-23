@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -132,10 +132,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -164,10 +170,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -178,6 +186,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -314,155 +323,176 @@ data-aria-dark="Switch to auto color mode">
 <div class="viewcode-block" id="GSHPB_STC_routed">
 <a class="viewcode-back" href="../../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed">[docs]</a>
 </span><span data-line="81"><span class="k">class</span><span class="w"> </span><span class="nc">GSHPB_STC_routed</span><span class="p">(</span><span class="n">STCScenario</span><span class="p">,</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">):</span>
-</span><span data-line="82"><span class="w">    </span><span class="sd">&quot;&quot;&quot;GSHPB + SolarThermalCollector with a per-timestep ground/tank router.&quot;&quot;&quot;</span>
+</span><span data-line="82"><span class="w">    </span><span class="sd">&quot;&quot;&quot;GSHPB + SolarThermalCollector with a per-timestep ground/tank router.</span>
 </span><span data-line="83">
+</span><span data-line="84"><span class="sd">    Parameters</span>
+</span><span data-line="85"><span class="sd">    ----------</span>
+</span><span data-line="86"><span class="sd">    stc : SolarThermalCollector</span>
+</span><span data-line="87"><span class="sd">        Collector, loop pump and controller settings, site and clock.</span>
+</span><span data-line="88"><span class="sd">    solar_router : callable, optional</span>
+</span><span data-line="89"><span class="sd">        Function that picks where the collected heat goes in each step. It receives</span>
+</span><span data-line="90"><span class="sd">        ``hour_of_day``, ``T_tank_w``, ``T_tank_lower``, ``T_bhe`` and ``T0``</span>
+</span><span data-line="91"><span class="sd">        (temperatures in °C) as keywords and returns ``&quot;tank&quot;``, ``&quot;ground&quot;`` or</span>
+</span><span data-line="92"><span class="sd">        ``&quot;off&quot;``. The default is :func:`default_solar_router`.</span>
+</span><span data-line="93"><span class="sd">    **kwargs</span>
+</span><span data-line="94"><span class="sd">        Forwarded to :class:`~tmhp.GroundSourceHeatPumpBoiler`.</span>
+</span><span data-line="95">
+</span><span data-line="96"><span class="sd">    Raises</span>
+</span><span data-line="97"><span class="sd">    ------</span>
+</span><span data-line="98"><span class="sd">    TypeError</span>
+</span><span data-line="99"><span class="sd">        If *stc* is not a :class:`SolarThermalCollector` instance, or if a UV lamp is</span>
+</span><span data-line="100"><span class="sd">        given (``uv=``): this variant does not simulate one.</span>
+</span><span data-line="101"><span class="sd">    ValueError</span>
+</span><span data-line="102"><span class="sd">        During a run, if the router returns anything else.</span>
+</span><span data-line="103"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="104">
 <div class="viewcode-block" id="GSHPB_STC_routed.__init__">
 <a class="viewcode-back" href="../../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed.__init__">[docs]</a>
-</span><span data-line="84">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="85">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="86">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="87">        <span class="n">stc</span><span class="p">:</span> <span class="n">SolarThermalCollector</span><span class="p">,</span>
-</span><span data-line="88">        <span class="n">solar_router</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="89">        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-</span><span data-line="90">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="91">        <span class="bp">self</span><span class="o">.</span><span class="n">_check_stc</span><span class="p">(</span><span class="n">stc</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="92">        <span class="n">pv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_take_pv</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="93">        <span class="c1"># Do NOT pass stc to super().__init__ — keeps self._subsystems empty; the</span>
-</span><span data-line="94">        <span class="c1"># solar coupling is applied explicitly by the per-route hooks below.</span>
-</span><span data-line="95">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="96">        <span class="bp">self</span><span class="o">.</span><span class="n">pv</span> <span class="o">=</span> <span class="n">pv</span>
-</span><span data-line="97">        <span class="bp">self</span><span class="o">.</span><span class="n">_init_stc</span><span class="p">(</span><span class="n">stc</span><span class="p">)</span>
-</span><span data-line="98">        <span class="bp">self</span><span class="o">.</span><span class="n">_router</span> <span class="o">=</span> <span class="n">solar_router</span> <span class="k">if</span> <span class="n">solar_router</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">default_solar_router</span>
-</span><span data-line="99">        <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span></div>
+</span><span data-line="105">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="106">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="107">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="108">        <span class="n">stc</span><span class="p">:</span> <span class="n">SolarThermalCollector</span><span class="p">,</span>
+</span><span data-line="109">        <span class="n">solar_router</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="110">        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span data-line="111">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="112">        <span class="bp">self</span><span class="o">.</span><span class="n">_check_stc</span><span class="p">(</span><span class="n">stc</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="113">        <span class="n">pv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_take_pv</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="114">        <span class="c1"># Do NOT pass stc to super().__init__ — keeps self._subsystems empty; the</span>
+</span><span data-line="115">        <span class="c1"># solar coupling is applied explicitly by the per-route hooks below.</span>
+</span><span data-line="116">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="117">        <span class="bp">self</span><span class="o">.</span><span class="n">pv</span> <span class="o">=</span> <span class="n">pv</span>
+</span><span data-line="118">        <span class="bp">self</span><span class="o">.</span><span class="n">_init_stc</span><span class="p">(</span><span class="n">stc</span><span class="p">)</span>
+</span><span data-line="119">        <span class="bp">self</span><span class="o">.</span><span class="n">_router</span> <span class="o">=</span> <span class="n">solar_router</span> <span class="k">if</span> <span class="n">solar_router</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">default_solar_router</span>
+</span><span data-line="120">        <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span></div>
 
-</span><span data-line="100">
-</span><span data-line="101">    <span class="k">def</span><span class="w"> </span><span class="nf">_reset_run_state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="102">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_reset_run_state</span><span class="p">()</span>
-</span><span data-line="103">        <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="104">
-</span><span data-line="105">    <span class="c1"># ------------------------------------------------------------------</span>
-</span><span data-line="106">    <span class="k">def</span><span class="w"> </span><span class="nf">_get_activation_flags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hour_of_day</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
-</span><span data-line="107">        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;stc&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stc</span><span class="o">.</span><span class="n">is_preheat_on</span><span class="p">(</span><span class="n">hour_of_day</span><span class="p">)}</span>
-</span><span data-line="108">
-</span><span data-line="109">    <span class="k">def</span><span class="w"> </span><span class="nf">_run_subsystems</span><span class="p">(</span>
-</span><span data-line="110">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="111">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
-</span><span data-line="112">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
-</span><span data-line="113">        <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="114">        <span class="n">T_tank_w_in_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="115">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-</span><span data-line="116"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Decide the route, then run the chosen loop&#39;s controller at its sink.&quot;&quot;&quot;</span>
-</span><span data-line="117">        <span class="n">plane</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stc_plane</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">dt</span><span class="p">)</span>
-</span><span data-line="118">        <span class="n">available</span> <span class="o">=</span> <span class="n">plane</span><span class="p">[</span><span class="s2">&quot;total&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="n">ctx</span><span class="o">.</span><span class="n">activation_flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
-</span><span data-line="119">
-</span><span data-line="120">        <span class="n">route</span> <span class="o">=</span> <span class="s2">&quot;off&quot;</span>
-</span><span data-line="121">        <span class="k">if</span> <span class="n">available</span><span class="p">:</span>
-</span><span data-line="122">            <span class="n">route</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_router</span><span class="p">(</span>
-</span><span data-line="123">                <span class="n">hour_of_day</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">hour_of_day</span><span class="p">,</span>
-</span><span data-line="124">                <span class="n">T_tank_w</span><span class="o">=</span><span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">T_tank_w_K</span><span class="p">),</span>
-</span><span data-line="125">                <span class="n">T_tank_lower</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">T_tank_w_lower_bound</span><span class="p">,</span>
-</span><span data-line="126">                <span class="n">T_bhe</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">T_bhe</span><span class="p">,</span>
-</span><span data-line="127">                <span class="n">T0</span><span class="o">=</span><span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">T0_K</span><span class="p">),</span>
-</span><span data-line="128">            <span class="p">)</span>
-</span><span data-line="129">            <span class="k">if</span> <span class="n">route</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_ROUTES</span><span class="p">:</span>
-</span><span data-line="130">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;solar_router returned </span><span class="si">{</span><span class="n">route</span><span class="si">!r}</span><span class="s2">; expected one of </span><span class="si">{</span><span class="n">_ROUTES</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span data-line="131">
-</span><span data-line="132">        <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="133">        <span class="k">if</span> <span class="n">route</span> <span class="o">==</span> <span class="s2">&quot;tank&quot;</span><span class="p">:</span>
-</span><span data-line="134">            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tank_loop_state</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span> <span class="n">plane</span><span class="p">)</span>
-</span><span data-line="135">            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;E_stc_pump&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;E_subsystem&quot;</span><span class="p">]</span>
-</span><span data-line="136">            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;Q_solar_ground&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="137">        <span class="k">elif</span> <span class="n">route</span> <span class="o">==</span> <span class="s2">&quot;ground&quot;</span><span class="p">:</span>
-</span><span data-line="138">            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ground_loop_state</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span> <span class="n">cu</span><span class="o">.</span><span class="n">C2K</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">T_bhe</span><span class="p">),</span> <span class="n">plane</span><span class="p">)</span>
-</span><span data-line="139">            <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;Q_solar_ground&quot;</span><span class="p">]</span>
-</span><span data-line="140">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="141">            <span class="c1"># Held off (window closed, no sun, or the router said &quot;off&quot;): the</span>
-</span><span data-line="142">            <span class="c1"># controller still tracks freeze protection and stagnation lock-out.</span>
-</span><span data-line="143">            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tank_loop_state</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span> <span class="n">plane</span><span class="p">,</span> <span class="n">enabled</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span data-line="144">            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;E_stc_pump&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="145">            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;Q_solar_ground&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="146">        <span class="k">if</span> <span class="ow">not</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;stc_active&quot;</span><span class="p">]:</span>
-</span><span data-line="147">            <span class="n">route</span> <span class="o">=</span> <span class="s2">&quot;off&quot;</span>  <span class="c1"># infeasible at this sink — do not auto-switch destination</span>
-</span><span data-line="148">            <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="149">        <span class="n">state</span><span class="p">[</span><span class="s2">&quot;route&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">route</span>
-</span><span data-line="150">        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;stc&quot;</span><span class="p">:</span> <span class="n">state</span><span class="p">}</span>
-</span><span data-line="151">
-</span><span data-line="152">    <span class="k">def</span><span class="w"> </span><span class="nf">_build_residual_fn</span><span class="p">(</span>
-</span><span data-line="153">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="154">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
-</span><span data-line="155">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
-</span><span data-line="156">        <span class="n">dt_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="157">        <span class="n">T_tank_w_in_K_n</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="158">        <span class="n">T_sup_w_K_n</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="159">        <span class="n">tank_level</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="160">        <span class="n">sub_states</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
-</span><span data-line="161">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">]:</span>
-</span><span data-line="162"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Inject the collector heat into the tank balance only on the tank route.&quot;&quot;&quot;</span>
-</span><span data-line="163">        <span class="n">state</span> <span class="o">=</span> <span class="n">sub_states</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc&quot;</span><span class="p">,</span> <span class="p">{})</span>
-</span><span data-line="164">        <span class="k">if</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;route&quot;</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">&quot;tank&quot;</span><span class="p">:</span>
-</span><span data-line="165">            <span class="c1"># ground / off: solar does not enter the tank balance — base residual.</span>
-</span><span data-line="166">            <span class="k">return</span> <span class="n">cast</span><span class="p">(</span>
-</span><span data-line="167">                <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">],</span>
-</span><span data-line="168">                <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_build_residual_fn</span><span class="p">(</span>
-</span><span data-line="169">                    <span class="n">ctx</span><span class="p">,</span>
-</span><span data-line="170">                    <span class="n">ctrl</span><span class="p">,</span>
-</span><span data-line="171">                    <span class="n">dt_s</span><span class="p">,</span>
-</span><span data-line="172">                    <span class="n">T_tank_w_in_K_n</span><span class="p">,</span>
-</span><span data-line="173">                    <span class="n">T_sup_w_K_n</span><span class="p">,</span>
-</span><span data-line="174">                    <span class="n">tank_level</span><span class="p">,</span>
-</span><span data-line="175">                    <span class="n">sub_states</span><span class="p">,</span>
-</span><span data-line="176">                <span class="p">),</span>
-</span><span data-line="177">            <span class="p">)</span>
-</span><span data-line="178">        <span class="k">return</span> <span class="n">cast</span><span class="p">(</span>
-</span><span data-line="179">            <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">],</span>
-</span><span data-line="180">            <span class="bp">self</span><span class="o">.</span><span class="n">_tank_residual</span><span class="p">(</span>
-</span><span data-line="181">                <span class="n">ctx</span><span class="p">,</span>
-</span><span data-line="182">                <span class="n">ctrl</span><span class="p">,</span>
-</span><span data-line="183">                <span class="n">dt_s</span><span class="p">,</span>
-</span><span data-line="184">                <span class="n">T_tank_w_in_K_n</span><span class="p">,</span>
-</span><span data-line="185">                <span class="n">T_sup_w_K_n</span><span class="p">,</span>
-</span><span data-line="186">                <span class="n">tank_level</span><span class="p">,</span>
-</span><span data-line="187">                <span class="k">lambda</span> <span class="n">T</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tank_loop_heat</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">T</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span>
-</span><span data-line="188">            <span class="p">),</span>
-</span><span data-line="189">        <span class="p">)</span>
-</span><span data-line="190">
-</span><span data-line="191">    <span class="k">def</span><span class="w"> </span><span class="nf">_ground_injection_W</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-</span><span data-line="192"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Solar heat the collector loop injects into the borehole field this step [W].&quot;&quot;&quot;</span>
-</span><span data-line="193">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span>
-</span><span data-line="194">
-</span><span data-line="195">    <span class="k">def</span><span class="w"> </span><span class="nf">_augment_results</span><span class="p">(</span>
-</span><span data-line="196">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="197">        <span class="n">r</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
-</span><span data-line="198">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
-</span><span data-line="199">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
-</span><span data-line="200">        <span class="n">sub_states</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
-</span><span data-line="201">        <span class="n">T_solved_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="202">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
-</span><span data-line="203">        <span class="n">state</span> <span class="o">=</span> <span class="n">sub_states</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc&quot;</span><span class="p">,</span> <span class="p">{})</span>
-</span><span data-line="204">        <span class="n">route</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;route&quot;</span><span class="p">,</span> <span class="s2">&quot;off&quot;</span><span class="p">)</span>
-</span><span data-line="205">        <span class="k">if</span> <span class="n">route</span> <span class="o">==</span> <span class="s2">&quot;tank&quot;</span><span class="p">:</span>
-</span><span data-line="206">            <span class="c1"># The tank balance evaluated the collector at the solved tank</span>
-</span><span data-line="207">            <span class="c1"># temperature; report that evaluation, not the start-of-step probe.</span>
-</span><span data-line="208">            <span class="n">cols</span><span class="p">,</span> <span class="n">e_pump</span><span class="p">,</span> <span class="n">active</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tank_loop_columns</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">T_solved_K</span><span class="p">)</span>
-</span><span data-line="209">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="210">            <span class="n">sr</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc_result&quot;</span><span class="p">,</span> <span class="p">{})</span>
-</span><span data-line="211">            <span class="n">active</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc_active&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
-</span><span data-line="212">            <span class="n">e_pump</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_stc_pump&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
-</span><span data-line="213">            <span class="n">inlet</span> <span class="o">=</span> <span class="n">sr</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_stc_w_in_K&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">T_tank_w_K</span><span class="p">)</span>
-</span><span data-line="214">            <span class="n">cols</span> <span class="o">=</span> <span class="n">stc_result_columns</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">inlet</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stc</span><span class="o">.</span><span class="n">loop_flow</span><span class="p">,</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">active</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
-</span><span data-line="215">            <span class="n">cols</span><span class="p">[</span><span class="s2">&quot;Q_solar_tank [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="216">            <span class="k">if</span> <span class="n">route</span> <span class="o">==</span> <span class="s2">&quot;off&quot;</span><span class="p">:</span>
-</span><span data-line="217">                <span class="c1"># Keep the storage-limit hold the step&#39;s loop committed: an</span>
-</span><span data-line="218">                <span class="c1"># inactive ground step has no tank flag of its own to write.</span>
-</span><span data-line="219">                <span class="n">carried</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">SUBSYSTEM_STATE_KEY</span><span class="p">,</span> <span class="p">{})</span>
-</span><span data-line="220">                <span class="bp">self</span><span class="o">.</span><span class="n">_commit_controller</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">pump_on</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">limit_hold</span><span class="o">=</span><span class="n">carried</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;limit_hold&quot;</span><span class="p">))</span>
-</span><span data-line="221">        <span class="n">r</span><span class="p">[</span><span class="s2">&quot;solar_route [-]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">route</span>
-</span><span data-line="222">        <span class="n">r</span><span class="p">[</span><span class="s2">&quot;Q_solar_ground [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_solar_ground&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
-</span><span data-line="223">        <span class="c1"># The collector-loop pump is electricity the system draws.</span>
-</span><span data-line="224">        <span class="n">r</span><span class="p">[</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span> <span class="o">+</span> <span class="n">e_pump</span>
-</span><span data-line="225">        <span class="n">r</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_solar_columns</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">active</span><span class="p">,</span> <span class="n">e_pump</span><span class="p">))</span>
-</span><span data-line="226">        <span class="n">r</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">cols</span><span class="p">)</span>
-</span><span data-line="227">        <span class="k">return</span> <span class="n">r</span></div>
+</span><span data-line="121">
+</span><span data-line="122">    <span class="k">def</span><span class="w"> </span><span class="nf">_reset_run_state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="123">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_reset_run_state</span><span class="p">()</span>
+</span><span data-line="124">        <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="125">
+</span><span data-line="126">    <span class="c1"># ------------------------------------------------------------------</span>
+</span><span data-line="127">    <span class="k">def</span><span class="w"> </span><span class="nf">_get_activation_flags</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hour_of_day</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+</span><span data-line="128">        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;stc&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stc</span><span class="o">.</span><span class="n">is_preheat_on</span><span class="p">(</span><span class="n">hour_of_day</span><span class="p">)}</span>
+</span><span data-line="129">
+</span><span data-line="130">    <span class="k">def</span><span class="w"> </span><span class="nf">_run_subsystems</span><span class="p">(</span>
+</span><span data-line="131">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="132">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
+</span><span data-line="133">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
+</span><span data-line="134">        <span class="n">dt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="135">        <span class="n">T_tank_w_in_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="136">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span data-line="137"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Decide the route, then run the chosen loop&#39;s controller at its sink.&quot;&quot;&quot;</span>
+</span><span data-line="138">        <span class="n">plane</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stc_plane</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">dt</span><span class="p">)</span>
+</span><span data-line="139">        <span class="n">available</span> <span class="o">=</span> <span class="n">plane</span><span class="p">[</span><span class="s2">&quot;total&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="n">ctx</span><span class="o">.</span><span class="n">activation_flags</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+</span><span data-line="140">
+</span><span data-line="141">        <span class="n">route</span> <span class="o">=</span> <span class="s2">&quot;off&quot;</span>
+</span><span data-line="142">        <span class="k">if</span> <span class="n">available</span><span class="p">:</span>
+</span><span data-line="143">            <span class="n">route</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_router</span><span class="p">(</span>
+</span><span data-line="144">                <span class="n">hour_of_day</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">hour_of_day</span><span class="p">,</span>
+</span><span data-line="145">                <span class="n">T_tank_w</span><span class="o">=</span><span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">T_tank_w_K</span><span class="p">),</span>
+</span><span data-line="146">                <span class="n">T_tank_lower</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">T_tank_w_lower_bound</span><span class="p">,</span>
+</span><span data-line="147">                <span class="n">T_bhe</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">T_bhe</span><span class="p">,</span>
+</span><span data-line="148">                <span class="n">T0</span><span class="o">=</span><span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">T0_K</span><span class="p">),</span>
+</span><span data-line="149">            <span class="p">)</span>
+</span><span data-line="150">            <span class="k">if</span> <span class="n">route</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_ROUTES</span><span class="p">:</span>
+</span><span data-line="151">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;solar_router returned </span><span class="si">{</span><span class="n">route</span><span class="si">!r}</span><span class="s2">; expected one of </span><span class="si">{</span><span class="n">_ROUTES</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="152">
+</span><span data-line="153">        <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="154">        <span class="k">if</span> <span class="n">route</span> <span class="o">==</span> <span class="s2">&quot;tank&quot;</span><span class="p">:</span>
+</span><span data-line="155">            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tank_loop_state</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span> <span class="n">plane</span><span class="p">)</span>
+</span><span data-line="156">            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;E_stc_pump&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;E_subsystem&quot;</span><span class="p">]</span>
+</span><span data-line="157">            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;Q_solar_ground&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="158">        <span class="k">elif</span> <span class="n">route</span> <span class="o">==</span> <span class="s2">&quot;ground&quot;</span><span class="p">:</span>
+</span><span data-line="159">            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ground_loop_state</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span> <span class="n">cu</span><span class="o">.</span><span class="n">C2K</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">T_bhe</span><span class="p">),</span> <span class="n">plane</span><span class="p">)</span>
+</span><span data-line="160">            <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;Q_solar_ground&quot;</span><span class="p">]</span>
+</span><span data-line="161">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="162">            <span class="c1"># Held off (window closed, no sun, or the router said &quot;off&quot;): the</span>
+</span><span data-line="163">            <span class="c1"># controller still tracks freeze protection and stagnation lock-out.</span>
+</span><span data-line="164">            <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tank_loop_state</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">dt</span><span class="p">,</span> <span class="n">plane</span><span class="p">,</span> <span class="n">enabled</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="165">            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;E_stc_pump&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="166">            <span class="n">state</span><span class="p">[</span><span class="s2">&quot;Q_solar_ground&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="167">        <span class="k">if</span> <span class="ow">not</span> <span class="n">state</span><span class="p">[</span><span class="s2">&quot;stc_active&quot;</span><span class="p">]:</span>
+</span><span data-line="168">            <span class="n">route</span> <span class="o">=</span> <span class="s2">&quot;off&quot;</span>  <span class="c1"># infeasible at this sink — do not auto-switch destination</span>
+</span><span data-line="169">            <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="170">        <span class="n">state</span><span class="p">[</span><span class="s2">&quot;route&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">route</span>
+</span><span data-line="171">        <span class="k">return</span> <span class="p">{</span><span class="s2">&quot;stc&quot;</span><span class="p">:</span> <span class="n">state</span><span class="p">}</span>
+</span><span data-line="172">
+</span><span data-line="173">    <span class="k">def</span><span class="w"> </span><span class="nf">_build_residual_fn</span><span class="p">(</span>
+</span><span data-line="174">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="175">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
+</span><span data-line="176">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
+</span><span data-line="177">        <span class="n">dt_s</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="178">        <span class="n">T_tank_w_in_K_n</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="179">        <span class="n">T_sup_w_K_n</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="180">        <span class="n">tank_level</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="181">        <span class="n">sub_states</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="182">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">]:</span>
+</span><span data-line="183"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Inject the collector heat into the tank balance only on the tank route.&quot;&quot;&quot;</span>
+</span><span data-line="184">        <span class="n">state</span> <span class="o">=</span> <span class="n">sub_states</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc&quot;</span><span class="p">,</span> <span class="p">{})</span>
+</span><span data-line="185">        <span class="k">if</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;route&quot;</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">&quot;tank&quot;</span><span class="p">:</span>
+</span><span data-line="186">            <span class="c1"># ground / off: solar does not enter the tank balance — base residual.</span>
+</span><span data-line="187">            <span class="k">return</span> <span class="n">cast</span><span class="p">(</span>
+</span><span data-line="188">                <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">],</span>
+</span><span data-line="189">                <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">_build_residual_fn</span><span class="p">(</span>
+</span><span data-line="190">                    <span class="n">ctx</span><span class="p">,</span>
+</span><span data-line="191">                    <span class="n">ctrl</span><span class="p">,</span>
+</span><span data-line="192">                    <span class="n">dt_s</span><span class="p">,</span>
+</span><span data-line="193">                    <span class="n">T_tank_w_in_K_n</span><span class="p">,</span>
+</span><span data-line="194">                    <span class="n">T_sup_w_K_n</span><span class="p">,</span>
+</span><span data-line="195">                    <span class="n">tank_level</span><span class="p">,</span>
+</span><span data-line="196">                    <span class="n">sub_states</span><span class="p">,</span>
+</span><span data-line="197">                <span class="p">),</span>
+</span><span data-line="198">            <span class="p">)</span>
+</span><span data-line="199">        <span class="k">return</span> <span class="n">cast</span><span class="p">(</span>
+</span><span data-line="200">            <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">],</span> <span class="nb">float</span><span class="p">],</span>
+</span><span data-line="201">            <span class="bp">self</span><span class="o">.</span><span class="n">_tank_residual</span><span class="p">(</span>
+</span><span data-line="202">                <span class="n">ctx</span><span class="p">,</span>
+</span><span data-line="203">                <span class="n">ctrl</span><span class="p">,</span>
+</span><span data-line="204">                <span class="n">dt_s</span><span class="p">,</span>
+</span><span data-line="205">                <span class="n">T_tank_w_in_K_n</span><span class="p">,</span>
+</span><span data-line="206">                <span class="n">T_sup_w_K_n</span><span class="p">,</span>
+</span><span data-line="207">                <span class="n">tank_level</span><span class="p">,</span>
+</span><span data-line="208">                <span class="k">lambda</span> <span class="n">T</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tank_loop_heat</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">T</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span>
+</span><span data-line="209">            <span class="p">),</span>
+</span><span data-line="210">        <span class="p">)</span>
+</span><span data-line="211">
+</span><span data-line="212">    <span class="k">def</span><span class="w"> </span><span class="nf">_ground_injection_W</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span data-line="213"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Solar heat the collector loop injects into the borehole field this step [W].&quot;&quot;&quot;</span>
+</span><span data-line="214">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_q_solar_ground_W</span>
+</span><span data-line="215">
+</span><span data-line="216">    <span class="k">def</span><span class="w"> </span><span class="nf">_augment_results</span><span class="p">(</span>
+</span><span data-line="217">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="218">        <span class="n">r</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+</span><span data-line="219">        <span class="n">ctx</span><span class="p">:</span> <span class="n">StepContext</span><span class="p">,</span>
+</span><span data-line="220">        <span class="n">ctrl</span><span class="p">:</span> <span class="n">ControlState</span><span class="p">,</span>
+</span><span data-line="221">        <span class="n">sub_states</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]],</span>
+</span><span data-line="222">        <span class="n">T_solved_K</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="223">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+</span><span data-line="224">        <span class="n">state</span> <span class="o">=</span> <span class="n">sub_states</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc&quot;</span><span class="p">,</span> <span class="p">{})</span>
+</span><span data-line="225">        <span class="n">route</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;route&quot;</span><span class="p">,</span> <span class="s2">&quot;off&quot;</span><span class="p">)</span>
+</span><span data-line="226">        <span class="k">if</span> <span class="n">route</span> <span class="o">==</span> <span class="s2">&quot;tank&quot;</span><span class="p">:</span>
+</span><span data-line="227">            <span class="c1"># The tank balance evaluated the collector at the solved tank</span>
+</span><span data-line="228">            <span class="c1"># temperature; report that evaluation, not the start-of-step probe.</span>
+</span><span data-line="229">            <span class="n">cols</span><span class="p">,</span> <span class="n">e_pump</span><span class="p">,</span> <span class="n">active</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_tank_loop_columns</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">T_solved_K</span><span class="p">)</span>
+</span><span data-line="230">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="231">            <span class="n">sr</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc_result&quot;</span><span class="p">,</span> <span class="p">{})</span>
+</span><span data-line="232">            <span class="n">active</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;stc_active&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">))</span>
+</span><span data-line="233">            <span class="n">e_pump</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_stc_pump&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+</span><span data-line="234">            <span class="n">inlet</span> <span class="o">=</span> <span class="n">sr</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;T_stc_w_in_K&quot;</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">T_tank_w_K</span><span class="p">)</span>
+</span><span data-line="235">            <span class="n">cols</span> <span class="o">=</span> <span class="n">stc_result_columns</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">inlet</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stc</span><span class="o">.</span><span class="n">loop_flow</span><span class="p">,</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">active</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="236">            <span class="n">cols</span><span class="p">[</span><span class="s2">&quot;Q_solar_tank [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="237">            <span class="k">if</span> <span class="n">route</span> <span class="o">==</span> <span class="s2">&quot;off&quot;</span><span class="p">:</span>
+</span><span data-line="238">                <span class="c1"># Keep the storage-limit hold the step&#39;s loop committed: an</span>
+</span><span data-line="239">                <span class="c1"># inactive ground step has no tank flag of its own to write.</span>
+</span><span data-line="240">                <span class="n">carried</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">SUBSYSTEM_STATE_KEY</span><span class="p">,</span> <span class="p">{})</span>
+</span><span data-line="241">                <span class="bp">self</span><span class="o">.</span><span class="n">_commit_controller</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">pump_on</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">limit_hold</span><span class="o">=</span><span class="n">carried</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;limit_hold&quot;</span><span class="p">))</span>
+</span><span data-line="242">        <span class="n">r</span><span class="p">[</span><span class="s2">&quot;solar_route [-]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">route</span>
+</span><span data-line="243">        <span class="n">r</span><span class="p">[</span><span class="s2">&quot;Q_solar_ground [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;Q_solar_ground&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+</span><span data-line="244">        <span class="c1"># The collector-loop pump is electricity the system draws.</span>
+</span><span data-line="245">        <span class="n">r</span><span class="p">[</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span> <span class="o">+</span> <span class="n">e_pump</span>
+</span><span data-line="246">        <span class="n">r</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_solar_columns</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">active</span><span class="p">,</span> <span class="n">e_pump</span><span class="p">))</span>
+</span><span data-line="247">        <span class="n">r</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">cols</span><span class="p">)</span>
+</span><span data-line="248">        <span class="k">return</span> <span class="n">r</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -868,7 +898,7 @@ window.runMermaid = runMermaid;</script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

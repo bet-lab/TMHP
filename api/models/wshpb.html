@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +30,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/models/wshpb.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="For a worked example, see the WSHPB guide. analyze_steady() analyze_dynamic() Result keys WaterSourceHeatPumpBoiler: Water source heat pump boiler — physics-based cycle model. Resolves a vapour-com..." />
+<meta property="og:description" content="For a worked example, see the WSHPB guide. analyze_steady() analyze_dynamic() Result keys WaterSourceHeatPumpBoiler: tmhp.water_source_heat_pump_boiler Water source heat pump boiler — physics-based..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="For a worked example, see the WSHPB guide. analyze_steady() analyze_dynamic() Result keys WaterSourceHeatPumpBoiler: Water source heat pump boiler — physics-based cycle model. Resolves a vapour-com..." />
+<meta name="description" content="For a worked example, see the WSHPB guide. analyze_steady() analyze_dynamic() Result keys WaterSourceHeatPumpBoiler: tmhp.water_source_heat_pump_boiler Water source heat pump boiler — physics-based..." />
 
-    <meta property="article:modified_time" content="2026-12-23T00:06:23+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -206,15 +215,15 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#module-tmhp.water_source_heat_pump_boiler">WaterSourceHeatPumpBoiler</a><ul>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.__init__"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler.__init__()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.mu_bhe_f_design"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler.mu_bhe_f_design</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.charge_limit_reference_C"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler.charge_limit_reference_C</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.K_tank_hx"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler.K_tank_hx</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_dynamic"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler.analyze_dynamic()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_steady"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler.analyze_steady()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.postprocess_exergy"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler.postprocess_exergy()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.operating_range"><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler.operating_range()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler</span></code></a><ul>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.__init__"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler.<wbr />__init__()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.mu_bhe_f_design"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler.<wbr />mu_<wbr />bhe_<wbr />f_<wbr />design</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.charge_limit_reference_C"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler.<wbr />charge_<wbr />limit_<wbr />reference_C</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.K_tank_hx"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler.<wbr />K_<wbr />tank_hx</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_dynamic"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler.<wbr />analyze_<wbr />dynamic()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_steady"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler.<wbr />analyze_<wbr />steady()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.postprocess_exergy"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler.<wbr />postprocess_<wbr />exergy()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.operating_range"><code class="docutils literal notranslate"><span class="pre">Water<wbr />Source<wbr />Heat<wbr />Pump<wbr />Boiler.<wbr />operating_<wbr />range()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -258,13 +267,15 @@ data-aria-dark="Switch to auto color mode">
 <span id="water-source-boiler-api-wshpb"></span><h1>WSHPB API<a class="headerlink" href="#wshpb-api" title="Link to this heading">#</a></h1>
 <p>For a worked example, see the <a class="reference internal" href="../../models/wshpb.html"><span class="doc">WSHPB guide</span></a>.</p>
 <div class="reference-links docutils container">
-<p><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_steady" title="tmhp.WaterSourceHeatPumpBoiler.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>
+<p><a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_steady" title="tmhp.WaterSourceHeatPumpBoiler.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_<wbr/>steady()</span></code></a>
 <a class="reference internal" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_dynamic" title="tmhp.WaterSourceHeatPumpBoiler.analyze_dynamic"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code></a>
 <a class="reference internal" href="../../results/result-keys.html"><span class="doc">Result keys</span></a></p>
 </div>
 <section id="module-tmhp.water_source_heat_pump_boiler">
 <span id="watersourceheatpumpboiler"></span><h2>WaterSourceHeatPumpBoiler<a class="headerlink" href="#module-tmhp.water_source_heat_pump_boiler" title="Link to this heading">#</a></h2>
+<p class="api-module"><code class="docutils literal notranslate"><span class="pre">tmhp.<wbr/>water_<wbr/>source_<wbr/>heat_<wbr/>pump_<wbr/>boiler</span></code></p>
 <p>Water source heat pump boiler — physics-based cycle model.</p>
+<details class="api-fold"><summary>About this module</summary>
 <p>Resolves a vapour-compression refrigerant cycle coupled to a surface-water
 source (e.g. river) on the evaporator side and a lumped-capacitance hot-water
 tank on the condenser side. At each time step the model finds the
@@ -276,11 +287,13 @@ evaporator draws heat from the source-water stream through an NTU-based heat
 exchanger without depleting it, so no long-term source temperature drift is
 tracked. (This distinguishes the model from the ground source variant, which
 resolves borehole g-functions.)</p>
+</details>
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">tmhp.water_source_heat_pump_boiler.</span></span><span class="sig-name descname"><span class="pre">WaterSourceHeatPumpBoiler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R290'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_tank_hx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_water</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_upper_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">65.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_lower_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">55.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_mix_w_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">40.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_mix_w_out_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_ins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_ins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.03</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h_o</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N_1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N_2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_g</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_p</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.016</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.013</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.025</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_b_f_lpm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_pmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v_river</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_always_full</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prevent_simultaneous_flow</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_lower_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_upper_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_tank_w_in_refill</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_on_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_on_time_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_off_time_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3600</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sur</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_w_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_w_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_fluid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condensing_limit_control</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'stop'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Water<wbr/>Source<wbr/>Heat<wbr/>Pump<wbr/>Boiler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R290'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_tank_hx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_water</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_upper_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">65.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_lower_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">55.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_mix_w_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">40.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_mix_w_out_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_ins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_ins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.03</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h_o</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N_1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N_2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_g</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_p</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.016</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.013</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.025</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_b_f_lpm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_pmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v_river</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_always_full</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prevent_simultaneous_flow</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_lower_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_upper_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_tank_w_in_refill</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_on_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_on_time_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_off_time_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3600</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sur</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_w_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_w_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_fluid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condensing_limit_control</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'stop'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateMixin" title="tmhp.reference_state.ReferenceStateMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReferenceStateMixin</span></code></a>, <a class="reference internal" href="../support/visualization.html#tmhp.compressor_plots.CompressorMapPlotMixin" title="tmhp.compressor_plots.CompressorMapPlotMixin"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapPlotMixin</span></code></a></p>
 <p>Water source heat pump boiler with surface-water source and lumped-tank model.</p>
+<details class="api-fold"><summary>Details: A request without an operating point · Charging at the condensing limit</summary>
 <p>The refrigerant cycle is resolved via CoolProp with user-specified
 superheat / subcool margins. An optimizer minimises total cycle
 electrical input subject to NTU-based evaporator constraints against the
@@ -289,15 +302,15 @@ source-water temperature and analytical condenser temperature relations.</p>
 as <code class="docutils literal notranslate"><span class="pre">None</span></code> follow the capacity (<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp._source_boiler</span></code>), so the rated
 cycle is the same at every capacity: <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> a plate condenser at
 the rated circulation flow <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(c_w</span>
-<span class="pre">dT_w_rated)</span></code> (5 K rise; the tank water enters it) and <code class="docutils literal notranslate"><span class="pre">UA_water</span></code> the
+<span class="pre">dT_w_rated)</span></code> (5 K rise; the tank water enters it) and <code class="docutils literal notranslate"><span class="pre">UA_water</span></code> the
 source evaporator at the rated source flow, both sized to the leaving-end
-approach of real exchangers (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_hx_UA()</span></code>,
+approach of real exchangers (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>hx_<wbr class="in-text"/>UA()</span></code>,
 recorded in <code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>), source-loop flow <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span> <span class="pre">=</span>
-<span class="pre">0.75</span> <span class="pre">*</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(rho</span> <span class="pre">c</span> <span class="pre">*</span> <span class="pre">3</span> <span class="pre">K)</span></code> (3.58 L/min per kW), <code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">=</span>
-<span class="pre">75</span> <span class="pre">W/ton</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> (21.3 W per kW), and a submerged coil <code class="docutils literal notranslate"><span class="pre">H_b</span></code> of
-200 m or as long as the rated source-side heat needs at 50 W/m. A value
+<span class="pre">0.75</span> <span class="pre">*</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(rho</span> <span class="pre">c</span> <span class="pre">*</span> <span class="pre">3</span> <span class="pre">K)</span></code> (3.58 L/⁠min per kW), <code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">=</span>
+<span class="pre">75</span> <span class="pre">W/ton</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> (21.3 W per kW), and a submerged coil <code class="docutils literal notranslate"><span class="pre">H_b</span></code> of
+200 m or as long as the rated source-side heat needs at 50 W/⁠m. A value
 the caller gives is used as given. <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code> is raised for a
-caller’s coil above 80 W/m, for a laminar default flow, and for an upper
+caller’s coil above 80 W/⁠m, for a laminar default flow, and for an upper
 tank set point whose condensing temperature is at or above the
 refrigerant’s critical temperature.</p>
 <p>In every running result the suction superheat is at most the evaporator
@@ -306,15 +319,15 @@ exchanger is closed on the heat actually delivered (<code class="docutils litera
 <code class="docutils literal notranslate"><span class="pre">tank_hx_residual</span> <span class="pre">[W]</span></code>). In <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> the cycle of a step is
 solved against the fluid the coil returns from that step’s source water
 (<code class="docutils literal notranslate"><span class="pre">T_source_w_schedule</span></code>) while it carries that step’s own extraction.</p>
-<p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> names the liquid circulating in the coil
+<p><code class="docutils literal notranslate"><span class="pre">source_<wbr/>fluid</span></code> names the liquid circulating in the coil
 (<a class="reference internal" href="../support/heat-transfer.html#module-tmhp.source_fluid" title="tmhp.source_fluid"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.source_fluid</span></code></a>): <code class="docutils literal notranslate"><span class="pre">&quot;water&quot;</span></code> (default) or an antifreeze mixture
 such as <code class="docutils literal notranslate"><span class="pre">&quot;MPG-25%&quot;</span></code>. The loop liquid is never colder than its operating
-limit, the freezing point plus 3 K (3 °C for water): a duty that would
+limit, the freezing point plus 3 K (3 °C for water): a duty that would
 chill it further is reduced to a smaller one that does not, found by a
 search that need not reach the largest (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span>
 <span class="pre">&quot;source_fluid_freezing&quot;</span></code>), and when the search finds none the compressor
 stays off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>.
-Source water colder than about 6 °C at full duty therefore needs an
+Source water colder than about 6 °C at full duty therefore needs an
 antifreeze mixture in the coil.</p>
 <p><strong>A request without an operating point.</strong> <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> searches
 each request for an operating point that delivers it exactly; there is
@@ -337,23 +350,25 @@ compressor slows down and keeps charging at the largest duty inside the
 limit, <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">-</span> <span class="pre">T)</span></code>, which is the duty <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>
 reports there, down to the smallest duty it runs at continuously. The
 tank’s first-order approach to the limit is solved inside each step
-(<a class="reference internal" href="../support/simulation.html#tmhp.dynamic_context.resolve_step_operation" title="tmhp.dynamic_context.resolve_step_operation"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.resolve_step_operation()</span></code></a>, which also says how
+(<a class="reference internal" href="../support/simulation.html#tmhp.dynamic_context.resolve_step_operation" title="tmhp.dynamic_context.resolve_step_operation"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>dynamic_<wbr class="in-text"/>context.<wbr class="in-text"/>resolve_<wbr class="in-text"/>step_<wbr class="in-text"/>operation()</span></code></a>, which also says how
 far the result is independent of the step); rows carry
 <code class="docutils literal notranslate"><span class="pre">reduced_duty_fraction</span> <span class="pre">[-]</span></code>. That covers the source-water temperatures
 at which the condensing limit governs the whole stretch down to that duty,
 checked once per temperature with three cycles
-(<a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_envelope.condensing_stretch" title="tmhp.compressor_envelope.condensing_stretch"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_envelope.condensing_stretch()</span></code></a>). Where another limit
+(<a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_envelope.condensing_stretch" title="tmhp.compressor_envelope.condensing_stretch"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>compressor_<wbr class="in-text"/>envelope.<wbr class="in-text"/>condensing_<wbr class="in-text"/>stretch()</span></code></a>). Where another limit
 governs on it (the source water’s freezing limit), reduced-duty charging
 is withheld: the step is solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it, and
 <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> names what withheld it. The set points are then capped where the
 smallest continuous duty meets the limit, evaluated with the loop liquid entering the heat pump
 at <code class="docutils literal notranslate"><span class="pre">Ts</span></code> (<code class="docutils literal notranslate"><span class="pre">charge_limit_reference_C</span></code>); each step applies the limit of its own
 source. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> is the same with either value.</p>
+</details>
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'R290'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">V_cmp_ref</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_tank_hx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">UA_water</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Ts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_upper_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">65.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_lower_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">55.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_mix_w_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">40.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_mix_w_out_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_ins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_ins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.03</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h_o</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N_1</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N_2</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">B</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">R_b</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_g</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_p</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_out</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.016</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_in</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.013</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">D_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.025</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_b_f_lpm</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">c_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rho_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">E_pmp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">v_river</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_subcool</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_always_full</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prevent_simultaneous_flow</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_lower_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_upper_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dV_tank_w_in_refill</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hp_on_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_on_time_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_off_time_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_max_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3600</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sur</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_hx_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">PR_cycle_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">11.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">15.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">compressor_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_suction_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_cond_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_ref_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rated_condition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_w_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">m_dot_w_rated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_fluid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">condensing_limit_control</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'stop'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.__init__" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">…</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.__init__" title="Link to this definition">#</a></dt>
 <dd><p>Set up a water-source heat pump boiler: its refrigerant cycle, source-water loop and coil, tank and controls.</p>
-<p>Every argument has a default, so <code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler()</span></code> is an 8 kW R290 machine. An argument left as
+<details class="api-fold"><summary>Details</summary>
+<p>Every argument has a default, so <code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler()</span></code> is an 8 kW R290 machine. An argument left as
 None is derived as its entry says; the values estimated from equipment catalogues (<code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>
 and <code class="docutils literal notranslate"><span class="pre">UA_water</span></code>) are recorded in <code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>. The arguments under <em>Arguments without effect</em>
 are checked, no run depends on them, and giving one raises DeprecationWarning. A request that an operating
@@ -364,7 +379,8 @@ duty that runs, so a smaller request can run where a larger one is delivered sho
 names what the model found to bind it. A request is compared with what the unit delivers within the tolerance
 of the solve, so one within that tolerance of a limit can be met in full, even on a row marked
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>.</p>
-<p class="rubric">Compressor</p>
+</details>
+<details class="api-fold"><summary><strong>Compressor</strong> <code>ref</code> <code>V_cmp_ref</code> <code>dT_superheat</code> <code>dT_subcool</code> <code>dT_hx_min</code> <code>hp_capacity</code> <code>compressor_scale</code> <code>rps_min</code> <code>rps_max</code> <code>rps_rated</code> <code>m_dot_ref_rated</code> <code>rated_condition</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -384,12 +400,12 @@ not above <code class="docutils literal notranslate"><span class="pre">T_mix_w_o
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-V_cmp_ref"><td><p><code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>m³/rev</p></td>
+<td><p>m³/⁠rev</p></td>
 <td><p>Swept displacement of the compressor per revolution: the refrigerant mass flow is
 <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span> <span class="pre">rho_suc</span> <span class="pre">eta_v</span> <span class="pre">rps</span></code> (suction density <code class="docutils literal notranslate"><span class="pre">rho_suc</span></code>, volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, speed
 <code class="docutils literal notranslate"><span class="pre">rps</span></code>). None: the displacement that catalogue inverter twin-rotary compressors of <code class="docutils literal notranslate"><span class="pre">ref</span></code> have for
 <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> taken as their catalogue cooling capacity
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_displacement()</span></code>), recorded in <code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>.</p></td>
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>default_<wbr/>inputs.<wbr/>estimate_<wbr/>displacement()</span></code>), recorded in <code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-dT_superheat"><td><p><code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">5.0</span></code></p></td>
@@ -418,41 +434,41 @@ W10/W55 by default), at which <code class="docutils literal notranslate"><span c
 <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_water</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code>, <code class="docutils literal notranslate"><span class="pre">E_pmp</span></code> and <code class="docutils literal notranslate"><span class="pre">H_b</span></code>, and a dynamic
 run charges the tank at this duty, or at the smaller duty an operating limit leaves.</p></td>
 </tr>
-<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-compressor_scale"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code></p></td>
+<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-compressor_scale"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_<wbr class="in-cell"/>scale</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td></td>
-<td><p>Scaling of the compressor maps, a <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>. The maps
+<td><p>Scaling of the compressor maps, a <a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">Compressor<wbr class="in-cell"/>Map<wbr class="in-cell"/>Scale</span></code></a>. The maps
 (volumetric efficiency <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, overall efficiency <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and heat-loss share <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>) are
-fitted to one measured 46 cm³ R290 scroll; a scale matches them to another machine, and
-<a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> fits one to a catalogue. None: the maps as they are. Anything else, a
+fitted to one measured 46 cm³ R290 scroll; a scale matches them to another machine, and
+<a class="reference internal" href="../support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>calibrate_<wbr class="in-cell"/>compressor()</span></code></a> fits one to a catalogue. None: the maps as they are. Anything else, a
 subclass of CompressorMapScale included, raises TypeError.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-rps_min"><td><p><code class="docutils literal notranslate"><span class="pre">rps_min</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">15.0</span></code></p></td>
-<td><p>rev/s</p></td>
+<td><p>rev/⁠s</p></td>
 <td><p>Lowest compressor speed of every solve, the solve of the rated speed included. Give it below
 <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> (below 150 when <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> is None). A steady request smaller than what the compressor
-delivers at this speed leaves the unit off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>); a dynamic run
+delivers at this speed leaves the unit off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_<wbr class="in-cell"/>min_<wbr class="in-cell"/>speed&quot;</span></code>); a dynamic run
 meets smaller loads by switching the compressor on and off.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-rps_max"><td><p><code class="docutils literal notranslate"><span class="pre">rps_max</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>rev/s</p></td>
+<td><p>rev/⁠s</p></td>
 <td><p>Highest compressor speed. None: <code class="docutils literal notranslate"><span class="pre">max(120,</span> <span class="pre">1.5</span> <span class="pre">rps_rated)</span></code>, set once <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> is known; the rated
 speed itself is then searched up to 150. A given value also bounds the search for the rated speed.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-rps_rated"><td><p><code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>rev/s</p></td>
+<td><p>rev/⁠s</p></td>
 <td><p>Compressor speed of the reference state, at which the machine delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating
 condition. None: solved there between <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>; a capacity that no speed in that
-range delivers, or a rating point that condenses above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, raises <code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code>.
+range delivers, or a rating point that condenses above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, raises <code class="docutils literal notranslate"><span class="pre">Reference<wbr class="in-cell"/>State<wbr class="in-cell"/>Error</span></code>.
 A given value is used as given. It sets the default <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> and is the denominator of the reported
 speed ratio <code class="docutils literal notranslate"><span class="pre">n_star</span> <span class="pre">[-]</span></code>.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-m_dot_ref_rated"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>kg/s</p></td>
+<td><p>kg/⁠s</p></td>
 <td><p>Refrigerant mass flow of the reference state. None: the mass flow of the state that delivers
 <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating condition, solved even when <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> is given (that solve does not
 use the given speed); with <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> given, a state that cannot be solved leaves it None and issues
@@ -463,7 +479,7 @@ only: no calculation uses it.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td></td>
 <td><p>Rating condition of the reference state. None: the EN 14511-2 W10/W55 point (loop liquid entering the
-evaporator at 10 °C, water leaving the tank heat exchanger at 55 °C). A
+evaporator at 10 °C, water leaving the tank heat exchanger at 55 °C). A
 mapping with any of the keys <code class="docutils literal notranslate"><span class="pre">mode</span></code>, <code class="docutils literal notranslate"><span class="pre">source_T_C</span></code>, <code class="docutils literal notranslate"><span class="pre">load_T_C</span></code> and <code class="docutils literal notranslate"><span class="pre">standard</span></code> changes that point
 (other keys raise ValueError, and a changed temperature without <code class="docutils literal notranslate"><span class="pre">standard</span></code> is named “user-specified
 rating condition”), and <code class="docutils literal notranslate"><span class="pre">&quot;heating&quot;</span></code> is the only mode it accepts (another raises ValueError); a
@@ -473,7 +489,8 @@ its mode not checked. The defaults of <code class="docutils literal notranslate"
 </tbody>
 </table>
 </div>
-<p class="rubric">Operating limits</p>
+</details>
+<details class="api-fold"><summary><strong>Operating limits</strong> <code>PR_cycle_min</code> <code>PR_cycle_max</code> <code>T_cond_max</code> <code>T_dis_max</code> <code>x_suction_min</code> <code>condensing_limit_control</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -507,8 +524,8 @@ refrigerant’s value (R290 75, R32, R410A and R407C 65, R134a 80, R1234yf 75, R
 not listed. None: no limit. A given value is used as given and must lie below the critical temperature. When
 the reference state is solved, a rating point that condenses above it is refused (see <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code>). A duty
 that condenses above it is refused: the request is delivered short or leaves the unit off, as the
-introduction says (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code> when this limit leaves it off). The
-tank set points are capped below it as <code class="docutils literal notranslate"><span class="pre">condensing_limit_control</span></code> says.</p></td>
+introduction says (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code> when this limit leaves it off). The
+tank set points are capped below it as <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>limit_<wbr class="in-cell"/>control</span></code> says.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-T_dis_max"><td><p><code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">'auto'</span></code></p></td>
@@ -518,7 +535,7 @@ tank set points are capped below it as <code class="docutils literal notranslate
 discharge-temperature control lowers the suction superheat towards 0 and then the suction quality towards
 <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>. A state that the control cannot bring inside the limit is refused: the request is
 delivered short or leaves the unit off, as the introduction says (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span>
-<span class="pre">&quot;discharge_temp_above_max&quot;</span></code> when this limit leaves it off).</p></td>
+<span class="pre">&quot;discharge_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code> when this limit leaves it off).</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-x_suction_min"><td><p><code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">'auto'</span></code></p></td>
@@ -527,26 +544,27 @@ delivered short or leaves the unit off, as the introduction says (<code class="d
 compression). <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>: the refrigerant’s value, 0.9 for every refrigerant. 1 limits the control to
 the superheat. None: no discharge-temperature control at all. A number must lie in (0, 1].</p></td>
 </tr>
-<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-condensing_limit_control"><td><p><code class="docutils literal notranslate"><span class="pre">condensing_limit_control</span></code></p></td>
+<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-condensing_limit_control"><td><p><code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>limit_<wbr class="in-cell"/>control</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">'stop'</span></code></p></td>
 <td></td>
 <td><p>What a dynamic run does where <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> condenses on <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, which happens with the tank
 at <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> (the bubble point of that pressure for a blend) less <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>.
-<code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>: the charge ends there, and a <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> above that tank temperature is
+<code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>: the charge ends there, and a <code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>upper_<wbr class="in-cell"/>bound</span></code> above that tank temperature is
 lowered to it. <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code>: an inverter unit that slows down and keeps charging at the largest
 duty inside the limit, down to its smallest continuous duty; the upper set point is lowered only where
 that smallest duty meets the limit, or, where the search finds no continuous duty below <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>
 at the tank temperature of <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>, to that temperature. A lowered set point comes with an
-<a class="reference internal" href="../support/simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.operating_limits.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a>, and the values asked for stay in
-<code class="docutils literal notranslate"><span class="pre">T_tank_w_setpoints_requested</span></code>. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> is the same with either value. Any other value
+<a class="reference internal" href="../support/simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.operating_limits.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">Operating<wbr class="in-cell"/>Limit<wbr class="in-cell"/>Warning</span></code></a>, and the values asked for stay in
+<code class="docutils literal notranslate"><span class="pre">T_tank_<wbr/>w_<wbr/>setpoints_<wbr/>requested</span></code>. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> is the same with either value. Any other value
 raises ValueError. The <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> cap is evaluated as <code class="docutils literal notranslate"><span class="pre">Ts</span></code> says
-(<code class="docutils literal notranslate"><span class="pre">charge_limit_reference_C</span></code>), each step applies the limit of its own source water, and the class
+(<code class="docutils literal notranslate"><span class="pre">charge_<wbr class="in-cell"/>limit_<wbr class="in-cell"/>reference_C</span></code>), each step applies the limit of its own source water, and the class
 docstring says where another limit withholds the reduced duty.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Heat exchangers</p>
+</details>
+<details class="api-fold"><summary><strong>Heat exchangers</strong> <code>UA_tank_hx</code> <code>dT_w_rated</code> <code>m_dot_w_rated</code> <code>UA_water</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -559,14 +577,14 @@ docstring says where another limit withholds the reduced duty.</p></td>
 <tbody>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-UA_tank_hx"><td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>W/K</p></td>
+<td><p>W/⁠K</p></td>
 <td><p>Conductance of the tank heat exchanger, an external plate condenser fed with tank water by a circulation
 pump (the tank water is the water entering it). Per kelvin of condensing temperature above the tank
 water it carries <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">=</span> <span class="pre">C_w</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">exp(-UA_tank_hx</span> <span class="pre">/</span> <span class="pre">C_w))</span></code> with <code class="docutils literal notranslate"><span class="pre">C_w</span> <span class="pre">=</span> <span class="pre">m_dot_w_rated</span> <span class="pre">c_w</span></code>, or
 <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> itself without circulating water (<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code> 0). None: the effective conductance
 that reproduces the leaving-end approach of the plate condensers of air-to-water units at
-<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code> (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_hx_UA()</span></code>), recorded in
-<code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>. Give it when <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code> is 0: None then raises ValueError.</p></td>
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code> (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>default_<wbr/>inputs.<wbr/>estimate_<wbr/>hx_<wbr/>UA()</span></code>), recorded in
+<code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>. Give it when <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code> is 0: None then raises ValueError.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-dT_w_rated"><td><p><code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">5.0</span></code></p></td>
@@ -576,7 +594,7 @@ that reproduces the leaving-end approach of the plate condensers of air-to-water
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-m_dot_w_rated"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>kg/s</p></td>
+<td><p>kg/⁠s</p></td>
 <td><p>Water flow through the tank heat exchanger (the circulation flow) at which <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> is stated and
 with which the model runs, in <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> alike. None:
 <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(c_w</span> <span class="pre">dT_w_rated)</span></code>. 0: no circulating water, a coil in or around the tank whose
@@ -584,20 +602,21 @@ with which the model runs, in <code class="docutils literal notranslate"><span c
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-UA_water"><td><p><code class="docutils literal notranslate"><span class="pre">UA_water</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>W/K</p></td>
+<td><p>W/⁠K</p></td>
 <td><p>Conductance of the source-water heat exchanger, the evaporator between the loop liquid and the refrigerant.
 It carries <code class="docutils literal notranslate"><span class="pre">eps</span> <span class="pre">C</span> <span class="pre">(T_in</span> <span class="pre">-</span> <span class="pre">T_evap)</span></code> with <code class="docutils literal notranslate"><span class="pre">eps</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">exp(-UA_water</span> <span class="pre">/</span> <span class="pre">C)</span></code>, <code class="docutils literal notranslate"><span class="pre">C</span></code> the heat-capacity rate of
 the loop liquid at <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code> and <code class="docutils literal notranslate"><span class="pre">T_in</span></code> the loop liquid entering it, warmed by the pump. None: the
 effective conductance that reproduces the leaving-end approach of the coaxial evaporators of water-to-air
 units, for the duty they absorb per watt of heating nameplate at <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>, with <code class="docutils literal notranslate"><span class="pre">C</span></code> as above
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_hx_UA()</span></code>), recorded in <code class="docutils literal notranslate"><span class="pre">default_input_estimates</span></code>. A duty it cannot
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>default_<wbr/>inputs.<wbr/>estimate_<wbr/>hx_<wbr/>UA()</span></code>), recorded in <code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>input_<wbr class="in-cell"/>estimates</span></code>. A duty it cannot
 carry at any approach is delivered short or leaves the unit off, as the introduction says (<code class="docutils literal notranslate"><span class="pre">failure_reason</span>
-<span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> when it leaves it off).</p></td>
+<span class="pre">==</span> <span class="pre">&quot;hx_<wbr class="in-cell"/>not_<wbr class="in-cell"/>converged&quot;</span></code> when it leaves it off).</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Source-water loop</p>
+</details>
+<details class="api-fold"><summary><strong>Source-water loop</strong> <code>Ts</code> <code>source_fluid</code> <code>dV_b_f_lpm</code> <code>E_pmp</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -612,9 +631,9 @@ carry at any approach is delivered short or leaves the unit off, as the introduc
 <td><p><code class="docutils literal notranslate"><span class="pre">16.0</span></code></p></td>
 <td><p>°C</p></td>
 <td><p>Temperature of the source water around the coil. <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> uses it at every step when
-<code class="docutils literal notranslate"><span class="pre">T_source_w_schedule</span></code> is None. The <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> set-point cap of <code class="docutils literal notranslate"><span class="pre">condensing_limit_control</span></code> is
+<code class="docutils literal notranslate"><span class="pre">T_source_<wbr class="in-cell"/>w_<wbr class="in-cell"/>schedule</span></code> is None. The <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> set-point cap of <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>limit_<wbr class="in-cell"/>control</span></code> is
 evaluated with <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at <code class="docutils literal notranslate"><span class="pre">T_source=Ts</span></code>, that is with the loop liquid entering the heat
-pump at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, and this value is kept as <code class="docutils literal notranslate"><span class="pre">charge_limit_reference_C</span></code>. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> takes the
+pump at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, and this value is kept as <code class="docutils literal notranslate"><span class="pre">charge_<wbr class="in-cell"/>limit_<wbr class="in-cell"/>reference_C</span></code>. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> takes the
 loop temperature from its own <code class="docutils literal notranslate"><span class="pre">T_source</span></code> (reported as <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code>); its <code class="docutils literal notranslate"><span class="pre">Ts</span> <span class="pre">[°C]</span></code> is this
 argument.</p></td>
 </tr>
@@ -623,23 +642,23 @@ argument.</p></td>
 <td></td>
 <td><p>Liquid of the source loop, circulating between the heat pump and the coil: <code class="docutils literal notranslate"><span class="pre">&quot;water&quot;</span></code>; an antifreeze
 mixture by mass <code class="docutils literal notranslate"><span class="pre">&quot;&lt;base&gt;-&lt;percent&gt;%&quot;</span></code> with base <code class="docutils literal notranslate"><span class="pre">MEG</span></code> (ethylene glycol), <code class="docutils literal notranslate"><span class="pre">MPG</span></code> (propylene glycol)
-or <code class="docutils literal notranslate"><span class="pre">ethanol</span></code> and 5 to 60 %, whose freezing point and properties CoolProp gives at 0 °C; or a
+or <code class="docutils literal notranslate"><span class="pre">ethanol</span></code> and 5 to 60 %, whose freezing point and properties CoolProp gives at 0 °C; or a
 <a class="reference internal" href="../support/heat-transfer.html#tmhp.source_fluid.SourceFluid" title="tmhp.source_fluid.SourceFluid"><code class="xref py py-class docutils literal notranslate"><span class="pre">SourceFluid</span></code></a>. None: <code class="docutils literal notranslate"><span class="pre">&quot;water&quot;</span></code>. Anything else raises ValueError. Its
 density and heat capacity enter the source-side heat balance, the coil, the default <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code> and
-the default <code class="docutils literal notranslate"><span class="pre">UA_water</span></code>; its viscosity at 10 °C enters the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code> and the laminar-flow
+the default <code class="docutils literal notranslate"><span class="pre">UA_water</span></code>; its viscosity at 10 °C enters the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code> and the laminar-flow
 check, and its conductivity the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code>. The loop liquid is kept at or above its operating
-limit (the freezing point plus 3 K, 3 °C for water, unless a <code class="docutils literal notranslate"><span class="pre">SourceFluid</span></code> sets its own): a duty that
-would cool it further is reduced (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>), and with no such
-duty the unit is off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>).</p></td>
+limit (the freezing point plus 3 K, 3 °C for water, unless a <code class="docutils literal notranslate"><span class="pre">SourceFluid</span></code> sets its own): a duty that
+would cool it further is reduced (<code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span> <span class="pre">==</span> <span class="pre">&quot;source_<wbr class="in-cell"/>fluid_<wbr class="in-cell"/>freezing&quot;</span></code>), and with no such
+duty the unit is off (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_<wbr class="in-cell"/>fluid_<wbr class="in-cell"/>freezing&quot;</span></code>).</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-dV_b_f_lpm"><td><p><code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>L/min</p></td>
+<td><p>L/⁠min</p></td>
 <td><p>Flow of the loop liquid through the coil and the evaporator, the same in every result. None:
 <code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(rho</span> <span class="pre">c_p</span> <span class="pre">3</span> <span class="pre">K)</span></code> with <code class="docutils literal notranslate"><span class="pre">rho</span></code> and <code class="docutils literal notranslate"><span class="pre">c_p</span></code> of <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, the flow at which
-the rated source-side heat changes the loop temperature by 3 K (3.58 L/min per kW of water); a default
+the rated source-side heat changes the loop temperature by 3 K (3.58 L/⁠min per kW of water); a default
 flow that is laminar in the <code class="docutils literal notranslate"><span class="pre">N_1</span> <span class="pre">N_2</span></code> coil pipes (Reynolds number below 2300, with the viscosity of
-<code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> at 10 °C) issues a UserWarning. The default <code class="docutils literal notranslate"><span class="pre">UA_water</span></code> and the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code> are
+<code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> at 10 °C) issues a UserWarning. The default <code class="docutils literal notranslate"><span class="pre">UA_water</span></code> and the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code> are
 stated at this flow. Must be positive.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-E_pmp"><td><p><code class="docutils literal notranslate"><span class="pre">E_pmp</span></code></p></td>
@@ -647,13 +666,14 @@ stated at this flow. Must be positive.</p></td>
 <td><p>W</p></td>
 <td><p>Electric power of the source-loop pump while the compressor runs; the pump is off with the unit. It is
 counted in <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>, and its heat warms the loop liquid by <code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">/</span> <span class="pre">(m_dot</span> <span class="pre">c_p)</span></code> before it reaches
-the evaporator, so the source water gives the evaporator duty less <code class="docutils literal notranslate"><span class="pre">E_pmp</span></code>. None: 75 W per ton of
-<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (21.3 W per kW, ASHRAE pumping grade B). Must not be negative.</p></td>
+the evaporator, so the source water gives the evaporator duty less <code class="docutils literal notranslate"><span class="pre">E_pmp</span></code>. None: 75 W per ton of
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (21.3 W per kW, ASHRAE pumping grade B). Must not be negative.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Source-water coil</p>
+</details>
+<details class="api-fold"><summary><strong>Source-water coil</strong> <code>N_1</code> <code>N_2</code> <code>H_b</code> <code>r_out</code> <code>r_in</code> <code>D_s</code> <code>k_p</code> <code>v_river</code> <code>R_b</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -687,9 +707,9 @@ with <code class="docutils literal notranslate"><span class="pre">Q</span> <span
 flow and <code class="docutils literal notranslate"><span class="pre">T_water</span></code> the source water, so the liquid leaves between <code class="docutils literal notranslate"><span class="pre">T_in</span></code> and <code class="docutils literal notranslate"><span class="pre">T_water</span></code>. With the
 computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code> the coil is a U-tube whose two legs each run this length. None:
 <code class="docutils literal notranslate"><span class="pre">max(200</span> <span class="pre">m,</span> <span class="pre">0.75</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(50</span> <span class="pre">W/m))</span></code> when <code class="docutils literal notranslate"><span class="pre">N_1</span></code> and <code class="docutils literal notranslate"><span class="pre">N_2</span></code> are None too, so that the rated
-source-side heat is at most 50 W/m, and 200 otherwise. A coil described by the caller (any of
+source-side heat is at most 50 W/⁠m, and 200 otherwise. A coil described by the caller (any of
 <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code>, <code class="docutils literal notranslate"><span class="pre">H_b</span></code> given) issues a UserWarning when the rated source-side heat
-<code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">hp_capacity</span></code> is above 80 W per metre of <code class="docutils literal notranslate"><span class="pre">H_b</span></code>.</p></td>
+<code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">hp_capacity</span></code> is above 80 W per metre of <code class="docutils literal notranslate"><span class="pre">H_b</span></code>.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-r_out"><td><p><code class="docutils literal notranslate"><span class="pre">r_out</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.016</span></code></p></td>
@@ -712,29 +732,30 @@ the computed <code class="docutils literal notranslate"><span class="pre">R_b</s
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-k_p"><td><p><code class="docutils literal notranslate"><span class="pre">k_p</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.4</span></code></p></td>
-<td><p>W/(m·K)</p></td>
+<td><p>W/⁠(m·K)</p></td>
 <td><p>Thermal conductivity of the pipe wall, for the computed <code class="docutils literal notranslate"><span class="pre">R_b</span></code>.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-v_river"><td><p><code class="docutils literal notranslate"><span class="pre">v_river</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
-<td><p>m/s</p></td>
+<td><p>m/⁠s</p></td>
 <td><p>Speed of the source water flowing across the coil pipes, for the outside convection of the computed
 <code class="docutils literal notranslate"><span class="pre">R_b</span></code> (the Churchill-Bernstein correlation for a cylinder in cross-flow, with water properties at
-about 15 °C). Must be positive.</p></td>
+about 15 °C). Must be positive.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-R_b"><td><p><code class="docutils literal notranslate"><span class="pre">R_b</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>m·K/W</p></td>
+<td><p>m·K/⁠W</p></td>
 <td><p>Thermal resistance between the loop liquid and the source water per metre of <code class="docutils literal notranslate"><span class="pre">H_b</span></code>. None: computed
 once at construction for a U-tube whose two legs lie in the source water and act in parallel, each with
 the convection inside it at the flow per pipe (<code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code> over <code class="docutils literal notranslate"><span class="pre">N_1</span> <span class="pre">N_2</span></code>, the properties of
-<code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, its viscosity at 10 °C), the conduction through its wall (<code class="docutils literal notranslate"><span class="pre">k_p</span></code>) and the convection
+<code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, its viscosity at 10 °C), the conduction through its wall (<code class="docutils literal notranslate"><span class="pre">k_p</span></code>) and the convection
 outside it (<code class="docutils literal notranslate"><span class="pre">v_river</span></code>). A value given is used as given. Must be positive.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Tank</p>
+</details>
+<details class="api-fold"><summary><strong>Tank</strong> <code>r0</code> <code>H</code> <code>T_tank_w_upper_bound</code> <code>T_tank_w_lower_bound</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -756,17 +777,17 @@ heat capacity; the wall layers start at it.</p></td>
 <td><p>m</p></td>
 <td><p>Height of the tank, of its water and of its side wall.</p></td>
 </tr>
-<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-T_tank_w_upper_bound"><td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code></p></td>
+<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-T_tank_w_upper_bound"><td><p><code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>upper_<wbr class="in-cell"/>bound</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">65.0</span></code></p></td>
 <td><p>°C</p></td>
 <td><p>Upper set point of the tank thermostat: a running compressor stops when the tank water reaches it. A
 value above the tank temperature the compressor envelope allows is lowered to that temperature, as
-<code class="docutils literal notranslate"><span class="pre">condensing_limit_control</span></code> says. An <a class="reference internal" href="../support/simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.operating_limits.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a> is issued
+<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>limit_<wbr class="in-cell"/>control</span></code> says. An <a class="reference internal" href="../support/simulation.html#tmhp.operating_limits.OperatingLimitWarning" title="tmhp.operating_limits.OperatingLimitWarning"><code class="xref py py-class docutils literal notranslate"><span class="pre">Operating<wbr class="in-cell"/>Limit<wbr class="in-cell"/>Warning</span></code></a> is issued
 when charging the tank to it at <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> needs a condensing temperature (the set point plus
 <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>) at or above the critical temperature of <code class="docutils literal notranslate"><span class="pre">ref</span></code>. Must be above
-<code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code>.</p></td>
+<code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>lower_<wbr class="in-cell"/>bound</span></code>.</p></td>
 </tr>
-<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-T_tank_w_lower_bound"><td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code></p></td>
+<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-T_tank_w_lower_bound"><td><p><code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>lower_<wbr class="in-cell"/>bound</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">55.0</span></code></p></td>
 <td><p>°C</p></td>
 <td><p>Lower set point of the tank thermostat: the compressor is called when the tank water falls to it, within
@@ -776,7 +797,8 @@ that limit is moved down to keep the band’s width.</p></td>
 </tbody>
 </table>
 </div>
-<p class="rubric">Tank wall</p>
+</details>
+<details class="api-fold"><summary><strong>Tank wall</strong> <code>x_shell</code> <code>x_ins</code> <code>k_shell</code> <code>k_ins</code> <code>h_o</code> <code>T_sur</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -799,17 +821,17 @@ that limit is moved down to keep the band’s width.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-k_shell"><td><p><code class="docutils literal notranslate"><span class="pre">k_shell</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">25</span></code></p></td>
-<td><p>W/(m·K)</p></td>
+<td><p>W/⁠(m·K)</p></td>
 <td><p>Thermal conductivity of the shell.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-k_ins"><td><p><code class="docutils literal notranslate"><span class="pre">k_ins</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.03</span></code></p></td>
-<td><p>W/(m·K)</p></td>
+<td><p>W/⁠(m·K)</p></td>
 <td><p>Thermal conductivity of the insulation.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-h_o"><td><p><code class="docutils literal notranslate"><span class="pre">h_o</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">15</span></code></p></td>
-<td><p>W/(m²·K)</p></td>
+<td><p>W/⁠(m²·K)</p></td>
 <td><p>Heat transfer coefficient from the outer surface of the tank to the surrounding air.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-T_sur"><td><p><code class="docutils literal notranslate"><span class="pre">T_sur</span></code></p></td>
@@ -824,7 +846,8 @@ on the model, so a later run without a schedule uses that value. <code class="do
 </tbody>
 </table>
 </div>
-<p class="rubric">Tank water level</p>
+</details>
+<details class="api-fold"><summary><strong>Tank water level</strong> <code>tank_always_full</code> <code>tank_level_lower_bound</code> <code>tank_level_upper_bound</code> <code>dV_tank_w_in_refill</code> <code>prevent_simultaneous_flow</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -835,45 +858,46 @@ on the model, so a later run without a schedule uses that value. <code class="do
 </tr>
 </thead>
 <tbody>
-<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-tank_always_full"><td><p><code class="docutils literal notranslate"><span class="pre">tank_always_full</span></code></p></td>
+<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-tank_always_full"><td><p><code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>always_<wbr class="in-cell"/>full</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">True</span></code></p></td>
 <td></td>
 <td><p>Whether mains water replaces every draw at once, so that the tank stays full. False: the level varies;
-the draw lowers it, a refill valve opens when it falls to <code class="docutils literal notranslate"><span class="pre">tank_level_lower_bound</span></code> and closes when it
-is back at <code class="docutils literal notranslate"><span class="pre">tank_level_upper_bound</span></code>, and a draw the tank cannot pass at its lowest level is reported
-as <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_unmet</span> <span class="pre">[m3/s]</span></code>.</p></td>
+the draw lowers it, a refill valve opens when it falls to <code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>level_<wbr class="in-cell"/>lower_<wbr class="in-cell"/>bound</span></code> and closes when it
+is back at <code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>level_<wbr class="in-cell"/>upper_<wbr class="in-cell"/>bound</span></code>, and a draw the tank cannot pass at its lowest level is reported
+as <code class="docutils literal notranslate"><span class="pre">dV_mix_<wbr class="in-cell"/>w_<wbr class="in-cell"/>out_<wbr class="in-cell"/>unmet</span> <span class="pre">[m3/s]</span></code>.</p></td>
 </tr>
-<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-tank_level_lower_bound"><td><p><code class="docutils literal notranslate"><span class="pre">tank_level_lower_bound</span></code></p></td>
+<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-tank_level_lower_bound"><td><p><code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>level_<wbr class="in-cell"/>lower_<wbr class="in-cell"/>bound</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.5</span></code></p></td>
 <td></td>
 <td><p>Fill level, as a fraction of the full volume, at which the refill valve opens. Used only when
-<code class="docutils literal notranslate"><span class="pre">tank_always_full</span></code> is False. Must lie in [0, 1] and below <code class="docutils literal notranslate"><span class="pre">tank_level_upper_bound</span></code>.</p></td>
+<code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>always_<wbr class="in-cell"/>full</span></code> is False. Must lie in [0, 1] and below <code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>level_<wbr class="in-cell"/>upper_<wbr class="in-cell"/>bound</span></code>.</p></td>
 </tr>
-<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-tank_level_upper_bound"><td><p><code class="docutils literal notranslate"><span class="pre">tank_level_upper_bound</span></code></p></td>
+<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-tank_level_upper_bound"><td><p><code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>level_<wbr class="in-cell"/>upper_<wbr class="in-cell"/>bound</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code></p></td>
 <td></td>
 <td><p>Fill level, as a fraction of the full volume, at which the refill valve closes. Used only when
-<code class="docutils literal notranslate"><span class="pre">tank_always_full</span></code> is False. Must lie in [0, 1].</p></td>
+<code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>always_<wbr class="in-cell"/>full</span></code> is False. Must lie in [0, 1].</p></td>
 </tr>
-<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-dV_tank_w_in_refill"><td><p><code class="docutils literal notranslate"><span class="pre">dV_tank_w_in_refill</span></code></p></td>
+<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-dV_tank_w_in_refill"><td><p><code class="docutils literal notranslate"><span class="pre">dV_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>in_<wbr class="in-cell"/>refill</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.001</span></code></p></td>
-<td><p>m³/s</p></td>
-<td><p>Make-up water flow while the refill valve is open: with <code class="docutils literal notranslate"><span class="pre">tank_always_full</span></code> False, and between draws
-with <code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code>. A step in which this flow would overshoot the target level takes
+<td><p>m³/⁠s</p></td>
+<td><p>Make-up water flow while the refill valve is open: with <code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>always_<wbr class="in-cell"/>full</span></code> False, and between draws
+with <code class="docutils literal notranslate"><span class="pre">prevent_<wbr class="in-cell"/>simultaneous_<wbr class="in-cell"/>flow</span></code>. A step in which this flow would overshoot the target level takes
 the part that reaches it.</p></td>
 </tr>
-<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-prevent_simultaneous_flow"><td><p><code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code></p></td>
+<tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-prevent_simultaneous_flow"><td><p><code class="docutils literal notranslate"><span class="pre">prevent_<wbr class="in-cell"/>simultaneous_<wbr class="in-cell"/>flow</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">False</span></code></p></td>
 <td></td>
 <td><p>Whether make-up water and the hot-water draw are kept apart in a tank kept full
-(<code class="docutils literal notranslate"><span class="pre">tank_always_full=True</span></code>): a step that draws takes no make-up, and a step without a draw refills at
-<code class="docutils literal notranslate"><span class="pre">dV_tank_w_in_refill</span></code> until the tank is full, so the level varies. With <code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> it
+(<code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>always_<wbr class="in-cell"/>full=<wbr class="in-cell"/>True</span></code>): a step that draws takes no make-up, and a step without a draw refills at
+<code class="docutils literal notranslate"><span class="pre">dV_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>in_<wbr class="in-cell"/>refill</span></code> until the tank is full, so the level varies. With <code class="docutils literal notranslate"><span class="pre">tank_<wbr class="in-cell"/>always_<wbr class="in-cell"/>full=<wbr class="in-cell"/>False</span></code> it
 changes nothing.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Hot-water draw</p>
+</details>
+<details class="api-fold"><summary><strong>Hot-water draw</strong> <code>T_mix_w_out</code> <code>T_tank_w_in</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -891,20 +915,21 @@ changes nothing.</p></td>
 water to reach it. It delivers mains water alone when the mains water is not colder than it, and
 otherwise tank water unmixed when the tank is not hotter than it. A refrigerant whose
 critical temperature is not above it raises ValueError. A warning is issued when it is above
-<code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> or not above <code class="docutils literal notranslate"><span class="pre">T_tank_w_in</span></code>.</p></td>
+<code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-cell"/>w_<wbr class="in-cell"/>upper_<wbr class="in-cell"/>bound</span></code> or not above <code class="docutils literal notranslate"><span class="pre">T_tank_w_in</span></code>.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-T_tank_w_in"><td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w_in</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">15.0</span></code></p></td>
 <td><p>°C</p></td>
 <td><p>Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
-is the value a dynamic run uses when <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> gets no <code class="docutils literal notranslate"><span class="pre">T_sup_w_schedule</span></code>; with a schedule
+is the value a dynamic run uses when <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> gets no <code class="docutils literal notranslate"><span class="pre">T_sup_<wbr class="in-cell"/>w_<wbr class="in-cell"/>schedule</span></code>; with a schedule
 every step takes the schedule’s, and reports it as <code class="docutils literal notranslate"><span class="pre">T_tank_w_in</span> <span class="pre">[°C]</span></code> unless a subsystem warms the
 water on its way to the tank. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> draws no water and only reports it.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Heat-pump schedule</p>
+</details>
+<details class="api-fold"><summary><strong>Heat-pump schedule</strong> <code>hp_on_schedule</code> <code>min_on_time_s</code> <code>min_off_time_s</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -919,7 +944,7 @@ water on its way to the tank. <code class="docutils literal notranslate"><span c
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td></td>
 <td><p>Hours of the day in which the heat pump may run, a list of <code class="docutils literal notranslate"><span class="pre">(start_hour,</span> <span class="pre">end_hour)</span></code> windows with
-<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">start_hour</span> <span class="pre">&lt;=</span> <span class="pre">end_hour</span> <span class="pre">&lt;=</span> <span class="pre">24</span></code>. The hour of a step is its start time in the run modulo 24 h; the
+<code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">start_hour</span> <span class="pre">&lt;=</span> <span class="pre">end_hour</span> <span class="pre">&lt;=</span> <span class="pre">24</span></code>. The hour of a step is its start time in the run modulo 24 h; the
 step is in a window when <code class="docutils literal notranslate"><span class="pre">start_hour</span> <span class="pre">&lt;=</span> <span class="pre">hour</span> <span class="pre">&lt;</span> <span class="pre">end_hour</span></code>, for the whole step. Outside every window the
 compressor is off, whatever the tank temperature and the minimum run time. None: <code class="docutils literal notranslate"><span class="pre">[(0.0,</span> <span class="pre">24.0)]</span></code>,
 always; an empty list has no window, so the compressor never runs. Split a window across midnight in
@@ -929,10 +954,10 @@ two; <code class="docutils literal notranslate"><span class="pre">start_hour</sp
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0</span></code></p></td>
 <td><p>s</p></td>
 <td><p>Minimum compressor run time: a compressor that started runs at least this long, past the upper set
-point if need be, but not past the tank cut-out, 100 °C at most: with <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> the tank temperature
+point if need be, but not past the tank cut-out, 100 °C at most: with <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> the tank temperature
 at which <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> condenses on <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, with <code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> the one at which the
 smallest continuous duty does, or the <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> one in a step where reduced-duty charging is withheld
-(<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code>). 0: no minimum.</p></td>
+(<code class="docutils literal notranslate"><span class="pre">reduced_<wbr class="in-cell"/>duty_<wbr class="in-cell"/>withheld</span></code>). 0: no minimum.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-min_off_time_s"><td><p><code class="docutils literal notranslate"><span class="pre">min_off_time_s</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0</span></code></p></td>
@@ -951,7 +976,8 @@ loses none, the compressor stops.</p></td>
 </tbody>
 </table>
 </div>
-<p class="rubric">Solar and battery subsystems</p>
+</details>
+<details class="api-fold"><summary><strong>Solar and battery subsystems</strong> <code>stc</code> <code>pv</code> <code>uv</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -966,17 +992,17 @@ loses none, the compressor stops.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td></td>
 <td><p>Subsystem on the tank in the place of a solar thermal collector: an object with the <code class="docutils literal notranslate"><span class="pre">step</span></code> and
-<code class="docutils literal notranslate"><span class="pre">assemble_results</span></code> methods of <a class="reference internal" href="../support/simulation.html#tmhp.dynamic_context.Subsystem" title="tmhp.dynamic_context.Subsystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">Subsystem</span></code></a>. None: none. Each step of a dynamic
+<code class="docutils literal notranslate"><span class="pre">assemble_<wbr class="in-cell"/>results</span></code> methods of <a class="reference internal" href="../support/simulation.html#tmhp.dynamic_context.Subsystem" title="tmhp.dynamic_context.Subsystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">Subsystem</span></code></a>. None: none. Each step of a dynamic
 run passes it the irradiance schedules and adds the heat and electric power it reports to the tank water. A
-<a class="reference internal" href="../support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a> has neither method and raises TypeError. The water-source
+<a class="reference internal" href="../support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">Solar<wbr class="in-cell"/>Thermal<wbr class="in-cell"/>Collector</span></code></a> has neither method and raises TypeError. The water-source
 boiler has no solar thermal variant; the air-source and ground-source boilers have them, for example
-<a class="reference internal" href="ashpb.html#tmhp.ashpb_stc_preheat.ASHPB_STC_preheat" title="tmhp.ashpb_stc_preheat.ASHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_preheat</span></code></a> and <a class="reference internal" href="gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.gshpb_stc_tank.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a>.</p></td>
+<a class="reference internal" href="ashpb.html#tmhp.ashpb_stc_preheat.ASHPB_STC_preheat" title="tmhp.ashpb_stc_preheat.ASHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_<wbr class="in-cell"/>STC_<wbr class="in-cell"/>preheat</span></code></a> and <a class="reference internal" href="gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.gshpb_stc_tank.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a>.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-pv"><td><p><code class="docutils literal notranslate"><span class="pre">pv</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
 <td></td>
 <td><p>Subsystem on the tank in the place of a photovoltaic system, with the same methods and the same coupling as
-<code class="docutils literal notranslate"><span class="pre">stc</span></code>. None: none. A <a class="reference internal" href="../support/subsystems.html#tmhp.subsystems.PhotovoltaicSystem" title="tmhp.subsystems.PhotovoltaicSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code></a> has neither method and raises TypeError.
+<code class="docutils literal notranslate"><span class="pre">stc</span></code>. None: none. A <a class="reference internal" href="../support/subsystems.html#tmhp.subsystems.PhotovoltaicSystem" title="tmhp.subsystems.PhotovoltaicSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">Photovoltaic<wbr class="in-cell"/>System</span></code></a> has neither method and raises TypeError.
 The water-source boiler has no battery variant; <a class="reference internal" href="ashpb.html#tmhp.ashpb_pv_ess.ASHPB_PV_ESS" title="tmhp.ashpb_pv_ess.ASHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code></a> and
 <a class="reference internal" href="gshpb.html#tmhp.gshpb_pv_ess.GSHPB_PV_ESS" title="tmhp.gshpb_pv_ess.GSHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_PV_ESS</span></code></a> supply the heat pump from a photovoltaic system, a battery and the
 grid.</p></td>
@@ -986,12 +1012,13 @@ grid.</p></td>
 <td></td>
 <td><p>UV disinfection lamp in the tank, a <a class="reference internal" href="../support/subsystems.html#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a> or another subsystem with the same
 methods. None: no lamp. Each step adds the lamp’s step-average electric power to <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> and
-<code class="docutils literal notranslate"><span class="pre">heat_to_water_fraction</span></code> of it to the tank water as heat.</p></td>
+<code class="docutils literal notranslate"><span class="pre">heat_<wbr class="in-cell"/>to_<wbr class="in-cell"/>water_<wbr class="in-cell"/>fraction</span></code> of it to the tank water as heat.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Exergy</p>
+</details>
+<details class="api-fold"><summary><strong>Exergy</strong> <code>dt_s</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -1006,13 +1033,14 @@ methods. None: no lamp. Each step adds the lamp’s step-average electric power 
 <td><p><code class="docutils literal notranslate"><span class="pre">3600</span></code></p></td>
 <td><p>s</p></td>
 <td><p>Time step kept on the model as <code class="docutils literal notranslate"><span class="pre">dt</span></code> until the first <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>, which steps with the
-<code class="docutils literal notranslate"><span class="pre">dt_s</span></code> passed to it and keeps that instead; only <code class="docutils literal notranslate"><span class="pre">postprocess_exergy</span></code> reads <code class="docutils literal notranslate"><span class="pre">dt</span></code>, for the tank’s
+<code class="docutils literal notranslate"><span class="pre">dt_s</span></code> passed to it and keeps that instead; only <code class="docutils literal notranslate"><span class="pre">postprocess_<wbr class="in-cell"/>exergy</span></code> reads <code class="docutils literal notranslate"><span class="pre">dt</span></code>, for the tank’s
 stored exergy <code class="docutils literal notranslate"><span class="pre">Xst_tank</span> <span class="pre">[W]</span></code>. Must be positive.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="rubric">Arguments without effect</p>
+</details>
+<details class="api-fold"><summary><strong>Arguments without effect</strong> <code>T0</code> <code>dV_mix_w_out_max</code> <code>B</code> <code>D_b</code> <code>r_b</code> <code>k_g</code> <code>k_s</code> <code>c_s</code> <code>rho_s</code> <code>t_max_s</code></summary>
 <div class="table-wrapper constructor-parameters docutils container">
 <table class="constructor-parameters docutils align-default">
 <thead>
@@ -1028,13 +1056,13 @@ stored exergy <code class="docutils literal notranslate"><span class="pre">Xst_t
 <td><p>°C</p></td>
 <td><p>Dead-state temperature for the exergy, stored as <code class="docutils literal notranslate"><span class="pre">T0_K</span></code>. No calculation uses it: <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>
 takes the dead state from its own <code class="docutils literal notranslate"><span class="pre">T0</span></code> and <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> from <code class="docutils literal notranslate"><span class="pre">T0_schedule</span></code>. None: the model
-stores 0 °C. Giving it raises DeprecationWarning. Must lie within [-90, 100].</p></td>
+stores 0 °C. Giving it raises DeprecationWarning. Must lie within [-90, 100].</p></td>
 </tr>
-<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-dV_mix_w_out_max"><td><p><code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_max</span></code></p></td>
+<tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-dV_mix_w_out_max"><td><p><code class="docutils literal notranslate"><span class="pre">dV_mix_<wbr class="in-cell"/>w_<wbr class="in-cell"/>out_<wbr class="in-cell"/>max</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>m³/s</p></td>
-<td><p>Largest hot-water flow at the mixing-valve outlet, stored as <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_max</span></code>. No calculation uses
-it: the draw of a dynamic run is the <code class="docutils literal notranslate"><span class="pre">dhw_usage_schedule</span></code> of <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. None: the model
+<td><p>m³/⁠s</p></td>
+<td><p>Largest hot-water flow at the mixing-valve outlet, stored as <code class="docutils literal notranslate"><span class="pre">dV_mix_<wbr class="in-cell"/>w_<wbr class="in-cell"/>out_<wbr class="in-cell"/>max</span></code>. No calculation uses
+it: the draw of a dynamic run is the <code class="docutils literal notranslate"><span class="pre">dhw_<wbr class="in-cell"/>usage_<wbr class="in-cell"/>schedule</span></code> of <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. None: the model
 stores 0.0001. Giving it raises DeprecationWarning. Must be positive.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-B"><td><p><code class="docutils literal notranslate"><span class="pre">B</span></code></p></td>
@@ -1057,26 +1085,26 @@ water itself. None: the model stores 0.08. Giving it raises DeprecationWarning. 
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-k_g"><td><p><code class="docutils literal notranslate"><span class="pre">k_g</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>W/(m·K)</p></td>
+<td><p>W/⁠(m·K)</p></td>
 <td><p>Thermal conductivity of borehole grout. The coil has no grout: no calculation uses it, and the model
 does not store it. Giving it raises DeprecationWarning. Must be positive.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-k_s"><td><p><code class="docutils literal notranslate"><span class="pre">k_s</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>W/(m·K)</p></td>
+<td><p>W/⁠(m·K)</p></td>
 <td><p>Thermal conductivity of the ground. The model has no ground: the source water is a boundary of
 unlimited heat capacity at its own temperature, so no calculation uses it. None: the model stores 2.0.
 Giving it raises DeprecationWarning. Must be positive.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-c_s"><td><p><code class="docutils literal notranslate"><span class="pre">c_s</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>J/(kg·K)</p></td>
+<td><p>J/⁠(kg·K)</p></td>
 <td><p>Specific heat capacity of the ground. No calculation uses it. None: the model stores 800. Giving it raises DeprecationWarning. Must
 be positive.</p></td>
 </tr>
 <tr class="row-even" id="argument-WaterSourceHeatPumpBoiler-rho_s"><td><p><code class="docutils literal notranslate"><span class="pre">rho_s</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p>kg/m³</p></td>
+<td><p>kg/⁠m³</p></td>
 <td><p>Density of the ground. No calculation uses it. None: the model stores 2000. Giving it raises DeprecationWarning. Must be positive.</p></td>
 </tr>
 <tr class="row-odd" id="argument-WaterSourceHeatPumpBoiler-t_max_s"><td><p><code class="docutils literal notranslate"><span class="pre">t_max_s</span></code></p></td>
@@ -1088,26 +1116,27 @@ Giving it raises DeprecationWarning. Must be positive.</p></td>
 </tbody>
 </table>
 </div>
+</details>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.mu_bhe_f_design">
-<span class="sig-name descname"><span class="pre">mu_bhe_f_design</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.mu_bhe_f_design" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">mu_bhe_<wbr/>f_<wbr/>design</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.mu_bhe_f_design" title="Link to this definition">#</a></dt>
 <dd><p>Loop-liquid viscosity of the source-side Reynolds number [Pa s], at
-the design liquid temperature (heating rating inlet, 10 °C; see
+the design liquid temperature (heating rating inlet, 10 °C; see
 <a class="reference internal" href="../support/heat-transfer.html#module-tmhp.source_fluid" title="tmhp.source_fluid"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.source_fluid</span></code></a>).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.charge_limit_reference_C">
-<span class="sig-name descname"><span class="pre">charge_limit_reference_C</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.charge_limit_reference_C" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">charge_<wbr/>limit_<wbr/>reference_C</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.charge_limit_reference_C" title="Link to this definition">#</a></dt>
 <dd><p>Source temperature the thermostat’s cap was evaluated at [degC].</p>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.K_tank_hx">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">K_tank_hx</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.K_tank_hx" title="Link to this definition">#</a></dt>
-<dd><p>Heat the tank heat exchanger carries per kelvin of condensing temperature above the tank water [W/K].</p>
+<dd><p>Heat the tank heat exchanger carries per kelvin of condensing temperature above the tank water [W/⁠K].</p>
 <p><code class="docutils literal notranslate"><span class="pre">C_w</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">exp(-UA_tank_hx</span> <span class="pre">/</span> <span class="pre">C_w))</span></code> with <code class="docutils literal notranslate"><span class="pre">C_w</span> <span class="pre">=</span> <span class="pre">m_dot_w_rated</span> <span class="pre">c_w</span></code> (the
 plate condenser at its rated circulation flow, the tank water entering
 it), or <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> without circulating water (<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">=</span> <span class="pre">0</span></code>).</p>
@@ -1115,8 +1144,9 @@ it), or <code class="docutils literal notranslate"><span class="pre">UA_tank_hx<
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_dynamic">
-<span class="sig-name descname"><span class="pre">analyze_dynamic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simulation_period_sec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_init_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dhw_usage_schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0_schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">I_DN_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">I_dH_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sup_w_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_source_w_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_init</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">result_save_csv_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sur_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.analyze_dynamic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_dynamic" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">analyze_<wbr/>dynamic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">simulation_period_sec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_tank_w_init_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dhw_usage_schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0_schedule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">I_DN_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">I_dH_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sup_w_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_source_w_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tank_level_init</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">result_save_csv_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_sur_schedule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.analyze_dynamic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_dynamic" title="Link to this definition">#</a></dt>
 <dd><p>Simulate a hot-water tank heated by a submerged source loop.</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
 <p>Supply one value per step for each schedule. The water surrounding
 the source coil determines the temperature of the circulating
 fluid together with that step’s heat extraction.</p>
@@ -1126,10 +1156,10 @@ fluid together with that step’s heat extraction.</p>
 <li><p><strong>simulation_period_sec</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Total duration [s].</p></li>
 <li><p><strong>dt_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Time step [s].</p></li>
 <li><p><strong>T_tank_w_init_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Initial tank water temperature [°C].</p></li>
-<li><p><strong>dhw_usage_schedule</strong> (<em>array-like</em>) – Requested mixed-water draw at the tap [m³/s].</p></li>
+<li><p><strong>dhw_usage_schedule</strong> (<em>array-like</em>) – Requested mixed-water draw at the tap [m³/⁠s].</p></li>
 <li><p><strong>T0_schedule</strong> (<em>array-like</em>) – Outdoor temperature for the exergy reference [°C].</p></li>
-<li><p><strong>I_DN_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Direct-normal irradiance [W/m²] for solar inputs. Defaults to zero.</p></li>
-<li><p><strong>I_dH_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Diffuse-horizontal irradiance [W/m²] for solar inputs. Defaults to zero.</p></li>
+<li><p><strong>I_DN_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Direct-normal irradiance [W/⁠m²] for solar inputs. Defaults to zero.</p></li>
+<li><p><strong>I_dH_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Diffuse-horizontal irradiance [W/⁠m²] for solar inputs. Defaults to zero.</p></li>
 <li><p><strong>T_sup_w_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Mains make-up water temperature [°C]. Defaults to the tank inlet setting.</p></li>
 <li><p><strong>T_source_w_schedule</strong> (<em>array-like</em><em> | </em><em>None</em>) – Temperature of the water around the source coil [°C].
 Defaults to <code class="docutils literal notranslate"><span class="pre">Ts</span></code> at every step.</p></li>
@@ -1145,15 +1175,17 @@ to the model’s current <code class="docutils literal notranslate"><span class=
 the mean electrical power over the interval.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data<wbr/>Frame</span></code></span></p>
 </dd>
 </dl>
+</details>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_steady">
-<span class="sig-name descname"><span class="pre">analyze_steady</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_tank_w</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_ref_tank</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_dict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.analyze_steady"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_steady" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">analyze_<wbr/>steady</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T_tank_w</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_ref_tank</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_dict</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.analyze_steady"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.analyze_steady" title="Link to this definition">#</a></dt>
 <dd><p>Run a steady-state performance snapshot.</p>
+<details class="api-fold"><summary>Parameters, return value and warnings</summary>
 <p>Evaluates the refrigerant cycle at a given operating point
 (<code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code>, <code class="docutils literal notranslate"><span class="pre">T_source</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>) <strong>without</strong> solving the tank energy
 balance or tracking dynamic flows.</p>
@@ -1173,32 +1205,32 @@ balance or tracking dynamic flows.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;converged&quot;</span></code> (bool) — True only when the evaporator approach
 closed the source-water heat exchanger and the cycle is an
 operating point.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;failure_reason&quot;</span></code> (str) — <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> for a solved point;
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;failure_<wbr/>reason&quot;</span></code> (str) — <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> for a solved point;
 otherwise <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code> (no cycle, or a cycle that is
 not an operating point, see
-<a class="reference internal" href="../support/simulation.html#tmhp.dynamic_context.unphysical_cycle_detail" title="tmhp.dynamic_context.unphysical_cycle_detail"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.dynamic_context.unphysical_cycle_detail()</span></code></a>),
+<a class="reference internal" href="../support/simulation.html#tmhp.dynamic_context.unphysical_cycle_detail" title="tmhp.dynamic_context.unphysical_cycle_detail"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>dynamic_<wbr class="in-text"/>context.<wbr class="in-text"/>unphysical_<wbr class="in-text"/>cycle_<wbr class="in-text"/>detail()</span></code></a>),
 <code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code> (pressure-ratio ceiling),
 <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code> (the request and every
 smaller duty tried exceed <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>; a request above the
 limit that a smaller duty meets returns that duty with
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped=&quot;max&quot;</span></code> and
-<code class="docutils literal notranslate"><span class="pre">capacity_binding=&quot;discharge_temperature&quot;</span></code>; a request refused
+<code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-text"/>binding=<wbr class="in-text"/>&quot;discharge_<wbr class="in-text"/>temperature&quot;</span></code>; a request refused
 at low speed is off with this reason, no larger duty is run in
 its place),
 <code class="docutils literal notranslate"><span class="pre">&quot;condensing_temp_above_max&quot;</span></code> (the same for the condensing
 limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>: the tank is too hot for any duty; a
-reduced duty reports <code class="docutils literal notranslate"><span class="pre">capacity_binding=&quot;condensing_temperature&quot;</span></code>),
+reduced duty reports <code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-text"/>binding=<wbr class="in-text"/>&quot;condensing_<wbr class="in-text"/>temperature&quot;</span></code>),
 <code class="docutils literal notranslate"><span class="pre">&quot;hx_not_converged&quot;</span></code> (the source-water heat exchanger cannot
 carry the duty at any approach), <code class="docutils literal notranslate"><span class="pre">&quot;optimizer_failed&quot;</span></code> or
 <code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code> (the loop liquid would run below its
-operating limit, 3 °C for water, at every duty; a request that
+operating limit, 3 °C for water, at every duty; a request that
 a smaller duty keeps on the limit returns that duty with
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped=&quot;max&quot;</span></code> and
-<code class="docutils literal notranslate"><span class="pre">capacity_binding=&quot;source_fluid_freezing&quot;</span></code>; see
+<code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-text"/>binding=<wbr class="in-text"/>&quot;source_<wbr class="in-text"/>fluid_<wbr class="in-text"/>freezing&quot;</span></code>; see
 <a class="reference internal" href="../support/heat-transfer.html#module-tmhp.source_fluid" title="tmhp.source_fluid"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.source_fluid</span></code></a>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;failure_detail&quot;</span></code> (str, failures only) — which check
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;failure_<wbr/>detail&quot;</span></code> (str, failures only) — which check
 rejected a <code class="docutils literal notranslate"><span class="pre">&quot;cycle_invalid&quot;</span></code> point.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;capacity_clamped&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;capacity_binding&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;Q_max</span> <span class="pre">[W]&quot;</span></code>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;capacity_<wbr/>clamped&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;capacity_binding&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;Q_max</span> <span class="pre">[W]&quot;</span></code>
 and <code class="docutils literal notranslate"><span class="pre">&quot;Q_request</span> <span class="pre">[W]&quot;</span></code> are on every row (<code class="docutils literal notranslate"><span class="pre">None</span></code> or NaN where
 they do not apply; <code class="docutils literal notranslate"><span class="pre">&quot;Q_request</span> <span class="pre">[W]&quot;</span></code> is the <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>
 asked for), and an off or failed row carries every key of a
@@ -1232,26 +1264,30 @@ what removes it. Issued once per model and limit unless the
 <code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code> filter is set (<a class="reference internal" href="../support/simulation.html#module-tmhp.operating_limits" title="tmhp.operating_limits"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.operating_limits</span></code></a>).</p>
 </dd>
 </dl>
+</details>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.postprocess_exergy">
-<span class="sig-name descname"><span class="pre">postprocess_exergy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.postprocess_exergy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.postprocess_exergy" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">postprocess_<wbr/>exergy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">df</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.postprocess_exergy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.postprocess_exergy" title="Link to this definition">#</a></dt>
 <dd><p>Add the WSHPB exergy columns to a copy of a result frame of <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> and return it.</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>df</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data<wbr/>Frame</span></code></span></p>
 </dd>
 </dl>
+</details>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.operating_range">
-<span class="sig-name descname"><span class="pre">operating_range</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">conditions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sink_offset_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.operating_range"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.operating_range" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">operating_<wbr/>range</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">conditions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sink_offset_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/water_source_heat_pump_boiler.html#WaterSourceHeatPumpBoiler.operating_range"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler.operating_range" title="Link to this definition">#</a></dt>
 <dd><p>Solve standard rating conditions and tabulate whether the heat pump runs at each.</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
 <p>Call this before a simulation to solve the cycle at each condition.
 Each row shows whether the compressor runs and meets the request,
 delivers a reduced duty or stays off. It includes <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>,
@@ -1261,24 +1297,25 @@ changed.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>conditions</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.StandardCondition" title="tmhp.standard_conditions.StandardCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">StandardCondition</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Conditions to solve; <a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.WATER_TO_WATER" title="tmhp.standard_conditions.WATER_TO_WATER"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.standard_conditions.WATER_TO_WATER</span></code></a>
+<li><p><strong>conditions</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code>[<a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.StandardCondition" title="tmhp.standard_conditions.StandardCondition"><code class="xref py py-class docutils literal notranslate"><span class="pre">StandardCondition</span></code></a>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Conditions to solve; <a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.WATER_TO_WATER" title="tmhp.standard_conditions.WATER_TO_WATER"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>standard_<wbr class="in-text"/>conditions.<wbr class="in-text"/>WATER_<wbr class="in-text"/>TO_<wbr class="in-text"/>WATER</span></code></a>
 (W10/W35, W10/W55 at the nameplate duty) when omitted.
 A condition names the water leaving the heat pump; it is solved with
 the water entering the condenser below it by the temperature rise of
 the rating (<a class="reference internal" href="../support/simulation.html#module-tmhp.standard_conditions" title="tmhp.standard_conditions"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.standard_conditions</span></code></a>), the table’s <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code>.</p></li>
 <li><p><strong>sink_offset_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – The water enters this far below each condition’s leaving water [K],
 at the rated circulation flow, instead (0: the tank water at the
-named temperature, a stricter point). <code class="docutils literal notranslate"><span class="pre">None</span></code>: the EN 14511 rise.</p></li>
+named temperature, a stricter point). <code class="docutils literal notranslate"><span class="pre">None</span></code>: the EN 14511 rise.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Columns <a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.COLUMNS" title="tmhp.standard_conditions.COLUMNS"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.standard_conditions.COLUMNS</span></code></a>; see
-<a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.operating_range" title="tmhp.standard_conditions.operating_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.operating_range()</span></code></a>.</p>
+<dd class="field-even"><p>Columns <a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.COLUMNS" title="tmhp.standard_conditions.COLUMNS"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>standard_<wbr class="in-text"/>conditions.<wbr class="in-text"/>COLUMNS</span></code></a>; see
+<a class="reference internal" href="../support/simulation.html#tmhp.standard_conditions.operating_range" title="tmhp.standard_conditions.operating_range"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>standard_<wbr class="in-text"/>conditions.<wbr class="in-text"/>operating_<wbr class="in-text"/>range()</span></code></a>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data<wbr/>Frame</span></code></span></p>
 </dd>
 </dl>
+</details>
 </dd></dl>
 
 </dd></dl>
@@ -1379,7 +1416,7 @@ with a <code class="docutils literal notranslate"><span class="pre">DeprecationW
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

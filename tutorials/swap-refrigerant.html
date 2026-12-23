@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +31,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/swap-refrigerant.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Compare four refrigerants in an ASHPB (air-to-water) delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure levels, electrical input and system COP all come from the same steady o..." />
+<meta property="og:description" content="One argument, ref, changes the refrigerant of a model. The defaults that depend on the fluid follow it: the displacement of the compressor, its rated speed and the limits of the operating range. Th..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Compare four refrigerants in an ASHPB (air-to-water) delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure levels, electrical input and system COP all come from the same steady o..." />
+<meta name="description" content="One argument, ref, changes the refrigerant of a model. The defaults that depend on the fluid follow it: the displacement of the compressor, its rated speed and the limits of the operating range. Th..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -205,14 +215,12 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#sweep">Sweep</a></li>
-<li><a class="reference internal" href="#the-cycles-side-by-side">The cycles, side by side</a></li>
-<li><a class="reference internal" href="#compare-two-cycle-diagrams">Compare two cycle diagrams</a></li>
+<li><a class="reference internal" href="#which-refrigerants-run">Which refrigerants run</a><ul>
+<li><a class="reference internal" href="#not-available">Not available</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#sweep-four-refrigerants">Sweep four refrigerants</a></li>
 <li><a class="reference internal" href="#reading-the-result">Reading the result</a></li>
-<li><a class="reference internal" href="#refrigerant-properties">Refrigerant properties</a></li>
-<li><a class="reference internal" href="#refrigerant-catalogue">Refrigerant catalogue</a></li>
-<li><a class="reference internal" href="#picking-by-application">Picking by application</a></li>
-<li><a class="reference internal" href="#screening-criteria-summary">Screening criteria summary</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -249,582 +257,290 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="compare-refrigerants">
 <h1>Compare refrigerants<a class="headerlink" href="#compare-refrigerants" title="Link to this heading">#</a></h1>
-<p>Compare four refrigerants in an ASHPB (air-to-water)
-delivering 8 kW to water at 55 °C with outdoor air at 5 °C. The pressure
-levels, electrical input and system COP all come from the same steady
-operating point.</p>
-<p>Each constructor resolves the default equipment parameters for its
-refrigerant. Use this sweep to compare the resulting models. A physical
-retrofit would also require checking the compressor and heat exchangers.
-See <a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a> for the subcritical cycle
-and its limits.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Property values quoted below are nominal engineering values
-from <a class="reference external" href="https://www.ashrae.org/technical-resources/standards-and-guidelines">ASHRAE Standard 34</a>
-and CoolProp’s REFPROP-grade equations of state. Always
-reconfirm against the EOS at your specific operating point
-before sizing — these tables are screening tools, not design
-data.</p>
-</div>
-<section id="sweep">
-<h2>Sweep<a class="headerlink" href="#sweep" title="Link to this heading">#</a></h2>
-<p>Keep the model defaults for the wet outdoor coil, frost and defrost.
-At this outdoor temperature the defrost fraction is positive for
-all four fluids. A constructor warning for R32 or R410A concerns the
-upper tank set point during dynamic operation. The steady calculation
-below fixes the tank temperature at 55 °C.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
-</span><span data-line="4">
-</span><span data-line="5"><span class="n">T_tank_w</span>   <span class="o">=</span> <span class="mf">55.0</span>   <span class="c1"># °C</span>
-</span><span data-line="6"><span class="n">T0</span>         <span class="o">=</span> <span class="mf">5.0</span>    <span class="c1"># °C</span>
-</span><span data-line="7"><span class="n">Q_ref_tank</span> <span class="o">=</span> <span class="mi">8_000</span>  <span class="c1"># W</span>
-</span><span data-line="8">
-</span><span data-line="9"><span class="n">refrigerants</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span> <span class="s2">&quot;R290&quot;</span><span class="p">,</span> <span class="s2">&quot;R410A&quot;</span><span class="p">,</span> <span class="s2">&quot;R134a&quot;</span><span class="p">]</span>
-</span><span data-line="10">
-</span><span data-line="11"><span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="12"><span class="k">for</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">refrigerants</span><span class="p">:</span>
-</span><span data-line="13">    <span class="n">ashpb</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="n">ref</span><span class="p">)</span>
-</span><span data-line="14">    <span class="n">r</span> <span class="o">=</span> <span class="n">ashpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
-</span><span data-line="15">        <span class="n">T_tank_w</span><span class="o">=</span><span class="n">T_tank_w</span><span class="p">,</span>
-</span><span data-line="16">        <span class="n">T0</span><span class="o">=</span><span class="n">T0</span><span class="p">,</span>
-</span><span data-line="17">        <span class="n">Q_ref_tank</span><span class="o">=</span><span class="n">Q_ref_tank</span><span class="p">,</span>
-</span><span data-line="18">    <span class="p">)</span>
-</span><span data-line="19">    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span>
-</span><span data-line="20">        <span class="s2">&quot;ref&quot;</span><span class="p">:</span> <span class="n">ref</span><span class="p">,</span>
-</span><span data-line="21">        <span class="s2">&quot;cop_ref [-]&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;cop_ref [-]&quot;</span><span class="p">],</span>
-</span><span data-line="22">        <span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">],</span>
-</span><span data-line="23">        <span class="s2">&quot;P_evap [MPa]&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;P_ref_evap_sat [Pa]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span>
-</span><span data-line="24">        <span class="s2">&quot;P_cond [MPa]&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;P_ref_cond_sat_v [Pa]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span>
-</span><span data-line="25">        <span class="s2">&quot;defrost [%]&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;defrost_fraction [-]&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="mi">100</span><span class="p">,</span>
-</span><span data-line="26">        <span class="s2">&quot;E_cmp [kW]&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">]</span> <span class="o">/</span> <span class="mi">1_000</span><span class="p">,</span>
-</span><span data-line="27">        <span class="s2">&quot;T_evap_sat [°C]&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;T_ref_evap_sat [°C]&quot;</span><span class="p">],</span>
-</span><span data-line="28">        <span class="s2">&quot;T_cond_sat [°C]&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;T_ref_cond_sat_v [°C]&quot;</span><span class="p">],</span>
-</span><span data-line="29">        <span class="s2">&quot;failure_reason&quot;</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">],</span>
-</span><span data-line="30">    <span class="p">})</span>
-</span><span data-line="31">
-</span><span data-line="32"><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
-</span><span data-line="33"><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">to_string</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
-</span></pre></div>
-</div>
-</section>
-<section id="the-cycles-side-by-side">
-<h2>The cycles, side by side<a class="headerlink" href="#the-cycles-side-by-side" title="Link to this heading">#</a></h2>
-<p>Read the upper horizontal segment of each cycle against the common
-logarithmic pressure scale. The condensing pressures are <strong>3.88 MPa
-for R32</strong>, <strong>2.09 MPa for R290</strong>, <strong>3.79 MPa for R410A</strong> and <strong>1.66 MPa
-for R134a</strong>. R290 runs at just over half the R32 pressure. R134a
-has the lowest pressure on both sides of this cycle.</p>
-<figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/refrigerant_compare_ph.svg"><img alt="Four pressure–enthalpy cycles. System COP is 2.41 for R32, 2.48 for R290, 2.31 for R410A and 2.46 for R134a." src="../_images/refrigerant_compare_ph.svg" style="width: 100%;" />
-</a>
-<figcaption>
-<p><span class="caption-text">ASHPB at 5 °C outdoors, 55 °C tank water and 8 kW of heat to the
-tank. The dashed paths join the running refrigerant states. The
-system COP above each panel includes the default frost and defrost
-corrections.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
-</figcaption>
-</figure>
-</section>
-<section id="compare-two-cycle-diagrams">
-<h2>Compare two cycle diagrams<a class="headerlink" href="#compare-two-cycle-diagrams" title="Link to this heading">#</a></h2>
-<p>The explorer uses a separate 14 kW cycle with fixed heat exchanger
-conductances. Use it to study how the state points move with source and
-sink temperature. For the 8 kW boiler COP, use the sweep above.</p>
-<link rel="stylesheet" href="../_static/css/cycle.css">
-<div id="cwRoot" class="cw-root" role="region" aria-label="Refrigerant cycle explorer">
-  <div class="cw-heading">
-    <strong>Cycle explorer</strong>
-    <button type="button" id="cwReset" hidden>Reset</button>
-  </div>
-  <div id="cwScope" class="cw-note"></div>
-  <div id="cwControls" class="cw-controls" hidden>
-    <div class="cw-field">
-      <label for="cwRef">Refrigerant</label>
-      <select id="cwRef"></select>
-    </div>
-    <div class="cw-field">
-      <label for="cwCompare">Compare with</label>
-      <select id="cwCompare"><option value="">None</option></select>
-    </div>
-  </div>
-  <div id="cwDiagram" role="group" aria-label="Diagram axes" hidden>
-    <button type="button" data-type="ph" aria-pressed="true">P–h</button>
-    <button type="button" data-type="th" aria-pressed="false">T–h</button>
-    <button type="button" data-type="ts" aria-pressed="false">T–s</button>
-  </div>
-  <div id="cwStatus" role="status"></div>
-  <button id="cwRetry" type="button" hidden>Retry</button>
-  <div id="cwStage"></div>
-  <div id="cwInspect" hidden>
-    <div class="cw-legend">
-      <span class="cw-envelope">Saturation envelope</span>
-      <span class="cw-boundary" hidden>Source and sink</span>
-    </div>
-    <div class="cw-inspect">
-      <div>
-        <div class="cw-label">Trace a component</div>
-        <div class="cw-loop" role="group" aria-label="Refrigerant flow"></div>
-      </div>
-      <div class="cw-state">
-        <label for="cwPoint">State point</label>
-        <select id="cwPoint"></select>
-        <div id="cwReadout" aria-live="polite" aria-atomic="true"></div>
-      </div>
-    </div>
-    <div id="cwExplain" class="cw-note"></div>
-  </div>
-  <details id="cwCode" hidden>
-    <summary>Reproduce these settings in Python</summary>
-    <div class="cw-note">Save as <code>cycle.py</code> in the TMHP repository root and run <code>uv run python cycle.py</code>. This uses the same solver and rounding as the chart.</div>
-    <pre tabindex="0"><code></code></pre>
-    <button id="cwCopy" type="button">Copy Python</button>
-    <span id="cwCopyStatus" role="status"></span>
-  </details>
-  <noscript>Enable JavaScript to explore the cycle.</noscript>
-</div>
-<script src="../_static/js/widgets/cycle.js"></script>
-</section>
-<section id="reading-the-result">
-<h2>Reading the result<a class="headerlink" href="#reading-the-result" title="Link to this heading">#</a></h2>
-<p>A few things to look for:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> — should be <code class="docutils literal notranslate"><span class="pre">none</span></code> for all four at
-this operating point. If a refrigerant trips
-<code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> or <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code>, see
-<a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>.</p></li>
-<li><p><strong>``cop_ref`` vs ``cop_sys``</strong> — <code class="docutils literal notranslate"><span class="pre">cop_ref</span></code> is the cycle COP
-(condenser duty divided by compressor work). <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> also
-accounts for auxiliary electricity, including the outdoor fan.
-Compare catalogue values only at matching test conditions and
-system boundaries.</p></li>
-<li><p><strong>Saturation temperatures</strong> — the evaporating temperature was
-found by the internal minimiser. Refrigerants with steeper
-saturation curves end up at different <code class="docutils literal notranslate"><span class="pre">T_evap_sat</span></code> even when
-the heat exchangers are identical.</p></li>
-</ul>
-</section>
-<section id="refrigerant-properties">
-<span id="reference-table"></span><h2>Refrigerant properties<a class="headerlink" href="#refrigerant-properties" title="Link to this heading">#</a></h2>
-<div class="table-wrapper colwidths-given refrigerant-table docutils container">
-<table class="refrigerant-table docutils align-default">
+<p>One argument, <code class="docutils literal notranslate"><span class="pre">ref</span></code>, changes the refrigerant of a model. The defaults that
+depend on the fluid follow it: the displacement of the compressor, its rated
+speed and the limits of the operating range. This page shows which refrigerants
+TMHP runs, how hot each can make the water, and what one operating point looks
+like with four of them.</p>
+<section id="which-refrigerants-run">
+<span id="screening-criteria-summary"></span><span id="picking-by-application"></span><span id="refrigerant-catalogue"></span><span id="refrigerant-properties"></span><span id="reference-table"></span><h2>Which refrigerants run<a class="headerlink" href="#which-refrigerants-run" title="Link to this heading">#</a></h2>
+<figure aria-label="Condensing limits of nine refrigerants. R407C, R32 and R410A stop at 65 °C, R717 at 70, R1234yf and R290 at 75, R134a at 80, R1234ze(E) at 90 and R600a at 100 °C." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/refrigerant-limits.json?v=a5846298" id="refrigerant-limits-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Limits in numbers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Limits in numbers"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Condensing limit [°C]</th><th scope="col">Highest tank set point [°C]</th><th scope="col">Critical temperature [°C]</th><th scope="col">Boiling point at 1 atm [°C]</th></tr></thead><tbody><tr><td>R32</td><td>65</td><td>58.0</td><td>78.1</td><td>−51.6</td></tr><tr><td>R407C</td><td>65</td><td>54.1</td><td>86.2</td><td>−43.6</td></tr><tr><td>R410A</td><td>65</td><td>57.9</td><td>71.3</td><td>−51.4</td></tr><tr><td>R717</td><td>70</td><td>63.0</td><td>132.4</td><td>−33.3</td></tr><tr><td>R1234yf</td><td>75</td><td>68.0</td><td>94.7</td><td>−29.5</td></tr><tr><td>R290</td><td>75</td><td>68.0</td><td>96.7</td><td>−42.1</td></tr><tr><td>R134a</td><td>80</td><td>73.0</td><td>101.1</td><td>−26.1</td></tr><tr><td>R1234ze(E)</td><td>90</td><td>83.0</td><td>109.4</td><td>−19.0</td></tr><tr><td>R600a</td><td>100</td><td>93.0</td><td>134.7</td><td>−11.8</td></tr></tbody></table></div></details><figcaption><p>The bar ends at the condensing limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, the highest condensing
+temperature at which TMHP lets the compressor run by default. On the right is
+the highest set point the tank of the default 15 kW ASHPB can have. It lies
+7 K below the limit, the temperature difference its heat exchanger needs at
+full duty. R407C condenses over a range of temperatures and loses
+another 4 K.</p>
+</figcaption></figure>
+<p>The limit of the compressor, not the critical temperature, decides how hot the
+water gets. Ammonia (R717) shows it: its critical temperature is 132 °C, yet its
+default limit is 70 °C, because that is the pressure class its common heat-pump
+compressors are built for. If yours has another limit, pass it as <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>.
+A request that needs a higher condensing temperature returns
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code>
+(<a class="reference internal" href="../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a>).</p>
+<p>What else separates them:</p>
+<div class="table-wrapper colwidths-given docutils container" id="refrigerant-size-and-safety">
+<table class="docutils align-default" id="refrigerant-size-and-safety">
+<caption><span class="caption-text">Size of the compressor, climate effect and safety</span><a class="headerlink" href="#refrigerant-size-and-safety" title="Link to this table">#</a></caption>
 <colgroup>
-<col style="width: 10.0%" />
-<col style="width: 16.0%" />
-<col style="width: 8.0%" />
-<col style="width: 8.0%" />
-<col style="width: 8.0%" />
-<col style="width: 8.0%" />
-<col style="width: 8.0%" />
+<col style="width: 24.0%" />
 <col style="width: 34.0%" />
+<col style="width: 20.0%" />
+<col style="width: 22.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Refrigerant</p></th>
-<th class="head"><p>Type</p></th>
-<th class="head"><p>ASHRAE</p></th>
+<th class="head"><p>Displacement [cm³/⁠rev per kW]</p></th>
 <th class="head"><p>GWP<sub>100</sub></p></th>
-<th class="head"><p>T<sub>crit</sub> [°C]</p></th>
-<th class="head"><p>NBP [°C]</p></th>
-<th class="head"><p>Glide [K]</p></th>
-<th class="head"><p>Primary applications</p></th>
+<th class="head"><p>Safety class</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><strong>R32</strong></p></td>
-<td><p>HFC, single</p></td>
-<td><p>A2L</p></td>
+<tr class="row-even"><td><p>R32</p></td>
+<td><p>3.01</p></td>
 <td><p>675</p></td>
-<td><p>78</p></td>
-<td><p>−52</p></td>
-<td><p>0</p></td>
-<td><p>Residential AC and DHW heat pumps; the current R410A successor.</p></td>
-</tr>
-<tr class="row-odd"><td><p><strong>R290</strong></p></td>
-<td><p>HC (propane)</p></td>
-<td><p>A3</p></td>
-<td><p>3</p></td>
-<td><p>97</p></td>
-<td><p>−42</p></td>
-<td><p>0</p></td>
-<td><p>Monoblock outdoor heat pumps; commercial and EU-residential.</p></td>
-</tr>
-<tr class="row-even"><td><p><strong>R600a</strong></p></td>
-<td><p>HC (isobutane)</p></td>
-<td><p>A3</p></td>
-<td><p>3</p></td>
-<td><p>135</p></td>
-<td><p>−12</p></td>
-<td><p>0</p></td>
-<td><p>Domestic refrigeration and small (&lt;300 W) heat pumps.</p></td>
-</tr>
-<tr class="row-odd"><td><p><strong>R454B</strong></p></td>
-<td><p>HFC/HFO blend
-(R32 / R1234yf, 68.9 / 31.1)</p></td>
 <td><p>A2L</p></td>
-<td><p>466</p></td>
-<td><p>78</p></td>
-<td><p>−51</p></td>
-<td><p>~1.5</p></td>
-<td><p>Newer residential AC/HP; a near drop-in R410A replacement.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>R134a</strong></p></td>
-<td><p>HFC, single</p></td>
+<tr class="row-odd"><td><p>R407C</p></td>
+<td><p>5.21</p></td>
+<td><p>1774</p></td>
 <td><p>A1</p></td>
-<td><p>1430</p></td>
-<td><p>101</p></td>
-<td><p>−26</p></td>
-<td><p>0</p></td>
-<td><p>Industrial heat pumps, chillers, transport refrigeration.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>R513A</strong></p></td>
-<td><p>HFC/HFO blend
-(R1234yf / R134a, 56 / 44)</p></td>
-<td><p>A1</p></td>
-<td><p>631</p></td>
-<td><p>94</p></td>
-<td><p>−29</p></td>
-<td><p>&lt;0.2</p></td>
-<td><p>Industrial chillers; lower-GWP R134a replacement.</p></td>
-</tr>
-<tr class="row-even"><td><p><strong>R410A</strong></p></td>
-<td><p>HFC blend
-(R32 / R125, 50 / 50)</p></td>
-<td><p>A1</p></td>
+<tr class="row-even"><td><p>R410A</p></td>
+<td><p>3.33</p></td>
 <td><p>2088</p></td>
-<td><p>72</p></td>
-<td><p>−51</p></td>
-<td><p>&lt;0.2</p></td>
-<td><p>Legacy residential AC/HP; being phased down under F-gas regulation.</p></td>
-</tr>
-<tr class="row-odd"><td><p><strong>R1234ze(E)</strong></p></td>
-<td><p>HFO, single</p></td>
-<td><p>A2L</p></td>
-<td><p>&lt;1</p></td>
-<td><p>109</p></td>
-<td><p>−19</p></td>
-<td><p>0</p></td>
-<td><p>High-temperature heat pumps and centrifugal chillers.</p></td>
-</tr>
-<tr class="row-even"><td><p><strong>R744</strong></p></td>
-<td><p>CO<sub>2</sub></p></td>
 <td><p>A1</p></td>
-<td><p>1</p></td>
-<td><p>31</p></td>
-<td><p>−78 (subl.)</p></td>
-<td><p>n/a</p></td>
-<td><p>Transcritical sanitary hot water (60–90 °C), supermarket refrigeration.
-<strong>Not supported by TMHP</strong>: the cycle assumes subcritical
-compression, and the boiler constructors refuse R744 with a
-<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> because its critical temperature (31.0 °C) is not
-above the delivery set point (40 °C by default).</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>R717</strong></p></td>
-<td><p>NH<sub>3</sub> (ammonia)</p></td>
+<tr class="row-odd"><td><p>R717</p></td>
+<td><p>4.15</p></td>
+<td><p>0</p></td>
 <td><p>B2L</p></td>
+</tr>
+<tr class="row-even"><td><p>R1234yf</p></td>
+<td><p>7.80</p></td>
+<td><p>0.5</p></td>
+<td><p>A2L</p></td>
+</tr>
+<tr class="row-odd"><td><p>R290</p></td>
+<td><p>5.62</p></td>
+<td><p>0.02</p></td>
+<td><p>A3</p></td>
+</tr>
+<tr class="row-even"><td><p>R134a</p></td>
+<td><p>7.31</p></td>
+<td><p>1430</p></td>
+<td><p>A1</p></td>
+</tr>
+<tr class="row-odd"><td><p>R1234ze(E)</p></td>
+<td><p>9.75</p></td>
+<td><p>1.4</p></td>
+<td><p>A2L</p></td>
+</tr>
+<tr class="row-even"><td><p>R600a</p></td>
+<td><p>13.54</p></td>
 <td><p>0</p></td>
-<td><p>132</p></td>
-<td><p>−33</p></td>
-<td><p>0</p></td>
-<td><p>Large industrial heat pumps and process refrigeration.</p></td>
+<td><p>A3</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The glide column shows the temperature difference between bubble
-and dew points at constant pressure inside the two-phase region.
-Single-component fluids and near-azeotropes (R410A, R513A) glide
-by &lt; 0.5 K; zeotropic blends (R454B) glide by ~1.5 K, which
-matters for evaporator design and for fractionation behaviour on
-a leak-and-recharge cycle.</p>
-</section>
-<section id="refrigerant-catalogue">
-<h2>Refrigerant catalogue<a class="headerlink" href="#refrigerant-catalogue" title="Link to this heading">#</a></h2>
-<div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" for="sd-tab-item-0">
-R32</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
-<p><strong>Difluoromethane</strong> · single-component HFC</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">A2L low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 675</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 78 °C</span></p>
-<p>Selected explicitly with <code class="docutils literal notranslate"><span class="pre">ref=&quot;R32&quot;</span></code> in this guide.
-The ASHPB constructor defaults to R290.</p>
-<p><em>Strengths</em>: high volumetric capacity (smaller
-displacement compressor for the same duty), single-
-component (no glide, no fractionation on a leak), and
-about one-third the GWP of R410A.</p>
-<p><em>Watch outs</em>: A2L flammability triggers charge-limit
-rules in residential applications. Discharge temperatures
-run hotter than R410A — at high condensing temperatures
-an oil cooler or liquid injection may be needed.</p>
-<p><em>Typical use</em>: residential AC and DHW heat pumps up to
-~70 °C LWT; the current standard for new installations
-in most markets.</p>
+<p>The displacement is the default of every family for each kilowatt of
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>: R600a needs a compressor 2.4 times as large as R290 for the
+same duty. In the safety class of ASHRAE Standard 34, A is lower and B higher
+toxicity; 1 does not spread a flame, 2L burns slowly and 3 is highly flammable.
+The GWP values are those of <a class="reference external" href="https://eur-lex.europa.eu/eli/reg/2024/573/oj/eng">Regulation (EU) 2024/573</a>, Annexes I, II and VI; a blend
+has the mass-weighted mean of its components.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Where each condensing limit comes from</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The defaults are the upper end of the high-side working range that
+compressor makers publish for each fluid.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 42.0%" />
+<col style="width: 58.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Refrigerant</p></th>
+<th class="head"><p>Basis of the limit</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>R32, difluoromethane</p></td>
+<td><p>Danfoss DSF scrolls, high side to 43 bar(g)</p></td>
+</tr>
+<tr class="row-odd"><td><p>R407C, blend of R32, R125 and R134a</p></td>
+<td><p>Danfoss HHP heat-pump scrolls, 27.4 bar(g), as a dew point</p></td>
+</tr>
+<tr class="row-even"><td><p>R410A, blend of R32 and R125</p></td>
+<td><p>Copeland ZP K5E and Danfoss PSH and DSH scrolls</p></td>
+</tr>
+<tr class="row-odd"><td><p>R717, ammonia</p></td>
+<td><p>The 40 bar class of ammonia heat-pump compressors. Machines
+for 50 and 63 bar reach 82–95 °C</p></td>
+</tr>
+<tr class="row-even"><td><p>R1234yf, 2,3,3,3-tetrafluoropropene</p></td>
+<td><p>No published envelope found. About 20 K below the critical
+temperature, as for R290</p></td>
+</tr>
+<tr class="row-odd"><td><p>R290, propane</p></td>
+<td><p>Copeland ZH heat-pump scrolls, 28 bar(g)</p></td>
+</tr>
+<tr class="row-even"><td><p>R134a, 1,1,1,2-tetrafluoroethane</p></td>
+<td><p>Danfoss VZN with R513A, which has the pressures of R134a</p></td>
+</tr>
+<tr class="row-odd"><td><p>R1234ze(E), trans-1,3,3,3-tetrafluoropropene</p></td>
+<td><p>Danfoss PSG, 25.3 bar(g)</p></td>
+</tr>
+<tr class="row-even"><td><p>R600a, isobutane</p></td>
+<td><p>Danfoss PSG, 19.6 bar(g)</p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" for="sd-tab-item-1">
-R290</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
-<p><strong>Propane</strong> · natural hydrocarbon refrigerant</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">A3 flammable</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 3</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 97 °C</span></p>
-<p>The ASHPB default. At the operating point above it has the
-highest system COP of the four models.</p>
-<p><em>Strengths</em>: excellent thermodynamic match for the
-heat-pump envelope, near-zero GWP, low cost, miscible
-with mineral and POE oils, drop-in compatible with most
-copper / brass / steel plumbing.</p>
-<p><em>Watch outs</em>: A3 high flammability brings charge limits
-(~150 g for residential indoor units under IEC 60335-2-40
-Amendment 1; higher for outdoor monoblock), which caps
-DX system size — most R290 heat pumps are sealed monoblock
-outdoor units with a hydronic loop into the building.</p>
-<p><em>Typical use</em>: monoblock air-to-water heat pumps, small
-commercial DHW heat pumps, EU residential.</p>
+<p class="sd-card-text">For any other fluid the limit is the dew point at 0.9 of its critical
+pressure. <a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a> gives the sources in full.</p>
 </div>
-<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" for="sd-tab-item-2">
-R600a</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
-<p><strong>Isobutane</strong> · natural hydrocarbon refrigerant</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">A3 flammable</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 3</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 135 °C</span></p>
-<p>The dominant refrigerant in domestic refrigeration; rare
-but viable for very small heat pumps.</p>
-<p><em>Strengths</em>: highest critical temperature of any HC,
-which gives headroom for high condenser temperatures.
-Negligible GWP. Very low operating pressures.</p>
-<p><em>Watch outs</em>: low volumetric capacity (about a third of
-R290), so the same duty needs a substantially larger
-displacement compressor — economically unattractive above
-a few hundred watts. A3 flammability charge limits apply.</p>
-<p><em>Typical use</em>: domestic refrigerators and freezers; some
-very-small (&lt;300 W) heat-pump products.</p>
-</div>
-<input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" for="sd-tab-item-3">
-R454B</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
-<p><strong>R32 / R1234yf zeotropic blend</strong> (68.9 / 31.1) · HFC/HFO</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">A2L low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">GWP 466</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 78 °C</span></p>
-<p>Designed as a low-GWP, drop-in-ish replacement for R410A
-in residential AC and heat pumps, with materially similar
-operating pressures.</p>
-<p><em>Strengths</em>: about 78 % lower GWP than R410A while
-keeping similar capacity and pressure levels; compatible
-with R410A-class compressors and brazed-plate heat
-exchangers; lower discharge temperature than pure R32.</p>
-<p><em>Watch outs</em>: A2L flammability constraints. With ~1.5 K
-glide, design the evaporator for a temperature spread.
-Fractionation during a partial leak shifts the composition;
-top off only with new refrigerant from the liquid phase.</p>
-<p><em>Typical use</em>: new residential and light-commercial AC
-and heat pumps in markets where R410A is being retired
-(US, EU).</p>
-</div>
-<input id="sd-tab-item-4" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" for="sd-tab-item-4">
-R134a</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
-<p><strong>1,1,1,2-Tetrafluoroethane</strong> · single-component HFC</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">A1 non-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">GWP 1430</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 101 °C</span></p>
-<p>The classical industrial-chiller and medium-temperature
-refrigerant. High critical temperature makes it
-well-suited to high-LWT applications.</p>
-<p><em>Strengths</em>: A1 safety, high T<sub>crit</sub> good for hot
-DHW or process heating up to ~80 °C, mature compressor
-and oil ecosystem, very well characterised EOS.</p>
-<p><em>Watch outs</em>: GWP 1430 puts it on F-gas phase-down
-schedules. Lower volumetric capacity than R32 / R410A
-means physically larger compressors for the same duty.</p>
-<p><em>Typical use</em>: industrial heat pumps and chillers, large
-centrifugal chillers, transport refrigeration. Newer
-designs increasingly use R513A or R1234ze(E) instead.</p>
-</div>
-<input id="sd-tab-item-5" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" for="sd-tab-item-5">
-R513A</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
-<p><strong>R1234yf / R134a azeotropic blend</strong> (56 / 44) · HFC/HFO</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">A1 non-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">GWP 631</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 94 °C</span></p>
-<p>Direct R134a replacement that preserves the A1
-non-flammable rating while halving the GWP.</p>
-<p><em>Strengths</em>: A1 safety retained (no flammability
-re-engineering); near-azeotropic (glide &lt; 0.2 K), so
-drop-in into existing R134a chillers is usually feasible
-with only minor performance differences.</p>
-<p><em>Watch outs</em>: still F-gas-listed (GWP 631), so
-long-horizon designs may prefer R1234ze(E) or R515B.
-Slightly lower volumetric capacity than R134a.</p>
-<p><em>Typical use</em>: retrofit and new industrial chillers and
-heat pumps where the A1 rating is required.</p>
-</div>
-<input id="sd-tab-item-6" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-6-content" class="sd-tab-label" for="sd-tab-item-6">
-R410A</label><div class="sd-tab-content docutils" id="sd-tab-item-6-content">
-<p><strong>R32 / R125 zeotropic blend</strong> (50 / 50) · legacy HFC</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">A1 non-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">GWP 2088</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 72 °C</span></p>
-<p>The blend a generation of residential and light-
-commercial heat pumps were designed for. Strong precedent
-and tooling, but being phased out.</p>
-<p><em>Strengths</em>: A1 non-flammable, high capacity, mature
-compressor and component ecosystem.</p>
-<p><em>Watch outs</em>: GWP 2088 puts it on aggressive F-gas
-phase-down quotas — new equipment is increasingly
-prohibited (EU F-gas 2024 revision bans most R410A
-single-split AC ≤ 12 kW from 2027, all by 2032).
-Comparatively low T<sub>crit</sub> (~72 °C) limits high-LWT
-applications.</p>
-<p><em>Typical use</em>: existing residential AC/HP installed base;
-legacy service. Not recommended for new system design.</p>
-</div>
-<input id="sd-tab-item-7" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-7-content" class="sd-tab-label" for="sd-tab-item-7">
-R1234ze(E)</label><div class="sd-tab-content docutils" id="sd-tab-item-7-content">
-<p><strong>trans-1,3,3,3-Tetrafluoropropene</strong> · single-component HFO</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-warning sd-bg-text-warning">A2L low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP &lt;1</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 109 °C</span></p>
-<p>Modern HFO with very low GWP and a high critical
-temperature. Increasingly common in high-temperature heat
-pumps and centrifugal chillers.</p>
-<p><em>Strengths</em>: GWP under 1, high T<sub>crit</sub> supports
-condenser temperatures up to ~95 °C, A2L only at elevated
-temperature (above ~30 °C), single component.</p>
-<p><em>Watch outs</em>: relatively low volumetric capacity — needs
-a physically larger compressor than R134a for the same
-duty. Higher cost than legacy HFCs. Material compatibility
-with elastomers should be verified.</p>
-<p><em>Typical use</em>: large centrifugal water chillers, district
-heating / industrial water-to-water heat pumps producing
-80–95 °C LWT.</p>
-</div>
-<input id="sd-tab-item-8" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-8-content" class="sd-tab-label" for="sd-tab-item-8">
-R744</label><div class="sd-tab-content docutils" id="sd-tab-item-8-content">
-<p><strong>Carbon dioxide</strong> · natural inorganic refrigerant</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">A1 non-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 1</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 31 °C — transcritical</span></p>
-<p>Operates as a transcritical cycle in heating applications:
-the high side is a supercritical gas cooler, not a
-condenser. Excellent match for very-high-temperature DHW
-(65–90 °C) thanks to the temperature glide of supercritical
-CO<sub>2</sub> along the gas cooler.</p>
-<p><em>Strengths</em>: zero ODP, GWP 1, regulatory-future-proof,
-outstanding performance for hot-DHW heat pumps with cold
-return water (e.g. Japanese EcoCute), supports
-condensing-side temperatures other refrigerants can’t
-reach without compromising COP.</p>
-<p><em>Watch outs</em>: very high operating pressures (~100 bar on
-the gas-cooler side) — requires purpose-built compressors,
-heat exchangers, and instrumentation. Sub-cooler /
-expander details dominate COP. TMHP does <strong>not</strong> support it:
-the cycle assumes subcritical single-stage compression. The
-boiler constructors (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> and the ground-
-and water-source counterparts) raise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before any
-point is solved: “ref=’R744’: its critical temperature (31.0 degC)
-is not above the delivery set point T_mix_w_out=40.0 degC …”. The
-space-conditioning constructors raise <code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code>
-because the rating point would condense above the critical
-temperature — see <a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>.</p>
-<p><em>Typical use</em>: sanitary-water heat pumps (Japan, Europe),
-commercial / supermarket refrigeration, transport
-refrigeration.</p>
-</div>
-<input id="sd-tab-item-9" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-9-content" class="sd-tab-label" for="sd-tab-item-9">
-R717</label><div class="sd-tab-content docutils" id="sd-tab-item-9-content">
-<p><strong>Ammonia (NH:sub:`3`)</strong> · natural inorganic refrigerant</p>
-<p><span class="sd-sphinx-override sd-badge sd-bg-danger sd-bg-text-danger">B2L toxic, low-flam</span> <span class="sd-sphinx-override sd-badge sd-bg-success sd-bg-text-success">GWP 0</span>
-<span class="sd-sphinx-override sd-badge sd-bg-info sd-bg-text-info">T_crit 132 °C</span></p>
-<p>The classical industrial refrigerant. Exceptional
-thermodynamic performance and zero environmental impact
-from emissions, but operates under strict safety codes.</p>
-<p><em>Strengths</em>: highest cycle efficiency of any common
-refrigerant for typical industrial duties; zero GWP and
-zero ODP; very high T<sub>crit</sub> enables high-LWT
-operation; pungent self-alarming odour aids leak
-detection.</p>
-<p><em>Watch outs</em>: toxic (Class B), incompatible with copper
-and brass alloys (steel and aluminium plumbing only),
-requires trained operators and ammonia-specific safety
-systems (ventilation, gas detection, evacuation
-procedures). Capital costs and footprint reflect the
-safety engineering.</p>
-<p><em>Typical use</em>: large industrial heat pumps, food-process
-refrigeration, cold storage, district heating with
-recovered industrial heat.</p>
-</div>
-</div>
-</section>
-<section id="picking-by-application">
-<h2>Picking by application<a class="headerlink" href="#picking-by-application" title="Link to this heading">#</a></h2>
-<p>Use the sweep above as a screening step against the constraints
-that actually matter for your application. A rough decision
-guide:</p>
-<dl class="simple">
-<dt><em>Residential AC / heat pump (split or monoblock, ≤ 12 kW, LWT ≤ 65 °C)</em></dt><dd><p>R454B (new) or R32 (still allowed in most markets) for split
-systems; R290 for sealed monoblock outdoor units. R410A only
-for service of existing installs.</p>
-</dd>
-<dt><em>Domestic DHW heat pump (LWT 55–65 °C)</em></dt><dd><p>R32 or R290 for subcritical designs. R744 is the usual choice for
-the very-high-LWT (≥ 65 °C with cold return) hot-water-heat-pump
-pattern, but TMHP cannot model it.</p>
-</dd>
-<dt><em>High-temperature industrial heat pump (LWT 80–95 °C)</em></dt><dd><p>R1234ze(E), R134a, or R717 (ammonia). R600a is occasionally
-used for niche small units. TMHP solves these
-subcritically as long as T<sub>crit</sub> clears the condenser
-by ~10 K; check <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> for <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>.</p>
-</dd>
-<dt><em>Very-high-LWT (≥ 90 °C) industrial heat pump</em></dt><dd><p>R717 (ammonia) or R718 (water) — the latter requires a
-radically different compressor class and is not modelled here.
-Pure R134a / R1234ze(E) can reach 90 °C but with diminishing
-COP.</p>
-</dd>
-<dt><em>Transcritical sanitary hot water (≥ 65 °C, cold return)</em></dt><dd><p>R744 — the only mainstream refrigerant whose cycle is
-optimised for this duty. The cycle is transcritical, which TMHP
-does not support (the boiler constructor raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>);
-use a dedicated transcritical model and see
-<a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>.</p>
-</dd>
-<dt><em>Industrial refrigeration and process cooling</em></dt><dd><p>R717 (ammonia) is the workhorse. R744 (CO<sub>2</sub>) is the
-growing alternative, often in CO<sub>2</sub>/NH<sub>3</sub>
-cascade systems for supermarkets and cold storage.</p>
-</dd>
-</dl>
-<p>The screening table above narrows the candidate list. Once one
-or two refrigerants survive, re-run a full annual simulation
-with realistic schedules — see
-<a class="reference internal" href="realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a>.</p>
-</section>
-<section id="screening-criteria-summary">
-<h2>Screening criteria summary<a class="headerlink" href="#screening-criteria-summary" title="Link to this heading">#</a></h2>
-<p>To recap the levers when picking from the table:</p>
+</details><section id="not-available">
+<h3>Not available<a class="headerlink" href="#not-available" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><strong>Operating-point COP</strong> — what the sweep above reports. The
-refrigerant with the best COP at one operating point is rarely
-the best across an annual envelope; always confirm against
-<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> with a realistic schedule.</p></li>
-<li><p><strong>Flammability class</strong> — A1 (R410A, R134a, R513A, R744) →
-A2L (R32, R454B, R1234ze(E)) → A3 (R290, R600a). B-class
-(R717) is toxic and brings its own code regime.</p></li>
-<li><p><strong>GWP</strong> — for new systems aim for GWP &lt; 700 to align with the
-EU F-gas 2024 phase-down. R744 / R717 / R290 / R600a /
-R1234ze(E) are GWP-future-proof.</p></li>
-<li><p><strong>Critical temperature</strong> — sets the practical condenser
-ceiling for a subcritical cycle. Check the
-<code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_v</span></code> column from the sweep against the
-refrigerant’s T<sub>crit</sub> in the table.</p></li>
-<li><p><strong>Glide</strong> — above 1 K (R454B), use a counter-flow
-evaporator and charge the refrigerant from the liquid phase.</p></li>
+<li><p><strong>R744</strong> (carbon dioxide) needs a transcritical cycle, and TMHP solves a
+subcritical one. The boiler constructors refuse R744 with a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
+because its critical temperature (31.0 °C) is not above the delivery set point
+(40 °C by default). The space-conditioning constructors raise
+<code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code>.</p></li>
+<li><p><strong>R454B</strong> and <strong>R513A</strong> raise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>: CoolProp has no fluid of these
+names, and TMHP does not run a mixture you define yourself.</p></li>
 </ul>
-<p>Refer to <a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a> for how
-CoolProp handles each refrigerant and the cycle-architecture
-implications.</p>
+<p><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a> gives the reasons.</p>
+</section>
+</section>
+<section id="sweep-four-refrigerants">
+<span id="sweep"></span><h2>Sweep four refrigerants<a class="headerlink" href="#sweep-four-refrigerants" title="Link to this heading">#</a></h2>
+<p>The ASHPB (air-to-water) delivers 8 kW to a tank at 55 °C with outdoor air at
+5 °C. Every model is built with its defaults, so each has the compressor its
+refrigerant needs. Frost and defrost are included.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="n">refrigerants</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span> <span class="s2">&quot;R290&quot;</span><span class="p">,</span> <span class="s2">&quot;R410A&quot;</span><span class="p">,</span> <span class="s2">&quot;R134a&quot;</span><span class="p">]</span>
+</span><span data-line="6"><span class="n">keys</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="7">    <span class="s2">&quot;T_ref_evap_sat [°C]&quot;</span><span class="p">,</span> <span class="s2">&quot;T_ref_cond_sat_v [°C]&quot;</span><span class="p">,</span>
+</span><span data-line="8">    <span class="s2">&quot;P_ref_evap_sat [Pa]&quot;</span><span class="p">,</span> <span class="s2">&quot;P_ref_cond_sat_v [Pa]&quot;</span><span class="p">,</span>
+</span><span data-line="9">    <span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">,</span> <span class="s2">&quot;cop_ref [-]&quot;</span><span class="p">,</span> <span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">,</span> <span class="s2">&quot;failure_reason&quot;</span><span class="p">,</span>
+</span><span data-line="10"><span class="p">]</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="n">rows</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="13"><span class="k">for</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">refrigerants</span><span class="p">:</span>
+</span><span data-line="14">    <span class="n">ashpb</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="n">ref</span><span class="p">)</span>
+</span><span data-line="15">    <span class="n">result</span> <span class="o">=</span> <span class="n">ashpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mf">55.0</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span><span class="p">)</span>
+</span><span data-line="16">    <span class="n">rows</span><span class="p">[</span><span class="n">ref</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">result</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">}</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span><span data-line="19"><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>The constructor warns for R32 and R410A that it lowers the thermostat of the
+tank to 58 °C. The steady calculation sets the tank temperature itself and is not
+affected.</p>
+<div class="table-wrapper colwidths-given docutils container" id="refrigerant-sweep-result">
+<table class="docutils align-default" id="refrigerant-sweep-result">
+<caption><span class="caption-text">8 kW to a 55 °C tank at 5 °C outdoors</span><a class="headerlink" href="#refrigerant-sweep-result" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 34.0%" />
+<col style="width: 16.0%" />
+<col style="width: 17.0%" />
+<col style="width: 16.0%" />
+<col style="width: 17.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Result</p></th>
+<th class="head"><p>R32</p></th>
+<th class="head"><p>R290</p></th>
+<th class="head"><p>R410A</p></th>
+<th class="head"><p>R134a</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Evaporating temperature [°C]</p></td>
+<td><p>0.9</p></td>
+<td><p>0.9</p></td>
+<td><p>1.0</p></td>
+<td><p>0.9</p></td>
+</tr>
+<tr class="row-odd"><td><p>Condensing temperature [°C]</p></td>
+<td><p>59.4</p></td>
+<td><p>59.4</p></td>
+<td><p>59.5</p></td>
+<td><p>59.4</p></td>
+</tr>
+<tr class="row-even"><td><p>Evaporating pressure [MPa]</p></td>
+<td><p>0.84</p></td>
+<td><p>0.49</p></td>
+<td><p>0.82</p></td>
+<td><p>0.30</p></td>
+</tr>
+<tr class="row-odd"><td><p>Condensing pressure [MPa]</p></td>
+<td><p>3.88</p></td>
+<td><p>2.09</p></td>
+<td><p>3.79</p></td>
+<td><p>1.66</p></td>
+</tr>
+<tr class="row-even"><td><p>Compressor power [kW]</p></td>
+<td><p>3.20</p></td>
+<td><p>3.11</p></td>
+<td><p>3.35</p></td>
+<td><p>3.14</p></td>
+</tr>
+<tr class="row-odd"><td><p>System COP [-]</p></td>
+<td><p>2.41</p></td>
+<td><p>2.48</p></td>
+<td><p>2.31</p></td>
+<td><p>2.46</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="reading-the-result">
+<span id="compare-two-cycle-diagrams"></span><span id="the-cycles-side-by-side"></span><h2>Reading the result<a class="headerlink" href="#reading-the-result" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>The temperatures stay.</strong> Evaporating and condensing temperature agree
+within 0.2 K, because the heat exchangers and the duty set them, not the fluid.</p></li>
+<li><p><strong>The pressures change.</strong> R290 condenses at just over half the pressure of
+R32, and R134a at the lowest of the four. The compressor and the pipes of a
+real machine are built for one of these, so a sweep compares four machines,
+not one machine with four fluids in it.</p></li>
+<li><p><strong>The COP changes a little.</strong> The best and the worst are 7 % apart here.
+Another outdoor or water temperature can change the order, so compare the
+candidates over your own schedule as well
+(<a class="reference internal" href="realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a>). <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> includes the fan and the
+defrost; <code class="docutils literal notranslate"><span class="pre">cop_ref</span></code> is that of the refrigerant cycle alone.</p></li>
+</ul>
+<p>If a row has a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> other than <code class="docutils literal notranslate"><span class="pre">none</span></code>,
+<a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> says what to change.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The four cycles on P–h diagrams</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<figure class="align-center" id="refrigerant-cycles">
+<span id="id1"></span><a class="reference internal image-reference" href="../_images/refrigerant_compare_ph.svg"><img alt="Four pressure–enthalpy cycles. System COP is 2.41 for R32, 2.48 for R290, 2.31 for R410A and 2.46 for R134a." src="../_images/refrigerant_compare_ph.svg" style="width: 100%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">The four cycles of the sweep on one pressure scale. The upper horizontal
+line of each is the condensing pressure, the lower one the evaporating
+pressure. The dashed paths join the running refrigerant states.</span><a class="headerlink" href="#refrigerant-cycles" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+</div>
+</details><p>To move the source, the sink and the state points of two refrigerants
+yourself, use the <a class="reference internal" href="visualize-the-cycle.html#cycle-explorer"><span class="std std-ref">Cycle explorer</span></a>.</p>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -881,11 +597,13 @@ implications.</p>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/range-chart.js?v=33154133"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

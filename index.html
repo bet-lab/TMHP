@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -141,10 +141,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -173,10 +179,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -187,6 +195,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -250,9 +259,9 @@ reuse the model in EnergyPlus or an FMI simulation.</p>
 </div>
 <section id="heating-water-with-outdoor-air">
 <h2>Heating water with outdoor air<a class="headerlink" href="#heating-water-with-outdoor-air" title="Link to this heading">#</a></h2>
-<p>With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
-delivers 8 kW of heat. R290 enters the compressor at <strong>4.50 °C</strong> and
-leaves at <strong>78.96 °C</strong>.</p>
+<p>With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
+delivers 8 kW of heat. R290 enters the compressor at <strong>4.50 °C</strong> and
+leaves at <strong>78.96 °C</strong>.</p>
 <div class="power-comparison" role="figure" aria-label="Steady-state result. Both bars use the same scale in kilowatts.">
   <div class="power-bars">
     <div><span>Heat to tank 8.00 kW</span><div class="power-bar"></div></div>
@@ -284,7 +293,7 @@ leaves at <strong>78.96 °C</strong>.</p>
 <code class="docutils literal notranslate"><span class="pre">UA_tank_hx=3_000</span></code> and compare discharge temperatures at the same load.</p>
 <p>Use this boiler in an <a class="reference internal" href="integrations/energyplus-python.html"><span class="doc">EnergyPlus plant loop</span></a>
 or <a class="reference internal" href="integrations/fmu.html"><span class="doc">export an FMU</span></a> for FMI co-simulation with a dynamic tank.</p>
-<p><a class="reference internal" href="tutorials/visualize-the-cycle.html"><span class="doc">Plot the refrigerant cycle</span></a> at 14 kW on a pressure–enthalpy
+<p><a class="reference internal" href="tutorials/visualize-the-cycle.html"><span class="doc">Plot the refrigerant cycle</span></a> at 14 kW on a pressure–enthalpy
 chart and trace the <a class="reference internal" href="concepts/cycle-architecture.html"><span class="doc">four stages</span></a> of heat transfer.</p>
 <p><a class="reference internal" href="getting-started/first-dynamic-simulation.html"><span class="doc">Simulate a day</span></a> with a hot-water schedule
 or <a class="reference internal" href="tutorials/swap-refrigerant.html"><span class="doc">compare refrigerants</span></a> at a fixed load.</p>
@@ -293,7 +302,7 @@ catalogues for air-to-water and air-to-air units.</p>
 <p>Look up <a class="reference internal" href="results/result-keys.html"><span class="doc">result keys</span></a>, <a class="reference internal" href="results/index.html"><span class="doc">diagnose an unexpected result</span></a>
 or browse the <a class="reference internal" href="api/index.html"><span class="doc">Python API</span></a>.</p>
 </div>
-<p class="point-note">Python 3.12–3.14 · <a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/LICENSE">MIT license</a> ·
+<p class="point-note">Python 3.12–⁠3.14 · <a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/LICENSE">MIT license</a> ·
 <a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub</a> ·
 Refrigerant properties from <a class="reference external" href="https://coolprop.org/">CoolProp</a></p>
 <div class="toctree-wrapper compound">
@@ -356,7 +365,7 @@ Refrigerant properties from <a class="reference external" href="https://coolprop
       <script defer="defer" src="_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

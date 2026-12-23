@@ -13,8 +13,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/drawing.css?v=865f0b15" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +32,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/integrations/energyplus-python.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="TMHP’s EnergyPlus plugin runs AirSourceHeatPumpBoiler(ASHPB) as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and whatever the loop serves; ..." />
+<meta property="og:description" content="TMHP’s EnergyPlus plugin runs AirSourceHeatPumpBoiler(ASHPB) as the heat pump of a plant loop, in place of an empirical performance curve. EnergyPlus keeps the building, the schedules, the loop wit..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="TMHP’s EnergyPlus plugin runs AirSourceHeatPumpBoiler(ASHPB) as a PlantComponent:UserDefined surrogate. EnergyPlus still owns the plant loop, timestep, load dispatch, and whatever the loop serves; ..." />
+<meta name="description" content="TMHP’s EnergyPlus plugin runs AirSourceHeatPumpBoiler(ASHPB) as the heat pump of a plant loop, in place of an empirical performance curve. EnergyPlus keeps the building, the schedules, the loop wit..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +144,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +182,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +198,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -205,26 +216,20 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#what-energyplus-python-plugins-are">What EnergyPlus Python Plugins are</a></li>
-<li><a class="reference internal" href="#runtime-contract">Runtime contract</a></li>
-<li><a class="reference internal" href="#what-this-enables">What this enables</a><ul>
 <li><a class="reference internal" href="#compare-refrigerants-at-one-operating-point">Compare refrigerants at one operating point</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#how-one-plant-call-works">How one plant call works</a></li>
+<li><a class="reference internal" href="#runtime-contract">Runtime contract</a></li>
 <li><a class="reference internal" href="#idf-wiring">IDF wiring</a><ul>
 <li><a class="reference internal" href="#the-sample-plant">The sample plant</a></li>
 <li><a class="reference internal" href="#electricity-on-energyplus-meters">Electricity on EnergyPlus meters</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#inputs-and-outputs">Inputs and outputs</a></li>
 <li><a class="reference internal" href="#configuration">Configuration</a></li>
-<li><a class="reference internal" href="#metered-electricity-and-delivered-heat">Metered electricity and delivered heat</a><ul>
+<li><a class="reference internal" href="#how-one-plant-call-works">How one plant call works</a><ul>
+<li><a class="reference internal" href="#metered-electricity-and-delivered-heat">Metered electricity and delivered heat</a></li>
 <li><a class="reference internal" href="#condenser-guard">Condenser guard</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#why-this-uses-analyze-steady">Why this uses <code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a></li>
-<li><a class="reference internal" href="#api-reference">API reference</a></li>
+<li><a class="reference internal" href="#inputs-and-outputs">Inputs and outputs</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -262,118 +267,25 @@ data-aria-dark="Switch to auto color mode">
           <section id="energyplus-plugin">
 <h1>EnergyPlus plugin<a class="headerlink" href="#energyplus-plugin" title="Link to this heading">#</a></h1>
 <p>TMHP’s EnergyPlus plugin runs
-<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> (ASHPB) as a
-<code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> surrogate. EnergyPlus still owns the
-plant loop, timestep, load dispatch, and whatever the loop serves; TMHP
-answers each heating request with a refrigerant-cycle-resolved steady
-state through <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady" title="tmhp.AirSourceHeatPumpBoiler.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>, and
-reuses it when the rounded inputs repeat.</p>
+<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> (ASHPB) as the heat pump of a plant
+loop, in place of an empirical performance curve. EnergyPlus keeps the
+building, the schedules, the loop with any storage tank on it, the timestep
+and the meters. TMHP answers each heating request with a
+refrigerant-cycle-resolved steady state through
+<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady" title="tmhp.AirSourceHeatPumpBoiler.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>, and reuses it when
+the rounded inputs repeat. Only the ASHPB runs in EnergyPlus; run the other
+models in Python.</p>
 <p>The sample the CI runs (<a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/tests/energyplus/plant.idf">tests/energyplus/plant.idf</a>,
-<a class="reference internal" href="#ep-sample-idf"><span class="std std-ref">The sample plant</span></a>) is a plant loop held at 40 °C that serves a scheduled <code class="docutils literal notranslate"><span class="pre">LoadProfile:Plant</span></code> demand; it has
+<a class="reference internal" href="#ep-sample-idf"><span class="std std-ref">The sample plant</span></a>) is a plant loop held at 40 °C that serves a scheduled <code class="docutils literal notranslate"><span class="pre">LoadProfile:Plant</span></code> demand; it has
 no water heater. Serving a storage tank such as <code class="docutils literal notranslate"><span class="pre">WaterHeater:Mixed</span></code> uses
 the same component and the same plugin, but no CI run covers it.</p>
-<p>Use this path when you have an EnergyPlus model and want the heat pump
-to be more physical than an empirical catalogue curve fit, without
-moving the whole building simulation out of EnergyPlus. Only the ASHPB
-runs in EnergyPlus; run the other models in Python.</p>
-<section id="what-energyplus-python-plugins-are">
-<h2>What EnergyPlus Python Plugins are<a class="headerlink" href="#what-energyplus-python-plugins-are" title="Link to this heading">#</a></h2>
-<p>EnergyPlus Python Plugins are user-defined Python classes that inherit
-from EnergyPlus’s <code class="docutils literal notranslate"><span class="pre">EnergyPlusPlugin</span></code> base class and override named
-methods for specific simulation calling points. In plugin mode,
-EnergyPlus is still launched as a normal EnergyPlus simulation; it
-starts an embedded Python interpreter and calls the plugin when the IDF
-declares the relevant plugin instance and calling manager (<a class="reference external" href="https://bigladdersoftware.com/epx/docs/24-2/input-output-reference/group-python-plugins.html">EnergyPlus
-Python Plugin documentation</a>).</p>
-<p>The broader EnergyPlus Python API exposes functional, runtime, and data
-exchange interfaces. The data exchange API is the part TMHP uses here:
-it reads plant-loop values and writes actuators or plugin globals during
-runtime callback methods (<a class="reference external" href="https://energyplus.readthedocs.io/en/latest/api.html">EnergyPlus Python API</a>).</p>
-<p>TMHP needs only this part. EnergyPlus keeps the
-IDF, weather file, schedules, plant loop iteration, the demand the loop
-serves, sizing, and reporting. The plugin only replaces the heat-pump
-component response with a cycle-resolved steady solve, then returns
-outlet temperature, mass-flow request, electricity, and diagnostics to
-EnergyPlus.</p>
-</section>
-<section id="runtime-contract">
-<h2>Runtime contract<a class="headerlink" href="#runtime-contract" title="Link to this heading">#</a></h2>
-<p>EnergyPlus runs the plugin in its own embedded CPython. <code class="docutils literal notranslate"><span class="pre">pyenergyplus</span></code>
-comes with the EnergyPlus installation, not from PyPI, and TMHP and its
-native dependencies (CoolProp, NumPy, SciPy) must be built for that
-interpreter: Python 3.12 for EnergyPlus 24.2, 25.2 and 26.2.</p>
-<p>The plugin is verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0, the
-official releases for Ubuntu 24.04 x86-64, run on Ubuntu 24.04 with
-Python 3.12 (<a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a>). The CI covers no other release or
-platform; the actuator and internal-variable names the plugin looks up are
-the ones of these releases.</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">EnergyPlus plant solver
-</span><span data-line="2">    -&gt; PythonPlugin:SearchPaths
-</span><span data-line="3">    -&gt; tmhp.integrations.energyplus_plugin
-</span><span data-line="4">    -&gt; AirSourceHeatPumpBoiler.analyze_steady()
-</span></pre></div>
-</div>
-<p>Set it up in three steps:</p>
-<ol class="arabic">
-<li><p>Install TMHP into a Python 3.12 environment as a regular, not an
-editable, install. From a checkout:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12<span class="w"> </span>--locked<span class="w"> </span>--no-dev<span class="w"> </span>--no-editable
-</span></pre></div>
-</div>
-<p>EnergyPlus puts each search path at the front of <code class="docutils literal notranslate"><span class="pre">sys.path</span></code> but does
-not read the <code class="docutils literal notranslate"><span class="pre">.pth</span></code> files in it, and an editable install reaches the
-source only through such a file. With an editable install, name the
-checkout’s <code class="docutils literal notranslate"><span class="pre">src</span></code> folder as a second search path.</p>
-</li>
-<li><p>Name the environment’s <code class="docutils literal notranslate"><span class="pre">site-packages</span></code> folder in
-<code class="docutils literal notranslate"><span class="pre">PythonPlugin:SearchPaths</span></code>. The environment’s Python prints it with
-<code class="docutils literal notranslate"><span class="pre">.venv/bin/python</span> <span class="pre">-c</span> <span class="pre">&quot;import</span> <span class="pre">sysconfig;</span> <span class="pre">print(sysconfig.get_path('purelib'))&quot;</span></code>.</p></li>
-<li><p>Verify an import-only smoke plugin first. A wrong-ABI native wheel
-such as CoolProp can fail before the plant callback reaches useful
-logging.</p></li>
-</ol>
-</section>
-<section id="what-this-enables">
-<h2>What this enables<a class="headerlink" href="#what-this-enables" title="Link to this heading">#</a></h2>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 30.0%" />
-<col style="width: 70.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Workflow</p></th>
-<th class="head"><p>Why the adapter matters</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Replace a catalogue curve</p></td>
-<td><p>Keep the same EnergyPlus plant model, but substitute a
-refrigerant-cycle TMHP solve for an empirical heat-pump
-performance curve.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Compare refrigerants in context</p></td>
-<td><p>Run the same building and plant dispatch against different
-CoolProp-supported refrigerants without re-fitting component
-curves for every candidate.</p></td>
-</tr>
-<tr class="row-even"><td><p>Preserve EnergyPlus reporting</p></td>
-<td><p>Leave EnergyPlus responsible for meters, schedules, plant loop
-iteration, and custom output variables while TMHP exposes
-system energy, power, convergence and failure diagnostics.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
 <section id="compare-refrigerants-at-one-operating-point">
-<h3>Compare refrigerants at one operating point<a class="headerlink" href="#compare-refrigerants-at-one-operating-point" title="Link to this heading">#</a></h3>
-<p>Set <code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_REF</span></code> before each run to change the refrigerant while
-EnergyPlus keeps the same building and plant loop. The plugin uses
-a 15 kW ASHPB with each refrigerant’s default settings.</p>
-<p>With outdoor air at 5 °C and 84% relative humidity and inlet water at
-55 °C flowing at 3 kg/s, all four configurations deliver the requested
-8 kW. System COP divides that heat rate by the combined compressor and
-outdoor fan power. These steady values do not predict seasonal performance.</p>
+<span id="what-this-enables"></span><h2>Compare refrigerants at one operating point<a class="headerlink" href="#compare-refrigerants-at-one-operating-point" title="Link to this heading">#</a></h2>
+<p>To change the refrigerant, set the environment variable <code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_REF</span></code>
+before the run; the building and the plant loop stay the same. The plugin uses
+a 15 kW ASHPB with each refrigerant’s default settings. With outdoor air at
+5 °C and 84% relative humidity and inlet water at 55 °C flowing at 3 kg/⁠s, all
+four refrigerants deliver the requested 8 kW.</p>
 <div class="tmhp-diagram" data-diagram="ep-example"></div><div class="table-wrapper ep-point-data docutils container">
 <table class="ep-point-data docutils align-default">
 <thead>
@@ -412,62 +324,192 @@ outdoor fan power. These steady values do not predict seasonal performance.</p>
 </tbody>
 </table>
 </div>
+<p>System COP divides the 8 kW by the combined power of the compressor and the
+outdoor fan. These steady values do not predict seasonal performance.</p>
 </section>
-</section>
-<section id="how-one-plant-call-works">
-<h2>How one plant call works<a class="headerlink" href="#how-one-plant-call-works" title="Link to this heading">#</a></h2>
-<p>Before the run, <code class="docutils literal notranslate"><span class="pre">TmhpPlantInit</span></code> sets the design flow and capacity
-limits. EnergyPlus then advances the plant loop and the demand it serves.
-Step through one heating request to see how the plugin translates a
-steady cycle result into actuator values and metered electricity.</p>
-<div class="tmhp-diagram" data-diagram="ep-seq"></div><p>The plugin memoizes the solve on rounded inputs, because the plant solver
-re-calls it with identical inputs many times per timestep. Humidity is rounded
-to the nearest 0.01 percentage point for both the cache key and the model input.
-The plugin converts the heat put into the loop into the outlet-temperature actuator with
-<code class="docutils literal notranslate"><span class="pre">T_out</span> <span class="pre">=</span> <span class="pre">T_in</span> <span class="pre">+</span> <span class="pre">q_loop</span> <span class="pre">/</span> <span class="pre">(mdot</span> <span class="pre">*</span> <span class="pre">cp)</span></code> (see
-<a class="reference internal" href="#ep-metered-power"><span class="std std-ref">Metered electricity and delivered heat</span></a> for how <code class="docutils literal notranslate"><span class="pre">q_loop</span></code> and the metered electricity follow
-from the solved cycle).</p>
+<section id="runtime-contract">
+<h2>Runtime contract<a class="headerlink" href="#runtime-contract" title="Link to this heading">#</a></h2>
+<p>EnergyPlus runs the plugin in its own embedded CPython. <code class="docutils literal notranslate"><span class="pre">pyenergyplus</span></code>
+comes with the EnergyPlus installation, not from PyPI, and TMHP and its
+native dependencies (CoolProp, NumPy, SciPy) must be built for that
+interpreter: Python 3.12 for EnergyPlus 24.2, 25.2 and 26.2.</p>
+<p>The plugin is verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0, the
+official releases for Ubuntu 24.04 x86-64, run on Ubuntu 24.04 with
+Python 3.12 (<a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a>). The CI covers no other release or
+platform; the actuator and internal-variable names the plugin looks up are
+the ones of these releases.</p>
+<ol class="arabic">
+<li><p>Install TMHP into a Python 3.12 environment as a regular, not an
+editable, install. From a checkout:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12<span class="w"> </span>--locked<span class="w"> </span>--no-dev<span class="w"> </span>--no-editable
+</span></pre></div>
+</div>
+<p>An editable install reaches its source through a <code class="docutils literal notranslate"><span class="pre">.pth</span></code> file, which
+EnergyPlus does not read. With an editable install, name the checkout’s
+<code class="docutils literal notranslate"><span class="pre">src</span></code> folder as a second search path.</p>
+</li>
+<li><p>Name the environment’s <code class="docutils literal notranslate"><span class="pre">site-packages</span></code> folder in
+<code class="docutils literal notranslate"><span class="pre">PythonPlugin:SearchPaths</span></code>. The environment’s Python prints it with
+<code class="docutils literal notranslate"><span class="pre">.venv/bin/python</span> <span class="pre">-c</span> <span class="pre">&quot;import</span> <span class="pre">sysconfig;</span> <span class="pre">print(<wbr class="in-text"/>sysconfig.<wbr class="in-text"/>get_<wbr class="in-text"/>path(<wbr class="in-text"/>'purelib'))&quot;</span></code>.</p></li>
+<li><p>Run a plugin that only imports <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> before the full model. A native
+wheel built for another Python, such as CoolProp’s, can fail before the
+plant callback has logged anything.</p></li>
+</ol>
 </section>
 <section id="idf-wiring">
 <h2>IDF wiring<a class="headerlink" href="#idf-wiring" title="Link to this heading">#</a></h2>
-<p>The adapter expects one <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> component and two
-Python plugin managers:</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 32.0%" />
-<col style="width: 68.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>EnergyPlus object</p></th>
-<th class="head"><p>TMHP binding</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code></p></td>
-<td><p>Default name <code class="docutils literal notranslate"><span class="pre">ASHPB_UserDefined</span></code> unless <code class="docutils literal notranslate"><span class="pre">TMHP_UD_NAME</span></code> is set.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Initialization program-calling manager</p></td>
-<td><p><a class="reference internal" href="../api/support/integrations.html#tmhp.integrations.energyplus_plugin.TmhpPlantInit" title="tmhp.integrations.energyplus_plugin.TmhpPlantInit"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.integrations.energyplus_plugin.TmhpPlantInit</span></code></a>
-sizes the plant connection so EnergyPlus can dispatch load.</p></td>
-</tr>
-<tr class="row-even"><td><p>Simulation program-calling manager</p></td>
-<td><p><a class="reference internal" href="../api/support/integrations.html#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate" title="tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate</span></code></a>
-reads the loop’s values, solves TMHP, and writes actuators.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PythonPlugin:Variables</span></code></p></td>
-<td><p>Declare <code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_J</span></code> for timestep energy. Optionally declare
-<code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_W</span></code> for system power in watts. An IDF that declares
-only the older global <code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp</span></code> still gets the timestep energy
-there.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Declare the two weather variables as <code class="docutils literal notranslate"><span class="pre">Output:Variable</span></code> objects so the
-EnergyPlus CLI exposes their handles to the plugin. The plugin requests both
-variables on its first pass and sends weather-file humidity to the frost
-correction automatically.</p>
+<p>The heat pump is a <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> on the supply side of the
+loop. Its two program-calling managers are Python plugins of TMHP.</p>
+<figure class="tmhp-drawing" id="energyplus-wiring"><svg role="img" aria-label="The component ASHPB_UserDefined names two managers, TMHP Init and TMHP Sim. Each is the name of a PythonPlugin:Instance, with the class TmhpPlantInit or TmhpPlantSurrogate. The second class writes the global tmhp_E_cmp_J, which PythonPlugin:Variables declares and a Metered PythonPlugin:OutputVariable adds to the meter Electricity:Facility. PythonPlugin:SearchPaths names the site-packages folder with TMHP." class="dw-drawing dw-wide" style="max-width:784px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 326">
+  <path class="dw-flow is-water" d="M38 2V22"/>
+  <path class="dw-head is-water" d="M38 29L33 20H43Z"/>
+  <text class="dw-small" x="52" y="18">loop water in</text>
+  <path class="dw-flow is-water" d="M38 148V168"/>
+  <path class="dw-head is-water" d="M38 177L33 168H43Z"/>
+  <text class="dw-small" x="52" y="171">loop water out</text>
+
+  <rect class="dw-box" x="1" y="30" width="228" height="118" rx="4"/>
+  <text class="dw-code dw-strong" x="15" y="53">PlantComponent:UserDefined</text>
+  <text class="dw-code" x="15" y="81">ASHPB_UserDefined</text>
+  <text class="dw-small" x="215" y="81" text-anchor="end">name</text>
+  <text class="dw-code" x="15" y="107">TMHP Init</text>
+  <text class="dw-small" x="215" y="107" text-anchor="end">initialization</text>
+  <text class="dw-code" x="15" y="133">TMHP Sim</text>
+  <text class="dw-small" x="215" y="133" text-anchor="end">simulation</text>
+
+  <path class="dw-line" d="M229 103H248V77H267"/>
+  <path class="dw-line" d="M229 129H248V191H267"/>
+
+  <rect class="dw-box" x="267" y="30" width="212" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="281" y="53">PythonPlugin:Instance</text>
+  <text class="dw-code" x="281" y="81">TMHP Init</text>
+  <text class="dw-small" x="465" y="81" text-anchor="end">name</text>
+  <text class="dw-code" x="281" y="107">TmhpPlantInit</text>
+  <text class="dw-small" x="465" y="107" text-anchor="end">class</text>
+
+  <rect class="dw-box" x="267" y="144" width="212" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="281" y="167">PythonPlugin:Instance</text>
+  <text class="dw-code" x="281" y="195">TMHP Sim</text>
+  <text class="dw-small" x="465" y="195" text-anchor="end">name</text>
+  <text class="dw-code" x="281" y="221">TmhpPlantSurrogate</text>
+  <text class="dw-small" x="465" y="221" text-anchor="end">class</text>
+
+  <path class="dw-flow is-power" d="M479 217H497V191H509"/>
+  <path class="dw-head is-power" d="M517 191L508 186V196Z"/>
+  <rect class="dw-box" x="518" y="144" width="240" height="66" rx="4"/>
+  <text class="dw-code dw-strong" x="532" y="167">PythonPlugin:Variables</text>
+  <text class="dw-code" x="532" y="195">tmhp_E_cmp_J</text>
+  <text class="dw-small" x="744" y="195" text-anchor="end">global</text>
+
+  <path class="dw-line" d="M758 191H776V279H758"/>
+  <rect class="dw-box" x="518" y="232" width="240" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="532" y="255">PythonPlugin:OutputVariable</text>
+  <text class="dw-code" x="532" y="283">tmhp_E_cmp_J</text>
+  <text class="dw-small" x="744" y="283" text-anchor="end">global</text>
+  <text class="dw-code" x="532" y="309">Metered</text>
+  <text class="dw-small" x="744" y="309" text-anchor="end">type</text>
+
+  <path class="dw-flow is-power" d="M518 305H497"/>
+  <path class="dw-head is-power" d="M488 305L497 300V310Z"/>
+  <text class="dw-code" x="480" y="303" text-anchor="end">Electricity:Facility</text>
+  <text class="dw-small" x="480" y="320" text-anchor="end">meter</text>
+
+  <rect class="dw-box" x="1" y="232" width="228" height="66" rx="4"/>
+  <text class="dw-code dw-strong" x="15" y="255">PythonPlugin:SearchPaths</text>
+  <text class="dw-code" x="15" y="283">site-packages</text>
+  <text class="dw-small" x="215" y="283" text-anchor="end">with TMHP</text>
+
+  <circle class="dw-head is-ink" cx="229" cy="103" r="3.5"/>
+  <circle class="dw-head is-ink" cx="267" cy="77" r="3.5"/>
+  <circle class="dw-head is-ink" cx="229" cy="129" r="3.5"/>
+  <circle class="dw-head is-ink" cx="267" cy="191" r="3.5"/>
+  <circle class="dw-head is-ink" cx="758" cy="191" r="3.5"/>
+  <circle class="dw-head is-ink" cx="758" cy="279" r="3.5"/>
+</svg>
+<svg role="img" aria-label="The component ASHPB_UserDefined names two managers, TMHP Init and TMHP Sim. Each is the name of a PythonPlugin:Instance, with the class TmhpPlantInit or TmhpPlantSurrogate. The second class writes the global tmhp_E_cmp_J, which PythonPlugin:Variables declares and a Metered PythonPlugin:OutputVariable adds to the meter Electricity:Facility. PythonPlugin:SearchPaths names the site-packages folder with TMHP." class="dw-drawing dw-narrow" style="max-width:342px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 718">
+  <path class="dw-flow is-water" d="M48 2V22"/>
+  <path class="dw-head is-water" d="M48 29L43 20H53Z"/>
+  <text class="dw-small" x="62" y="18">loop water in</text>
+  <path class="dw-flow is-water" d="M48 148V168"/>
+  <path class="dw-head is-water" d="M48 177L43 168H53Z"/>
+  <text class="dw-small" x="62" y="171">loop water out</text>
+
+  <rect class="dw-box" x="15" y="30" width="312" height="118" rx="4"/>
+  <text class="dw-code dw-strong" x="29" y="53">PlantComponent:UserDefined</text>
+  <text class="dw-code" x="29" y="81">ASHPB_UserDefined</text>
+  <text class="dw-small" x="313" y="81" text-anchor="end">name</text>
+  <text class="dw-code" x="29" y="107">TMHP Init</text>
+  <text class="dw-small" x="313" y="107" text-anchor="end">initialization</text>
+  <text class="dw-code" x="29" y="133">TMHP Sim</text>
+  <text class="dw-small" x="313" y="133" text-anchor="end">simulation</text>
+
+  <path class="dw-line" d="M327 103H340V239H327"/>
+  <path class="dw-line" d="M15 129H2V345H15"/>
+
+  <rect class="dw-box" x="15" y="192" width="312" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="29" y="215">PythonPlugin:Instance</text>
+  <text class="dw-code" x="29" y="243">TMHP Init</text>
+  <text class="dw-small" x="313" y="243" text-anchor="end">name</text>
+  <text class="dw-code" x="29" y="269">TmhpPlantInit</text>
+  <text class="dw-small" x="313" y="269" text-anchor="end">class</text>
+
+  <rect class="dw-box" x="15" y="298" width="312" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="29" y="321">PythonPlugin:Instance</text>
+  <text class="dw-code" x="29" y="349">TMHP Sim</text>
+  <text class="dw-small" x="313" y="349" text-anchor="end">name</text>
+  <text class="dw-code" x="29" y="375">TmhpPlantSurrogate</text>
+  <text class="dw-small" x="313" y="375" text-anchor="end">class</text>
+
+  <path class="dw-flow is-power" d="M48 390V404"/>
+  <path class="dw-head is-power" d="M48 413L43 404H53Z"/>
+  <rect class="dw-box" x="15" y="414" width="312" height="66" rx="4"/>
+  <text class="dw-code dw-strong" x="29" y="437">PythonPlugin:Variables</text>
+  <text class="dw-code" x="29" y="465">tmhp_E_cmp_J</text>
+  <text class="dw-small" x="313" y="465" text-anchor="end">global</text>
+
+  <path class="dw-line" d="M327 461H340V541H327"/>
+  <rect class="dw-box" x="15" y="494" width="312" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="29" y="517">PythonPlugin:OutputVariable</text>
+  <text class="dw-code" x="29" y="545">tmhp_E_cmp_J</text>
+  <text class="dw-small" x="313" y="545" text-anchor="end">global</text>
+  <text class="dw-code" x="29" y="571">Metered</text>
+  <text class="dw-small" x="313" y="571" text-anchor="end">type</text>
+
+  <path class="dw-flow is-power" d="M48 586V600"/>
+  <path class="dw-head is-power" d="M48 609L43 600H53Z"/>
+  <text class="dw-code" x="29" y="626">Electricity:Facility</text>
+  <text class="dw-small" x="313" y="626" text-anchor="end">meter</text>
+
+  <rect class="dw-box" x="15" y="651" width="312" height="66" rx="4"/>
+  <text class="dw-code dw-strong" x="29" y="674">PythonPlugin:SearchPaths</text>
+  <text class="dw-code" x="29" y="702">site-packages</text>
+  <text class="dw-small" x="313" y="702" text-anchor="end">with TMHP</text>
+
+  <circle class="dw-head is-ink" cx="327" cy="103" r="3.5"/>
+  <circle class="dw-head is-ink" cx="327" cy="239" r="3.5"/>
+  <circle class="dw-head is-ink" cx="15" cy="129" r="3.5"/>
+  <circle class="dw-head is-ink" cx="15" cy="345" r="3.5"/>
+  <circle class="dw-head is-ink" cx="327" cy="461" r="3.5"/>
+  <circle class="dw-head is-ink" cx="327" cy="541" r="3.5"/>
+</svg>
+<figcaption><p>The objects TMHP needs in the IDF. A thin line joins two fields that have
+to hold the same name.</p>
+</figcaption></figure>
+<p><a class="reference internal" href="../api/support/integrations.html#tmhp.integrations.energyplus_plugin.TmhpPlantInit" title="tmhp.integrations.energyplus_plugin.TmhpPlantInit"><code class="xref py py-class docutils literal notranslate"><span class="pre">Tmhp<wbr/>Plant<wbr/>Init</span></code></a> gives the plant
+connection its design flow and capacity limits, so that EnergyPlus
+dispatches load to it. At each plant call
+<a class="reference internal" href="../api/support/integrations.html#tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate" title="tmhp.integrations.energyplus_plugin.TmhpPlantSurrogate"><code class="xref py py-class docutils literal notranslate"><span class="pre">TmhpPlantSurrogate</span></code></a> reads the
+loop, solves the cycle and sets the outlet.</p>
+<ul class="simple">
+<li><p><strong>Name of the component.</strong> <code class="docutils literal notranslate"><span class="pre">ASHPB_UserDefined</span></code>, or the name you set in
+<code class="docutils literal notranslate"><span class="pre">TMHP_UD_NAME</span></code>.</p></li>
+<li><p><strong>Globals.</strong> Declare <code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_J</span></code> for the electricity of the timestep.
+<code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_W</span></code>, the same as power, is optional. An IDF that declares
+only the older global <code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp</span></code> still gets the timestep energy there.</p></li>
+<li><p><strong>Weather.</strong> Declare the outdoor temperature and humidity as
+<code class="docutils literal notranslate"><span class="pre">Output:Variable</span></code> objects. Without them the EnergyPlus command line does
+not keep the two values for the plugin.</p></li>
+</ul>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Output:Variable, Environment, Site Outdoor Air Drybulb Temperature, Hourly;
 </span><span data-line="2">Output:Variable, Environment, Site Outdoor Air Relative Humidity, Hourly;
 </span></pre></div>
@@ -475,17 +517,15 @@ correction automatically.</p>
 <section id="the-sample-plant">
 <span id="ep-sample-idf"></span><h3>The sample plant<a class="headerlink" href="#the-sample-plant" title="Link to this heading">#</a></h3>
 <p><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/tests/energyplus/plant.idf">tests/energyplus/plant.idf</a>
-is a complete EnergyPlus 24.2 model: one winter design day at 7 °C, a plant
-loop held at 40 °C by a scheduled set point, a variable-speed pump, the
+is a complete EnergyPlus 24.2 model: one winter design day at 7 °C, a plant
+loop held at 40 °C by a scheduled set point, a variable-speed pump, the
 TMHP component on the supply side and a scheduled <code class="docutils literal notranslate"><span class="pre">LoadProfile:Plant</span></code> on
 the demand side. The CI runs it with EnergyPlus 24.2.0, 25.2.0 and 26.2.0.
 The component and its two calling managers:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">PlantComponent:UserDefined, ASHPB_UserDefined, , 1, Supply Heating Inlet Node, Supply Heating Outlet Node, MeetsLoadWithNominalCapacity, NeedsFlowIfLoopOn, TMHP Init, TMHP Sim;
 </span></pre></div>
 </div>
-<p>The plugin objects. <code class="docutils literal notranslate"><span class="pre">&#64;SITE_PACKAGES&#64;</span></code> is the CI’s placeholder for the
-search path of step 2 of the runtime contract; write your environment’s
-<code class="docutils literal notranslate"><span class="pre">site-packages</span></code> folder there.</p>
+<p>The plugin objects:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">PythonPlugin:Instance, TMHP Init, Yes, tmhp.integrations.energyplus_plugin, TmhpPlantInit;
 </span><span data-line="2">PythonPlugin:Instance, TMHP Sim, Yes, tmhp.integrations.energyplus_plugin, TmhpPlantSurrogate;
 </span><span data-line="3">PythonPlugin:SearchPaths, TMHP paths, No, No, No, @SITE_PACKAGES@;
@@ -501,6 +541,13 @@ search path of step 2 of the runtime contract; write your environment’s
 </span><span data-line="13">Output:Meter, Electricity:Facility, Hourly;
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">&#64;SITE_<wbr/>PACKAGES&#64;</span></code> is the CI’s placeholder for the search path of step 2 of
+the runtime contract; write your environment’s <code class="docutils literal notranslate"><span class="pre">site-packages</span></code> folder
+there. For a later release, change the <code class="docutils literal notranslate"><span class="pre">Version</span></code> line too. Then run the
+design day as the CI does:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">TMHP_PLUGIN_LOG</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$PWD</span><span class="s2">/plugin.log&quot;</span><span class="w"> </span>energyplus<span class="w"> </span>-D<span class="w"> </span>-d<span class="w"> </span>out<span class="w"> </span>plant.idf
+</span></pre></div>
+</div>
 </section>
 <section id="electricity-on-energyplus-meters">
 <span id="ep-meters"></span><h3>Electricity on EnergyPlus meters<a class="headerlink" href="#electricity-on-energyplus-meters" title="Link to this heading">#</a></h3>
@@ -511,186 +558,149 @@ group <code class="docutils literal notranslate"><span class="pre">Plant</span><
 <code class="docutils literal notranslate"><span class="pre">Summed</span></code> variable and adds it to <code class="docutils literal notranslate"><span class="pre">Heating:Electricity</span></code>,
 <code class="docutils literal notranslate"><span class="pre">Electricity:Plant</span></code> and <code class="docutils literal notranslate"><span class="pre">Electricity:Facility</span></code>. Without that
 declaration the sample has no <code class="docutils literal notranslate"><span class="pre">Heating:Electricity</span></code> meter, and the plant
-and facility meters hold only the pump’s electricity. <code class="docutils literal notranslate"><span class="pre">Metered</span></code> needs the
-resource type, the group and the end use; the end-use subcategory
+and facility meters hold only the pump’s electricity. The end-use subcategory
 (<code class="docutils literal notranslate"><span class="pre">TMHP</span></code> in the sample) is optional. The CI checks each hour that
 <code class="docutils literal notranslate"><span class="pre">Heating:Electricity</span></code> equals the plugin’s energy and that the plant and
 facility meters equal it plus the pump’s electricity.</p>
 </section>
 </section>
-<section id="inputs-and-outputs">
-<span id="input-output-boundary"></span><h2>Inputs and outputs<a class="headerlink" href="#inputs-and-outputs" title="Link to this heading">#</a></h2>
-<p>The plugin reads only finite EnergyPlus values before calling
-TMHP. Invalid required inputs are reported through <code class="docutils literal notranslate"><span class="pre">issue_severe()</span></code>, the plant
-component is driven to a safe off state, and the callback returns a
-non-zero status. The EPW format accepts relative humidity up to 110%, and
-EnergyPlus passes such readings on unclipped; the plugin uses a reading from
-100 to 110% as 100% (saturated air). A missing humidity handle, a read flagged
-by EnergyPlus, or any other humidity value (negative, above 110%, not finite)
-triggers one warning per plugin instance. The solve then uses the model’s
-default humidity (84% for the standard frost correction). The
-<code class="docutils literal notranslate"><span class="pre">TMHP_PLUGIN_LOG</span></code> file counts the zone timesteps with a heating dispatch
-(warmup days excluded) solved with the weather humidity, with a reading used
-as 100%, and with the default, so a run shows how much of it fell back to
-84%.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<section id="configuration">
+<h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">#</a></h2>
+<p>The plugin reads its settings from environment variables, once, when
+EnergyPlus loads it:</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-entry docutils container">
+<table class="stack-narrow stack-entry docutils align-default">
 <colgroup>
-<col style="width: 26.0%" />
-<col style="width: 30.0%" />
+<col style="width: 35.0%" />
+<col style="width: 21.0%" />
 <col style="width: 44.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Direction</p></th>
-<th class="head"><p>Field</p></th>
-<th class="head"><p>Meaning</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>EnergyPlus -&gt; TMHP</p></td>
-<td><p>Inlet temperature</p></td>
-<td><p>Plant Connection 1 inlet water temperature.</p></td>
-</tr>
-<tr class="row-odd"><td><p>EnergyPlus -&gt; TMHP</p></td>
-<td><p>Inlet mass flow rate</p></td>
-<td><p>Current loop-side flow available to the user-defined component.</p></td>
-</tr>
-<tr class="row-even"><td><p>EnergyPlus -&gt; TMHP</p></td>
-<td><p>Inlet specific heat</p></td>
-<td><p>Loop fluid heat capacity used to convert heat rate to outlet
-temperature.</p></td>
-</tr>
-<tr class="row-odd"><td><p>EnergyPlus -&gt; TMHP</p></td>
-<td><p>Load request</p></td>
-<td><p>Positive heating load request for the plant component.</p></td>
-</tr>
-<tr class="row-even"><td><p>EnergyPlus -&gt; TMHP</p></td>
-<td><p>Outdoor drybulb temperature</p></td>
-<td><p>Source-side air temperature <code class="docutils literal notranslate"><span class="pre">T0</span></code> for the ASHPB cycle solve.</p></td>
-</tr>
-<tr class="row-odd"><td><p>EnergyPlus -&gt; TMHP</p></td>
-<td><p>Outdoor relative humidity</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Site</span> <span class="pre">Outdoor</span> <span class="pre">Air</span> <span class="pre">Relative</span> <span class="pre">Humidity</span></code> in percent, converted to the
-fraction <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> for the frost correction; 100 to 110% is used as
-100%.</p></td>
-</tr>
-<tr class="row-even"><td><p>TMHP -&gt; EnergyPlus</p></td>
-<td><p>Outlet temperature actuator</p></td>
-<td><p>Inlet temperature plus the heat put into the loop (<code class="docutils literal notranslate"><span class="pre">q_loop</span></code>, never
-more than the load request) divided by <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">*</span> <span class="pre">cp</span></code>, at most
-<code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> (95 °C). When the inlet is already above it, the
-outlet equals the inlet.</p></td>
-</tr>
-<tr class="row-odd"><td><p>TMHP -&gt; EnergyPlus</p></td>
-<td><p>Mass-flow actuator</p></td>
-<td><p>Requests design flow when load is present and EnergyPlus has not
-yet provided loop flow.</p></td>
-</tr>
-<tr class="row-even"><td><p>TMHP -&gt; EnergyPlus</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_J</span></code></p></td>
-<td><p>Timestep electricity of the whole system (compressor <strong>and</strong> outdoor
-fan), scaled to the heat delivered to the loop
-(<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">×</span> <span class="pre">q_loop</span> <span class="pre">/</span> <span class="pre">Q_cycle</span></code>; <a class="reference internal" href="#ep-metered-power"><span class="std std-ref">Metered electricity and delivered heat</span></a>), in joules.
-The name is kept for IDF compatibility.</p></td>
-</tr>
-<tr class="row-odd"><td><p>TMHP -&gt; EnergyPlus</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_W</span></code></p></td>
-<td><p>Optional: the same system power in watts.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="configuration">
-<h2>Configuration<a class="headerlink" href="#configuration" title="Link to this heading">#</a></h2>
-<p>The adapter reads its configuration once at import from environment
-variables:</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 38.0%" />
-<col style="width: 62.0%" />
-</colgroup>
-<thead>
 <tr class="row-odd"><th class="head"><p>Variable</p></th>
+<th class="head"><p>Default</p></th>
 <th class="head"><p>Meaning</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_REF</span></code></p></td>
-<td><p>Refrigerant name. Default <code class="docutils literal notranslate"><span class="pre">R290</span></code>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">R290</span></code></p></td>
+<td><p>Refrigerant name.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_CAPACITY</span></code></p></td>
-<td><p>Nominal heat-pump capacity in watts. Default <code class="docutils literal notranslate"><span class="pre">15000</span></code>.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_<wbr class="in-cell"/>ASHPB_<wbr class="in-cell"/>CAPACITY</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">15000</span></code></p></td>
+<td><p>Nominal heat-pump capacity, W.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_PRESET</span></code></p></td>
-<td><p>Name of an equipment preset (<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.equipment_presets</span></code>). Default
-empty: the model’s own defaults.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_<wbr class="in-cell"/>ASHPB_<wbr class="in-cell"/>PRESET</span></code></p></td>
+<td><p>Empty</p></td>
+<td><p>Name of an equipment preset (<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>equipment_<wbr class="in-cell"/>presets</span></code>). Empty: the
+model’s own defaults.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_VDISP_CC</span></code></p></td>
-<td><p>Compressor displacement in cm³ for the preset. Required, finite and
-positive, when <code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_PRESET</span></code> is set; not used otherwise, but
-read as a number when the plugin loads, so leave it unset rather
-than empty.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_<wbr class="in-cell"/>ASHPB_<wbr class="in-cell"/>VDISP_CC</span></code></p></td>
+<td><p>Unset</p></td>
+<td><p>Compressor displacement for the preset, cm³.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_FAN_M3S</span></code></p></td>
-<td><p>Rated outdoor-fan air flow in m³/s for the preset. Required, finite
-and positive, when <code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_PRESET</span></code> is set; not used otherwise,
-but read as a number when the plugin loads, so leave it unset rather
-than empty.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_<wbr class="in-cell"/>ASHPB_<wbr class="in-cell"/>FAN_<wbr class="in-cell"/>M3S</span></code></p></td>
+<td><p>Unset</p></td>
+<td><p>Rated outdoor-fan air flow for the preset, m³/⁠s.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_UD_NAME</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> object name. Default
-<code class="docutils literal notranslate"><span class="pre">ASHPB_UserDefined</span></code>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ASHPB_<wbr class="in-cell"/>User<wbr class="in-cell"/>Defined</span></code></p></td>
+<td><p>Name of the <code class="docutils literal notranslate"><span class="pre">Plant<wbr class="in-cell"/>Component:<wbr class="in-cell"/>User<wbr class="in-cell"/>Defined</span></code> object.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_LOOP_DESIGN_VDOT</span></code></p></td>
-<td><p>Design loop volume flow in <code class="docutils literal notranslate"><span class="pre">m3/s</span></code>. Default <code class="docutils literal notranslate"><span class="pre">0.003</span></code>.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_<wbr class="in-cell"/>LOOP_<wbr class="in-cell"/>DESIGN_<wbr class="in-cell"/>VDOT</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0.003</span></code></p></td>
+<td><p>Design flow of the loop, m³/⁠s.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_EPLUS_ECMP_ENERGY_GLOBAL</span></code></p></td>
-<td><p>Plugin global receiving the timestep system electricity (<code class="docutils literal notranslate"><span class="pre">E_tot</span></code>) in
-joules. Default <code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_J</span></code>.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_<wbr/>EPLUS_<wbr/>ECMP_<wbr/>ENERGY_<wbr/>GLOBAL</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_J</span></code></p></td>
+<td><p>Plugin global that receives the system’s electricity over the
+timestep, J.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_EPLUS_ECMP_POWER_GLOBAL</span></code></p></td>
-<td><p>Optional plugin global receiving the delivered system power
-in watts. Default <code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_W</span></code>.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_<wbr/>EPLUS_<wbr/>ECMP_<wbr/>POWER_<wbr/>GLOBAL</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_W</span></code></p></td>
+<td><p>Optional plugin global that receives the system’s power, W.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TMHP_PLUGIN_LOG</span></code></p></td>
-<td><p>Optional path for per-call and convergence-tally logging. Each logged
-solve reports the humidity used by the model, or <code class="docutils literal notranslate"><span class="pre">default</span></code> when the
-plugin falls back to the model’s default. The tally line written every
-5,000 dispatched calls adds <code class="docutils literal notranslate"><span class="pre">outdoor_RH_timesteps</span></code>: the zone
-timesteps with a heating dispatch (warmup days excluded) solved with
-the weather humidity (<code class="docutils literal notranslate"><span class="pre">weather</span></code>), with a reading above 100% used as
-100% (<code class="docutils literal notranslate"><span class="pre">clipped_to_100</span></code>), and with the model default (<code class="docutils literal notranslate"><span class="pre">default</span></code>).
-The same counts for the whole run are written once more as an
-<code class="docutils literal notranslate"><span class="pre">[outdoor</span> <span class="pre">RH</span> <span class="pre">final]</span></code> line when the plugin’s Python interpreter shuts
-down: at the end of the run for the EnergyPlus command line, at the
-exit of the host program for a run started through the EnergyPlus
-Python API. The line names its run with a random id
-(<code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">&lt;12</span> <span class="pre">hex</span> <span class="pre">digits&gt;</span> <span class="pre">(pid</span> <span class="pre">&lt;process&gt;</span> <span class="pre">#&lt;n&gt;)</span></code>), so several runs in one
-process or appended to one log file can be told apart. A zone timestep in which any call fell back to the default
-counts as <code class="docutils literal notranslate"><span class="pre">default</span></code>. The first dispatched call of each simulated
-hour outside warmup, for the first 24 such hours (one design day),
-is also written as a <code class="docutils literal notranslate"><span class="pre">[replay]</span></code> line: a JSON object with the
-simulation time, the <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> arguments of the solve the
-call used (on a cache hit, the solve that made the cached answer)
-and the results the plugin uses (<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>, <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>), and what
-the plugin used to hand the loop heat – the load request capped at
-the nominal capacity, the inlet temperature, the flow it requested
-(the design flow when the inlet flow is at or below 0.05 kg/s) and the
-specific heat –
-with the heat and electricity that came of it (<code class="docutils literal notranslate"><span class="pre">Q_loop</span> <span class="pre">[W]</span></code>,
-<code class="docutils literal notranslate"><span class="pre">E_meter</span> <span class="pre">[W]</span></code>; see <a class="reference internal" href="#ep-metered-power"><span class="std std-ref">Metered electricity and delivered heat</span></a>), each float at full
-precision. The CI’s smoke run repeats both steps in native TMHP and
-requires the same answers (<code class="docutils literal notranslate"><span class="pre">tests/energyplus/replay.py</span></code>).</p></td>
+<td><p>Unset</p></td>
+<td><p>File to which the plugin appends the log it prints.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-</section>
+<p>When <code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_PRESET</span></code> is set, <code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_VDISP_CC</span></code> and
+<code class="docutils literal notranslate"><span class="pre">TMHP_ASHPB_FAN_M3S</span></code> are required, finite and positive. Otherwise they are
+not used, but the plugin still reads them as numbers when it loads, so leave
+them unset rather than empty.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="ep-plugin-log">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What the plugin logs</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Each line starts with its kind. A <em>heating call</em> is a plant call with a load
+request.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 30.0%" />
+<col style="width: 46.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Line</p></th>
+<th class="head"><p>When</p></th>
+<th class="head"><p>Content</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[call</span> <span class="pre">…]</span></code></p></td>
+<td><p>The first 40 heating calls</p></td>
+<td><p>The inputs and the result. The humidity is the one the solve used, or
+<code class="docutils literal notranslate"><span class="pre">default</span></code> for the model’s own.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">[tally</span> <span class="pre">…]</span></code></p></td>
+<td><p>Every 5,000 heating calls</p></td>
+<td><p>How many calls converged, the reasons of the others, and
+<code class="docutils literal notranslate"><span class="pre">outdoor_<wbr class="in-cell"/>RH_<wbr class="in-cell"/>timesteps</span></code>: the zone timesteps with a heating call
+solved with the weather humidity (<code class="docutils literal notranslate"><span class="pre">weather</span></code>), with a reading above
+100% used as 100% (<code class="docutils literal notranslate"><span class="pre">clipped_to_100</span></code>) and with the model default
+(<code class="docutils literal notranslate"><span class="pre">default</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">[outdoor</span> <span class="pre">RH</span> <span class="pre">final]</span></code></p></td>
+<td><p>Once, when the plugin’s Python interpreter shuts down</p></td>
+<td><p>The same counts for the whole run. A random id
+(<code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">&lt;12</span> <span class="pre">hex</span> <span class="pre">digits&gt;</span> <span class="pre">(pid</span> <span class="pre">&lt;process&gt;</span> <span class="pre">#&lt;n&gt;)</span></code>) tells several runs in
+one process or one file apart.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">[replay]</span></code></p></td>
+<td><p>The first heating call of each simulated hour, for the first 24
+such hours</p></td>
+<td><p>A JSON object with everything needed to repeat the call in native
+TMHP: the arguments of the solve, its results, and the heat and
+electricity handed to EnergyPlus, each float at full precision. The
+CI’s smoke run repeats them and requires the same answers
+(<code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-cell"/>energyplus/<wbr class="in-cell"/>replay.py</span></code>).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="sd-card-text">The humidity counts and the <code class="docutils literal notranslate"><span class="pre">[replay]</span></code> lines leave out warmup days. A
+zone timestep in which any call fell back to the default counts as
+<code class="docutils literal notranslate"><span class="pre">default</span></code>. The interpreter shuts down at the end of the run for the
+EnergyPlus command line, and at the exit of the host program for a run
+started through the EnergyPlus Python API.</p>
+</div>
+</details></section>
+<section id="how-one-plant-call-works">
+<span id="why-this-uses-analyze-steady"></span><h2>How one plant call works<a class="headerlink" href="#how-one-plant-call-works" title="Link to this heading">#</a></h2>
+<p>EnergyPlus integrates the loop, and any storage tank on it, over the
+timestep. The plugin therefore asks the model for a steady answer with
+<code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code> and advances no tank of its own; the
+<a class="reference internal" href="fmu.html"><span class="doc">FMU</span></a>, which owns its tank, uses <code class="docutils literal notranslate"><span class="pre">step()</span></code>. Step through one
+heating request to see what crosses the boundary.</p>
+<div class="tmhp-diagram" data-diagram="ep-seq"></div><p>The plant solver repeats a call with the same inputs many times per timestep.
+The plugin therefore keeps each answer under its rounded inputs: the two
+temperatures to 0.1 °C, the request to 1 W, the flow to 0.0001 kg/⁠s and the
+humidity to 0.01 percentage point.</p>
 <section id="metered-electricity-and-delivered-heat">
-<span id="ep-metered-power"></span><h2>Metered electricity and delivered heat<a class="headerlink" href="#metered-electricity-and-delivered-heat" title="Link to this heading">#</a></h2>
+<span id="ep-metered-power"></span><h3>Metered electricity and delivered heat<a class="headerlink" href="#metered-electricity-and-delivered-heat" title="Link to this heading">#</a></h3>
 <p>The metered power is the <strong>system total</strong> <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> of the solved cycle,
 compressor plus outdoor fan. The heat handed to the plant loop and the metered
 power always belong to the same operating state:</p>
@@ -701,23 +711,20 @@ power always belong to the same operating state:</p>
 <p><code class="docutils literal notranslate"><span class="pre">Q_cycle</span></code> and <code class="docutils literal notranslate"><span class="pre">E_tot</span></code> are the heat and electricity of the solved, continuously
 running cycle; <code class="docutils literal notranslate"><span class="pre">q_loop</span> <span class="pre">/</span> <span class="pre">Q_cycle</span></code> is the share of the timestep it runs.</p>
 <ul class="simple">
-<li><p><strong>A request without an operating point.</strong> Each load request is searched for
-an operating point that delivers it; there is no minimum output set
-beforehand. A request none delivers – the compressor at its minimum speed
-delivers more – is not run: <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> returns the off row
-(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>; <a class="reference internal" href="../results/failure-reasons.html#compressor-min-speed"><span class="std std-ref">A request without an operating point at the speed floor (all families)</span></a>
-and the <em>A request without an operating point</em> paragraph of
-<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a>), and the plugin hands the loop no
-heat and meters no electricity for that call. EnergyPlus’s own plant
-controls – a scheduled load, or a storage tank’s thermostat – keep asking;
-once a request has an operating point the machine runs at it continuously.
-No on/off averaging is done in the plugin or in the model, so the host’s
-controls are the only on/off control.</p></li>
+<li><p><strong>A request without an operating point.</strong> At its minimum speed the
+compressor can deliver more than a small request asks for. The model does
+not run it then: <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> returns the off row
+(<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>;
+<a class="reference internal" href="../results/failure-reasons.html#compressor-min-speed"><span class="std std-ref">compressor_min_speed</span></a>), and the plugin hands the loop no heat and
+meters no electricity for that call. EnergyPlus’s own controls, a scheduled
+load or a tank’s thermostat, are the only on/off control: they keep asking,
+and the machine runs once a request has an operating point.</p></li>
 <li><p><strong>Outlet limit.</strong> Heat that would push the outlet above <code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> is not
 delivered, and the electricity that would have produced it is not metered.
 An inlet at or above <code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> gets no heat, and no electricity is
 metered.</p></li>
 </ul>
+</section>
 <section id="condenser-guard">
 <span id="ep-condenser-guard"></span><h3>Condenser guard<a class="headerlink" href="#condenser-guard" title="Link to this heading">#</a></h3>
 <p>When the solved condensing temperature is at or below the loop inlet
@@ -732,34 +739,115 @@ the minimum speed, keeps the requested flow and sets the outlet to the
 inlet temperature.</p>
 </section>
 </section>
-<section id="why-this-uses-analyze-steady">
-<h2>Why this uses <code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code><a class="headerlink" href="#why-this-uses-analyze-steady" title="Link to this heading">#</a></h2>
-<p>EnergyPlus is already the dynamic simulation environment. It owns the
-plant loop iteration, any storage tank on the loop, and the timestep
-integration.
-The plugin therefore asks TMHP for a steady component response:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">result</span> <span class="o">=</span> <span class="n">hp</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
-</span><span data-line="2">    <span class="n">T_tank_w</span><span class="o">=</span><span class="n">t_in</span><span class="p">,</span>
-</span><span data-line="3">    <span class="n">T0</span><span class="o">=</span><span class="n">t0</span><span class="p">,</span>
-</span><span data-line="4">    <span class="n">Q_ref_tank</span><span class="o">=</span><span class="n">q_target</span><span class="p">,</span>
-</span><span data-line="5">    <span class="n">m_dot_w</span><span class="o">=</span><span class="n">m_dot</span><span class="p">,</span>
-</span><span data-line="6">    <span class="n">RH_out</span><span class="o">=</span><span class="n">rh_out</span><span class="p">,</span>
-</span><span data-line="7"><span class="p">)</span>
-</span></pre></div>
+<section id="inputs-and-outputs">
+<span id="input-output-boundary"></span><h2>Inputs and outputs<a class="headerlink" href="#inputs-and-outputs" title="Link to this heading">#</a></h2>
+<p>The plugin reads four internal variables of plant connection 1 and two weather
+outputs. It sets two actuators of that connection and the globals of the IDF.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-entry docutils container" id="ep-inputs">
+<table class="stack-narrow stack-entry docutils align-default" id="ep-inputs">
+<caption><span class="caption-text">What the plugin reads</span><a class="headerlink" href="#ep-inputs" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 36.0%" />
+<col style="width: 18.0%" />
+<col style="width: 46.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>EnergyPlus value</p></th>
+<th class="head"><p>Argument</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Inlet Temperature</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code></p></td>
+<td><p>Loop water entering the component.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Inlet Mass Flow Rate</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">m_dot_w</span></code></p></td>
+<td><p>Loop flow. At 0.05 kg/⁠s or less the plugin takes the design flow.</p></td>
+</tr>
+<tr class="row-even"><td><p>Inlet Specific Heat</p></td>
+<td><p>None</p></td>
+<td><p>Turns the delivered heat into the outlet temperature.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Load Request</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code></p></td>
+<td><p>Heating request, up to <code class="docutils literal notranslate"><span class="pre">TMHP_<wbr class="in-cell"/>ASHPB_<wbr class="in-cell"/>CAPACITY</span></code>. Below 1 W the component
+is off.</p></td>
+</tr>
+<tr class="row-even"><td><p>Site Outdoor Air Drybulb Temperature</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">T0</span></code></p></td>
+<td><p>Air entering the outdoor coil.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Site Outdoor Air Relative Humidity</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">RH_out</span></code></p></td>
+<td><p>For the frost correction, as a fraction.</p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<p>The FMU adapter uses <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step" title="tmhp.AirSourceHeatPumpBoiler.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code></a> instead
-because the FMU owns its own dynamic state. So the tank state is
-EnergyPlus’s on this path and the FMU’s on the other; the two are never mixed.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-entry docutils container" id="ep-outputs">
+<table class="stack-narrow stack-entry docutils align-default" id="ep-outputs">
+<caption><span class="caption-text">What the plugin sets</span><a class="headerlink" href="#ep-outputs" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 36.0%" />
+<col style="width: 18.0%" />
+<col style="width: 46.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Actuator or global</p></th>
+<th class="head"><p>Unit</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Outlet Temperature</p></td>
+<td><p>°C</p></td>
+<td><p>Inlet temperature plus the heat put into the loop (<code class="docutils literal notranslate"><span class="pre">q_loop</span></code>, never
+more than the load request) divided by <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">*</span> <span class="pre">cp</span></code>, at most
+<code class="docutils literal notranslate"><span class="pre">TOUT_MAX</span></code> (95 °C). When the inlet is already above it, the
+outlet equals the inlet.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Mass Flow Rate</p></td>
+<td><p>kg/⁠s</p></td>
+<td><p>The flow of the solve: the loop’s, or the design flow when the loop has
+none yet. Zero without a load request and when the condenser guard
+trips.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_J</span></code></p></td>
+<td><p>J</p></td>
+<td><p>Timestep electricity of the whole system (compressor <strong>and</strong> outdoor
+fan), scaled to the heat delivered to the loop
+(<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">×</span> <span class="pre">q_loop</span> <span class="pre">/</span> <span class="pre">Q_cycle</span></code>; <a class="reference internal" href="#ep-metered-power"><span class="std std-ref">Metered electricity and delivered heat</span></a>).
+The name is kept for IDF compatibility.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tmhp_E_cmp_W</span></code></p></td>
+<td><p>W</p></td>
+<td><p>Optional: the same system power in watts.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Invalid inputs.</strong> A required value that is not finite is reported through
+<code class="docutils literal notranslate"><span class="pre">issue_severe()</span></code>; the component is driven to a safe off state, and the
+callback returns a non-zero status.</p>
+<p><strong>Humidity.</strong> The EPW format accepts relative humidity up to 110%, and
+EnergyPlus passes such readings on unclipped; the plugin uses a reading from
+100 to 110% as 100% (saturated air). Any other unusable reading (no handle, a
+read flagged by EnergyPlus, a value that is negative, above 110% or not
+finite) triggers one warning per plugin instance, and the solve uses the
+model’s default humidity, 84% for the standard frost correction. The
+<a class="reference internal" href="#ep-plugin-log"><span class="std std-ref">log</span></a> counts how often that happened.</p>
+<div class="reference-links docutils container">
+<p><a class="reference internal" href="../api/support/integrations.html"><span class="doc">API of the plugin</span></a>
+<a class="reference internal" href="index.html"><span class="doc">Integrations</span></a>
+<a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a></p>
+</div>
 </section>
-<section id="api-reference">
-<h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
-<p>The implementation API is documented at
-<a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.energyplus_plugin" title="tmhp.integrations.energyplus_plugin"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.energyplus_plugin</span></code></a>.</p>
 </section>
-</section>
-
+<div class="moved-sections" hidden><a href="index.html" tabindex="-1"><span class="moved-anchor" id="what-energyplus-python-plugins-are" data-hash="integration-vocabulary"></span></a><a href="../api/support/integrations.html" tabindex="-1"><span class="moved-anchor" id="api-reference" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -816,11 +904,12 @@ EnergyPlus’s on this path and the FMU’s on the other; the two are never mixe
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

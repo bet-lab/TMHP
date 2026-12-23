@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +31,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/getting-started/first-dynamic-simulation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="For the ASHPB (air-to-water), analyze_dynamic solves the same refrigerant cycle as analyze_steady at every time step, coupled to a tank-energy balance and any active subsystems. This page walks thr..." />
+<meta property="og:description" content="analyze_steady answers for one moment. analyze_dynamic follows the same machine through a schedule: at every time step it solves the refrigerant cycle, then updates the tank the cycle heats. This p..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="For the ASHPB (air-to-water), analyze_dynamic solves the same refrigerant cycle as analyze_steady at every time step, coupled to a tank-energy balance and any active subsystems. This page walks thr..." />
+<meta name="description" content="analyze_steady answers for one moment. analyze_dynamic follows the same machine through a schedule: at every time step it solves the refrigerant cycle, then updates the tank the cycle heats. This p..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -206,14 +216,12 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#minimum-viable-example">Minimum viable example</a></li>
-<li><a class="reference internal" href="#adding-two-hot-water-draws">Adding two hot-water draws</a></li>
 <li><a class="reference internal" href="#what-the-result-contains">What the result contains</a><ul>
 <li><a class="reference internal" href="#was-the-hot-water-delivered">Was the hot water delivered?</a></li>
 <li><a class="reference internal" href="#did-the-heat-pump-run-when-it-was-called">Did the heat pump run when it was called?</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#common-next-moves">Common next moves</a></li>
-<li><a class="reference internal" href="#time-step-and-the-thermostat">Time step and the thermostat</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -250,16 +258,14 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="run-a-day">
 <h1>Run a day<a class="headerlink" href="#run-a-day" title="Link to this heading">#</a></h1>
-<p>For the ASHPB (air-to-water), <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> solves the same refrigerant cycle as
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at every time step, coupled to a tank-energy balance
-and any active subsystems. This page walks through the simplest possible
-call — 24 hours of operation against a constant outdoor temperature and
-zero DHW draw — so you can see the shape of the per-step result before
-adding realistic schedules in the
-<a class="reference internal" href="../tutorials/index.html"><span class="doc">How-to guides</span></a>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>steady</span></code> answers for one moment. <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> follows
+the same machine through a schedule: at every time step it solves the
+refrigerant cycle, then updates the tank the cycle heats. This page runs
+the simplest day there is, 24 hours at 5 °C outdoors with nobody using
+hot water, and reads the result.</p>
 <section id="minimum-viable-example">
 <h2>Minimum viable example<a class="headerlink" href="#minimum-viable-example" title="Link to this heading">#</a></h2>
-<p>As in <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a>, this first dynamic example uses the ASHPB.
+<p>As in <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a>, this first dynamic example uses the ASHPB (air-to-water).
 For a ground or water source, or for heating and cooling a room,
 <a class="reference internal" href="../models/index.html"><span class="doc">choose a model</span></a>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -284,79 +290,56 @@ For a ground or water source, or for heating and cooling a room,
 </span><span data-line="20"><span class="p">)</span>
 </span></pre></div>
 </div>
-</section>
-<section id="adding-two-hot-water-draws">
-<h2>Adding two hot-water draws<a class="headerlink" href="#adding-two-hot-water-draws" title="Link to this heading">#</a></h2>
-<p>The guide <a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a>
-starts the tank at 55 °C, varies the outdoor temperature from −3 to
-13 °C and requests 100 L of hot water. Follow the four compressor
-starts in the plot. Heat enters the tank in short bursts even though
-the demand rises and falls gradually.</p>
-<figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/dynamic_24h_timeseries.svg"><img alt="The draw peaks at 07:00 and 19:00. Four heating bursts lift the tank from about 53 to 58 °C. Cumulative system COP ends at 2.38." src="../_images/dynamic_24h_timeseries.svg" style="width: 100%;" />
-</a>
-<figcaption>
-<p><span class="caption-text">The R32 boiler uses the default controls, including frost and defrost.
-The R32 condensing temperature limit caps the default 60–65 °C
-thermostat band at 53–58 °C, shown by the dashed lines. Cumulative
-COP divides heat to the tank by total electricity since midnight.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
-</figcaption>
-</figure>
+<figure aria-label="Two short runs of the compressor in 24 hours. The first lifts the tank from 50 to 58 °C at once, the second starts at 21:42 when the tank has cooled to 53 °C." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/first-day.json?v=1dcb0351" id="first-day-run" role="group"><span id="id1"></span><div class="tc-view"></div><details class="tc-table"><summary>Hourly values</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Hourly values"><table><thead><tr><th scope="col">Hour</th><th scope="col">Tank at the end [°C]</th><th scope="col">Compressor on [min]</th><th scope="col">Heat [kWh]</th><th scope="col">Electricity [kWh]</th></tr></thead><tbody><tr><td>00:00</td><td>57.77</td><td>5.7</td><td>1.40</td><td>0.63</td></tr><tr><td>01:00</td><td>57.52</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>02:00</td><td>57.28</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>03:00</td><td>57.03</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>04:00</td><td>56.79</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>05:00</td><td>56.55</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>06:00</td><td>56.32</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>07:00</td><td>56.08</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>08:00</td><td>55.84</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>09:00</td><td>55.61</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>10:00</td><td>55.38</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>11:00</td><td>55.15</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>12:00</td><td>54.92</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>13:00</td><td>54.69</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>14:00</td><td>54.47</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>15:00</td><td>54.24</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>16:00</td><td>54.02</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>17:00</td><td>53.80</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>18:00</td><td>53.58</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>19:00</td><td>53.36</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>20:00</td><td>53.14</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>21:00</td><td>57.93</td><td>3.6</td><td>0.88</td><td>0.40</td></tr><tr><td>22:00</td><td>57.68</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>23:00</td><td>57.44</td><td>0.0</td><td>0.00</td><td>0.00</td></tr></tbody></table></div></details><figcaption><p>The run of the code above. The R32 condensing temperature limit caps the default
+60–⁠65 °C thermostat band at 53–⁠58 °C, shown by the dashed lines.</p>
+</figcaption></figure>
+<p>The tank starts below the lower line, so the compressor starts at once
+and stops 5.7 minutes later at 58 °C. Nobody draws water, and the tank
+loses only about 40 W through its wall. It takes until 21:42 to cool to
+53 °C, where the second and last start of the day begins.</p>
 </section>
 <section id="what-the-result-contains">
 <h2>What the result contains<a class="headerlink" href="#what-the-result-contains" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> returns a <code class="docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code> with one row per
-time step. The available columns depend on the model and its options.
-Some quantities appear in both methods. Others are specific to a run,
-such as the step time and compressor runtime. See the
-<a class="reference internal" href="../results/result-keys.html"><span class="doc">result key tables</span></a> for availability.</p>
-<ul class="simple">
-<li><p><strong>Cycle state points</strong> — <code class="docutils literal notranslate"><span class="pre">P_ref_*</span></code> pressures, <code class="docutils literal notranslate"><span class="pre">T_ref_*</span></code>, <code class="docutils literal notranslate"><span class="pre">h_ref_*</span></code>,
-<code class="docutils literal notranslate"><span class="pre">s_ref_*</span></code> at compressor / expander / evaporator / condenser nodes,
-compressor speed and efficiencies: values <strong>while the compressor runs</strong>.</p></li>
-<li><p><strong>Energy flows</strong> — <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code>,
-<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code>, fan / pump auxiliary power, <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>. These are
-<strong>averages over the step</strong>: the running cycle’s rate times the fraction
-of the step the compressor ran, so <code class="docutils literal notranslate"><span class="pre">df[&quot;E_cmp</span> <span class="pre">[W]&quot;].sum()</span> <span class="pre">*</span> <span class="pre">dt_s</span></code> is
-the energy used. Power of subsystems that do not follow the compressor
-(collector pump, UV lamp) is their own step average.</p></li>
-<li><p><strong>Flows</strong> — refrigerant <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">[kg/s]</span></code> and outdoor air
-<code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code>: step averages. The ground / source loop flow
-<code class="docutils literal notranslate"><span class="pre">dV_bhe_f</span> <span class="pre">[m3/s]</span></code>: the loop’s flow while it circulates. Tank and
-draw-off flows <code class="docutils literal notranslate"><span class="pre">dV_tank_w_*</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_mix_*</span></code>: at the end-of-step tank
-temperature, as the tank balance uses them.</p></li>
-<li><p><strong>Temperatures</strong> — <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code> at the end of the step; outdoor-air
-and refrigerant temperatures while the compressor runs; ground / source
-loop fluid <code class="docutils literal notranslate"><span class="pre">T_bhe_f*</span></code> averaged over the step (they follow the loop’s
-load, which flows only part of the step), with
-<code class="docutils literal notranslate"><span class="pre">T_bhe_f*_running</span> <span class="pre">[°C]</span></code> the fluid while the compressor runs (NaN on a
-step it did not run).</p></li>
-<li><p><strong>Operation</strong> — <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> (the compressor ran at some point in the
-step), <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code> (the fraction it ran, 0-1),
-<code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code> (compressor starts in the step) and
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>.</p></li>
-<li><p><strong>Tank state</strong> — Read <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code> at the end of the step. The
-default ASHPB tank stays full and omits <code class="docutils literal notranslate"><span class="pre">tank_level</span> <span class="pre">[-]</span></code> in dynamic
-runs. Set <code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> or <code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow=True</span></code>
-to track the fill fraction and <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_unmet</span> <span class="pre">[m3/s]</span></code>, the flow
-the tank could not supply. <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out</span> <span class="pre">[m3/s]</span></code> measures delivery.</p></li>
-<li><p><strong>Hot-water service</strong> — <code class="docutils literal notranslate"><span class="pre">Q_dhw_request</span> <span class="pre">[W]</span></code>, the heat the draw
-schedule asks for (the scheduled flow at the service set point
-<code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>, counted from the mains temperature), and
-<code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code>, the part of it that was not delivered: the water
-left the mixing valve below the set point because the tank was colder
-than it, or a level-varying tank could not supply the flow. Both are 0
-on a step without a draw. See <a class="reference internal" href="#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a>.</p></li>
-<li><p><strong>Figures of merit</strong> — <code class="docutils literal notranslate"><span class="pre">cop_ref</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> of the running
-cycle (<code class="docutils literal notranslate"><span class="pre">NaN</span></code> on steps it did not run); equal to the step-average heat
-over the step-average compressor (and fan / source pump) power.</p></li>
-<li><p><strong>Exergy</strong> (<code class="docutils literal notranslate"><span class="pre">X_*</span> <span class="pre">[W]</span></code> flows, <code class="docutils literal notranslate"><span class="pre">Xc_*</span> <span class="pre">[W]</span></code> destruction) — averages over
-the step, so they add up like the energy flows and each component’s
-balance closes on a partially run step. Source-side flows are evaluated
-at the running fluid state and multiplied by the run fraction (exergy is
-not linear in temperature). <code class="docutils literal notranslate"><span class="pre">X_eff_*</span> <span class="pre">[-]</span></code> are ratios of step averages.</p></li>
-</ul>
-<p>You can pull any of these out by name once the run finishes:</p>
+<p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>dynamic</span></code> returns a <code class="docutils literal notranslate"><span class="pre">pandas.DataFrame</span></code> with one row per
+time step. These columns describe the run above:</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
+<colgroup>
+<col style="width: 32.0%" />
+<col style="width: 68.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Column</p></th>
+<th class="head"><p>What it holds</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code></p></td>
+<td><p>Tank temperature at the end of the step</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">runtime_<wbr class="in-cell"/>fraction</span> <span class="pre">[-]</span></code></p></td>
+<td><p>Share of the step the compressor ran, from 0 to 1</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Heat to the tank, averaged over the step</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code></p></td>
+<td><p>All electricity the machine used, averaged over the step</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code></p></td>
+<td><p>COP of the running machine; <code class="docutils literal notranslate"><span class="pre">NaN</span></code> in a step it did not run</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span></code></p></td>
+<td><p>The limit that held the heat below what was asked, if one did.
+Here it is <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>temperature</span></code> at the end of both runs</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Energy flows are averages over the step, so sums are energy:
+<code class="docutils literal notranslate"><span class="pre">df[&quot;E_tot</span> <span class="pre">[W]&quot;].sum()</span> <span class="pre">*</span> <span class="pre">dt_s</span></code> is the electricity of the day in joules.
+States of the cycle belong to the running compressor and are <code class="docutils literal notranslate"><span class="pre">NaN</span></code> while
+it is off. The daily COP is therefore a ratio of sums:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Daily system COP, skipping the first hour of warm-up: heat over</span>
 </span><span data-line="2"><span class="c1"># electricity. A plain mean of cop_sys would weight a step the</span>
 </span><span data-line="3"><span class="c1"># compressor ran for 10 s like one it ran throughout.</span>
@@ -365,12 +348,59 @@ not linear in temperature). <code class="docutils literal notranslate"><span cla
 </span><span data-line="6"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Daily COP_sys: </span><span class="si">{</span><span class="n">cop_day</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>For the full column list, run a short simulation and read
-<code class="docutils literal notranslate"><span class="pre">df.columns.tolist()</span></code>.</p>
-<section id="was-the-hot-water-delivered">
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The other columns, by group</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The available columns depend on the model and its options. The
+<a class="reference internal" href="../results/result-keys.html"><span class="doc">result key tables</span></a> list them all, and
+<code class="docutils literal notranslate"><span class="pre">df.columns.tolist()</span></code> lists those of a run.</p>
+<ul class="simple">
+<li><p><strong>Cycle state points</strong>: <code class="docutils literal notranslate"><span class="pre">P_ref_*</span></code> pressures, <code class="docutils literal notranslate"><span class="pre">T_ref_*</span></code>, <code class="docutils literal notranslate"><span class="pre">h_ref_*</span></code>,
+<code class="docutils literal notranslate"><span class="pre">s_ref_*</span></code> at compressor / expander / evaporator / condenser nodes,
+compressor speed and efficiencies: values <strong>while the compressor runs</strong>.</p></li>
+<li><p><strong>Energy flows</strong>: <code class="docutils literal notranslate"><span class="pre">Q_ref_ou</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code>, fan and pump power.
+<strong>Averages over the step</strong>: the running cycle’s rate times the fraction
+of the step the compressor ran. Power of subsystems that do not follow the
+compressor (collector pump, UV lamp) is their own step average.</p></li>
+<li><p><strong>Flows</strong>: refrigerant <code class="docutils literal notranslate"><span class="pre">m_dot_ref</span> <span class="pre">[kg/s]</span></code> and outdoor air
+<code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code>: step averages. The ground / source loop flow
+<code class="docutils literal notranslate"><span class="pre">dV_bhe_f</span> <span class="pre">[m3/s]</span></code>: the loop’s flow while it circulates. Tank and
+draw-off flows <code class="docutils literal notranslate"><span class="pre">dV_tank_w_*</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_mix_*</span></code>: at the end-of-step tank
+temperature, as the tank balance uses them.</p></li>
+<li><p><strong>Temperatures</strong>: outdoor-air and refrigerant temperatures while the
+compressor runs; ground / source loop fluid <code class="docutils literal notranslate"><span class="pre">T_bhe_f*</span></code> averaged over the
+step (they follow the loop’s load, which flows only part of the step), with
+<code class="docutils literal notranslate"><span class="pre">T_bhe_f*_running</span> <span class="pre">[°C]</span></code> the fluid while the compressor runs (NaN on a
+step it did not run).</p></li>
+<li><p><strong>Operation</strong>: <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> (the compressor ran at some point in the
+step), <code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code> (compressor starts in the step) and
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>.</p></li>
+<li><p><strong>Tank state</strong>: the default ASHPB tank stays full and omits
+<code class="docutils literal notranslate"><span class="pre">tank_level</span> <span class="pre">[-]</span></code>. Set <code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> or
+<code class="docutils literal notranslate"><span class="pre">prevent_<wbr class="in-text"/>simultaneous_<wbr class="in-text"/>flow=<wbr class="in-text"/>True</span></code> to track the fill fraction and
+<code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_unmet</span> <span class="pre">[m3/s]</span></code>, the flow the tank could not supply.
+<code class="docutils literal notranslate"><span class="pre">dV_mix_w_out</span> <span class="pre">[m3/s]</span></code> measures delivery.</p></li>
+<li><p><strong>Hot-water service</strong>: <code class="docutils literal notranslate"><span class="pre">Q_dhw_request</span> <span class="pre">[W]</span></code>, the heat the draw
+schedule asks for (the scheduled flow at the service set point
+<code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>, counted from the mains temperature), and
+<code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code>, the part of it that was not delivered: the water
+left the mixing valve below the set point because the tank was colder
+than it, or a level-varying tank could not supply the flow. Both are 0
+on a step without a draw.</p></li>
+<li><p><strong>Figures of merit</strong>: <code class="docutils literal notranslate"><span class="pre">cop_ref</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> of the running
+cycle; equal to the step-average heat over the step-average compressor
+(and fan / source pump) power.</p></li>
+<li><p><strong>Exergy</strong> (<code class="docutils literal notranslate"><span class="pre">X_*</span> <span class="pre">[W]</span></code> flows, <code class="docutils literal notranslate"><span class="pre">Xc_*</span> <span class="pre">[W]</span></code> destruction): averages over
+the step, so they add up like the energy flows and each component’s
+balance closes on a partially run step. Source-side flows are evaluated
+at the running fluid state and multiplied by the run fraction (exergy is
+not linear in temperature). <code class="docutils literal notranslate"><span class="pre">X_eff_*</span> <span class="pre">[-]</span></code> are ratios of step averages.</p></li>
+</ul>
+</div>
+</details><section id="was-the-hot-water-delivered">
 <span id="hot-water-service"></span><h3>Was the hot water delivered?<a class="headerlink" href="#was-the-hot-water-delivered" title="Link to this heading">#</a></h3>
 <p>A draw schedule is a request, not a guarantee. The mixing valve blends tank
-water with mains water to the service set point (<code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>, 40 °C);
+water with mains water to the service set point (<code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>, 40 °C);
 once the tank is colder than the set point the valve passes tank water
 unmixed and the water arrives cold. Every boiler model and combination
 reports this per step (<code class="docutils literal notranslate"><span class="pre">Q_dhw_request</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code>), and
@@ -384,19 +414,19 @@ left demand unmet. The totals of a run:</p>
 </span><span data-line="6">      <span class="sa">f</span><span class="s2">&quot;on </span><span class="si">{</span><span class="n">service</span><span class="p">[</span><span class="s1">&#39;dhw_unmet_steps [-]&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> steps&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">summarize_dhw_service</span></code> returns the requested, delivered and unmet heat
+<p><code class="docutils literal notranslate"><span class="pre">summarize_<wbr/>dhw_<wbr/>service</span></code> returns the requested, delivered and unmet heat
 [kWh], the unmet fraction, the number of draw steps and of steps left
 short, and the coldest delivery;
-<code class="docutils literal notranslate"><span class="pre">tmhp.simulation_summary.print_dhw_service_summary(df,</span> <span class="pre">dt_s)</span></code> prints
-them. A shortfall within 0.01 K of the set point counts as met. Unmet hot
+<code class="docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>simulation_<wbr class="in-text"/>summary.<wbr class="in-text"/>print_<wbr class="in-text"/>dhw_<wbr class="in-text"/>service_<wbr class="in-text"/>summary(<wbr class="in-text"/>df,</span> <span class="pre">dt_s)</span></code> prints
+them. A shortfall within 0.01 K of the set point counts as met. Unmet hot
 water means the machine or the tank is too small for the draw profile, or
-the thermostat band lets the tank fall too far before the compressor starts
-— it is a result about the system, not a solver failure.</p>
+the thermostat band lets the tank fall too far before the compressor starts.
+It is a result about the system, not a solver failure.</p>
 </section>
 <section id="did-the-heat-pump-run-when-it-was-called">
 <h3>Did the heat pump run when it was called?<a class="headerlink" href="#did-the-heat-pump-run-when-it-was-called" title="Link to this heading">#</a></h3>
 <p>Outside its operating range the compressor does not run however long the
-thermostat calls – a hot tank in very cold air, for one, can put the
+thermostat calls. A hot tank in very cold air, for one, can put the
 discharge temperature above the compressor’s limit. Such a step is an off row
 with a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>; nearer the limit the unit runs at a reduced duty
 (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>). Nothing is printed per step.
@@ -410,124 +440,29 @@ happened, and the totals are attached to the result:</p>
 </div>
 <p>The warning names each limit and what removes it
 (<a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). To stop a batch at such a run, turn the
-warning into an exception with <code class="docutils literal notranslate"><span class="pre">warnings.simplefilter(&quot;error&quot;,</span>
+warning into an exception with <code class="docutils literal notranslate"><span class="pre">warnings.<wbr class="in-text"/>simplefilter(<wbr class="in-text"/>&quot;error&quot;,</span>
 <span class="pre">tmhp.OperatingLimitWarning)</span></code>.</p>
 </section>
 </section>
 <section id="common-next-moves">
 <h2>Common next moves<a class="headerlink" href="#common-next-moves" title="Link to this heading">#</a></h2>
 <ul class="simple">
+<li><p>Add hot-water draws and a changing outdoor temperature:
+<a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a>.</p></li>
 <li><p>Pass real weather to <code class="docutils literal notranslate"><span class="pre">T0_schedule</span></code> (hourly data resampled to <code class="docutils literal notranslate"><span class="pre">dt_s</span></code>)
 and a realistic DHW profile to <code class="docutils literal notranslate"><span class="pre">dhw_usage_schedule</span></code>.</p></li>
+<li><p>Choose the time step, and set minimum run and rest times for the
+compressor: <a class="reference internal" href="../concepts/shared/thermostat.html"><span class="doc">Time step and thermostat</span></a>.</p></li>
 <li><p>Save the run to disk by passing
-<code class="docutils literal notranslate"><span class="pre">result_save_csv_path=&quot;run.csv&quot;</span></code>.</p></li>
-<li><p>For solar-coupled or PV/ESS variants, instantiate the corresponding
-subclass (<code class="docutils literal notranslate"><span class="pre">ASHPB_STC_preheat</span></code>, <code class="docutils literal notranslate"><span class="pre">ASHPB_STC_tank</span></code>, <code class="docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code>,
-or the GSHPB counterparts) and pass the additional schedules
-(<code class="docutils literal notranslate"><span class="pre">I_DN_schedule</span></code> direct-normal and <code class="docutils literal notranslate"><span class="pre">I_dH_schedule</span></code> diffuse-horizontal
-irradiance, <code class="docutils literal notranslate"><span class="pre">T_sup_w_schedule</span></code>) as
-documented under <a class="reference internal" href="../api/models/ashpb.html"><span class="doc">ASHPB API</span></a> and
-<a class="reference internal" href="../api/models/gshpb.html"><span class="doc">GSHPB API</span></a>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">result_<wbr class="in-text"/>save_<wbr class="in-text"/>csv_<wbr class="in-text"/>path=<wbr class="in-text"/>&quot;run.<wbr class="in-text"/>csv&quot;</span></code>.</p></li>
+<li><p>Attach a solar collector, PV or a battery:
+<a class="reference internal" href="../models/solar-and-battery.html"><span class="doc">Solar and battery variants</span></a>.</p></li>
 </ul>
 </section>
-<section id="time-step-and-the-thermostat">
-<span id="time-step-and-thermostat"></span><h2>Time step and the thermostat<a class="headerlink" href="#time-step-and-the-thermostat" title="Link to this heading">#</a></h2>
-<p>The ASHPB requests 60 and 65 °C as its lower and upper bounds.
-For the R32 boiler here, the condensing limit shifts both bounds down
-to about 53 and 58 °C. Read <code class="docutils literal notranslate"><span class="pre">ashpb.T_tank_w_lower_bound</span></code> and
-<code class="docutils literal notranslate"><span class="pre">ashpb.T_tank_w_upper_bound</span></code> for the effective values. A 15 kW machine on the default 151 L tank fills that 5 K band in
-about 3.5 minutes, so with any step longer than that the tank reaches a
-bound part-way through a step. <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> and <code class="docutils literal notranslate"><span class="pre">step()</span></code>
-follow the thermostat inside each step:</p>
-<ul class="simple">
-<li><p>The tank heat balance over the step is linearised in the tank
-temperature (draw-off, envelope loss and subsystem heat), and the
-switching events are found on its exact solution: the compressor
-stops when the tank reaches the upper bound and starts when it falls to
-the lower bound, possibly several times in one long step.</p></li>
-<li><p>The cycle is quasi-steady: it is solved once per step at the mean tank
-temperature of the compressor’s run in that step, and the step reports
-the run-time fraction with the averaged heat and power.</p></li>
-<li><p>The tank update itself stays the implicit balance over the step, fed
-with that average heat, so the first-law balance closes for every
-<code class="docutils literal notranslate"><span class="pre">dt_s</span></code>.</p></li>
-</ul>
-<p>Results therefore converge as <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> shrinks instead of drifting with
-it. For the default ASHPB, a 24 h run with hot-water draws gives the same
-daily heat input and electricity within about 2 % from 60 s to 900 s
-steps, and never exceeds the upper bound. What a
-long step still loses is the resolution of its inputs: a 30-minute draw
-averaged over an hourly step is a gentler draw, so the tank dips less
-and hourly results differ from minute results by the inputs, not by the
-controller. A 1-minute step resolves typical hot-water draws; 10–15 min
-steps (common co-simulation exchange intervals) are fine for daily or
-annual energy.</p>
-<p>The constructors refuse set points outside 0–100 °C, and the heat pump
-never heats the tank past 100 °C even when a minimum run time (below)
-holds it past the upper bound; the solar collector loops stop at their own
-storage limit (<code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code>, 85 °C). If heat from another source takes
-the tank above 100 °C anyway, a <code class="docutils literal notranslate"><span class="pre">RuntimeWarning</span></code> says so: the lumped
-tank has no boiling or relief valve.</p>
-<p>By default the compressor can start and stop at any moment. Real
-compressors are held to a minimum run and rest time (typically 3–5
-minutes); set <code class="docutils literal notranslate"><span class="pre">min_on_time_s</span></code> / <code class="docutils literal notranslate"><span class="pre">min_off_time_s</span></code> on the boiler to
-apply them. A minimum run holds the compressor past the upper bound, so
-the tank overshoots it by up to <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">*</span> <span class="pre">min_on_time_s</span> <span class="pre">/</span> <span class="pre">C_tank</span></code>.</p>
-<p>The three boilers also stop the compressor inside the step at their
-<em>envelope stop</em>: the tank temperature at which the nameplate duty would
-condense above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, that is the saturation temperature at the
-condensing-limit pressure (the bubble point for a blend) less the tank
-heat-exchanger approach <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>. The approach is
-7.01 K, so the stop is 67.99 °C for the default R290 boilers
-(<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> 75 °C) and 57.99 °C for an R32 ASHPB (65 °C).
-With the default <code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;stop&quot;</span></code>, a requested upper set
-point above the stop is capped there (see <a class="reference internal" href="../concepts/models/gshpb.html#gshpb-defaults"><span class="std std-ref">GSHPB default sizing</span></a>); the
-default 65 °C of the R290 GSHPB and WSHPB lies below it. The stop matters when a minimum run time would carry the
-run past it, and the protection stop outranks the minimum run time. With
-<code class="docutils literal notranslate"><span class="pre">min_on_time_s=1800</span></code>, a 2 h run from 50 °C with no draw and a 7 °C
-source (outdoor air for the ASHPB) stops the
-compressor once, in a <code class="docutils literal notranslate"><span class="pre">condensing_limit</span></code> stop and not in a
-<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> step, with 60, 300 and 600 s steps alike:
-the default R290 GSHPB and WSHPB at 67.99 °C, an R32 ASHPB at 57.99 °C,
-the tank peaking within 0.03 K below the stop. Without the stop, a minimum
-run would carry the tank past it by an amount that depends on the step.
-The stop also acts in a <code class="docutils literal notranslate"><span class="pre">&quot;stratified&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;hybrid&quot;</span></code> tank whose coil water is
-hotter than the tank mean the thermostat reads (a coil in the top node):
-there the stop is
-the run time at the nameplate duty after which the water around the coil
-gets to the envelope stop, found on trial steps of the node model. While
-the thermostat still calls at the stop, the compressor holds the water at
-it (it runs the share of the step that delivers the heat the water loses,
-one start), instead of failing step after step; a lumped tank called at
-its envelope stop is held there against its losses the same way. Such a
-step is a normal stop: <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> stays <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code> and
-<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;condensing_limit&quot;</span></code>.</p>
-<p>An inverter unit does not stop at that temperature: it slows its compressor
-and keeps charging at the duty the limit leaves. Build the boiler with
-<code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code> to model it (lumped tanks): the
-run then goes on past the envelope stop, the tank approaching the limit as a
-first-order lag that is solved inside the step, and ends where the limit
-leaves less than the compressor’s smallest continuous duty (or at 100 °C,
-<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;boiling_limit&quot;</span></code>, if that comes first). This applies in
-the source states in which the condensing limit governs that whole stretch.
-In the others (a cold source that brings in the pressure-ratio ceiling, the
-freezing limit, a discharge-temperature limit or a low speed ceiling), the
-step is the one <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves, and <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> says why.
-Its value is <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> where a cycle did not run as required and gave no
-name; <a class="reference internal" href="../concepts/shared/condensing-limit-charging.html"><span class="doc">Charging at the condensing limit</span></a> lists what that can be. One of those
-causes is a limit that the check of the source state did not see, and with
-such a limit the charge depends on the step size. See
-<a class="reference internal" href="../concepts/models/ashpb.html#ashpb-reduced-duty-charging"><span class="std std-ref">Charging past the cut-out at reduced duty</span></a> and
-<a class="reference internal" href="../concepts/shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">hp_on_schedule</span></code> limits when the heat pump may run, as windows
-<code class="docutils literal notranslate"><span class="pre">[(start_h,</span> <span class="pre">end_h),</span> <span class="pre">...]</span></code> of the hour of day (<code class="docutils literal notranslate"><span class="pre">start_h</span> <span class="pre">&lt;=</span> <span class="pre">hour</span> <span class="pre">&lt;</span>
-<span class="pre">end_h</span></code>). <code class="docutils literal notranslate"><span class="pre">None</span></code> (the default) is always; an empty list has no window,
-so the heat pump never runs, as <code class="docutils literal notranslate"><span class="pre">[(0,</span> <span class="pre">0)]</span></code>.</p>
 </section>
-</section>
-
+<div class="moved-sections" hidden><a href="../tutorials/realistic-dynamic-simulation.html" tabindex="-1"><span class="moved-anchor" id="adding-two-hot-water-draws" data-hash=""></span></a><a href="../concepts/shared/thermostat.html" tabindex="-1"><span class="moved-anchor" id="time-step-and-the-thermostat" data-hash=""></span><span class="moved-anchor" id="time-step-and-thermostat" data-hash="time-step-and-thermostat"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -584,11 +519,14 @@ so the heat pump never runs, as <code class="docutils literal notranslate"><span
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/run-chart.js?v=79b76160"></script>
+      <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

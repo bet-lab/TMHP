@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -132,10 +132,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -164,10 +170,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -178,6 +186,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -1353,7 +1362,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="1119">        <span class="bp">self</span><span class="o">.</span><span class="n">defrost</span> <span class="o">=</span> <span class="n">resolve_defrost</span><span class="p">(</span><span class="n">defrost</span><span class="p">)</span>
 </span><span data-line="1120">        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">outdoor_wet_coil</span><span class="p">,</span> <span class="nb">bool</span><span class="p">):</span>
 </span><span data-line="1121">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;outdoor_wet_coil must be True or False, got </span><span class="si">{</span><span class="n">outdoor_wet_coil</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
-</span><span data-line="1122">        <span class="c1">#: Whether the outdoor coil takes water out of the outdoor air in heating (the wet coil, #279).</span>
+</span><span data-line="1122">        <span class="c1">#: Whether the outdoor coil takes water out of the outdoor air in heating (the wet coil).</span>
 </span><span data-line="1123">        <span class="bp">self</span><span class="o">.</span><span class="n">outdoor_wet_coil</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="n">outdoor_wet_coil</span>
 </span><span data-line="1124">
 </span><span data-line="1125">        <span class="c1"># --- 6. Compressor reference state (rated speed, rated mass flow) ---</span>
@@ -3211,7 +3220,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="2976"><span class="sd">        runs where the other found none -- both fans held at one flow on</span>
 </span><span data-line="2977"><span class="sd">        the pressure-ratio floor leave a window of duties a fraction of a</span>
 </span><span data-line="2978"><span class="sd">        percent wide (4 kW unit, outdoor 8 degC, room 35 degC saturated:</span>
-</span><span data-line="2979"><span class="sd">        14.31 to 14.35 kW). That point (:meth:`_low_load_point`) is a</span>
+</span><span data-line="2979"><span class="sd">        14.31 to 14.34 kW). That point (:meth:`_low_load_point`) is a</span>
 </span><span data-line="2980"><span class="sd">        duty that runs, so the ceiling is not below it: the duties between</span>
 </span><span data-line="2981"><span class="sd">        it and ``q_top`` are bisected with the ordinary search</span>
 </span><span data-line="2982"><span class="sd">        (:meth:`_searched_point`) to ``rel_tol``, as the dry search bisects</span>
@@ -3714,8 +3723,8 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="3477"><span class="sd">        With ``RH_room`` in cooling the ceiling is searched together with the</span>
 </span><span data-line="3478"><span class="sd">        other two searches of the condition, and each takes the others&#39;</span>
 </span><span data-line="3479"><span class="sd">        verified operating points for candidates: where the search on the</span>
-</span><span data-line="3480"><span class="sd">        duty finds none, the duty the low-load search ends on (the one</span>
-</span><span data-line="3481"><span class="sd">        :meth:`analyze_steady` cycles a small request at) runs, and the</span>
+</span><span data-line="3480"><span class="sd">        duty finds none, the duty the low-load search ends on (the</span>
+</span><span data-line="3481"><span class="sd">        operating point it reaches from 5 % of the nameplate) runs, and the</span>
 </span><span data-line="3482"><span class="sd">        ceiling is searched upwards from it; and a flat-out ceiling of a</span>
 </span><span data-line="3483"><span class="sd">        unit with a fan held at one flow, on the pressure-ratio floor, is</span>
 </span><span data-line="3484"><span class="sd">        what the ordinary search delivers there. The answer is the same</span>
@@ -3729,7 +3738,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="3492"><span class="sd">        its coil one approach temperature per duty. On the pressure-ratio</span>
 </span><span data-line="3493"><span class="sd">        floor, with both fans held, the duties that run in continuous</span>
 </span><span data-line="3494"><span class="sd">        operation can then be a window a fraction of a percent wide (4 kW</span>
-</span><span data-line="3495"><span class="sd">        unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.35 kW),</span>
+</span><span data-line="3495"><span class="sd">        unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.34 kW),</span>
 </span><span data-line="3496"><span class="sd">        or none. The searches sample the duty -- a ladder and a</span>
 </span><span data-line="3497"><span class="sd">        bisection, to ``rel_tol`` here -- and can miss a window narrower</span>
 </span><span data-line="3498"><span class="sd">        than the spacing of their samples. The result is then</span>
@@ -4156,7 +4165,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="3918"><span class="sd">        run are, if any do. With a fan held at one flow on the</span>
 </span><span data-line="3919"><span class="sd">        pressure-ratio floor they can be a window narrower than</span>
 </span><span data-line="3920"><span class="sd">        :attr:`_FLOOR_REL_TOL` (4 kW unit with both fans held, outdoor 8</span>
-</span><span data-line="3921"><span class="sd">        degC, room 35 degC saturated: 14.31 to 14.35 kW, 0.23 %), which the</span>
+</span><span data-line="3921"><span class="sd">        degC, room 35 degC saturated: 14.31 to 14.34 kW, 0.23 %), which the</span>
 </span><span data-line="3922"><span class="sd">        bracket then closes around without a trial inside it (a 13.7 kW</span>
 </span><span data-line="3923"><span class="sd">        request ended between 14,304.7 and 14,371.9 W). A wet cooling point</span>
 </span><span data-line="3924"><span class="sd">        whose bracket closes with nothing running is therefore bisected on</span>
@@ -5818,7 +5827,7 @@ window.runMermaid = runMermaid;</script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

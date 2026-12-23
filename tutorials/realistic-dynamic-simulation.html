@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run an ASHPB (air-to-water) for one day. The tank starts at 55 °C and supplies 100 L of domestic hot water (DHW) in two draws. The compressor starts four times. Why does it sometimes reduce its out..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -247,7 +256,7 @@ data-aria-dark="Switch to auto color mode">
           <section id="simulate-a-day-of-hot-water-use">
 <h1>Simulate a day of hot water use<a class="headerlink" href="#simulate-a-day-of-hot-water-use" title="Link to this heading">#</a></h1>
 <p>Run an ASHPB (air-to-water) for one day. The tank
-starts at 55 °C and supplies 100 L of domestic hot water (DHW) in
+starts at 55 °C and supplies 100 L of domestic hot water (DHW) in
 two draws. The compressor starts four times. Why does it sometimes
 reduce its output even though every draw is met?</p>
 <section id="follow-the-tank-through-the-day">
@@ -296,17 +305,15 @@ midnight.</span><a class="headerlink" href="#id1" title="Link to this image">#</
 </figcaption>
 </figure>
 <p>At <strong>06:15</strong> the condensing temperature limit reduces the heat rate.
-The boiler still delivers 14.92 kW and the tank continues to warm.
+The boiler still delivers 14.92 kW and the tank continues to warm.
 At <strong>07:00</strong> the morning draw peaks, but the tank can supply it with
 the compressor off. The first evening start is at <strong>18:11</strong>. The warmer
 outdoor air lets the boiler deliver similar heat with less electricity.</p>
-<p>The default thermostat requests 60–65 °C. For R32 the 65 °C condensing
-limit and the 7.01 K heat exchanger approach shift the effective tank
-band to <strong>53–58 °C</strong>. The constructor warns about this adjustment.
-See <a class="reference internal" href="../getting-started/first-dynamic-simulation.html#time-step-and-thermostat"><span class="std std-ref">Time step and the thermostat</span></a> for the controls.</p>
-<p>The code below reproduces the 100 L day. The <strong>High demand</strong> comparison
-uses peaks of 12 and 8 L/min at 07:00 and 20:00. It starts at 50 °C
-and the air ranges from 1 to 13 °C.</p>
+<p>The dashed band lies below the default 60–⁠65 °C, because the condensing limit
+of R32 caps the tank; <a class="reference internal" href="../concepts/shared/thermostat.html#time-step-and-thermostat"><span class="std std-ref">Time step and thermostat</span></a> gives the rule.</p>
+<p>The code below reproduces the 100 L day. The <strong>High demand</strong> comparison
+uses peaks of 12 and 8 L/⁠min at 07:00 and 20:00. It starts at 50 °C
+and the air ranges from 1 to 13 °C.</p>
 </section>
 <section id="the-schedule-arrays">
 <h2>The schedule arrays<a class="headerlink" href="#the-schedule-arrays" title="Link to this heading">#</a></h2>
@@ -354,7 +361,7 @@ and the air ranges from 1 to 13 °C.</p>
 </span><span data-line="12"><span class="p">)</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">result_save_csv_path</span></code> writes the per-step DataFrame to disk in
+<p><code class="docutils literal notranslate"><span class="pre">result_<wbr/>save_<wbr/>csv_<wbr/>path</span></code> writes the per-step DataFrame to disk in
 the same shape as the returned object — convenient for piping
 into pandas / Excel without re-running the simulation.</p>
 </section>
@@ -381,7 +388,7 @@ into pandas / Excel without re-running the simulation.</p>
 </span><span data-line="19"><span class="nb">print</span><span class="p">(</span><span class="n">limits</span><span class="p">[</span><span class="s2">&quot;Q_dhw_unmet [kWh]&quot;</span><span class="p">])</span>
 </span></pre></div>
 </div>
-<p>The 100 L day delivers <strong>3.65 kWh</strong> to the tank and uses <strong>1.53 kWh</strong>
+<p>The 100 L day delivers <strong>3.65 kWh</strong> to the tank and uses <strong>1.53 kWh</strong>
 of electricity for a <strong>system COP of 2.38</strong>. Each heat and power value
 already includes the fraction of the minute the compressor ran. Multiply
 the sum by the step duration once. A row’s <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> is defined
@@ -390,7 +397,7 @@ while the unit is off and is undefined before the first start.</p>
 <p>All 1,440 rows report <code class="docutils literal notranslate"><span class="pre">failure_reason=&quot;none&quot;</span></code>. During four minutes the
 compressor runs at reduced duty because it reaches its condensing
 temperature limit. The tank still meets the entire hot-water request,
-so unmet DHW heat is 0 kWh. Compare <a class="reference internal" href="../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a> and
+so unmet DHW heat is 0 kWh. Compare <a class="reference internal" href="../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a> and
 <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for these two diagnostics.</p>
 </section>
 <section id="where-to-go-next">
@@ -407,7 +414,7 @@ passing the longer <code class="docutils literal notranslate"><span class="pre">
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -468,7 +475,7 @@ passing the longer <code class="docutils literal notranslate"><span class="pre">
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

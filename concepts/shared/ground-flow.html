@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Ground-loop flow - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Solar collector, PV and battery" href="subsystems.html" /><link rel="prev" title="Ground response" href="ground-response.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Ground-loop flow - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Loop liquid" href="loop-liquid.html" /><link rel="prev" title="Bore fields and pipe configurations" href="bore-fields.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/shared/ground-flow.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +31,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/ground-flow.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="GSHP and GSHPB offer an opt-in ground-loop model. The default is constant flow, prescribed pump power, fixed UA and fixed effective borehole resistance. In all modes the signed field-total extracti..." />
+<meta property="og:description" content="GSHP and GSHPB run the ground loop at a constant flow by default. ground_flow_control=&quot;optimal_power&quot; makes the model choose, at every operating point, the loop flow that needs the least ..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="GSHP and GSHPB offer an opt-in ground-loop model. The default is constant flow, prescribed pump power, fixed UA and fixed effective borehole resistance. In all modes the signed field-total extracti..." />
+<meta name="description" content="GSHP and GSHPB run the ground loop at a constant flow by default. ground_flow_control=&quot;optimal_power&quot; makes the model choose, at every operating point, the loop flow that needs the least ..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2 current"><a class="reference internal" href="index.html">Shared submodels</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -205,14 +215,14 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#example">Example</a></li>
-<li><a class="reference internal" href="#physical-hx-sizing-and-compressor-efficiencies">Physical HX sizing and compressor efficiencies</a></li>
-<li><a class="reference internal" href="#control-and-boundaries">Control and boundaries</a></li>
-<li><a class="reference internal" href="#module-boundaries-and-assumptions">Module boundaries and assumptions</a></li>
+<li><a class="reference internal" href="#when-to-let-the-model-choose">When to let the model choose</a></li>
+<li><a class="reference internal" href="#power-against-flow">Power against flow</a></li>
+<li><a class="reference internal" href="#what-is-minimised-and-what-is-held-fixed">What is minimised, and what is held fixed</a></li>
 <li><a class="reference internal" href="#feasibility-and-reporting">Feasibility and reporting</a></li>
-<li><a class="reference internal" href="#rated-flow-is-independent-of-limits">Rated flow is independent of limits</a></li>
-<li><a class="reference internal" href="#auxiliary-pressure-drop-and-operating-limits">Auxiliary pressure drop and operating limits</a></li>
-<li><a class="reference internal" href="#ashrae-pressure-budget-calibration">ASHRAE pressure-budget calibration</a></li>
+<li><a class="reference internal" href="#example">Example</a></li>
+<li><a class="reference internal" href="#how-it-works">How it works</a></li>
+<li><a class="reference internal" href="#flow-inputs">Flow inputs</a></li>
+<li><a class="reference internal" href="#pressure-loss-of-the-loop">Pressure loss of the loop</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -253,272 +263,334 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="ground-loop-flow">
 <h1>Ground-loop flow<a class="headerlink" href="#ground-loop-flow" title="Link to this heading">#</a></h1>
-<p>GSHP and GSHPB offer an opt-in ground-loop model. The default is constant
-flow, prescribed pump power, fixed UA and fixed effective borehole resistance.
-In <strong>all</strong> modes the signed field-total extraction of a multi-borehole field is
-divided by the total active length, <code class="docutils literal notranslate"><span class="pre">N_1</span> <span class="pre">*</span> <span class="pre">N_2</span> <span class="pre">*</span> <span class="pre">H_b</span></code>.</p>
+<p>GSHP and GSHPB run the ground loop at a constant flow by default.
+<code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-text"/>flow_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;optimal_<wbr class="in-text"/>power&quot;</span></code> makes the model choose, at every operating point, the loop
+flow that needs the least electricity for the requested load. This pays when the loop carries more
+flow than the load needs. A loop at the default rated flow gains about 1 %.</p>
+<section id="when-to-let-the-model-choose">
+<h2>When to let the model choose<a class="headerlink" href="#when-to-let-the-model-choose" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p><strong>Worth it</strong> for a loop with a generous rated flow, above all at part load. With 80 L/⁠min for an
+8 kW GSHP, the model chooses 40 L/⁠min at a load of 4 kW and saves 9.4 % of the electricity; at 8 kW
+it chooses 57 L/⁠min and saves 1.8 %.</p></li>
+<li><p><strong>Little to gain</strong> at the default rated flow (<a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">Defaults that follow the capacity</span></a>), 28.7 L/⁠min for the same
+machine: 0.5 % at 4 kW and 1.3 % at 8 kW. The choice there is the upper search limit, 1.2 times the
+rated flow, and a larger constant flow does the same.</p></li>
+<li><p><strong>Slower.</strong> Each operating point is solved for 16 to 18 flows instead of one.</p></li>
+<li><p><strong>Not available</strong> for a field attached from <a class="reference internal" href="bore-fields.html"><span class="doc">Bore fields and pipe configurations</span></a>, whose resistance holds for one
+flow.</p></li>
+</ul>
+</section>
+<section id="power-against-flow">
+<h2>Power against flow<a class="headerlink" href="#power-against-flow" title="Link to this heading">#</a></h2>
+<figure aria-label="Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 40, 45 and 57 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/ground-flow-power.json?v=fbe39f66" id="ground-flow-power-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Rated flow against the flow the model chooses</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Rated flow against the flow the model chooses"><table><thead><tr><th scope="col">Case</th><th scope="col">Rated flow [L/⁠min]</th><th scope="col">Chosen [L/⁠min]</th><th scope="col">At rated flow [W]</th><th scope="col">At chosen flow [W]</th><th scope="col">Saved [%]</th></tr></thead><tbody><tr><td>4 kW, 80 L/min rated flow</td><td>80</td><td>40</td><td>616</td><td>558</td><td>9.4</td></tr><tr><td>4 kW, default rated flow</td><td>29</td><td>34</td><td>551</td><td>548</td><td>0.5</td></tr><tr><td>5 kW, 80 L/min rated flow</td><td>80</td><td>45</td><td>786</td><td>737</td><td>6.2</td></tr><tr><td>8 kW, 80 L/min rated flow</td><td>80</td><td>57</td><td>1,410</td><td>1,384</td><td>1.8</td></tr><tr><td>8 kW, default rated flow</td><td>29</td><td>34</td><td>1,388</td><td>1,370</td><td>1.3</td></tr></tbody></table></div></details><figcaption><p>The machine of the example below, with a rated flow of 80 L/⁠min. The axis ends at the search
+limits, 0.2 and 1.2 times that flow; the dotted line is the flow the model chooses. The total
+includes the indoor fan, whose power changes by less than 1 W.</p>
+</figcaption></figure>
+<p>The minimum is flat: at 5 kW every flow between 34 and 56 L/⁠min needs at most 1 % more than the best
+one. A larger load moves it to a higher flow, and makes too little flow expensive. Below about
+22 L/⁠min the four pipes turn laminar, and the borehole resistance reaches 0.28 m·K/⁠W at 16 L/⁠min
+against 0.17 at 40.</p>
+</section>
+<section id="what-is-minimised-and-what-is-held-fixed">
+<h2>What is minimised, and what is held fixed<a class="headerlink" href="#what-is-minimised-and-what-is-held-fixed" title="Link to this heading">#</a></h2>
+<p>The objective is the electrical power at the same delivered load: compressor, ground pump and indoor
+fan for GSHP (<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>), compressor and ground pump for GSHPB. Everything else about the loop
+is fixed unless you let it follow the flow, one part at a time:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 30.0%" />
+<col style="width: 46.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Part</p></th>
+<th class="head"><p>By default</p></th>
+<th class="head"><p>Following the flow</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Flow</p></td>
+<td><p>constant</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ground_<wbr/>flow_<wbr/>control=<wbr/>&quot;optimal_<wbr/>power&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code> in a call of
+<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Pump power</p></td>
+<td><p>fixed, <code class="docutils literal notranslate"><span class="pre">E_pmp</span></code></p></td>
+<td><p>pressure loss of the pipes: <code class="docutils literal notranslate"><span class="pre">hydraulic_<wbr class="in-cell"/>pump=<wbr class="in-cell"/>True</span></code>, always on with <code class="docutils literal notranslate"><span class="pre">optimal_power</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Exchanger conductance</p></td>
+<td><p>rated value</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">variable_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>hx_<wbr class="in-cell"/>UA=<wbr class="in-cell"/>True</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Borehole resistance</p></td>
+<td><p>rated value</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">variable_<wbr class="in-cell"/>Rb=<wbr class="in-cell"/>True</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p>Compare controls with the same settings. <code class="docutils literal notranslate"><span class="pre">optimal_power</span></code> alone also replaces the fixed pump
+power, 171 W for this 8 kW unit, by the pressure loss of the borehole pipes, 14 W at 40 L/⁠min.
+Set <code class="docutils literal notranslate"><span class="pre">hydraulic_pump=True</span></code> and the two <code class="docutils literal notranslate"><span class="pre">variable_…</span></code> options in both runs, and give the loss of
+the exchanger, header and valves as <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code>: it is zero by default.</p>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ground_<wbr/>flow_<wbr/>control=<wbr/>&quot;constant&quot;</span></code> runs the loop at <code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code>
+(by default <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>) of the loop liquid <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, 25 %
+ethylene glycol by default. With <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code> a call sets the flow itself and skips the
+search; the curves above are such calls.</p>
+<dl class="simple">
+<dt>Source temperature</dt><dd><p>Give <code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code> to hold the borehole wall and let the flow change the fluid. Without it the
+coupled GSHP solver takes the wall temperature the model has at that moment (<code class="docutils literal notranslate"><span class="pre">Ts</span></code> at first).
+The default GSHP solver keeps its present fluid temperature, and GSHPB keeps <code class="docutils literal notranslate"><span class="pre">T_source</span></code>; the
+borehole resistance then changes the wall temperature they report and not the cycle.</p>
+</dd>
+<dt>Loop liquid</dt><dd><p>The pump pressure loss, the loop-temperature closure and part of <code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> use the
+properties of water whatever <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> is (<a class="reference internal" href="#ground-flow-modules"><span class="std std-ref">details</span></a>).</p>
+</dd>
+</dl>
+<p>The search limits, the shares of the exchanger resistance and their flow exponents are modelling
+assumptions. The coupled model is not validated against field measurements.</p>
+</section>
+<section id="feasibility-and-reporting">
+<h2>Feasibility and reporting<a class="headerlink" href="#feasibility-and-reporting" title="Link to this heading">#</a></h2>
+<p>Read <code class="docutils literal notranslate"><span class="pre">converged</span></code>, <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> and <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> before a result. A row that is off has
+zero delivered heat, flow and power and a COP of NaN: leave it out of plots and savings. Where the
+ground exchanger is too small for the request, the coupled mode switches the row off
+(<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;ground_<wbr class="in-text"/>hx_<wbr class="in-text"/>capacity_<wbr class="in-text"/>insufficient&quot;</span></code>), and the default mode looks for a
+smaller duty (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>).</p>
+<p>The result key <code class="docutils literal notranslate"><span class="pre">dV_bhe_f</span> <span class="pre">[m3/s]</span></code> is the same flow as <code class="docutils literal notranslate"><span class="pre">ground_flow</span> <span class="pre">[m3/s]</span></code>; <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code>
+is that flow over the rated flow. <code class="docutils literal notranslate"><span class="pre">ground_flow_at_min</span></code> and <code class="docutils literal notranslate"><span class="pre">ground_flow_at_max</span></code> say that the flow
+lies at a limit of the search.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="ground-exchanger-too-small">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">When the ground exchanger is too small</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<ul class="simple">
+<li><p>In the coupled mode, and with a prescribed <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code>, neither model
+reduces the duty. The row is off with <code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-text"/>hx_<wbr class="in-text"/>capacity_<wbr class="in-text"/>insufficient</span></code>,
+distinct from the compressor’s limits. It keeps what the attempt found: <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> is
+false, <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code> is NaN, and <code class="docutils literal notranslate"><span class="pre">Q_HX_available</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_ref_required</span> <span class="pre">[W]</span></code> are
+the heat the exchanger offered and the heat the cycle required.</p></li>
+<li><p>In the default mode both models search for a smaller duty the exchanger
+carries. Where the search finds one, the row runs at it, with
+<code class="docutils literal notranslate"><span class="pre">capacity_clamped=&quot;max&quot;</span></code> and that duty in
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>; the duty need not be the largest one that runs. GSHPB names
+the limit as <code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-text"/>binding=<wbr class="in-text"/>&quot;source_<wbr class="in-text"/>heat_<wbr class="in-text"/>exchanger&quot;</span></code>; GSHP reports
+<code class="docutils literal notranslate"><span class="pre">capacity_binding=&quot;cycle&quot;</span></code>. Where the search finds none, the row is off: GSHP reports
+<code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-text"/>hx_<wbr class="in-text"/>capacity_<wbr class="in-text"/>insufficient</span></code> and GSHPB <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code>. Both
+then report <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> true, the flow ratio zero, those heats zero and
+the capacity ratio NaN.</p></li>
+</ul>
+</div>
+</details><p>The keys of the loop, the exchanger and the search are described in <a class="reference internal" href="../../results/result-keys.html"><span class="doc">Result keys</span></a>.</p>
+</section>
 <section id="example">
 <h2>Example<a class="headerlink" href="#example" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPump</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">GroundSourceHeatPump</span><span class="p">(</span>
-</span><span data-line="4">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R410A&quot;</span><span class="p">,</span> <span class="n">hp_capacity</span><span class="o">=</span><span class="mi">8000</span><span class="p">,</span> <span class="n">V_cmp_ref</span><span class="o">=</span><span class="mf">1.2e-5</span><span class="p">,</span>
-</span><span data-line="5">    <span class="n">UA_ground_rated</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span> <span class="n">UA_iu_rated</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span>
-</span><span data-line="6">    <span class="n">N_1</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">N_2</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">H_b</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">B</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">Ts</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
-</span><span data-line="7">    <span class="n">ground_flow_ref_lpm</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span> <span class="n">ground_flow_constant_lpm</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span>
-</span><span data-line="8">    <span class="n">ground_flow_min_lpm</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">ground_flow_max_lpm</span><span class="o">=</span><span class="mi">96</span><span class="p">,</span>
-</span><span data-line="9">    <span class="n">ground_flow_control</span><span class="o">=</span><span class="s2">&quot;optimal_power&quot;</span><span class="p">,</span>
-</span><span data-line="10">    <span class="n">hydraulic_pump</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">pump_efficiency</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span>
-</span><span data-line="11">    <span class="n">variable_Rb</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">variable_ground_hx_UA</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="12">    <span class="n">m_dot_ref_rated</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span>
-</span><span data-line="13"><span class="p">)</span>
-</span><span data-line="14"><span class="n">row</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
-</span><span data-line="15">    <span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">4000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">T_bhe_wall</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
-</span><span data-line="16"><span class="p">)</span>
-</span><span data-line="17"><span class="k">if</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">]:</span>
-</span><span data-line="18">    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;ground_flow_ratio&quot;</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">])</span>
+</span><span data-line="4">    <span class="n">hp_capacity</span><span class="o">=</span><span class="mi">8000</span><span class="p">,</span>
+</span><span data-line="5">    <span class="n">N_1</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">N_2</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">H_b</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>             <span class="c1"># four boreholes of 100 m</span>
+</span><span data-line="6">    <span class="n">source_fluid</span><span class="o">=</span><span class="s2">&quot;water&quot;</span><span class="p">,</span>
+</span><span data-line="7">    <span class="n">ground_flow_ref_lpm</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span>            <span class="c1"># rated flow of the whole loop</span>
+</span><span data-line="8">    <span class="n">ground_flow_control</span><span class="o">=</span><span class="s2">&quot;optimal_power&quot;</span><span class="p">,</span>
+</span><span data-line="9">    <span class="n">variable_Rb</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">variable_ground_hx_UA</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="10"><span class="p">)</span>
+</span><span data-line="11"><span class="n">row</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">5000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">T_bhe_wall</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;ground_flow_ratio&quot;</span><span class="p">])</span>        <span class="c1"># 0.56 of the rated flow</span>
+</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">])</span>              <span class="c1"># 6.86</span>
 </span></pre></div>
 </div>
-<p>These inputs describe an example 8 kW unit, not a calibrated manufacturer’s product.
-The default search bounds (0.2–1.2), UA resistance fractions (0.5/0.3/0.2) and
-flow exponents (0.8/0.8) are explicit modelling assumptions, not equipment limits
-or validated refrigerant correlations. Supply values appropriate to the case.</p>
 </section>
-<section id="physical-hx-sizing-and-compressor-efficiencies">
-<h2>Physical HX sizing and compressor efficiencies<a class="headerlink" href="#physical-hx-sizing-and-compressor-efficiencies" title="Link to this heading">#</a></h2>
-<p>GSHP sizes its physical ground HX from the leaving-end approach of the coaxial
+<section id="how-it-works">
+<span id="module-boundaries-and-assumptions"></span><span id="control-and-boundaries"></span><span id="physical-hx-sizing-and-compressor-efficiencies"></span><h2>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">#</a></h2>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="ground-exchanger-size">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How the ground exchanger is sized</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">GSHP sizes the ground exchanger from the leaving-end approach of the coaxial
 exchangers of water-to-air units at the rated loop flow
 (<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em>): one value as a
-condenser (<code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code>, cooling, 4.06 K) and one as an evaporator
-(<code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code>, heating, 3.47 K) — 1559 and 1314 W/K for an 8 kW
-unit. <code class="docutils literal notranslate"><span class="pre">ground_hx_ua_per_capacity</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> by default, which keeps this
-approach-temperature sizing. Giving a value selects a proportional rule
-instead, <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span> <span class="pre">=</span> <span class="pre">ground_hx_ua_per_capacity</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> for
-both roles (0.18 K^-1 gives 1440 W/K at 8 kW). An explicit <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code>
+condenser (<code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code>, cooling, 4.06 K) and one as an evaporator
+(<code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code>, heating, 3.47 K), 1559 and 1314 W/⁠K for an 8 kW
+unit with the default loop. <code class="docutils literal notranslate"><span class="pre">ground_hx_ua_per_capacity</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> by default, which keeps
+this sizing. A value selects <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span> <span class="pre">=</span> <span class="pre">ground_hx_ua_per_capacity</span> <span class="pre">*</span> <span class="pre">hp_capacity</span></code> for
+both roles (0.18 K^-1 gives 1440 W/⁠K at 8 kW). An explicit <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code>
 overrides either; given without <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code> it serves both roles.
-The independent air-side <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> reproduces the
-2.79 K leaving-end approach of water-to-air indoor coils at the rated indoor
-airflow, 1082 W/K at 8 kW. The physical UAs remain attached to the same
-hardware in cooling and heating.
-The deprecated <code class="docutils literal notranslate"><span class="pre">UA_cond</span></code>/<code class="docutils literal notranslate"><span class="pre">UA_evap</span></code> inputs keep their cycle-role mapping
-only when explicitly supplied; physical inputs take precedence.</p>
-<p>A proportional coefficient is a reduced-order engineering sizing assumption,
-not an empirical correlation from Longo (2009). Approximately 3 L/min/kW water
-flow, 1.2 times rated capacity as HX duty and a 4 K leaving approach give
-<code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">Cw</span> <span class="pre">*</span> <span class="pre">ln(1</span> <span class="pre">+</span> <span class="pre">Qhx</span> <span class="pre">/</span> <span class="pre">(Cw</span> <span class="pre">*</span> <span class="pre">approach))</span></code>, approximately 0.186 times
-rated capacity; a coefficient near 0.18 therefore needs equipment-specific
-calibration. Longo’s DOI 10.1016/j.expthermflusci.2008.09.004 supports only
-qualitative mass-flux dependence of plate-HX condensation, not the capacity
-coefficient.</p>
-<p>GSHP takes its compressor from the default maps, like every family
-(<a class="reference internal" href="../../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>). The volumetric efficiency sets speed
-through <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">=</span> <span class="pre">eta_v</span> <span class="pre">*</span> <span class="pre">displacement</span> <span class="pre">*</span> <span class="pre">speed</span> <span class="pre">*</span> <span class="pre">suction_density</span></code>. The
-electrical compressor input is <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">m_dot</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code>;
-refrigerant heat balances use the gas’s enthalpy rise <code class="docutils literal notranslate"><span class="pre">E_cmp_ref</span></code>, and the
-shell heat loss <code class="docutils literal notranslate"><span class="pre">E_cmp_loss</span></code> (<code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span></code>, <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> times <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>) is
-outside the refrigerant cycle. System COP and the flow objective include the
-electrical input.</p>
-</section>
-<section id="control-and-boundaries">
-<h2>Control and boundaries<a class="headerlink" href="#control-and-boundaries" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;constant&quot;</span></code> runs the loop at <code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code>
-(by default <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>) of the loop liquid <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, 25 %
-ethylene glycol by default. <code class="docutils literal notranslate"><span class="pre">optimal_power</span></code>
-compares total electrical power at the same requested load: compressor + pump
-+ indoor fan for GSHP, and compressor + pump for GSHPB. It always uses
-hydraulic pump power, even if <code class="docutils literal notranslate"><span class="pre">hydraulic_pump</span></code> is not set. The convenience
-flag <code class="docutils literal notranslate"><span class="pre">variable_ground_flow=True</span></code> selects <code class="docutils literal notranslate"><span class="pre">optimal_power</span></code>. Variable UA and
-variable resistance are separate opt-ins. For a fair control comparison,
-enable the same component physics in both the constant and the optimal case.</p>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_steady(...,</span> <span class="pre">ground_flow_lpm=actual_lpm)</span></code> evaluates a prescribed candidate
-within the explicit actual-flow bounds and skips the flow optimizer. This supports
-objective curves and independent optimum checks. GSHP’s inner solver minimizes
-compressor + pump + indoor-fan power over the indoor approach, subject to ground
-HX duty equality. Its outer solver also compares <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>, including the
-indoor fan. <code class="docutils literal notranslate"><span class="pre">E_cmp_plus_pmp</span> <span class="pre">[W]</span></code> is a component diagnostic only.
-System COP is delivered indoor heat/cooling duty divided by <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>.
-The room temperature supplied to <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> is used by both the cycle
-and the indoor HX and appears unchanged in the output. Omitting it uses the
-constructor’s <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code>; candidate evaluations do not overwrite this setting.</p>
-<p>For GSHP, <code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code> fixes the wall temperature for the steady snapshot,
-and the fluid leaving the borefield is closed against it through Rb* and the
-loop flow, in the coupled solver and in the standard fixed-flow solver alike.
-When it is omitted, the coupled solver uses the model’s current wall
-temperature (initially <code class="docutils literal notranslate"><span class="pre">Ts</span></code>), while the standard solver keeps the model’s
-current fluid outlet temperature <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span></code> (initially <code class="docutils literal notranslate"><span class="pre">Ts</span></code>) as a fixed
-source-fluid boundary.
-For GSHPB, <code class="docutils literal notranslate"><span class="pre">T_source</span></code> is the prescribed BHE outlet fluid temperature. Supply <code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code> to close the borehole wall/fluid balance
-and make flow-dependent Rb* affect the cycle. Without it, the fixed source-fluid
-boundary is retained, and Rb* affects the inferred wall temperature only.</p>
-<p>In dynamic simulations, each candidate uses the ground response averaged over
-the current step, including the candidate’s own load, without committing a
-load pulse. Only the selected operating point updates
-history. To use the coupled flow mode with an external GSHPB ground coupler,
-give the coupler the optional
-<code class="docutils literal notranslate"><span class="pre">preview_wall_temperature_rise(n,</span> <span class="pre">time_arr,</span> <span class="pre">q_unit)</span></code> method; a coupler
-without it works with the default model.</p>
-</section>
-<section id="module-boundaries-and-assumptions">
-<h2>Module boundaries and assumptions<a class="headerlink" href="#module-boundaries-and-assumptions" title="Link to this heading">#</a></h2>
+The indoor coil (<code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>) has the
+2.79 K leaving-end approach of water-to-air units at the rated indoor
+airflow, 1082 W/⁠K at 8 kW. The other defaults that follow the capacity are on the
+<a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP page</span></a>.</p>
+<p class="sd-card-text">A proportional coefficient is an engineering rule, not an empirical correlation. With
+3 L/⁠min of water per kW, 1.2 times the rated capacity as exchanger duty and a 4 K leaving approach,
+<code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">=</span> <span class="pre">Cw</span> <span class="pre">*</span> <span class="pre">ln(1</span> <span class="pre">+</span> <span class="pre">Qhx</span> <span class="pre">/</span> <span class="pre">(Cw</span> <span class="pre">*</span> <span class="pre">approach))</span></code> is about 0.186 times the
+rated capacity; a coefficient near 0.18 therefore needs calibration for the
+equipment. Longo (2009, DOI 10.1016/j.expthermflusci.2008.09.004) supports only the
+qualitative dependence of condensation in plate exchangers on the mass flux.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="ground-flow-search">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How the flow is searched</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The search compares the objective over a coarse grid of flows, the limits, and the rated flow if
+it lies between them, and then refines the best one. At each flow the GSHP solver also minimises the
+power over the indoor approach. The ground approach is found between 1 and 20 K so that the
+exchanger carries the duty of the cycle within 0.01 W or a relative 1e-⁠5, and the source temperature
+closes within 1e-⁠5 K. An operating point the cycle cannot run is never used to bracket a solution.
+The result is checked against sweeps of the flow. It is not a proof of a global minimum where the
+feasible flows form separate ranges.</p>
+<p class="sd-card-text">In a run over time each flow is tried with the ground response over the whole step, its own load
+included, and only the chosen one enters the load history. A ground coupler of your own needs the
+method <code class="docutils literal notranslate"><span class="pre">preview_<wbr class="in-text"/>wall_<wbr class="in-text"/>temperature_<wbr class="in-text"/>rise(n,</span> <span class="pre">time_arr,</span> <span class="pre">q_unit)</span></code> for this.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">E_cmp_<wbr/>plus_<wbr/>pmp</span> <span class="pre">[W]</span></code> is a diagnostic and not the objective of GSHP.
+<code class="docutils literal notranslate"><span class="pre">flow_optimizer_success</span></code> is false with zero evaluations when no search was run, at constant or
+prescribed flow.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="ground-flow-modules">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Module boundaries and assumptions</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">g_function</span></code> and <code class="docutils literal notranslate"><span class="pre">ground_coupling</span></code> describe ground-to-wall response.
-Loads are extraction-positive W/m; cooling heat rejection is negative.
-A step reports the wall-temperature rise averaged over <code class="docutils literal notranslate"><span class="pre">[t_n,</span> <span class="pre">t_n</span> <span class="pre">+</span> <span class="pre">dt]</span></code>
-(step-mean g-function, own load included); an external coupler should
-return the same quantity, and receives the run’s step length when its
-<code class="docutils literal notranslate"><span class="pre">reset</span></code> accepts a <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> keyword. The step is always the run’s own
-<code class="docutils literal notranslate"><span class="pre">dt_s</span></code>, never the constructor’s. Times past the precomputed horizon recompute the
-g-function rather than extrapolate it.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">borehole</span></code> describes wall-to-fluid resistance in m K/W. The local
-resistance <code class="docutils literal notranslate"><span class="pre">R_b</span></code> and the internal pipe-to-pipe resistance <code class="docutils literal notranslate"><span class="pre">R_a</span></code> come
-from the multipole method; the axial correction is Hellström’s
-<code class="docutils literal notranslate"><span class="pre">R_b</span> <span class="pre">η</span> <span class="pre">coth</span> <span class="pre">η</span></code> (<code class="docutils literal notranslate"><span class="pre">uniform_temperature</span></code>, identical to pygfunction) or
-<code class="docutils literal notranslate"><span class="pre">R_b</span> <span class="pre">+</span> <span class="pre">H²</span> <span class="pre">/</span> <span class="pre">(3</span> <span class="pre">R_a</span> <span class="pre">(ṁ</span> <span class="pre">c_p)²)</span></code> (<code class="docutils literal notranslate"><span class="pre">uniform_heat_flux</span></code>), with
-<code class="docutils literal notranslate"><span class="pre">η</span> <span class="pre">=</span> <span class="pre">H</span> <span class="pre">/</span> <span class="pre">(ṁ</span> <span class="pre">c_p</span> <span class="pre">√(R_b</span> <span class="pre">R_a))</span></code>. <code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code>
-precomputes 101 flow-grid values, including rated flow, and uses PCHIP with
-no extrapolation. A fixed user <code class="docutils literal notranslate"><span class="pre">R_b</span></code> override cannot be combined with it.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pump</span></code> uses Darcy–Weisbach with laminar/Haaland friction. Identical U-tubes
-are in parallel: branch flow is total flow / borehole count; pipe length is
-2H. Branch pressure losses are not added in series. Auxiliary HX, header,
-valve, strainer and common-pipe loss is specified by <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code> [Pa] at
-<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> and scales with flow ratio to <code class="docutils literal notranslate"><span class="pre">dp_aux_exponent</span></code>
-(default 2.0). With <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code> zero, only the BHE loss counts.
-<code class="docutils literal notranslate"><span class="pre">dp_common</span></code> is a deprecated alias of <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code>, with a migration warning;
-it is never an absolute operating-point constant. When you call the
-low-level pump functions with a nonzero auxiliary loss, give them
-<code class="docutils literal notranslate"><span class="pre">volume_flow_ref</span></code> [m³/s]. Constant pump efficiency is assumed; pump
-electrical input heats the loop liquid, as in the default model.
-<code class="docutils literal notranslate"><span class="pre">pipe_inner_diameter</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">2*r_in</span></code>, and a value you supply must
-equal that default.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">heat_exchanger</span></code> uses a constant-temperature refrigerant-side approximation:
-effectiveness = 1 - exp(-UA/(m cp)). UA is the inverse sum of water-side,
-refrigerant-side and constant rated resistances. Variable UA needs
-<code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code>: give it from a documented rating, or leave it to the
-constructor, which solves it at the compressor reference state
-(<a class="reference internal" href="compressor.html"><span class="doc">Compressor</span></a>).
-More flow can increase conductance while reducing effectiveness.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">ground_loop</span></code> owns field units and component settings. <code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code>
-provides the ground-specific closure, root and flow search. System classes
-retain the cycle, load-side control and tank orchestration.</p></li>
+<li><p><strong>Ground to wall</strong> (<a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.g_function" title="tmhp.g_function"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.g_function</span></code></a>, <a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.ground_coupling" title="tmhp.ground_coupling"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.ground_coupling</span></code></a>). Loads are in W per metre
+of total borehole length, <code class="docutils literal notranslate"><span class="pre">N_1</span> <span class="pre">*</span> <span class="pre">N_2</span> <span class="pre">*</span> <span class="pre">H_b</span></code>; extraction is positive and heat rejection negative.
+A step reports the rise of the wall temperature averaged over <code class="docutils literal notranslate"><span class="pre">[t_n,</span> <span class="pre">t_n</span> <span class="pre">+</span> <span class="pre">dt]</span></code>, its own load
+included. An external coupler returns the same quantity and receives the step length when its
+<code class="docutils literal notranslate"><span class="pre">reset</span></code> accepts a <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> keyword. Times past the computed horizon recompute the g-function.</p></li>
+<li><p><strong>Wall to fluid</strong> (<a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.borehole" title="tmhp.borehole"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borehole</span></code></a>). The resistance is that of <a class="reference internal" href="ground-response.html"><span class="doc">Ground response</span></a>.
+<code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> computes it at 101 flows and at the rated and the constant flow, and interpolates
+without extrapolation. It cannot be combined with an <code class="docutils literal notranslate"><span class="pre">R_b</span></code> of your own.</p></li>
+<li><p><strong>Pump</strong> (<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.pump</span></code>). Darcy–Weisbach with laminar or Haaland friction. The boreholes are in
+parallel: each takes its share of the total flow through a pipe of length <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">H_b</span></code>, and their
+losses are not added. Constant pump efficiency is assumed; pump
+electrical input heats the loop liquid, as in the default model. <code class="docutils literal notranslate"><span class="pre">pipe_inner_diameter</span></code> is
+<code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">*</span> <span class="pre">r_in</span></code>, and another value is refused. <code class="docutils literal notranslate"><span class="pre">dp_common</span></code> is a deprecated name of <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code>.
+A direct call of the pump functions with an auxiliary loss needs <code class="docutils literal notranslate"><span class="pre">volume_flow_ref</span></code> [m³/⁠s].</p></li>
+<li><p><strong>Exchanger</strong> (<a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.heat_exchanger" title="tmhp.heat_exchanger"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.heat_exchanger</span></code></a>). The refrigerant side has one temperature, so the
+effectiveness is <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">exp(-UA</span> <span class="pre">/</span> <span class="pre">(m</span> <span class="pre">cp))</span></code>. UA combines a water-side, a refrigerant-side and a
+constant resistance (0.5, 0.3 and 0.2 of the rated one) with flow exponents of 0.8. More flow can
+raise the conductance and lower the effectiveness. The rated refrigerant flow <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code>
+comes from the compressor’s reference state (<a class="reference internal" href="compressor.html"><span class="doc">Compressor</span></a>) unless you give a documented one.</p></li>
+<li><p><strong>Compressor.</strong> The maps every family uses (<a class="reference internal" href="compressor.html"><span class="doc">Compressor</span></a>). The objective counts the
+electrical input <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code>; the shell heat loss stays outside the refrigerant cycle.</p></li>
 </ul>
-<p>The loop liquid is the model’s <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>: its properties enter the
+<p class="sd-card-text">The loop liquid is the model’s <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>: its properties enter the
 source-side heat balance and the computed borehole resistance, while the pump
 pressure loss and the loop-temperature closure of the coupled mode use the
 properties of water. <code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> uses both: it converts the loop flow to a
 mass flow with the density of water and uses the heat capacity of water, and
 it computes the convection inside the pipe with the density, viscosity and
 thermal conductivity of the loop liquid. A liquid other than water given with
-<code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> issues a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>. The model has no detailed
-heat-exchanger geometry or header network, and it is not validated against
-field measurements. The public functions in <code class="docutils literal notranslate"><span class="pre">enex_functions</span></code>,
-<code class="docutils literal notranslate"><span class="pre">hx_fan</span></code>, <code class="docutils literal notranslate"><span class="pre">g_function</span></code> and <code class="docutils literal notranslate"><span class="pre">heat_transfer</span></code> are imports of the
-corresponding implementations.</p>
-</section>
-<section id="feasibility-and-reporting">
-<h2>Feasibility and reporting<a class="headerlink" href="#feasibility-and-reporting" title="Link to this heading">#</a></h2>
-<p>The coupled solver requires ground HX duty equality (absolute tolerance 0.01 W
-or relative tolerance 1e-5), source temperature closure (1e-5 K), valid cycle
-states, compressor speed/pressure limits and delivery of the requested load.
-The ground approach is searched over the existing 1–20 K interval. Valid
-neighbouring samples bracket a root; invalid cycle points are never treated
-as valid residuals. Flow selection compares a coarse grid, the bounds, rated
-flow if in range, and a bounded scalar refinement. This numerical search is
-checked against explicit flow sweeps; it is not a proof of a global minimum
-for arbitrary disconnected feasible domains.</p>
-<p>Inspect <code class="docutils literal notranslate"><span class="pre">converged</span></code>, <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> and <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. The modes treat a
-ground exchanger too small for the request differently.</p>
-<ul class="simple">
-<li><p>In the coupled mode, and with a prescribed <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code>, neither model
-reduces the duty. The row is off with <code class="docutils literal notranslate"><span class="pre">ground_hx_capacity_insufficient</span></code>,
-distinct from the compressor’s limits: zero delivered heat and operating
-power and NaN COP. The row keeps what the attempt found: <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> is
-false, the selected flow ratio (<code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code>) is NaN, and the heat
-the exchanger offered and the heat the cycle required are kept in
-<code class="docutils literal notranslate"><span class="pre">Q_HX_available</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_required</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">hx_capacity_margin</span> <span class="pre">[W]</span></code>
-and <code class="docutils literal notranslate"><span class="pre">hx_capacity_ratio</span></code>.</p></li>
-<li><p>In the default mode both models search for a smaller duty the exchanger
-carries. Where the search finds one, the row runs at it, with
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped=&quot;max&quot;</span></code> and that duty in
-<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>; the duty need not be the largest one that runs. GSHPB names
-the limit as <code class="docutils literal notranslate"><span class="pre">capacity_binding=&quot;source_heat_exchanger&quot;</span></code>; GSHP reports
-<code class="docutils literal notranslate"><span class="pre">capacity_binding=&quot;cycle&quot;</span></code>. Where the search finds none, the row is off
-with zero delivered heat and operating power and NaN COP: GSHP reports
-<code class="docutils literal notranslate"><span class="pre">ground_hx_capacity_insufficient</span></code> and GSHPB <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code>. Both
-then report <code class="docutils literal notranslate"><span class="pre">hx_feasible</span></code> true, the flow ratio zero, those heats zero and
-the capacity ratio NaN.</p></li>
-</ul>
-<p>Results include <code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_bhe_f</span> <span class="pre">[m3/s]</span></code>,
-<code class="docutils literal notranslate"><span class="pre">m_dot_borehole</span> <span class="pre">[kg/s]</span></code>, <code class="docutils literal notranslate"><span class="pre">R_b_eff</span> <span class="pre">[mK/W]</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ground</span> <span class="pre">[W/K]</span></code>,
-<code class="docutils literal notranslate"><span class="pre">E_cmp_plus_pmp</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_optimizer_success</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_optimizer_nfev</span></code>,
-<code class="docutils literal notranslate"><span class="pre">flow_bound_active</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_HX_available</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_required</span> <span class="pre">[W]</span></code>,
-<code class="docutils literal notranslate"><span class="pre">hx_capacity_margin</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">hx_capacity_ratio</span></code>, <code class="docutils literal notranslate"><span class="pre">approach_solver_success</span></code>
-and <code class="docutils literal notranslate"><span class="pre">approach_at_bound</span></code>. <code class="docutils literal notranslate"><span class="pre">flow_optimizer_success=False</span></code> with zero evaluations
-means optimization was not run in constant/prescribed-flow mode.</p>
-<p>For resistance units and flow conventions, see the
+<code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code> issues a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">variable_<wbr/>ground_<wbr/>flow=<wbr/>True</span></code> is a short form of <code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-text"/>flow_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;optimal_<wbr class="in-text"/>power&quot;</span></code>.
+<code class="docutils literal notranslate"><span class="pre">UA_cond</span></code> and <code class="docutils literal notranslate"><span class="pre">UA_evap</span></code> are deprecated inputs that keep their role in the cycle; the physical
+inputs take precedence. For resistance units and flow conventions, see the
 <a class="reference external" href="https://pygfunction.readthedocs.io/en/stable/modules/pipes.html">pygfunction pipe documentation</a>.</p>
-</section>
-<section id="rated-flow-is-independent-of-limits">
-<span id="reference-flow-is-independent-of-limits"></span><h2>Rated flow is independent of limits<a class="headerlink" href="#rated-flow-is-independent-of-limits" title="Link to this heading">#</a></h2>
-<p>Four flow inputs have separate roles: <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> (the rated loop
-flow, a fixed normalization), <code class="docutils literal notranslate"><span class="pre">ground_flow_constant_lpm</span></code> (constant command)
-and <code class="docutils literal notranslate"><span class="pre">ground_flow_min_lpm</span></code> / <code class="docutils literal notranslate"><span class="pre">ground_flow_max_lpm</span></code> (search limits).
-Increasing the maximum never changes the water denominator, the rated UA or
-the rated/setpoint Rb* anchors. UA and fan power may exceed their rated values. See <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>
-for the ground-loop and fan inputs, their limits and their defaults.</p>
-</section>
-<section id="auxiliary-pressure-drop-and-operating-limits">
-<h2>Auxiliary pressure drop and operating limits<a class="headerlink" href="#auxiliary-pressure-drop-and-operating-limits" title="Link to this heading">#</a></h2>
+</div>
+</details></section>
+<section id="flow-inputs">
+<span id="rated-flow-is-independent-of-limits"></span><span id="reference-flow-is-independent-of-limits"></span><span id="loop-flow-inputs"></span><h2>Flow inputs<a class="headerlink" href="#flow-inputs" title="Link to this heading">#</a></h2>
+<p>Four inputs give the flow of the whole loop in L/⁠min. Each has one role, and a change of one leaves
+the others as they are.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 48.0%" />
+<col style="width: 22.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>Role</p></th>
+<th class="head"><p>By default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-cell"/>flow_<wbr class="in-cell"/>ref_<wbr class="in-cell"/>lpm</span></code></p></td>
+<td><p>The rated flow. The rated conductance of the exchanger, the rated borehole resistance and
+<code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code> hold at it.</p></td>
+<td><p>follows the capacity</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-cell"/>flow_<wbr class="in-cell"/>constant_<wbr class="in-cell"/>lpm</span></code></p></td>
+<td><p>The flow of the constant control.</p></td>
+<td><p>the rated flow</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-cell"/>flow_<wbr class="in-cell"/>min_<wbr class="in-cell"/>lpm</span></code>, <code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-cell"/>flow_<wbr class="in-cell"/>max_<wbr class="in-cell"/>lpm</span></code></p></td>
+<td><p>The limits of the search. The constant flow, and a flow given in a call, have to lie between
+them; another value raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></td>
+<td><p>0.2 and 1.2 times the rated flow</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The rated flow is <code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(ρc</span> <span class="pre">×</span> <span class="pre">3</span> <span class="pre">K)</span></code> for both families, with <code class="docutils literal notranslate"><span class="pre">ρc</span></code> the volumetric
+heat capacity of the loop liquid. With the default loop liquid, 25 % ethylene glycol
+(<code class="docutils literal notranslate"><span class="pre">source_fluid=&quot;MEG-25%&quot;</span></code>), that is 15.4 L/⁠min for the default 4 kW GSHP and 30.8 L/⁠min for the
+default 8 kW GSHPB (14.3 and 28.7 L/⁠min with water); see <a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP capacity defaults</span></a>.</p>
+<p>A rated value is not a limit. In a study that keeps the rated and the constant flow at 24 L/⁠min and
+lets the model choose between 9.6 and 36 L/⁠min, the conductance of the exchanger at 36 L/⁠min is above
+the rated one if it follows the flow: 753 against 659 W/⁠K for the default GSHP with water.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="two-controls-at-one-flow">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Two controls at one flow</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">ground_<wbr/>flow_<wbr/>control=<wbr/>&quot;optimal_<wbr/>power&quot;</span></code> always computes the pump power with the hydraulic pump
+model. With that model on for the constant control as well (<code class="docutils literal notranslate"><span class="pre">hydraulic_pump=True</span></code>), forcing
+<code class="docutils literal notranslate"><span class="pre">&quot;optimal_power&quot;</span></code> with <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code> to the constant flow gives the operating point of
+<code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-text"/>flow_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;constant&quot;</span></code>: the same ground UA, effective borehole resistance, refrigerant
+flow, compressor pressures, and pump, compressor and total power.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="older-flow-inputs">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Older names of the inputs</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">dV_b_<wbr/>f_<wbr/>lpm</span></code> is a deprecated name of <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code>. <code class="docutils literal notranslate"><span class="pre">ground_flow_min_ratio</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ground_flow_max_ratio</span></code> gave the limits as a ratio to the rated flow, and the argument
+<code class="docutils literal notranslate"><span class="pre">ground_flow_ratio</span></code> of <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> the flow of one call. All of them still work, with a
+<code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code>, and the inputs in L/⁠min take precedence. <code class="docutils literal notranslate"><span class="pre">model.dV_b_f_m3s</span></code> is the rated
+flow in m³/⁠s.</p>
+</div>
+</details></section>
+<section id="pressure-loss-of-the-loop">
+<span id="ashrae-pressure-budget-calibration"></span><span id="auxiliary-pressure-drop-and-operating-limits"></span><h2>Pressure loss of the loop<a class="headerlink" href="#pressure-loss-of-the-loop" title="Link to this heading">#</a></h2>
+<p>The pressure loss has two terms. One is the loss of the borehole pipes at the flow of one borehole.
+The other is everything else in the loop (exchanger, header, valves, strainer), given as
+<code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code> [Pa] at the rated flow of the whole loop. It is zero by default, and a value above zero
+switches the hydraulic pump on. The results give both terms and the total:
+<code class="docutils literal notranslate"><span class="pre">ground_pressure_drop_bhe</span> <span class="pre">[Pa]</span></code>, <code class="docutils literal notranslate"><span class="pre">ground_pressure_drop_aux</span> <span class="pre">[Pa]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ground_pressure_drop_total</span> <span class="pre">[Pa]</span></code>. The height of the borehole does not count in a closed loop.</p>
+<p>Where the losses of the exchanger and the header are not known,
+<code class="docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>pump.<wbr class="in-text"/>calc_<wbr class="in-text"/>aux_<wbr class="in-text"/>loss_<wbr class="in-text"/>from_<wbr class="in-text"/>ashrae_<wbr class="in-text"/>grade</span></code> turns an ASHRAE pumping grade into <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code>.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="ground-pressure-sources">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Equations and sources</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[ \begin{align}\begin{aligned}\Delta p_{total}(\dot V) = \Delta p_{BHE}(\dot V)
   + \Delta p_{aux,ref}(\dot V/\dot V_{ref})^{n_{\Delta p}}\\E_{pmp} = \Delta p_{total}\dot V / \eta_{pmp}\end{aligned}\end{align} \]</div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">dp_aux_ref=0.0</span></code> and <code class="docutils literal notranslate"><span class="pre">dp_aux_exponent=2.0</span></code> are shared GSHP/GSHPB defaults.
-A nonzero auxiliary loss activates hydraulic pump evaluation. The rated flow
-is independent of the maximum; ratios above one are supported. BHE pressure
-uses branch flow and auxiliary pressure uses field-total flow. Diagnostics
-<code class="docutils literal notranslate"><span class="pre">ground_pressure_drop_bhe</span> <span class="pre">[Pa]</span></code>, <code class="docutils literal notranslate"><span class="pre">ground_pressure_drop_aux</span> <span class="pre">[Pa]</span></code> and
-<code class="docutils literal notranslate"><span class="pre">ground_pressure_drop_total</span> <span class="pre">[Pa]</span></code> expose each contribution;
-<code class="docutils literal notranslate"><span class="pre">ground_pressure_drop</span> <span class="pre">[Pa]</span></code> is an alias for the total.</p>
-<p>Keep the constant-flow setpoint within the stated minimum and maximum, also in
-direct controller calls. An invalid setpoint raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>;
-it is not silently clamped. Valid constant control uses the same setpoint at
-every active load, and zero flow/power is reserved for off or failed points.</p>
-<p>Generic ASHRAE fan control holds the airflow within 15–100 % of the fixed
-rated flow. Hardware limits may narrow this interval; explicit custom fan curves
-permit independently declared ranges. The unchanged empirical power curve
-has no added electrical floor. Below-minimum duty clamps the airflow but
-remains thermally infeasible until the indoor approach closes the heat duty.
-A failed point is excluded from plots and savings, rather than interpreted
-as zero-power operation. See <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>.</p>
-<p>ASHRAE 2024 Systems and Equipment Chapter 44, Hydronic System Curves, supports
-approximately quadratic system resistance. ASHRAE 2023 Applications SI
-Chapter 35, Table 8, provides closed-loop GSHP pumping/head guidelines. These
-are modeling guidance, not measured loss data for any specific installation.
-Static borehole elevation head is not added to this closed-loop model.</p>
-</section>
-<section id="ashrae-pressure-budget-calibration">
-<h2>ASHRAE pressure-budget calibration<a class="headerlink" href="#ashrae-pressure-budget-calibration" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">tmhp.pump.calc_aux_loss_from_ashrae_grade</span></code> derives equivalent auxiliary
-resistance from grade A-D and an explicit total rated flow (<code class="docutils literal notranslate"><span class="pre">volume_flow_ref</span></code>), borehole
-geometry and fluid properties. Its single source is Kavanaugh &amp; Rafferty
-(2014), ASHRAE, <em>Geothermal Heating and Cooling: Design of Ground-Source
-Heat Pump Systems</em>, Table 6.2, p. 185. The finite upper boundaries are
-140, 210, 280 and 420 kPa. Grade F has no finite upper boundary.</p>
-<p>The helper subtracts one parallel branch’s straight-pipe pressure loss
-from the budget. Pass its <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code> to the heat pump with the same
-<code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> and <code class="docutils literal notranslate"><span class="pre">dp_aux_exponent=2</span></code>. <code class="docutils literal notranslate"><span class="pre">K_aux</span></code> is based on
-total flow in the auxiliary pipe; <code class="docutils literal notranslate"><span class="pre">K_aux_branch</span></code> uses branch flow.
-These are equivalent loop resistances, not measured fitting coefficients.</p>
-<p>The source table assumes 3 L/min/kW and 70% hydraulic efficiency. Applying
-its pressure boundary at a caller-selected flow is an explicit modeling
-assumption, not a pumping-grade certification. The helper does not change
-the rated flow, heat-exchanger UA or the electrical pump performance map.</p>
-</section>
+<p class="sd-card-text">The exponent is <code class="docutils literal notranslate"><span class="pre">dp_aux_exponent</span></code>, 2 by default. ASHRAE 2024 Systems and Equipment Chapter 44,
+Hydronic System Curves, supports approximately quadratic system resistance. ASHRAE 2023
+Applications SI Chapter 35, Table 8, provides closed-loop GSHP pumping and head guidelines. They
+are modelling guidance, not measured losses of an installation.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="ashrae-grade-to-loss">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">From an ASHRAE pumping grade to the loss</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The grades A to D end at 140, 210, 280 and 420 kPa for the whole loop; grade F has no upper
+boundary (Kavanaugh and Rafferty 2014, <em>Geothermal Heating and Cooling: Design of Ground-Source
+Heat Pump Systems</em>, ASHRAE, Table 6.2, p. 185). The function takes the grade, the total rated
+flow (<code class="docutils literal notranslate"><span class="pre">volume_flow_ref</span></code>), the borehole geometry and the fluid properties, and subtracts the
+straight-pipe loss of one borehole from the boundary. Pass its <code class="docutils literal notranslate"><span class="pre">dp_aux_ref</span></code> to the heat pump
+with the same <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> and <code class="docutils literal notranslate"><span class="pre">dp_aux_exponent=2</span></code>. <code class="docutils literal notranslate"><span class="pre">K_aux</span></code> is based on the total
+flow in the auxiliary pipe and <code class="docutils literal notranslate"><span class="pre">K_aux_branch</span></code> on the flow of one borehole. Both are equivalent
+resistances of the loop, not measured fitting coefficients.</p>
+<p class="sd-card-text">The source table assumes 3 L/⁠min/⁠kW and 70 % hydraulic efficiency. To apply its boundary at a flow
+of your own is a modelling assumption, not a certified pumping grade. The function changes neither
+the rated flow nor the conductance of the exchanger nor the performance map of the pump.</p>
+</div>
+</details></section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -526,16 +598,16 @@ the rated flow, heat-exchanger UA or the electrical pump performance map.</p>
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="ground-response.html">
+    <a href="bore-fields.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Ground response</div></div>
+        <span>Previous</span><div class="title">Bore fields and pipe configurations</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="subsystems.html">
+    <a href="loop-liquid.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Solar collector, PV and battery</div>
+        <div class="title">Loop liquid</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>
@@ -577,11 +649,13 @@ the rated flow, heat-exchanger UA or the electrical pump performance map.</p>
       <script src="../../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

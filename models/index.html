@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Choose the source and the demand to find a Python class and a steady-state example. Temperatures in these examples are in °C and loads are in watts. For constructor options and method signatures, s..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -261,7 +270,7 @@ For constructor options and method signatures, see the <a class="reference inter
   <output class="model-announcement"></output>
 </form><div class="model-example air-dhw docutils container">
 <p><a class="reference internal" href="ashpb.html"><span class="doc">AirSourceHeatPumpBoiler</span></a> (ASHPB)</p>
-<p>Charge a 50 °C domestic hot-water (DHW) tank with outdoor air at 7 °C.
+<p>Charge a 50 °C domestic hot-water (DHW) tank with outdoor air at 7 °C.
 A positive <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> requests heat for the tank.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
@@ -276,7 +285,7 @@ A positive <code class="docutils literal notranslate"><span class="pre">Q_ref_ta
 </div>
 <div class="model-example air-heating docutils container">
 <p><a class="reference internal" href="ashp.html"><span class="doc">AirSourceHeatPump</span></a> (ASHP)</p>
-<p>Heat a room at 20 °C. For space heating, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is negative.</p>
+<p>Heat a room at 20 °C. For space heating, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is negative.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span>
@@ -289,7 +298,7 @@ A positive <code class="docutils literal notranslate"><span class="pre">Q_ref_ta
 </div>
 <div class="model-example air-cooling docutils container">
 <p><a class="reference internal" href="ashp.html"><span class="doc">AirSourceHeatPump</span></a> (ASHP)</p>
-<p>Cool a room at 27 °C. For space cooling, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is positive.</p>
+<p>Cool a room at 27 °C. For space cooling, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is positive.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span>
@@ -302,7 +311,7 @@ A positive <code class="docutils literal notranslate"><span class="pre">Q_ref_ta
 </div>
 <div class="model-example ground-dhw docutils container">
 <p><a class="reference internal" href="gshpb.html"><span class="doc">GroundSourceHeatPumpBoiler</span></a> (GSHPB)</p>
-<p>Charge a 50 °C domestic hot-water (DHW) tank with a ground loop entering at 10 °C.
+<p>Charge a 50 °C domestic hot-water (DHW) tank with a ground loop entering at 10 °C.
 A positive <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> requests heat for the tank.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
 </span><span data-line="2">
@@ -317,9 +326,9 @@ A positive <code class="docutils literal notranslate"><span class="pre">Q_ref_ta
 </div>
 <div class="model-example ground-heating docutils container">
 <p><a class="reference internal" href="gshp.html"><span class="doc">GroundSourceHeatPump</span></a> (GSHP)</p>
-<p>Heat a room at 20 °C. For space heating, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is negative.
+<p>Heat a room at 20 °C. For space heating, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is negative.
 <code class="docutils literal notranslate"><span class="pre">T0</span></code> is the reference (dead-state) temperature for exergy and for the reported air
-energy flows; it does not change <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> or <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>. The undisturbed ground defaults to 16 °C.</p>
+energy flows; it does not change <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> or <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>. The undisturbed ground defaults to 16 °C.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPump</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">GroundSourceHeatPump</span><span class="p">()</span>
@@ -332,9 +341,9 @@ energy flows; it does not change <code class="docutils literal notranslate"><spa
 </div>
 <div class="model-example ground-cooling docutils container">
 <p><a class="reference internal" href="gshp.html"><span class="doc">GroundSourceHeatPump</span></a> (GSHP)</p>
-<p>Cool a room at 27 °C. For space cooling, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is positive.
+<p>Cool a room at 27 °C. For space cooling, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is positive.
 <code class="docutils literal notranslate"><span class="pre">T0</span></code> is the reference (dead-state) temperature for exergy and for the reported air
-energy flows; it does not change <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> or <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>. The undisturbed ground defaults to 16 °C.</p>
+energy flows; it does not change <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> or <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>. The undisturbed ground defaults to 16 °C.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPump</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">GroundSourceHeatPump</span><span class="p">()</span>
@@ -347,7 +356,7 @@ energy flows; it does not change <code class="docutils literal notranslate"><spa
 </div>
 <div class="model-example water-dhw docutils container">
 <p><a class="reference internal" href="wshpb.html"><span class="doc">WaterSourceHeatPumpBoiler</span></a> (WSHPB)</p>
-<p>Charge a 50 °C domestic hot-water (DHW) tank with source water entering at 10 °C.
+<p>Charge a 50 °C domestic hot-water (DHW) tank with source water entering at 10 °C.
 A positive <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> requests heat for the tank.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">WaterSourceHeatPumpBoiler</span>
 </span><span data-line="2">
@@ -406,18 +415,18 @@ refrigerants and rating conditions.</p>
 All other families support steady and dynamic runs. The GSHPB has no
 point-state <code class="docutils literal notranslate"><span class="pre">step()</span></code>: the borehole temperature depends on its history
 (<a class="reference internal" href="../concepts/shared/ground-response.html"><span class="doc">Ground response</span></a>), so run a schedule with <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code>.</p>
-<figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/source_sink_matrix.svg"><img alt="Air and ground sources serve both tank charging and space conditioning. The water loop serves tank charging only." src="../_images/source_sink_matrix.svg" style="width: 100%;" />
+<figure class="align-center" id="source-sink-matrix">
+<span id="id1"></span><a class="reference internal image-reference" href="../_images/source_sink_matrix.svg"><img alt="Air and ground sources serve both tank charging and space conditioning. The water loop serves tank charging only." src="../_images/source_sink_matrix.svg" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">The five families share the same refrigerant cycle and diagnostics.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+<p><span class="caption-text">The five families share the same refrigerant cycle and diagnostics.</span><a class="headerlink" href="#source-sink-matrix" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 <p>The ASHPB (air-to-water) and the ASHP (air-to-air) are compared with
 manufacturer catalogues (see <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>). The GSHPB, GSHP and
 WSHPB solve the same refrigerant cycle; the test suite runs them at
 representative operating points, without a catalogue comparison.
-<a class="reference internal" href="../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpEmpirical</span></code></a> is documented on the GSHP page as
+<a class="reference internal" href="../api/models/gshp.html#tmhp.gshp_empirical.GroundSourceHeatPumpEmpirical" title="tmhp.GroundSourceHeatPumpEmpirical"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>Ground<wbr class="in-text"/>Source<wbr class="in-text"/>Heat<wbr class="in-text"/>Pump<wbr class="in-text"/>Empirical</span></code></a> is documented on the GSHP page as
 a faster EquationFit alternative; it does not solve the refrigerant cycle and
 is not one of the families in the table above.</p>
 <div class="toctree-wrapper compound">
@@ -426,7 +435,7 @@ is not one of the families in the table above.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -487,7 +496,7 @@ is not one of the families in the table above.</p>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="tmhp.calibrate_compressor() finds the scale ( compressor_scale, see Default compressor efficiencies in ASHPB theory) that makes a model follow a product’s published operating points. Give it a func..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -239,7 +249,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="calibrate-the-compressor-to-a-catalogue">
 <span id="ashpb-compressor-calibration"></span><h1>Calibrate the compressor to a catalogue<a class="headerlink" href="#calibrate-the-compressor-to-a-catalogue" title="Link to this heading">#</a></h1>
-<p><a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> finds the scale (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, see
+<p><a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>calibrate_<wbr/>compressor()</span></code></a> finds the scale (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, see
 Default compressor efficiencies in <a class="reference internal" href="../concepts/models/ashpb.html"><span class="doc">ASHPB theory</span></a>) that makes a
 model follow a product’s published operating points. Give it a function that
 builds the model for a scale, and the catalogue as a table:</p>
@@ -256,7 +266,7 @@ builds the model for a scale, and the catalogue as a table:</p>
 </span><span data-line="11"><span class="n">cal</span><span class="o">.</span><span class="n">plot_parity</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_stages</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">&quot;eta_ov&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>Each row is solved with <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at the EN 14511 water boundary –
+<p>Each row is solved with <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at the EN 14511 water boundary –
 the water enters the standard’s rise below the leaving temperature, at the
 flow that carries the published duty – as the validation harness and the
 EnergyPlus plugin do. <code class="docutils literal notranslate"><span class="pre">table=&quot;duty&quot;</span></code> (the default) reads rows at a published
@@ -265,6 +275,15 @@ the model is asked for 1.5 times the row’s duty and must stop at its capacity
 ceiling below that request; the row’s duty and COP are then compared with the
 ceiling’s. A published discharge temperature
 (<code class="docutils literal notranslate"><span class="pre">T_dis</span></code>) and compressor speed (<code class="docutils literal notranslate"><span class="pre">rps</span></code>) are used when the table has them.</p>
+<figure aria-label="Deviation of the model COP from the catalogue for three units, point by point, before and after calibration. The mean deviation goes from −4.8 to 0.0 % for the R32 unit, from 6.0 to −0.6 % for the R410A unit and from 4.8 to 0.1 % for the R290 unit." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/calibration-points.json?v=8ec0b8c7" id="calibration-points-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Mean deviation of each unit</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Mean deviation of each unit"><table><thead><tr><th scope="col">Unit</th><th scope="col">Mean absolute, default [%]</th><th scope="col">Mean absolute, calibrated [%]</th><th scope="col">Mean, default [%]</th><th scope="col">Mean, calibrated [%]</th></tr></thead><tbody><tr><td>WH-MXC09J3E8, R32, 9 kW</td><td>6.5</td><td>5.6</td><td>−4.8</td><td>0.0</td></tr><tr><td>WH-UQ16HE8, R410A, 16 kW</td><td>8.8</td><td>7.6</td><td>6.0</td><td>−0.6</td></tr><tr><td>WH-WXG16ME8, R290, 16 kW</td><td>4.9</td><td>2.7</td><td>4.8</td><td>0.1</td></tr></tbody></table></div></details><figcaption><p>The deviation of the model at every fitted catalogue point of three heat pumps,
+with the default compressor maps and with the calibrated ones.</p>
+</figcaption></figure>
+<p>One scale describes the whole machine, so it moves the points together. It
+removes the mean deviation and leaves most of the scatter: the mean absolute
+deviation of the R32 unit goes from 6.5 to 5.6 %, of the R410A unit from 8.8 to
+7.6 % and of the R290 unit from 4.9 to 2.7 %. The three are the units whose
+calibration passes the adoption rule below; the other seven of the
+<a class="reference internal" href="../validation/calibrated.html#validation-calibrated-parity"><span class="std std-ref">calibrated catalogues</span></a> keep the default maps.</p>
 <p>The factors are fitted in nested stages, each refitting all its free factors
 and judged against the last adopted one:</p>
 <div class="table-wrapper colwidths-given docutils container">
@@ -286,33 +305,24 @@ and judged against the last adopted one:</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">k_v</span></code>: the table gives the speed, or is a maximum-capacity table</p></td>
 </tr>
 <tr class="row-odd"><td><p>L1</p></td>
-<td><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">k_f</span></code></p></li>
-</ul>
-</td>
+<td><p>also <code class="docutils literal notranslate"><span class="pre">k_f</span></code></p></td>
 <td><p>the table gives the discharge temperature (a heating COP sees
 <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> together)</p></td>
 </tr>
 <tr class="row-even"><td><p>M1, M2</p></td>
-<td><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, then + <code class="docutils literal notranslate"><span class="pre">w_N</span></code></p></li>
-</ul>
-</td>
-<td></td>
+<td><p>also <code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, then <code class="docutils literal notranslate"><span class="pre">w_N</span></code></p></td>
+<td><p>always</p></td>
 </tr>
 <tr class="row-odd"><td><p>M3</p></td>
-<td><ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code></p></li>
-</ul>
-</td>
-<td></td>
+<td><p>also <code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code></p></td>
+<td><p>always</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p>A stage is adopted when its 5-fold cross-validated RMSE of
-<code class="docutils literal notranslate"><span class="pre">ln(COP_model</span> <span class="pre">/</span> <span class="pre">COP_catalogue)</span></code> drops by at least 10 % against the last
-adopted stage, each new factor’s 95 % interval excludes its identity, no two
+<code class="docutils literal notranslate"><span class="pre">ln(COP_model</span> <span class="pre">/</span> <span class="pre">COP_catalogue)</span></code> drops by at least 10 % against the last
+adopted stage, each new factor’s 95 % interval excludes its identity, no two
 free factors correlate beyond <code class="docutils literal notranslate"><span class="pre">|rho|</span> <span class="pre">=</span> <span class="pre">0.95</span></code>, and no new factor rests on its
 search bound (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a>). <strong>The
 thresholds of the rule have no study behind them</strong>; <code class="docutils literal notranslate"><span class="pre">rule=AdoptionRule(...)</span></code>
@@ -329,7 +339,7 @@ with a fixed residual (<a class="reference internal" href="../api/support/refrig
 Diagnostics – a discharge below the isentropic one with the shell loss it
 implies, maps read outside their data – are reported per row and never
 reject a row or a candidate.</p>
-<p><code class="docutils literal notranslate"><span class="pre">cal.to_dict()</span></code> is a JSON-safe record and
+<p><code class="docutils literal notranslate"><span class="pre">cal.<wbr/>to_<wbr/>dict()</span></code> is a JSON-safe record and
 <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.CompressorCalibration.from_dict" title="tmhp.compressor_calibration.CompressorCalibration.from_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_dict()</span></code></a> reads it
 back; a record fitted on other default maps (another
 <code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span></code>) is refused, since the same factors on other maps
@@ -341,7 +351,7 @@ The validation harness has no catalogue adapter for ASHP (air-to-air;
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -398,11 +408,13 @@ The validation harness has no catalogue adapter for ASHP (air-to-air;
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +31,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/refrigerant-and-coolprop.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Choose a working fluid with the ref constructor argument. TMHP uses CoolProp to calculate the refrigerant properties at each state point. To compare fluids, start with Explore the cycle. Choose P–h..." />
+<meta property="og:description" content="Choose a working fluid with the ref constructor argument. TMHP takes the properties of every state point from CoolProp, so a model runs with a pure or pseudo-pure CoolProp refrigerant as long as th..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Choose a working fluid with the ref constructor argument. TMHP uses CoolProp to calculate the refrigerant properties at each state point. To compare fluids, start with Explore the cycle. Choose P–h..." />
+<meta name="description" content="Choose a working fluid with the ref constructor argument. TMHP takes the properties of every state point from CoolProp, so a model runs with a pure or pseudo-pure CoolProp refrigerant as long as th..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -209,10 +219,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#not-supported">Not supported</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#subcritical-operation-r32-r290-r410a-r134a">Subcritical operation (R32, R290, R410A, R134a, &#8230;)</a></li>
-<li><a class="reference internal" href="#supercritical-transcritical-operation-r744-not-supported">Supercritical / transcritical operation (R744) &#8212; not supported</a></li>
-<li><a class="reference internal" href="#mapping-coolprop-errors-to-failure-reason">Mapping CoolProp errors to <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code></a></li>
-<li><a class="reference internal" href="#why-coolprop-specifically">Why CoolProp specifically?</a></li>
+<li><a class="reference internal" href="#the-critical-temperature-is-a-hard-limit">The critical temperature is a hard limit</a></li>
+<li><a class="reference internal" href="#why-coolprop">Why CoolProp</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -249,19 +257,22 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="refrigerants-and-coolprop">
 <h1>Refrigerants and CoolProp<a class="headerlink" href="#refrigerants-and-coolprop" title="Link to this heading">#</a></h1>
-<p>Choose a working fluid with the <code class="docutils literal notranslate"><span class="pre">ref</span></code> constructor argument. TMHP
-uses <a class="reference external" href="https://www.coolprop.org">CoolProp</a> to calculate the
-refrigerant properties at each state point.</p>
-<p>To compare fluids, start with <a class="reference internal" href="../tutorials/visualize-the-cycle.html#cycle-explorer"><span class="std std-ref">Explore the cycle</span></a>.
-Choose <strong>P–h</strong> and compare R32 with R290 at the same source and sink
-temperatures. Read the discharge pressure at point 2, then switch to
-<strong>T–s</strong> to compare discharge temperatures. For a complete boiler
-calculation, follow <a class="reference internal" href="../tutorials/swap-refrigerant.html"><span class="doc">Compare refrigerants</span></a>.</p>
+<p>Choose a working fluid with the <code class="docutils literal notranslate"><span class="pre">ref</span></code> constructor argument. TMHP takes the
+properties of every state point from <a class="reference external" href="https://www.coolprop.org">CoolProp</a>, so
+a model runs with a pure or pseudo-pure CoolProp refrigerant as long as the
+cycle stays subcritical. How hot it can condense is set by the compressor:</p>
+<figure aria-label="Condensing limits of nine refrigerants from 65 °C for R32, R407C and R410A to 100 °C for R600a, each below the critical temperature of the fluid." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/refrigerant-limits.json?v=a5846298" id="refrigerant-limits-theory" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Limits in numbers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Limits in numbers"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Condensing limit [°C]</th><th scope="col">Highest tank set point [°C]</th><th scope="col">Critical temperature [°C]</th><th scope="col">Boiling point at 1 atm [°C]</th></tr></thead><tbody><tr><td>R32</td><td>65</td><td>58.0</td><td>78.1</td><td>−51.6</td></tr><tr><td>R407C</td><td>65</td><td>54.1</td><td>86.2</td><td>−43.6</td></tr><tr><td>R410A</td><td>65</td><td>57.9</td><td>71.3</td><td>−51.4</td></tr><tr><td>R717</td><td>70</td><td>63.0</td><td>132.4</td><td>−33.3</td></tr><tr><td>R1234yf</td><td>75</td><td>68.0</td><td>94.7</td><td>−29.5</td></tr><tr><td>R290</td><td>75</td><td>68.0</td><td>96.7</td><td>−42.1</td></tr><tr><td>R134a</td><td>80</td><td>73.0</td><td>101.1</td><td>−26.1</td></tr><tr><td>R1234ze(E)</td><td>90</td><td>83.0</td><td>109.4</td><td>−19.0</td></tr><tr><td>R600a</td><td>100</td><td>93.0</td><td>134.7</td><td>−11.8</td></tr></tbody></table></div></details><figcaption><p>Each bar ends at the default <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, the condensing temperature of the
+highest pressure the compressors sold for that fluid work at. It always lies
+below the critical temperature, where the cycle of TMHP would end. On the
+right is the highest set point this leaves for the tank of the default ASHPB.</p>
+</figcaption></figure>
+<p>To choose between fluids, see <a class="reference internal" href="../tutorials/swap-refrigerant.html"><span class="doc">Compare refrigerants</span></a>. To see how the
+state points of two fluids differ, use the
+<a class="reference internal" href="../tutorials/visualize-the-cycle.html#cycle-explorer"><span class="std std-ref">Cycle explorer</span></a>.</p>
 <section id="the-contract">
 <h2>The contract<a class="headerlink" href="#the-contract" title="Link to this heading">#</a></h2>
-<p>A CoolProp pure or pseudo-pure refrigerant whose cycle stays subcritical
-(condensing temperature below the critical temperature) is usable out of
-the box:</p>
+<p>These fluids run without further settings, and so do R407C, R717, R1234yf and
+R1234ze(E):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">)</span>        <span class="c1"># difluoromethane</span>
@@ -271,33 +282,74 @@ the box:</p>
 </span><span data-line="7"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R600a&quot;</span><span class="p">)</span>      <span class="c1"># isobutane</span>
 </span></pre></div>
 </div>
-<p>The compressor’s rated speed is solved for each fluid at the model’s rating
-condition (<a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a>), so swapping the fluid keeps the
-rated capacity. A fluid with a low volumetric capacity needs a larger
-compressor for the same duty, and the default displacement of every family
-follows the fluid: it is the displacement a compressor catalogue gives for the
-capacity at the catalogue’s rating point, with the fluid’s own suction density
-and enthalpy rise (<a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>). For the 15 kW default
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> that is 45 cm³/rev with R32, 84 with R290, 110
-with R134a and 203 with R600a, and the rated speed lies between 55 and
-61 rev/s for every one of them, inside the 30–110 rev/s of the data of the
-default compressor maps. The default 8 kW <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code>,
-rated at B0/W55, takes 24 cm³/rev with R32, 45 with R290, 59 with R134a and
-108 with R600a, and is rated at 63 to 72 rev/s (R290 67).</p>
+<p>Swapping the fluid keeps the rated capacity, because the model sizes another
+compressor. The default displacement is the one compressor catalogues give for
+the capacity, with the fluid’s own suction density and enthalpy rise
+(<a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>). The rated speed is then solved at the rating
+condition of the model (<a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a>) and moves little:</p>
+<div class="table-wrapper colwidths-given docutils container" id="id1">
+<table class="docutils align-default" id="id1">
+<caption><span class="caption-text">Default compressor by refrigerant</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+<col style="width: 15.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Model</p></th>
+<th class="head"><p>R32</p></th>
+<th class="head"><p>R290</p></th>
+<th class="head"><p>R134a</p></th>
+<th class="head"><p>R600a</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>15 kW ASHPB: displacement [cm³/⁠rev]</p></td>
+<td><p>45</p></td>
+<td><p>84</p></td>
+<td><p>110</p></td>
+<td><p>203</p></td>
+</tr>
+<tr class="row-odd"><td><p>15 kW ASHPB: rated speed [rev/⁠s]</p></td>
+<td><p>55</p></td>
+<td><p>58</p></td>
+<td><p>61</p></td>
+<td><p>61</p></td>
+</tr>
+<tr class="row-even"><td><p>8 kW GSHPB: displacement [cm³/⁠rev]</p></td>
+<td><p>24</p></td>
+<td><p>45</p></td>
+<td><p>59</p></td>
+<td><p>108</p></td>
+</tr>
+<tr class="row-odd"><td><p>8 kW GSHPB: rated speed [rev/⁠s]</p></td>
+<td><p>63</p></td>
+<td><p>67</p></td>
+<td><p>72</p></td>
+<td><p>72</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Every rated speed lies inside the 30–⁠110 rev/⁠s of the data behind the default
+compressor maps. The machine is thus another one for each fluid. Changing <code class="docutils literal notranslate"><span class="pre">ref</span></code>
+does not predict what happens when an existing heat pump is refilled.</p>
 <section id="not-supported">
 <h3>Not supported<a class="headerlink" href="#not-supported" title="Link to this heading">#</a></h3>
-<p>The cycle assumes subcritical single-stage compression. These are outside
-the supported set:</p>
-<ul>
-<li><p>Refrigerants that become supercritical at DHW temperatures, notably R744
-(see below).</p></li>
-<li><p>User-defined <code class="docutils literal notranslate"><span class="pre">HEOS::</span></code> mixtures. With the reference state left to be
+<p>A refrigerant that becomes supercritical at the temperatures it has to heat, and
+a mixture you define yourself, are outside the models.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How a user-defined mixture fails</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">User-defined <code class="docutils literal notranslate"><span class="pre">HEOS::</span></code> mixtures. With the reference state left to be
 solved (<code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> omitted), construction fails
 in one of two ways.</p>
 <ul class="simple">
 <li><p>With the default compressor displacement, every model raises CoolProp’s
 <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> while it estimates the displacement at the rating point
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_displacement()</span></code>), whatever
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>displacement()</span></code>), whatever
 <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> is: <code class="docutils literal notranslate"><span class="pre">Unable</span> <span class="pre">to</span> <span class="pre">use</span> <span class="pre">input</span> <span class="pre">parameter</span> <span class="pre">[Tcrit]</span></code> for
 <code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.7]&amp;R1234yf[0.3]</span></code>, whose critical point CoolProp does not
 evaluate, and <code class="docutils literal notranslate"><span class="pre">phase</span> <span class="pre">envelope</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">built</span> <span class="pre">to</span> <span class="pre">carry</span> <span class="pre">out</span> <span class="pre">HSU_P_flash</span>
@@ -308,46 +360,36 @@ own <code class="docutils literal notranslate"><span class="pre">ValueError</spa
 as well, <code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.5]&amp;R125[0.5]</span></code> makes the space-conditioning
 models (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>) raise
 <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.reference_state.ReferenceStateError" title="tmhp.reference_state.ReferenceStateError"><code class="xref py py-class docutils literal notranslate"><span class="pre">ReferenceStateError</span></code></a>
-(<code class="docutils literal notranslate"><span class="pre">reference_capacity_inconsistent</span></code>), and the boiler
+(<code class="docutils literal notranslate"><span class="pre">reference_<wbr class="in-text"/>capacity_<wbr class="in-text"/>inconsistent</span></code>), and the boiler
 constructors (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>,
 <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code>, <code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code>) run for
 more than a minute without returning.</p></li>
 </ul>
-<p>With both given, the constructor does not solve the reference state.
+<p class="sd-card-text">With both given, the constructor does not solve the reference state.
 <code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.5]&amp;R125[0.5]</span></code> with <code class="docutils literal notranslate"><span class="pre">V_cmp_ref=45e-6</span></code>, <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>,
 <code class="docutils literal notranslate"><span class="pre">rps_rated=60</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated=0.04</span></code> then builds every model,
 and <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> (cooling and heating) and
 of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> returns the off row, with
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;cycle_invalid&quot;</span></code>, at each of the three points tried
 for each.</p>
-</li>
-</ul>
-<p>CoolProp returns REFPROP-grade equation-of-state values, so the same
-first-principles cycle calculation can be rerun with a different
-working fluid without per-refrigerant curve refitting.</p>
+</div>
+</details></section>
 </section>
-</section>
-<section id="subcritical-operation-r32-r290-r410a-r134a">
-<h2>Subcritical operation (R32, R290, R410A, R134a, …)<a class="headerlink" href="#subcritical-operation-r32-r290-r410a-r134a" title="Link to this heading">#</a></h2>
-<p>The cycle assumes a subcritical condensation pressure: condenser
-inlet is superheated vapour, condenser outlet is subcooled
-liquid, and the saturation dome is the relevant region for
-state-point calculations.</p>
-<p>For refrigerants whose critical temperature is comfortably above
-typical condenser water temperatures (R32: ~78 °C critical, R290:
-~97 °C, R134a: ~101 °C), this assumption holds across the entire
-DHW operating envelope.</p>
-</section>
-<section id="supercritical-transcritical-operation-r744-not-supported">
-<h2>Supercritical / transcritical operation (R744) — not supported<a class="headerlink" href="#supercritical-transcritical-operation-r744-not-supported" title="Link to this heading">#</a></h2>
-<p>R744 (CO₂) has a critical temperature near 31 °C. For DHW heating
-(condenser water at 50–65 °C) the high side would run <em>above</em> the
-critical point — a transcritical cycle. The cycle is written against a
-subcritical-condenser assumption, so R744 is <strong>not supported</strong> on the
-boiler families (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> and the ground- and
-water-source counterparts). Their constructors refuse a refrigerant whose
-critical temperature is not above the delivery set point <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>,
-with or without <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code>:</p>
+<section id="the-critical-temperature-is-a-hard-limit">
+<span id="mapping-coolprop-errors-to-failure-reason"></span><span id="supercritical-transcritical-operation-r744-not-supported"></span><span id="subcritical-operation-r32-r290-r410a-r134a"></span><h2>The critical temperature is a hard limit<a class="headerlink" href="#the-critical-temperature-is-a-hard-limit" title="Link to this heading">#</a></h2>
+<p>The cycle condenses: vapour enters the condenser superheated, passes the
+two-phase region at one pressure and leaves as subcooled liquid. Above the
+critical temperature there is no two-phase region and no condensing temperature
+to solve for. For the refrigerants in the chart the compressor’s limit is reached
+first, so a request that is too hot returns
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code>. With a tank above the critical
+temperature itself the reason is <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>. <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>
+gives the cause and the remedy of both.</p>
+<p>R744 (carbon dioxide) is the refrigerant this excludes. Its critical temperature
+is 31 °C, and water at 50–⁠65 °C can only be heated by a transcritical cycle with a
+gas cooler in place of the condenser. The boilers refuse a refrigerant whose
+critical temperature is not above the delivery set point <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>, with or
+without <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code>:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R744&quot;</span><span class="p">)</span>
 </span><span data-line="2"><span class="c1"># ValueError: ref=&#39;R744&#39;: its critical temperature (31.0 degC) is not above</span>
 </span><span data-line="3"><span class="c1"># the delivery set point T_mix_w_out=40.0 degC, so no subcritical cycle of</span>
@@ -355,57 +397,25 @@ with or without <code class="docutils literal notranslate"><span class="pre">rps
 </span><span data-line="5"><span class="c1"># example R290, R32 or R134a</span>
 </span></pre></div>
 </div>
-<p>A rating point whose condenser would be supercritical (R744 in the
-space-conditioning families, or a boiler asked for colder water than that)
-fails in the reference solve with <code class="docutils literal notranslate"><span class="pre">reference_capacity_inconsistent</span></code>,
-naming the condensing and the critical temperature
-(<a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a>).</p>
-<p>A faithful transcritical model would need a gas-cooler block in place of the
-condenser. The cycle-closure interface (<code class="docutils literal notranslate"><span class="pre">_optimize_operation</span></code>) is
-designed so that swapping the high-side block in is a localised
-change, but TMHP has no such block.</p>
+<p>The space-conditioning models, and a boiler asked for colder water than that, fail
+while the rating point is solved. The message starts with
+<code class="docutils literal notranslate"><span class="pre">reference_<wbr class="in-text"/>capacity_<wbr class="in-text"/>inconsistent</span></code> and names the condensing and the critical
+temperature (<a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a>).</p>
 </section>
-<section id="mapping-coolprop-errors-to-failure-reason">
-<h2>Mapping CoolProp errors to <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code><a class="headerlink" href="#mapping-coolprop-errors-to-failure-reason" title="Link to this heading">#</a></h2>
-<p>CoolProp raises when state queries fall outside the EOS
-envelope — for example, asking for a saturation pressure above
-the critical point, or asking for a property at a state that
-crossed into two-phase by accident. These show up inside
-TMHP as:</p>
+<section id="why-coolprop">
+<span id="why-coolprop-specifically"></span><h2>Why CoolProp<a class="headerlink" href="#why-coolprop" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;cycle_invalid&quot;</span></code> when the cycle couldn’t
-produce a coherent state at all (often the EOS itself rejected
-a query).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code> when the cycle
-produced a state but the HX iteration drifted because a
-property lookup was unstable near a phase boundary.</p></li>
+<li><p><strong>Coverage:</strong> pure and pseudo-pure refrigerants share one call, so the cycle is
+calculated from first principles for each without a curve fit of its own.</p></li>
+<li><p><strong>Quality:</strong> it evaluates published reference equations of state.</p></li>
+<li><p><strong>Licence:</strong> MIT, so it can be installed and redistributed with TMHP.</p></li>
 </ul>
-<p>In both cases the relevant lever is the <em>operating point</em>:
-either move <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> / <code class="docutils literal notranslate"><span class="pre">T0</span></code> / <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> away from
-the EOS edge, or oversize the heat exchanger so the iteration
-doesn’t push so hard. See <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for
-the branching pattern.</p>
-</section>
-<section id="why-coolprop-specifically">
-<h2>Why CoolProp specifically?<a class="headerlink" href="#why-coolprop-specifically" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><strong>Coverage</strong> — every common refrigerant plus most blends, with
-the same call shape.</p></li>
-<li><p><strong>Quality</strong> — REFPROP-grade EOS for the major fluids, validated
-against the same measured property data that commercial property
-packages use.</p></li>
-<li><p><strong>License</strong> — MIT, redistributable.</p></li>
-<li><p><strong>Cost</strong> — pure-Python wrapper over a C++ core, fast enough
-that 100 k state queries per simulation second are not the
-bottleneck.</p></li>
-</ul>
-<p>For state-point helpers and the small wrapper layer this library
-adds, see <a class="reference internal" href="../api/support/refrigerant-thermo.html"><span class="doc">Refrigerant &amp; thermodynamics</span></a>.</p>
+<p>For the state-point helpers TMHP adds, see <a class="reference internal" href="../api/support/refrigerant-thermo.html"><span class="doc">Refrigerant &amp; thermodynamics</span></a>.</p>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -462,11 +472,13 @@ adds, see <a class="reference internal" href="../api/support/refrigerant-thermo.
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/range-chart.js?v=33154133"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

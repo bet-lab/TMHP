@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Use one ASHPB (air-to-water) to check a steady heating point and follow the tank temperature over an hour. The optional tmhp.configuration module groups constructor inputs by component and gives co..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:06:55+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -250,8 +260,8 @@ module groups constructor inputs by component and gives common results
 short names with units. You can use either feature on its own.</p>
 <section id="group-inputs-by-component">
 <h2>Group inputs by component<a class="headerlink" href="#group-inputs-by-component" title="Link to this heading">#</a></h2>
-<p>Start with a 9 kW boiler. Set its thermostat to start charging below 55 °C
-and stop at 65 °C. The example also sets the minimum compressor speed,
+<p>Start with a 9 kW boiler. Set its thermostat to start charging below 55 °C
+and stop at 65 °C. The example also sets the minimum compressor speed,
 the rated water temperature rise and the tank height.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.configuration</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -276,7 +286,7 @@ All groups are optional. Each is a typed dictionary, so your editor can
 suggest field names. Omitted fields keep the model’s defaults. An explicit
 <code class="docutils literal notranslate"><span class="pre">None</span></code> reaches the constructor, which matters for limits such as
 <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>.</p>
-<p>Pass other constructor options directly, as with the 12 °C mains water
+<p>Pass other constructor options directly, as with the 12 °C mains water
 temperature <code class="docutils literal notranslate"><span class="pre">T_sup_w</span></code> above. Specify each name once. Passing
 <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> both in <code class="docutils literal notranslate"><span class="pre">equipment</span></code> and as a separate keyword raises
 <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>, as does giving an air-source model a river velocity.</p>
@@ -285,7 +295,7 @@ three boilers. Choose fields that your model accepts. For example,
 <code class="docutils literal notranslate"><span class="pre">Source(Ts=16.0,</span> <span class="pre">H_b=100.0)</span></code> sets the ground temperature in °C and
 borehole depth in metres on a ground-source model. On the WSHPB,
 <code class="docutils literal notranslate"><span class="pre">H_b</span></code> is the length of a submerged coil and <code class="docutils literal notranslate"><span class="pre">v_river</span></code> is the
-water velocity in m/s. See <a class="reference internal" href="../api/configuration.html"><span class="doc">Configuration and results</span></a>
+water velocity in m/⁠s. See <a class="reference internal" href="../api/configuration.html"><span class="doc">Configuration and results</span></a>
 for the groups. Each model’s API page gives every constructor argument
 under its current name with its default, unit and meaning; for the boiler
 above, see <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.__init__" title="tmhp.AirSourceHeatPumpBoiler.__init__"><code class="xref py py-meth docutils literal notranslate"><span class="pre">__init__()</span></code></a>.
@@ -294,7 +304,7 @@ refrigerant and rating point of each family.</p>
 </section>
 <section id="read-a-steady-operating-point">
 <h2>Read a steady operating point<a class="headerlink" href="#read-a-steady-operating-point" title="Link to this heading">#</a></h2>
-<p>Request 6 kW of heat with 45 °C water and outdoor air at 12 °C. Check the
+<p>Request 6 kW of heat with 45 °C water and outdoor air at 12 °C. Check the
 operating status before interpreting the COP.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">row</span> <span class="o">=</span> <span class="n">boiler</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mf">45.0</span><span class="p">,</span> <span class="n">T0</span><span class="o">=</span><span class="mf">12.0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">6_000</span><span class="p">)</span>
 </span><span data-line="2"><span class="n">point</span> <span class="o">=</span> <span class="n">results</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
@@ -305,14 +315,14 @@ operating status before interpreting the COP.</p>
 </div>
 <p>Both heat values come from <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>. The discharge temperature is
 <code class="docutils literal notranslate"><span class="pre">T_ref_cmp_out</span> <span class="pre">[°C]</span></code>. An absent key gives <code class="docutils literal notranslate"><span class="pre">None</span></code>, so
-<code class="docutils literal notranslate"><span class="pre">point.performance.indoor_heat_W</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> on this boiler. A present
+<code class="docutils literal notranslate"><span class="pre">point.<wbr class="in-text"/>performance.<wbr class="in-text"/>indoor_<wbr class="in-text"/>heat_W</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> on this boiler. A present
 zero or NaN keeps its original meaning. See <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>
 for the sign convention and <a class="reference internal" href="../results/index.html"><span class="doc">Results &amp; troubleshooting</span></a> for operating limits.</p>
 </section>
 <section id="follow-a-time-series">
 <h2>Follow a time series<a class="headerlink" href="#follow-a-time-series" title="Link to this heading">#</a></h2>
-<p>Simulate six ten-minute steps. Draw water at 1 L/min in the middle two
-steps. The grouped fields now return pandas Series with the frame’s index.</p>
+<p>Simulate six ten-minute steps. Draw water at 1 L/⁠min in the middle two
+steps. The grouped fields return pandas Series with the frame’s index.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">dt</span> <span class="o">=</span> <span class="mi">600</span>
@@ -331,16 +341,22 @@ steps. The grouped fields now return pandas Series with the frame’s index.</p>
 </span><span data-line="16">    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Electricity (kWh)&quot;</span><span class="p">,</span> <span class="n">power</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">*</span> <span class="n">dt</span> <span class="o">/</span> <span class="mi">3_600_000</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">run.keys()</span></code> lists all the original columns, including flags and
+<figure aria-label="The tank warms from 50 to 65 °C in two steps, falls to 60.8 °C during the draw and stays there. The compressor delivers 9 kW in the first step, 5.5 kW on average in the second and nothing after that." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/configured-hour.json?v=716c47ac" id="configured-hour-run" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The six steps</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The six steps"><table><thead><tr><th scope="col">Minutes</th><th scope="col">Tank at the end [°C]</th><th scope="col">Heat [kW]</th><th scope="col">Electricity [kW]</th></tr></thead><tbody><tr><td>0–10</td><td>59.3</td><td>9.00</td><td>2.79</td></tr><tr><td>10–20</td><td>65.0</td><td>5.54</td><td>1.99</td></tr><tr><td>20–30</td><td>62.9</td><td>0.00</td><td>0.00</td></tr><tr><td>30–40</td><td>60.8</td><td>0.00</td><td>0.00</td></tr><tr><td>40–50</td><td>60.8</td><td>0.00</td><td>0.00</td></tr><tr><td>50–60</td><td>60.8</td><td>0.00</td><td>0.00</td></tr></tbody></table></div></details><figcaption><p><code class="docutils literal notranslate"><span class="pre">run.<wbr/>tank.<wbr/>temperature_C</span></code> at the end of each step, and <code class="docutils literal notranslate"><span class="pre">run.tank.heat_W</span></code> and
+<code class="docutils literal notranslate"><span class="pre">run.performance.power_W</span></code> averaged over it.</p>
+</figcaption></figure>
+<p>The hour takes 0.80 kWh. The compressor reaches the upper limit of 65 °C partway
+through the second step and stops, so the average of that step is lower. The draw
+does not bring the tank down to 55 °C, and the compressor stays off.</p>
+<p><code class="docutils literal notranslate"><span class="pre">run.<wbr/>keys()</span></code> lists all the original columns, including flags and
 model-specific quantities. The unit filter matches the entire bracketed
 unit, so <code class="docutils literal notranslate"><span class="pre">&quot;W&quot;</span></code> excludes <code class="docutils literal notranslate"><span class="pre">&quot;W/K&quot;</span></code>. To see all temperatures together, use
-<code class="docutils literal notranslate"><span class="pre">frame[list(run.keys(unit=&quot;°C&quot;))]</span></code>. The last calculation integrates
+<code class="docutils literal notranslate"><span class="pre">frame[list(<wbr class="in-text"/>run.<wbr class="in-text"/>keys(<wbr class="in-text"/>unit=<wbr class="in-text"/>&quot;°C&quot;))]</span></code>. The last calculation integrates
 step-average electrical power in watts over the six steps.</p>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -397,11 +413,13 @@ step-average electrical power in watts over the six steps.</p>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/run-chart.js?v=79b76160"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

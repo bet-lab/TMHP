@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +30,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/wshpb.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="For a working example and the main inputs, see the WSHPB guide. Overview: WaterSourceHeatPumpBoiler() uses a prescribed water-loop inlet temperature in °C. Set Q_ref_tank to the heat rate requested..." />
+<meta property="og:description" content="The heats a hot-water tank with heat from water whose temperature you give: a well, a lake, or the loop of another simulation. It is the ground-source boiler with water in place of the ground, and ..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="For a working example and the main inputs, see the WSHPB guide. Overview: WaterSourceHeatPumpBoiler() uses a prescribed water-loop inlet temperature in °C. Set Q_ref_tank to the heat rate requested..." />
+<meta name="description" content="The heats a hot-water tank with heat from water whose temperature you give: a well, a lake, or the loop of another simulation. It is the ground-source boiler with water in place of the ground, and ..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -207,9 +216,10 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#overview">Overview</a></li>
 <li><a class="reference internal" href="#default-sizing">Default sizing</a></li>
+<li><a class="reference internal" href="#where-the-machine-runs">Where the machine runs</a></li>
 <li><a class="reference internal" href="#loop-liquid-and-its-freezing-limit">Loop liquid and its freezing limit</a></li>
-<li><a class="reference internal" href="#dynamic-operation">Dynamic operation</a></li>
 <li><a class="reference internal" href="#source-side-mechanics">Source-side mechanics</a></li>
+<li><a class="reference internal" href="#dynamic-operation">Dynamic operation</a></li>
 <li><a class="reference internal" href="#sink-side-mechanics">Sink-side mechanics</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -247,158 +257,143 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="model-theory" id="wshpb-theory">
 <h1>WSHPB theory<a class="headerlink" href="#wshpb-theory" title="Link to this heading">#</a></h1>
-<p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/wshpb.html"><span class="doc">WSHPB guide</span></a>.</p>
+<p>The <span class="glossary" data-term="wshpb">WSHPB</span> heats a hot-water tank with heat from water whose temperature you give: a well, a lake, or
+the loop of another simulation. It is the <a class="reference internal" href="gshpb.html"><span class="doc">ground-source boiler</span></a> with water in place of the
+ground, and this page describes the differences. For a working example and the main inputs, see the
+<a class="reference internal" href="../../models/wshpb.html"><span class="doc">WSHPB guide</span></a>.</p>
 <section id="overview">
 <h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code> (<span class="glossary" data-term="wshpb">WSHPB</span>) uses a prescribed water-loop
-inlet temperature in °C. Set <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> to the heat rate requested
-by the tank in watts.</p>
+<p>A pump sends the loop liquid through a coil in the source water and through the evaporator. The keys
+that begin with <code class="docutils literal notranslate"><span class="pre">T_bhe</span></code> belong to the coil: <code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span> <span class="pre">[°C]</span></code> is the liquid that enters it and
+<code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code> the liquid that leaves it for the evaporator.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container" id="wshpb-differences">
+<table class="stack-narrow stack-term docutils align-default" id="wshpb-differences">
+<caption><span class="caption-text">What differs from the ground-source boiler</span><a class="headerlink" href="#wshpb-differences" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 26.0%" />
+<col style="width: 37.0%" />
+<col style="width: 37.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p>WSHPB</p></th>
+<th class="head"><p>GSHPB</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Source temperature</p></td>
+<td><p>An input, for each step of a run</p></td>
+<td><p>A result: the ground answers the load</p></td>
+</tr>
+<tr class="row-odd"><td><p>Heat taken before</p></td>
+<td><p>Does not cool the water</p></td>
+<td><p>Cools the ground, for hours and for years</p></td>
+</tr>
+<tr class="row-even"><td><p>In the source</p></td>
+<td><p>A submerged coil, 200 m or longer</p></td>
+<td><p>Boreholes of 200 m</p></td>
+</tr>
+<tr class="row-odd"><td><p>Loop liquid</p></td>
+<td><p>Water, down to 3 °C</p></td>
+<td><p>25 % ethylene glycol, down to −8 °C</p></td>
+</tr>
+<tr class="row-even"><td><p>Loop flow</p></td>
+<td><p>3.58 L/⁠min per kW</p></td>
+<td><p>3.84 L/⁠min per kW</p></td>
+</tr>
+<tr class="row-odd"><td><p>Evaporator</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">UA_water</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code>, the same size</p></td>
+</tr>
+<tr class="row-even"><td><p>Rating point</p></td>
+<td><p>W10/W55</p></td>
+<td><p>B0/W55</p></td>
+</tr>
+<tr class="row-odd"><td><p>Tank</p></td>
+<td><p>Fully mixed</p></td>
+<td><p>Fully mixed, or in layers</p></td>
+</tr>
+<tr class="row-even"><td><p>Solar variants</p></td>
+<td><p>None</p></td>
+<td><p>Five</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 </section>
 <section id="default-sizing">
 <span id="wshpb-defaults"></span><h2>Default sizing<a class="headerlink" href="#default-sizing" title="Link to this heading">#</a></h2>
-<p>As for <a class="reference internal" href="gshpb.html"><span class="doc">GSHPB theory</span></a>, <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (default 8 kW) and the refrigerant are
-enough: a plate condenser with circulating water at
-<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(c_w</span> <span class="pre">·</span> <span class="pre">5</span> <span class="pre">K)</span></code> whose <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> reproduces
-a 2.01 K leaving-end approach, a source exchanger <code class="docutils literal notranslate"><span class="pre">UA_water</span></code> that reproduces
-the 3.47 K leaving-end approach of coaxial evaporators at the rated source
-flow (<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em>), source-loop
-flow <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span> <span class="pre">=</span> <span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(ρ</span> <span class="pre">c</span> <span class="pre">·</span> <span class="pre">3</span> <span class="pre">K)</span></code> (3.58 L/min
-per kW) and <code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">=</span> <span class="pre">75</span> <span class="pre">W/ton</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code> (21.3 W per kW).
-The constructor solves the rated compressor speed at
-<a class="reference internal" href="../shared/compressor.html"><span class="doc">W10/W55</span></a>. Water enters the plate condenser at
-50 °C and leaves at 55 °C at the default flow. For a lower-temperature
-example, the W10/W35 row of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> uses 30 °C entering
-water and 35 °C leaving water. The default R290 machine gives a cycle
-COP of 5.25 there.</p>
-<p>The submerged source-water coil is <code class="docutils literal notranslate"><span class="pre">H_b</span></code>
-metres long: with none of <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code>, <code class="docutils literal notranslate"><span class="pre">H_b</span></code> given it is 200 m, or as
-long as the rated source-side heat (<code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>) needs at 50 W/m.
-Values you pass are used as given; the constructor warns (<code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>) for
-a coil above 80 W/m, a laminar default flow, and a <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code>
-whose condensing temperature (set point + <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>) is at
-or above the refrigerant’s critical temperature. The condensing limit of the
-compressor envelope (<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>) acts as in <a class="reference internal" href="gshpb.html"><span class="doc">GSHPB theory</span></a>: an upper set
-point above the tank temperature it allows at the nameplate duty is capped
-there with a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>, and <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> against a hotter tank
-returns a reduced duty (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code>) or
-the off state with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code>.
-<code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;reduce_duty&quot;</span></code> (default <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>) lets a dynamic
-run charge on past that cut-out at the duty the limit leaves, as an inverter
-unit does, down to the smallest continuous duty; the set points are then
-capped where that duty meets the limit, evaluated with the loop liquid
-entering the heat pump at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, as <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> evaluates it with
-<code class="docutils literal notranslate"><span class="pre">T_source=Ts</span></code> (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>). That
-applies where the condensing limit governs the stretch from the cut-out to
-that stop, which is checked once per source-water temperature with three
-cycles (the default unit qualifies from 6 to 30 °C, the warmest tried). The
-three cycles sample the stretch – its two ends and its middle. A step also
-checks its own cycle, at the mean of its own stretch, so where another limit
-acts only between the three sampled tank temperatures some steps are withheld
-(<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>) and others are not, by where their
-cycle lands, and the charge depends on the step size: a unit built for the
-purpose (<code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">92.408</span> <span class="pre">°C</span></code> and an efficiency that dips around
-35 rev/s, source water 16 °C, one hour from 68.95 °C) delivers 0.4835 kWh
-with 60 s steps, 34 of them withheld, and 0.4605 kWh with 600 s and 3600 s
-steps (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>). With colder source water
-the freezing limit leaves less than the condensing limit at the cut-out (3.1
-against 8 kW at 4 °C), and reduced-duty charging is withheld: the step is
-solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it – the compressor stops at the cut-out
-of 68.0 °C and stays off above it while the call stands – with
-<code class="docutils literal notranslate"><span class="pre">reduced_duty_fraction</span> <span class="pre">[-]</span></code> 0 and <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span>
-<span class="pre">&quot;source_fluid_freezing&quot;</span></code> on the rows in which the cut-out acted.</p>
-<p>The cycle closures are those of <a class="reference internal" href="gshpb.html"><span class="doc">GSHPB theory</span></a>: the suction superheat is capped
-at the evaporator approach less <code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code>, and on a compressor speed bound
-the tank heat exchanger is solved against the heat actually delivered
-(<code class="docutils literal notranslate"><span class="pre">dT_ref_tank</span> <span class="pre">[K]</span></code>, <code class="docutils literal notranslate"><span class="pre">tank_hx_residual</span> <span class="pre">[W]</span></code>).</p>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> answers a request without an operating point with the
-unit off, exactly as <a class="reference internal" href="gshpb.html"><span class="doc">GSHPB theory</span></a> does (<a class="reference internal" href="gshpb.html#boiler-steady-min-capacity"><span class="std std-ref">Steady state: a request without an operating point</span></a>):
-where the compressor at <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> delivers more than the request, the off
-row with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span>
-<span class="pre">&quot;min&quot;</span></code> and that minimum-speed heat in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>, a diagnostic. The
-default machine at 10 °C source water and a 35 °C tank delivers 2.78 kW at
-its minimum speed, so a 400 W request is not run. In a dynamic run the tank
-thermostat switches the compressor, which runs at <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> for part of
-a step.</p>
+<p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (default 8 kW) and the refrigerant (default R290) set the component sizes by the
+<a class="reference internal" href="gshpb.html#gshpb-defaults"><span class="std std-ref">rules of the GSHPB</span></a>, with the values of the table above. The constructor gives
+the same warnings.</p>
+<ul class="simple">
+<li><p><strong>Coil.</strong> With none of <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code> and <code class="docutils literal notranslate"><span class="pre">H_b</span></code> given, the pipe is 200 m long, or longer where
+the rated source heat (<code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>) needs it at 50 W per metre: 450 m at 30 kW.</p></li>
+<li><p><strong>Flow.</strong> <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code> is the flow that the rated source heat cools by 3 K.</p></li>
+<li><p><strong>Compressor.</strong> Its speed is solved at <a class="reference internal" href="../shared/compressor.html"><span class="doc">W10/W55</span></a>, with water at
+50 °C entering the condenser and at 55 °C leaving it. At W10/W35 the default machine has a cycle COP
+of 5.25.</p></li>
+</ul>
+</section>
+<section id="where-the-machine-runs">
+<h2>Where the machine runs<a class="headerlink" href="#where-the-machine-runs" title="Link to this heading">#</a></h2>
+<p>The <a class="reference internal" href="../../models/wshpb.html#wshpb-operating-map"><span class="std std-ref">operating map</span></a> shows the smallest and the largest duty of the default
+machine over the temperature of the entering liquid. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> does not run a request below the
+smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers 2.78 kW at its lowest speed,
+which the off row gives in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>. How such a row reads, and why a dynamic run does not meet the
+case, is the same as for the GSHPB (<a class="reference internal" href="gshpb.html#boiler-steady-min-capacity"><span class="std std-ref">Where the machine runs</span></a>).</p>
+<p>Against a hot tank the largest duty is the one the <a class="reference internal" href="../../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a> leaves. A
+unit that charges on at this duty (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>) has
+its set points capped for one source temperature: that of <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, also when you pass a schedule.</p>
 </section>
 <section id="loop-liquid-and-its-freezing-limit">
 <h2>Loop liquid and its freezing limit<a class="headerlink" href="#loop-liquid-and-its-freezing-limit" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> is the liquid circulating between the heat pump and the coil
-in the source water: <code class="docutils literal notranslate"><span class="pre">&quot;water&quot;</span></code> (default) or an antifreeze mixture such as
-<code class="docutils literal notranslate"><span class="pre">&quot;MPG-25%&quot;</span></code>. The rule is that of <a class="reference internal" href="gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a> on the GSHPB page: the
-loop liquid is never colder than its freezing point plus 3 K, i.e. 3 °C for
-water. With the default 3 K loop temperature difference a water loop therefore
-delivers its full duty down to about 6 °C entering the heat pump; below that
-the duty is reduced to keep the leaving water at 3 °C
-(<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>), and a loop entering below
-3 °C does not run (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>). At W10/W35
-the default source loop leaves at about 7 °C, safely above this limit. For winter surface water near
-0 °C fill the coil with a mixture:</p>
+<p>The steep edge at the left of the <a class="reference internal" href="../../models/wshpb.html#wshpb-operating-map"><span class="std std-ref">operating map</span></a> is the limit of the water
+in the loop, which may leave the evaporator at 3 °C at the coldest. It cools by about 3 K at full duty,
+so the machine delivers its 8 kW down to about 6 °C. Below that it delivers less, and below about 4 °C
+it does not run.</p>
+<p>For water near 0 °C in winter, fill the coil with a mixture:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">WaterSourceHeatPumpBoiler</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="n">wshpb</span> <span class="o">=</span> <span class="n">WaterSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">source_fluid</span><span class="o">=</span><span class="s2">&quot;MPG-25%&quot;</span><span class="p">)</span>   <span class="c1"># limit -6.8 °C</span>
-</span><span data-line="4"><span class="n">wshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">wshpb</span> <span class="o">=</span> <span class="n">WaterSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">source_fluid</span><span class="o">=</span><span class="s2">&quot;MPG-25%&quot;</span><span class="p">)</span>          <span class="c1"># down to −6.8 °C</span>
+</span><span data-line="4"><span class="n">wshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span><span class="p">)</span>  <span class="c1"># 8.0 kW</span>
 </span></pre></div>
 </div>
-</section>
-<section id="dynamic-operation">
-<h2>Dynamic operation<a class="headerlink" href="#dynamic-operation" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> follows the tank thermostat (<code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code>
-/ <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code>, 55 / 65 °C) inside each step: a step reports
-the fraction of it the compressor ran (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), its
-starts (<code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code>), and heat, power and source-water heat averaged
-over the step. <code class="docutils literal notranslate"><span class="pre">min_on_time_s</span></code> / <code class="docutils literal notranslate"><span class="pre">min_off_time_s</span></code> (default 0) hold
-the compressor to a minimum run and rest time. See
-<a class="reference internal" href="../../getting-started/first-dynamic-simulation.html#time-step-and-thermostat"><span class="std std-ref">Time step and the thermostat</span></a>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">T_source_w_schedule</span></code> is the source-water temperature of each step (default:
-the constructor’s <code class="docutils literal notranslate"><span class="pre">Ts</span></code> at every step); the row reports it as <code class="docutils literal notranslate"><span class="pre">Ts</span> <span class="pre">[°C]</span></code> and
-<code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code>. The cycle of a step is solved against the fluid the coil
-returns while it carries that step’s own extraction from that step’s water, so
-in every running row <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">&lt;</span> <span class="pre">T_bhe_f_out_running</span> <span class="pre">&lt;</span> <span class="pre">Ts</span></code>. An off
-row has no refrigerant state: the cycle
-state-point columns are NaN.</p>
+<p><a class="reference internal" href="../shared/loop-liquid.html"><span class="doc">Loop liquid</span></a> compares the liquids and lists what a row says at the limit.</p>
 </section>
 <section id="source-side-mechanics">
 <h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">#</a></h2>
-<p>A single ε-NTU heat exchanger between the refrigerant evaporator
-and the source-side water loop. No borehole transient — in
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> the loop inlet temperature is whatever the user
-supplies (<code class="docutils literal notranslate"><span class="pre">T_source</span></code>).</p>
-<p>In <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> the loop runs through a coil submerged in the source
-water. A pipe of length <code class="docutils literal notranslate"><span class="pre">H_b</span></code> and per-length resistance <code class="docutils literal notranslate"><span class="pre">R_b</span></code> in water of
-uniform temperature is a single-stream heat exchanger,
-<code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">=</span> <span class="pre">ε</span> <span class="pre">ṁc</span> <span class="pre">(T_water</span> <span class="pre">−</span> <span class="pre">T_in)</span></code> with <code class="docutils literal notranslate"><span class="pre">ε</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">−</span> <span class="pre">exp(−H_b</span> <span class="pre">/</span> <span class="pre">(R_b</span> <span class="pre">ṁc))</span></code>, so the
-fluid returns at <code class="docutils literal notranslate"><span class="pre">T_in</span> <span class="pre">+</span> <span class="pre">Q</span> <span class="pre">/</span> <span class="pre">ṁc</span></code> and never warmer than the water it takes
-heat from (0.4 K below it for the default 8 kW machine, <code class="docutils literal notranslate"><span class="pre">NTU</span></code> 2.2).</p>
+<p>The two methods take the source temperature at different places.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>steady</span></code> takes the liquid that enters the heat pump (<code class="docutils literal notranslate"><span class="pre">T_source</span></code>). The coil is not
+computed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>dynamic</span></code> takes the water around the coil (<code class="docutils literal notranslate"><span class="pre">T_source_w_schedule</span></code>, or <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, 16 °C, at
+every step). The coil sets the temperature of the liquid, which returns 0.4 K colder than the water in the
+default machine at its rated duty.</p></li>
+</ul>
+<p>The coil is a pipe of length <code class="docutils literal notranslate"><span class="pre">H_b</span></code> in water of one temperature:</p>
+<p><code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">=</span> <span class="pre">ε</span> <span class="pre">ṁc</span> <span class="pre">(T_water</span> <span class="pre">−</span> <span class="pre">T_in)</span></code>, with <code class="docutils literal notranslate"><span class="pre">ε</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">−</span> <span class="pre">exp(−H_b</span> <span class="pre">/</span> <span class="pre">(R_b</span> <span class="pre">ṁc))</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">R_b</span></code> is its thermal resistance per metre. The liquid returns at <code class="docutils literal notranslate"><span class="pre">T_in</span> <span class="pre">+</span> <span class="pre">Q</span> <span class="pre">/</span> <span class="pre">ṁc</span></code> and never warmer
+than the water it takes heat from. Neither the coil nor the water around it stores heat, so a step does
+not depend on the one before.</p>
+</section>
+<section id="dynamic-operation">
+<h2>Dynamic operation<a class="headerlink" href="#dynamic-operation" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>dynamic</span></code> follows the thermostat of the tank between 55 and 65 °C, and reports run time,
+starts and averages as <a class="reference internal" href="gshpb.html"><span class="doc">the GSHPB does</span></a> (<a class="reference internal" href="../shared/thermostat.html#time-step-and-thermostat"><span class="std std-ref">Time step and thermostat</span></a>). <code class="docutils literal notranslate"><span class="pre">Ts</span> <span class="pre">[°C]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> both give the water around the coil.</p>
+<p>The cycle of a step is solved against the liquid that the coil returns while it carries the heat of the
+same step. In every running row <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">&lt;</span> <span class="pre">T_bhe_f_out_running</span> <span class="pre">&lt;</span> <span class="pre">Ts</span></code>.</p>
 </section>
 <section id="sink-side-mechanics">
 <h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">#</a></h2>
-<p>Shared DHW tank sink with an implicit per-step energy balance.</p>
-<p>Every step reports the hot-water service: <code class="docutils literal notranslate"><span class="pre">Q_dhw_request</span> <span class="pre">[W]</span></code> is the
-scheduled draw at the set point <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code> counted from the mains
-temperature, <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> the part not delivered because the water
-left the mixing valve below the set point (the tank was colder than it) or
-a level-varying tank cut the draw. <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> warns once
-(<code class="docutils literal notranslate"><span class="pre">tmhp.dhw.DHWUnmetWarning</span></code>) when a run leaves demand unmet; see
-<a class="reference internal" href="../../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a> for the run totals.</p>
-<p>A step on which the thermostat called but the compressor could not run (an
-off row with a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>), or ran below the nameplate duty
-(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>), is not reported while the run goes on.
-<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> ends with one <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> that counts
-such steps by limit and says what they did to the tank, and the same totals
-are in <code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>; <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> warns once about a
-point that does not run or runs reduced (<a class="reference internal" href="../../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
-<p>A tank whose level varies (<code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> or
-<code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code>) follows the rules of ASHPB (air-to-water;
-<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>, Sink-side mechanics): the draw stops at <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>,
-the make-up at full, the reported level and tank flows are the ones the
-step’s energy balance was solved with, and the demand the tank could not
-supply is <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_unmet</span> <span class="pre">[m3/s]</span></code>. Such a run starts with
-<code class="docutils literal notranslate"><span class="pre">tank_level_init</span></code> of at least <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>.</p>
+<p>The tank is the fully mixed hot-water tank of all three boilers. <a class="reference internal" href="../shared/tank.html"><span class="doc">Hot-water tank</span></a> describes
+its balance, the hot water a run reports and a tank whose level varies.</p>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -459,7 +454,7 @@ supply is <code class="docutils literal notranslate"><span class="pre">dV_mix_w_
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

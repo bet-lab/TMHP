@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +30,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/scope-and-limits.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="TMHP aims at a useful accuracy from a nameplate ( Size your machine), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused,..." />
+<meta property="og:description" content="TMHP computes a heat pump from its nameplate ( Size your machine). It does not reproduce one machine from its drawings, and it leaves some things out. This page is for the moment when you have a re..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="TMHP aims at a useful accuracy from a nameplate ( Size your machine), not at reproducing one machine from its drawings. That bargain has a price: some things are outside the models and are refused,..." />
+<meta name="description" content="TMHP computes a heat pump from its nameplate ( Size your machine). It does not reproduce one machine from its drawings, and it leaves some things out. This page is for the moment when you have a re..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -206,7 +215,11 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#what-a-running-result-claims">What a running result claims</a></li>
-<li><a class="reference internal" href="#refused-outside-the-models">Refused: outside the models</a></li>
+<li><a class="reference internal" href="#a-short-checklist-for-any-result">A short checklist for any result</a></li>
+<li><a class="reference internal" href="#what-has-been-compared-with-data">What has been compared with data</a><ul>
+<li><a class="reference internal" href="#high-lift-hot-water-in-cold-weather">High lift: hot water in cold weather</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#simplified-computed-but-approximately">Simplified: computed, but approximately</a><ul>
 <li><a class="reference internal" href="#the-refrigerant-cycle">The refrigerant cycle</a></li>
 <li><a class="reference internal" href="#air-side">Air side</a></li>
@@ -214,11 +227,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#demand-side">Demand side</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#what-has-been-compared-with-data">What has been compared with data</a><ul>
-<li><a class="reference internal" href="#high-lift-hot-water-in-cold-weather">High lift: hot water in cold weather</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#a-short-checklist-for-any-result">A short checklist for any result</a></li>
+<li><a class="reference internal" href="#refused-outside-the-models">Refused: outside the models</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -255,440 +264,100 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="scope-and-limits">
 <h1>Scope and limits<a class="headerlink" href="#scope-and-limits" title="Link to this heading">#</a></h1>
-<p>TMHP aims at a useful accuracy from a nameplate (<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Size your machine</span></a>),
-not at reproducing one machine from its drawings. That bargain has a price:
-some things are outside the models and are refused, and others are computed
-with a simplification. This page lists both, and for each one says how it
-shows in a result — the key to look at, the warning raised — so that a number
-is not trusted further than the model behind it.</p>
-<p>The limits of the compressor envelope and the meaning of every
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> have their own pages
-(<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>, <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>);
-they are linked here, not repeated.</p>
+<p>TMHP computes a heat pump from its nameplate (<a class="reference internal" href="../getting-started/minimal-input.html"><span class="doc">Size your machine</span></a>). It does not
+reproduce one machine from its drawings, and it leaves some things out. This page is for the moment when
+you have a result and want to know how far to trust it: what a running row says, how close the models
+come to catalogues, what they simplify, and what they refuse to compute.</p>
 <section id="what-a-running-result-claims">
 <h2>What a running result claims<a class="headerlink" href="#what-a-running-result-claims" title="Link to this heading">#</a></h2>
-<p>A row with <code class="docutils literal notranslate"><span class="pre">hp_is_on</span> <span class="pre">==</span> <span class="pre">True</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">True</span></code> and
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> is a closed single-stage vapour-compression
-cycle: the energy balance holds, heat flows from warm to cold in every heat
-exchanger, and the compressor is inside its envelope. It does <em>not</em> claim
-that the request was met (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>), that the
-compressor ran the whole step in a boiler simulation (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), or that the
-compressor efficiency was read inside its data (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>).
-<a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a> describes these keys.</p>
+<p>A row with <code class="docutils literal notranslate"><span class="pre">hp_is_on</span> <span class="pre">==</span> <span class="pre">True</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">True</span></code> and <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> is a closed
+single-stage vapour-compression cycle. The energy balance holds, heat flows from warm to cold in every
+heat exchanger, and the compressor is inside its envelope.</p>
+<p>The row does not claim that</p>
+<ul class="simple">
+<li><p>the request was met: see <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>, or <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> for hot
+water;</p></li>
+<li><p>the compressor ran for the whole step of a boiler simulation: see <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>;</p></li>
+<li><p>the compressor efficiency was read inside its data: see <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>.</p></li>
+</ul>
 </section>
-<section id="refused-outside-the-models">
-<span id="refused-outside-models"></span><h2>Refused: outside the models<a class="headerlink" href="#refused-outside-the-models" title="Link to this heading">#</a></h2>
-<p>Nothing in this table is returned as if it had been met. The request fails
-at construction with an error, returns the off state with a reason, or —
-where a smaller duty stays inside the limit — runs at that duty with the limit
-named in <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 28.0%" />
-<col style="width: 36.0%" />
-<col style="width: 36.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Not modelled</p></th>
-<th class="head"><p>What happens</p></th>
-<th class="head"><p>Read more</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Transcritical cycles (R744 at heating temperatures)</p></td>
-<td><p>Construction fails. A water heater: <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, the critical
-temperature is not above the delivery set point. The other families:
-<code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code> (<code class="docutils literal notranslate"><span class="pre">reference_capacity_inconsistent</span></code>), naming
-the condensing temperature and the critical temperature</p></td>
-<td><p><a class="reference internal" href="refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a></p></td>
-</tr>
-<tr class="row-odd"><td><p>User-defined <code class="docutils literal notranslate"><span class="pre">HEOS::</span></code> mixtures</p></td>
-<td><p>Not supported. With the reference state left to be solved
-(<code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> omitted), construction
-fails. With the default compressor
-displacement every family raises CoolProp’s <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> while
-it sizes the compressor at the rating point, whatever
-<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> is: “Unable to use input parameter [Tcrit] …” for
-<code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.7]&amp;R1234yf[0.3]</span></code>, “phase envelope must be built …”
-for <code class="docutils literal notranslate"><span class="pre">HEOS::R32[0.5]&amp;R125[0.5]</span></code>. With <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> given, the
-first fails the same way and the second raises TMHP’s
-<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> (no default <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> for a mixture); with
-<code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> as well, <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> raises
-<code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code> and <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> runs for
-more than a minute without returning. With <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code>,
-<code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code>, <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">m_dot_ref_rated</span></code> all
-given, the second mixture builds, and the points tried are off with
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;cycle_invalid&quot;</span></code></p></td>
-<td><p><a class="reference internal" href="refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a></p></td>
-</tr>
-<tr class="row-even"><td><p>Two-stage compression, vapour or liquid injection, economisers</p></td>
-<td><p>The cycle is single-stage. Where a real unit would need them the
-point is outside the envelope (<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is
-<code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>), the duty is
-reduced (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>), or the point runs and reports the
-single-stage COP: the injection machines of the validation set run
-up to 15 % below their catalogues at A−7/W55 and A−7/W65, the 9 and
-12 kW units below and the 16 kW one within 1 %
-(<a class="reference internal" href="#high-lift-deficit"><span class="std std-ref">High lift: hot water in cold weather</span></a>)</p></td>
-<td><p><a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a></p></td>
-</tr>
-<tr class="row-odd"><td><p>Operation beyond the compressor envelope</p></td>
-<td><p>Condensing above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, discharge above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> or a
-pressure ratio above 11: reduced duty, the off state below the smallest
-duty inside the envelope (a request refused only at low speed,
-<code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code>), or the off state with the limit’s reason –
-never a running row outside it</p></td>
-<td><p><a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a></p></td>
-</tr>
-<tr class="row-even"><td><p>A source loop colder than its liquid allows</p></td>
-<td><p>The loop liquid is never colder than its freezing point plus 3 K
-(25 % ethylene glycol in GSHP and GSHPB: −8.0 °C; water in WSHPB:
-3 °C). A heating duty that would chill it further is reduced
-(<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>); when none fits the
-unit is off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code></p></td>
-<td><p><a class="reference internal" href="models/gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a></p></td>
-</tr>
-<tr class="row-odd"><td><p>A machine that cannot exist</p></td>
-<td><p>A nameplate the default compressor cannot deliver at the rating
-point, or one whose rating point is outside the envelope, is refused
-at construction (<code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code>)</p></td>
-<td><p><a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a></p></td>
-</tr>
-<tr class="row-even"><td><p>Inputs outside their physical range</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before anything is computed (NaN, a negative capacity
-or flow, a kelvin value where °C is expected, a schedule of the wrong
-length)</p></td>
-<td><p><a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a></p></td>
-</tr>
-<tr class="row-odd"><td><p>Water-source space conditioning</p></td>
-<td><p>Not available: there is no class for it</p></td>
-<td><p><a class="reference internal" href="../models/index.html"><span class="doc">Choose a model</span></a></p></td>
-</tr>
-</tbody>
-</table>
+<section id="a-short-checklist-for-any-result">
+<h2>A short checklist for any result<a class="headerlink" href="#a-short-checklist-for-any-result" title="Link to this heading">#</a></h2>
+<p>For a table <code class="docutils literal notranslate"><span class="pre">df</span></code> from <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>, these lines name the rows to look at:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ok</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;none&quot;</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">]</span>
+</span><span data-line="2"><span class="n">running</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;hp_is_on&quot;</span><span class="p">]</span>
+</span><span data-line="3"><span class="n">below_range</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;compressor_min_speed&quot;</span>
+</span><span data-line="4"><span class="n">reduced</span> <span class="o">=</span> <span class="n">running</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;capacity_clamped&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;max&quot;</span><span class="p">)</span>
+</span><span data-line="5"><span class="k">if</span> <span class="s2">&quot;runtime_fraction [-]&quot;</span> <span class="ow">in</span> <span class="n">df</span><span class="p">:</span>  <span class="c1"># boiler simulations only</span>
+</span><span data-line="6">    <span class="n">fraction</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;runtime_fraction [-]&quot;</span><span class="p">]</span>
+</span><span data-line="7">    <span class="n">part_step</span> <span class="o">=</span> <span class="p">(</span><span class="n">fraction</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">fraction</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">)</span>
+</span></pre></div>
 </div>
-</section>
-<section id="simplified-computed-but-approximately">
-<h2>Simplified: computed, but approximately<a class="headerlink" href="#simplified-computed-but-approximately" title="Link to this heading">#</a></h2>
-<p>These are inside the models and return normal results. The third column says
-which way the simplification leans and where it can be seen.</p>
-<section id="the-refrigerant-cycle">
-<h3>The refrigerant cycle<a class="headerlink" href="#the-refrigerant-cycle" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 28.0%" />
-<col style="width: 36.0%" />
-<col style="width: 36.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Simplification</p></th>
-<th class="head"><p>What it means</p></th>
-<th class="head"><p>How it shows</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>One compressor’s efficiencies for every machine</p></td>
-<td><p>The volumetric efficiency, the overall efficiency and the heat-loss
-share come from three maps of one 46 cm³/rev R290 scroll (134
-measured points), in
-the pressure ratio, the speed and the evaporating temperature, the
-same for every refrigerant and every compressor. The electrical input
-is that of the inverter input; there is no separate drive model.
-Applied without calibration the defaults run low against the
-air-to-air catalogues (COP bias −9.3 %) and come close to the
-air-to-water ones on average (+1.2 %: low where the coil frosts, high
-in warm, humid air).
-A model can only scale these maps (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>), not replace
-them. Outside the data the maps are extrapolated, not clamped at its
-edge</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span> <span class="pre">==</span> <span class="pre">True</span></code> outside the data (30–110 rev/s
-and the measured hull in pressure ratio and evaporating
-temperature), often at ordinary points: every speed below 30 rev/s
-and every speed above 110 rev/s. Every family is rated inside the
-data with each of R32, R410A, R290, R134a, R1234yf and R600a.
-<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a></p></td>
-</tr>
-<tr class="row-odd"><td><p>Compressor losses as on one compressor</p></td>
-<td><p>The share of the electrical input that leaves the shell as heat
-instead of reaching the gas (<code class="docutils literal notranslate"><span class="pre">f_loss</span></code>) is that of the measured R290
-scroll at the same pressure ratio and speed, and it is not tied to the
-overall efficiency: a scale that changes one leaves the other</p></td>
-<td><p>Not flagged. <code class="docutils literal notranslate"><span class="pre">T_ref_cmp_out</span> <span class="pre">[°C]</span></code> follows the discharge
-temperatures of that compressor, not those of the machine modelled</p></td>
-</tr>
-<tr class="row-even"><td><p>Wet suction without an efficiency penalty</p></td>
-<td><p>When the discharge control lets the suction go wet, the efficiency
-maps, fitted to dry-suction data, are used unchanged</p></td>
-<td><p>The 15 scored air-to-water points with wet suction average +3.4 %
-COP bias against the catalogues. The 128 scored points without
-discharge control average +1.0 %. The duty at the edge of the limit
-is an upper estimate when liquid reduces compressor efficiency
-(<a class="reference internal" href="shared/compressor.html#discharge-control-against-catalogues"><span class="std std-ref">discharge control against the catalogues</span></a>)</p></td>
-</tr>
-<tr class="row-odd"><td><p>No pressure drop</p></td>
-<td><p>Heat exchangers and lines are isobaric and the expansion is
-isenthalpic; superheat and subcooling are set values, not the result
-of a valve or charge model</p></td>
-<td><p>Not flagged. <code class="docutils literal notranslate"><span class="pre">P_ref_cmp_out</span> <span class="pre">[Pa]</span></code> equals the condensing pressure in
-every row</p></td>
-</tr>
-<tr class="row-even"><td><p>One conductance per heat exchanger</p></td>
-<td><p>Each coil is a single ε-NTU exchanger against the refrigerant’s
-saturation temperature, with a <code class="docutils literal notranslate"><span class="pre">UA</span></code> that follows the flow.
-Desuperheating and subcooling zones, fin geometry and refrigerant
-distribution are not resolved</p></td>
-<td><p>Not flagged. The default <code class="docutils literal notranslate"><span class="pre">UA</span></code> rules and their spread are in
-<a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a></p></td>
-</tr>
-<tr class="row-odd"><td><p>Quasi-steady cycle in time</p></td>
-<td><p>A dynamic step solves a steady cycle; refrigerant migration and the
-warm-up after a start are not simulated. Thermal mass is in the tank
-water and the borehole only</p></td>
-<td><p>Starts cost nothing in a dynamic boiler run (<code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code> counts
-them). No on/off cycling is modelled: a request no operating point
-delivers is the unit off, the whole request unmet
-(<code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code> below the minimum speed;
-<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>)</p></td>
-</tr>
-<tr class="row-even"><td><p>No standby power</p></td>
-<td><p>An off row draws nothing: crankcase heater, controls and an idling
-pump are not modelled</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is 0 on off rows; add a standby load yourself for an
-annual balance</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="air-side">
-<h3>Air side<a class="headerlink" href="#air-side" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 28.0%" />
-<col style="width: 36.0%" />
-<col style="width: 36.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Simplification</p></th>
-<th class="head"><p>What it means</p></th>
-<th class="head"><p>How it shows</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Dry air at one standard atmosphere</p></td>
-<td><p>Every air coil takes the density of the air it draws in — outdoor air
-at <code class="docutils literal notranslate"><span class="pre">T0</span></code>, room air at <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> — as dry ideal-gas air at
-101 325 Pa (<a class="reference internal" href="../api/support/heat-transfer.html#tmhp.air_properties.air_density" title="tmhp.air_properties.air_density"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.air_properties.air_density()</span></code></a>): both coils of
-ASHP (air-to-air), the outdoor coil of ASHPB (air-to-water) and the
-GSHP indoor coil, also in the empirical GSHP. The specific
-heat is constant (1005 J/(kg K)); humidity and altitude are left out,
-and fan power does not follow the density</p></td>
-<td><p>Not flagged. <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code> are volumes at
-the coil inlet; at 1 600 m the real density is 18 % lower
-(<a class="reference internal" href="models/ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a>)</p></td>
-</tr>
-<tr class="row-odd"><td><p>Dehumidification only on request (ASHP), never in GSHP</p></td>
-<td><p>Without a room humidity the indoor coil is dry: all of the cooling
-duty is sensible and no moisture is removed. With <code class="docutils literal notranslate"><span class="pre">RH_room</span></code>
-(<code class="docutils literal notranslate"><span class="pre">RH_room_schedule</span></code> in a dynamic run) the ASHP coil condenses water
-below the room’s dew point: an apparatus-dew-point / bypass-factor
-coil whose surface is at the evaporating temperature, with the dry
-coil’s <code class="docutils literal notranslate"><span class="pre">UA</span></code>, Lewis number 1 and condensate leaving at the coil
-temperature (<a class="reference internal" href="models/ashp.html#ashp-wet-coil"><span class="std std-ref">Wet indoor coil (cooling)</span></a>). Not modelled: wet-surface
-enhancement, re-evaporation while the compressor cycles, frost on the
-indoor coil, heating humidification, and in GSHP a request stated as
-the room’s sensible load (ASHP takes one with
-<code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code>).
-The default indoor <code class="docutils literal notranslate"><span class="pre">UA</span></code> was not derived for a wet coil, and the
-model’s sensible heat ratio lies above the catalogues’
-(<a class="reference internal" href="../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a>, <em>Cooling and latent load</em>). The GSHP
-indoor coil is always dry</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q_iu_sensible</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">SHR_iu</span> <span class="pre">[-]</span></code> and
-<code class="docutils literal notranslate"><span class="pre">m_dot_iu_condensate</span> <span class="pre">[kg/s]</span></code> on every ASHP row (latent 0, ratio 1
-for a dry coil); <code class="docutils literal notranslate"><span class="pre">RH_room</span> <span class="pre">[-]</span></code> is NaN where no humidity was used.
-A dry coil’s <code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code> is all sensible: at a low sensible heat
-ratio that is not a catalogue’s <em>total</em> capacity. The exergy columns
-of the indoor air are the thermal exergy of a dry air stream; no
-moist-air exergy balance is modelled, so on a row whose coil removes
-water <code class="docutils literal notranslate"><span class="pre">Xc_iu_hx</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">X_eff_iu_hx</span> <span class="pre">[-]</span></code> and <code class="docutils literal notranslate"><span class="pre">X_eff_sys</span> <span class="pre">[-]</span></code>
-are NaN</p></td>
-</tr>
-<tr class="row-even"><td><p>Fans at the flow of least power</p></td>
-<td><p>Each operating point is the one of least total electrical input the
-fan limits allow, to the tolerance of the search: it sets both air
-flows of an <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> and the outdoor air flow of an
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>. A unit follows its own controller and
-the fan step its user selects, so this is the favourable end of what
-the fans leave open, not a prediction of a controller. At the four
-points of <a class="reference internal" href="models/ashp.html#ashp-fan-control"><span class="std std-ref">Fan flows: the point of least power</span></a> the default 4 kW air-to-air unit
-runs its indoor fan at its largest flow (in heating at 2 kW, to the
-tolerance of the search); with the indoor flow held at half of that,
-the COP is 12 to 16 % lower at half load and 25 to 34 % lower at
-nameplate load, which the unit then falls 1 to 3 % short of</p></td>
-<td><p>Not flagged. <code class="docutils literal notranslate"><span class="pre">dV_iu_a</span> <span class="pre">[m3/s]</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code> are the flows
-the search chose. Equal limits hold a fan at one flow:
-<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min</span></code> / <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_max</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_min</span></code> /
-<code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_max</span></code> (ASHP), <code class="docutils literal notranslate"><span class="pre">dV_fan_a_min</span></code> / <code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>
-(ASHPB)</p></td>
-</tr>
-<tr class="row-odd"><td><p>Frost as a correlation (ASHP, ASHPB)</p></td>
-<td><p>At and below 5 °C outdoor the EnergyPlus frost multipliers are
-applied to a frost-free cycle, evaluated at the evaporating
-temperature of each candidate operating point. EnergyPlus uses the
-constants with its coil-temperature correlation, and what they were
-fitted to is not known. They are not refitted, so at the evaporating
-temperature – colder than the fin surface – they are an
-extrapolation; a defrost is in the mean, not
-resolved in time. As in EnergyPlus the fixed losses apply in any air
-below 5 °C, also air too dry to frost the coil (an optional
-frost-point band removes them). EnergyPlus applies the multipliers
-to air-to-air DX coils; the boiler takes them unchanged, with the defrost
-heat drawn from the tank water</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">defrost_fraction</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">frost_capacity_factor</span> <span class="pre">[-]</span></code>,
-<code class="docutils literal notranslate"><span class="pre">E_defrost</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">T_frost_coil</span> <span class="pre">[°C]</span></code>; <code class="docutils literal notranslate"><span class="pre">Q_ref_iu_frost_free</span> <span class="pre">[W]</span></code> (ASHP) or
-<code class="docutils literal notranslate"><span class="pre">Q_ref_tank_frost_free</span> <span class="pre">[W]</span></code> (ASHPB) is the cycle that was solved
-(<a class="reference internal" href="shared/frost.html#ashp-frost"><span class="std std-ref">ASHP</span></a>, <a class="reference internal" href="shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB</span></a>)</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="ground-and-source-water">
-<h3>Ground and source water<a class="headerlink" href="#ground-and-source-water" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 28.0%" />
-<col style="width: 36.0%" />
-<col style="width: 36.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Simplification</p></th>
-<th class="head"><p>What it means</p></th>
-<th class="head"><p>How it shows</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Loop liquid with constant properties</p></td>
-<td><p>The properties of <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> are those of the mixture at 0 °C
-(water: 1000 kg/m³, 4186 J/(kg K)) and do not change with temperature
-during a run. <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code> is not derated for an antifreeze’s poorer
-film coefficient</p></td>
-<td><p>Not flagged. <code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span> <span class="pre">[°C]</span></code> is the loop temperature the freezing
-limit acts on</p></td>
-</tr>
-<tr class="row-odd"><td><p>Parts of the ground model that still assume water</p></td>
-<td><p>The hydraulic pump model, the flow-dependent borehole resistance,
-the coupled ground-flow solver and the dynamic borehole response use
-the properties of water also for the default glycol</p></td>
-<td><p>Pump power of the hydraulic model is understated for a glycol loop,
-and loop temperatures differ by about 0.1 K; a model whose
-<code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> you chose says so in a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>
-(<a class="reference internal" href="models/gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a>)</p></td>
-</tr>
-<tr class="row-even"><td><p>Ground as a line-source response</p></td>
-<td><p>Homogeneous ground at a constant undisturbed temperature, boreholes
-through a g-function and a borehole resistance; no seasonal surface
-wave, no gradient, no groundwater flow</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code>; the limits of the dynamic borehole are listed in
-<a class="reference internal" href="shared/ground-response.html"><span class="doc">Ground response</span></a>, <em>Limits</em></p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> has no ground history</p></td>
-<td><p>A steady ground-source point is solved against the temperature you
-give (<code class="docutils literal notranslate"><span class="pre">T_source</span></code>, <code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code>, or the undisturbed <code class="docutils literal notranslate"><span class="pre">Ts</span></code>); the
-ground does not respond</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> of a steady row without <code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code> is
-back-calculated from the load and can lie above <code class="docutils literal notranslate"><span class="pre">Ts</span></code> while heat is
-extracted. Use <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> for the ground response</p></td>
-</tr>
-<tr class="row-even"><td><p>Source water as a temperature (WSHPB)</p></td>
-<td><p>The source is a prescribed water temperature around a submerged
-coil; the water body itself is not modelled</p></td>
-<td><p>In <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>, <code class="docutils literal notranslate"><span class="pre">Ts</span> <span class="pre">[°C]</span></code> repeats the step’s
-<code class="docutils literal notranslate"><span class="pre">T_source_w_schedule</span></code> value. In <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>, <code class="docutils literal notranslate"><span class="pre">T_source</span></code>
-is the loop fluid leaving the source-water coil and appears as
-<code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code>; <code class="docutils literal notranslate"><span class="pre">Ts</span> <span class="pre">[°C]</span></code> there is the constructor’s <code class="docutils literal notranslate"><span class="pre">Ts</span></code>
-(default 16 °C), not the input (<a class="reference internal" href="models/wshpb.html"><span class="doc">WSHPB theory</span></a>)</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="demand-side">
-<h3>Demand side<a class="headerlink" href="#demand-side" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 28.0%" />
-<col style="width: 36.0%" />
-<col style="width: 36.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Simplification</p></th>
-<th class="head"><p>What it means</p></th>
-<th class="head"><p>How it shows</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>No building model</p></td>
-<td><p>ASHP and GSHP take the load and the room temperature as inputs. A
-load that is not met does not cool the room</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> reports the shortfall; feeding it back is the
-caller’s job (<a class="reference internal" href="../integrations/index.html"><span class="doc">Integrations</span></a>)</p></td>
-</tr>
-<tr class="row-odd"><td><p>Fully mixed tank by default</p></td>
-<td><p>The boilers’ tank is one node; only GSHPB offers a multi-node tank
-(<code class="docutils literal notranslate"><span class="pre">tank_model</span></code>). Tank properties are those of water at constant
-density and specific heat</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code> is the single tank temperature
-(<a class="reference internal" href="models/gshpb.html#gshpb-tank-backends"><span class="std std-ref">GSHPB tank backends</span></a>)</p></td>
-</tr>
-<tr class="row-even"><td><p>Hot water that is not delivered</p></td>
-<td><p>A draw the tank cannot serve at the set point is not an error</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> per step and one <code class="docutils literal notranslate"><span class="pre">DHWUnmetWarning</span></code> per run
-(<a class="reference internal" href="../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a>)</p></td>
-</tr>
-<tr class="row-odd"><td><p>A compressor that cannot run</p></td>
-<td><p>A point outside the operating range of the machine – a discharge
-temperature, condensing pressure or pressure ratio above the limit,
-a source liquid that would freeze – is the off state or a reduced
-duty, not an error</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> / <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> on the row and one
-<code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code> per steady call or dynamic run
-(<a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>); <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> for the
-standard test conditions (<a class="reference internal" href="../tutorials/standard-conditions.html#operating-range"><span class="std std-ref">Check a machine at the standard conditions</span></a>)</p></td>
-</tr>
-<tr class="row-even"><td><p>Time step and thermostat</p></td>
-<td><p>The thermostat switches inside a step, but one cycle is solved per
-step</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>; step-size guidance in
-<a class="reference internal" href="../getting-started/first-dynamic-simulation.html#time-step-and-thermostat"><span class="std std-ref">Time step and the thermostat</span></a></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
+<p>Then look at <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> or <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> for the demand that was not served, and at
+<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> and <code class="docutils literal notranslate"><span class="pre">discharge_control</span></code> for points at the edge of the compressor data. A
+request below the range of the compressor (<code class="docutils literal notranslate"><span class="pre">below_range</span></code>) leaves the unit off
+(<a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">tmhp.<wbr/>Operating<wbr/>Limit<wbr/>Warning</span></code> says the same in words, once for each constructor, steady call or run
+(<a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). Before a simulation, <code class="docutils literal notranslate"><span class="pre">hp.operating_range()</span></code> solves the standard test
+conditions of the machine and names what stops it (<a class="reference internal" href="../tutorials/standard-conditions.html#operating-range"><span class="std std-ref">Check a machine at the standard conditions</span></a>).</p>
 </section>
 <section id="what-has-been-compared-with-data">
 <h2>What has been compared with data<a class="headerlink" href="#what-has-been-compared-with-data" title="Link to this heading">#</a></h2>
-<p>The air-source families are compared with manufacturer catalogues, with no
-parameter fitted to them; the ground- and water-source families share the
-same cycle core but have not been compared with unit data. The numbers, the
-units shown but not scored and the reasons are in <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>.</p>
+<p>The air-source models are compared with manufacturer catalogues, with no parameter fitted to them. The
+ground- and water-source models have the same cycle, but no unit data has been compared with them.</p>
+<div class="table-wrapper colwidths-given docutils container" id="scope-comparison">
+<table class="docutils align-default" id="scope-comparison">
+<colgroup>
+<col style="width: 37.0%" />
+<col style="width: 15.0%" />
+<col style="width: 23.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>System COP</p></th>
+<th class="head"><p>Units</p></th>
+<th class="head"><p>Mean error</p></th>
+<th class="head"><p>Mean absolute error</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>ASHPB (air-to-water)</p></td>
+<td><p>10</p></td>
+<td><p>+1.2 %</p></td>
+<td><p>6.4 %</p></td>
+</tr>
+<tr class="row-odd"><td><p>ASHP (air-to-air)</p></td>
+<td><p>5</p></td>
+<td><p>−9.3 %</p></td>
+<td><p>10.1 %</p></td>
+</tr>
+<tr class="row-even"><td><p>GSHP, GSHPB, WSHPB</p></td>
+<td><p>none</p></td>
+<td><p>not known</p></td>
+<td><p>not known</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The averages hide a pattern. An ASHPB comes out low where its coil frosts and high in warm air
+(<a class="reference internal" href="../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a>), and an ASHP lower in cooling than in heating
+(<a class="reference internal" href="../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a>). <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a> has every point and says which are not scored.</p>
 <section id="high-lift-hot-water-in-cold-weather">
 <span id="high-lift-deficit"></span><h3>High lift: hot water in cold weather<a class="headerlink" href="#high-lift-hot-water-in-cold-weather" title="Link to this heading">#</a></h3>
-<p>The acceptance gate for high lift
-(<code class="docutils literal notranslate"><span class="pre">validation/gate/high_lift_gate.yaml</span></code>; <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">-m</span>
-<span class="pre">validation.gate.evaluate</span></code> prints where it stands) is the catalogue COP within
-10 % at A−7/W55 on the three Panasonic WH-UQ units, which publish their
-displacement, airflow and compressor (a rotary without injection, the
-machine the single-stage cycle represents). With the defaults all
-three points are within it:</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<p>At outdoor temperatures below about 2 °C and leaving water at 55 °C or more, the model gives three
+machines with a single-stage compressor a COP 1 to 6 % below their catalogues. It has no vapour
+injection: a machine with injection runs from 15 % below its catalogue (9 kW) to within 1 % of it
+(16 kW) at these points.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The three single-stage machines</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The acceptance gate for high lift (<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>gate/<wbr class="in-text"/>high_<wbr class="in-text"/>lift_<wbr class="in-text"/>gate.<wbr class="in-text"/>yaml</span></code>; <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">-m</span>
+<span class="pre">validation.gate.evaluate</span></code> prints where it stands) is the catalogue COP within 10 % at A−7/W55 on the
+three Panasonic WH-UQ units. They publish their displacement, airflow and compressor, a rotary without
+injection, which is the machine the single-stage cycle represents. With the defaults all three points
+are within it:</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
 <col style="width: 26.0%" />
 <col style="width: 14.0%" />
@@ -705,82 +374,181 @@ three points are within it:</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>WH-UQ09HE8 (R410A, 9 kW)</p></td>
+<tr class="row-even"><td><p>WH-UQ09HE8 (R410A, 9 kW)</p></td>
 <td><p>2.02</p></td>
 <td><p>1.896</p></td>
-<td><p>−6.2 %</p></td>
-<td><p>pressure ratio 6.9, 65 rev/s, overall efficiency 0.578</p></td>
+<td><p>−6.2 %</p></td>
+<td><p>pressure ratio 6.9, 65 rev/⁠s, overall efficiency 0.578</p></td>
 </tr>
-<tr class="row-odd"><td><p>WH-UQ12HE8 (R410A, 12 kW)</p></td>
+<tr class="row-odd"><td><p>WH-UQ12HE8 (R410A, 12 kW)</p></td>
 <td><p>1.92</p></td>
 <td><p>1.892</p></td>
-<td><p>−1.5 %</p></td>
-<td><p>pressure ratio 7.1, 87 rev/s, overall efficiency 0.579</p></td>
+<td><p>−1.5 %</p></td>
+<td><p>pressure ratio 7.1, 87 rev/⁠s, overall efficiency 0.579</p></td>
 </tr>
-<tr class="row-even"><td><p>WH-UQ16HE8 (R410A, 16 kW)</p></td>
+<tr class="row-even"><td><p>WH-UQ16HE8 (R410A, 16 kW)</p></td>
 <td><p>1.86</p></td>
 <td><p>1.818</p></td>
-<td><p>−2.3 %</p></td>
-<td><p>pressure ratio 7.5, 81 rev/s, overall efficiency 0.571</p></td>
+<td><p>−2.3 %</p></td>
+<td><p>pressure ratio 7.5, 81 rev/⁠s, overall efficiency 0.571</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>All three deliver the published duty below the 120 rev/s ceiling, so each
-COP is compared (<a class="reference internal" href="../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a>). WH-UQ09HE8 is the closest to
-the tolerance, and the gate is met as it is written. At A−7 the default
-outdoor humidity (relative humidity 0.84) deposits frost on the coil, and the
-latent heat it gives up raises the evaporating temperature
-(<a class="reference internal" href="models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>).</p>
-<p>All three points are solved inside the data of the maps (pressure ratio,
-speed and evaporating temperature; <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> is false at
-each), which reach a pressure ratio of 12.67 at an evaporating temperature
-of −30 °C. Of the machines without
-injection, the six rotaries of the parity set, the 18 points evaluated at
-−7 °C run +0.1 % on average (<a class="reference internal" href="../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a>).</p>
-<p><strong>Vapour injection, which the model does not have.</strong> The Panasonic T-CAP M
-units (WH-WXG09/12/16, R290) are sold with an injection scroll; a
-single-stage cycle (<a class="reference internal" href="#refused-outside-the-models">Refused: outside the models</a>) cannot hold their
-efficiency or their discharge temperature at these pressure ratios. Their
-A−7/W55 and A−7/W65 points (−15.0 and −11.1 % at 9 kW, −7.2 and −4.8 % at
-12 kW, +0.4 and +0.9 % at 16 kW) are therefore reported beside the gate, not
-part of it. They stay in the parity results of <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>,
-where the four injection machines (with the Samsung flash-injection unit) run
-−1.1 % on average and the six without injection +2.4 %.</p>
-<p>For a result: at outdoor temperatures below about 2 °C and leaving water at
-55 °C or more, the three single-stage machines of the gate run 1 to 6 %
-below their catalogues, and a machine with injection runs from 15 % below
-its catalogue (9 kW) to within 1 % of it (16 kW) at these points.</p>
-</section>
-</section>
-<section id="a-short-checklist-for-any-result">
-<h2>A short checklist for any result<a class="headerlink" href="#a-short-checklist-for-any-result" title="Link to this heading">#</a></h2>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ok</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;none&quot;</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">]</span>
-</span><span data-line="2"><span class="n">running</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;hp_is_on&quot;</span><span class="p">]</span>
-</span><span data-line="3"><span class="n">below_range</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;compressor_min_speed&quot;</span>
-</span><span data-line="4"><span class="n">reduced</span> <span class="o">=</span> <span class="n">running</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;capacity_clamped&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;max&quot;</span><span class="p">)</span>
-</span><span data-line="5"><span class="k">if</span> <span class="s2">&quot;runtime_fraction [-]&quot;</span> <span class="ow">in</span> <span class="n">df</span><span class="p">:</span>  <span class="c1"># boiler simulations only</span>
-</span><span data-line="6">    <span class="n">fraction</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;runtime_fraction [-]&quot;</span><span class="p">]</span>
-</span><span data-line="7">    <span class="n">part_step</span> <span class="o">=</span> <span class="p">(</span><span class="n">fraction</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">fraction</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">)</span>
-</span></pre></div>
+<p class="sd-card-text">All three deliver the published duty below the 120 rev/⁠s ceiling, so each COP is compared
+(<a class="reference internal" href="../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a>). WH-UQ09HE8 is the closest to the tolerance, and the gate is met as
+it is written. At A−7 the default outdoor humidity (relative humidity 0.84) deposits frost on the coil,
+and the latent heat it gives up raises the evaporating temperature (<a class="reference internal" href="models/ashpb.html#ashpb-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil</span></a>).</p>
+<p class="sd-card-text">All three points are solved inside the data of the maps (pressure ratio, speed and evaporating
+temperature; <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> is false at each), which reach a pressure ratio of 12.67 at an
+evaporating temperature of −30 °C. Of the machines without injection, the six rotaries of the parity
+set, the 18 points evaluated at −7 °C run +0.1 % on average.</p>
 </div>
-<p>A request below the compressor’s operating range leaves the unit off.
-For unmet demand, check <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> or <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> where available.
-Use <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> and <code class="docutils literal notranslate"><span class="pre">discharge_control</span></code> to identify
-points at the edge of the compressor data. <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> says the
-same things once, in words: at construction for a set point the compressor
-envelope does not reach, from <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> for a point that does not run
-or runs below the request, and at the end of <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> with the
-steps stopped or limited and what they left unserved
-(<code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>; <a class="reference internal" href="../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). Before a
-simulation, <code class="docutils literal notranslate"><span class="pre">hp.operating_range()</span></code> solves the standard test conditions of
-the machine’s kind and says at which it runs, at which it runs reduced, and
-what stops the rest (<a class="reference internal" href="../tutorials/standard-conditions.html#operating-range"><span class="std std-ref">Check a machine at the standard conditions</span></a>).</p>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The machines with vapour injection</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The Panasonic T-CAP M units (WH-WXG09/12/16, R290) are sold with an injection scroll. A single-stage
+cycle cannot hold their efficiency or their discharge temperature at these pressure ratios. Their
+A−7/W55 and A−7/W65 points (−15.0 and −11.1 % at 9 kW, −7.2 and −4.8 % at 12 kW, +0.4 and +0.9 % at
+16 kW) are therefore reported beside the gate, not part of it. They stay in the parity results of
+<a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>, where the four injection machines (with the Samsung flash-injection unit) run
+−1.1 % on average and the six without injection +2.4 %.</p>
+</div>
+</details></section>
+</section>
+<section id="simplified-computed-but-approximately">
+<h2>Simplified: computed, but approximately<a class="headerlink" href="#simplified-computed-but-approximately" title="Link to this heading">#</a></h2>
+<p>These parts are inside the models and return normal results, mostly without a flag in the row. Five of
+them make a machine look better than it is: fans that always run at the flow of least power, starts that
+cost nothing, an off state that draws nothing, wet suction without a penalty, and the hydraulic pump
+model, which takes a glycol loop as water.</p>
+<section id="the-refrigerant-cycle">
+<h3>The refrigerant cycle<a class="headerlink" href="#the-refrigerant-cycle" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>One compressor’s efficiencies for every machine.</strong> The volumetric efficiency, the overall efficiency
+and the heat-loss share are three maps of one R290 scroll, the same for every refrigerant and size
+(<a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a>). Every speed below 30 or above 110 rev/⁠s lies outside the data; the
+maps are extrapolated there and the row says <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>. If you know the COP of your
+machine, scale the maps to it (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, <a class="reference internal" href="../validation/calibrated.html"><span class="doc">Calibrated parity</span></a>).</p></li>
+<li><p><strong>Compressor losses as on one compressor.</strong> The share of the input that leaves the shell as heat is
+that of the measured scroll, and a scale of the efficiency leaves it alone. <code class="docutils literal notranslate"><span class="pre">T_ref_cmp_out</span> <span class="pre">[°C]</span></code>
+therefore follows the discharge temperatures of that compressor, not those of your machine.</p></li>
+<li><p><strong>Wet suction without an efficiency penalty.</strong> The discharge control may let liquid into the suction
+gas, and the maps were fitted to dry gas. The 15 scored air-to-water points with wet suction average
++3.4 % COP bias against the catalogues. The 128 scored points without discharge control average +1.0 %.
+Take the largest duty at this limit as an upper estimate
+(<a class="reference internal" href="shared/discharge-limit.html#discharge-control-against-catalogues"><span class="std std-ref">discharge control against the catalogues</span></a>).</p></li>
+<li><p><strong>No pressure drop.</strong> Heat exchangers and lines are isobaric, so <code class="docutils literal notranslate"><span class="pre">P_ref_cmp_out</span> <span class="pre">[Pa]</span></code> equals the
+condensing pressure. Superheat and subcooling are values you set (<code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code>, <code class="docutils literal notranslate"><span class="pre">dT_subcool</span></code>),
+not the work of a valve or a charge.</p></li>
+<li><p><strong>One conductance for each heat exchanger.</strong> A coil is one ε-NTU exchanger against the saturation
+temperature, with a <code class="docutils literal notranslate"><span class="pre">UA</span></code> that follows the flow. Desuperheating, fins and the distribution of the
+refrigerant are not resolved. Give your own <code class="docutils literal notranslate"><span class="pre">UA</span></code> where you know it; <a class="reference internal" href="../validation/defaults.html"><span class="doc">Where the defaults come from</span></a> shows
+the spread of the default.</p></li>
+<li><p><strong>A steady cycle in every step.</strong> Heat is stored in the tank and the borehole only. A start costs
+nothing: <code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code> counts the starts, so that you can add a loss for each.</p></li>
+<li><p><strong>No standby power.</strong> <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is 0 in an off row. Crankcase heater, controls and an idling pump
+are not modelled; add their power for an annual balance.</p></li>
+</ul>
+</section>
+<section id="air-side">
+<h3>Air side<a class="headerlink" href="#air-side" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Dry air at one standard atmosphere.</strong> Every coil takes the density of dry air at 101 325 Pa and at the
+temperature of its inlet. Altitude is left out: at 1 600 m the real density is 18 % lower
+(<a class="reference internal" href="models/ashp.html#ashp-air-density"><span class="std std-ref">Air density</span></a>).</p></li>
+<li><p><strong>Dehumidification only on request.</strong> The indoor coil of an ASHP is dry, and all cooling sensible,
+until you give <code class="docutils literal notranslate"><span class="pre">RH_room</span></code> or <code class="docutils literal notranslate"><span class="pre">RH_room_schedule</span></code>. The row then splits the duty into
+<code class="docutils literal notranslate"><span class="pre">Q_iu_sensible</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_iu_latent</span> <span class="pre">[W]</span></code> (<a class="reference internal" href="models/ashp.html#ashp-wet-coil"><span class="std std-ref">Coils in humid air</span></a>), with a sensible heat ratio above
+that of the catalogues (<a class="reference internal" href="../validation/indoor-coil.html"><span class="doc">Indoor coil</span></a>). The exergy of moist air is
+not modelled: on a row whose coil removes water, <code class="docutils literal notranslate"><span class="pre">Xc_iu_hx</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">X_eff_iu_hx</span> <span class="pre">[-]</span></code> and
+<code class="docutils literal notranslate"><span class="pre">X_eff_sys</span> <span class="pre">[-]</span></code> are NaN.</p></li>
+<li><p><strong>A dry indoor coil in GSHP.</strong> The duty is all sensible. Do not compare it with a catalogue’s <em>total</em>
+capacity where the air is humid. A request stated as the room’s sensible load is not modelled; ASHP
+takes one with <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code> (<a class="reference internal" href="models/ashp.html#ashp-sensible-request"><span class="std std-ref">A request on the room’s sensible load</span></a>).</p></li>
+<li><p><strong>Fans at the flow of least power.</strong> Each operating point is the one of least total input that the fan
+limits allow, which is the favourable end of what a controller does. With the indoor flow of the default
+4 kW ASHP held at half of its largest, the COP is 12 to 16 % lower at half load and 25 to 34 % lower at
+nameplate load, which the unit then falls 1 to 3 % short of (<a class="reference internal" href="models/ashp.html#ashp-fan-control"><span class="std std-ref">Fan flows: the point of least power</span></a>). Equal limits hold
+a fan at one flow, for example <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_min</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_max</span></code>
+(<a class="reference internal" href="shared/fans.html"><span class="doc">Fans</span></a>).</p></li>
+<li><p><strong>Frost as a correlation.</strong> At and below 5 °C outdoors, ASHP and ASHPB lose capacity and efficiency by
+the frost multipliers of EnergyPlus, also in air too dry for frost. A defrost is in the mean, not
+resolved in time. EnergyPlus uses the constants with its coil-temperature correlation, and what they
+were fitted to is not known. EnergyPlus applies the multipliers to air-to-air DX coils; the boiler takes
+them unchanged. <a class="reference internal" href="shared/frost.html"><span class="doc">Frost and defrost</span></a> has the effect and the option that leaves dry air out.</p></li>
+</ul>
+</section>
+<section id="ground-and-source-water">
+<h3>Ground and source water<a class="headerlink" href="#ground-and-source-water" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Ground of one material.</strong> The ground is homogeneous and starts at one temperature. There is no
+seasonal wave from the surface, no gradient with depth and no groundwater flow
+(<a class="reference internal" href="shared/ground-response.html"><span class="doc">Ground response</span></a>).</p></li>
+<li><p><strong>No ground history in a steady point.</strong> <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> takes the temperature you give
+(<code class="docutils literal notranslate"><span class="pre">T_source</span></code>, <code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code> or the undisturbed <code class="docutils literal notranslate"><span class="pre">Ts</span></code>), and the ground does not respond. Without
+<code class="docutils literal notranslate"><span class="pre">T_bhe_wall</span></code>, <code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> is calculated back from the load and can lie above <code class="docutils literal notranslate"><span class="pre">Ts</span></code> while heat is
+extracted. Use <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> for the ground.</p></li>
+<li><p><strong>A loop liquid with constant properties.</strong> The properties are those at 0 °C and stay constant in a
+run. <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code> is not reduced for the poorer heat transfer of a glycol; give a smaller value if you
+know it.</p></li>
+<li><p><strong>Parts of the ground model that assume water.</strong> With a glycol loop, the hydraulic pump model gives too
+little pump power, and loop temperatures differ by about 0.1 K. A model whose <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> you
+chose says so in a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code> (<a class="reference internal" href="shared/loop-liquid.html#source-fluid"><span class="std std-ref">Loop liquid</span></a>).</p></li>
+<li><p><strong>Source water as a temperature (WSHPB).</strong> The body of water is not modelled. In <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Ts</span> <span class="pre">[°C]</span></code> repeats the step’s <code class="docutils literal notranslate"><span class="pre">T_source_w_schedule</span></code> value. In <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>, <code class="docutils literal notranslate"><span class="pre">T_source</span></code> is the
+loop fluid leaving the source-water coil and appears as <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code>; <code class="docutils literal notranslate"><span class="pre">Ts</span> <span class="pre">[°C]</span></code> there is the
+constructor’s <code class="docutils literal notranslate"><span class="pre">Ts</span></code> (default 16 °C), not the input.</p></li>
+</ul>
+</section>
+<section id="demand-side">
+<h3>Demand side<a class="headerlink" href="#demand-side" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>No building.</strong> ASHP and GSHP take the load and the room temperature as inputs. A load that is not met
+does not cool the room: <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> reports the shortfall, and returning it to the building model is
+up to you (<a class="reference internal" href="../integrations/index.html"><span class="doc">Integrations</span></a>).</p></li>
+<li><p><strong>A fully mixed tank.</strong> The tank of a boiler has one temperature. Only GSHPB can resolve layers
+(<code class="docutils literal notranslate"><span class="pre">tank_model</span></code>, <a class="reference internal" href="shared/tank.html#gshpb-tank-backends"><span class="std std-ref">A tank with layers</span></a>).</p></li>
+<li><p><strong>Hot water that is not delivered is not an error.</strong> <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> gives the missing heat of each
+step, and a run ends with one <code class="docutils literal notranslate"><span class="pre">DHWUnmetWarning</span></code> (<a class="reference internal" href="../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a>).</p></li>
+<li><p><strong>One cycle for each step.</strong> The thermostat switches inside a step, but the cycle is solved once.
+<a class="reference internal" href="shared/thermostat.html#time-step-and-thermostat"><span class="std std-ref">Time step and thermostat</span></a> helps to choose the step.</p></li>
+</ul>
+</section>
+</section>
+<section id="refused-outside-the-models">
+<span id="refused-outside-models"></span><h2>Refused: outside the models<a class="headerlink" href="#refused-outside-the-models" title="Link to this heading">#</a></h2>
+<p>A request outside the models is never returned as if it had been met. It fails at construction with an
+error, returns the off state with a reason, or runs at the smaller duty that stays inside the limit, with
+the limit named in <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>.</p>
+<ul class="simple">
+<li><p><strong>Transcritical cycles.</strong> R744 at heating temperatures fails at construction, like any refrigerant
+whose critical temperature is not above the temperature it has to deliver (<a class="reference internal" href="refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>).</p></li>
+<li><p><strong>Mixtures you define yourself</strong> (<code class="docutils literal notranslate"><span class="pre">HEOS::</span></code> names). Construction fails with the default compressor
+(<a class="reference internal" href="refrigerant-and-coolprop.html"><span class="doc">Refrigerants and CoolProp</span></a>). Predefined blends such as R410A work.</p></li>
+<li><p><strong>Two-stage compression, injection and economisers.</strong> The cycle is single-stage. Where a real unit needs
+them, the duty is reduced, the point is off (<code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>), or it
+runs with the COP of a single stage: the injection machines of the validation set run up to 15 % below
+their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below and the 16 kW one within 1 %
+(<a class="reference internal" href="#high-lift-deficit"><span class="std std-ref">High lift: hot water in cold weather</span></a>).</p></li>
+<li><p><strong>Operation beyond the compressor envelope.</strong> Condensing above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, discharge above
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> or a pressure ratio above 11 gives a reduced duty or the off state
+(<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>).</p></li>
+<li><p><strong>A loop colder than its liquid allows.</strong> The liquid stays 3 K above its freezing point: −8.0 °C for the
+25 % ethylene glycol of GSHP and GSHPB, 3 °C for the water of WSHPB. The duty is reduced
+(<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>) or the unit is off (<a class="reference internal" href="shared/loop-liquid.html#source-fluid"><span class="std std-ref">Loop liquid</span></a>).</p></li>
+<li><p><strong>A machine that cannot exist.</strong> The constructor raises <code class="docutils literal notranslate"><span class="pre">ReferenceStateError</span></code> for a nameplate that the
+default compressor cannot deliver, or that lies outside the envelope
+(<a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a>).</p></li>
+<li><p><strong>Inputs outside their physical range.</strong> NaN, a negative capacity or flow, kelvin where °C is expected, or
+a schedule of the wrong length raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before anything is computed.</p></li>
+<li><p><strong>Space heating and cooling from a water source.</strong> There is no class for it (<a class="reference internal" href="../models/index.html"><span class="doc">Choose a model</span></a>).</p></li>
+</ul>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -841,7 +609,7 @@ what stops the rest (<a class="reference internal" href="../tutorials/standard-c
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

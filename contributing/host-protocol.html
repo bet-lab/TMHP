@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Host test protocol - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="prev" title="Run the host compatibility tests" href="host-tests.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/contributing/host-protocol.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/drawing.css?v=865f0b15" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Host test protocol" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/contributing/host-protocol.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="One rule judges every FMU host. The host runs a common scenario and writes its outputs to a CSV file; a comparator checks that file against a reference the same TMHP commit computes in Python on th..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="One rule judges every FMU host. The host runs a common scenario and writes its outputs to a CSV file; a comparator checks that file against a reference the same TMHP commit computes in Python on th..." />
+
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Install</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Size your machine</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Host compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">GSHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Contributing</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Host test protocol</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#scenarios">Scenarios</a></li>
+<li><a class="reference internal" href="#oracle-and-tolerances">Oracle and tolerances</a></li>
+<li><a class="reference internal" href="#the-energyplus-run">The EnergyPlus run</a></li>
+<li><a class="reference internal" href="#receipts">Receipts</a></li>
+<li><a class="reference internal" href="#references">References</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Contributing</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Host test protocol</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="host-test-protocol">
+<h1>Host test protocol<a class="headerlink" href="#host-test-protocol" title="Link to this heading">#</a></h1>
+<p>One rule judges every FMU host. The host runs a common scenario and writes its
+outputs to a CSV file; a comparator checks that file against a reference the
+same TMHP commit computes in Python on the same machine; and the run leaves a
+receipt with the levels of <a class="reference internal" href="../integrations/compatibility.html"><span class="doc">Host compatibility</span></a>. The EnergyPlus
+plugin has a run of its own (<a class="reference internal" href="#host-protocol-energyplus"><span class="std std-ref">below</span></a>).
+<a class="reference internal" href="host-tests.html"><span class="doc">Run the host compatibility tests</span></a> gives the commands and describes the job of each host.</p>
+<figure class="tmhp-drawing"><svg role="img" aria-label="A scenario gives the inputs of every step to two runs: the host program runs the FMU, and Python on the same commit runs the class inside the FMU. The comparator checks the outputs of the host against the reference within 1e-9 and writes the receipt with the levels L0 to L4." class="dw-drawing dw-wide" style="max-width:784px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 172">
+  <rect class="dw-box" x="1" y="53" width="148" height="66" rx="4"/>
+  <text class="dw-text dw-strong" x="15" y="81">Scenario</text>
+  <text class="dw-small" x="15" y="102">inputs of every step</text>
+
+  <path class="dw-line" d="M149 86H182"/>
+  <path class="dw-line" d="M207 34H182V138H207"/>
+  <path class="dw-head is-ink" d="M216 34L207 29V39Z"/>
+  <path class="dw-head is-ink" d="M216 138L207 133V143Z"/>
+
+  <rect class="dw-box" x="217" y="1" width="212" height="66" rx="4"/>
+  <text class="dw-text dw-strong" x="231" y="29">Host program</text>
+  <text class="dw-small" x="231" y="50">runs the FMU</text>
+
+  <rect class="dw-box" x="217" y="105" width="212" height="66" rx="4"/>
+  <text class="dw-text dw-strong" x="231" y="133">Python, same commit</text>
+  <text class="dw-small" x="231" y="154">runs the class inside the FMU</text>
+
+  <path class="dw-line" d="M429 34H520V60H532"/>
+  <path class="dw-line" d="M429 138H520V112H532"/>
+  <path class="dw-head is-ink" d="M541 60L532 55V65Z"/>
+  <path class="dw-head is-ink" d="M541 112L532 107V117Z"/>
+  <text class="dw-small" x="443" y="26">outputs</text>
+  <text class="dw-small" x="443" y="156">reference</text>
+
+  <rect class="dw-box" x="542" y="43" width="112" height="86" rx="4"/>
+  <text class="dw-text dw-strong" x="556" y="81">Comparator</text>
+  <text class="dw-small" x="556" y="102">within 1e-9</text>
+
+  <path class="dw-line" d="M654 86H674"/>
+  <path class="dw-head is-ink" d="M683 86L674 81V91Z"/>
+  <rect class="dw-box" x="684" y="53" width="99" height="66" rx="4"/>
+  <text class="dw-text dw-strong" x="698" y="81">Receipt</text>
+  <text class="dw-small" x="698" y="102">L0 to L4</text>
+</svg>
+<svg role="img" aria-label="A scenario gives the inputs of every step to two runs: the host program runs the FMU, and Python on the same commit runs the class inside the FMU. The comparator checks the outputs of the host against the reference within 1e-9 and writes the receipt with the levels L0 to L4." class="dw-drawing dw-narrow" style="max-width:342px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 366">
+  <rect class="dw-box" x="1" y="1" width="340" height="54" rx="4"/>
+  <text class="dw-text dw-strong" x="171" y="24" text-anchor="middle">Scenario</text>
+  <text class="dw-small" x="171" y="43" text-anchor="middle">inputs of every step</text>
+
+  <path class="dw-line" d="M81 55V78"/>
+  <path class="dw-line" d="M261 55V78"/>
+  <path class="dw-head is-ink" d="M81 87L76 78H86Z"/>
+  <path class="dw-head is-ink" d="M261 87L256 78H266Z"/>
+
+  <rect class="dw-box" x="1" y="88" width="160" height="72" rx="4"/>
+  <text class="dw-text dw-strong" x="81" y="112" text-anchor="middle">Host program</text>
+  <text class="dw-small" x="81" y="133" text-anchor="middle">runs the FMU</text>
+
+  <rect class="dw-box" x="181" y="88" width="160" height="72" rx="4"/>
+  <text class="dw-text dw-strong" x="261" y="112" text-anchor="middle">Python, same commit</text>
+  <text class="dw-small" x="261" y="131" text-anchor="middle">runs the class</text>
+  <text class="dw-small" x="261" y="147" text-anchor="middle">inside the FMU</text>
+
+  <path class="dw-line" d="M81 160V200"/>
+  <path class="dw-line" d="M261 160V200"/>
+  <path class="dw-head is-ink" d="M81 209L76 200H86Z"/>
+  <path class="dw-head is-ink" d="M261 209L256 200H266Z"/>
+  <text class="dw-small" x="92" y="185">outputs</text>
+  <text class="dw-small" x="250" y="185" text-anchor="end">reference</text>
+
+  <rect class="dw-box" x="1" y="210" width="340" height="54" rx="4"/>
+  <text class="dw-text dw-strong" x="171" y="233" text-anchor="middle">Comparator</text>
+  <text class="dw-small" x="171" y="252" text-anchor="middle">within 1e-9</text>
+
+  <path class="dw-line" d="M171 264V301"/>
+  <path class="dw-head is-ink" d="M171 310L166 301H176Z"/>
+  <rect class="dw-box" x="1" y="311" width="340" height="54" rx="4"/>
+  <text class="dw-text dw-strong" x="171" y="334" text-anchor="middle">Receipt</text>
+  <text class="dw-small" x="171" y="353" text-anchor="middle">levels L0 to L4</text>
+</svg>
+<figcaption></figcaption></figure>
+<section id="scenarios">
+<h2>Scenarios<a class="headerlink" href="#scenarios" title="Link to this heading">#</a></h2>
+<p>The scenarios are defined in <code class="docutils literal notranslate"><span class="pre">tests/compat/scenarios.py</span></code>. Inputs are
+piecewise constant over each communication step: the row at time <code class="docutils literal notranslate"><span class="pre">t</span></code> holds the
+inputs of the step that starts at <code class="docutils literal notranslate"><span class="pre">t</span></code>. All scenarios set the parameters
+<code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R1234yf&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">=</span> <span class="pre">12000</span></code> W, <code class="docutils literal notranslate"><span class="pre">T_tank_w_init</span> <span class="pre">=</span> <span class="pre">50</span></code> °C and
+<code class="docutils literal notranslate"><span class="pre">T_sur</span> <span class="pre">=</span> <span class="pre">15</span></code> °C. None of them is the FMU’s start value, so a host that does
+not pass a parameter runs another model and fails L2.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
+<colgroup>
+<col style="width: 14.0%" />
+<col style="width: 49.0%" />
+<col style="width: 37.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Scenario</p></th>
+<th class="head"><p>Inputs</p></th>
+<th class="head"><p>What it exercises</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>S1</p></td>
+<td><p>48 h at 900 s steps. Outdoor air
+<code class="docutils literal notranslate"><span class="pre">T0</span> <span class="pre">=</span> <span class="pre">2.5</span> <span class="pre">+</span> <span class="pre">7.5</span> <span class="pre">sin(2π</span> <span class="pre">(h</span> <span class="pre">−</span> <span class="pre">9)</span> <span class="pre">/</span> <span class="pre">24)</span></code> °C (−5 to 10 °C),
+<code class="docutils literal notranslate"><span class="pre">RH_out</span> <span class="pre">=</span> <span class="pre">0.8</span> <span class="pre">+</span> <span class="pre">0.15</span> <span class="pre">sin(2π</span> <span class="pre">(h</span> <span class="pre">−</span> <span class="pre">3)</span> <span class="pre">/</span> <span class="pre">24)</span></code> (0.65 to 0.95), a
+hot-water draw of 5e-⁠5 m³/⁠s in the hour around 07:00 and 20:00,
+mains water at 10 °C; <code class="docutils literal notranslate"><span class="pre">h</span></code> is the clock hour.</p></td>
+<td><p>On and off switching, the frost correction and idle steps (L1, L2).</p></td>
+</tr>
+<tr class="row-odd"><td><p>S2-60, S2-3600</p></td>
+<td><p>04:00 to 10:00 of the S1 day at 60 s and at 3600 s steps.</p></td>
+<td><p>L2 at other step sizes (L3). The window holds the 07:00 draw, so the
+heat pump runs at both step sizes; 00:00 to 06:00 holds no draw.</p></td>
+</tr>
+<tr class="row-even"><td><p>S3</p></td>
+<td><p>The first 6 h of S1 with <code class="docutils literal notranslate"><span class="pre">RH_out</span> <span class="pre">=</span> <span class="pre">1.5</span></code> in the step that starts at
+10800 s.</p></td>
+<td><p>The refusal contract (L3). FMI 2.0 answers <code class="docutils literal notranslate"><span class="pre">fmi2Discard</span></code> and the
+importer ends the run (<code class="docutils literal notranslate"><span class="pre">fmi2Terminated</span></code>); FMI 3.0 answers
+<code class="docutils literal notranslate"><span class="pre">fmi3Discard</span></code>. Outputs up to 10800 s must still pass L2.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A host passes L3 when S3’s L3 and the L2 of both S2 runs pass.</p>
+</section>
+<section id="oracle-and-tolerances">
+<h2>Oracle and tolerances<a class="headerlink" href="#oracle-and-tolerances" title="Link to this heading">#</a></h2>
+<p>The reference is computed in the host job, from the same commit, by the
+class the FMU wraps (<code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave</span></code> or <code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave</span></code>) running in
+the job’s own Python process. Its rows are the outputs right after
+initialization (<code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">0</span></code>) and at the end of every step. No fixed baseline
+is stored in the repository, so a change to the model physics never needs a
+baseline update here. The host and the reference run the same model code;
+what differs is the process that loads it.</p>
+<p>The reference runs on the host’s machine because the platforms differ in the
+last digits: the fmusim outputs on Linux and on Windows differ by up to
+1.7e-⁠10 relative (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>), while each equals its own machine’s reference
+exactly.</p>
+<p>When a host computes some inputs itself (a weather reader in L4), the
+reference replays the inputs the host recorded instead of the scenario’s.
+That separates a host’s interpolation or unit conversion from TMHP’s
+outputs. The inputs themselves are checked separately, so a temperature
+passed in kelvin instead of °C is caught as an input error.</p>
+<p>The comparator (<code class="docutils literal notranslate"><span class="pre">tests/compat/compare.py</span></code>) applies these rules:</p>
+<ul class="simple">
+<li><p>Real outputs (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>, <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>,
+<code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code>) pass when <code class="docutils literal notranslate"><span class="pre">|host</span> <span class="pre">−</span> <span class="pre">reference|</span> <span class="pre">≤</span> <span class="pre">atol</span> <span class="pre">+</span> <span class="pre">rtol</span> <span class="pre">·</span> <span class="pre">|reference|</span></code>
+with <code class="docutils literal notranslate"><span class="pre">rtol</span> <span class="pre">=</span> <span class="pre">1e-9</span></code> and <code class="docutils literal notranslate"><span class="pre">atol</span> <span class="pre">=</span> <span class="pre">1e-9</span></code>, the tolerance of the FMU adapter
+tests.</p></li>
+<li><p>Booleans (<code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>) and the string <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>
+must be equal. <code class="docutils literal notranslate"><span class="pre">0</span></code>/<code class="docutils literal notranslate"><span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">0.0</span></code>/<code class="docutils literal notranslate"><span class="pre">1.0</span></code> and <code class="docutils literal notranslate"><span class="pre">true</span></code>/<code class="docutils literal notranslate"><span class="pre">false</span></code> in any
+case read as the same Booleans. Spaces around a value or a header do not
+count, so a CSV written with <code class="docutils literal notranslate"><span class="pre">&quot;,</span> <span class="pre">&quot;</span></code> between its cells reads the same.</p></li>
+<li><p>Rows are aligned by time within 1e-⁠6 s. A <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">0</span></code> row is optional. When
+a host writes several rows at one time (event iterations), the last one
+counts.</p></li>
+<li><p>A missing column, a missing or extra time, and a non-finite value are
+separate failure kinds, each reported with its first time.</p></li>
+</ul>
+<p>The receipt’s <code class="docutils literal notranslate"><span class="pre">max_error</span></code> gives, per real output, the largest absolute
+error and the largest relative error <code class="docutils literal notranslate"><span class="pre">|host</span> <span class="pre">−</span> <span class="pre">reference|</span> <span class="pre">/</span> <span class="pre">max(|reference|,</span>
+<span class="pre">atol</span> <span class="pre">/</span> <span class="pre">rtol)</span></code>. Below <code class="docutils literal notranslate"><span class="pre">|reference|</span> <span class="pre">=</span> <span class="pre">1</span></code> the relative error is therefore
+the absolute error, so an output that is zero while the heat pump is off
+does not turn the ratio into infinity.</p>
+<p>A host that passes values at a lower precision than this tolerance needs
+a wider tolerance. That value and the reason go into the host’s note in
+<a class="reference internal" href="../integrations/compatibility.html"><span class="doc">Host compatibility</span></a>; the comparator has no per-host exceptions.</p>
+</section>
+<section id="the-energyplus-run">
+<span id="host-protocol-energyplus"></span><h2>The EnergyPlus run<a class="headerlink" href="#the-energyplus-run" title="Link to this heading">#</a></h2>
+<p>Each EnergyPlus release runs the design day of the
+<a class="reference internal" href="../integrations/energyplus-python.html#ep-sample-idf"><span class="std std-ref">sample plant</span></a>.</p>
+<ul class="simple">
+<li><p>L0 passes when the interpreter inside EnergyPlus imported the plugin and the
+plugin found its EnergyPlus handles.</p></li>
+<li><p>L1 passes when EnergyPlus finished the design day with no warning and no
+error.</p></li>
+<li><p>L2 passes when native TMHP repeats, within the comparator’s tolerance, the
+solve the embedded interpreter used for the first call of each simulated hour
+(the <code class="docutils literal notranslate"><span class="pre">[replay]</span></code> lines of the plugin log), and at least one of them is a
+converged, running cycle.</p></li>
+<li><p>L4 passes when the heat and electricity the plugin handed the loop follow
+natively from the inputs the plugin used (the capped load request, inlet
+temperature, flow and specific heat), every hour the plant ran has a sample,
+the model saw the design day’s humidity, the hourly electricity reaches
+EnergyPlus’s meters, and over the day the heat across the TMHP component and
+the pump equals the heat the load takes out within 1 %.</p></li>
+</ul>
+<p>The design-day energy and peak power are printed, not compared with fixed
+values; the peak must lie between 0 and the model’s nameplate electric input.</p>
+</section>
+<section id="receipts">
+<h2>Receipts<a class="headerlink" href="#receipts" title="Link to this heading">#</a></h2>
+<p>Every host run writes one JSON receipt. Its <code class="docutils literal notranslate"><span class="pre">protocol</span></code> field is
+<code class="docutils literal notranslate"><span class="pre">tmhp-compat/1</span></code>:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span>
+</span><span data-line="2"><span class="w">  </span><span class="nt">&quot;protocol&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tmhp-compat/1&quot;</span><span class="p">,</span>
+</span><span data-line="3"><span class="w">  </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;os&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;linux&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arch&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;x86_64&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fmusim&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.18.0&quot;</span><span class="p">},</span>
+</span><span data-line="4"><span class="w">  </span><span class="nt">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fmi2-cs&quot;</span><span class="p">,</span>
+</span><span data-line="5"><span class="w">  </span><span class="nt">&quot;tmhp&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;commit&gt;&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;pull_request_head&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">},</span>
+</span><span data-line="6"><span class="w">  </span><span class="nt">&quot;artifact&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;file&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TmhpAshpbSlave.fmu&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;sha256&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;hex&gt;&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;fmiVersion&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">},</span>
+</span><span data-line="7"><span class="w">  </span><span class="nt">&quot;python_runtime&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;3.12.3&quot;</span><span class="p">,</span>
+</span><span data-line="8"><span class="w">  </span><span class="nt">&quot;scenario&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;S1&quot;</span><span class="p">,</span>
+</span><span data-line="9"><span class="w">  </span><span class="nt">&quot;levels&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;L0&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L1&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L2&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L3&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;n/a&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L4&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;n/a&quot;</span><span class="p">},</span>
+</span><span data-line="10"><span class="w">  </span><span class="nt">&quot;max_error&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;E_tot&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;abs&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">4.5e-13</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;rel&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1.4e-16</span><span class="p">}},</span>
+</span><span data-line="11"><span class="w">  </span><span class="nt">&quot;blocked_reason&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+</span><span data-line="12"><span class="w">  </span><span class="nt">&quot;unrecorded_outputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+</span><span data-line="13"><span class="w">  </span><span class="nt">&quot;notes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+</span><span data-line="14"><span class="w">  </span><span class="nt">&quot;run&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/bet-lab/TMHP/actions/runs/&lt;id&gt;&quot;</span><span class="p">,</span>
+</span><span data-line="15"><span class="w">  </span><span class="nt">&quot;verdict&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;passed&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;extra_times_allowed&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;failures&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]}</span>
+</span><span data-line="16"><span class="p">}</span>
+</span></pre></div>
+</div>
+<p>Each level of each run is <code class="docutils literal notranslate"><span class="pre">pass</span></code>, <code class="docutils literal notranslate"><span class="pre">fail</span></code>, <code class="docutils literal notranslate"><span class="pre">blocked</span></code> (the host cannot
+run that level; the receipt gives the evidence) or <code class="docutils literal notranslate"><span class="pre">n/a</span></code>. A level that was
+not run is never reported as <code class="docutils literal notranslate"><span class="pre">pass</span></code>. A host that could not be installed or
+started (a download or package install that failed, a program that prints no
+version) leaves a receipt per scenario with every level it would have judged
+<code class="docutils literal notranslate"><span class="pre">blocked</span></code>, the reason and the end of the setup log, and its job fails.
+A Simulink scenario that MATLAB never reached (no trace of the run: no
+start marker, which the run writes first, no status, no result and no
+command-window output, as when MATLAB does not start for a licence or setup
+failure) gets the same blocked receipt; one MATLAB started and died in fails.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tmhp.<wbr/>commit</span></code> is the commit the job checked out. In a pull request run
+that is GitHub’s merge of the pull request into its base, so
+<code class="docutils literal notranslate"><span class="pre">tmhp.pull_request_head</span></code> names the pull request’s own head commit; it is
+<code class="docutils literal notranslate"><span class="pre">null</span></code> in other runs. <code class="docutils literal notranslate"><span class="pre">verdict.extra_times_allowed</span></code> says whether rows at
+times the reference does not have were let through (<code class="docutils literal notranslate"><span class="pre">check</span>
+<span class="pre">--allow-extra-times</span></code>). <code class="docutils literal notranslate"><span class="pre">unrecorded_outputs</span></code> names the outputs the host
+cannot write to its result file; they are left out of the comparison. <code class="docutils literal notranslate"><span class="pre">notes</span></code>
+keeps what a driver observed beyond the levels, such as a known host defect it
+excused (<code class="docutils literal notranslate"><span class="pre">check</span> <span class="pre">--note</span></code>).</p>
+<p>A receipt is invalid if its protocol is not <code class="docutils literal notranslate"><span class="pre">tmhp-compat/1</span></code>, if a level is
+<code class="docutils literal notranslate"><span class="pre">blocked</span></code> without a <code class="docutils literal notranslate"><span class="pre">blocked_reason</span></code>, if L2 says <code class="docutils literal notranslate"><span class="pre">pass</span></code> without a verdict
+that passed with no failures, if <code class="docutils literal notranslate"><span class="pre">unrecorded_outputs</span></code> names something that is
+not an output, or if <code class="docutils literal notranslate"><span class="pre">notes</span></code> is not a list of strings. The CI uploads the
+receipts as artifacts and writes their summary table to the job summary, with
+the notes and the first line of each blocked receipt’s reason listed under it;
+the summary refuses an invalid receipt.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>FMI Cross-Check rules, the model this protocol follows:
+<a class="reference external" href="https://github.com/modelica/fmi-cross-check">modelica/fmi-cross-check</a>.</p></li>
+<li><p>fmusim, the Modelica Association’s reference importer:
+<a class="reference external" href="https://github.com/modelica/fmusim">modelica/fmusim</a>.</p></li>
+<li><p>PythonFMU’s note on loading <code class="docutils literal notranslate"><span class="pre">libpython</span></code> in non-Python hosts:
+<a class="reference external" href="https://github.com/NTNU-IHB/PythonFMU">NTNU-IHB/PythonFMU</a>.</p></li>
+<li><p>TRNSYS and FMI: <a class="reference external" href="https://simulationresearch.lbl.gov/iea-annex60/finalReport/activity_1_2.html">IEA EBC Annex 60 final report, Activity 1.2</a>;
+the FMI++ TRNSYS FMU Export Utility, <a class="reference external" href="https://github.com/fmipp/trnsys-fmu">fmipp/trnsys-fmu</a>; Type 3157,
+<a class="reference external" href="https://zenodo.org/records/6523104">Zenodo 6523104</a>.</p></li>
+<li><p>EnergyPlus FMU import accepts FMI 1.0 only:
+<code class="docutils literal notranslate"><span class="pre">External<wbr class="in-text"/>Interface:<wbr class="in-text"/>Functional<wbr class="in-text"/>Mockup<wbr class="in-text"/>Unit<wbr class="in-text"/>Import</span></code> in the
+<a class="reference external" href="https://github.com/NatLabRockies/EnergyPlus">EnergyPlus source</a>
+(<code class="docutils literal notranslate"><span class="pre">src/<wbr class="in-text"/>Energy<wbr class="in-text"/>Plus/<wbr class="in-text"/>External<wbr class="in-text"/>Interface.cc</span></code>).</p></li>
+</ul>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 23, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="host-tests.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Run the host compatibility tests</div></div>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

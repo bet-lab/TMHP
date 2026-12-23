@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Add a manufacturer catalogue to the validation set with the seven steps below. On the model side, a new machine needs only a transcription of its catalogue. Do not hard-code the unit in a script or..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -285,11 +294,11 @@ catalogue.</p>
 <code class="docutils literal notranslate"><span class="pre">catalogs/</span></code>, <code class="docutils literal notranslate"><span class="pre">pdfs/</span></code>, <code class="docutils literal notranslate"><span class="pre">data/</span></code> or <code class="docutils literal notranslate"><span class="pre">screens/</span></code>. Nothing there is
 committed; publisher PDFs are not redistributable.</p>
 <p><strong>2. Register it.</strong> Add an entry to the <code class="docutils literal notranslate"><span class="pre">DESCRIBED</span></code> map in
-<code class="docutils literal notranslate"><span class="pre">validation/extraction/build_registry.py</span></code>: title, publisher, document id, the
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>extraction/<wbr class="in-text"/>build_<wbr class="in-text"/>registry.py</span></code>: title, publisher, document id, the
 rating condition it declares, and where a reader can obtain it. Then run the
 command above. A document with no entry is listed under <code class="docutils literal notranslate"><span class="pre">unused_archive</span></code>,
 which is the audit trail for “nobody has checked this file yet”.</p>
-<p><code class="docutils literal notranslate"><span class="pre">build_registry</span></code> rewrites <code class="docutils literal notranslate"><span class="pre">validation/registry/sources.yaml</span></code> from the whole
+<p><code class="docutils literal notranslate"><span class="pre">build_<wbr/>registry</span></code> rewrites <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>registry/<wbr class="in-text"/>sources.<wbr class="in-text"/>yaml</span></code> from the whole
 evidence tree, so it needs every document the <code class="docutils literal notranslate"><span class="pre">DESCRIBED</span></code> map lists, not
 only the new one. With any of them missing it stops, names the missing files
 and leaves the registry untouched. Without the full archive, add the
@@ -312,24 +321,24 @@ same code and environment”.</p>
 <code class="docutils literal notranslate"><span class="pre">scripts/regen-validation.sh</span> <span class="pre">--parity-only</span></code>. It runs every catalogue in
 parallel into a fresh staging directory, builds <code class="docutils literal notranslate"><span class="pre">summary.csv</span></code> and
 <code class="docutils literal notranslate"><span class="pre">manifest.json</span></code> from those units alone, and then replaces
-<code class="docutils literal notranslate"><span class="pre">validation/results/&lt;slug&gt;.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">validation/results/provenance/</span></code> and the
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>results/&lt;slug&gt;.csv</span></code>, <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>results/<wbr class="in-text"/>provenance/</span></code> and the
 two summary files as a whole.</p>
-<p><code class="docutils literal notranslate"><span class="pre">validation/results/manifest.json</span></code> records Linux on x86-64, Python 3.11
+<p><code class="docutils literal notranslate"><span class="pre">validation/<wbr/>results/<wbr/>manifest.<wbr/>json</span></code> records Linux on x86-64, Python 3.11
 and CoolProp 7.2.0 for the committed results. For a new run on Linux x86-64,
-prepare Python 3.12 and the same CoolProp release with
+prepare Python 3.12 and the same CoolProp release with
 <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">sync</span> <span class="pre">--locked</span> <span class="pre">--all-groups</span> <span class="pre">--python</span> <span class="pre">3.12</span></code>. No CI job regenerates the
 results. Regeneration rewrites the provenance record of every unit and the
 manifest. The solver’s last digits differ between platforms
-(<code class="docutils literal notranslate"><span class="pre">tests/test_validation_results_current.py</span></code> allows a relative 1e-6 for
+(<code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>validation_<wbr class="in-text"/>results_<wbr class="in-text"/>current.py</span></code> allows a relative 1e-⁠6 for
 that), so a figure quoted on the pages can move in its last digit. Say in the
 pull request which environment you used.</p>
 <p>Run <code class="docutils literal notranslate"><span class="pre">scripts/regen-validation.sh</span></code> without <code class="docutils literal notranslate"><span class="pre">--parity-only</span></code> only if you have
 the evidence archive. Besides the results it reruns the residual decomposition
-and the EN 14825 trend study and redraws every validation figure, and the
+and the EN 14825 trend study and redraws every validation figure, and the
 trend study reads the certified population in
-<code class="docutils literal notranslate"><span class="pre">validation/data/keymark_en14825_declared.csv</span></code>. That file is not committed:
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>data/<wbr class="in-text"/>keymark_<wbr class="in-text"/>en14825_<wbr class="in-text"/>declared.<wbr class="in-text"/>csv</span></code>. That file is not committed:
 it is built from hplib’s certificate records under
-<code class="docutils literal notranslate"><span class="pre">validation/evidence/data/hplib/csv/</span></code>, and the script stops without it.</p>
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>evidence/<wbr class="in-text"/>data/<wbr class="in-text"/>hplib/<wbr class="in-text"/>csv/</span></code>, and the script stops without it.</p>
 <p>The per-point CSV records the delivered duty (<code class="docutils literal notranslate"><span class="pre">q_pred_kW</span></code>), its ratio to
 the published duty (<code class="docutils literal notranslate"><span class="pre">capacity_ratio</span></code>), and the model’s active limit
 (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>). It records suction quality (<code class="docutils literal notranslate"><span class="pre">x_suction</span></code>), superheat
@@ -342,39 +351,51 @@ when the published duty is zero or non-finite. Missing values appear as empty CS
 fields. Each summary row represents one catalogue, with the model-class
 totals and averages repeated in the <code class="docutils literal notranslate"><span class="pre">class_</span></code> columns. The binding counts
 are JSON objects keyed by the model’s limit labels.</p>
-<p><strong>5. Refresh what is read from the results.</strong> Three outputs are computed from
+<p><strong>5. Refresh what is read from the results.</strong> Four outputs are computed from
 the results and are committed:</p>
 <ul class="simple">
-<li><p>the site’s data (<code class="docutils literal notranslate"><span class="pre">scripts.data.gen_validation_data</span></code>):
-<code class="docutils literal notranslate"><span class="pre">docs/source/_static/data/validation-points.json</span></code> from the unit CSVs, and
-<code class="docutils literal notranslate"><span class="pre">validation-summary.json</span></code> from <code class="docutils literal notranslate"><span class="pre">validation/results/summary.csv</span></code> and,
+<li><p>the site’s data (<code class="docutils literal notranslate"><span class="pre">scripts.<wbr class="in-text"/>data.<wbr class="in-text"/>gen_<wbr class="in-text"/>validation_<wbr class="in-text"/>data</span></code>):
+<code class="docutils literal notranslate"><span class="pre">docs/<wbr class="in-text"/>source/_static/<wbr class="in-text"/>data/<wbr class="in-text"/>validation-<wbr class="in-text"/>points.<wbr class="in-text"/>json</span></code> from the unit CSVs, and
+<code class="docutils literal notranslate"><span class="pre">validation-summary.json</span></code> from <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>results/<wbr class="in-text"/>summary.<wbr class="in-text"/>csv</span></code> and,
 for its ASHPB injection strata, the catalogue files;</p></li>
-<li><p>Gate A (<code class="docutils literal notranslate"><span class="pre">validation.parity.rated_point</span></code>, into
+<li><p>Gate A (<code class="docutils literal notranslate"><span class="pre">validation.<wbr class="in-text"/>parity.<wbr class="in-text"/>rated_<wbr class="in-text"/>point</span></code>, into
 <code class="docutils literal notranslate"><span class="pre">validation/results/gate_a/</span></code>), from the unit CSVs alone;</p></li>
-<li><p>the parity figure (<code class="docutils literal notranslate"><span class="pre">scripts.validation.parity_figure</span></code>,
-<code class="docutils literal notranslate"><span class="pre">docs/source/_static/validation_parity.svg</span></code> and <code class="docutils literal notranslate"><span class="pre">.png</span></code>), from the unit
-CSVs alone.</p></li>
+<li><p>the parity figure (<code class="docutils literal notranslate"><span class="pre">scripts.<wbr class="in-text"/>validation.<wbr class="in-text"/>parity_<wbr class="in-text"/>figure</span></code>,
+<code class="docutils literal notranslate"><span class="pre">docs/<wbr class="in-text"/>source/_static/<wbr class="in-text"/>validation_<wbr class="in-text"/>parity.<wbr class="in-text"/>svg</span></code> and <code class="docutils literal notranslate"><span class="pre">.png</span></code>), from the unit
+CSVs alone;</p></li>
+<li><p>the data of the charts on the validation pages (<code class="docutils literal notranslate"><span class="pre">scripts.data.figures</span></code>,
+into <code class="docutils literal notranslate"><span class="pre">docs/<wbr class="in-text"/>source/_static/<wbr class="in-text"/>data/<wbr class="in-text"/>figures/</span></code>). Run it without a name: it
+computes every chart whose inputs changed. A new ASHPB (air-to-water) unit
+joins the charts by itself, and so does an ASHP (air-to-air) unit of Daikin or
+Fujitsu. An ASHP unit of another manufacturer needs a group of its own in
+<code class="docutils literal notranslate"><span class="pre">scripts/<wbr class="in-text"/>data/<wbr class="in-text"/>figures/<wbr class="in-text"/>parity_<wbr class="in-text"/>groups.py</span></code>.</p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">tests/test_study_results_current.py</span></code> checks that Gate A matches the
-results, and <code class="docutils literal notranslate"><span class="pre">tests/test_parity_provenance.py</span></code> that the figure states the
-statistics of the scored units.</p>
-<p><strong>6. Update the page figures.</strong> The text of <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a> quotes the point
-counts (attempted and evaluated), the source and sink temperature spans, the
-manufacturers, refrigerants and capacity range of the set, the residuals table
-whose row labels carry unit counts (“ASHPB, 10 units”), and
-<a class="reference internal" href="../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a> the ASHPB table with one row per
-scored unit. The repository’s
-<code class="docutils literal notranslate"><span class="pre">README.md</span></code> quotes the family figures, and
-<a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">Compressor</span></a> the discharge-control counts of
-the ASHPB points. A new unit changes some of these, and
-<code class="docutils literal notranslate"><span class="pre">tests/test_validation_docs_alignment.py</span></code> and
-<code class="docutils literal notranslate"><span class="pre">tests/test_discharge_control_page.py</span></code> then fail with the value the results
+<p><code class="docutils literal notranslate"><span class="pre">tests/<wbr/>test_<wbr/>study_<wbr/>results_<wbr/>current.py</span></code> checks that Gate A matches the
+results, <code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>parity_<wbr class="in-text"/>provenance.py</span></code> that the figure states the
+statistics of the scored units, and <code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>validation_<wbr class="in-text"/>docs_<wbr class="in-text"/>alignment.py</span></code>
+that the charts draw the results.</p>
+<p><strong>6. Update the numbers in the text.</strong> Four pages and the <code class="docutils literal notranslate"><span class="pre">README.md</span></code> quote
+the results:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>: the point counts (attempted and evaluated), the
+source and sink temperature spans, the manufacturers, refrigerants and
+capacity range of the set, and the residuals table, whose row labels carry
+unit counts (“ASHPB, 10 units”);</p></li>
+<li><p><a class="reference internal" href="../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a> and <a class="reference internal" href="../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a>: the mean
+errors in the first sentences and in the description of each chart, and the
+ASHPB table with one row per scored unit;</p></li>
+<li><p><a class="reference internal" href="../concepts/shared/discharge-limit.html"><span class="doc">Discharge limit and smaller duty</span></a>: the discharge-control counts of the
+ASHPB points;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">README.md</span></code>: the figures of each family.</p></li>
+</ul>
+<p>A new unit changes some of these, and <code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>validation_<wbr class="in-text"/>docs_<wbr class="in-text"/>alignment.py</span></code>
+and <code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>discharge_<wbr class="in-text"/>control_<wbr class="in-text"/>page.py</span></code> then fail with the value the results
 give. Edit the pages to that value. Some figures are also written in the test
 itself (the row labels, and the four scrolls and six rotaries of the
 ASHPB set); if a new unit changes them, update them in the test as well.
-Run the four test files of step 6 until they pass.</p>
-<p><strong>7. Commit.</strong> Commit <code class="docutils literal notranslate"><span class="pre">validation/results/</span></code>, the regenerated data and figure,
-<code class="docutils literal notranslate"><span class="pre">validation/registry/sources.yaml</span></code> if you rebuilt it, and the page and test
+Run the four test files of steps 5 and 6 until they pass.</p>
+<p><strong>7. Commit.</strong> Commit <code class="docutils literal notranslate"><span class="pre">validation/results/</span></code>, the regenerated data and figures,
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>registry/<wbr class="in-text"/>sources.<wbr class="in-text"/>yaml</span></code> if you rebuilt it, and the page and test
 edits. Pushing to <code class="docutils literal notranslate"><span class="pre">main</span></code> rebuilds the site.</p>
 </section>
 <section id="the-catalogue-file">
@@ -404,11 +425,11 @@ edits. Pushing to <code class="docutils literal notranslate"><span class="pre">m
 </span></pre></div>
 </div>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">model_class</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">ASHPB</span></code> means the nameplate is a heating capacity and <code class="docutils literal notranslate"><span class="pre">t_sink_C</span></code> is
+<dt><code class="docutils literal notranslate"><span class="pre">model_<wbr/>class</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">ASHPB</span></code> means the nameplate is a heating capacity and <code class="docutils literal notranslate"><span class="pre">t_sink_C</span></code> is
 leaving water temperature; <code class="docutils literal notranslate"><span class="pre">ASHP</span></code> means the nameplate is a cooling
 capacity and <code class="docutils literal notranslate"><span class="pre">t_sink_C</span></code> is indoor dry bulb.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">rating_standard</span></code></dt><dd><p>The standard the document says the grid was rated under: <code class="docutils literal notranslate"><span class="pre">EN</span> <span class="pre">14511</span></code>,
+<dt><code class="docutils literal notranslate"><span class="pre">rating_<wbr/>standard</span></code></dt><dd><p>The standard the document says the grid was rated under: <code class="docutils literal notranslate"><span class="pre">EN</span> <span class="pre">14511</span></code>,
 <code class="docutils literal notranslate"><span class="pre">AHRI</span> <span class="pre">210/240</span></code>, <code class="docutils literal notranslate"><span class="pre">ISO</span> <span class="pre">5151</span></code> or <code class="docutils literal notranslate"><span class="pre">unknown</span></code>. The standard fixes the
 test conditions and the COP boundary (net or gross capacity, indoor fan
 heat), so the COP statistics of the scored units are kept apart by
@@ -438,15 +459,15 @@ points. Give the reason for <code class="docutils literal notranslate"><span cla
 the loader refuses a <code class="docutils literal notranslate"><span class="pre">hold</span></code> file without one. Omit <code class="docutils literal notranslate"><span class="pre">hold_reason</span></code> for an
 <code class="docutils literal notranslate"><span class="pre">adopted</span></code> unit.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">published_inputs</span></code></dt><dd><p>Values the manufacturer publishes <em>about this machine</em>. The accepted keys
+<dt><code class="docutils literal notranslate"><span class="pre">published_<wbr/>inputs</span></code></dt><dd><p>Values the manufacturer publishes <em>about this machine</em>. The accepted keys
 are <code class="docutils literal notranslate"><span class="pre">displacement_cc</span></code>, <code class="docutils literal notranslate"><span class="pre">rated_air_flow_m3_s</span></code>,
-<code class="docutils literal notranslate"><span class="pre">rated_indoor_air_flow_m3_s</span></code>, <code class="docutils literal notranslate"><span class="pre">rated_indoor_air_flow_heating_m3_s</span></code>,
+<code class="docutils literal notranslate"><span class="pre">rated_indoor_air_flow_m3_s</span></code>, <code class="docutils literal notranslate"><span class="pre">rated_<wbr class="in-text"/>indoor_<wbr class="in-text"/>air_<wbr class="in-text"/>flow_<wbr class="in-text"/>heating_<wbr class="in-text"/>m3_s</span></code>,
 <code class="docutils literal notranslate"><span class="pre">compressor_type</span></code> and <code class="docutils literal notranslate"><span class="pre">injection</span></code>, and the loader raises on anything
 else. These have the same status as the nameplate capacity: specification,
 not tuning. Anything you omit falls back to the library default, the case
 <a class="reference internal" href="../validation/defaults.html"><span class="doc">where the defaults come from</span></a> is written for.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">compressor_type</span></code> and <code class="docutils literal notranslate"><span class="pre">injection</span></code></dt><dd><p>The compressor kind and the injection circuit, as the service manual or
+<dt><code class="docutils literal notranslate"><span class="pre">compressor_<wbr/>type</span></code> and <code class="docutils literal notranslate"><span class="pre">injection</span></code></dt><dd><p>The compressor kind and the injection circuit, as the service manual or
 parts list states them; write the evidence in the file’s comment or under
 <code class="docutils literal notranslate"><span class="pre">source</span></code>. <code class="docutils literal notranslate"><span class="pre">compressor_type</span></code> is <code class="docutils literal notranslate"><span class="pre">rotary</span></code>, <code class="docutils literal notranslate"><span class="pre">scroll</span></code> or <code class="docutils literal notranslate"><span class="pre">swing</span></code> and
 <code class="docutils literal notranslate"><span class="pre">injection</span></code> is <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">vapor</span></code> or <code class="docutils literal notranslate"><span class="pre">flash</span></code>. Both are reporting
@@ -458,11 +479,11 @@ the machines the cycle represents and those it does not; injection
 machines stay in the parity set and in the pooled figure.</p>
 </dd>
 </dl>
-<p>ASHPB points need no sink field. The harness runs each one as EN 14511
+<p>ASHPB points need no sink field. The harness runs each one as EN 14511
 states the rating: the water enters at <code class="docutils literal notranslate"><span class="pre">t_sink_C</span></code> less the standard’s rise
-(5 K up to 45 °C leaving, 8 K at 55 °C, 10 K at 65 °C) and leaves at
+(5 K up to 45 °C leaving, 8 K at 55 °C, 10 K at 65 °C) and leaves at
 <code class="docutils literal notranslate"><span class="pre">t_sink_C</span></code>, at the flow that carries <code class="docutils literal notranslate"><span class="pre">q_kW</span></code> at that rise
-(<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_condenser_water()</span></code></a>). A catalogue
+(<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>standard_<wbr class="in-text"/>conditions.<wbr class="in-text"/>en14511_<wbr class="in-text"/>condenser_<wbr class="in-text"/>water()</span></code></a>). A catalogue
 file with a <code class="docutils literal notranslate"><span class="pre">sink_offset_K</span></code> field does not load.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">points</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">cop</span></code> or <code class="docutils literal notranslate"><span class="pre">power_kW</span></code>; give either and the other is derived.</p>
@@ -496,7 +517,7 @@ grid can be used.</p>
 <tbody>
 <tr class="row-even"><td><p>Pair-application split data books</p></td>
 <td><p><strong>Best.</strong> One outdoor unit, one indoor unit — the structure
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> models — with no combination-ratio or pipe-length
+<code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-cell"/>Heat<wbr class="in-cell"/>Pump</span></code> models — with no combination-ratio or pipe-length
 correction, and a full temperature grid with power input. Free from the
 manufacturer.</p></td>
 </tr>
@@ -512,7 +533,7 @@ assumption about the indoor coil which then sits inside the comparison.</p></td>
 <tr class="row-odd"><td><p>US packaged rooftops</p></td>
 <td><p><strong>Heating only, and small sizes only.</strong> The cooling tables give a wide
 grid but no power column, so no COP can be formed. Trane’s heating
-tables do give total unit power. Above roughly 25 kW the equipment
+tables do give total unit power. Above roughly 25 kW the equipment
 architecture changes enough that the comparison stops being meaningful.</p></td>
 </tr>
 </tbody>
@@ -544,9 +565,9 @@ a low sensible heat ratio asks the model to carry as sensible heat a duty that
 is partly latent. The ASHP (air-to-air) catalogues record each cooling point’s
 sensible heat ratio in its <code class="docutils literal notranslate"><span class="pre">note</span></code> field for exactly this reason, and its
 indoor wet bulb with it (<code class="docutils literal notranslate"><span class="pre">&quot;WB</span> <span class="pre">19</span> <span class="pre">C,</span> <span class="pre">SHR</span> <span class="pre">0.74,</span> <span class="pre">wet</span> <span class="pre">coil&quot;</span></code>). Record both: the
-wet-coil study (<code class="docutils literal notranslate"><span class="pre">validation/wet_coil_shr/simulate.py</span></code>; <a class="reference internal" href="../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a>, <em>Cooling
-and latent load</em>) needs the wet bulb to run a row at the humidity it was
-published at. Look for the wet bulb in the table’s header before concluding
+wet-coil study (<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>wet_<wbr class="in-text"/>coil_<wbr class="in-text"/>shr/<wbr class="in-text"/>simulate.py</span></code>;
+<a class="reference internal" href="../validation/indoor-coil.html"><span class="doc">Indoor coil</span></a>) needs the wet bulb to run a row at the humidity
+it was published at. Look for the wet bulb in the table’s header before concluding
 that a source does not give one: Fujitsu prints it on a line of its own under
 the indoor dry bulbs (<code class="docutils literal notranslate"><span class="pre">°CDB</span> <span class="pre">17.8</span> <span class="pre">21.1</span> <span class="pre">…</span></code> / <code class="docutils literal notranslate"><span class="pre">°CWB</span> <span class="pre">12.2</span> <span class="pre">15.6</span> <span class="pre">…</span></code>), one per
 column, and the first transcription of those tables kept the dry bulbs only.
@@ -556,7 +577,7 @@ Report such rows; do not quietly drop them.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -617,7 +638,7 @@ Report such rows; do not quietly drop them.</p>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

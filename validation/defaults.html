@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +31,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/defaults.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it produces heat-exchanger conductances, a compressor displacement, a rated air flow and the efficiency model of a compre..." />
+<meta property="og:description" content="Give a model a capacity and a refrigerant and it sizes its own heat exchangers, compressor and fans. This page gives the rule behind each size and how far a real machine can lie from it. A size you..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it produces heat-exchanger conductances, a compressor displacement, a rated air flow and the efficiency model of a compre..." />
+<meta name="description" content="Give a model a capacity and a refrigerant and it sizes its own heat exchangers, compressor and fans. This page gives the rule behind each size and how far a real machine can lie from it. A size you..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Validation</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -207,18 +217,10 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#summary">Summary</a></li>
 <li><a class="reference internal" href="#heat-exchanger-conductance">Heat-exchanger conductance</a><ul>
-<li><a class="reference internal" href="#the-problem">The problem</a></li>
-<li><a class="reference internal" href="#what-the-conductance-means">What the conductance means</a></li>
-<li><a class="reference internal" href="#which-approach-temperature-transfers">Which approach temperature transfers</a></li>
-<li><a class="reference internal" href="#what-the-archive-says">What the archive says</a></li>
-<li><a class="reference internal" href="#what-it-means-for-a-default-machine">What it means for a default machine</a></li>
 <li><a class="reference internal" href="#the-boilers-sink">The boilers&#8217; sink</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#compressor-displacement">Compressor displacement</a><ul>
-<li><a class="reference internal" href="#the-class-rating-points">The class rating points</a></li>
-</ul>
-</li>
+<li><a class="reference internal" href="#compressor-displacement">Compressor displacement</a></li>
 <li><a class="reference internal" href="#maximum-fan-airflow">Maximum fan airflow</a></li>
 <li><a class="reference internal" href="#provenance">Provenance</a></li>
 </ul>
@@ -257,238 +259,282 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="where-the-defaults-come-from">
 <h1>Where the defaults come from<a class="headerlink" href="#where-the-defaults-come-from" title="Link to this heading">#</a></h1>
-<p>TMHP decides a lot on your behalf. Hand it a capacity and a refrigerant and it
-produces heat-exchanger conductances, a compressor displacement, a rated air
-flow and the efficiency model of a compressor. That convenience is the point of the
-library — but it is only worth having if each of those numbers can be traced to
-a published document rather than to somebody’s judgement, and if you can rerun
-the step that produced it.</p>
-<p>This page is that trace. Every row links to the source and to the script that
-reads it.</p>
-<div class="important admonition">
-<p class="admonition-title">The one rule behind all of it</p>
-<p>Published literature reports the conductance, displacement or efficiency of
-<em>particular machines</em>. Nobody publishes a rule expressed per unit of
-capacity — which is exactly what a model that sizes its own components
-needs. So the numbers below are not taken from a paper. They are derived
-from populations: manufacturer catalogues that rate an entire product range
-at one declared condition, which makes models of different capacity
-comparable by construction. The citations are for the <em>method</em>, the
-<em>rating standard</em> and the <em>correlation</em>; the numbers are measured across
-many machines.</p>
-<p>A consequence worth stating plainly: validating against a catalogue is
-never calibrating against it. No parameter below is fitted to any unit in
-<a class="reference internal" href="index.html"><span class="doc">the validation set</span></a>. The heat-pump catalogue that entered
-the choice of the compressor maps’ axes did not separate the candidates,
-so the choice was made on the measured compressor
-(<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>, <em>The comparison that chose the axes</em>).</p>
-</div>
+<p>Give a model a capacity and a refrigerant and it sizes its own heat exchangers,
+compressor and fans. This page gives the rule behind each size and how far a
+real machine can lie from it. A size you know and pass is used as given.</p>
+<p>The rules come from populations, not from one machine: catalogues, service
+manuals and test reports of many products. None is fitted to a unit of
+<a class="reference internal" href="index.html"><span class="doc">the validation set</span></a>, so the comparison there tests them.</p>
 <section id="summary">
 <h2>Summary<a class="headerlink" href="#summary" title="Link to this heading">#</a></h2>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<div class="table-wrapper colwidths-given docutils container" id="defaults-summary">
+<table class="docutils align-default" id="defaults-summary">
 <colgroup>
-<col style="width: 22.0%" />
-<col style="width: 26.0%" />
-<col style="width: 32.0%" />
-<col style="width: 20.0%" />
+<col style="width: 27.0%" />
+<col style="width: 45.0%" />
+<col style="width: 28.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Quantity</p></th>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
 <th class="head"><p>Default</p></th>
-<th class="head"><p>Where it comes from</p></th>
-<th class="head"><p>Reproduce</p></th>
+<th class="head"><p>Typical error</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Outdoor coil conductance (per role)</p></td>
-<td><p>Leaving-end approach 2.73 K as a condenser (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> of
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, air at 35 °C) and 2.82 K as an evaporator
-(<code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code>, and <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> of
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>, air at 7 °C), at the rated outdoor airflow</p></td>
-<td><p>Saturation temperature at the printed pressure of 120 / 87 operating
-points (11 / 8 product lines, 4 / 2 manufacturers) of split and
-air-to-water outdoor units; the law chosen by product-line hold-out</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.hx_approach</span></code></p></td>
+<tr class="row-even"><td><p>Outdoor coil conductance</p></td>
+<td><p>Leaving approach 2.73 K as a condenser, 2.82 K as an evaporator</p></td>
+<td><p>1.6 K and 1.4 K in the saturation temperature</p></td>
 </tr>
-<tr class="row-odd"><td><p>Indoor coil conductance, ASHP (air-to-air)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, not derived from data</p></td>
-<td><p>A fixed ratio to the capacity, not derived from the archive. The
-wall-mounted indoor-coil rows come from one manufacturer and disagree
-on the leaving approach, so no value is issued (<a class="reference internal" href="#heat-exchanger-conductance">Heat-exchanger conductance</a>)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.hx_approach</span></code></p></td>
+<tr class="row-odd"><td><p>Indoor coil conductance, GSHP</p></td>
+<td><p>Leaving approach 2.79 K</p></td>
+<td><p>2.7 K in the saturation temperature</p></td>
 </tr>
-<tr class="row-even"><td><p>Indoor coil conductance, GSHP (water-to-air)</p></td>
-<td><p>Leaving-end approach 2.79 K at the rated indoor airflow
-(<code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> of <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, both modes)</p></td>
-<td><p>113 operating points of water-to-air units (5 product lines, 2
-manufacturers)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.hx_approach</span></code></p></td>
+<tr class="row-even"><td><p>Indoor coil conductance, ASHP</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code></p></td>
+<td><p>Unknown: the ratio is not derived from data</p></td>
 </tr>
-<tr class="row-odd"><td><p>Liquid–refrigerant exchanger conductance</p></td>
-<td><p>Leaving-end approach 4.06 K as a condenser and 3.47 K as an evaporator
-at the rated loop flow (<code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> / <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code>
-of <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>; the evaporating value is <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code> and
-<code class="docutils literal notranslate"><span class="pre">UA_water</span></code> of the liquid-source boilers)</p></td>
-<td><p>117 / 118 operating points of the coaxial source exchangers of
-water-to-air units (5 product lines, 2 manufacturers)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.hx_approach</span></code></p></td>
+<tr class="row-odd"><td><p>Source or loop exchanger conductance</p></td>
+<td><p>Leaving approach 4.06 K as a condenser, 3.47 K as an evaporator</p></td>
+<td><p>2.9 K and 1.6 K in the saturation temperature</p></td>
 </tr>
-<tr class="row-even"><td><p>Plate condenser of the boilers (<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>)</p></td>
-<td><p>Leaving-end approach 2.01 K with circulating water at
-<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(c_w</span> <span class="pre">·</span> <span class="pre">dT_w_rated)</span></code>, <code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code>
-5 K</p></td>
-<td><p>20 operating points of the plate condensers of air-to-water units (3
-product lines, 2 manufacturers)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.hx_approach</span></code></p></td>
+<tr class="row-even"><td><p>Plate condenser conductance of a boiler</p></td>
+<td><p>Leaving approach 2.01 K at a water rise of 5 K</p></td>
+<td><p>1.2 K in the saturation temperature</p></td>
 </tr>
 <tr class="row-odd"><td><p>Compressor displacement</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">V</span> <span class="pre">=</span> <span class="pre">Q̇</span> <span class="pre">/</span> <span class="pre">(ρ₁</span> <span class="pre">·</span> <span class="pre">Δh</span> <span class="pre">·</span> <span class="pre">η_vol·n)</span></code> with <code class="docutils literal notranslate"><span class="pre">η_vol·n</span></code> = 53.2 rev/s, so it
-follows the refrigerant (<code class="docutils literal notranslate"><span class="pre">estimate_displacement</span></code>); every family,
-the GSHPB and the WSHPB included</p></td>
-<td><p>41 catalogue rows of inverter twin-rotary compressors (LG, Mitsubishi
-Electric SCI; 14 families), pooled by dividing out <code class="docutils literal notranslate"><span class="pre">ρ₁</span> <span class="pre">·</span> <span class="pre">Δh</span></code> at each
-row’s own rating point, then evaluated at that rating point
-(7.2 / 54.4 °C)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.compressor_displacement</span></code></p></td>
+<td><p>3.01 cm³/⁠rev per kilowatt with R32, 5.62 with R290</p></td>
+<td><p>2.7 % for a compressor of another family</p></td>
 </tr>
-<tr class="row-even"><td><p>Compressor (volumetric efficiency, overall efficiency, heat-loss share)</p></td>
-<td><p>Three maps of one compressor, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>:
-<span class="math notranslate nohighlight">\(\eta_v\)</span>, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span>, polynomials
-in the pressure ratio (quadratic in <code class="docutils literal notranslate"><span class="pre">PR</span></code> for <span class="math notranslate nohighlight">\(\eta_v\)</span> and
-<span class="math notranslate nohighlight">\(f_{loss}\)</span>, cubic in <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">PR</span></code> for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>), the
-speed <code class="docutils literal notranslate"><span class="pre">N</span></code> in rev/s and (for <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>)
-the evaporating temperature <code class="docutils literal notranslate"><span class="pre">T_e</span></code> in °C, both as they are. A model
-uses them as they are (<code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>) and can only
-scale them (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>). The same maps for every
-refrigerant and every compressor; the electrical input is the
-inverter input</p></td>
-<td><p>134 measured points of a 46 cm³/rev R290 scroll at 30 to 110 rev/s
-(Ossorio’s PhD thesis, Appendix 1; Compressor A of Ossorio &amp;
-Navarro-Peris, 2023), power of compressor and inverter together.
-10-fold cross-validated RMSE 0.0080 (<span class="math notranslate nohighlight">\(\eta_v\)</span>), 0.0221
-(<span class="math notranslate nohighlight">\(\eta_{ov}\)</span>) and 0.0129 (<span class="math notranslate nohighlight">\(f_{loss}\)</span>)
+<tr class="row-even"><td><p>Compressor efficiency</p></td>
+<td><p>Three measured maps, the same for every machine and refrigerant
 (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code>,
-<code class="docutils literal notranslate"><span class="pre">compressor_maps.ossorio_te</span></code></p></td>
+<td><p>0.022 in the overall efficiency, for the compressor measured</p></td>
 </tr>
-<tr class="row-odd"><td><p>Efficiency guards</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">η_v</span> <span class="pre">&gt;</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">η_ov</span> <span class="pre">≤</span> <span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">≤</span> <span class="pre">f_loss</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>; data domain of the maps 30–110 rev/s and the convex
-(PR, T_e) hull of the measured points, which spans PR 1.44–12.67 and
-T_e −30.2 to 25.1 °C</p></td>
-<td><p>A value outside its range makes the point infeasible; nothing is clipped. Outside the data
-domain nothing is held or clamped: the maps are followed as they
-are, and the result row carries <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code></p></td>
-<td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a></p></td>
+<tr class="row-odd"><td><p>Compressor speed range</p></td>
+<td><p>15 to 120 rev/⁠s; the ceiling is 1.5 times the rated speed where that is
+higher</p></td>
+<td><p>A limit, not an estimate</p></td>
 </tr>
-<tr class="row-even"><td><p>Compressor speed range</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">rps_min</span></code> 15 rev/s; <code class="docutils literal notranslate"><span class="pre">rps_max</span> <span class="pre">=</span> <span class="pre">max(120,</span> <span class="pre">1.5</span> <span class="pre">×</span> <span class="pre">rps_rated)</span></code></p></td>
-<td><p>The ceiling is the upper end of the speed range manufacturers specify
-for inverter rotary compressors of heat-pump size (100 to 130 rev/s);
-a machine rated above 80 rev/s keeps 1.5 times its rated speed. Both
-the floor and the ceiling lie outside the efficiency data, 30 to
-110 rev/s (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>, <em>Limits</em>)</p></td>
-<td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a></p></td>
+<tr class="row-even"><td><p>Pressure ratio</p></td>
+<td><p>At most 11</p></td>
+<td><p>A limit, not an estimate</p></td>
 </tr>
-<tr class="row-odd"><td><p>Pressure-ratio limit</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> 11 for ASHP, 11 for ASHPB (air-to-water)</p></td>
-<td><p>Operating points above it are rejected. 11 is the hardware limit of a
-single-stage scroll (self-unloading), kept as the bound for every
-compressor; a default split unit delivering its nameplate heating
-from −15 °C outdoor air reaches 5.9 to 6.7 (6.1 to 6.9 with the dry outdoor coil). Higher ratios are
-two-stage or injection machines; the discharge-temperature limit
-(R32 150 °C, other refrigerants 135 °C, held first by suction
-control) binds before it almost everywhere</p></td>
-<td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a></p></td>
+<tr class="row-odd"><td><p>Rated outdoor airflow</p></td>
+<td><p>ASHP: <code class="docutils literal notranslate"><span class="pre">0.1084·Q</span> <span class="pre">+</span> <span class="pre">0.1776</span></code> m³/⁠s. ASHPB: <code class="docutils literal notranslate"><span class="pre">0.0864·Q</span> <span class="pre">+</span> <span class="pre">0.2208</span></code> m³/⁠s
+(<code class="docutils literal notranslate"><span class="pre">Q</span></code> in kW)</p></td>
+<td><p>14.5 % and 20.2 % for a product of another family</p></td>
 </tr>
-<tr class="row-even"><td><p>Rated outdoor air flow</p></td>
-<td><p>ASHP: <code class="docutils literal notranslate"><span class="pre">0.1084·Q</span> <span class="pre">+</span> <span class="pre">0.1776</span></code> m³/s (<code class="docutils literal notranslate"><span class="pre">Q</span></code> in kW, cooling-rated).
-ASHPB: <code class="docutils literal notranslate"><span class="pre">0.0864·Q</span> <span class="pre">+</span> <span class="pre">0.2208</span></code> m³/s (heating-rated)</p></td>
-<td><p>Largest printed fan step of 128 single-split outdoor units (31
-families, four manufacturers) and of 59 air-to-water outdoor units
-(13 families, 6 manufacturers; the widest scatter of the airflow
-laws, see <a class="reference internal" href="#maximum-fan-airflow">Maximum fan airflow</a>)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.fan_airflow</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Rated indoor air flow</p></td>
-<td><p>Wall-mounted split: <code class="docutils literal notranslate"><span class="pre">0.0320·Q</span> <span class="pre">+</span> <span class="pre">0.1035</span></code> m³/s. GSHP:
-<code class="docutils literal notranslate"><span class="pre">0.0491·Q</span> <span class="pre">+</span> <span class="pre">0.1305</span></code> m³/s (cooling-rated)</p></td>
-<td><p>Largest printed fan step of 130 wall-mounted units (38 families, five
-manufacturers) and 52 water-to-air units (7 families, four
-manufacturers). The validation units publish their own indoor airflow
-and are run at it, so the indoor default does not enter the parity
-results</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">default_inputs.fan_airflow</span></code></p></td>
+<tr class="row-even"><td><p>Rated indoor airflow</p></td>
+<td><p>ASHP: <code class="docutils literal notranslate"><span class="pre">0.0320·Q</span> <span class="pre">+</span> <span class="pre">0.1035</span></code> m³/⁠s. GSHP: <code class="docutils literal notranslate"><span class="pre">0.0491·Q</span> <span class="pre">+</span> <span class="pre">0.1305</span></code> m³/⁠s</p></td>
+<td><p>12.9 % and 9.6 % for a product of another family</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Every <code class="docutils literal notranslate"><span class="pre">Reproduce</span></code> entry is a module under <code class="docutils literal notranslate"><span class="pre">validation/extraction/</span></code>,
-<code class="docutils literal notranslate"><span class="pre">validation/compressor_maps/</span></code> or <code class="docutils literal notranslate"><span class="pre">validation/default_inputs/</span></code>:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">extraction</span><span class="o">.&lt;</span><span class="n">name</span><span class="o">&gt;</span>
-</span><span data-line="2"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.&lt;</span><span class="n">name</span><span class="o">&gt;</span>
-</span><span data-line="3"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">default_inputs</span><span class="o">.&lt;</span><span class="n">name</span><span class="o">&gt;.</span><span class="n">build</span>
+<div class="table-wrapper colwidths-given docutils container" id="defaults-example">
+<span id="id3"></span><span id="id5"></span><span id="id3"></span><span id="id5"></span><table class="docutils align-default" id="defaults-example">
+<caption><span class="caption-text">The sizes these rules give a machine of 8 kW with R32</span><a class="headerlink" href="#defaults-example" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 38.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 13.0%" />
+<col style="width: 23.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>ASHP</p></th>
+<th class="head"><p>ASHPB</p></th>
+<th class="head"><p>GSHP</p></th>
+<th class="head"><p>GSHPB, WSHPB</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Outdoor coil, condensing [W/⁠K]</p></td>
+<td><p>1677</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+</tr>
+<tr class="row-odd"><td><p>Outdoor coil, evaporating [W/⁠K]</p></td>
+<td><p>1360</p></td>
+<td><p>1214</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+</tr>
+<tr class="row-even"><td><p>Indoor coil [W/⁠K]</p></td>
+<td><p>1280</p></td>
+<td><p>–</p></td>
+<td><p>1082</p></td>
+<td><p>–</p></td>
+</tr>
+<tr class="row-odd"><td><p>Source or loop exchanger, condensing [W/⁠K]</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p>1559</p></td>
+<td><p>–</p></td>
+</tr>
+<tr class="row-even"><td><p>Source or loop exchanger, evaporating [W/⁠K]</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+<td><p>1314</p></td>
+<td><p>1255</p></td>
+</tr>
+<tr class="row-odd"><td><p>Plate condenser [W/⁠K]</p></td>
+<td><p>–</p></td>
+<td><p>1999</p></td>
+<td><p>–</p></td>
+<td><p>1999</p></td>
+</tr>
+<tr class="row-even"><td><p>Displacement [cm³/⁠rev]</p></td>
+<td><p>24.10</p></td>
+<td><p>24.10</p></td>
+<td><p>24.10</p></td>
+<td><p>24.10</p></td>
+</tr>
+<tr class="row-odd"><td><p>Rated compressor speed [rev/⁠s]</p></td>
+<td><p>52.9</p></td>
+<td><p>54.4</p></td>
+<td><p>41.3</p></td>
+<td><p>63.1, 48.7</p></td>
+</tr>
+<tr class="row-even"><td><p>Outdoor airflow [m³/⁠s]</p></td>
+<td><p>1.045</p></td>
+<td><p>0.912</p></td>
+<td><p>–</p></td>
+<td><p>–</p></td>
+</tr>
+<tr class="row-odd"><td><p>Indoor airflow [m³/⁠s]</p></td>
+<td><p>0.360</p></td>
+<td><p>–</p></td>
+<td><p>0.523</p></td>
+<td><p>–</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">model.<wbr/>default_<wbr/>input_<wbr/>estimates</span></code> holds the same record for your machine: the
+rule, its error, the source documents, and <code class="docutils literal notranslate"><span class="pre">extrapolated</span></code> where the capacity
+lies outside the data.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Source and archive of each rule</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 46.0%" />
+<col style="width: 30.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>Source</p></th>
+<th class="head"><p>Archive</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Conductances</p></td>
+<td><p>Saturation temperature at the pressure printed for a rated point,
+for the exchangers of split, air-to-water and water-to-air units</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>inputs.<wbr class="in-cell"/>hx_<wbr class="in-cell"/>approach</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Displacement</p></td>
+<td><p>41 catalogue rows of inverter twin-rotary compressors (LG and
+Mitsubishi Electric SCI, 14 families)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">default_<wbr/>inputs.<wbr/>compressor_<wbr/>displacement</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Compressor efficiency</p></td>
+<td><p>134 measured points of a 46 cm³/⁠rev R290 scroll at 30 to 110 rev/⁠s
+(Ossorio’s PhD thesis, Appendix 1; Compressor A of Ossorio &amp;
+Navarro-Peris, 2023), power of compressor and inverter together.
+10-fold cross-validated RMSE 0.0080 (<span class="math notranslate nohighlight">\(\eta_v\)</span>), 0.0221
+(<span class="math notranslate nohighlight">\(\eta_{ov}\)</span>) and 0.0129 (<span class="math notranslate nohighlight">\(f_{loss}\)</span>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">validation/<wbr/>coefficients/<wbr/>ossorio-<wbr/>r290-<wbr/>2026-<wbr/>11-<wbr/>30/</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Compressor speed range</p></td>
+<td><p>The ceiling is the upper end of the range manufacturers specify for
+inverter rotary compressors of heat-pump size (100 to 130 rev/⁠s).
+Floor and ceiling lie outside the efficiency data, 30 to 110 rev/⁠s</p></td>
+<td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>compressor_<wbr class="in-cell"/>envelope</span></code></a></p></td>
+</tr>
+<tr class="row-even"><td><p>Pressure ratio</p></td>
+<td><p>The hardware limit of a single-stage scroll (self-unloading), kept
+as the bound for every compressor. A default split unit delivering
+its nameplate heating from −15 °C outdoor air reaches 5.9 to 6.7
+(6.1 to 6.9 with the dry outdoor coil); the discharge-temperature
+limit binds first almost everywhere</p></td>
+<td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>compressor_<wbr class="in-cell"/>envelope</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Airflows</p></td>
+<td><p>Largest printed fan step of 128 single-split and 59 air-to-water
+outdoor units, 130 wall-mounted and 52 water-to-air indoor units.
+The validation units publish their own indoor airflow and are run
+at it, so the indoor default does not enter the parity results</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">default_<wbr class="in-cell"/>inputs.<wbr class="in-cell"/>fan_<wbr class="in-cell"/>airflow</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="sd-card-text">An archive named <code class="docutils literal notranslate"><span class="pre">default_inputs.&lt;name&gt;</span></code> is a folder of <code class="docutils literal notranslate"><span class="pre">validation/</span></code>.
+It is rebuilt with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">default_inputs</span><span class="o">.&lt;</span><span class="n">name</span><span class="o">&gt;.</span><span class="n">build</span>
 </span></pre></div>
 </div>
-<p>The default compressor maps are version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>
-(<code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency.COEFFICIENT_VERSION</span></code>).
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code> holds the measured
-points as extracted, the efficiencies computed from them, the fitted
-coefficients with their terms and scores, and a README; the comparison that
-chose the axes is in
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-te-2026-11-21/comparison/</span></code>.
-<code class="docutils literal notranslate"><span class="pre">validation/compressor_maps/ossorio_te/</span></code> is the pipeline. Three steps
-regenerate the archive, the constants of the library module and the
-figures:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">fit</span>
-</span><span data-line="2"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">emit</span>
-</span><span data-line="3"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">figures</span>
-</span></pre></div>
 </div>
-<p>Every input they read is committed. The other folders under
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> hold coefficient sets the library does not use;
-the <code class="docutils literal notranslate"><span class="pre">README.md</span></code> there lists them. The maps are described on their own page,
-<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>.</p>
-</section>
+</details></section>
 <section id="heat-exchanger-conductance">
 <h2>Heat-exchanger conductance<a class="headerlink" href="#heat-exchanger-conductance" title="Link to this heading">#</a></h2>
-<section id="the-problem">
-<h3>The problem<a class="headerlink" href="#the-problem" title="Link to this heading">#</a></h3>
-<p>Every model generates its heat-exchanger conductances from a single declared
-capacity, so what has to be established is a capacity-normalised rule for each
-exchanger — not any particular machine’s conductance. Real machines do not
-publish a conductance either. What their service manuals, installation manuals
-and test reports print at a rated point is the refrigerant pressure at a
-service or compressor port, next to the entering air or water temperature, the
-flow and the capacity. That is evidence at the level of the heat exchanger, and
-it is what the cycle needs: the conductance is only the means by which the
-model arrives at the saturation temperature the compressor works against.</p>
-</section>
-<section id="what-the-conductance-means">
-<h3>What the conductance means<a class="headerlink" href="#what-the-conductance-means" title="Link to this heading">#</a></h3>
-<p>Every refrigerant-side exchanger in TMHP is an isothermal refrigerant against
-a single-phase fluid, <code class="docutils literal notranslate"><span class="pre">ε</span> <span class="pre">=</span> <span class="pre">1</span> <span class="pre">−</span> <span class="pre">exp(−UA/C)</span></code> and <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">=</span> <span class="pre">ε</span> <span class="pre">C</span> <span class="pre">|T_in</span> <span class="pre">−</span> <span class="pre">T_sat|</span></code>.
-There is no refrigerant pressure drop and no desuperheating or subcooling
-zone, so the model’s saturation temperature has to be the one at the
-compressor’s ports for the pressure ratio to be right. A default conductance is
-therefore defined as the <strong>effective</strong> conductance that reproduces, at the
-rated point, the saturation temperature at the pressure the machine prints.
-Line and coil pressure drop and the single-phase zones are inside it; it is not
-the <code class="docutils literal notranslate"><span class="pre">U·A</span></code> one would compute from the coil geometry.</p>
-</section>
-<section id="which-approach-temperature-transfers">
-<h3>Which approach temperature transfers<a class="headerlink" href="#which-approach-temperature-transfers" title="Link to this heading">#</a></h3>
-<p>For one operating point, the inlet temperature difference
-<code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">=</span> <span class="pre">|T_in</span> <span class="pre">−</span> <span class="pre">T_sat|</span></code>, the leaving-end approach <code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">−</span> <span class="pre">Q/C</span></code>, the LMTD and
-<code class="docutils literal notranslate"><span class="pre">UA/Q</span></code> convert into each other exactly. The choice only matters when a value
-measured on one machine is carried to another of a different capacity and flow:
-what is held fixed? That is a question the data can answer. Per exchanger and
-refrigerant role, each candidate law is fitted with one product line held out
-(product lines that share hardware count as one) and scored by how well it
-predicts the saturation temperature of the held-out units at their own flow and
-duty. The rule, fixed before the data were collected: the simplest law within
-10 % of the lowest error becomes the default, if the stratum has at least three
-product lines and two manufacturers.</p>
+<p>Every exchanger in TMHP is a single-phase fluid against a refrigerant at its
+saturation temperature. The default conductance fixes the <strong>leaving approach</strong>:
+how far the fluid leaving the exchanger stays from that temperature, at the
+rated flow and duty.</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[UA = C \ln\!\left(1 + \frac{\dot Q}{C\,\Delta T_{\mathrm{out}}}\right)\]</div>
+</div>
+<p>Here <span class="math notranslate nohighlight">\(C\)</span> is the heat capacity rate of the fluid, <span class="math notranslate nohighlight">\(\dot Q\)</span> the duty
+of the exchanger and <span class="math notranslate nohighlight">\(\Delta T_{\mathrm{out}}\)</span> the leaving approach. In an
+8 kW ASHP cooling at its rating point, air enters the outdoor coil at 35 °C and
+leaves it at 43 °C; with an approach of 2.73 K the refrigerant condenses at
+46 °C.</p>
+<figure aria-label="Range and median of the leaving approach of six kinds of exchanger, from 0.7 to 6.6 K." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/hx-approach.json?v=10513b55" id="defaults-hx-approach" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Leaving approach [K], each product line counted once</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Leaving approach [K], each product line counted once"><table><thead><tr><th scope="col">Exchanger</th><th scope="col">Used by</th><th scope="col">Points</th><th scope="col">10 % below</th><th scope="col">Median</th><th scope="col">90 % below</th><th scope="col">Median of all points</th></tr></thead><tbody><tr><td>Outdoor coil, condensing</td><td>ASHP in cooling</td><td>120</td><td>0.91</td><td>2.73</td><td>3.94</td><td>2.95</td></tr><tr><td>Outdoor coil, evaporating</td><td>ASHP in heating, ASHPB</td><td>87</td><td>2.04</td><td>2.82</td><td>4.52</td><td>3.22</td></tr><tr><td>Indoor coil of a GSHP</td><td>GSHP, both modes</td><td>113</td><td>1.47</td><td>2.79</td><td>6.60</td><td>3.63</td></tr><tr><td>Coaxial exchanger, condensing</td><td>GSHP in cooling</td><td>117</td><td>1.57</td><td>4.06</td><td>6.49</td><td>5.01</td></tr><tr><td>Coaxial exchanger, evaporating</td><td>GSHP in heating, GSHPB, WSHPB</td><td>118</td><td>0.96</td><td>3.47</td><td>6.61</td><td>3.46</td></tr><tr><td>Plate condenser</td><td>ASHPB, GSHPB, WSHPB</td><td>20</td><td>0.75</td><td>2.01</td><td>3.30</td><td>2.14</td></tr></tbody></table></div></details><figcaption><p>Leaving approach at the rated point, from the pressures that service manuals
+and test reports print. A bar runs from the 10th to the 90th percentile.
+Each product line counts once, however many of its units are listed.</p>
+</figcaption></figure>
+<p>How the median is taken matters. Over all 120 points of condensing outdoor coils
+the plain median is 2.95 K, because long product lines weigh more in it; with
+each line counted once it is 2.73 K, and that is the default.</p>
+<p>A bar this wide is real hardware. At the same duty and airflow, two outdoor
+coils at the ends of the first bar condense about 3 K apart. The default
+describes a typical machine: it <strong>under-predicts an efficient product line and
+over-predicts a poor one</strong>. If you know the machine, pass its conductances
+(<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>).</p>
+<p>The data do not cover three kinds of exchanger. Pass your own value for them:</p>
+<ul class="simple">
+<li><p><strong>Wall-mounted indoor coils (ASHP).</strong> The published rows disagree on the
+leaving approach, so <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code> is a fixed ratio to the capacity and its
+record has the status <code class="docutils literal notranslate"><span class="pre">&quot;provisional&quot;</span></code>.</p></li>
+<li><p><strong>Coils immersed in a tank or wrapped around it.</strong> No measured row pairs a
+condensing pressure with a tank temperature. Build the boiler with
+<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code> and pass <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>.</p></li>
+<li><p><strong>Microchannel coils.</strong> The data are for fin-and-tube coils only.</p></li>
+</ul>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Data and fit: why the leaving approach, and what it was measured on</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text" id="what-the-conductance-means"><span id="the-problem"></span>A default conductance is <strong>effective</strong>: it reproduces, at the rated point,
+the saturation temperature at the pressure the machine prints. Pressure drop
+in lines and coil and the desuperheating and subcooling zones are inside it,
+so it is not the <code class="docutils literal notranslate"><span class="pre">U·A</span></code> one would compute from the coil geometry.</p>
+<p class="sd-card-text" id="which-approach-temperature-transfers">For one operating point the inlet temperature difference
+<code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">=</span> <span class="pre">|T_in</span> <span class="pre">−</span> <span class="pre">T_sat|</span></code>, the leaving approach <code class="docutils literal notranslate"><span class="pre">ITD</span> <span class="pre">−</span> <span class="pre">Q/C</span></code> and <code class="docutils literal notranslate"><span class="pre">UA/Q</span></code>
+convert into each other exactly. The choice matters when a value measured on
+one machine is carried to another of a different capacity and flow. Each
+candidate was fitted with one product line held out (lines that share
+hardware count as one) and scored on the saturation temperature of the
+held-out units. The rule, fixed before the data were collected: the simplest
+law within 10 % of the lowest error becomes the default, if the data cover
+at least three product lines and two manufacturers.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id1">
 <table class="docutils align-default" id="id1">
 <caption><span class="caption-text">Product-line hold-out error of the predicted saturation temperature (RMSE)</span><a class="headerlink" href="#id1" title="Link to this table">#</a></caption>
@@ -507,66 +553,47 @@ product lines and two manufacturers.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Outdoor coil, condensing</p></td>
-<td><p>1.63 K</p></td>
-<td><p>1.96 K</p></td>
-<td><p>3.13 K</p></td>
+<td><p>1.63 K</p></td>
+<td><p>1.96 K</p></td>
+<td><p>3.13 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Outdoor coil, evaporating</p></td>
-<td><p>1.37 K</p></td>
-<td><p>1.49 K</p></td>
-<td><p>1.84 K</p></td>
+<td><p>1.37 K</p></td>
+<td><p>1.49 K</p></td>
+<td><p>1.84 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Plate condenser of air-to-water units</p></td>
-<td><p>1.17 K</p></td>
-<td><p>1.53 K</p></td>
-<td><p>2.22 K</p></td>
+<td><p>1.17 K</p></td>
+<td><p>1.53 K</p></td>
+<td><p>2.22 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Coaxial source exchanger, evaporating</p></td>
-<td><p>1.58 K</p></td>
-<td><p>1.61 K</p></td>
-<td><p>1.99 K</p></td>
+<td><p>1.58 K</p></td>
+<td><p>1.61 K</p></td>
+<td><p>1.99 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Coaxial source exchanger, condensing</p></td>
-<td><p>2.87 K</p></td>
-<td><p>3.14 K</p></td>
-<td><p>4.73 K</p></td>
+<td><p>2.87 K</p></td>
+<td><p>3.14 K</p></td>
+<td><p>4.73 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Water-to-air indoor coil, condensing</p></td>
-<td><p>2.72 K</p></td>
-<td><p>2.83 K</p></td>
-<td><p>3.73 K</p></td>
+<td><p>2.72 K</p></td>
+<td><p>2.83 K</p></td>
+<td><p>3.73 K</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The leaving-end approach wins or ties in every stratum a model uses, and a
-fixed inlet difference — the obvious convention — is the worst everywhere. The
-reason shows in the data: manufacturers build several capacities on one
+<p class="sd-card-text">The leaving approach wins or ties in every row, and a fixed inlet difference
+is the worst everywhere. Manufacturers build several capacities on one
 chassis, and on a shared coil the inlet difference grows with the load while
-the leaving approach stays put. Holding it fixed gives the conductance in
-closed form,</p>
-<div class="math-wrapper docutils container">
-<div class="math notranslate nohighlight">
-\[UA = C \ln\!\left(1 + \frac{\dot Q}{C\,\Delta T_{\mathrm{out}}}\right)\]</div>
-</div>
-<p>with <code class="docutils literal notranslate"><span class="pre">C</span></code> the fluid’s heat capacity rate at the rated flow and <code class="docutils literal notranslate"><span class="pre">Q̇</span></code> the
-exchanger’s own duty. A solution exists for every positive duty and flow. A
-fixed inlet difference has none once <code class="docutils literal notranslate"><span class="pre">Q̇</span> <span class="pre">≥</span> <span class="pre">C</span> <span class="pre">·</span> <span class="pre">ITD</span></code> — a rated flow 15 %
-below the one assumed can be enough — and conductance per unit capacity
-ignores the flow altogether.</p>
-<p>The duty is the exchanger’s, not the nameplate: as a condenser the outdoor coil
-of a split unit rejects 1.24 W per watt of cooling nameplate (the nameplate
-plus the compressor work), and as an evaporator absorbs 0.76 W per watt of
-heating nameplate, both archive medians
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.hx_duty_per_nameplate()</span></code>). The rated flow is the
-airflow of the coil (<a class="reference internal" href="#maximum-fan-airflow">Maximum fan airflow</a>), the loop flow, or the
-circulation flow of a plate condenser, each at its rating.</p>
-</section>
-<section id="what-the-archive-says">
-<h3>What the archive says<a class="headerlink" href="#what-the-archive-says" title="Link to this heading">#</a></h3>
+the leaving approach stays put. A fixed inlet difference also has no
+solution once <code class="docutils literal notranslate"><span class="pre">Q̇</span> <span class="pre">≥</span> <span class="pre">C</span> <span class="pre">·</span> <span class="pre">ITD</span></code>, which a rated flow 15 % below the one assumed
+can reach.</p>
 <div class="table-wrapper colwidths-given docutils container" id="id2">
-<table class="docutils align-default" id="id2">
-<caption><span class="caption-text">The strata the models use (<code class="docutils literal notranslate"><span class="pre">validation/default_inputs/hx_approach</span></code>)</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
+<span id="what-the-archive-says"></span><span id="what-the-archive-says"></span><table class="docutils align-default" id="id2">
+<caption><span class="caption-text">The strata the models use (<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>default_<wbr class="in-text"/>inputs/<wbr class="in-text"/>hx_<wbr class="in-text"/>approach</span></code>)</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 30.0%" />
 <col style="width: 26.0%" />
@@ -584,361 +611,162 @@ circulation flow of a plate condenser, each at its rating.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Outdoor coil, condensing</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
+<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
 <td><p>120 / 11 / 4</p></td>
-<td><p>2.73 K (0.9–3.9)</p></td>
-<td><p>9.4 K</p></td>
+<td><p>2.73 K (0.9–3.9)</p></td>
+<td><p>9.4 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Outdoor coil, evaporating</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code>; <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>
-<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
+<td><p>ASHP <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, ASHPB <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
 <td><p>87 / 8 / 2</p></td>
-<td><p>2.82 K (2.0–4.5)</p></td>
-<td><p>6.8 K</p></td>
+<td><p>2.82 K (2.0–4.5)</p></td>
+<td><p>6.8 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Plate condenser of air-to-water units</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> of the three boilers</p></td>
 <td><p>20 / 3 / 2</p></td>
-<td><p>2.01 K (0.7–3.3)</p></td>
-<td><p>7.0 K</p></td>
+<td><p>2.01 K (0.7–3.3)</p></td>
+<td><p>7.0 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Coaxial source exchanger, condensing</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code></p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code></p></td>
 <td><p>117 / 5 / 2</p></td>
-<td><p>4.06 K (1.6–6.5)</p></td>
-<td><p>10.2 K</p></td>
+<td><p>4.06 K (1.6–6.5)</p></td>
+<td><p>10.2 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Coaxial source exchanger, evaporating</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code>;
-<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code>;
-<code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code> <code class="docutils literal notranslate"><span class="pre">UA_water</span></code></p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_ground_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, GSHPB <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code>,
+WSHPB <code class="docutils literal notranslate"><span class="pre">UA_water</span></code></p></td>
 <td><p>118 / 5 / 2</p></td>
-<td><p>3.47 K (1.0–6.6)</p></td>
-<td><p>7.7 K</p></td>
+<td><p>3.47 K (1.0–6.6)</p></td>
+<td><p>7.7 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Water-to-air indoor coil, condensing</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
+<td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
 <td><p>113 / 5 / 2</p></td>
-<td><p>2.79 K (1.5–6.6)</p></td>
-<td><p>15.9 K</p></td>
+<td><p>2.79 K (1.5–6.6)</p></td>
+<td><p>15.9 K</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The 59 sources are manufacturer service and installation manuals (Mitsubishi
+<p class="sd-card-text">The 59 sources are manufacturer service and installation manuals (Mitsubishi
 Electric, ClimateMaster, WaterFurnace, Carrier, Bosch, Toshiba, Gree), the
 AHRI low-GWP AREP system test reports, an ORNL mini-split test and a KTH
 air-to-water prototype; the archive’s README lists them with their hosts, the
 conversions and the anomalies the documents contain. Outdoor coils are pooled
 across product classes: split and air-to-water outdoor coils are one
-construction and their leaving approaches agree (as condensers 2.5 K for
-wall-mounted splits, 2.3 K for ducted splits and 3.7 K for air-to-water units).
-Indoor coils are not pooled — 6.8 K for wall-mounted units, 2.6 K for ducted
-ones, 2.8 K for water-to-air units — and each model takes the stratum of its
+construction and their leaving approaches agree (as condensers 2.5 K for
+wall-mounted splits, 2.3 K for ducted splits and 3.7 K for air-to-water units).
+Indoor coils are not pooled — 6.8 K for wall-mounted units, 2.6 K for ducted
+ones, 2.8 K for water-to-air units — and each model takes the stratum of its
 own kind of indoor unit, where one exists.</p>
-<p>The same outdoor coil has a smaller effective conductance as an evaporator than
-as a condenser (a median ratio of 0.72 over the units printed in both modes),
-so each role takes the law of its own stratum: <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> has
-<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> for cooling and <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code> for heating, and
-<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> and <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code>. A
-conductance you pass for the first and not the second serves both roles; a
-value you give is never split.</p>
-<p>These values were not chosen by catalogue COP: the laws and their constants
-come from the archive and the hold-out rule alone, and the catalogue comparison
-of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a> was run only after they were fixed. With them the comparison
-still under-predicts, so the conductance is not where the remaining bias sits.</p>
-<p>Every default conductance is recorded in
-<code class="docutils literal notranslate"><span class="pre">model.default_input_estimates[&quot;UA_…&quot;]</span></code> with its law, the spread of the
-population, the hold-out error, the sources and whether the duty lies outside
-the archive’s range (<code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>). A conductance you pass is used as given
-and has no entry there.</p>
-</section>
-<section id="what-it-means-for-a-default-machine">
-<h3>What it means for a default machine<a class="headerlink" href="#what-it-means-for-a-default-machine" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given docutils container" id="id3">
-<table class="docutils align-default" id="id3">
-<caption><span class="caption-text">Default conductance [W/K] (<code class="docutils literal notranslate"><span class="pre">Q</span></code> = <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>)</span><a class="headerlink" href="#id3" title="Link to this table">#</a></caption>
-<colgroup>
-<col style="width: 46.0%" />
-<col style="width: 18.0%" />
-<col style="width: 18.0%" />
-<col style="width: 18.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Conductance</p></th>
-<th class="head"><p>3.5 kW</p></th>
-<th class="head"><p>8 kW</p></th>
-<th class="head"><p>15 kW</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> (condensing)</p></td>
-<td><p>801</p></td>
-<td><p>1677</p></td>
-<td><p>3025</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code> (evaporating)</p></td>
-<td><p>639</p></td>
-<td><p>1360</p></td>
-<td><p>2470</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
-<td><p>560</p></td>
-<td><p>1280</p></td>
-<td><p>2400</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
-<td><p>586</p></td>
-<td><p>1214</p></td>
-<td><p>2173</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> of the three boilers</p></td>
-<td><p>875</p></td>
-<td><p>1999</p></td>
-<td><p>3749</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code> (condensing)</p></td>
-<td><p>682</p></td>
-<td><p>1559</p></td>
-<td><p>2923</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_ground_evap_rated</span></code> (evaporating)</p></td>
-<td><p>575</p></td>
-<td><p>1314</p></td>
-<td><p>2464</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
-<td><p>544</p></td>
-<td><p>1082</p></td>
-<td><p>1900</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code> / <code class="docutils literal notranslate"><span class="pre">UA_water</span></code> of the liquid-source boilers</p></td>
-<td><p>549</p></td>
-<td><p>1255</p></td>
-<td><p>2354</p></td>
-</tr>
-</tbody>
-</table>
+<p class="sd-card-text">The duty is the exchanger’s, not the nameplate: as a condenser the outdoor
+coil of a split unit rejects 1.24 W per watt of cooling nameplate, and as an
+evaporator absorbs 0.76 W per watt of heating nameplate, both archive medians
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>hx_<wbr class="in-text"/>duty_<wbr class="in-text"/>per_<wbr class="in-text"/>nameplate()</span></code>). The rated flow is the
+airflow of the coil (<a class="reference internal" href="#maximum-fan-airflow">Maximum fan airflow</a>), the loop flow, or the
+circulation flow of a plate condenser.</p>
+<p class="sd-card-text">The same outdoor coil has a smaller effective conductance as an evaporator
+than as a condenser (a median ratio of 0.72 over the units printed in both
+modes), so each role takes its own rule. A conductance you pass for the first
+role and not the second serves both; a value you give is never split.</p>
+<p class="sd-card-text" id="what-it-means-for-a-default-machine">Small machines get more outdoor conductance per watt than large ones because
+their rated airflow per watt is larger: the airflow laws have an intercept.
+The spread of the archive in <code class="docutils literal notranslate"><span class="pre">UA</span></code> per watt carries the spread of airflow
+per watt as well, and is wider than the bars of the figure.</p>
 </div>
-<p>An outdoor coil as an evaporator has about four fifths of its condensing
-value. For the boilers, what the cycle sees is not <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> by itself
-but <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> (<a class="reference internal" href="#the-boilers-sink">The boilers’ sink</a>). Small machines get more outdoor
-conductance per watt than large ones because their rated airflow per watt is
-larger (the airflow laws have an intercept).</p>
-<div class="warning admonition">
-<p class="admonition-title">How wide the band is, and what that costs you</p>
-<p>The leaving approach of a stratum is a <em>median</em>. Between the 10th and 90th
-percentile of the product lines it spans 0.9–3.9 K for outdoor coils as
-condensers, 2.0–4.5 K as evaporators, 0.7–3.3 K for plate condensers,
-1.0–6.6 K and 1.6–6.5 K for coaxial source exchangers as evaporators and
-condensers, and 1.5–6.6 K for water-to-air indoor coils. That width is
-real hardware, not measurement noise: at the same duty and flow, two
-machines at either end of the outdoor condensing band condense about 3 K
-apart. Even the best law misses the saturation temperature of a held-out
-product line by 1.2 to 2.9 K (RMSE).</p>
-<p>So a single vendor-neutral default describes a typical machine, and <strong>will
-under-predict a high-efficiency product line and over-predict a
-lower-efficiency one</strong>. If you know the machine, pass its conductances
-(<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_ou_evap_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>,
-<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> …). <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> backs the conductance out of each
-ASHP unit’s own rating point, and decomposes the rest of the
-residual, which is not all conductance.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Quote the band on the same basis as the rule. The archive’s spread is
-a spread of leaving approach; its spread in <code class="docutils literal notranslate"><span class="pre">UA</span></code> per watt also
-carries the spread of airflow per watt, and is wider.</p>
-</div>
-</div>
-<div class="warning admonition">
-<p class="admonition-title">Where this does not apply</p>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Why no value for wall-mounted coils, and which rows the data leave out</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <ul class="simple">
-<li><p><strong>Wall-mounted indoor coils.</strong> No value is issued. Every row that gives
-duty, airflow and pressure at one point comes from one manufacturer
-(Mitsubishi Electric, six product lines), and the evidence disagrees
-on the quantity the law uses: 6.8 K of leaving approach on the declared
-duty and airflow, about 3.6 K on the discharge-air temperature the same
-tables print, about 3.3 K from a second manufacturer’s pipe temperatures
-at an assumed rated load. The inlet difference agrees at 22 K. So
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> takes <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span> <span class="pre">=</span> <span class="pre">0.16</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>, a
-fixed ratio to the capacity, and records it in
-<code class="docutils literal notranslate"><span class="pre">model.default_input_estimates[&quot;UA_iu_rated&quot;]</span></code> with the status
-<code class="docutils literal notranslate"><span class="pre">&quot;provisional&quot;</span></code> and that reason.</p></li>
+<li><p><strong>Wall-mounted indoor coils.</strong> Every row that gives duty, airflow and
+pressure at one point comes from one manufacturer (Mitsubishi Electric,
+six product lines), and the evidence disagrees on the quantity the law
+uses: 6.8 K of leaving approach on the declared duty and airflow, about
+3.6 K on the discharge-air temperature the same tables print, about 3.3 K
+from a second manufacturer’s pipe temperatures at an assumed rated load.
+The inlet difference agrees at 22 K.</p></li>
 <li><p><strong>Frosted operation.</strong> Frosting rows are excluded; frost and defrost are
 handled by the defrost adjustment, not by the conductance.</p></li>
-<li><p><strong>Microchannel coils.</strong> The archive has none; the strata are
-fin-and-tube coils.</p></li>
 <li><p><strong>Wet cooling coils.</strong> Indoor coils run wet in cooling and TMHP’s coils
 are dry, so those rows are excluded. The indoor values come from the dry
 condensing role and are used in both modes.</p></li>
-<li><p><strong>Immersed or wrapped tank coils.</strong> No measured row pairs a condensing
-pressure with a tank temperature, so no value is issued. Build the
-boiler with <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code> and pass <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>.</p></li>
 <li><p><strong>Water-to-water machines.</strong> The archive’s water-to-water rows come from
-one manufacturer whose heating tables print suction pressures below
-their own low-pressure cut-out; the liquid-source boilers borrow the
+one manufacturer whose heating tables print suction pressures below their
+own low-pressure cut-out; the liquid-source boilers borrow the
 water-to-air coaxial evaporator.</p></li>
 </ul>
 </div>
-</section>
-<section id="the-boilers-sink">
+</details><section id="the-boilers-sink">
 <h3>The boilers’ sink<a class="headerlink" href="#the-boilers-sink" title="Link to this heading">#</a></h3>
-<p>The tank heat exchanger of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>,
-<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> and <code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code> is an
-external plate condenser fed with tank water by a circulation pump, the
-structure of monobloc air-to-water units. <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> is the water entering
-the condenser. The rated circulation flow is
-<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span> <span class="pre">=</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(c_w</span> <span class="pre">·</span> <span class="pre">dT_w_rated)</span></code> with <code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code>
-5 K, the rise of the EN 14511 30/35 °C rating. It does not follow the rating
-condition: at A7/W55 the default flow still carries the nameplate duty at a
-5 K rise, where the standard’s rise is 8 K (below). The heat the exchanger
-carries per kelvin of condensing temperature above the entering water is
-<code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">=</span> <span class="pre">C_w</span> <span class="pre">(1</span> <span class="pre">−</span> <span class="pre">exp(−UA_tank_hx</span> <span class="pre">/</span> <span class="pre">C_w))</span></code>. <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>
-takes a per-call <code class="docutils literal notranslate"><span class="pre">m_dot_w</span></code>; the liquid-source boilers run at
-<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code>. <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code> selects a sink without circulating
-water, <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> working against the tank temperature directly.</p>
-<p>A rating condition names the <em>leaving</em> water (<code class="docutils literal notranslate"><span class="pre">W35</span></code>, <code class="docutils literal notranslate"><span class="pre">W55</span></code>). The catalogue
-comparisons and <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> hand a boiler the water EN 14511 enters
-with — the leaving water less the standard’s rise, 5 K up to 45 °C, 8 K at
-55 °C, 10 K at 65 °C — and, for <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>, the flow that
-carries the duty at that rise (<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_water_rise" title="tmhp.standard_conditions.en14511_water_rise"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_water_rise()</span></code></a>,
-<a class="reference internal" href="../api/support/simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.standard_conditions.en14511_condenser_water()</span></code></a>).</p>
+<p>The tank heat exchanger of the three boilers is an external plate condenser that
+a pump feeds with tank water, so <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> is the water entering it. The pump
+carries the nameplate duty at a rise <code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code> of 5 K, the rise of the
+EN 14511 30/35 °C rating, whatever the rating condition. A catalogue names the
+water <em>leaving</em> the condenser, and <a class="reference internal" href="../tutorials/standard-conditions.html#rating-water-temperature"><span class="std std-ref">its temperature has to be converted</span></a>.</p>
 </section>
 </section>
 <section id="compressor-displacement">
 <h2>Compressor displacement<a class="headerlink" href="#compressor-displacement" title="Link to this heading">#</a></h2>
-<p>The machine has to move enough refrigerant to carry the nameplate duty at the
-nameplate condition:</p>
+<p>The compressor has to move enough refrigerant to carry the nameplate duty:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[V_{\mathrm{disp}}
     = \frac{\dot Q_{\mathrm{nom}}}
            {\Delta h \; \rho_{1} \; \eta_{\mathrm{vol}} \; n_{\mathrm{rated}}}\]</div>
 </div>
-<p>Both <span class="math notranslate nohighlight">\(\Delta h\)</span> and <span class="math notranslate nohighlight">\(\rho_1\)</span> come from CoolProp at a declared
-rating point, so the dependence on the working fluid is pure fluid property
-rather than a tabulated coefficient. That dependence is not small: per kilowatt
-of nameplate the displacement runs from about 3.0 cm³/rev for R32 to 7.3 for
-R134a.</p>
-<p>What is left, <span class="math notranslate nohighlight">\(\eta_{\mathrm{vol}}\, n\)</span>, belongs to the compressor, and
-compressor catalogues print it. Each row gives a displacement and a capacity at
-a declared rating point, so
-<span class="math notranslate nohighlight">\(\eta_{\mathrm{vol}}\, n = \dot Q / (V \rho_1 \Delta h)\)</span> row by row.
-Across 41 rows of inverter twin-rotary compressors from two manufacturers (LG
-and Mitsubishi Electric SCI; 14 families, R32 and R410A, 2.9 to 14.9 kW) it is
-53.2 rev/s — 0.887 of the 60 rev/s the rows are published at. Predicting a
-family, a manufacturer or a refrigerant from the others misses the printed
-displacement by 2.7, 2.6 and 3.8 %.</p>
-<p>The default displacement is that relation at the catalogues’ own rating point
-(evaporating 7.2 °C, condensing 54.4 °C, suction 18.3 °C, liquid 46.1 °C), with
-the nameplate capacity standing in for the compressor’s catalogue capacity
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_displacement()</span></code>). Every model —
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>,
-<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code> and <code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code> — uses it when
-<code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> is left out, and says so: <code class="docutils literal notranslate"><span class="pre">model.default_input_estimates[&quot;V_cmp_ref&quot;]</span></code>
-holds the value, the version of the data, the capacity range of the catalogue rows,
-whether the capacity lies outside that range (<code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>) and the source
-documents. A <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> you pass is used as given and has no entry there.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id4">
-<table class="docutils align-default" id="id4">
-<caption><span class="caption-text">Default displacement [cm³/rev]</span><a class="headerlink" href="#id4" title="Link to this table">#</a></caption>
-<colgroup>
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Nameplate</p></th>
-<th class="head"><p>R32</p></th>
-<th class="head"><p>R410A</p></th>
-<th class="head"><p>R290</p></th>
-<th class="head"><p>R134a</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>3.5 kW</p></td>
-<td><p>10.55</p></td>
-<td><p>11.64</p></td>
-<td><p>19.68</p></td>
-<td><p>25.60</p></td>
-</tr>
-<tr class="row-odd"><td><p>8 kW</p></td>
-<td><p>24.10</p></td>
-<td><p>26.61</p></td>
-<td><p>44.98</p></td>
-<td><p>58.51</p></td>
-</tr>
-<tr class="row-even"><td><p>15 kW</p></td>
-<td><p>45.20</p></td>
-<td><p>49.90</p></td>
-<td><p>84.34</p></td>
-<td><p>109.70</p></td>
-</tr>
-</tbody>
-</table>
+<p>The enthalpy difference <span class="math notranslate nohighlight">\(\Delta h\)</span> and the suction density <span class="math notranslate nohighlight">\(\rho_1\)</span>
+are properties of the refrigerant at the rating point of compressor catalogues,
+7.2 / 54.4 °C. What is left, <span class="math notranslate nohighlight">\(\eta_{\mathrm{vol}}\,n\)</span>, belongs to the
+compressor, and the catalogues agree on it: 53.2 rev/⁠s. The displacement is
+therefore proportional to the capacity, by a factor that only the refrigerant
+sets.</p>
+<figure aria-label="Default displacement per kilowatt with R32, R410A, R290 and R134a, and the range of the catalogue compressors for R32 and R410A." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/displacement-per-kw.json?v=ddcbf010" id="defaults-displacement" role="group"><span id="id4"></span><div class="tc-view"></div><details class="tc-table"><summary>Displacement per kilowatt of rated capacity [cm³/⁠rev]</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Displacement per kilowatt of rated capacity [cm³/rev]"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Default</th><th scope="col">Compressors</th><th scope="col">Smallest</th><th scope="col">Largest</th></tr></thead><tbody><tr><td>R32</td><td>3.01</td><td>23</td><td>2.97</td><td>3.18</td></tr><tr><td>R410A</td><td>3.33</td><td>18</td><td>3.12</td><td>3.42</td></tr><tr><td>R290</td><td>5.62</td><td>0</td><td>–</td><td>–</td></tr><tr><td>R134a</td><td>7.31</td><td>0</td><td>–</td><td>–</td></tr></tbody></table></div></details><figcaption><p>Default displacement for each kilowatt of nameplate, and the 41 catalogue
+compressors behind it, brought to the same rating point. The values for R290
+and R134a follow from the fluid properties alone.</p>
+</figcaption></figure>
+<p>Predicted from the other families, manufacturers or refrigerants, a compressor’s
+printed displacement is missed by 2.7, 2.6 and 3.8 %. An error of that size
+hardly moves the steady COP, because the model turns the compressor a little
+faster or slower. It does move the smallest duty the machine can deliver, which
+displacement and <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> fix together. If you know the displacement, pass
+<code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code>.</p>
+<p>A GSHPB is rated at a high speed, 63.1 rev/⁠s in the table above and 71.8 with
+R134a: its rating point, B0/W55, is harsher than the one catalogues use, so the
+compressor turns faster to deliver the nameplate. If you know the compressor of
+such a machine, pass <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Data and fit: the 41 compressors</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Compressor catalogues print a displacement and a capacity at a declared
+rating point, so <span class="math notranslate nohighlight">\(\eta_{\mathrm{vol}}\, n = \dot Q / (V \rho_1 \Delta h)\)</span>
+row by row. Across 41 rows of inverter twin-rotary compressors from two
+manufacturers (LG and Mitsubishi Electric SCI; 14 families, R32 and R410A,
+2.9 to 14.9 kW) it is 53.2 rev/⁠s, 0.887 of the 60 rev/⁠s the rows are
+published at. The archive holds 139 usable rows; the other 98 are fixed-speed
+compressors rated at 50 Hz and stay out of the fit.</p>
+<p class="sd-card-text">The default is that relation at the catalogues’ own rating point
+(evaporating 7.2 °C, condensing 54.4 °C, suction 18.3 °C, liquid 46.1 °C),
+with the nameplate capacity standing in for the catalogue capacity
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>displacement()</span></code>). Every model uses it when
+<code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> is left out. The rated speed is then the speed at which the
+machine delivers its nameplate at its rating condition.</p>
 </div>
-<p>The speed solver sets the rated speed — the speed at which the machine
-delivers its nameplate at its rating condition — from the displacement:</p>
-<div class="table-wrapper colwidths-given docutils container" id="id5">
-<table class="docutils align-default" id="id5">
-<caption><span class="caption-text">Rated speed of a default machine [rev/s]</span><a class="headerlink" href="#id5" title="Link to this table">#</a></caption>
-<colgroup>
-<col style="width: 60.0%" />
-<col style="width: 40.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Machine</p></th>
-<th class="head"><p>Rated speed</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, 4 kW, R32</p></td>
-<td><p>46.5</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>, 15 kW, R290</p></td>
-<td><p>57.7</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, 4 kW, R32</p></td>
-<td><p>38.1</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code>, 8 kW, R290</p></td>
-<td><p>66.7</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code>, 8 kW, R134a</p></td>
-<td><p>71.8</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code>, 8 kW, R290</p></td>
-<td><p>50.6</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Every machine of the table is rated inside the speed range of the efficiency
-data, 30 to 110 rev/s (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>).</p>
-<p>One limit belongs to the rule. A GSHPB is rated high — at
-8 kW, 63.1 rev/s with R32, 65.5 with R410A, 66.7 with R290 and 71.8 with
-R134a, above the 60 rev/s the catalogue rows are published at —
-because its nameplate condition, B0/W55, is harsher than the catalogue rating
-point (7.2 / 54.4 °C) at which the rule reads the nameplate: a compressor
-sized to deliver the nameplate there has to turn faster to deliver it from
-brine at 0 °C. Its speed ceiling, 120 rev/s, lies above the 110 rev/s the
-efficiency data reach, as that of every default machine does. If you
-know the compressor of such a machine, pass <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>.</p>
-<section id="the-class-rating-points">
-<h3>The class rating points<a class="headerlink" href="#the-class-rating-points" title="Link to this heading">#</a></h3>
-<p><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_speed.refrigerant_aware_displacement()</span></code> evaluates the same
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Rated speeds that published data of whole units imply</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text" id="the-class-rating-points"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>compressor_<wbr/>speed.<wbr/>refrigerant_<wbr/>aware_<wbr/>displacement()</span></code> evaluates the same
 relation at any declared rating point and rated speed. Two are declared per
-equipment class — EN 14511 A7/W35 for ASHPB, ISO 5151 T1 for ASHP — and
+equipment class — EN 14511 A7/W35 for ASHPB, ISO 5151 T1 for ASHP — and
 their rated speed is the one quantity that carries real
 uncertainty, since the result is exactly inversely proportional to it. They are
 not what the default uses; they bound the rated speed of each class from the
 published data of whole units rather than from compressor catalogues.</p>
-<p>For ASHPB the rated speed rests on published data. Inverting the relation
+<p class="sd-card-text">For ASHPB the rated speed rests on published data. Inverting the relation
 against the nine Panasonic Aquarea units whose compressor displacement is
 published by the manufacturer’s compressor division gives a median rated
-speed of 42 rev/s, and</p>
+speed of 42 rev/⁠s, and</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -955,12 +783,12 @@ speed of 42 rev/s, and</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>9 kW</p></td>
-<td><p>33.6 rev/s</p></td>
+<tr class="row-even"><td><p>9 kW</p></td>
+<td><p>33.6 rev/⁠s</p></td>
 <td><p>32.8</p></td>
 <td><p>36.2</p></td>
 </tr>
-<tr class="row-odd"><td><p>12 kW</p></td>
+<tr class="row-odd"><td><p>12 kW</p></td>
 <td><p>44.9</p></td>
 <td><p>43.7</p></td>
 <td><p>48.3</p></td>
@@ -968,44 +796,50 @@ speed of 42 rev/s, and</p>
 </tbody>
 </table>
 </div>
-<p>— at a fixed capacity the three refrigerants agree within 5 %. The physics
+<p class="sd-card-text">— at a fixed capacity the three refrigerants agree within 5 %. The physics
 carries the fluid dependence on its own. The scatter that remains is the
 manufacturers’ practice of sharing one compressor across adjacent capacity
-steps: in all three of those product lines the 9 and 12 kW units use the same
+steps: in all three of those product lines the 9 and 12 kW units use the same
 machine, which no continuous rule can reproduce.</p>
-<p>For ASHP the evidence is thinner. Daikin’s SL-series service manual
-publishes rated compressor frequency in place of displacement — 52 rev/s
-cooling for the 2.5 kW class, 72 for the 3.5 kW class — and no displacement is
+<p class="sd-card-text">For ASHP the evidence is thinner. Daikin’s SL-series service manual
+publishes rated compressor frequency in place of displacement — 52 rev/⁠s
+cooling for the 2.5 kW class, 72 for the 3.5 kW class — and no displacement is
 published anywhere to check the result against. A search of five data books,
 three service manuals and two specification sheets, about 90 MB, returned no
 displacement for any Daikin, Fujitsu or Trane unit; every <code class="docutils literal notranslate"><span class="pre">cm³</span></code> in those
 documents is an oil charge. This is the weakest link in the chain and is
 treated as such.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>A displacement error is second order for steady-state COP: the speed solver
-absorbs it into speed, and the result moves only through the speed
-dependence of the efficiencies. Where it matters is the modulation envelope
-— displacement and <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> jointly fix the lowest duty the machine can
-deliver. If you know your machine’s displacement, pass <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code>.</p>
 </div>
-</section>
-</section>
+</details></section>
 <section id="maximum-fan-airflow">
 <h2>Maximum fan airflow<a class="headerlink" href="#maximum-fan-airflow" title="Link to this heading">#</a></h2>
-<p>A fan default has to say <em>which</em> airflow it is. Catalogues print several fan
-steps, and the one the model needs is the largest: the rated airflow is where
-the fan stops (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_max</span></code> defaults to it), where the coil conductance
-is stated and where the fan power is anchored. So the default is the largest
-fan step a product publishes, fitted against the capacity of the same duty —
-cooling airflow against cooling capacity, heating against heating — with one
-law per product class. Families are weighted equally, and of a proportional, a
-linear and a power law the simplest within 2 % of the best family-hold-out
-error is kept (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_max_airflow()</span></code>; <code class="docutils literal notranslate"><span class="pre">Q</span></code> is the
-capacity in kW, the result m³/s).</p>
-<div class="table-wrapper colwidths-given docutils container" id="id6">
-<table class="docutils align-default" id="id6">
-<caption><span class="caption-text">Catalogue airflow laws the constructors use</span><a class="headerlink" href="#id6" title="Link to this table">#</a></caption>
+<p>The default airflow of a fan is the largest fan step that products of its class
+and capacity print. That step is where the fan stops (<code class="docutils literal notranslate"><span class="pre">dV_*_fan_a_max</span></code>), where
+the coil conductance is stated and where the fan power is anchored.</p>
+<figure aria-label="Largest printed airflow of catalogue units against their capacity on logarithmic axes, with the default as a line through them." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/fan-airflow.json?v=6b8bbdde" id="defaults-fan-airflow" role="group"><span id="id7"></span><div class="tc-view"></div><details class="tc-table"><summary>What each law rests on, and the airflow [m³/⁠s] it gives inside its data</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="What each law rests on, and the airflow [m³/s] it gives inside its data"><table><thead><tr><th scope="col">Fan</th><th scope="col">Units</th><th scope="col">From [kW]</th><th scope="col">To [kW]</th><th scope="col">3.5 kW</th><th scope="col">8 kW</th><th scope="col">15 kW</th><th scope="col">Error [%]</th></tr></thead><tbody><tr><td>ASHP outdoor</td><td>128</td><td>1.5</td><td>13.6</td><td>0.557</td><td>1.045</td><td>–</td><td>14.5</td></tr><tr><td>ASHP indoor, wall</td><td>130</td><td>1.5</td><td>9.7</td><td>0.216</td><td>0.360</td><td>–</td><td>12.9</td></tr><tr><td>GSHP indoor</td><td>52</td><td>4.7</td><td>21.6</td><td>–</td><td>0.523</td><td>0.867</td><td>9.6</td></tr><tr><td>ASHPB outdoor</td><td>59</td><td>3.0</td><td>16.0</td><td>0.523</td><td>0.912</td><td>1.517</td><td>20.2</td></tr></tbody></table></div></details><figcaption><p>Catalogue units and the default. Capacity and airflow are those of cooling,
+for the ASHPB those of heating. Each line ends where its units do.</p>
+</figcaption></figure>
+<p>A product of another family lies 8 to 20 % from the line on average. The
+air-to-water outdoor units scatter most, because their manufacturers differ:
+predicted from the other makers, the average of one maker’s units is missed by
+−27 % to +25 %. If a machine publishes its airflow, pass it
+(<code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code>).</p>
+<p>Cassette and ducted indoor units have no default law and need their own
+<code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>. A capacity outside the data still gets a value, marked
+<code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>; the default 4 kW <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> is such a case, below
+the smallest water-to-air unit.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Data and fit: the nine airflow laws</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Cooling airflow is fitted against cooling capacity and heating against
+heating, with one law per product class. Families are weighted equally, and
+of a proportional, a linear and a power law the simplest within 2 % of the
+best family-hold-out error is kept
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>max_<wbr class="in-text"/>airflow()</span></code>; <code class="docutils literal notranslate"><span class="pre">Q</span></code> is the capacity in
+kW, the result m³/⁠s).</p>
+<div class="table-wrapper colwidths-given docutils container" id="defaults-airflow-laws">
+<span id="id6"></span><span id="id6"></span><table class="docutils align-default" id="defaults-airflow-laws">
+<caption><span class="caption-text">Catalogue airflow laws the constructors use</span><a class="headerlink" href="#defaults-airflow-laws" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 34.0%" />
 <col style="width: 22.0%" />
@@ -1015,161 +849,137 @@ capacity in kW, the result m³/s).</p>
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Input left out</p></th>
-<th class="head"><p>Law [m³/s]</p></th>
+<th class="head"><p>Law [m³/⁠s]</p></th>
 <th class="head"><p>Rows / families / manufacturers</p></th>
 <th class="head"><p>Capacity [kW]</p></th>
 <th class="head"><p>Family hold-out MAPE</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> outdoor, cooling-rated</p></td>
+<tr class="row-even"><td><p>ASHP outdoor, cooling-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.1084·Q</span> <span class="pre">+</span> <span class="pre">0.1776</span></code></p></td>
 <td><p>128 / 31 / 4</p></td>
 <td><p>1.5–13.6</p></td>
-<td><p>14.5 %</p></td>
+<td><p>14.5 %</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> outdoor, heating-rated</p></td>
+<tr class="row-odd"><td><p>ASHP outdoor, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.1224·Q</span></code></p></td>
 <td><p>125 / 30 / 4</p></td>
 <td><p>2.0–16.0</p></td>
-<td><p>16.4 %</p></td>
+<td><p>16.4 %</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> indoor wall-mounted, cooling-rated</p></td>
+<tr class="row-even"><td><p>ASHP indoor wall-mounted, cooling-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0320·Q</span> <span class="pre">+</span> <span class="pre">0.1035</span></code></p></td>
 <td><p>130 / 38 / 5</p></td>
 <td><p>1.5–9.7</p></td>
-<td><p>12.9 %</p></td>
+<td><p>12.9 %</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> indoor wall-mounted, heating-rated</p></td>
+<tr class="row-odd"><td><p>ASHP indoor wall-mounted, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0312·Q</span> <span class="pre">+</span> <span class="pre">0.0950</span></code></p></td>
 <td><p>131 / 37 / 5</p></td>
 <td><p>2.0–11.2</p></td>
-<td><p>12.4 %</p></td>
+<td><p>12.4 %</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> indoor floor-standing, cooling-rated</p></td>
+<tr class="row-even"><td><p>ASHP indoor floor-standing, cooling-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0425·Q</span></code></p></td>
 <td><p>26 / 7 / 3</p></td>
 <td><p>2.4–13.6</p></td>
-<td><p>12.8 %</p></td>
+<td><p>12.8 %</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> indoor floor-standing, heating-rated</p></td>
+<tr class="row-odd"><td><p>ASHP indoor floor-standing, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0330·Q</span> <span class="pre">+</span> <span class="pre">0.0402</span></code></p></td>
 <td><p>26 / 7 / 3</p></td>
 <td><p>3.2–16.0</p></td>
-<td><p>10.9 %</p></td>
+<td><p>10.9 %</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> indoor, cooling-rated</p></td>
+<tr class="row-even"><td><p>GSHP indoor, cooling-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0491·Q</span> <span class="pre">+</span> <span class="pre">0.1305</span></code></p></td>
 <td><p>52 / 7 / 4</p></td>
 <td><p>4.7–21.6</p></td>
-<td><p>9.6 %</p></td>
+<td><p>9.6 %</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> indoor, heating-rated</p></td>
+<tr class="row-odd"><td><p>GSHP indoor, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.1158·Q^0.824</span></code></p></td>
 <td><p>52 / 7 / 4</p></td>
 <td><p>3.4–16.9</p></td>
-<td><p>8.2 %</p></td>
+<td><p>8.2 %</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> outdoor, heating-rated</p></td>
+<tr class="row-even"><td><p>ASHPB outdoor, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0864·Q</span> <span class="pre">+</span> <span class="pre">0.2208</span></code></p></td>
 <td><p>59 / 13 / 6</p></td>
 <td><p>3.0–16.0</p></td>
-<td><p>20.2 %</p></td>
+<td><p>20.2 %</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The duty is the one the nameplate names: the mode of the rating condition
+<p class="sd-card-text">The duty is the one the nameplate names: the mode of the rating condition
 (cooling unless <code class="docutils literal notranslate"><span class="pre">rated_condition={&quot;mode&quot;:</span> <span class="pre">&quot;heating&quot;}</span></code> is given).
-<code class="docutils literal notranslate"><span class="pre">indoor_unit_type=&quot;floor_standing&quot;</span></code> selects that class for
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>; cassette and ducted units have no stratum and need
-their own <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code>. A capacity outside the catalogue rows still
-gets a value, flagged <code class="docutils literal notranslate"><span class="pre">extrapolated</span></code> in
-<code class="docutils literal notranslate"><span class="pre">model.default_input_estimates[&quot;dV_iu_fan_a_rated&quot;]</span></code> (and
-<code class="docutils literal notranslate"><span class="pre">[&quot;dV_ou_fan_a_rated&quot;]</span></code>) — the default 4 kW <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> is such
-a case, below the smallest water-to-air row.</p>
-<div class="table-wrapper colwidths-given docutils container" id="id7">
-<table class="docutils align-default" id="id7">
-<caption><span class="caption-text">Default rated (= maximum) airflow [m³/s]</span><a class="headerlink" href="#id7" title="Link to this table">#</a></caption>
-<colgroup>
-<col style="width: 40.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-<col style="width: 20.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Input</p></th>
-<th class="head"><p>3.5 kW</p></th>
-<th class="head"><p>8 kW</p></th>
-<th class="head"><p>15 kW</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">dV_ou_fan_a_rated</span></code></p></td>
-<td><p>0.557</p></td>
-<td><p>1.045</p></td>
-<td><p>1.804</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code></p></td>
-<td><p>0.216</p></td>
-<td><p>0.360</p></td>
-<td><p>0.584</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> <code class="docutils literal notranslate"><span class="pre">dV_iu_fan_a_rated</span></code></p></td>
-<td><p>0.302</p></td>
-<td><p>0.523</p></td>
-<td><p>0.867</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code> <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code></p></td>
-<td><p>0.523</p></td>
-<td><p>0.912</p></td>
-<td><p>1.517</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="note admonition">
-<p class="admonition-title">Where the catalogue airflow meets the dry-coil model</p>
-<p>The indoor laws give 150 to 160 m³/h per kW for wall-mounted units of
-9 kW and above and for floor-standing units of any size. TMHP’s coils are
-dry, so the whole nameplate is sensible heat, and at that airflow the room
-air has to change by about 20 K: the refrigerant then stands 20 to 25 K
-from the room air at nameplate capacity (a 15 kW unit condenses at 42 °C
-in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).</p>
-<p>That is why the approach-temperature search box of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>
-(<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>) is 1 to 30 K, the box the catalogue parity runs
-use. With it every default unit from 1.5 to 50 kW, of either indoor class
-and either rated duty, delivers its nameplate at both rating points. In
-mild weather the ceiling of the default 4 kW unit is 189 % of the
-nameplate at 7/20 °C, where a coil is at the edge of the search, and
-166 % at 35/27 °C, where the compressor sets it.</p>
-</div>
-<p>The air-to-water outdoor stratum is the weakest of the airflow laws and says
+<code class="docutils literal notranslate"><span class="pre">indoor_<wbr class="in-text"/>unit_<wbr class="in-text"/>type=<wbr class="in-text"/>&quot;floor_<wbr class="in-text"/>standing&quot;</span></code> selects that class for
+<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>.</p>
+<p class="sd-card-text">The air-to-water outdoor stratum is the weakest of the airflow laws and says
 so. It has 59 rows from 13 families and 6 manufacturers (Daikin, LG,
 Mitsubishi Electric, Samsung, Toshiba, Vaillant), and the manufacturers
-differ: predicting each from the other five misses by 22.7 % on average,
-between −27 % and +25 % by manufacturer, and a family held out by 20.2 % —
-both a little over the 20 % the other strata were held to. It is the default
+differ: predicting each from the other five misses by 22.7 % on average,
+between −27 % and +25 % by manufacturer, and a family held out by 20.2 % —
+both a little over the 20 % the other strata were held to. It is the default
 as a central value with that spread stated: a default is chosen by the
 evidence for the input. Against the nine Panasonic units of the validation
 set, which are not in the stratum, the law misses the published airflow by
-14.1 % (8.0 % low on average).
-<code class="docutils literal notranslate"><span class="pre">model.default_input_estimates[&quot;dV_fan_a_rated&quot;]</span></code> carries the sources, the
+14.1 % (8.0 % low on average).
+<code class="docutils literal notranslate"><span class="pre">model.<wbr class="in-text"/>default_<wbr class="in-text"/>input_<wbr class="in-text"/>estimates[&quot;dV_<wbr class="in-text"/>fan_<wbr class="in-text"/>a_<wbr class="in-text"/>rated&quot;]</span></code> carries the sources, the
 hold-out errors and the spread between manufacturers (a unit’s own airflow
-can differ from the default by about ±23 %); a published airflow passed as
+can differ from the default by about ±23 %); a published airflow passed as
 <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code> replaces it.</p>
-</section>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How far the refrigerant stands from the room air at the default indoor airflow</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The indoor laws give 150 to 160 m³/⁠h per kW for wall-mounted units of
+9 kW and above and for floor-standing units of any size. TMHP’s coils are
+dry, so the whole nameplate is sensible heat, and at that airflow the room
+air has to change by about 20 K: the refrigerant then stands 20 to 25 K
+from the room air at nameplate capacity (a 15 kW unit condenses at 42 °C
+in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).</p>
+<p class="sd-card-text">That is why the approach-temperature search box of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>
+(<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>) is 1 to 30 K, the box the catalogue parity runs
+use. With it every default unit from 1.5 to 50 kW, of either indoor class
+and either rated duty, delivers its nameplate at both rating points. In
+mild weather the ceiling of the default 4 kW unit is 189 % of the
+nameplate at 7/20 °C, where a coil is at the edge of the search, and
+166 % at 35/27 °C, where the compressor sets it.</p>
+</div>
+</details></section>
 <section id="provenance">
 <h2>Provenance<a class="headerlink" href="#provenance" title="Link to this heading">#</a></h2>
 <p>The source documents are archived locally but <strong>not</strong> committed: publisher PDFs
 and supplementary datasets are not redistributable. The tracked half is
-<code class="docutils literal notranslate"><span class="pre">validation/registry/sources.yaml</span></code>, which records what each document is,
-where to obtain it and the SHA-256 of the copy the scripts were run against. A
-reader who obtains the same document from the manufacturer and gets the same
-checksum is running on identical bytes, and everything under
-<code class="docutils literal notranslate"><span class="pre">validation/data/</span></code> follows from those bytes by the scripts in
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>registry/<wbr class="in-text"/>sources.<wbr class="in-text"/>yaml</span></code>, which records what each document is, where
+to obtain it and the SHA-256 of the copy the scripts were run against. Everything
+under <code class="docutils literal notranslate"><span class="pre">validation/data/</span></code> follows from those copies by the scripts in
 <code class="docutils literal notranslate"><span class="pre">validation/extraction/</span></code>.</p>
-<div class="admonition seealso">
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Rebuild the compressor maps</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The default compressor maps are version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>
+(<code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>compressor_<wbr class="in-text"/>efficiency.<wbr class="in-text"/>COEFFICIENT_<wbr class="in-text"/>VERSION</span></code>).
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>30/</span></code> holds the measured
+points, the efficiencies computed from them, the fitted coefficients with
+their terms and scores, and a README. Three steps regenerate the archive, the
+constants of the library module and the figures:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">fit</span>
+</span><span data-line="2"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">emit</span>
+</span><span data-line="3"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">figures</span>
+</span></pre></div>
+</div>
+<p class="sd-card-text">Every input they read is committed. The comparison that chose the axes is in
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>te-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>21/<wbr class="in-text"/>comparison/</span></code>. The
+heat-pump catalogue that entered it did not separate the candidates, so the
+choice was made on the measured compressor (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>, <em>The
+comparison that chose the axes</em>). The other folders under
+<code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> hold coefficient sets the library does not use.</p>
+</div>
+</details><div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <dl class="simple">
 <dt><a class="reference internal" href="index.html"><span class="doc">Validation</span></a></dt><dd><p>Catalogue parity results, unit by unit.</p>
@@ -1180,20 +990,11 @@ checksum is running on identical bytes, and everything under
 </dd>
 </dl>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The compressor maps of <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a> are the
-default ones, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>. Their archive is
-<code class="docutils literal notranslate"><span class="pre">validation/coefficients/ossorio-r290-2026-11-30/</span></code>; the three commands
-under the <a class="reference internal" href="#summary">Summary</a> regenerate it and the constants of
-<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>. The comparison on that page (<em>Does the map
-survive both tests?</em>) and the results on <a class="reference internal" href="index.html"><span class="doc">Validation</span></a> are for the defaults.</p>
-</div>
 </section>
 </section>
 <div class="moved-sections" hidden><a href="compressor-maps.html" tabindex="-1"><span class="moved-anchor" id="compressor-efficiency" data-hash=""></span><span class="moved-anchor" id="what-is-modelled-and-where-each-loss-sits" data-hash="what-is-modelled-and-where-each-loss-sits"></span><span class="moved-anchor" id="the-maps" data-hash="the-maps"></span><span class="moved-anchor" id="the-data" data-hash="the-data"></span><span class="moved-anchor" id="why-the-evaporating-temperature" data-hash="why-the-evaporating-temperature"></span><span class="moved-anchor" id="the-comparison-that-chose-the-axes" data-hash="the-comparison-that-chose-the-axes"></span><span class="moved-anchor" id="limits" data-hash="limits"></span><span class="moved-anchor" id="does-the-map-survive-both-tests" data-hash="does-the-map-survive-both-tests"></span><span class="moved-anchor" id="id8" data-hash="compressor-maps-fit"></span><span class="moved-anchor" id="id9" data-hash="compressor-maps-axis-candidates"></span><span class="moved-anchor" id="id10" data-hash="compressor-maps-en14825-verdict"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1252,12 +1053,15 @@ survive both tests?</em>) and the results on <a class="reference internal" href=
       <script src="../_static/shibuya.js?v=50760d75"></script>
       <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
       <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/range-chart.js?v=33154133"></script>
+      <script defer="defer" src="../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

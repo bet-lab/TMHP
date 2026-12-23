@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Discharge limit and smaller duty - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Time step and thermostat" href="thermostat.html" /><link rel="prev" title="Compressor" href="compressor.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/shared/discharge-limit.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/chart.css?v=d3f505fe" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Discharge limit and smaller duty" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/discharge-limit.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="A discharge gas above its limit does not stop a machine. The model first takes the superheat out of the suction gas, then lets the suction become slightly wet, and only then lowers the duty. Every ..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="A discharge gas above its limit does not stop a machine. The model first takes the superheat out of the suction gas, then lets the suction become slightly wet, and only then lowers the duty. Every ..." />
+
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Models</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../../tutorials/index.html">How-to guides</a></li><li><a href="../../results/index.html">Results & troubleshooting</a></li><li><a href="../../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../index.html">Model theory</a></li><li><a href="../../api/index.html">API reference</a></li><li><a href="../../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Install</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Size your machine</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/solar-and-battery.html">Solar and battery variants</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/borehole-field.html">Configure a borehole field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/operating-limits.html">Operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Host compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Model theory</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Shared submodels</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="compressor.html">Compressor</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="tank.html">Hot-water tank</a></li>
+<li class="toctree-l3"><a class="reference internal" href="condensing-limit-charging.html">Charging at the condensing limit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="fans.html">Fans</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="bore-fields.html">Bore fields and pipe configurations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="loop-liquid.html">Loop liquid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="subsystems.html">Solar collector, PV and battery</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshp.html">GSHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#discharge-temperature-control">Discharge-temperature control</a></li>
+<li><a class="reference internal" href="#the-control-against-the-catalogues">The control against the catalogues</a></li>
+<li><a class="reference internal" href="#answering-a-point-outside-the-envelope">Answering a point outside the envelope</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">Model theory</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Shared submodels</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Discharge limit and smaller duty</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="discharge-limit-and-smaller-duty">
+<h1>Discharge limit and smaller duty<a class="headerlink" href="#discharge-limit-and-smaller-duty" title="Link to this heading">#</a></h1>
+<p>A discharge gas above its limit does not stop a machine. The model first takes the
+superheat out of the suction gas, then lets the suction become slightly wet, and
+only then lowers the duty. Every other limit of the compressor envelope lowers the
+duty at once. The machine is off, with a reason, when none of the smaller duties it
+tries runs either.</p>
+<figure aria-label="Discharge temperature, suction superheat, suction quality and heat delivered of the 15 kW ASHPB over the tank temperature. With R717 at 0 °C outdoor air the discharge gas stays at 135 °C: the superheat falls to zero between 25 and 28 °C, the suction quality falls to 0.9 up to 53 °C, then the duty falls, and above 62 °C the unit is off." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/discharge-steps.json?v=68381ef7" id="discharge-steps-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Tank temperature at which each step starts [°C]</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Tank temperature at which each step starts [°C]"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Outdoor air [°C]</th><th scope="col">1 Less superheat</th><th scope="col">2 Wet suction</th><th scope="col">3 Smaller duty</th><th scope="col">What holds the smaller duty</th><th scope="col">Off above</th></tr></thead><tbody><tr><td>R717</td><td>0</td><td>25</td><td>28</td><td>53</td><td>discharge temperature</td><td>62</td></tr><tr><td>R717</td><td>−15</td><td>–</td><td>–</td><td>14</td><td>compressor, then discharge temperature</td><td>43</td></tr><tr><td>R32</td><td>0</td><td>55</td><td>–</td><td>56</td><td>condensing temperature</td><td>63</td></tr><tr><td>R32</td><td>−15</td><td>32</td><td>35</td><td>56</td><td>outdoor coil, then condensing temperature</td><td>64</td></tr><tr><td>R290</td><td>0</td><td>–</td><td>–</td><td>67</td><td>condensing temperature</td><td>–</td></tr><tr><td>R290</td><td>−15</td><td>–</td><td>–</td><td>64</td><td>pressure ratio</td><td>–</td></tr></tbody></table></div></details><figcaption><p>The default 15 kW ASHPB (air-to-water), asked for 15 kW while its tank warms,
+with each of three refrigerants. Ammonia (R717) has the hottest discharge gas
+and goes through all three steps. R32 needs them in cold air. R290, the default
+of the boilers, does not reach its limit here.</p>
+</figcaption></figure>
+<section id="discharge-temperature-control">
+<span id="discharge-control"></span><h2>Discharge-temperature control<a class="headerlink" href="#discharge-temperature-control" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
+<colgroup>
+<col style="width: 24.0%" />
+<col style="width: 40.0%" />
+<col style="width: 36.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Step</p></th>
+<th class="head"><p>What changes</p></th>
+<th class="head"><p>In the results</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1. Less superheat</p></td>
+<td><p>The suction superheat falls, at the lowest to 0 K, until the discharge gas is
+at <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>. The duty stays.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">dT_ref_<wbr class="in-cell"/>superheat</span> <span class="pre">[K]</span></code> below its set value</p></td>
+</tr>
+<tr class="row-odd"><td><p>2. Wet suction</p></td>
+<td><p>The suction becomes two-phase. Its quality falls, at the lowest to
+<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>. The duty stays.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[-]</span></code> below 1</p></td>
+</tr>
+<tr class="row-even"><td><p>3. Smaller duty</p></td>
+<td><p>The model searches for a duty that runs.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span> <span class="pre">==</span> <span class="pre">&quot;discharge_<wbr class="in-cell"/>temperature&quot;</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">discharge_<wbr/>control</span></code> is true in every row in which the control acts. All five model
+families have it, and it is on by default. <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> is 150 °C for R32 and 135 °C
+for the other refrigerants, and <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> is 0.9;
+<a class="reference internal" href="../../results/operating-limits.html#discharge-control-stages"><span class="std std-ref">Operating limits</span></a> says how to set them or switch the control off.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">boiler</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span>
+</span><span data-line="4">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span>
+</span><span data-line="5">    <span class="n">T_tank_w_lower_bound</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+</span><span data-line="6">    <span class="n">T_tank_w_upper_bound</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span>
+</span><span data-line="7"><span class="p">)</span>
+</span><span data-line="8"><span class="n">row</span> <span class="o">=</span> <span class="n">boiler</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
+</span><span data-line="9">    <span class="n">T_tank_w</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">T0</span><span class="o">=-</span><span class="mi">7</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">15000</span>
+</span><span data-line="10"><span class="p">)</span>
+</span><span data-line="11"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;discharge_control&quot;</span><span class="p">])</span>  <span class="c1"># True</span>
+</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">])</span>  <span class="c1"># 150.0</span>
+</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;dT_ref_superheat [K]&quot;</span><span class="p">])</span>  <span class="c1"># 0.0</span>
+</span><span data-line="14"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;x_ref_cmp_in [-]&quot;</span><span class="p">])</span>  <span class="c1"># 0.971</span>
+</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">])</span>  <span class="c1"># 15000</span>
+</span></pre></div>
+</div>
+<p>Without the two suction steps (<code class="docutils literal notranslate"><span class="pre">x_suction_min=None</span></code>) the limit would cut the duty of
+this point to 7.2 kW. Without the limit (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) its gas would leave the
+compressor at 171 °C.</p>
+<p>Two assumptions limit what a controlled row can be used for:</p>
+<ul class="simple">
+<li><p><strong>The order of the steps is the model’s.</strong> No manufacturer’s control has been
+found that confirms the order, the stop at the driest suction that meets the limit, or
+the floor on the quality. A product may start with liquid injection, or lower the
+speed earlier.</p></li>
+<li><p><strong>Wet suction costs no efficiency.</strong> The efficiency maps were fitted to dry suction
+and are used unchanged, so the COP of a controlled row is optimistic, by an
+amount that is not known. This concerns full-duty points too. On the default
+boiler with R32 the control acts at full duty: it delivers its full 15 kW at A−7
+and A−10 against a 55 °C tank and at A−15 against a 50 °C tank, with suction
+qualities of 0.971, 0.950 and 0.934. A−7 stands for outdoor air of −7 °C.</p></li>
+</ul>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What the literature says about the order, the floor and the penalty</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><strong>Order.</strong> One patent describes a similar order (Daikin, US 6,581,397 B1,
+FIG. 10) without naming the compressor type or the test. Units also hold a
+discharge or discharge-superheat target with the expansion valve, and compressor
+makers bound liquid return by the oil or shell superheat rather than by the
+suction quality.</p>
+<p class="sd-card-text"><strong>Floor.</strong> Two-phase suction is an experimentally used way to hold the discharge
+temperature of R32 (Wang et al., ICEC 2014, paper 1595; Zheng et al.,
+IRACC 2016, paper 1766; Seong et al., Appl. Sci. 2017). The published bounds lie
+anywhere from a quality of 0.75 (the reliability rating for R32 in a Daikin
+patent) to 0.84–⁠0.91 (where the refrigerant flow of a 3.5 kW R32 unit collapsed).
+The value 0.9 has no quantitative basis and is not a reliability limit. It is set
+for each refrigerant (<code class="docutils literal notranslate"><span class="pre">X_SUCTION_MIN</span></code>), and a number passed as
+<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> takes precedence.</p>
+<p class="sd-card-text"><strong>Penalty.</strong> Liquid in the suction or compression chambers raises the compression
+power, by an amount that depends on the heat exchanged with the liquid and that
+is partly recovered through cooler oil and walls (Dutta, Yanagisawa &amp; Fukuta,
+Int. J. Refrig. 24 (2001) 577–⁠587, for a scroll). No relation between suction
+quality and compression efficiency was found that applies to an unspecified
+compressor without a new input, so none is applied. The maps take the pressure
+ratio, the speed and the evaporating temperature. A wet suction changes the
+efficiency only through the operating point it leads to.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The state of a wet suction, and how the suction state is found</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Wet suction is a homogeneous two-phase state at the evaporating pressure
+(<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.refrigerant.calc_ref_state" title="tmhp.refrigerant.calc_ref_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>refrigerant.<wbr class="in-text"/>calc_<wbr class="in-text"/>ref_<wbr class="in-text"/>state()</span></code></a>, <code class="docutils literal notranslate"><span class="pre">x_suction</span></code>). The outlet of the
+evaporator is then two-phase, and its duty is <span class="math notranslate nohighlight">\(\dot m\,(h_1 - h_4)\)</span> with
+the wet <span class="math notranslate nohighlight">\(h_1\)</span>. The swept flow follows the homogeneous density
+<span class="math notranslate nohighlight">\(1/(x\,v_g + (1-x)\,v_l)\)</span>, and the isentropic work is that of the two-phase
+state. The balance of the cycle, condenser = evaporator + refrigerant work,
+closes exactly.</p>
+<p class="sd-card-text">At a given suction and condensing pressure the discharge enthalpy follows from
+the suction state, <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> alone. The suction state that
+discharges at <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> is therefore computed from the fluid properties with
+the efficiencies of the state just solved. The cycle is solved there, and the
+estimate is corrected with the efficiencies this solve returns: a denser, wetter
+suction lowers the compressor speed. Two or three solves bring the discharge
+temperature to within 1e-⁠5 K of the limit; one is enough to see that a point
+stays above it at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>. Root finding on full solves remains for a
+fluid without a property state and for a candidate where a proposed suction state
+has no cycle. Comparisons with the limit use a tolerance of 0.01 K
+(<code class="docutils literal notranslate"><span class="pre">DISCHARGE_TOL_K</span></code>).</p>
+</div>
+</details></section>
+<section id="the-control-against-the-catalogues">
+<span id="discharge-control-against-catalogues"></span><h2>The control against the catalogues<a class="headerlink" href="#the-control-against-the-catalogues" title="Link to this heading">#</a></h2>
+<p>Discharge control acts on 18 of the 153 catalogue points of the scored ASHPB
+units. It
+reduces superheat alone on 2 points, including 1 with R410A. The 16 wet-suction
+points all use R32, with suction quality from 0.937 to 1.000. One wet-suction
+point falls short of its published duty and is not evaluated.
+The other 15 average +3.4 % COP bias against the catalogue. The 2 points with
+reduced superheat average −6.0 %, and the 128 scored points without control
+average +1.0 %. These groups cover different operating conditions and units,
+so their biases describe agreement with the catalogues at those points.</p>
+<p>Most of the wet-suction points belong to three Panasonic units. The wettest point of
+each, at −15 °C outdoors and 60 °C leaving water, also has the highest COP bias of its
+controlled points: +0.0 %, +18.1 % and +23.3 %. The missing
+efficiency penalty would act in this direction, but the pressure ratio is highest at
+the same points, so the data do not separate the two.
+<a class="reference internal" href="../../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a> (<em>Capacity</em>) has the errors by control state.</p>
+<p>The duties support the wet step. For example, Panasonic lists 8.7 kW at −15 °C
+outdoors and 60 °C leaving
+water for its nominal 12 kW WH-MXC12J9E8. The model meets that published duty
+with wet suction.</p>
+</section>
+<section id="answering-a-point-outside-the-envelope">
+<span id="operating-point-search"></span><h2>Answering a point outside the envelope<a class="headerlink" href="#answering-a-point-outside-the-envelope" title="Link to this heading">#</a></h2>
+<p>A request is outside the envelope when the control runs out, or when it meets
+another limit: the pressure ratio, the condensing temperature, the speed ceiling or
+the range of a heat exchanger. The same three answers hold in every family:</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Answer</p></th>
+<th class="head"><p>In the results</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>A smaller duty cures it, and the search finds one</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>; <code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span></code> names the limit</p></td>
+</tr>
+<tr class="row-odd"><td><p>The search finds no duty that runs</p></td>
+<td><p>Off, with <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>The request is too <em>small</em>: at low speed the efficiency falls, and the gas
+gets hotter or the speed floor is reached</p></td>
+<td><p>Off, with <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. No larger duty is run in its place</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The search tries a limited number of duties, and the limits do not all tighten
+with the duty. Two consequences matter when you read a result:</p>
+<ul class="simple">
+<li><p>The duty it finds is one that runs. It is not always the largest one.</p></li>
+<li><p>A machine can be off although some smaller duty would run.</p></li>
+</ul>
+<p>The range that runs can be narrow: the 15 kW R32 boiler at A−20 against a
+60 °C tank runs from about 1.7 kW, where its speed floor sets the least
+duty, to 4.45 kW, where the pressure-ratio ceiling holds it.</p>
+<p><a class="reference internal" href="../../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> lists the reasons and the order in which several
+limits are named, and <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a> the limits and how to change
+them.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Boilers (ASHPB, GSHPB, WSHPB): the ladder of duties</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The solved operating point is checked for a physical state first. A request
+refused for a reason that a smaller duty cures
+(<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_envelope.duty_reduction_binding" title="tmhp.compressor_envelope.duty_reduction_binding"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>compressor_<wbr class="in-text"/>envelope.<wbr class="in-text"/>duty_<wbr class="in-text"/>reduction_<wbr class="in-text"/>binding()</span></code></a>) goes through these
+steps:</p>
+<ol class="arabic simple">
+<li><p>It is retried at 80/60/40/25/10 % and the boundary is bisected to 1 % of the
+request; the duty this search finds is the one returned.</p></li>
+<li><p>When no rung runs, two neighbouring rungs refused for different reasons are
+bisected by reason: above the duties that run it is the pressure ratio or the
+heat exchanger that refuses, below them the discharge temperature. This finds a
+range that lies between two rungs: R1234yf at A−15 against a 65 °C tank, asked
+for 15 kW, runs at 3.61 kW, below the 25 % rung, held by the pressure ratio.</p></li>
+<li><p>When nothing runs, the off state carries the request’s own reason, or
+<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> when the smallest duty tried condenses above the
+limit, as every larger one then does.</p></li>
+</ol>
+<p class="sd-card-text">Two short cuts save solves. A request refused by the pressure ratio, the
+condensing temperature or a coil short at full airflow has its 10 % rung solved
+first. If such a limit refuses that rung too, nothing in between is tried,
+because these limits only tighten with the duty. And a rung at which every
+approach has the compressor on its speed floor ends the ladder: smaller requests
+are the same cycles.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">capacity_<wbr/>binding</span></code> names the limit active at the returned point: the
+pressure-ratio ceiling, then the speed ceiling (<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>), then the limit
+the next larger duty ran into. <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> is the duty found and
+<code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> the one asked for.</p>
+<p class="sd-card-text">A request with no cycle at all condenses at or above the critical point. It is
+reduced onto the condensing limit only: the R32 boiler at A10 against a 60 °C
+tank runs at 10,701 W, condensing at 65.00 °C, for requests of 12 to 30 kW, and a
+request of 40 kW, which has no cycle, ends just below the limit, at 10,375 W and
+64.85 °C.</p>
+<p class="sd-card-text">The tank control also needs the smallest duty that runs. Another search finds it
+(<a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_envelope.raise_duty_within_envelope" title="tmhp.compressor_envelope.raise_duty_within_envelope"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>compressor_<wbr class="in-text"/>envelope.<wbr class="in-text"/>raise_<wbr class="in-text"/>duty_<wbr class="in-text"/>within_<wbr class="in-text"/>envelope()</span></code></a>): from the bottom,
+5 to 200 % of the nameplate capacity, with the boundary bisected to 0.5 %.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Dynamic steps of the boilers</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">A step solves its cycle once, at the mean tank temperature of its run
+(<a class="reference internal" href="../../api/support/simulation.html#tmhp.dynamic_context.resolve_step_operation" title="tmhp.dynamic_context.resolve_step_operation"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>dynamic_<wbr class="in-text"/>context.<wbr class="in-text"/>resolve_<wbr class="in-text"/>step_<wbr class="in-text"/>operation()</span></code></a>). Where the control holds the
+limit, it runs at the requested duty, otherwise at the duty the same search finds,
+whose heat then sets the run time and the step-average rates: the tank reaches its
+upper bound later. A step for which the search finds no duty that runs is an off
+step with the reason. When the step has to be solved again at the tank
+temperature it starts from, the same reduction applies. A step that needs the
+reduction costs one cycle solve for each rung and each bisection point.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Air-to-air and ground-source heat pumps (ASHP, GSHP)</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">A candidate above the discharge limit is rejected inside the search for the
+operating point, as at the pressure-ratio ceiling, and the search moves to a
+smaller lift if one carries the duty. A request that no candidate carries
+runs at a smaller duty or is off.</p>
+<p class="sd-card-text"><a class="reference internal" href="../models/ashp.html#ashp-part-load"><span class="std std-ref">Part load: the bottom of the range and unmet load</span></a> states the outcomes for ASHP, among them a cooling request
+with a room humidity just under the ceiling, which can run at the ceiling, a
+little above the request.</p>
+<p class="sd-card-text">The control also acts on a candidate whose coils do not carry the cycle, so the
+coil margins the search reads are those of the controlled cycle.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">ASHPB: the search for the outdoor approach</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The search ranks its candidates. One that carries the request is first, and one
+that falls short at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> second. A candidate outside the envelope after
+the control is third, before an unphysical state, a coil that cannot carry the
+duty, and no cycle. Among the candidates outside the envelope the order is by how
+far outside they are at the last stage of the control, with the suction at
+<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, so the search moves to the smaller lift that may be inside.</p>
+<p class="sd-card-text">The control also acts on a candidate whose coil does not carry the cycle, so the
+band of approaches the fan can serve is that of the controlled cycle. Wet suction
+adds about 100 W to the evaporator duty of the 15 kW machine and moves the lower
+edge of the band up by a few hundredths of a kelvin. Above the band the control
+runs out at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>.</p>
+</div>
+</details></section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 23, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="compressor.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Compressor</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="thermostat.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Time step and thermostat</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../../_static/js/widgets/xy-chart.js?v=fc612619"></script>
+      <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
+      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

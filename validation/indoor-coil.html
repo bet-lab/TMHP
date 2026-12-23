@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Indoor coil - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Calibrated parity" href="calibrated.html" /><link rel="prev" title="ASHP parity" href="ashp-parity.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/validation/indoor-coil.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Indoor coil" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/indoor-coil.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="The cooling results of ASHP parity run the ASHP (air-to-air) with a dry indoor coil at its default conductance, and lie 12.8 % below the Daikin catalogues on average. This page tests both assumptio..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="The cooling results of ASHP parity run the ASHP (air-to-air) with a dry indoor coil at its default conductance, and lie 12.8 % below the Daikin catalogues on average. This page tests both assumptio..." />
+
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../concepts/index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Install</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Size your machine</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Host compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../concepts/index.html">Model theory</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">GSHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Validation</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Indoor coil</a></li>
+<li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ground-response.html">Ground response checks</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#cooling-and-latent-load">Cooling and latent load</a></li>
+<li><a class="reference internal" href="#indoor-coil-conductance">Indoor coil conductance</a></li>
+<li><a class="reference internal" href="#reproduce">Reproduce</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Validation</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Indoor coil</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="indoor-coil">
+<h1>Indoor coil<a class="headerlink" href="#indoor-coil" title="Link to this heading">#</a></h1>
+<p>The cooling results of <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> run the ASHP (air-to-air) with a dry
+indoor coil at its default conductance, and lie 12.8 % below the Daikin
+catalogues on average. This page tests both assumptions on the same catalogue
+rows:</p>
+<ul class="simple">
+<li><p><strong>A wet coil removes most of the mean error and widens the spread between
+the units.</strong> With the room humidity of each row the bias is −3.1 %, from
+−13.4 % for the smallest unit to +12.6 % for the largest.</p></li>
+<li><p><strong>The default conductance grows with the size of the unit; the one the
+catalogues imply hardly does.</strong> The implied conductance is the one at which the
+model gives the published sensible heat ratio. In the wet coil it narrows the
+spread between the units from 26.1 to 15.3 points and moves the mean to −6.2 %.</p></li>
+</ul>
+<p>Both studies are diagnoses. Every parity result uses the dry coil and the default
+conductance.</p>
+<section id="cooling-and-latent-load">
+<h2>Cooling and latent load<a class="headerlink" href="#cooling-and-latent-load" title="Link to this heading">#</a></h2>
+<p>A catalogue publishes the total cooling capacity, and part of it is
+dehumidification. The sensible heat ratio (SHR) is the share that cools the air.
+The dry coil carries the whole capacity as sensible heat. Given the room
+humidity, the model’s coil condenses water below the dew point of the room
+(<a class="reference internal" href="../concepts/models/ashp.html#ashp-wet-coil"><span class="std std-ref">Coils in humid air</span></a>).</p>
+<figure aria-label="Upper plot, sensible heat ratio of five units by rated capacity. The catalogue falls from 0.94 at 2.0 kW to 0.66 at 5.0 kW and the wet coil from 0.90 to 0.74. Lower plot, COP bias. The dry coil runs from −16.8 to −5.0 % and the wet coil from −13.4 to +12.6 %." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/indoor-coil-shr.json?v=04edb4e0" id="indoor-coil-shr-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The five units</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The five units"><table><thead><tr><th scope="col">Unit</th><th scope="col">Rated [kW]</th><th scope="col">Points</th><th scope="col">Ratio, catalogue</th><th scope="col">Ratio, wet coil</th><th scope="col">COP bias, dry [%]</th><th scope="col">COP bias, wet [%]</th></tr></thead><tbody><tr><td>FTXM20A / RXM20A</td><td>2.0</td><td>36</td><td>0.94</td><td>0.90</td><td>−16.8</td><td>−13.4</td></tr><tr><td>FTXM25A / RXM25A</td><td>2.5</td><td>36</td><td>0.90</td><td>0.88</td><td>−16.6</td><td>−12.2</td></tr><tr><td>FTXM35A / RXM35A</td><td>3.5</td><td>36</td><td>0.76</td><td>0.79</td><td>−15.2</td><td>−5.1</td></tr><tr><td>FTXM42A / RXM42A</td><td>4.2</td><td>36</td><td>0.69</td><td>0.76</td><td>−10.7</td><td>2.5</td></tr><tr><td>FTXM50A / RXM50A</td><td>5.0</td><td>36</td><td>0.66</td><td>0.74</td><td>−5.0</td><td>12.6</td></tr></tbody></table></div></details><figcaption><p>The five Daikin units over the same 36 cooling points each, with the dry and
+with the wet indoor coil at the default conductance. Every value is the mean
+of a unit.</p>
+</figcaption></figure>
+<p>The wet coil follows the published ratio, but less steeply: it dries the air too
+much in the smallest unit and too little in the largest. The COP bias rises with
+the size of the unit for either coil, and more with the wet one.</p>
+<p><strong>The published ratio of the two Fujitsu units is not reproduced.</strong> Their tables
+hardly change it with the room state, and the wet coil moves their COP away
+from the catalogue. They are shown but not scored.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Results by published sensible heat ratio</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<div class="table-wrapper colwidths-given docutils container" id="validation-daikin-wet-coil">
+<table class="docutils align-default" id="validation-daikin-wet-coil">
+<caption><span class="caption-text">Daikin cooling points with the dry and the wet indoor coil, by published sensible heat ratio</span><a class="headerlink" href="#validation-daikin-wet-coil" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 12.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
+<col style="width: 17.0%" />
+<col style="width: 17.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Published SHR</p></th>
+<th class="head"><p>Points</p></th>
+<th class="head"><p>Published SHR, mean</p></th>
+<th class="head"><p>Model SHR, wet coil</p></th>
+<th class="head"><p>COP bias, dry coil</p></th>
+<th class="head"><p>COP bias, wet coil</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>below 0.75</p></td>
+<td><p>79</p></td>
+<td><p>0.67</p></td>
+<td><p>0.74</p></td>
+<td><p>−8.8 %</p></td>
+<td><p>+7.0 %</p></td>
+</tr>
+<tr class="row-odd"><td><p>0.75 to 0.95</p></td>
+<td><p>76</p></td>
+<td><p>0.85</p></td>
+<td><p>0.84</p></td>
+<td><p>−15.6 %</p></td>
+<td><p>−9.5 %</p></td>
+</tr>
+<tr class="row-even"><td><p>0.95 and above</p></td>
+<td><p>25</p></td>
+<td><p>0.98</p></td>
+<td><p>0.95</p></td>
+<td><p>−17.1 %</p></td>
+<td><p>−15.5 %</p></td>
+</tr>
+<tr class="row-odd"><td><p>all</p></td>
+<td><p>180</p></td>
+<td><p>0.79</p></td>
+<td><p>0.81</p></td>
+<td><p>−12.8 %</p></td>
+<td><p>−3.1 %</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="sd-card-text">The heating rows have no latent component. The catalogues print the sensible
+and the total capacity; the ratio is their quotient, rounded to two decimals.
+The wet pass runs at the indoor dry bulb and wet bulb each row is published
+at, and the dry pass is the parity result, row for row. The model’s ratio is
+taken net of the indoor fan’s heat, as the published capacities are.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How close the sensible heat ratio comes, row by row</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The wet coil gives 0.81 against the published 0.79 on average, with a mean
+absolute difference of 0.047 and a correlation of <em>r</em> = 0.95 over the 180
+rows; single rows differ by −0.15 to +0.10. It moves less with the size of
+the unit than the catalogue does: 0.04 low for the 2.0 kW unit (0.90 against
+0.94), 0.08 high for the 5.0 kW unit (0.74 against 0.66). Put as a
+temperature: over the 172 rows that publish a ratio below 1, the model’s
+evaporating temperature is on average 1.0 K above the coil temperature at
+which its own coil line gives the published ratio (−2.0 to +3.7 K by row;
+0.4 K below it for the 2.0 kW unit, 3.0 K above for the 5.0 kW unit). The
+band at 0.95 and above is not a dry band: 17 of its 25 rows publish a ratio
+below 1, and the model’s coil condenses water on 24 of them.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What the wet coil does to the COP</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Over these rows the wet coil runs its evaporator 3.1 K warmer than
+the dry one for the same total heat and draws 9.5 % less — less on 180 of the
+180 rows, which is what these conditions give and not a property of a wet coil
+(<a class="reference internal" href="../concepts/models/ashp.html#ashp-wet-coil"><span class="std std-ref">Coils in humid air</span></a>). The bias goes from −12.8 % to −3.1 % and the mean
+absolute error from 12.8 % to 9.6 %. The gain is not even. It grows with the
+latent load — 15.8 points where the published ratio is below 0.75, 1.5 points
+at 0.95 and above — so the wet coil passes the catalogue at one end and stays
+low at the other: +7.0 % where the published ratio is below 0.75, −15.5 % at
+0.95 and above, and the correlation of the bias with the ratio goes from
+<em>r</em> = −0.73 to −0.92. By unit the dry coil runs from −16.8 % (2.0 kW) to
+−5.0 % (5.0 kW) and the wet coil from −13.4 % to +12.6 %: closer to the
+catalogue for four units, further from it for the largest.</p>
+<p class="sd-card-text">The dry coil therefore holds the cooling results of <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> low,
+by 9.7 points on average, and it is not the whole of their low bias: the
+rows with the least latent load run 15 to 17 % low with either coil. The
+study does not say where that comes from, nor why the wettest rows pass the
+catalogue: the indoor conductance rule (0.16 W/⁠K per W of nameplate, a fixed
+ratio not derived from data, nor for a wet coil), the compressor level and
+the airflow all enter. The size trend at least is the rule’s: a conductance
+solved from each row’s published ratio is nearly constant within a unit
+(1.8–⁠3.3 % scatter over its rows) and runs from 382 W/⁠K (2.0 kW) to 337 W/⁠K
+(5.0 kW), where the rule gives 320 to 800 W/⁠K; with it the spread of the
+unit biases goes from 26.1 to 15.3 points.</p>
+<p class="sd-card-text">As a sensitivity, not a calibration: with the indoor coil’s rated
+conductance halved the wet-coil bias is −9.4 % and the ratio 0.71 (0.08
+low); doubled, −1.0 % and 0.86 (0.07 high). A smaller coil runs colder,
+which lowers the ratio and the COP together: the three values show that
+trade-off, and none of them is a best one.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The capacity the comparison runs at</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The harness passes the published capacity as the request, which the model
+takes as the heat of the coil, before the indoor fan’s heat; the published
+capacity is the net one. Over the wet rows the room therefore receives 20.4 W (0.62 %) less than published on average, and more than 1 % less on 1 row.
+With the request raised until the net delivery is the published capacity
+(20.4 W more on average) the COP is 0.19 % lower: the bias is −13.2 % dry
+and −3.3 % wet, on all 180 rows, and nothing above turns on the difference.
+The coil temperature a published ratio implies is computed with that ratio
+taken as the coil’s own; putting the ratio on the coil’s boundary with the
+model’s fan heat raises it by 0.04 K on average.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The two Fujitsu units</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The manual prints the indoor condition of its cooling tables as six dry bulb
+/ wet bulb pairs, so the 144 cooling rows of the two units are run wet as
+well. They are shown but not scored (AHRI 210/240; the manual states neither
+what its input power includes nor whether its capacities are net of the
+indoor fan’s heat), and nothing of theirs enters a figure above.</p>
+<div class="table-wrapper colwidths-given docutils container" id="validation-fujitsu-wet-coil">
+<table class="docutils align-default" id="validation-fujitsu-wet-coil">
+<caption><span class="caption-text">Fujitsu cooling points, shown but not scored, with the dry and the wet indoor coil</span><a class="headerlink" href="#validation-fujitsu-wet-coil" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 12.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
+<col style="width: 17.0%" />
+<col style="width: 17.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Unit</p></th>
+<th class="head"><p>Points</p></th>
+<th class="head"><p>Published SHR, mean</p></th>
+<th class="head"><p>Model SHR, wet coil</p></th>
+<th class="head"><p>COP bias, dry coil</p></th>
+<th class="head"><p>COP bias, wet coil</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>ASUH09LPAS</p></td>
+<td><p>72</p></td>
+<td><p>0.66</p></td>
+<td><p>0.77</p></td>
+<td><p>+0.4 %</p></td>
+<td><p>+4.0 %</p></td>
+</tr>
+<tr class="row-odd"><td><p>ASUH12LPAS</p></td>
+<td><p>72</p></td>
+<td><p>0.69</p></td>
+<td><p>0.75</p></td>
+<td><p>+8.5 %</p></td>
+<td><p>+14.4 %</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="sd-card-text">The wet coil raises these as well, from a dry-coil bias that is already above
+zero: here it moves the model away from the catalogue (mean absolute error
+16.2 % dry, 20.2 % wet). The model does not reproduce the published ratio.
+The published ratio lies between 0.58 and 0.74 on 138 of the 144 rows and
+hardly follows the room state; the model’s ratio follows it. The two
+correlate weakly (<em>r</em> = 0.31, mean absolute difference 0.133). On 18 rows
+the published ratio is one that a straight coil line cannot give at the
+row’s room state: on 10 it lies below the line’s lowest ratio, and on 8
+inside the step the line takes at the triple point, below which the water
+leaves as frost with the latent heat of sublimation.</p>
+</div>
+</details></section>
+<section id="indoor-coil-conductance">
+<h2>Indoor coil conductance<a class="headerlink" href="#indoor-coil-conductance" title="Link to this heading">#</a></h2>
+<p>The rated conductance of the indoor coil defaults to 0.16 W/⁠K per watt of
+nameplate (<code class="docutils literal notranslate"><span class="pre">INDOOR_UA_PER_CAPACITY</span></code>), a fixed ratio not derived from data. The
+catalogues allow a second estimate: the published ratio of a cooling row and its
+room state fix the coil temperature at which the model gives that ratio, and the
+published airflow then fixes the conductance that carries the row’s heat. No
+compressor enters that step.</p>
+<figure aria-label="Indoor conductance of five units by rated capacity. The default rises from 320 to 800 W/K. The conductance that the catalogue implies stays between 337 and 444 W/K." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/indoor-coil-conductance.json?v=af75854c" id="indoor-coil-conductance-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The spread within each unit</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The spread within each unit"><table><thead><tr><th scope="col">Unit</th><th scope="col">Rated [kW]</th><th scope="col">Rows solved</th><th scope="col">Least [W/⁠K]</th><th scope="col">Median [W/⁠K]</th><th scope="col">Most [W/⁠K]</th><th scope="col">Default [W/⁠K]</th></tr></thead><tbody><tr><td>FTXM20A / RXM20A</td><td>2.0</td><td>29</td><td>372</td><td>382</td><td>393</td><td>320</td></tr><tr><td>FTXM25A / RXM25A</td><td>2.5</td><td>35</td><td>431</td><td>444</td><td>459</td><td>400</td></tr><tr><td>FTXM35A / RXM35A</td><td>3.5</td><td>36</td><td>415</td><td>432</td><td>458</td><td>560</td></tr><tr><td>FTXM42A / RXM42A</td><td>4.2</td><td>36</td><td>346</td><td>359</td><td>376</td><td>672</td></tr><tr><td>FTXM50A / RXM50A</td><td>5.0</td><td>36</td><td>309</td><td>337</td><td>354</td><td>800</td></tr></tbody></table></div></details><figcaption><p>The conductance at which the model’s wet coil gives the published sensible
+heat ratio, median of the rows of each unit, and the default.</p>
+</figcaption></figure>
+<p>For the two smallest units the default is 10 to 16 % below the implied value; for
+the 5.0 kW unit it is 2.4 times the implied value.</p>
+<figure aria-label="COP bias against the indoor conductance as a multiple of the default. For all five units together the wet-coil cooling bias goes from −9.4 % at half the default to −0.6 % at ten times it, the dry-coil bias from −26.2 to −7.7 % and the heating bias from −14.9 to −2.3 %. All curves are flat above three times the default." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/indoor-coil-scan.json?v=65fbaee6" id="indoor-coil-scan-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>All five units: bias and mean absolute error</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="All five units: bias and mean absolute error"><table><thead><tr><th scope="col">Path</th><th scope="col">Conductance, × default</th><th scope="col">COP bias [%]</th><th scope="col">COP MAPE [%]</th></tr></thead><tbody><tr><td>Cooling, wet coil</td><td>0.5</td><td>−9.4</td><td>12.3</td></tr><tr><td>Cooling, wet coil</td><td>0.7</td><td>−5.6</td><td>10.5</td></tr><tr><td>Cooling, wet coil</td><td>1.0</td><td>−3.1</td><td>9.6</td></tr><tr><td>Cooling, wet coil</td><td>1.4</td><td>−1.7</td><td>9.1</td></tr><tr><td>Cooling, wet coil</td><td>2.0</td><td>−1.0</td><td>8.7</td></tr><tr><td>Cooling, wet coil</td><td>3.0</td><td>−0.6</td><td>8.5</td></tr><tr><td>Cooling, wet coil</td><td>5.0</td><td>−0.6</td><td>8.4</td></tr><tr><td>Cooling, wet coil</td><td>10.0</td><td>−0.6</td><td>8.4</td></tr><tr><td>Cooling, dry coil</td><td>0.5</td><td>−26.2</td><td>26.2</td></tr><tr><td>Cooling, dry coil</td><td>0.7</td><td>−18.4</td><td>18.4</td></tr><tr><td>Cooling, dry coil</td><td>1.0</td><td>−12.8</td><td>12.8</td></tr><tr><td>Cooling, dry coil</td><td>1.4</td><td>−9.8</td><td>9.9</td></tr><tr><td>Cooling, dry coil</td><td>2.0</td><td>−8.3</td><td>8.4</td></tr><tr><td>Cooling, dry coil</td><td>3.0</td><td>−7.8</td><td>7.9</td></tr><tr><td>Cooling, dry coil</td><td>5.0</td><td>−7.7</td><td>7.8</td></tr><tr><td>Cooling, dry coil</td><td>10.0</td><td>−7.7</td><td>7.8</td></tr><tr><td>Heating</td><td>0.5</td><td>−14.9</td><td>15.2</td></tr><tr><td>Heating</td><td>0.7</td><td>−9.6</td><td>10.5</td></tr><tr><td>Heating</td><td>1.0</td><td>−5.8</td><td>7.4</td></tr><tr><td>Heating</td><td>1.4</td><td>−3.8</td><td>5.8</td></tr><tr><td>Heating</td><td>2.0</td><td>−2.7</td><td>5.2</td></tr><tr><td>Heating</td><td>3.0</td><td>−2.3</td><td>5.1</td></tr><tr><td>Heating</td><td>5.0</td><td>−2.3</td><td>5.1</td></tr><tr><td>Heating</td><td>10.0</td><td>−2.3</td><td>5.1</td></tr></tbody></table></div></details><figcaption><p>COP bias of the Daikin units at multiples of the default indoor conductance.
+The switch shows one unit at a time.</p>
+</figcaption></figure>
+<p>A larger coil raises the COP, but above about three times the default it adds
+almost nothing. At every multiple the smallest unit stays low and the largest,
+with the wet coil, stays high. Five rules fitted to the implied values all lower
+the parity results further, in cooling and in heating.</p>
+<p><strong>Limits.</strong> One family of five wall-mounted units of one manufacturer. The
+ratio is published to two decimals. One value per unit to that rounding is
+also what a table computed with a fixed bypass factor would give; the study
+cannot tell that from a measured one. The fan heat is the model’s rated fan
+power, not a published one, and on 20 of the 180 rows the model runs its
+indoor fan below the published airflow. The coil of the model has one surface
+temperature, equal to the evaporating temperature, and the tables print no
+refrigerant temperature to test that with. The heating tables print nothing
+to solve a heating conductance from.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The implied conductance of each unit</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<div class="table-wrapper colwidths-given docutils container" id="validation-implied-indoor-conductance">
+<table class="docutils align-default" id="validation-implied-indoor-conductance">
+<caption><span class="caption-text">Indoor conductance at which the model’s wet coil prints the published sensible heat ratio</span><a class="headerlink" href="#validation-implied-indoor-conductance" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 11.0%" />
+<col style="width: 15.0%" />
+<col style="width: 12.0%" />
+<col style="width: 15.0%" />
+<col style="width: 13.0%" />
+<col style="width: 12.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Unit</p></th>
+<th class="head"><p>Nameplate</p></th>
+<th class="head"><p>Published indoor airflow</p></th>
+<th class="head"><p>Rows solved</p></th>
+<th class="head"><p>Conductance of the published ratio</p></th>
+<th class="head"><p>Default rule</p></th>
+<th class="head"><p>Default / solved</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>FTXM20A / RXM20A</p></td>
+<td><p>2.0 kW</p></td>
+<td><p>0.172 m³/⁠s</p></td>
+<td><p>29 of 36</p></td>
+<td><p>382 W/⁠K</p></td>
+<td><p>320 W/⁠K</p></td>
+<td><p>0.84</p></td>
+</tr>
+<tr class="row-odd"><td><p>FTXM25A / RXM25A</p></td>
+<td><p>2.5 kW</p></td>
+<td><p>0.198 m³/⁠s</p></td>
+<td><p>35 of 36</p></td>
+<td><p>444 W/⁠K</p></td>
+<td><p>400 W/⁠K</p></td>
+<td><p>0.90</p></td>
+</tr>
+<tr class="row-even"><td><p>FTXM35A / RXM35A</p></td>
+<td><p>3.5 kW</p></td>
+<td><p>0.207 m³/⁠s</p></td>
+<td><p>36 of 36</p></td>
+<td><p>432 W/⁠K</p></td>
+<td><p>560 W/⁠K</p></td>
+<td><p>1.30</p></td>
+</tr>
+<tr class="row-odd"><td><p>FTXM42A / RXM42A</p></td>
+<td><p>4.2 kW</p></td>
+<td><p>0.223 m³/⁠s</p></td>
+<td><p>36 of 36</p></td>
+<td><p>359 W/⁠K</p></td>
+<td><p>672 W/⁠K</p></td>
+<td><p>1.87</p></td>
+</tr>
+<tr class="row-even"><td><p>FTXM50A / RXM50A</p></td>
+<td><p>5.0 kW</p></td>
+<td><p>0.233 m³/⁠s</p></td>
+<td><p>36 of 36</p></td>
+<td><p>337 W/⁠K</p></td>
+<td><p>800 W/⁠K</p></td>
+<td><p>2.37</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="sd-card-text">172 of the 180 rows publish a ratio below 1 and are solved; the other 8
+publish 1.00, a dry coil, which fixes no coil temperature. A unit’s value is
+the median of its rows. Within a unit the rows give one value to the
+rounding of the ratio: its rows spread by 1.8 to 3.3 %, less than the 2.7 to
+4.9 % that half of the ratio’s last printed digit leaves, and the value does
+not move with the outdoor temperature (a slope within 0.06 % per kelvin).
+Across the units it is not proportional to the nameplate: 337 to 444 W/⁠K
+over 2.0 to 5.0 kW, where the default rule gives 320 to 800 W/⁠K — 0.84 of
+the solved value for the smallest unit and 2.37 times it for the largest.</p>
+<p class="sd-card-text">The published capacities are net of the indoor fan’s heat and are put on the
+coil’s boundary with the model’s rated indoor fan power (17 to 23 W), the
+catalogues printing none.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Cooling with the implied conductance</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">With each unit’s solved conductance in the wet coil the mean absolute
+difference between the model’s and the published sensible heat ratio falls
+from 0.047 to 0.005. The COP bias goes from −3.1 % to −6.2 % and the mean
+absolute error from 9.6 % to 8.2 %: the mean moves away from the catalogue,
+the rows towards it. By unit the bias runs from −13.4 % (2.0 kW) to +12.6 %
+(5.0 kW) with the default conductance and from −12.5 % to +2.9 % with the
+solved one, so the spread of the unit biases narrows from 26.1 to 15.3
+points, by 41 %. The two smaller units stay 12 % low, and none of the
+conductances the study runs brings them to the catalogue: over a scan of 10
+conductances from half to a hundred times the default one, with every row at
+the conductance that gives it its highest COP, their bias is −9.3 % and −9.0 %. Passing the conductance alone also re-solves the model’s rated speed,
+from 51.5 to 64.1 rev/⁠s for the 5.0 kW unit; the COP, the evaporating
+temperature and the pressure ratio of every row are the same as with the
+rated speed held (the efficiency map takes the speed in rev/⁠s).</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Where the rest of the bias lies</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">With the solved conductance, 13 of the 180 rows lie outside the data of the
+efficiency map (<a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">Compressor</span></a>): below its lowest
+pressure ratio at their evaporating temperature, 9 of them on the cycle’s
+pressure-ratio floor of 1.5; none is outside its speed range of 30 to 110 rev/⁠s. Their bias is −3.1 % against −6.4 % for the rows inside, and they
+carry 0.2 of the 6.2 points. Along the pressure ratio the bias stays between
+−2.5 % and −7.4 % over five bands from the floor to above 2.3, and along the
+evaporating temperature it is not ordered. It differs by unit, and within
+every unit it rises with the indoor condition: over all units from −11.6 %
+at 20 °C dry bulb / 14 °C wet bulb to +0.2 % at 32 °C / 24 °C, where the dry
+coil’s rows stay between −14.9 % and −10.9 %. A least-squares fit on the
+unit and the indoor condition as categories accounts for 91 % of the
+variance of the rows’ bias, and a linear fit on the three axes of the map
+for 65 %; the axes move with the unit and the room, so the two figures are
+not shares of one total. At the model’s own delivery and fan powers, its
+compressor draws 17 % more than the published COP leaves for it for the 2.0 kW unit and 3 % less for the 5.0 kW unit. The study varies the indoor
+conductance only: the outdoor coil and fan and the compressor displacement,
+which these catalogues do not publish and the model sets by its default
+rules, are not varied, and nothing here says which of them the difference
+between the units comes from.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Heating with the implied conductance</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The indoor coil is the condenser in heating, and the heating
+grids publish no ratio to solve a conductance from. With the conductance of
+the cooling ratio the heating bias goes from −5.9 % to −9.3 %, and 7 rows of
+the two largest units fall short of the published capacity. By unit it runs
+from −8.5 % (2.0 kW) to −3.8 % (5.0 kW) with the default conductance, and
+from −6.9 % to −14.1 % with the solved one: closer for the two units whose
+conductance rises, further for the three whose conductance falls. Over the
+scan, with every row at its best conductance, the heating bias is −2.2 %,
+between −3.2 % and −1.4 % by unit.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Five candidate rules, and each as the default</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Five rules are fitted on four units and tested on the fifth: proportional to
+the nameplate, proportional to the airflow, a power of the airflow, one
+conductance for every size, and one heat per kelvin of driving difference.
+The last two give the left-out unit’s ratio most closely, within 0.019 and
+0.020 on average, where the default rule has 0.047 and a refitted nameplate
+rule 0.070; one conductance for every size is 389 W/⁠K when fitted on all
+five. Each fit rests on four values. On the two Fujitsu units, shown but not
+scored, the rules do not reproduce the ratio: their tables imply 145 and 226 W/⁠K, the rules give 315 to 420 W/⁠K, and the ratio is 0.11 to 0.12 off with
+any rule.</p>
+<p class="sd-card-text">Each rule, fitted on the five units, is run in place of the default on the
+two paths of the parity results. With one conductance for every size the
+cooling rows with the dry coil go from −12.8 % to −18.1 % and the heating
+rows from −5.9 % to −9.3 %; over the two together the bias goes from −9.3 %
+to −13.7 % and the mean absolute error from 10.1 % to 14.2 %, with 358 of
+the 360 rows scored. The five rules end between −13.0 % and −14.2 %. On the
+wet cooling path the same rule moves the bias from −3.1 % to −5.8 % (mean
+absolute error 9.6 % to 8.7 %). No rule replaces the default. On these five
+units every rule lowers both parity paths. Over the scan, with every row at
+the conductance that gives it its highest COP, the dry-coil cooling rows are
+still −7.7 % and the heating rows −2.2 %, low for every unit: none of the
+conductances run brings those results to the catalogue, and a rule that
+lowers the conductance of the larger units moves them further from it. That
+figure is a bound over the conductances of the scan, not over every
+conductance. A row’s COP is not always highest at the largest one (it is not
+on 9 of the 180 rows of a path at most), and from five times the default
+conductance up the bias at a single conductance is within 0.01 point of the
+figure.</p>
+</div>
+</details></section>
+<section id="reproduce">
+<h2>Reproduce<a class="headerlink" href="#reproduce" title="Link to this heading">#</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">PYTHONPATH</span><span class="o">=</span>.<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>integrations<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.wet_coil_shr.simulate<span class="w">          </span><span class="c1"># validation/results/wet_coil_shr_once/</span>
+</span><span data-line="2"><span class="nv">PYTHONPATH</span><span class="o">=</span>.<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>--extra<span class="w"> </span>integrations<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.indoor_ua_wet_coil.simulate<span class="w">    </span><span class="c1"># validation/results/indoor_ua_wet_coil_once/</span>
+</span></pre></div>
+</div>
+<p>Neither study writes to the parity results. The parity results, the per-unit
+files and <code class="docutils literal notranslate"><span class="pre">summary.csv</span></code> under <code class="docutils literal notranslate"><span class="pre">validation/results/</span></code>, are the dry indoor
+coil’s. The outdoor coil in heating is wet by default, and they carry it.</p>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 23, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="ashp-parity.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">ASHP parity</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="calibrated.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Calibrated parity</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/xy-chart.js?v=fc612619"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

@@ -13,8 +13,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/operating-map.css?v=729980b5" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +37,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Use the to heat a domestic hot-water tank from a borehole field. A dynamic run tracks how earlier loads change the borehole temperature. Validation: no catalogue comparison. The model solves the sa..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +144,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +182,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +198,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -208,6 +219,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#base-usage">Base usage</a></li>
 <li><a class="reference internal" href="#inputs">Inputs</a></li>
 <li><a class="reference internal" href="#key-results">Key results</a></li>
+<li><a class="reference internal" href="#operating-range">Operating range</a></li>
 <li><a class="reference internal" href="#common-failures">Common failures</a></li>
 <li><a class="reference internal" href="#api-reference">API reference</a></li>
 </ul>
@@ -254,8 +266,9 @@ the ASHP, and the test suite runs it at representative operating points (<a clas
 <p><a class="reference internal" href="#base-usage">Base usage</a>
 <a class="reference internal" href="#inputs">Inputs</a>
 <a class="reference internal" href="#key-results">Key results</a>
+<a class="reference internal" href="#operating-range">Operating range</a>
 <a class="reference internal" href="#common-failures">Common failures</a>
-<a class="reference internal" href="../concepts/models/gshpb.html"><span class="doc">Model theory</span><span class="moved-anchor" id="gshpb-theory"></span><span class="moved-anchor" id="overview"></span><span class="moved-anchor" id="gshpb-defaults"></span><span class="moved-anchor" id="default-sizing"></span><span class="moved-anchor" id="cycle-closures"></span><span class="moved-anchor" id="source-fluid"></span><span class="moved-anchor" id="ground-loop-liquid-and-its-freezing-limit"></span><span class="moved-anchor" id="boiler-steady-min-capacity"></span><span class="moved-anchor" id="steady-state-a-request-without-an-operating-point"></span><span class="moved-anchor" id="dynamic-operation"></span><span class="moved-anchor" id="source-side-mechanics"></span><span class="moved-anchor" id="gshpb-g-function-figure"><span id="id2"></span></span><span class="moved-anchor" id="sink-side-mechanics"></span><span class="moved-anchor" id="gshpb-tank-backends"></span><span class="moved-anchor" id="tank-backends"></span><span class="moved-anchor" id="composed-variants"></span><span class="moved-anchor" id="the-solar-preheat-circuit"></span><span class="moved-anchor" id="the-solar-tank-loop"></span><span class="moved-anchor" id="stc-to-ground-loop"></span><span class="moved-anchor" id="solar-heat-to-the-ground-loop"></span><span class="moved-anchor" id="stc-routed-between-tank-and-ground"></span><span class="moved-anchor" id="solar-heat-routed-between-tank-and-ground"></span><span class="moved-anchor" id="solar-power-and-a-battery"></span><span class="moved-anchor" id="stc-preheat"></span><span class="moved-anchor" id="stc-tank-loop"></span><span class="moved-anchor" id="pv-ess"></span></a>
+<a class="reference internal" href="../concepts/models/gshpb.html"><span class="doc">Model theory</span><span class="moved-anchor" id="gshpb-tank-backends"></span><span class="moved-anchor" id="tank-backends"></span><span class="moved-anchor" id="source-fluid"></span><span class="moved-anchor" id="ground-loop-liquid-and-its-freezing-limit"></span><span class="moved-anchor" id="stc-preheat"></span><span class="moved-anchor" id="the-solar-preheat-circuit"></span><span class="moved-anchor" id="stc-tank-loop"></span><span class="moved-anchor" id="the-solar-tank-loop"></span><span class="moved-anchor" id="pv-ess"></span><span class="moved-anchor" id="solar-power-and-a-battery"></span><span class="moved-anchor" id="gshpb-g-function-figure"><span id="id2"></span></span><span class="moved-anchor" id="gshpb-theory"></span><span class="moved-anchor" id="overview"></span><span class="moved-anchor" id="gshpb-defaults"></span><span class="moved-anchor" id="default-sizing"></span><span class="moved-anchor" id="boiler-steady-min-capacity"></span><span class="moved-anchor" id="steady-state-a-request-without-an-operating-point"></span><span class="moved-anchor" id="where-the-machine-runs"></span><span class="moved-anchor" id="cycle-closures"></span><span class="moved-anchor" id="dynamic-operation"></span><span class="moved-anchor" id="source-side-mechanics"></span><span class="moved-anchor" id="sink-side-mechanics"></span><span class="moved-anchor" id="composed-variants"></span><span class="moved-anchor" id="stc-to-ground-loop"></span><span class="moved-anchor" id="solar-heat-to-the-ground-loop"></span><span class="moved-anchor" id="stc-routed-between-tank-and-ground"></span><span class="moved-anchor" id="solar-heat-routed-between-tank-and-ground"></span></a>
 <a class="reference internal" href="../api/models/gshpb.html"><span class="doc">API reference</span><span class="moved-anchor" id="ground-source-boiler-api-gshpb"></span><span class="moved-anchor" id="groundsourceheatpumpboiler"></span><span class="moved-anchor" id="module-tmhp.ground_source_heat_pump_boiler"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_TANK_MODELS"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_DRAW_TOL_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_RUN_INTERVALS"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_HOLD_INTERVALS"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.COIL_PEAK_KEY"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_MIN_RUN_SHARE"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.ENVELOPE_STOP_TOL_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.ENVELOPE_STOP_TIME_TOL_S"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.NODAL_SETPOINT_TIE_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.__init__"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.condensing_limit_control"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.source_fluid"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.dT_w_rated"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.m_dot_w_rated"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.V_tank_full"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.min_on_time_s"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.min_off_time_s"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.dT_hx_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.PR_cycle_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.PR_cycle_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.rps_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.rps_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_dis_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_cond_max"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.x_suction_min"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.mu_bhe_f_design"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.stc"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.pv"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.Q_tank_LOAD_OFF_TOL"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.dt_s"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.borehole_dynamics"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.borehole_dynamics_note"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.time"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.dt"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_bhe_f"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_bhe"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_bhe_f_out"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.T_bhe_f_out_K"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.Q_bhe"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.charge_limit_reference_C"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.K_tank_hx"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.step"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_dynamic"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.analyze_steady"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.postprocess_exergy"></span><span class="moved-anchor" id="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler.operating_range"></span><span class="moved-anchor" id="gshpb-stc-preheat"></span><span class="moved-anchor" id="usage"></span><span class="moved-anchor" id="module-tmhp.gshpb_stc_preheat"></span><span class="moved-anchor" id="tmhp.gshpb_stc_preheat.GSHPB_STC_preheat"></span><span class="moved-anchor" id="gshpb-stc-tank"></span><span class="moved-anchor" id="id1"></span><span class="moved-anchor" id="module-tmhp.gshpb_stc_tank"></span><span class="moved-anchor" id="tmhp.gshpb_stc_tank.GSHPB_STC_tank"></span><span class="moved-anchor" id="gshpb-stc-ground"></span><span class="moved-anchor" id="physical-configuration"></span><span class="moved-anchor" id="implementation"></span><span class="moved-anchor" id="module-tmhp.gshpb_stc_ground"></span><span class="moved-anchor" id="tmhp.gshpb_stc_ground.GSHPB_STC_ground"></span><span class="moved-anchor" id="tmhp.gshpb_stc_ground.GSHPB_STC_ground.__init__"></span><span class="moved-anchor" id="gshpb-stc-routed"></span><span class="moved-anchor" id="routing-as-a-control-input"></span><span class="moved-anchor" id="energy-accounting"></span><span class="moved-anchor" id="module-tmhp.gshpb_stc_routed"></span><span class="moved-anchor" id="tmhp.gshpb_stc_routed.default_solar_router"></span><span class="moved-anchor" id="tmhp.gshpb_stc_routed.GSHPB_STC_routed"></span><span class="moved-anchor" id="tmhp.gshpb_stc_routed.GSHPB_STC_routed.__init__"></span><span class="moved-anchor" id="gshpb-pv-ess"></span><span class="moved-anchor" id="module-tmhp.gshpb_pv_ess"></span><span class="moved-anchor" id="tmhp.gshpb_pv_ess.GSHPB_PV_ESS"></span><span class="moved-anchor" id="tmhp.gshpb_pv_ess.GSHPB_PV_ESS.__init__"></span><span class="moved-anchor" id="api-gshpb-deprecated-arguments"></span><span class="moved-anchor" id="deprecated-arguments"></span></a></p>
 </div>
 <section id="base-usage">
@@ -283,8 +296,8 @@ the ASHP, and the test suite runs it at representative operating points (<a clas
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">T_source</span></code> is the ground-loop fluid temperature in °C before the
 pump adds heat. <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> is the tank temperature in °C.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> requests heat in watts. <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code> and <code class="docutils literal notranslate"><span class="pre">H_b</span></code>
-describe one 150 m borehole here.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Q_ref_<wbr/>tank</span></code> requests heat in watts. <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code> and <code class="docutils literal notranslate"><span class="pre">H_b</span></code>
+describe one 150 m borehole here.</p></li>
 <li><p>Use the default mixed tank with subsystems. The pumped
 <code class="docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code> collector loop returns water to that tank.
 Only the base boiler without subsystems supports an always-full
@@ -293,7 +306,7 @@ Only the base boiler without subsystems supports an always-full
 </section>
 <section id="key-results">
 <h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">#</a></h2>
-<p>This point delivers 8,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>) with a system COP of
+<p>This point delivers 8,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code>) with a system COP of
 2.86. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">is</span> <span class="pre">None</span></code>. Read <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> for electrical power.
 The electrical input includes the ground-loop pump. In a dynamic run,
@@ -302,10 +315,22 @@ to check the hot water delivered.</p>
 <p>See <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a> for units and
 <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">the seven refrigerant states</span></a> for cycle details.</p>
 </section>
+<section id="operating-range">
+<h2>Operating range<a class="headerlink" href="#operating-range" title="Link to this heading">#</a></h2>
+<figure aria-label="The duties the default 8 kW GSHPB runs at against a 50 °C tank, over the temperature of the liquid from the ground. The largest duty rises from 9.9 kW at −5 °C, where the freezing limit of the loop liquid holds it, to 13.4 kW at 0 °C and 19.2 kW at 20 °C, where the compressor is at its highest speed. The smallest rises from 1.7 to 3.3 kW. A switch gives other tank temperatures." class="tmhp-chart" data-chart="operating-map" data-src="../_static/data/figures/operating-map-gshpb.json?v=900d09a7" id="gshpb-operating-map" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The edges of the map</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The edges of the map"><table><thead><tr><th scope="col">Machine</th><th scope="col">Source [°C]</th><th scope="col">Smallest duty [kW]</th><th scope="col">Largest duty [kW]</th><th scope="col">Held by</th><th scope="col">COP at nameplate</th></tr></thead><tbody><tr><td>GSHPB, 30 °C</td><td>−5</td><td>1.9</td><td>8.1</td><td>Freezing limit</td><td>3.33</td></tr><tr><td>GSHPB, 30 °C</td><td>0</td><td>2.2</td><td>13.8</td><td>Highest speed</td><td>3.72</td></tr><tr><td>GSHPB, 30 °C</td><td>10</td><td>2.9</td><td>16.8</td><td>Highest speed</td><td>4.65</td></tr><tr><td>GSHPB, 30 °C</td><td>20</td><td>3.7</td><td>20.1</td><td>Highest speed</td><td>5.89</td></tr><tr><td>GSHPB, 40 °C</td><td>−5</td><td>1.8</td><td>8.8</td><td>Freezing limit</td><td>2.77</td></tr><tr><td>GSHPB, 40 °C</td><td>0</td><td>2.1</td><td>13.7</td><td>Highest speed</td><td>3.08</td></tr><tr><td>GSHPB, 40 °C</td><td>10</td><td>2.7</td><td>16.5</td><td>Highest speed</td><td>3.81</td></tr><tr><td>GSHPB, 40 °C</td><td>20</td><td>3.5</td><td>19.7</td><td>Highest speed</td><td>4.73</td></tr><tr><td>GSHPB, 50 °C</td><td>−5</td><td>1.7</td><td>9.9</td><td>Freezing limit</td><td>2.34</td></tr><tr><td>GSHPB, 50 °C</td><td>0</td><td>2.0</td><td>13.4</td><td>Highest speed</td><td>2.57</td></tr><tr><td>GSHPB, 50 °C</td><td>10</td><td>2.6</td><td>16.1</td><td>Highest speed</td><td>3.14</td></tr><tr><td>GSHPB, 50 °C</td><td>20</td><td>3.3</td><td>19.2</td><td>Highest speed</td><td>3.85</td></tr><tr><td>GSHPB, 65 °C</td><td>−5</td><td>1.6</td><td>11.4</td><td>Condensing limit</td><td>1.83</td></tr><tr><td>GSHPB, 65 °C</td><td>0</td><td>1.8</td><td>11.4</td><td>Condensing limit</td><td>1.99</td></tr><tr><td>GSHPB, 65 °C</td><td>10</td><td>2.3</td><td>11.4</td><td>Condensing limit</td><td>2.37</td></tr><tr><td>GSHPB, 65 °C</td><td>20</td><td>3.0</td><td>11.4</td><td>Condensing limit</td><td>2.86</td></tr></tbody></table></div></details><figcaption><p>Steady results of the default 8 kW machine, over the temperature of the entering liquid
+(<code class="docutils literal notranslate"><span class="pre">T_source</span></code>). The line is the largest duty, with the limit that holds it; select its name for
+the way past it. The dotted line is the nameplate duty.</p>
+</figcaption></figure>
+<p>A request above the line is reduced to a duty that runs, but one far above it can leave the machine off
+(<a class="reference internal" href="../results/operating-limits.html#capacity-binding"><span class="std std-ref">Reading capacity_binding</span></a>). One below the coloured area is off in steady state. A dynamic run does not
+meet that case: the tank takes up what the compressor delivers, and the thermostat switches it. For a
+machine of your own, <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> solves the
+<a class="reference internal" href="../tutorials/standard-conditions.html"><span class="doc">standard test conditions</span></a>.</p>
+</section>
 <section id="common-failures">
 <h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">source_fluid_freezing</span></code> means the loop liquid would fall below its
-operating limit. Check the <a class="reference internal" href="../concepts/models/gshpb.html#source-fluid"><span class="std std-ref">loop fluid</span></a> and
+<p><code class="docutils literal notranslate"><span class="pre">source_<wbr/>fluid_<wbr/>freezing</span></code> means the loop liquid would fall below its
+operating limit. Check the <a class="reference internal" href="../concepts/shared/loop-liquid.html#source-fluid"><span class="std std-ref">loop fluid</span></a> and
 <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">Ground-loop flow</span></a> settings. A <code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code> clamp can indicate that a
 smaller duty met the temperature limit.</p>
 <p>See <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for other limits.</p>
@@ -322,7 +347,7 @@ For the equations and assumptions, see <a class="reference internal" href="../co
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -379,12 +404,14 @@ For the equations and assumptions, see <a class="reference internal" href="../co
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/operating-map.js?v=0784ab92"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

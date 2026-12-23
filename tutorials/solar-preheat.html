@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Put a solar collector in the mains line that refills the tank of an ASHPB (air-to-water). Then compare the compressor electricity with and without the collector over the same day and the same draws..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -259,7 +269,7 @@ simulation second 0 (<code class="docutils literal notranslate"><span class="pre
 <p>Start the run at local midnight: set <code class="docutils literal notranslate"><span class="pre">start_time</span></code> to that midnight and
 begin your weather data and draws there. <code class="docutils literal notranslate"><span class="pre">start_time</span></code> places the sun, but
 the collector’s clock window (<code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code> to <code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code>,
-6–18 h by default) counts hours from simulation second 0. A run that starts
+6–⁠18 h by default) counts hours from simulation second 0. A run that starts
 at noon puts its noon draw at hour 0 of that clock, outside the window, and
 the collector is bypassed even in full sun.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -283,12 +293,12 @@ the collector is bypassed even in full sun.</p>
 </section>
 <section id="supply-the-sun-and-the-draws">
 <h2>Supply the sun and the draws<a class="headerlink" href="#supply-the-sun-and-the-draws" title="Link to this heading">#</a></h2>
-<p>Use the same 50–55 °C thermostat band in both runs. At noon, draw
-6 L/min of mixed water for 20 minutes (120 L in total). This gives
+<p>Use the same 50–⁠55 °C thermostat band in both runs. At noon, draw
+6 L/⁠min of mixed water for 20 minutes (120 L in total). This gives
 the collector make-up water to heat while the sun is up. Supply
-direct-normal and diffuse-horizontal irradiance in W/m² for each step.
+direct-normal and diffuse-horizontal irradiance in W/⁠m² for each step.
 For measured global-horizontal data, split it first with
-<a class="reference internal" href="../api/support/demand-weather.html#tmhp.weather.decompose_ghi_to_poa" title="tmhp.weather.decompose_ghi_to_poa"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.weather.decompose_ghi_to_poa()</span></code></a>; see
+<a class="reference internal" href="../api/support/demand-weather.html#tmhp.weather.decompose_ghi_to_poa" title="tmhp.weather.decompose_ghi_to_poa"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>weather.<wbr class="in-text"/>decompose_<wbr class="in-text"/>ghi_<wbr class="in-text"/>to_<wbr class="in-text"/>poa()</span></code></a>; see
 <a class="reference internal" href="../concepts/shared/subsystems.html#ashpb-solar-inputs"><span class="std std-ref">the solar inputs</span></a> for how the collector uses
 the two schedules.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">dt_s</span> <span class="o">=</span> <span class="mi">300</span>
@@ -339,8 +349,14 @@ the total by 3.6 million to convert joules to kWh.</p>
 </span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;STC preheat saving: </span><span class="si">{</span><span class="n">saving</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kWh/day&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>On this clear day, preheating saves about 0.43 kWh of compressor
-electricity. Both tanks finish near 52.44 °C and meet the full draw.
+<figure aria-label="Compressor electricity since midnight rises to 2.07 kWh without the collector and to 1.64 kWh with it, all of the difference at the noon draw. Without flow the collector reaches 148 °C." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/solar-preheat-day.json?v=5ead3ee7" id="solar-preheat-run" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The steps with a draw</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The steps with a draw"><table><thead><tr><th scope="col">Time</th><th scope="col">Collector heat [kW]</th><th scope="col">Water into the tank with collector [°C]</th><th scope="col">Without [°C]</th></tr></thead><tbody><tr><td>12:00</td><td>2.99</td><td>25.3</td><td>15.0</td></tr><tr><td>12:05</td><td>2.99</td><td>26.4</td><td>15.0</td></tr><tr><td>12:10</td><td>3.01</td><td>25.6</td><td>15.0</td></tr><tr><td>12:15</td><td>3.02</td><td>25.6</td><td>15.0</td></tr></tbody></table></div></details><figcaption><p>The day of the code above, with and without the collector. The compressor also
+runs for a few minutes at midnight, because the tank starts at the lower
+limit of the thermostat.</p>
+</figcaption></figure>
+<p>On this clear day, preheating saves about 0.43 kWh of compressor
+electricity. Both tanks finish near 52.44 °C and meet the full draw.
+During the draw the collector gives 3.0 kW and the water enters the
+tank at 25–⁠26 °C instead of 15 °C.
 Moving the draw outside the preheat window removes that saving.</p>
 </section>
 <section id="check-the-collector-between-draws">
@@ -348,8 +364,8 @@ Moving the draw outside the preheat window removes that saving.</p>
 <p>The collector is bypassed whenever the clock is outside the
 <code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code>–<code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code> window or no water is drawn.
 Between draws it has no flow, so on a clear
-day it idles far above 100 °C (<code class="docutils literal notranslate"><span class="pre">T_stc_stag</span> <span class="pre">[°C]</span></code>) and the next draw
-passes through it. Check that column before relying on this placement
+day it idles far above 100 °C (<code class="docutils literal notranslate"><span class="pre">T_stc_stag</span> <span class="pre">[°C]</span></code>, the lower plot above:
+148 °C here) and the next draw passes through it. Check that column before relying on this placement
 where draws are rare, or circulate tank water through the collector with
 <a class="reference internal" href="../api/models/ashpb.html#tmhp.ashpb_stc_tank.ASHPB_STC_tank" title="tmhp.ASHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_tank</span></code></a> instead.</p>
 <p>See <a class="reference internal" href="../api/models/ashpb.html#tmhp.ashpb_stc_preheat.ASHPB_STC_preheat" title="tmhp.ASHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_preheat</span></code></a> for the constructor parameters.</p>
@@ -357,7 +373,7 @@ where draws are rare, or circulate tank water through the collector with
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -414,11 +430,13 @@ where draws are rare, or circulate tank water through the collector with
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/run-chart.js?v=79b76160"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

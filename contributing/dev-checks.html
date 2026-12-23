@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run the local CI script: scripts/ci-local.sh installs the environment and runs Ruff, the format ch..." />
 
-    <meta property="article:modified_time" content="2026-12-22T05:18:16+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -209,6 +218,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#run-lint-type-checks-and-tests">Run lint, type checks and tests</a></li>
 <li><a class="reference internal" href="#review-dependency-updates">Review dependency updates</a></li>
 <li><a class="reference internal" href="#build-the-docs">Build the docs</a></li>
+<li><a class="reference internal" href="#change-a-figure">Change a figure</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -249,9 +259,9 @@ data-aria-dark="Switch to auto color mode">
 from the repository root.</p>
 <section id="run-the-local-ci-script">
 <span id="run-them-all-at-once"></span><h2>Run the local CI script<a class="headerlink" href="#run-the-local-ci-script" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">scripts/ci-local.sh</span></code> installs the environment and runs Ruff, the format
+<p><code class="docutils literal notranslate"><span class="pre">scripts/<wbr/>ci-<wbr/>local.sh</span></code> installs the environment and runs Ruff, the format
 check, mypy and pytest, in that order; pytest runs with the coverage floor
-of the Python 3.12 step of the <code class="docutils literal notranslate"><span class="pre">tests</span></code> workflow. It then prints the
+of the Python 3.12 step of the <code class="docutils literal notranslate"><span class="pre">tests</span></code> workflow. It then prints the
 commit, the Python version and each step’s exit code, and exits non-zero
 if any step failed. Add <code class="docutils literal notranslate"><span class="pre">--docs</span></code> to build the documentation and
 check it in Chromium as well, and <code class="docutils literal notranslate"><span class="pre">--no-sync</span></code> to skip installing the
@@ -263,17 +273,17 @@ environment again.</p>
 </section>
 <section id="run-lint-type-checks-and-tests">
 <span id="lint-types-and-tests"></span><h2>Run lint, type checks and tests<a class="headerlink" href="#run-lint-type-checks-and-tests" title="Link to this heading">#</a></h2>
-<p>CI runs Ruff and mypy on Python 3.12.</p>
+<p>CI runs Ruff and mypy on Python 3.12.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--group<span class="w"> </span>dev<span class="w"> </span>--extra<span class="w"> </span>integrations<span class="w"> </span>--locked
 </span><span data-line="2">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>src/tmhp<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>validation
 </span><span data-line="3">uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>format<span class="w"> </span>--check<span class="w"> </span>src/tmhp<span class="w"> </span>tests<span class="w"> </span>scripts<span class="w"> </span>validation
 </span><span data-line="4">uv<span class="w"> </span>run<span class="w"> </span>mypy<span class="w"> </span>src/tmhp
 </span></pre></div>
 </div>
-<p>The test matrix runs on Python 3.12 through 3.14 for main pushes, monthly
+<p>The test matrix runs on Python 3.12 through 3.14 for main pushes, monthly
 runs, manual runs and releases. Pull requests confined to the root README,
 changelog, third-party notices, the documentation tree <code class="docutils literal notranslate"><span class="pre">docs/</span></code>, its UI checker,
-Python files and data fixtures under <code class="docutils literal notranslate"><span class="pre">tests/</span></code> and the root license run Python 3.12 and 3.14.
+Python files and data fixtures under <code class="docutils literal notranslate"><span class="pre">tests/</span></code> and the root license run Python 3.12 and 3.14.
 A change to the root license alone skips pytest. All other changes,
 including dependencies, workflows, model code, validation data and
 unrecognized paths, run all three versions.</p>
@@ -289,7 +299,7 @@ documentation examples, and some of them are skipped without those tools.</p>
 </span><span data-line="5">uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--dist<span class="w"> </span>loadgroup
 </span></pre></div>
 </div>
-<p>On Python 3.12, CI runs pytest with coverage and requires at least 88 %
+<p>On Python 3.12, CI runs pytest with coverage and requires at least 88 %
 coverage.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">COVERAGE_CORE</span><span class="o">=</span>sysmon<span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-q<span class="w"> </span>-n<span class="w"> </span>auto<span class="w"> </span>--dist<span class="w"> </span>loadgroup<span class="w"> </span><span class="se">\</span>
 </span><span data-line="2"><span class="w">    </span>--cov<span class="o">=</span>tmhp<span class="w"> </span>--cov-report<span class="o">=</span>term<span class="w"> </span>--cov-report<span class="o">=</span>xml<span class="w"> </span>--cov-fail-under<span class="o">=</span><span class="m">88</span>
@@ -301,11 +311,11 @@ coverage.</p>
 <p>Dependabot groups uv updates in a monthly pull request for manual review.
 Keep the lock and the CoolProp 7.2.0 reproduction constraint until a
 reviewed change explains any effect on the published results. Each year,
-review the Python 3.12 minimum against upstream support, wheel availability
+review the Python 3.12 minimum against upstream support, wheel availability
 and downstream users. Change the minimum, classifiers, lock, matrix and
 installation guide together if the minimum moves.</p>
 <p>Run <strong>Scientific dependency regression</strong> manually before accepting a
-scientific update. It has no schedule. On Python 3.12 it checks
+scientific update. It has no schedule. On Python 3.12 it checks
 dependency consistency and reproduces every catalogue twice. The locked
 environment is compared with the published CSVs. A fresh consumer install
 selects the latest compatible stable packages, including CoolProp outside
@@ -313,9 +323,9 @@ the repository constraint, and compares with both sets of results using
 the existing tolerances. Any difference fails the job. Inspect the
 <code class="docutils literal notranslate"><span class="pre">catalogue-comparison</span></code> artifact for exact versions, outputs and differences.
 A failure is a reason to investigate before updating the lock.</p>
-<p>A separate Python 3.15 preflight requires wheels for the locked runtime
+<p>A separate Python 3.15 preflight requires wheels for the locked runtime
 dependencies and checks installation and import. Support remains verified
-through Python 3.14 until the full suite passes on a newer interpreter.</p>
+through Python 3.14 until the full suite passes on a newer interpreter.</p>
 </section>
 <section id="build-the-docs">
 <h2>Build the docs<a class="headerlink" href="#build-the-docs" title="Link to this heading">#</a></h2>
@@ -324,18 +334,53 @@ through Python 3.14 until the full suite passes on a newer interpreter.</p>
 </span><span data-line="2">make<span class="w"> </span>-C<span class="w"> </span>docs<span class="w"> </span>html<span class="w"> </span><span class="nv">SPHINXOPTS</span><span class="o">=</span><span class="s2">&quot;-W --keep-going&quot;</span><span class="w"> </span><span class="nv">DOCS_DATA_PROFILE</span><span class="o">=</span><span class="s2">&quot;ci&quot;</span><span class="w"> </span><span class="nv">DOCS_FRESH_DATA</span><span class="o">=</span><span class="m">1</span>
 </span></pre></div>
 </div>
-<p>Open <code class="docutils literal notranslate"><span class="pre">docs/build/html/index.html</span></code> after the build. The hosted docs job
-also checks the rendered pages at desktop and mobile sizes using
-Chromium. To run the browser checks locally, install the browser through
-the check script.</p>
+<p>Open <code class="docutils literal notranslate"><span class="pre">docs/build/html/index.html</span></code> after the build.</p>
+<p>Where the library changed, the build computes the numbers of the charts
+again. It writes a data file only if a number in it moved by more than
+the last digit it is printed with. Commit such a file with the change
+that moved it: the hosted docs job compares the files after its own
+build.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">git<span class="w"> </span>diff<span class="w"> </span>--exit-code<span class="w"> </span>--<span class="w"> </span>docs/source/_static/data/figures
+</span></pre></div>
+</div>
+<p>The hosted docs job also checks the rendered pages at desktop and mobile
+sizes using Chromium. To run the browser checks locally, install the
+browser through the check script.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>scripts/check_docs_ui.py<span class="w"> </span>--install<span class="w"> </span>chromium
 </span></pre></div>
 </div>
 </section>
+<section id="change-a-figure">
+<h2>Change a figure<a class="headerlink" href="#change-a-figure" title="Link to this heading">#</a></h2>
+<p>Most figures are drawn in the browser from numbers the library computes.
+None of those numbers is typed by hand.</p>
+<ul>
+<li><p><strong>A chart</strong> (<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">chart::</span></code>) reads <code class="docutils literal notranslate"><span class="pre">_static/<wbr class="in-text"/>data/<wbr class="in-text"/>figures/&lt;name&gt;.json</span></code>.
+<code class="docutils literal notranslate"><span class="pre">scripts/<wbr class="in-text"/>data/<wbr class="in-text"/>figures/&lt;name&gt;.py</span></code> computes that file, in most cases by
+running the code its page prints. After you change the library, that
+code or the script, run the command below. It computes the figures
+whose sources changed and writes the files whose numbers moved. Its
+first run in a clone, or the first docs build, computes every figure
+and takes about ten minutes.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>scripts.data.figures
+</span></pre></div>
+</div>
+</li>
+<li><p><strong>A line drawing</strong> (<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">drawing::</span></code>) is an SVG file in
+<code class="docutils literal notranslate"><span class="pre">docs/source/_drawings</span></code>, without colours or fonts of its own: the page
+gives it both. The cycle on the <a class="reference internal" href="../getting-started/quickstart.html"><span class="doc">quick start</span></a> shows the run the page prints. If its
+states move, draw it again:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>scripts.visualization.first_cycle
+</span></pre></div>
+</div>
+</li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">make</span> <span class="pre">-C</span> <span class="pre">docs</span> <span class="pre">html</span></code> computes outdated chart data before it builds.</p>
+</section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 22, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -396,7 +441,7 @@ the check script.</p>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

@@ -13,8 +13,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/drawing.css?v=865f0b15" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +32,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/results/failure-reasons.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Standar..." />
+<meta property="og:description" content="failure_reason says why a row is off although the compressor was asked to run. A unit that runs but delivers less than its request reports&quot;none&quot; and names the limit in capacity_binding in..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="Read failure_reason together with hp_is_on, converged and capacity_clamped. A unit can run below the requested duty or remain off without reporting a failure. The values How to branch on it Standar..." />
+<meta name="description" content="failure_reason says why a row is off although the compressor was asked to run. A unit that runs but delivers less than its request reports&quot;none&quot; and names the limit in capacity_binding in..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +144,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +182,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +198,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -205,26 +216,31 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#invalid-input-versus-an-unsolvable-point">Invalid input versus an unsolvable point</a></li>
-<li><a class="reference internal" href="#the-values">The values</a><ul>
-<li><a class="reference internal" href="#common-to-all-families">Common to all families</a></li>
-<li><a class="reference internal" href="#a-request-without-an-operating-point-at-the-speed-floor-all-families">A request without an operating point at the speed floor (all families)</a></li>
-<li><a class="reference internal" href="#liquid-source-families-gshp-gshpb-wshpb">Liquid-source families (GSHP, GSHPB, WSHPB)</a></li>
-<li><a class="reference internal" href="#ashpb-only">ASHPB only</a></li>
-<li><a class="reference internal" href="#ground-coupled-solve-path-gshp-and-gshpb-with-an-active-ground-loop">Ground-coupled solve path (GSHP and GSHPB with an active ground loop)</a></li>
-<li><a class="reference internal" href="#curve-fit-gshp-groundsourceheatpumpempirical">Curve-fit GSHP (<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpEmpirical</span></code>)</a></li>
+<li><a class="reference internal" href="#what-an-off-row-contains">What an off row contains</a></li>
 <li><a class="reference internal" href="#a-request-above-a-limit">A request above a limit</a></li>
+<li><a class="reference internal" href="#the-values">The values</a><ul>
+<li><a class="reference internal" href="#reason-none"><code class="docutils literal notranslate"><span class="pre">none</span></code></a></li>
+<li><a class="reference internal" href="#reason-compressor_min_speed"><code class="docutils literal notranslate"><span class="pre">compressor_<wbr />min_<wbr />speed</span></code></a></li>
+<li><a class="reference internal" href="#reason-hx_not_converged"><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr />converged</span></code></a></li>
+<li><a class="reference internal" href="#reason-pr_above_max"><code class="docutils literal notranslate"><span class="pre">pr_above_<wbr />max</span></code></a></li>
+<li><a class="reference internal" href="#reason-discharge_temp_above_max"><code class="docutils literal notranslate"><span class="pre">discharge_<wbr />temp_<wbr />above_<wbr />max</span></code></a></li>
+<li><a class="reference internal" href="#reason-condensing_temp_above_max"><code class="docutils literal notranslate"><span class="pre">condensing_<wbr />temp_<wbr />above_<wbr />max</span></code></a></li>
+<li><a class="reference internal" href="#reason-source_fluid_freezing"><code class="docutils literal notranslate"><span class="pre">source_<wbr />fluid_<wbr />freezing</span></code></a></li>
+<li><a class="reference internal" href="#reason-cycle_invalid"><code class="docutils literal notranslate"><span class="pre">cycle_<wbr />invalid</span></code></a></li>
+<li><a class="reference internal" href="#reason-t_cond_below_t_in"><code class="docutils literal notranslate"><span class="pre">t_cond_<wbr />below_<wbr />t_in</span></code></a></li>
+<li><a class="reference internal" href="#reason-optimizer_failed"><code class="docutils literal notranslate"><span class="pre">optimizer_<wbr />failed</span></code></a></li>
+<li><a class="reference internal" href="#reason-compressor_max_speed"><code class="docutils literal notranslate"><span class="pre">compressor_<wbr />max_<wbr />speed</span></code></a></li>
+<li><a class="reference internal" href="#reason-pressure_ratio_limit"><code class="docutils literal notranslate"><span class="pre">pressure_<wbr />ratio_<wbr />limit</span></code></a></li>
+<li><a class="reference internal" href="#reason-load_hx_capacity_insufficient"><code class="docutils literal notranslate"><span class="pre">load_<wbr />hx_<wbr />capacity_<wbr />insufficient</span></code></a></li>
+<li><a class="reference internal" href="#reason-ground_hx_capacity_insufficient"><code class="docutils literal notranslate"><span class="pre">ground_<wbr />hx_<wbr />capacity_<wbr />insufficient</span></code></a></li>
+<li><a class="reference internal" href="#reason-compressor_capacity_limit"><code class="docutils literal notranslate"><span class="pre">compressor_<wbr />capacity_<wbr />limit</span></code></a></li>
+<li><a class="reference internal" href="#reason-compressor_speed_limit"><code class="docutils literal notranslate"><span class="pre">compressor_<wbr />speed_<wbr />limit</span></code></a></li>
+<li><a class="reference internal" href="#curve-fit-gshp-groundsourceheatpumpempirical">Curve-fit GSHP (<code class="docutils literal notranslate"><span class="pre">Ground<wbr class="in-text" />Source<wbr class="in-text" />Heat<wbr class="in-text" />Pump<wbr class="in-text" />Empirical</span></code>)</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#failure-details">Failure details</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#how-to-branch-on-it">How to branch on it</a></li>
-<li><a class="reference internal" href="#being-told-operatinglimitwarning">Being told: <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a><ul>
-<li><a class="reference internal" href="#each-limit-in-words-and-what-to-do">Each limit in words, and what to do</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#what-triggers-each-value">What triggers each value</a></li>
-<li><a class="reference internal" href="#off-mode-fallback">Off-mode fallback</a></li>
-<li><a class="reference internal" href="#where-this-is-defined-in-the-code">Where this is defined in the code</a></li>
+<li><a class="reference internal" href="#checking-a-run-in-code">Checking a run in code</a></li>
+<li><a class="reference internal" href="#being-told-operatinglimitwarning">Being told: <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -261,459 +277,481 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="failure-reasons">
 <h1>Failure reasons<a class="headerlink" href="#failure-reasons" title="Link to this heading">#</a></h1>
-<p>Read <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> together with <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code> and
-<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code>. A unit can run below the requested duty or remain
-off without reporting a failure.</p>
+<p><code class="docutils literal notranslate"><span class="pre">failure_<wbr/>reason</span></code> says why a row is off although the compressor was asked to
+run. A unit that runs but delivers less than its request reports <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>
+and names the limit in <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> instead.</p>
 <div class="reference-lookup reason-lookup" hidden>
   <label>Value of failure_reason
     <select id="reason-name"></select>
   </label>
   <div class="reason-result" aria-live="polite"></div>
-</div><div class="reference-links docutils container">
-<p><a class="reference internal" href="#the-values">The values</a>
-<a class="reference internal" href="#how-to-branch-on-it">How to branch on it</a>
-<a class="reference internal" href="../tutorials/standard-conditions.html#operating-range"><span class="std std-ref">Standard conditions</span></a>
-<a class="reference internal" href="result-keys.html"><span class="doc">Result keys</span></a></p>
-</div>
-<section id="invalid-input-versus-an-unsolvable-point">
-<h2>Invalid input versus an unsolvable point<a class="headerlink" href="#invalid-input-versus-an-unsolvable-point" title="Link to this heading">#</a></h2>
-<p>The two are kept apart. An input outside its physical range — NaN or infinity,
-a negative capacity, UA, flow or load, an efficiency outside (0, 1], a
+</div><figure class="tmhp-drawing" id="reading-a-row"><svg role="img" aria-label="Three fields of a row, read in order. A failure_reason other than none: the unit is off because it could not run. With none and hp_is_on False: it is off because it was not asked to run. With hp_is_on True and capacity_clamped &quot;max&quot;: it runs below the request, and capacity_binding names the limit. Otherwise it runs and meets the request." class="dw-drawing dw-wide" style="max-width:740px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 254">
+  <rect class="dw-box" x="1" y="6" width="190" height="38" rx="4"/>
+  <text class="dw-code" x="16" y="30">failure_reason</text>
+  <path class="dw-line" d="M191 25H336m-7-5l7 5l-7 5"/>
+  <text class="dw-small" x="206" y="17">any other value</text>
+  <text class="dw-text dw-strong" x="350" y="23">Off: it could not run</text>
+  <text class="dw-small" x="350" y="42">The value names the limit. Its entry says what to change.</text>
+
+  <path class="dw-line" d="M96 44V84m-5-7l5 7l5-7"/>
+  <text class="dw-code" x="108" y="68">"none"</text>
+  <rect class="dw-box" x="1" y="86" width="190" height="38" rx="4"/>
+  <text class="dw-code" x="16" y="110">hp_is_on</text>
+  <path class="dw-line" d="M191 105H336m-7-5l7 5l-7 5"/>
+  <text class="dw-code" x="206" y="97">False</text>
+  <text class="dw-text dw-strong" x="350" y="103">Off: it was not asked to run</text>
+  <text class="dw-small" x="350" y="122">The request is zero, or the thermostat did not call.</text>
+
+  <path class="dw-line" d="M96 124V164m-5-7l5 7l5-7"/>
+  <text class="dw-code" x="108" y="148">True</text>
+  <rect class="dw-box" x="1" y="166" width="190" height="38" rx="4"/>
+  <text class="dw-code" x="16" y="190">capacity_clamped</text>
+  <path class="dw-line" d="M191 185H336m-7-5l7 5l-7 5"/>
+  <text class="dw-code" x="206" y="177">"max"</text>
+  <text class="dw-text dw-strong" x="350" y="183">Runs below the request</text>
+  <text class="dw-small" x="350" y="202"><tspan class="dw-code">capacity_binding</tspan> names the limit that holds the duty.</text>
+
+  <path class="dw-line" d="M96 204V237H336m-7-5l7 5l-7 5"/>
+  <text class="dw-code" x="206" y="229">None</text>
+  <text class="dw-text dw-strong" x="350" y="242">Runs and meets the request</text>
+</svg>
+<svg role="img" aria-label="Three fields of a row, read in order. A failure_reason other than none: the unit is off because it could not run. With none and hp_is_on False: it is off because it was not asked to run. With hp_is_on True and capacity_clamped &quot;max&quot;: it runs below the request, and capacity_binding names the limit. Otherwise it runs and meets the request." class="dw-drawing dw-narrow" style="max-width:342px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 400">
+  <rect class="dw-box" x="1" y="4" width="164" height="34" rx="4"/>
+  <text class="dw-code" x="12" y="26">failure_reason</text>
+  <path class="dw-line" d="M22 38V126m-5-7l5 7l5-7"/>
+  <path class="dw-line" d="M22 58H58m-7-5l7 5l-7 5"/>
+  <text class="dw-text dw-strong" x="68" y="63">Off: it could not run</text>
+  <text class="dw-small" x="68" y="81">Any value but <tspan class="dw-code">"none"</tspan> names the limit.</text>
+  <text class="dw-code" x="68" y="115">"none"</text>
+
+  <rect class="dw-box" x="1" y="128" width="164" height="34" rx="4"/>
+  <text class="dw-code" x="12" y="150">hp_is_on</text>
+  <path class="dw-line" d="M22 162V250m-5-7l5 7l5-7"/>
+  <path class="dw-line" d="M22 182H58m-7-5l7 5l-7 5"/>
+  <text class="dw-text dw-strong" x="68" y="187">Off: it was not asked to run</text>
+  <text class="dw-small" x="68" y="205"><tspan class="dw-code">False</tspan>: no request, or no thermostat call.</text>
+  <text class="dw-code" x="68" y="239">True</text>
+
+  <rect class="dw-box" x="1" y="252" width="164" height="34" rx="4"/>
+  <text class="dw-code" x="12" y="274">capacity_clamped</text>
+  <path class="dw-line" d="M22 286V371H58m-7-5l7 5l-7 5"/>
+  <path class="dw-line" d="M22 306H58m-7-5l7 5l-7 5"/>
+  <text class="dw-text dw-strong" x="68" y="311">Runs below the request</text>
+  <text class="dw-small" x="68" y="329"><tspan class="dw-code">"max"</tspan>: held by <tspan class="dw-code">capacity_binding</tspan>.</text>
+  <text class="dw-text dw-strong" x="68" y="376">Runs and meets the request</text>
+  <text class="dw-code" x="68" y="394">None</text>
+</svg>
+<figcaption><p>Read the fields in this order; it holds for steady results and for each
+step of a dynamic run. One row needs a further look: an ASHP asked for a
+room’s sensible heat can run short of it without a limit, so compare
+<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> there.</p>
+</figcaption></figure>
+<section id="what-an-off-row-contains">
+<span id="off-mode-fallback"></span><h2>What an off row contains<a class="headerlink" href="#what-an-off-row-contains" title="Link to this heading">#</a></h2>
+<p>A row with a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> has <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> and <code class="docutils literal notranslate"><span class="pre">converged</span></code> false, zero
+heat and power, and NaN for what needs a running cycle, such as the COP. It
+keeps the request and diagnostics such as <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>. In a dynamic run such
+a step puts no heat into the tank and takes none out of the ground. A boiler’s
+call for heat persists, so the next step tries again.</p>
+<p id="invalid-input-versus-an-unsolvable-point">An input outside its physical range gives no row at all. NaN or infinity, a
+negative capacity, UA, flow or load, an efficiency outside (0, 1], a
 temperature that cannot be °C (a kelvin value such as <code class="docutils literal notranslate"><span class="pre">Ts=300</span></code>), a lower tank
 set point above the upper one, a schedule whose length is not the step count, or
-a <code class="docutils literal notranslate"><span class="pre">simulation_period_sec</span></code> that <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> does not divide — raises
+a <code class="docutils literal notranslate"><span class="pre">simulation_period_sec</span></code> that <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> does not divide raises
 <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> before anything is computed, with the message
-<code class="docutils literal notranslate"><span class="pre">&quot;&lt;name&gt;</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">…,</span> <span class="pre">got</span> <span class="pre">&lt;value&gt;&quot;</span></code>. Valid inputs for which no cycle closes are
-not errors: they return a result whose <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> says why. A zero boiler
-load (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">=</span> <span class="pre">0</span></code>) is valid and returns the off result with
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>; a negative or NaN one is invalid.</p>
-</section>
-<section id="the-values">
-<h2>The values<a class="headerlink" href="#the-values" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports why a requested point could not be solved.
-The first two tables cover the five model families: ASHPB (air-to-water),
-GSHPB, WSHPB, ASHP (air-to-air) and GSHP. The others cover specific models and
-the ground-coupled solve path.</p>
-<section id="common-to-all-families">
-<h3>Common to all families<a class="headerlink" href="#common-to-all-families" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given reason-index docutils container">
-<table class="reason-index docutils align-default">
-<colgroup>
-<col style="width: 25.0%" />
-<col style="width: 35.0%" />
-<col style="width: 40.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Value</p></th>
-<th class="head"><p>Means</p></th>
-<th class="head"><p>Result</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">none</span></code></p></td>
-<td><p>No failure. The unit may be running at full or reduced duty, or intentionally off.</p></td>
-<td><p>A running unit reports cycle values. An off row has zero output and NaN COP.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code></p></td>
-<td><p>A heat exchanger could not carry the duty within the allowed
-flows and approach temperatures. Boilers report this reason when
-their search of smaller duties finds none that runs, and ASHPB also
-at once when its outdoor coil absorbs more than the cycle takes at
-the smallest airflow (<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
-<span class="pre">&quot;outdoor_coil_excess_at_min_airflow&quot;</span></code>), which a smaller duty makes
-worse.</p></td>
-<td><p>Off row with zero heat and power, NaN COP and <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code></p></td>
-<td><p>The operating-point search failed to converge.</p></td>
-<td><p>Off row with zero heat and power, NaN COP and <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code></p></td>
-<td><p>The cycle itself was infeasible at the requested
-operating point, or the solved cycle is not an operating
-point (<code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> says which check rejected it). The
-model falls back to off-mode (<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">0</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">=</span> <span class="pre">0</span></code>).</p></td>
-<td><p>Off row with zero heat and power, and NaN COP.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pr_above_max</span></code></p></td>
-<td><p>The compressor pressure ratio exceeded <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>
-(default 11 for every family, the single-stage scroll limit). The
-single-stage envelope is rejected rather than clamped, so no cycle
-state is produced. Reported instead of <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> when the
-last pressure-ratio check was a ceiling violation. A boiler
-request above the ceiling for which the search of smaller duties
-finds one that runs is not a failure (see <em>A request above a
-limit</em> below).</p></td>
-<td><p>Off row with zero heat and power, and NaN COP.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code></p></td>
-<td><p>The compressor discharge temperature exceeds <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>
-(default 150 °C for R32, 135 °C for every other refrigerant;
-<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code> switches the check off) even under the
-discharge-temperature control (suction superheat down to 0 K, then
-wet suction down to <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, by default 0.9 for every
-refrigerant), at the requested duty and at every smaller
-duty the model tried. A
-request for which the search finds a <em>smaller</em> duty that runs is not
-a failure: it returns that duty with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and
-<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temperature&quot;</span></code>. A dynamic boiler step
-does the same: it runs at the reduced duty (its run time and
-step-average heat follow from it) and is an off step with this reason
-only when the search finds no duty that runs.
-The other limits a smaller duty cures are answered the same way (see
-<em>A request above a limit</em> below). A request that is only too <em>small</em>
-(at a large lift the efficiency falls towards low speed and the
-discharge runs hotter there, while a larger duty runs) has no
-operating point either. The unit reports this reason even when
-a larger duty would run (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>).</p></td>
-<td><p>Off row with zero heat and power, and NaN COP.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code></p></td>
-<td><p>The condensing pressure exceeds the dew pressure at <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>,
-the top of the compressor envelope (default by refrigerant: R410A,
-R32, R407C 65 °C; R290, R1234yf 75 °C; R134a 80 °C; R717 70 °C; never
-above 0.9 of the critical pressure; <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> switches
-the check off), at every duty the model tried. The condensing
-temperature is the demand-side temperature plus the condenser
-approach, so a smaller duty lowers it: a boiler request that a
-<em>smaller</em> duty meets is not a failure, it returns the duty that
-condenses on the limit with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and
-<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code> (steady and
-dynamic). The reason is reported when no duty fits — the tank, room
-or ground is itself at the limit — and for a boiler request with no
-cycle, its condensing temperature at or above the critical point,
-when a tenth of the request is refused by the condensing limit.
-Where a tenth of it is also at or above the critical point, the
-request is <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>.</p></td>
-<td><p>Off row with zero heat and power, and NaN COP.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="a-request-without-an-operating-point-at-the-speed-floor-all-families">
-<span id="compressor-min-speed"></span><h3>A request without an operating point at the speed floor (all families)<a class="headerlink" href="#a-request-without-an-operating-point-at-the-speed-floor-all-families" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given reason-index docutils container">
-<table class="reason-index docutils align-default">
-<colgroup>
-<col style="width: 25.0%" />
-<col style="width: 35.0%" />
-<col style="width: 40.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Value</p></th>
-<th class="head"><p>Means</p></th>
-<th class="head"><p>Result</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code></p></td>
-<td><p>At <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> the compressor delivers more than the request at
-every operating point the search tried (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>).
-The model checks for this before testing the source-freezing limit.</p></td>
-<td><p>Off row with zero heat and power, NaN COP, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>
-and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;compressor&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is the least
-delivery found. For ASHP and GSHP, <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> is the full
-magnitude of the request.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>This applies to steady results for all five families and to dynamic steps
-for ASHP and GSHP. The search determines <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> for each request.
-A boiler’s tank thermostat still controls how long it runs in a dynamic step.</p>
-</section>
-<section id="liquid-source-families-gshp-gshpb-wshpb">
-<h3>Liquid-source families (GSHP, GSHPB, WSHPB)<a class="headerlink" href="#liquid-source-families-gshp-gshpb-wshpb" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given reason-index docutils container">
-<table class="reason-index docutils align-default">
-<colgroup>
-<col style="width: 25.0%" />
-<col style="width: 35.0%" />
-<col style="width: 40.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Value</p></th>
-<th class="head"><p>Means</p></th>
-<th class="head"><p>Result</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">source_fluid_freezing</span></code></p></td>
-<td><p>The source-loop liquid would run below its
-operating limit – its freezing point plus 3 K: -8.0 °C for the
-default 25 % ethylene glycol of GSHP and GSHPB, 3 °C for the default
-water of WSHPB – at every duty the model tried: it already reaches
-the heat pump below the limit (<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
-<span class="pre">&quot;source_inlet_below_limit&quot;</span></code>), or it leaves below it even at the
-compressor’s lowest speed (<code class="docutils literal notranslate"><span class="pre">&quot;source_outlet_below_limit&quot;</span></code>). A request
-that a <em>smaller</em> duty keeps on the limit is not a failure: it returns
-that duty with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span>
-<span class="pre">&quot;source_fluid_freezing&quot;</span></code>, in <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in every dynamic
-step. On the speed floor no smaller duty runs. Fill the loop with an
-antifreeze mixture, or a stronger one
-(<code class="docutils literal notranslate"><span class="pre">source_fluid=&quot;MEG-30%&quot;</span></code>; see <a class="reference internal" href="../concepts/models/gshpb.html#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a>).</p></td>
-<td><p>Off row with zero heat and power, and NaN COP.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="ashpb-only">
-<h3>ASHPB only<a class="headerlink" href="#ashpb-only" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given reason-index docutils container">
-<table class="reason-index docutils align-default">
-<colgroup>
-<col style="width: 25.0%" />
-<col style="width: 35.0%" />
-<col style="width: 40.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Value</p></th>
-<th class="head"><p>Means</p></th>
-<th class="head"><p>Result</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code></p></td>
-<td><p>The condensing temperature was at or below the tank/loop inlet
-water temperature, so heat cannot flow to the water at that
-operating point. Takes precedence over <code class="docutils literal notranslate"><span class="pre">pr_above_max</span></code> and
-<code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> when it is the reason the cycle returned no
-state.</p></td>
-<td><p>Off row with zero heat and power, and NaN COP.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="ground-coupled-solve-path-gshp-and-gshpb-with-an-active-ground-loop">
-<h3>Ground-coupled solve path (GSHP and GSHPB with an active ground loop)<a class="headerlink" href="#ground-coupled-solve-path-gshp-and-gshpb-with-an-active-ground-loop" title="Link to this heading">#</a></h3>
-<p>When the ground loop is solved jointly with the cycle (the ground-flow and
-approach solvers in <code class="docutils literal notranslate"><span class="pre">ground_flow_control</span></code>), a point that cannot be met is
-returned as a <em>failed requested point</em>: <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>,
-<code class="docutils literal notranslate"><span class="pre">hp_is_on</span> <span class="pre">==</span> <span class="pre">False</span></code>, heat and power columns set to <code class="docutils literal notranslate"><span class="pre">0.0</span></code> and COP columns
-<code class="docutils literal notranslate"><span class="pre">NaN</span></code>. The common values above can also appear. For
-<code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is the least delivery at <code class="docutils literal notranslate"><span class="pre">rps_min</span></code>
-across all the loop flows tried.</p>
-<div class="table-wrapper colwidths-given reason-index docutils container">
-<table class="reason-index docutils align-default">
-<colgroup>
-<col style="width: 30.0%" />
-<col style="width: 70.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Value</p></th>
-<th class="head"><p>Means</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pressure_ratio_limit</span></code></p></td>
-<td><p>The cycle was invalid and the last pressure-ratio check hit
-<code class="docutils literal notranslate"><span class="pre">PR_cycle_min</span></code> or <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>. It replaces <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>
-in this path. (An envelope rejection keeps its own reason:
-<code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code> or <code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code>.)</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_max_speed</span></code></p></td>
-<td><p>The requested duty is above what the compressor delivers at
-<code class="docutils literal notranslate"><span class="pre">rps_max</span></code> (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>).</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_capacity_limit</span></code></p></td>
-<td><p>The delivered duty differs from the request for another reason
-than the min/max speed clamp.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_speed_limit</span></code></p></td>
-<td><p>The compressor-speed solve did not converge and the row carried no
-more specific reason.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">load_hx_capacity_insufficient</span></code></p></td>
-<td><p>The load-side heat exchanger (indoor coil or tank condenser) could
-not transfer the required duty.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ground_hx_capacity_insufficient</span></code></p></td>
-<td><p>The ground heat exchanger could not supply the required evaporator
-duty at any approach temperature in the search band.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="curve-fit-gshp-groundsourceheatpumpempirical">
-<h3>Curve-fit GSHP (<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPumpEmpirical</span></code>)<a class="headerlink" href="#curve-fit-gshp-groundsourceheatpumpempirical" title="Link to this heading">#</a></h3>
-<p>The curve-fit ground-source model has no <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>. Each
-<code class="docutils literal notranslate"><span class="pre">system_update()</span></code> call sets <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>,
-<code class="docutils literal notranslate"><span class="pre">converged</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> as attributes of the model, and
-uses two values of its own besides <code class="docutils literal notranslate"><span class="pre">none</span></code>:</p>
-<div class="table-wrapper colwidths-given reason-index docutils container">
-<table class="reason-index docutils align-default">
-<colgroup>
-<col style="width: 25.0%" />
-<col style="width: 25.0%" />
-<col style="width: 25.0%" />
-<col style="width: 25.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Value</p></th>
-<th class="head"><p>Means</p></th>
-<th class="head"><p>Result</p></th>
-<th class="head"><p>Next step</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outside_curve_domain</span></code></p></td>
-<td><p>The entering air, or the entering water once it has converged,
-is outside the fitted range of the EquationFit curves
-(<code class="docutils literal notranslate"><span class="pre">GSHP_EQFIT_DOMAIN</span></code> in <code class="docutils literal notranslate"><span class="pre">tmhp.cop</span></code>). <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the
-variable and its value.</p></td>
-<td><p>The unit is off for the step: no heat, compressor or pump power,
-no load on the borehole, <code class="docutils literal notranslate"><span class="pre">COP</span></code> and <code class="docutils literal notranslate"><span class="pre">COP_sys</span></code> NaN and
-<code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>.</p></td>
-<td><p>Read <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>: it names the mode, the variable (<code class="docutils literal notranslate"><span class="pre">w</span></code>
-the entering air, <code class="docutils literal notranslate"><span class="pre">x</span></code> the entering water), its value and the
-fitted range. The entering water follows the borehole length, the
-ground temperature <code class="docutils literal notranslate"><span class="pre">T_g</span></code> and the load history; a change that
-brings a value above the range back inside can take one below it
-further out, so run again after each change. The entering air is
-<code class="docutils literal notranslate"><span class="pre">T_a_room</span></code>, checked as dry-bulb in heating and as the wet-bulb
-at 50 % relative humidity in cooling. Otherwise use
-<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, which solves the refrigerant cycle
-instead of reading fitted curves.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">not_converged</span></code></p></td>
-<td><p>The loop fluid temperature did not settle against the borehole
-response within 20 iterations (to 0.01 K at the borehole inlet).</p></td>
-<td><p>The same off step as <code class="docutils literal notranslate"><span class="pre">outside_curve_domain</span></code>.</p></td>
-<td><p>Treat the step of the curve-fit model as unsolved, and report a
-condition that fails repeatedly.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<code class="docutils literal notranslate"><span class="pre">&quot;&lt;name&gt;</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">…,</span> <span class="pre">got</span> <span class="pre">&lt;value&gt;&quot;</span></code>. A zero boiler load (<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">=</span> <span class="pre">0</span></code>) is
+valid and returns the off result with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>.</p>
 </section>
 <section id="a-request-above-a-limit">
-<h3>A request above a limit<a class="headerlink" href="#a-request-above-a-limit" title="Link to this heading">#</a></h3>
-<p>An inverter unit asked for more than an
-operating limit allows does not stop: its controller lowers the compressor
-frequency until the limit holds. This applies to the boilers (asked for a
-fixed duty), to <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>, which reports the same
-<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names plus <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> for a coil at its largest airflow
-and the widest approach the search admits, and to <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>,
-which reports <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code> or, when none of
-these bounds the duty, <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code>. So when the requested duty has no operating
-point for one of the reasons below, <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and each dynamic step
-search smaller duties and return the <strong>duty the search finds</strong> (to 1 % of the
-request by a boiler, to 0.1 % by <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> and 0.5 % by
-<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>), not a failure. The search tries a ladder of smaller
-duties and bisects between a rung that runs and a neighbouring rung that does
-not (a boiler closes the condensing limit directly, below). A boiler refused
-by a limit that tightens with the duty (the pressure ratio, the condensing
-temperature, an outdoor coil that absorbs too little at its largest airflow)
-tries the smallest rung first and stops there, without trying a smaller
-duty, when such a limit refuses it too. Where no rung runs and two neighbouring
-rungs are refused by opposite limits, the upper by one a smaller duty cures
-and the lower by one a larger duty cures, a boiler bisects between them and
-goes on from the first duty that runs there. The limits are not
-monotone in the duty, so the duty it finds need not be the largest one that
-runs:</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<h2>A request above a limit<a class="headerlink" href="#a-request-above-a-limit" title="Link to this heading">#</a></h2>
+<p>An inverter unit asked for more than an operating limit allows does not stop:
+its controller lowers the compressor frequency until the limit holds. The
+models answer the same way. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and each dynamic step search
+smaller duties (<a class="reference internal" href="../concepts/shared/discharge-limit.html#operating-point-search"><span class="std std-ref">Answering a point outside the envelope</span></a>) and return the <strong>duty the search
+finds</strong>, with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> the duty
+delivered. The limits are not monotone in the duty, so that duty need not be
+the largest one that runs.</p>
+<figure aria-label="Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.1 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/request-and-delivery.json?v=408ba71a" id="request-and-delivery-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Requests and answers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Requests and answers"><table><thead><tr><th scope="col">Request [W]</th><th scope="col">Delivered [W]</th><th scope="col">failure_reason</th><th scope="col">capacity_clamped</th><th scope="col">capacity_binding</th></tr></thead><tbody><tr><td>500</td><td>0</td><td>compressor_min_speed</td><td>min</td><td>compressor</td></tr><tr><td>4,000</td><td>4,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>8,000</td><td>8,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>12,000</td><td>8,968</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>20,000</td><td>8,968</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>40,000</td><td>8,968</td><td>none</td><td>max</td><td>compressor</td></tr></tbody></table></div></details><figcaption><p>An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
+delivers 8,968 W at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> (120 rev/⁠s) for a request of 12, 20 or
+40 kW alike, with <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;compressor&quot;</span></code>.</p>
+</figcaption></figure>
+<p><a class="reference internal" href="operating-limits.html#capacity-binding"><span class="std std-ref">Reading capacity_binding</span></a> lists the values of <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> with what to
+change for each.</p>
+<p><strong>Two kinds of request are not reduced.</strong> The unit is then off:</p>
+<ul class="simple">
+<li><p>any request that a GSHP or GSHPB cannot meet in the coupled ground-flow mode
+or with a given <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code> (<a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">Ground-loop flow</span></a>).
+Above the speed ceiling the row has
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_max_speed&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>
+and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> <code class="docutils literal notranslate"><span class="pre">None</span></code>;</p></li>
+<li><p>a request that fails for a reason a smaller duty does not cure:
+<code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> in most cases, <code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code>,
+<code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code>, and ASHPB’s <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> with
+<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span> <span class="pre">&quot;outdoor_<wbr class="in-text"/>coil_<wbr class="in-text"/>excess_<wbr class="in-text"/>at_<wbr class="in-text"/>min_<wbr class="in-text"/>airflow&quot;</span></code>.</p></li>
+</ul>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Which limits a smaller duty cures, and which one the row names</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<div class="table-wrapper colwidths-given stack-narrow docutils container">
+<table class="stack-narrow docutils align-default">
 <colgroup>
-<col style="width: 34.0%" />
-<col style="width: 26.0%" />
-<col style="width: 40.0%" />
+<col style="width: 32.0%" />
+<col style="width: 33.0%" />
+<col style="width: 35.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>The request fails with</p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span></code></p></th>
 <th class="head"><p>Why a smaller duty helps</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code>, or <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> without a
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max</span></code>, or <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> without a
 <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> (no cycle: condensing at or above the critical
 point) when the duties that run end on the condensing limit</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code></p></td>
-<td><p>A smaller condenser approach lowers the condensing pressure. The
-duty that condenses on the limit is found by a secant on the
-condensing temperature (three cycle solves), not by the ladder.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;condensing_<wbr class="in-cell"/>temperature&quot;</span></code></p></td>
+<td><p>A smaller condenser approach lowers the condensing pressure.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code>, or <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> with
-<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span> <span class="pre">&quot;discharge_state_undefined&quot;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max</span></code>, or <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> with
+<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span> <span class="pre">&quot;discharge_<wbr class="in-cell"/>state_<wbr class="in-cell"/>undefined&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temperature&quot;</span></code></p></td>
 <td><p>A smaller condenser approach lowers the condensing pressure and
 with it the discharge temperature.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pr_above_max</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;pressure_<wbr class="in-cell"/>ratio&quot;</span></code></p></td>
 <td><p>The condenser and the source heat exchanger both need a smaller
 approach, so the pressure ratio falls.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code> (ASHPB), <code class="docutils literal notranslate"><span class="pre">&quot;source_heat_exchanger&quot;</span></code> (GSHPB, WSHPB)</p></td>
-<td><p>The source heat exchanger has less heat to absorb. Not tried when
-<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span> <span class="pre">&quot;outdoor_coil_excess_at_min_airflow&quot;</span></code>: a
-smaller duty makes that worse.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">source_<wbr class="in-cell"/>fluid_<wbr class="in-cell"/>freezing</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;source_<wbr class="in-cell"/>fluid_<wbr class="in-cell"/>freezing&quot;</span></code></p></td>
+<td><p>Less heat is taken from the source liquid.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr class="in-cell"/>converged</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code> (ASHPB), <code class="docutils literal notranslate"><span class="pre">&quot;source_<wbr class="in-cell"/>heat_<wbr class="in-cell"/>exchanger&quot;</span></code> (GSHPB, WSHPB)</p></td>
+<td><p>The source heat exchanger has less heat to absorb.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The result is a running point with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> (the duty delivered) and <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> (the duty asked for);
-<code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names the limit that is active <em>at the point returned</em> –
-what bounds its delivered duty, not where the duty search stopped – so every
-request that lands on the same operating point reports the same limit. When
-more than one is active, the first of these names it:</p>
+<p class="sd-card-text">ASHP and GSHP also report <code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code>, for a coil at its largest airflow
+and the widest approach the search admits.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">capacity_<wbr/>binding</span></code> names the limit that is active at the point returned,
+not where the search stopped, so every request that lands on the same
+point reports the same limit. When more than one is active, the first of
+these names it:</p>
 <ol class="arabic simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code> – the point sits on <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> (the source heat
-exchanger then asks for a larger approach than the ceiling leaves it);</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> – the point’s own solve already runs at the speed ceiling
-<code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. Every larger duty asked for delivers this same point, so a
-refusal further up the search belongs to the request, not to the point
-(an 8 kW R290 ASHPB against a 55 °C tank at −12 °C outdoor air delivers
-8,968 W at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> (120 rev/s) for a request of 12, 20 or 40 kW alike,
-and reports <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> for all three, although the 40 kW request was
-first refused by the pressure-ratio ceiling);</p></li>
-<li><p>the limit the next larger duty tried ran into – the search closed on that
-limit’s boundary.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;pressure_<wbr/>ratio&quot;</span></code>: the point sits on <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>: the point runs at the speed ceiling <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. In
+the case above the 40 kW request was first refused by the
+pressure-ratio ceiling, and the row still reports <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>. A
+request met at the ceiling without any reduction reports it too.</p></li>
+<li><p>The limit the next larger duty tried ran into.</p></li>
 </ol>
-<p><code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> is also the value for a request met at the speed ceiling
-without any reduction. When the search finds no smaller duty that runs, the
-result is the off state with the request’s own <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>; a boiler
-whose smallest duty tried condenses above the limit reports
-<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> instead, since every larger duty does too.</p>
-<p>Not reduced: <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> for any other cause, <code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code>,
-<code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code> and ASHPB’s <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> with <code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
-<span class="pre">&quot;outdoor_coil_excess_at_min_airflow&quot;</span></code>. A request with no cycle at all is, with the boilers, a
-condensing temperature – the tank temperature plus the condenser approach
-the duty needs – at or above the critical point. With the condensing limit
-it is treated as beyond that limit: reduced onto it when a smaller duty runs
-and the duties that run end on the limit, reported as
-<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> when a tenth of the request is still above the
-limit, and otherwise left as it is. With <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> it stays a
-failure: the largest smaller duty would sit on the critical point itself, a
-state no machine runs at.</p>
+<p class="sd-card-text">A boiler closes its search to 1 % of the request, <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> to
+0.1 % and <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> to 0.5 %. A boiler request refused with
+<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> ends exactly on the limit instead; one with
+no cycle at all ends just below it, within that 1 %.</p>
+<p class="sd-card-text">A boiler refused by a limit that tightens with the duty (the pressure ratio,
+the condensing temperature, an outdoor coil that absorbs too little at its
+largest airflow) tries its smallest duty first, and stops there when such a
+limit refuses it too. Where none of the duties it tries runs and two
+neighbouring ones are refused by opposite limits, the upper by one a smaller
+duty cures and the lower by one a larger duty cures, it bisects between them
+and goes on from the first duty that runs there.</p>
+<p class="sd-card-text">When the search finds no smaller duty that runs, the result is the off
+state with the request’s own <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>; a boiler whose smallest
+duty tried condenses above the limit reports <code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code>
+instead, since every larger duty does too. With <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> a
+request with no cycle stays a failure: the largest smaller duty would sit
+on the critical point itself, a state no machine runs at.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Limits that only reduce the duty</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">These three values of <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> have no <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> of
+their own.</p>
+<div class="reduced-duty-limit docutils container" id="reason-outdoor_coil">
+<p><strong><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr/>coil</span></code></strong></p>
+<p><span class="reason-scope">ASHPB. <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-outdoor-coil"><span class="std std-ref">&quot;outdoor_coil&quot;</span></a></span></p>
+<p><span class="reason-meaning">The outdoor coil is short of the evaporator duty at the fan’s largest airflow.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the request, or give the outdoor coil and fan of the actual unit (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>).</span></p>
+</div>
+<div class="reduced-duty-limit docutils container" id="reason-source_heat_exchanger">
+<p><strong><code class="docutils literal notranslate"><span class="pre">source_<wbr/>heat_<wbr/>exchanger</span></code></strong></p>
+<p><span class="reason-scope">GSHPB and WSHPB. <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-source-heat-exchanger"><span class="std std-ref">&quot;source_heat_exchanger&quot;</span></a></span></p>
+<p><span class="reason-meaning">The source heat exchanger cannot absorb the evaporator duty at the approach temperatures the search admits.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the request, raise the source temperature or flow, or enlarge the source heat exchanger.</span></p>
+</div>
+<div class="reduced-duty-limit docutils container" id="reason-cycle">
+<p><strong><code class="docutils literal notranslate"><span class="pre">cycle</span></code></strong></p>
+<p><span class="reason-scope">ASHP and GSHP. <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-cycle"><span class="std std-ref">&quot;cycle&quot;</span></a></span></p>
+<p><span class="reason-meaning">A coil is at its largest airflow and the widest approach temperature the search admits.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the request, or size the machine for it (<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> scales the coils and the compressor).</span></p>
+</div>
+</div>
+</details></section>
+<section id="the-values">
+<span id="what-triggers-each-value"></span><span id="each-limit-in-words-and-what-to-do"></span><h2>The values<a class="headerlink" href="#the-values" title="Link to this heading">#</a></h2>
+<p>The meaning and the advice are the words of the warnings
+(<code class="docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>operating_<wbr class="in-text"/>limits.<wbr class="in-text"/>LIMITS</span></code>).</p>
+<section class="failure-reason" id="reason-none">
+<span id="common-to-all-families"></span><h3><code class="docutils literal notranslate"><span class="pre">none</span></code><a class="headerlink" href="#reason-none" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">All five models</span></p>
+<p><span class="reason-meaning">No failure. The unit runs, at the request or below it, or it was not asked
+to run.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Check <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> to see whether the unit ran and
+<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> for a reduced duty.</span></p>
+</section>
+<section class="failure-reason" id="reason-compressor_min_speed">
+<span id="compressor-min-speed"></span><span id="a-request-without-an-operating-point-at-the-speed-floor-all-families"></span><h3><code class="docutils literal notranslate"><span class="pre">compressor_<wbr/>min_<wbr/>speed</span></code><a class="headerlink" href="#reason-compressor_min_speed" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">All five models</span></p>
+<p><span class="reason-meaning">No operating point delivers the request here: at its minimum speed <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> the compressor delivers more at every operating point the search tried (the least of them is <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> of the row), and the unit does not run for the request.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Use a smaller unit or storage that takes the surplus, or lower <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> if the compressor turns slower.</span></p>
+<p>The row has <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;compressor&quot;</span></code>.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Where it applies, and what <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Steady results of all five families and dynamic steps of ASHP and GSHP
+report this reason. A boiler’s tank thermostat controls how long it runs
+in a dynamic step. The model checks the speed floor before the
+source-freezing limit.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> is the least delivery at <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> that the search of
+this request found (<a class="reference internal" href="../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>), in the coupled ground-flow
+solve across all the loop flows tried. For ASHP and GSHP,
+<code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> is the full magnitude of the request.</p>
+</div>
+</details></section>
+<section class="failure-reason" id="reason-hx_not_converged">
+<h3><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr/>converged</span></code><a class="headerlink" href="#reason-hx_not_converged" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">All five models</span></p>
+<p><span class="reason-meaning">A heat exchanger cannot carry the duty inside its flow range and the approach temperatures the search admits.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the request, or enlarge the heat exchanger that is short (its UA or its largest flow); <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the fan limit on the ASHPB.</span></p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">When a boiler reports it</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">A boiler reports it when its search of smaller duties finds none that
+runs: otherwise it runs at the duty the search finds
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>). ASHPB reports it at once, without a
+search, when its outdoor coil absorbs more than the cycle takes at the
+smallest airflow (<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
+<span class="pre">&quot;outdoor_<wbr class="in-text"/>coil_<wbr class="in-text"/>excess_<wbr class="in-text"/>at_<wbr class="in-text"/>min_<wbr class="in-text"/>airflow&quot;</span></code>): a smaller duty makes that worse.
+<a class="reference internal" href="#failure-detail"><span class="std std-ref">Failure details</span></a> lists the fan limits.</p>
+</div>
+</details></section>
+<section class="failure-reason" id="reason-pr_above_max">
+<h3><code class="docutils literal notranslate"><span class="pre">pr_above_<wbr/>max</span></code><a class="headerlink" href="#reason-pr_above_max" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">All five models. On a reduced duty <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-pressure-ratio"><span class="std std-ref">&quot;pressure_ratio&quot;</span></a></span></p>
+<p><span class="reason-meaning">The compressor pressure ratio is above <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>, the single-stage limit.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the temperature lift (a lower tank or supply temperature, or a warmer source). <code class="docutils literal notranslate"><span class="pre">PR_cycle_max=&lt;ratio&gt;</span></code> sets the limit of another compressor.</span></p>
+<p><code class="docutils literal notranslate"><span class="pre">PR_cycle_<wbr/>max</span></code> is 11 by default in every family.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The lower end of the pressure ratio</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">A ratio below <code class="docutils literal notranslate"><span class="pre">PR_cycle_min</span></code> is not a failure. It is held on the floor
+and the cycle is still solved: a control action of a running machine, so
+nothing is warned or printed. GSHP and ASHPB rows say so with
+<code class="docutils literal notranslate"><span class="pre">pr_floor_active</span></code>; on every family <code class="docutils literal notranslate"><span class="pre">pr_cmp</span> <span class="pre">[-]</span></code> then equals
+<code class="docutils literal notranslate"><span class="pre">PR_cycle_min</span></code>.</p>
+</div>
+</details></section>
+<section class="failure-reason" id="reason-discharge_temp_above_max">
+<h3><code class="docutils literal notranslate"><span class="pre">discharge_<wbr/>temp_<wbr/>above_<wbr/>max</span></code><a class="headerlink" href="#reason-discharge_temp_above_max" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">All five models. On a reduced duty <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-discharge-temperature"><span class="std std-ref">&quot;discharge_temperature&quot;</span></a></span></p>
+<p><span class="reason-meaning">The compressor discharge temperature is above its protection limit <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, even with the suction superheat taken to 0 K and wet suction.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the temperature lift (a lower tank or supply temperature, or a warmer source), or use a refrigerant that discharges cooler (R290, R134a) or the efficiency map of the actual compressor. <code class="docutils literal notranslate"><span class="pre">T_dis_max=&lt;°C&gt;</span></code> sets the limit of another compressor.</span></p>
+<p>The unit also reports it for a request that is too <em>small</em> for the lift: at
+low speed the efficiency falls and the discharge runs hotter, so a larger
+duty can run where this one does not.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What the control holds, and where it ends: an R32 boiler in the cold</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">A point the <a class="reference internal" href="operating-limits.html#discharge-control-stages"><span class="std std-ref">discharge-temperature control</span></a>
+does hold runs with <code class="docutils literal notranslate"><span class="pre">discharge_control</span> <span class="pre">==</span> <span class="pre">True</span></code>;
+<code class="docutils literal notranslate"><span class="pre">dT_ref_superheat</span> <span class="pre">[K]</span></code> and <code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[-]</span></code> say how. With the
+default maps the default 15 kW R32 boiler runs at pressure ratios 7.40
+and 9.68 in the A−7/W55 and A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the
+EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
+the nameplate duty), and without the control (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) it
+discharges at 160 and 191 °C there; the control holds 150 °C with a
+suction quality of 0.994 and 0.936. At low speed the efficiency falls and
+the discharge runs hotter: the same boiler against a 55 °C tank at −24 °C
+holds the limit at suction quality 0.90 down to about 1.7 kW (15.7 rev/⁠s)
+and not below, and the pressure ratio caps it at about 2.9 kW. At
+−24.8 °C no duty runs: requests of 0.5 and 1 kW are refused for the
+discharge temperature and those from 1.5 kW for the pressure ratio.</p>
+<p class="sd-card-text">Real units at such conditions use injection (liquid or vapour) or
+two-stage compression, which the single-stage cycle does not describe.
+For a sensitivity study, <code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code> removes the limit and
+<code class="docutils literal notranslate"><span class="pre">x_suction_min=&lt;x&gt;</span></code> allows a wetter suction (<code class="docutils literal notranslate"><span class="pre">None</span></code> switches the
+control off). The share of the compressor input that leaves the shell
+instead of reaching the gas is that of the one compressor the default
+maps were measured on (<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>).</p>
+</div>
+</details></section>
+<section class="failure-reason" id="reason-condensing_temp_above_max">
+<h3><code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>temp_<wbr/>above_<wbr/>max</span></code><a class="headerlink" href="#reason-condensing_temp_above_max" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">All five models. On a reduced duty <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-condensing-temperature"><span class="std std-ref">&quot;condensing_temperature&quot;</span></a></span></p>
+<p><span class="reason-meaning">The condensing temperature is above <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, the top of the compressor envelope.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Lower the temperature the heat is delivered at (the tank set points of a boiler), or use a refrigerant with a higher limit (R290, R134a). <code class="docutils literal notranslate"><span class="pre">T_cond_max=&lt;°C&gt;</span></code> sets the limit of another compressor.</span></p>
+<p>For a boiler this is a tank too hot for the refrigerant.
+<a class="reference internal" href="operating-limits.html#condensing-limit"><span class="std std-ref">Condensing limit (T_cond_max)</span></a> gives the limit of each refrigerant and the tank
+temperature it allows.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">When it is reported</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The condensing temperature is the demand-side temperature plus the
+condenser approach, so a smaller duty lowers it. The reason is reported
+when no duty fits (the tank, room or ground is itself at the limit)
+and for a boiler request with no cycle, its condensing temperature at or
+above the critical point, when a tenth of the request is refused by the
+condensing limit. Where a tenth of it is also at or above the critical
+point, the request is <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>.</p>
+<p class="sd-card-text">In a dynamic run the thermostat normally stops the heat pump before the
+limit, because an upper set point above the envelope is capped at
+construction. A called step past that cut-out (a stratified tank whose
+coil-side water is hotter than the sensor, or a minimum run time) runs
+at the reduced duty or is an off row with this reason.
+<code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> removes the limit for a sensitivity study.</p>
+</div>
+</details></section>
+<section class="failure-reason" id="reason-source_fluid_freezing">
+<span id="liquid-source-families-gshp-gshpb-wshpb"></span><h3><code class="docutils literal notranslate"><span class="pre">source_<wbr/>fluid_<wbr/>freezing</span></code><a class="headerlink" href="#reason-source_fluid_freezing" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">GSHP, GSHPB and WSHPB. On a reduced duty <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-source-fluid-freezing"><span class="std std-ref">&quot;source_fluid_freezing&quot;</span></a></span></p>
+<p><span class="reason-meaning">The source-loop liquid would run below its operating limit, its freezing point plus 3 K.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Fill the loop with an antifreeze mixture, or a stronger one (<code class="docutils literal notranslate"><span class="pre">source_fluid='MEG-30%'</span></code>), or take less heat from the source.</span></p>
+<p>The limit is −8.0 °C for the default 25 % ethylene glycol of GSHP and GSHPB
+and 3 °C for the default water of WSHPB (<a class="reference internal" href="../concepts/shared/loop-liquid.html#source-fluid"><span class="std std-ref">Loop liquid</span></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">failure_<wbr/>detail</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;source_inlet_below_limit&quot;</span></code> when the liquid already
+reaches the heat pump below the limit, and <code class="docutils literal notranslate"><span class="pre">&quot;source_outlet_below_limit&quot;</span></code>
+when it leaves below it even at the compressor’s lowest speed.</p>
+</section>
+<section class="failure-reason" id="reason-cycle_invalid">
+<h3><code class="docutils literal notranslate"><span class="pre">cycle_<wbr/>invalid</span></code><a class="headerlink" href="#reason-cycle_invalid" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">All five models</span></p>
+<p><span class="reason-meaning">No refrigerant cycle closes at this condition (for example a condensing temperature at or above the critical point), or the solved cycle is not an operating point.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Check the temperatures against the refrigerant’s range and reduce the lift or the request; <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the check where there is one.</span></p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What counts as no cycle, and what is an error in the code</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">In the GSHPB and WSHPB cycle search a numerical failure is
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> (CoolProp, SciPy), <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> (a SciPy root finder
+out of iterations) or <code class="docutils literal notranslate"><span class="pre">ArithmeticError</span></code> (<code class="docutils literal notranslate"><span class="pre">FloatingPointError</span></code> under
+<code class="docutils literal notranslate"><span class="pre">np.errstate</span></code>, <code class="docutils literal notranslate"><span class="pre">OverflowError</span></code>, <code class="docutils literal notranslate"><span class="pre">ZeroDivisionError</span></code>). The WSHPB
+counts any of them in one cycle evaluation as an approach without a
+cycle; the GSHPB counts a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> the same way and ends the search
+with <code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code> on the other two. Any other exception
+(<code class="docutils literal notranslate"><span class="pre">KeyError</span></code>, <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>, <code class="docutils literal notranslate"><span class="pre">AttributeError</span></code>, …) is a code error:
+it propagates and is not reported as a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>.</p>
+</div>
+</details></section>
+<section class="failure-reason" id="reason-t_cond_below_t_in">
+<span id="ashpb-only"></span><h3><code class="docutils literal notranslate"><span class="pre">t_cond_<wbr/>below_<wbr/>t_in</span></code><a class="headerlink" href="#reason-t_cond_below_t_in" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">ASHPB</span></p>
+<p><span class="reason-meaning">The condensing temperature is at or below the water entering the condenser, so no heat can flow to the water.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Check the tank and water-loop temperatures given for this point.</span></p>
+<p>It takes precedence over <code class="docutils literal notranslate"><span class="pre">pr_above_max</span></code> and <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>.</p>
+</section>
+<section class="failure-reason" id="reason-optimizer_failed">
+<h3><code class="docutils literal notranslate"><span class="pre">optimizer_<wbr/>failed</span></code><a class="headerlink" href="#reason-optimizer_failed" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">ASHP, ASHPB, GSHPB and WSHPB</span></p>
+<p><span class="reason-meaning">The operating-point search did not settle: a numerical failure, not a limit of the machine.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Treat the point as unsolved (a neighbouring condition usually solves), and report a condition that fails repeatedly.</span></p>
+</section>
+<section class="failure-reason" id="reason-compressor_max_speed">
+<span id="ground-coupled-solve-path-gshp-and-gshpb-with-an-active-ground-loop"></span><h3><code class="docutils literal notranslate"><span class="pre">compressor_<wbr/>max_<wbr/>speed</span></code><a class="headerlink" href="#reason-compressor_max_speed" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">GSHP and GSHPB with a coupled or given <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">ground flow</span></a>. On a reduced duty <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-compressor"><span class="std std-ref">&quot;compressor&quot;</span></a></span></p>
+<p><span class="reason-meaning">The compressor is at its maximum speed (<code class="docutils literal notranslate"><span class="pre">rps_max</span></code>).</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Size the machine for the load (<code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>), or reduce the request.</span></p>
+<p>The row has <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> although the unit is off.</p>
+</section>
+<section class="failure-reason" id="reason-pressure_ratio_limit">
+<h3><code class="docutils literal notranslate"><span class="pre">pressure_<wbr/>ratio_<wbr/>limit</span></code><a class="headerlink" href="#reason-pressure_ratio_limit" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">GSHP and GSHPB with a coupled or given <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">ground flow</span></a></span></p>
+<p><span class="reason-meaning">The cycle is invalid and its pressure ratio is at <code class="docutils literal notranslate"><span class="pre">PR_cycle_min</span></code> or <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> (ground-coupled solve).</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the temperature lift (a lower tank or supply temperature, or a warmer source).</span></p>
+<p>It replaces <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> when the last pressure-ratio check hit one of
+the two bounds.</p>
+</section>
+<section class="failure-reason" id="reason-load_hx_capacity_insufficient">
+<h3><code class="docutils literal notranslate"><span class="pre">load_<wbr/>hx_<wbr/>capacity_<wbr/>insufficient</span></code><a class="headerlink" href="#reason-load_hx_capacity_insufficient" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">GSHP and GSHPB with a coupled or given <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">ground flow</span></a></span></p>
+<p><span class="reason-meaning">The load-side heat exchanger (indoor coil or tank condenser) cannot transfer the duty.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the request, or enlarge the load-side heat exchanger.</span></p>
+</section>
+<section class="failure-reason" id="reason-ground_hx_capacity_insufficient">
+<h3><code class="docutils literal notranslate"><span class="pre">ground_<wbr/>hx_<wbr/>capacity_<wbr/>insufficient</span></code><a class="headerlink" href="#reason-ground_hx_capacity_insufficient" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">GSHP; GSHPB with a coupled or given <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">ground flow</span></a></span></p>
+<p><span class="reason-meaning">The ground heat exchanger cannot supply the evaporator duty at any approach temperature the search admits.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the request, or enlarge the borefield or its flow.</span></p>
+</section>
+<section class="failure-reason" id="reason-compressor_capacity_limit">
+<h3><code class="docutils literal notranslate"><span class="pre">compressor_<wbr/>capacity_<wbr/>limit</span></code><a class="headerlink" href="#reason-compressor_capacity_limit" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">GSHP and GSHPB with a coupled or given <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">ground flow</span></a></span></p>
+<p><span class="reason-meaning">The delivered duty differs from the request for another reason than the compressor’s speed limits (ground-coupled solve).</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the request, or check the compressor’s speed range against it.</span></p>
+</section>
+<section class="failure-reason" id="reason-compressor_speed_limit">
+<h3><code class="docutils literal notranslate"><span class="pre">compressor_<wbr/>speed_<wbr/>limit</span></code><a class="headerlink" href="#reason-compressor_speed_limit" title="Link to this heading">#</a></h3>
+<p><span class="reason-scope">GSHP and GSHPB with a coupled or given <a class="reference internal" href="../concepts/shared/ground-flow.html"><span class="doc">ground flow</span></a></span></p>
+<p><span class="reason-meaning">The compressor-speed solve did not converge (ground-coupled solve).</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Treat the point as unsolved (a neighbouring condition usually solves), and report a condition that fails repeatedly.</span></p>
+</section>
+<section id="curve-fit-gshp-groundsourceheatpumpempirical">
+<h3>Curve-fit GSHP (<code class="docutils literal notranslate"><span class="pre">Ground<wbr class="in-text"/>Source<wbr class="in-text"/>Heat<wbr class="in-text"/>Pump<wbr class="in-text"/>Empirical</span></code>)<a class="headerlink" href="#curve-fit-gshp-groundsourceheatpumpempirical" title="Link to this heading">#</a></h3>
+<p>The curve-fit ground-source model has no <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>. Each
+<code class="docutils literal notranslate"><span class="pre">system_update()</span></code> call sets <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>,
+<code class="docutils literal notranslate"><span class="pre">converged</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> as attributes of the model, and uses two
+values of its own besides <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">outside_<wbr/>curve_<wbr/>domain</span></code> and <code class="docutils literal notranslate"><span class="pre">not_converged</span></code></span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Either value leaves the unit off for the step: no heat, compressor or pump
+power, no load on the borehole, <code class="docutils literal notranslate"><span class="pre">COP</span></code> and <code class="docutils literal notranslate"><span class="pre">COP_sys</span></code> NaN and
+<code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>.</p>
+<div class="failure-reason docutils container" id="reason-outside_curve_domain">
+<p><strong><code class="docutils literal notranslate"><span class="pre">outside_<wbr/>curve_<wbr/>domain</span></code></strong></p>
+<p><span class="reason-scope"><code class="docutils literal notranslate"><span class="pre">Ground<wbr/>Source<wbr/>Heat<wbr/>Pump<wbr/>Empirical</span></code></span></p>
+<p><span class="reason-meaning">The entering air, or the entering water once it has converged, is
+outside the fitted range of the EquationFit curves
+(<code class="docutils literal notranslate"><span class="pre">GSHP_EQFIT_DOMAIN</span></code> in <code class="docutils literal notranslate"><span class="pre">tmhp.cop</span></code>). <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the
+variable and its value.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Read <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>: it names the mode, the variable (<code class="docutils literal notranslate"><span class="pre">w</span></code> the
+entering air, <code class="docutils literal notranslate"><span class="pre">x</span></code> the entering water), its value and the fitted range.
+The entering water follows the borehole length, the ground temperature
+<code class="docutils literal notranslate"><span class="pre">T_g</span></code> and the load history; a change that brings a value above the
+range back inside can take one below it further out, so run again after
+each change. The entering air is <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code>, checked as dry-bulb in
+heating and as the wet-bulb at 50 % relative humidity in cooling.
+Otherwise use <code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>, which solves the refrigerant
+cycle instead of reading fitted curves.</span></p>
+</div>
+<div class="failure-reason docutils container" id="reason-not_converged">
+<p><strong><code class="docutils literal notranslate"><span class="pre">not_<wbr/>converged</span></code></strong></p>
+<p><span class="reason-scope"><code class="docutils literal notranslate"><span class="pre">Ground<wbr/>Source<wbr/>Heat<wbr/>Pump<wbr/>Empirical</span></code></span></p>
+<p><span class="reason-meaning">The loop fluid temperature did not settle against the borehole response
+within 20 iterations (to 0.01 K at the borehole inlet).</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Treat the step of the curve-fit model as unsolved, and report a
+condition that fails repeatedly.</span></p>
+</div>
+</div>
+</details></section>
 </section>
 <section id="failure-details">
-<span id="failure-detail"></span><h3>Failure details<a class="headerlink" href="#failure-details" title="Link to this heading">#</a></h3>
-<p>When available, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the check that rejected the point.</p>
-<p>A boiler (ASHPB, GSHPB, WSHPB) <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> result whose cycle the
-solver accepted but which is not an operating point is reported as
-<code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>; <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> names the check
-(<code class="docutils literal notranslate"><span class="pre">tmhp.dynamic_context.unphysical_cycle_detail</span></code>). An ASHPB
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> result reported as <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> because no outdoor
-approach lets the outdoor coil carry the evaporator duty within the fan’s flow
-limits names the limit it fails at (the off-mode row carries it; the request
-is first retried at smaller duties as described above). The outdoor-approach search solves the band
-of approaches the fan can serve from the coil’s capacity margins at its largest
-and smallest airflow; these values say why that band is empty.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<span id="failure-detail"></span><h2>Failure details<a class="headerlink" href="#failure-details" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">failure_<wbr/>detail</span></code> names the check that rejected a point, where there is one.
+Boilers include it in steady results only, GSHP in steady and dynamic results.
+It is <code class="docutils literal notranslate"><span class="pre">None</span></code> when no detail applies.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Values with <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> and with the ASHPB’s <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code></span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<div class="table-wrapper colwidths-given stack-narrow docutils container">
+<table class="stack-narrow docutils align-default">
 <colgroup>
-<col style="width: 32.0%" />
-<col style="width: 18.0%" />
-<col style="width: 50.0%" />
+<col style="width: 37.0%" />
+<col style="width: 25.0%" />
+<col style="width: 38.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">failure_detail</span></code></p></th>
@@ -722,39 +760,39 @@ and smallest airflow; these values say why that band is empty.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">duty_or_power_undefined</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">duty_<wbr class="in-cell"/>or_<wbr class="in-cell"/>power_<wbr class="in-cell"/>undefined</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code></p></td>
 <td><p>Delivered heat or compressor power is non-finite or not positive.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_state_undefined</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_<wbr class="in-cell"/>state_<wbr class="in-cell"/>undefined</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code></p></td>
-<td><p>The compressor discharge temperature or enthalpy is non-finite —
+<td><p>The compressor discharge temperature or enthalpy is non-finite,
 typically a low overall efficiency at a high pressure ratio,
 which puts the discharge enthalpy outside the refrigerant’s
 equation-of-state range.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">min_speed_duty_above_capacity</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">min_<wbr/>speed_<wbr/>duty_<wbr/>above_<wbr/>capacity</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code></p></td>
-<td><p>The compressor sits on its speed floor (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span>
+<td><p>The compressor sits on its speed floor (<code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>clamped</span> <span class="pre">==</span>
 <span class="pre">&quot;min&quot;</span></code>) yet delivers more than the nameplate <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_coil_short_at_max_airflow</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> (ASHPB)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr/>coil_<wbr/>short_<wbr/>at_<wbr/>max_<wbr/>airflow</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr class="in-cell"/>converged</span></code> (ASHPB)</p></td>
 <td><p>At every outdoor approach the cycle reaches (up to the
-pressure-ratio ceiling or the 20 K search bound), the outdoor coil
+pressure-ratio ceiling or the 20 K search bound), the outdoor coil
 absorbs less than the evaporator duty even at the fan’s largest
 flow. A larger <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code> or <code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>, or a smaller
 request, moves the point into range.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_coil_excess_at_min_airflow</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> (ASHPB)</p></td>
-<td><p>At every outdoor approach, down to 1 K, the outdoor coil absorbs more
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr/>coil_<wbr/>excess_<wbr/>at_<wbr/>min_<wbr/>airflow</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr class="in-cell"/>converged</span></code> (ASHPB)</p></td>
+<td><p>At every outdoor approach, down to 1 K, the outdoor coil absorbs more
 than the evaporator duty even at the fan’s smallest flow: the fan
 cannot turn down far enough. A smaller <code class="docutils literal notranslate"><span class="pre">dV_fan_a_min</span></code> moves the
 point into range; a real unit would cycle its fan.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_coil_no_band</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> (ASHPB)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr class="in-cell"/>coil_<wbr class="in-cell"/>no_<wbr class="in-cell"/>band</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr class="in-cell"/>converged</span></code> (ASHPB)</p></td>
 <td><p>The coil is short at the largest flow at some approaches and in
 excess at the smallest flow at others, with no approach in between
 at which the fan can carry the duty.</p></td>
@@ -762,61 +800,52 @@ at which the fan can carry the duty.</p></td>
 </tbody>
 </table>
 </div>
-<p>Boilers include this key in steady results only. GSHP includes it in
-both steady and dynamic results. For <code class="docutils literal notranslate"><span class="pre">source_fluid_freezing</span></code> on GSHP,
-GSHPB or WSHPB it distinguishes <code class="docutils literal notranslate"><span class="pre">source_inlet_below_limit</span></code> from
-<code class="docutils literal notranslate"><span class="pre">source_outlet_below_limit</span></code>. When no additional detail applies, the
-value is <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">pr_below_min</span></code> is <em>not</em> a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> value. A pressure ratio
-below <code class="docutils literal notranslate"><span class="pre">PR_cycle_min</span></code> is held on the floor and the cycle is still
-solved: a control action of a running machine, not a limit, so nothing is
-warned or printed. GSHP and ASHPB rows say so with <code class="docutils literal notranslate"><span class="pre">pr_floor_active</span></code>; on
-every family <code class="docutils literal notranslate"><span class="pre">pr_cmp</span> <span class="pre">[-]</span></code> then equals <code class="docutils literal notranslate"><span class="pre">PR_cycle_min</span></code>.</p>
-</section>
-</section>
-<section id="how-to-branch-on-it">
-<h2>How to branch on it<a class="headerlink" href="#how-to-branch-on-it" title="Link to this heading">#</a></h2>
-<p>The safest pattern depends on which question you’re asking.</p>
-<p><strong>“Is this step physically meaningful?”</strong> Use the cycle output
-directly. Off-mode rows have <code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span> <span class="pre">==</span> <span class="pre">0</span></code>:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ok</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;E_cmp [W]&quot;</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span>
-</span></pre></div>
+<p class="sd-card-text">The checks of an accepted cycle are in
+<code class="docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>dynamic_<wbr class="in-text"/>context.<wbr class="in-text"/>unphysical_<wbr class="in-text"/>cycle_<wbr class="in-text"/>detail</span></code>.</p>
 </div>
-<p>This is robust across all <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> values and is
-also the recommended check inside <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>, where
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is per-step.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> frames of ASHPB, GSHPB and WSHPB carry a
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> column. A step on which the thermostat did not call
-for heat, or on which the compressor ran, is <code class="docutils literal notranslate"><span class="pre">none</span></code>. A step that was
-called but whose cycle could not be solved carries the reason and is an
-off-mode row: <code class="docutils literal notranslate"><span class="pre">hp_is_on</span> <span class="pre">==</span> <span class="pre">False</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>, zero heat and
-power, NaN COP, and no heat into the tank or out of the ground. The call
-for heat persists, so the next step tries again.</p>
-<p><strong>“Which steps were stopped, and why?”</strong> Look at
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> directly (<code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code> has the counts
-of a dynamic run; <a class="reference internal" href="#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>):</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+</details></section>
+<section id="checking-a-run-in-code">
+<span id="how-to-branch-on-it"></span><h2>Checking a run in code<a class="headerlink" href="#checking-a-run-in-code" title="Link to this heading">#</a></h2>
+<p>The four outcomes, in four hourly steps of the default ASHP at −10 °C outdoors:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">tmhp</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="nb">print</span><span class="p">(</span><span class="n">Counter</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]))</span>
-</span><span data-line="4"><span class="c1"># e.g. Counter({&#39;none&#39;: 1392, &#39;hx_not_converged&#39;: 47, &#39;cycle_invalid&#39;: 1})</span>
+</span><span data-line="3"><span class="n">ashp</span> <span class="o">=</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">AirSourceHeatPump</span><span class="p">()</span>
+</span><span data-line="4"><span class="n">df</span> <span class="o">=</span> <span class="n">ashp</span><span class="o">.</span><span class="n">analyze_dynamic</span><span class="p">(</span>
+</span><span data-line="5">    <span class="mi">4</span> <span class="o">*</span> <span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="6">    <span class="mi">3600</span><span class="p">,</span>
+</span><span data-line="7">    <span class="n">Q_r_iu_schedule</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">500</span><span class="p">,</span> <span class="o">-</span><span class="mi">3000</span><span class="p">,</span> <span class="o">-</span><span class="mi">9000</span><span class="p">],</span>
+</span><span data-line="8">    <span class="n">T0_schedule</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">10</span><span class="p">]</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span>
+</span><span data-line="9"><span class="p">)</span>
+</span><span data-line="10"><span class="n">keys</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">,</span> <span class="s2">&quot;failure_reason&quot;</span><span class="p">,</span> <span class="s2">&quot;capacity_clamped&quot;</span><span class="p">]</span>
+</span><span data-line="11"><span class="nb">print</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="n">keys</span><span class="p">]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="c1"># asked to run, but off</span>
+</span><span data-line="14"><span class="n">failed</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">!=</span> <span class="s2">&quot;none&quot;</span>
+</span><span data-line="15"><span class="c1"># ran below the request</span>
+</span><span data-line="16"><span class="n">short</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">&quot;hp_is_on&quot;</span><span class="p">]</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;capacity_clamped&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;max&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p><strong>“Is this row trustworthy for a metric I care about?”</strong> Combine
-the converged flag with the failure reason:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">trustworthy</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;converged&quot;</span><span class="p">])</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;none&quot;</span><span class="p">)</span>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">   Q_ref_iu [W]        failure_reason capacity_clamped
+</span><span data-line="2">0           0.0                  none              NaN
+</span><span data-line="3">1           0.0  compressor_min_speed              min
+</span><span data-line="4">2        3000.0                  none              NaN
+</span><span data-line="5">3        5052.0                  none              max
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">df[&quot;hp_<wbr/>is_<wbr/>on&quot;]</span></code> alone selects the steps with heat and power. <code class="docutils literal notranslate"><span class="pre">failed</span></code> and
+<code class="docutils literal notranslate"><span class="pre">short</span></code> select those to look into, and their counts are in
+<code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_<wbr class="in-text"/>limits&quot;]</span></code>.</p>
 </section>
 <section id="being-told-operatinglimitwarning">
 <span id="operating-limit-warning"></span><h2>Being told: <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code><a class="headerlink" href="#being-told-operatinglimitwarning" title="Link to this heading">#</a></h2>
-<p>A reason in a result key is easy to miss, so the models also say it. Every
-notice that the machine did not do what it was asked is one warning category,
-<code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> (a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>):</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<p>A reason in a result key is easy to miss, so the models also say it, in one
+warning category: <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code>, a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>. The run
+above ends with one, which counts both steps and says what to do.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
-<col style="width: 24.0%" />
-<col style="width: 76.0%" />
+<col style="width: 22.0%" />
+<col style="width: 78.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Where</p></th>
@@ -825,390 +854,71 @@ notice that the machine did not do what it was asked is one warning category,
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code></p></td>
-<td><p>One warning for the <em>final</em> result of a call whose compressor was
-asked to run and does not (<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> other than <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>)
-or delivers less than asked (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>). It names
-the model and the call, the request and what is delivered, the limit
-in words with its value, and what removes it. The trial solves a call
-makes on the way (duty reduction, frost mean) never warn. A request
-without an operating point at the speed floor
-(<code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code>) is the unit off and is reported like any
-other off point, with the least floor delivery found.</p></td>
+<td><p>One warning for the final result of a call that leaves the unit off
+with a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> or delivers less than asked. It names the
+request, the duty delivered, the limit with its value, and what removes
+it. The trial solves of a call never warn.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code></p></td>
-<td><p>Nothing per step. One warning at the end of a run in which a step was
-stopped or limited: the steps on which the compressor was called but
-did not run (by reason, with the first time), the steps on which it
-ran below the requested duty, and what that left unserved – the
-lowest tank temperature, the time below the lower set point and the
-hot water not delivered for a boiler, the unmet load for ASHP and
-GSHP. The same totals are in <code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>.</p></td>
+<td><p>One warning at the end of the run: the steps stopped and the steps
+reduced, by reason, and what that left unserved.</p></td>
 </tr>
 <tr class="row-even"><td><p>Construction</p></td>
-<td><p>A boiler whose upper set point is above what its compressor envelope
-reaches says so once (the set points are capped; see
-<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> below).</p></td>
+<td><p>A boiler whose upper set point is above what its compressor reaches
+says so once; the set points are capped (<a class="reference internal" href="operating-limits.html#condensing-limit"><span class="std std-ref">Condensing limit (T_cond_max)</span></a>).</p></td>
 </tr>
 <tr class="row-odd"><td><p>Hot water</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">tmhp.dhw.DHWUnmetWarning</span></code> (a subclass): a run delivered less hot
+<td><p><code class="docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>dhw.<wbr class="in-cell"/>DHWUnmet<wbr class="in-cell"/>Warning</span></code> (a subclass): a run delivered less hot
 water than its draw schedule asked for (<a class="reference internal" href="../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a>).</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>A steady warning is issued <strong>once per model and limit</strong>, so a sweep of
+thousands of points prints a handful of lines. Every row still carries its
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>. A standard
+filter changes that:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">tmhp</span>
 </span><span data-line="3">
-</span><span data-line="4"><span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;error&quot;</span><span class="p">,</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">OperatingLimitWarning</span><span class="p">)</span>   <span class="c1"># stop at the first</span>
-</span><span data-line="5"><span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;always&quot;</span><span class="p">,</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">OperatingLimitWarning</span><span class="p">)</span>  <span class="c1"># report every point</span>
-</span><span data-line="6"><span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">OperatingLimitWarning</span><span class="p">)</span>  <span class="c1"># none</span>
+</span><span data-line="4"><span class="c1"># stop at the first</span>
+</span><span data-line="5"><span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;error&quot;</span><span class="p">,</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">OperatingLimitWarning</span><span class="p">)</span>
+</span><span data-line="6"><span class="c1"># report every point</span>
+</span><span data-line="7"><span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;always&quot;</span><span class="p">,</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">OperatingLimitWarning</span><span class="p">)</span>
+</span><span data-line="8"><span class="c1"># report none</span>
+</span><span data-line="9"><span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">&quot;ignore&quot;</span><span class="p">,</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">OperatingLimitWarning</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>Without a filter a steady warning is issued <strong>once per model and limit</strong>: the
-first point a model is stopped by <code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code> is reported in
-full and says that later ones are not, so a sweep of thousands of points
-prints a handful of lines. The rows are not affected – every point carries
-its <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> – and
-<code class="docutils literal notranslate"><span class="pre">&quot;always&quot;</span></code> reports each one. <code class="docutils literal notranslate"><span class="pre">tmhp.operating_limits.reset_notices(model)</span></code>
-starts over for a model.</p>
-<p>The totals of a dynamic result, also for rows collected from <code class="docutils literal notranslate"><span class="pre">step()</span></code> (which
-does not warn):</p>
+<p><code class="docutils literal notranslate"><span class="pre">tmhp.<wbr/>operating_<wbr/>limits.<wbr/>reset_<wbr/>notices(<wbr/>model)</span></code> starts over for a model.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Totals of a run, and of rows collected from <code class="docutils literal notranslate"><span class="pre">step()</span></code></span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">step()</span></code> does not warn. <code class="docutils literal notranslate"><span class="pre">summarize_operating_limits</span></code> gives its rows the
+same totals from a data frame and its time step [s]. For the run above:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">tmhp</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="n">limits</span> <span class="o">=</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">summarize_operating_limits</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">dt_s</span><span class="p">)</span>   <span class="c1"># == df.attrs[&quot;operating_limits&quot;]</span>
-</span><span data-line="4"><span class="n">limits</span><span class="p">[</span><span class="s2">&quot;off_steps [-]&quot;</span><span class="p">],</span> <span class="n">limits</span><span class="p">[</span><span class="s2">&quot;off_reasons&quot;</span><span class="p">]</span>       <span class="c1"># called but did not run</span>
-</span><span data-line="5"><span class="n">limits</span><span class="p">[</span><span class="s2">&quot;limited_steps [-]&quot;</span><span class="p">],</span> <span class="n">limits</span><span class="p">[</span><span class="s2">&quot;limited_bindings&quot;</span><span class="p">]</span>
+</span><span data-line="3"><span class="n">limits</span> <span class="o">=</span> <span class="n">tmhp</span><span class="o">.</span><span class="n">summarize_operating_limits</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="mi">3600</span><span class="p">)</span>
+</span><span data-line="4"><span class="c1"># the same as df.attrs[&quot;operating_limits&quot;]</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="c1"># called but did not run</span>
+</span><span data-line="7"><span class="nb">print</span><span class="p">(</span><span class="n">limits</span><span class="p">[</span><span class="s2">&quot;off_steps [-]&quot;</span><span class="p">],</span> <span class="n">limits</span><span class="p">[</span><span class="s2">&quot;off_reasons&quot;</span><span class="p">])</span>
+</span><span data-line="8"><span class="c1"># ran below the request</span>
+</span><span data-line="9"><span class="nb">print</span><span class="p">(</span><span class="n">limits</span><span class="p">[</span><span class="s2">&quot;limited_steps [-]&quot;</span><span class="p">],</span> <span class="n">limits</span><span class="p">[</span><span class="s2">&quot;limited_bindings&quot;</span><span class="p">])</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">tmhp.simulation_summary.print_operating_limit_summary(df,</span> <span class="pre">dt_s)</span></code> prints
-them, and <code class="docutils literal notranslate"><span class="pre">tmhp.operating_limits.warn_if_operating_limited(df,</span> <span class="pre">dt_s,</span> <span class="pre">who,</span>
-<span class="pre">model)</span></code> gives a frame of <code class="docutils literal notranslate"><span class="pre">step()</span></code> rows the report <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> gives.</p>
-<section id="each-limit-in-words-and-what-to-do">
-<h3>Each limit in words, and what to do<a class="headerlink" href="#each-limit-in-words-and-what-to-do" title="Link to this heading">#</a></h3>
-<p>The warnings take their wording from this table
-(<code class="docutils literal notranslate"><span class="pre">tmhp.operating_limits.LIMITS</span></code>). A limit that stops a point is named by
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>; the same limit on a point that runs at a reduced duty is
-named by <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> (the quoted values marked <em>binding</em>).</p>
-<div class="table-wrapper colwidths-given limit-index docutils container">
-<table class="limit-index docutils align-default">
-<colgroup>
-<col style="width: 26.0%" />
-<col style="width: 34.0%" />
-<col style="width: 40.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> / <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code></p></th>
-<th class="head"><p>In words</p></th>
-<th class="head"><p>What to do</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code> (binding)</p></td>
-<td><p>The compressor discharge temperature is above its protection limit
-T_dis_max, even with the suction superheat taken to 0 K and wet
-suction.</p></td>
-<td><p>Reduce the temperature lift (a lower tank or supply temperature, or a
-warmer source), or use a refrigerant that discharges cooler (R290,
-R134a) or the efficiency map of the actual compressor. T_dis_max=&lt;°C&gt;
-sets the limit of another compressor.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;condensing_temperature&quot;</span></code> (binding)</p></td>
-<td><p>The condensing temperature is above T_cond_max, the top of the
-compressor envelope.</p></td>
-<td><p>Lower the temperature the heat is delivered at (the tank set points of
-a boiler), or use a refrigerant with a higher limit (R290, R134a).
-T_cond_max=&lt;°C&gt; sets the limit of another compressor.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pr_above_max</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code> (binding)</p></td>
-<td><p>The compressor pressure ratio is above PR_cycle_max, the single-stage
-limit.</p></td>
-<td><p>Reduce the temperature lift (a lower tank or supply temperature, or a
-warmer source). PR_cycle_max=&lt;ratio&gt; sets the limit of another
-compressor.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">source_fluid_freezing</span></code></p></td>
-<td><p>The source-loop liquid would run below its operating limit, its
-freezing point plus 3 K.</p></td>
-<td><p>Fill the loop with an antifreeze mixture, or a stronger one
-(source_fluid=’MEG-30%’), or take less heat from the source.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code></p></td>
-<td><p>A heat exchanger cannot carry the duty inside its flow range and the
-approach temperatures the search admits.</p></td>
-<td><p>Reduce the request, or enlarge the heat exchanger that is short (its
-UA or its largest flow); failure_detail names the fan limit on the
-ASHPB.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code> (binding)</p></td>
-<td><p>The outdoor coil is short of the evaporator duty at the fan’s largest
-airflow.</p></td>
-<td><p>Reduce the request, or give the outdoor coil and fan of the actual
-unit (UA_ou_rated, dV_fan_a_max).</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;source_heat_exchanger&quot;</span></code> (binding)</p></td>
-<td><p>The source heat exchanger cannot absorb the evaporator duty at the
-approach temperatures the search admits.</p></td>
-<td><p>Reduce the request, raise the source temperature or flow, or enlarge
-the source heat exchanger.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;cycle&quot;</span></code> (binding)</p></td>
-<td><p>A coil is at its largest airflow and the widest approach temperature
-the search admits.</p></td>
-<td><p>Reduce the request, or size the machine for it (hp_capacity scales the
-coils and the compressor).</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_max_speed</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> (binding)</p></td>
-<td><p>The compressor is at its maximum speed (rps_max).</p></td>
-<td><p>Size the machine for the load (hp_capacity), or reduce the request.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code></p></td>
-<td><p>No refrigerant cycle closes at this condition (for example a
-condensing temperature at or above the critical point), or the solved
-cycle is not an operating point.</p></td>
-<td><p>Check the temperatures against the refrigerant’s range and reduce the
-lift or the request; failure_detail names the check where there is
-one.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code></p></td>
-<td><p>The condensing temperature is at or below the water entering the
-condenser, so no heat can flow to the water.</p></td>
-<td><p>Check the tank and water-loop temperatures given for this point.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code></p></td>
-<td><p>The operating-point search did not settle: a numerical failure, not a
-limit of the machine.</p></td>
-<td><p>Treat the point as unsolved (a neighbouring condition usually solves),
-and report a condition that fails repeatedly.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pressure_ratio_limit</span></code></p></td>
-<td><p>The cycle is invalid and its pressure ratio is at PR_cycle_min or
-PR_cycle_max (ground-coupled solve).</p></td>
-<td><p>Reduce the temperature lift (a lower tank or supply temperature, or a
-warmer source).</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code></p></td>
-<td><p>No operating point delivers the request here: at its minimum speed
-rps_min the compressor delivers more at every operating point the
-search tried (the least of them is Q_min [W] of the row), and the unit
-does not run for the request.</p></td>
-<td><p>Use a smaller unit or storage that takes the surplus, or lower
-rps_min if the compressor turns slower.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_capacity_limit</span></code></p></td>
-<td><p>The delivered duty differs from the request for another reason than
-the compressor’s speed limits (ground-coupled solve).</p></td>
-<td><p>Reduce the request, or check the compressor’s speed range against it.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compressor_speed_limit</span></code></p></td>
-<td><p>The compressor-speed solve did not converge (ground-coupled solve).</p></td>
-<td><p>Treat the point as unsolved (a neighbouring condition usually solves),
-and report a condition that fails repeatedly.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">load_hx_capacity_insufficient</span></code></p></td>
-<td><p>The load-side heat exchanger (indoor coil or tank condenser) cannot
-transfer the duty.</p></td>
-<td><p>Reduce the request, or enlarge the load-side heat exchanger.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ground_hx_capacity_insufficient</span></code></p></td>
-<td><p>The ground heat exchanger cannot supply the evaporator duty at any
-approach temperature the search admits.</p></td>
-<td><p>Reduce the request, or enlarge the borefield or its flow.</p></td>
-</tr>
-</tbody>
-</table>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">tmhp.<wbr/>simulation_<wbr/>summary.<wbr/>print_<wbr/>operating_<wbr/>limit_<wbr/>summary(<wbr/>df,</span> <span class="pre">dt_s)</span></code> prints
+them, and <code class="docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>operating_<wbr class="in-text"/>limits.<wbr class="in-text"/>warn_<wbr class="in-text"/>if_<wbr class="in-text"/>operating_<wbr class="in-text"/>limited(<wbr class="in-text"/>df,</span> <span class="pre">dt_s,</span> <span class="pre">who,</span>
+<span class="pre">model)</span></code> gives a frame of <code class="docutils literal notranslate"><span class="pre">step()</span></code> rows the report <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>
+gives.</p>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> reports these limits, in the same words, at the standard
+</details><p id="where-this-is-defined-in-the-code"><code class="docutils literal notranslate"><span class="pre">operating_<wbr/>range()</span></code> reports these limits, in the same words, at the standard
 test conditions of a machine before a simulation is set up: see
 <a class="reference internal" href="../tutorials/standard-conditions.html"><span class="doc">Check a machine at the standard conditions</span></a>.</p>
 </section>
 </section>
-<section id="what-triggers-each-value">
-<h2>What triggers each value<a class="headerlink" href="#what-triggers-each-value" title="Link to this heading">#</a></h2>
-<p>These are implementation details and may shift between releases —
-treat the values themselves as the stable contract, not the
-mechanism. Expand the cards below for the trigger conditions and
-the recommended lever to pull when you hit each one.</p>
-<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-success sd-bg-text-success">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-check-circle" viewBox="0 0 16 16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm1.5 0a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm10.28-1.72-4.5 4.5a.75.75 0 0 1-1.06 0l-2-2a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l1.47 1.47 3.97-3.97a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">none</span></code> — no failure</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The unit either ran or was intentionally off. Check <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code>
-to tell these apart. A running unit can deliver less than requested
-(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>) without reporting a failure.</p>
-</div>
-</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-warning sd-bg-text-warning">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-alert" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> — HX residual exceeded tolerance</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The heat exchanger could not transfer the required duty within the
-search limits. The unit stays off with zero heat and power and
-<code class="docutils literal notranslate"><span class="pre">converged</span> <span class="pre">==</span> <span class="pre">False</span></code>. A boiler reports it when its search of smaller
-duties finds none that runs: otherwise it runs at the duty the search
-finds (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>). ASHPB reports it at once, without
-a search, when its outdoor coil absorbs more than the cycle takes at the
-smallest airflow (<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
-<span class="pre">&quot;outdoor_coil_excess_at_min_airflow&quot;</span></code>): a smaller duty makes that worse.</p>
-<p class="sd-card-text"><strong>What to do.</strong> Treat <code class="docutils literal notranslate"><span class="pre">converged</span></code> as the source of truth
-for “trust this row?” decisions. If the rate of
-<code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> is uncomfortably high, oversize the
-affected HX (design ε-NTU or area) so the iteration has
-more headroom near phase boundaries. On ASHPB, <code class="docutils literal notranslate"><span class="pre">failure_detail</span></code>
-says which fan limit the outdoor coil fails at (see above).</p>
-</div>
-</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-warning sd-bg-text-warning">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-alert" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code> — operating-point search failed</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The search failed numerically, for example if the SciPy optimiser
-exited with <code class="docutils literal notranslate"><span class="pre">success</span> <span class="pre">==</span> <span class="pre">False</span></code>. The unit stays off.</p>
-<p class="sd-card-text"><strong>What to do.</strong> Treat the point as unsolved and report a condition
-that fails repeatedly.</p>
-</div>
-</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-danger sd-bg-text-danger">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-x-circle" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> — cycle was infeasible at this point</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">_calc_state</span></code> found no cycle – the cycle evaluation failed
-numerically – or returned a non-dict, at the
-requested <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> / <code class="docutils literal notranslate"><span class="pre">T0</span></code> / <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> — or, for the
-boilers, returned a state that is not an operating point (see
-<code class="docutils literal notranslate"><span class="pre">failure_detail</span></code> above). The model falls back to the off-mode
-row, with zero heat and power (<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">=</span> <span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">=</span> <span class="pre">0</span></code>).</p>
-<p class="sd-card-text">In the GSHPB and WSHPB cycle search a numerical failure is
-<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> (CoolProp, SciPy), <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> (a SciPy root
-finder out of iterations) or <code class="docutils literal notranslate"><span class="pre">ArithmeticError</span></code>
-(<code class="docutils literal notranslate"><span class="pre">FloatingPointError</span></code> under <code class="docutils literal notranslate"><span class="pre">np.errstate</span></code>, <code class="docutils literal notranslate"><span class="pre">OverflowError</span></code>,
-<code class="docutils literal notranslate"><span class="pre">ZeroDivisionError</span></code>). The WSHPB counts any of them in one cycle
-evaluation as an approach without a cycle; the GSHPB counts a
-<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> the same way and ends the search with
-<code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code> on the other two. Either way the step gets a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. Any
-other exception (<code class="docutils literal notranslate"><span class="pre">KeyError</span></code>, <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>, <code class="docutils literal notranslate"><span class="pre">AttributeError</span></code>,
-…) is a code error: it propagates and is not reported as a
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>.</p>
-<p class="sd-card-text"><strong>What to do.</strong> Usually the requested duty is unreachable
-for the given geometry. Consider increasing the design
-ε-NTU, fan flow, or condenser area; or accept that the
-operating point is genuinely off-limits and let the
-off-mode row stand.</p>
-</div>
-</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-danger sd-bg-text-danger">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-x-circle" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">pr_above_max</span></code> — pressure ratio above the envelope</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The final operating point needs a compressor pressure ratio
-above <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> (checked by
-<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_envelope.check_pr_envelope" title="tmhp.compressor_envelope.check_pr_envelope"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.compressor_envelope.check_pr_envelope()</span></code></a>). The model
-falls back to the off-mode row, with zero heat and power, and says so in its
-<code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code> (the ratio it reached, where the solve left
-one, next to <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>). Nothing is printed to standard output.</p>
-<p class="sd-card-text"><strong>What to do.</strong> Reduce the lift (lower <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> or raise the
-source temperature), or raise <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> if a higher
-single-stage ratio is acceptable for your compressor.</p>
-</div>
-</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-danger sd-bg-text-danger">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-x-circle" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code> — discharge temperature above the limit</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The solved operating point (boilers) or every candidate the search
-tried (ASHP, GSHP) discharges above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even with the suction
-superheat at 0 K and the suction quality at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, and the
-search of smaller duties finds no duty inside the limit. This reason also applies when the
-discharge limit rules out a low-speed request but a larger duty
-would run. A point the control
-<em>does</em> hold runs with
-<code class="docutils literal notranslate"><span class="pre">discharge_control</span> <span class="pre">==</span> <span class="pre">True</span></code>; its <code class="docutils literal notranslate"><span class="pre">dT_ref_superheat</span> <span class="pre">[K]</span></code> and
-<code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[-]</span></code> say how. The defaults are compressor protection settings
-(<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a>). The share of the compressor input that
-leaves the shell instead of reaching the gas is that of the one compressor
-the default maps were measured on (<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>). With the
-default maps the default 15 kW R32 boiler runs at pressure ratios 7.40
-and 9.68 in the A−7/W55 and A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the
-EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
-the nameplate duty), and without the control (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) it
-discharges at 160 and 191 °C there; the control holds 150 °C with a
-suction quality of 0.994 and 0.936. At low speed the efficiency falls and
-the discharge runs hotter: the same boiler against a 55 °C tank at −24 °C
-holds the limit at suction quality 0.90 down to about 1.7 kW (15.7 rev/s)
-and not below, and the pressure ratio caps it at about 2.9 kW. At
-−24.8 °C no duty runs: requests of 0.5 and 1 kW are refused for the
-discharge temperature and those from 1.5 kW for the pressure ratio. Real
-units at such conditions use injection (liquid or vapour) or two-stage
-compression, which the single-stage cycle does not describe.</p>
-<p class="sd-card-text"><strong>What to do.</strong> Treat the point as outside the single-stage envelope.
-For a sensitivity study, <code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code> removes the discharge limit;
-a different protection setting is <code class="docutils literal notranslate"><span class="pre">T_dis_max=&lt;°C&gt;</span></code>, a wetter
-allowed suction <code class="docutils literal notranslate"><span class="pre">x_suction_min=&lt;x&gt;</span></code> (<code class="docutils literal notranslate"><span class="pre">None</span></code> switches the control off).</p>
-</div>
-</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-danger sd-bg-text-danger">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-x-circle" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> — condensing pressure above the envelope</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The compressor would have to discharge at a pressure above the top of
-its envelope (<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, stated as the saturation temperature of
-that pressure). For a boiler this is a tank too hot for the refrigerant:
-the cycle condenses at the tank temperature plus the tank heat
-exchanger’s approach, and the unit reduces its duty as the tank
-approaches the limit (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temperature&quot;</span></code>)
-until even the minimum-speed duty condenses above it. In a dynamic run
-the thermostat normally stops the heat pump before that: an upper set
-point above the tank temperature the envelope allows at the nameplate
-duty is capped there at construction (<code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>,
-<code class="docutils literal notranslate"><span class="pre">T_tank_w_setpoints_requested</span></code>). A called step past that cut-out – a
-stratified tank whose coil-side water is hotter than the sensor, a
-minimum run time – runs at the reduced duty or is an off row with this
-reason.</p>
-<p class="sd-card-text"><strong>What to do.</strong> Choose an upper set point the refrigerant reaches
-(<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less the condenser approach at the nameplate duty,
-<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>), or a refrigerant with a higher limit (R290, R134a). For a
-compressor with a different high-pressure rating give its own
-<code class="docutils literal notranslate"><span class="pre">T_cond_max=&lt;°C&gt;</span></code>; <code class="docutils literal notranslate"><span class="pre">None</span></code> removes the limit for a sensitivity
-study. A zeotropic blend is judged at its dew point: R407C reaches the
-65 °C limit when the cycle’s own (bubble-point) condensing temperature
-is 61.2 °C.</p>
-</div>
-</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-danger sd-bg-text-danger">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-x-circle" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.344 2.343h-.001a8 8 0 0 1 11.314 11.314A8.002 8.002 0 0 1 .234 10.089a8 8 0 0 1 2.11-7.746Zm1.06 10.253a6.5 6.5 0 1 0 9.108-9.275 6.5 6.5 0 0 0-9.108 9.275ZM6.03 4.97 8 6.94l1.97-1.97a.749.749 0 0 1 1.275.326.749.749 0 0 1-.215.734L9.06 8l1.97 1.97a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215L8 9.06l-1.97 1.97a.749.749 0 0 1-1.275-.326.749.749 0 0 1 .215-.734L6.94 8 4.97 6.03a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018Z"></path></svg></span><span class="sd-summary-text"><code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code> — condensing below the water inlet (ASHPB)</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">Inside <code class="docutils literal notranslate"><span class="pre">_calc_state</span></code> the condensing temperature
-<code class="docutils literal notranslate"><span class="pre">T_cond_K</span> <span class="pre">&lt;=</span> <span class="pre">T_tank_w_K</span></code>, so the condenser cannot heat the water.
-The cycle returns no state and the model falls back to the off-mode
-row, with zero heat and power.</p>
-<p class="sd-card-text"><strong>What to do.</strong> Usually the optimiser probed an evaporating
-temperature that is too low for the tank temperature. Move the
-operating point away from the tank temperature or check the
-tank-loop inputs.</p>
-</div>
-</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
-<summary class="sd-summary-title sd-card-header sd-bg-warning sd-bg-text-warning">
-<span class="sd-summary-icon"><svg version="1.1" width="1.0em" height="1.0em" class="sd-octicon sd-octicon-alert" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg></span><span class="sd-summary-text">Ground-coupled reasons</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">pressure_ratio_limit</span></code>, <code class="docutils literal notranslate"><span class="pre">compressor_max_speed</span></code>, <code class="docutils literal notranslate"><span class="pre">compressor_capacity_limit</span></code>,
-<code class="docutils literal notranslate"><span class="pre">compressor_speed_limit</span></code>, <code class="docutils literal notranslate"><span class="pre">load_hx_capacity_insufficient</span></code> and
-<code class="docutils literal notranslate"><span class="pre">ground_hx_capacity_insufficient</span></code> come from the ground-coupled
-solve (see the table above). In all of them the requested duty is
-reported as <em>not met</em>: heat and power are zero and COP is <code class="docutils literal notranslate"><span class="pre">NaN</span></code>.</p>
-<p class="sd-card-text"><strong>What to do.</strong> Check the compressor speed band against the request
-(<code class="docutils literal notranslate"><span class="pre">*_min_speed</span></code>/<code class="docutils literal notranslate"><span class="pre">*_max_speed</span></code>), or enlarge the heat exchanger that
-the name points at (<code class="docutils literal notranslate"><span class="pre">load_hx_*</span></code> or <code class="docutils literal notranslate"><span class="pre">ground_hx_*</span></code>).</p>
-</div>
-</details></section>
-<section id="off-mode-fallback">
-<h2>Off-mode fallback<a class="headerlink" href="#off-mode-fallback" title="Link to this heading">#</a></h2>
-<p>When <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> differs from <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>, the unit is off.
-<code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> and <code class="docutils literal notranslate"><span class="pre">converged</span></code> are false, delivered heat and power are zero,
-and COP is NaN. The row retains the requested duty and any diagnostics
-such as <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>. A steady call reports the failure in one
-<code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> (<a class="reference internal" href="#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>). A dynamic run
-keeps one row per step and reports the failures together at the end.</p>
-</section>
-<section id="where-this-is-defined-in-the-code">
-<h2>Where this is defined in the code<a class="headerlink" href="#where-this-is-defined-in-the-code" title="Link to this heading">#</a></h2>
-<p>All five models report <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> in <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and in
-each step of <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. See the model docstrings.</p>
-<ul class="simple">
-<li><p><a class="reference internal" href="../models/ashpb.html"><span class="doc">Air-source heat pump boiler (ASHPB)</span></a></p></li>
-<li><p><a class="reference internal" href="../models/gshpb.html"><span class="doc">Ground-source heat pump boiler (GSHPB)</span></a></p></li>
-<li><p><a class="reference internal" href="../models/wshpb.html"><span class="doc">Water-source heat pump boiler (WSHPB)</span></a></p></li>
-<li><p><a class="reference internal" href="../models/ashp.html"><span class="doc">Air-source heat pump (ASHP)</span></a></p></li>
-<li><p><a class="reference internal" href="../models/gshp.html"><span class="doc">Ground-source heat pump (GSHP)</span></a></p></li>
-</ul>
-</section>
-</section>
 <div class="moved-sections" hidden><a href="../tutorials/standard-conditions.html" tabindex="-1"><span class="moved-anchor" id="operating-range" data-hash="operating-range"></span><span class="moved-anchor" id="checking-the-standard-conditions-first-operating-range" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1265,12 +975,14 @@ each step of <code class="docutils literal notranslate"><span class="pre">analyz
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

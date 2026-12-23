@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Hot-water tank - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Charging at the condensing limit" href="condensing-limit-charging.html" /><link rel="prev" title="Time step and thermostat" href="thermostat.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/shared/tank.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/drawing.css?v=865f0b15" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="Hot-water tank" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/tank.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="The boilers heat a tank of domestic hot water. By default it is one fully mixed volume with one temperature, T_tank_w [°C]: the tank to start with, and the only one of ASHPB and WSHPB. A GSHPB can ..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
+<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta name="description" content="The boilers heat a tank of domestic hot water. By default it is one fully mixed volume with one temperature, T_tank_w [°C]: the tank to start with, and the only one of ASHPB and WSHPB. A GSHPB can ..." />
+
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../getting-started/index.html">Getting started</a></li><li class="link"><a href="../../models/index.html">Models</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../../tutorials/index.html">How-to guides</a></li><li><a href="../../results/index.html">Results & troubleshooting</a></li><li><a href="../../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="../index.html">Model theory</a></li><li><a href="../../api/index.html">API reference</a></li><li><a href="../../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/installation.html">Install</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../getting-started/minimal-input.html">Size your machine</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../models/solar-and-battery.html">Solar and battery variants</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/borehole-field.html">Configure a borehole field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../results/operating-limits.html">Operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../integrations/compatibility.html">Host compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">Model theory</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Shared submodels</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">Hot-water tank</a></li>
+<li class="toctree-l3"><a class="reference internal" href="condensing-limit-charging.html">Charging at the condensing limit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="fans.html">Fans</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="bore-fields.html">Bore fields and pipe configurations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="loop-liquid.html">Loop liquid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="subsystems.html">Solar collector, PV and battery</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/models/gshp.html">GSHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#the-balance-of-a-step">The balance of a step</a></li>
+<li><a class="reference internal" href="#what-a-run-reports-about-the-hot-water">What a run reports about the hot water</a></li>
+<li><a class="reference internal" href="#a-tank-whose-level-varies">A tank whose level varies</a></li>
+<li><a class="reference internal" href="#a-tank-with-layers">A tank with layers</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">Model theory</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Shared submodels</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Hot-water tank</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="hot-water-tank">
+<span id="tank-balance"></span><h1>Hot-water tank<a class="headerlink" href="#hot-water-tank" title="Link to this heading">#</a></h1>
+<p>The boilers heat a tank of domestic hot water. By default it is one fully mixed volume with one
+temperature, <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code>: the tank to start with, and the only one of ASHPB and WSHPB. A GSHPB can
+resolve the layers of its tank instead (<a class="reference internal" href="#gshpb-tank-backends"><span class="std std-ref">A tank with layers</span></a>). Choose layers when the question is
+how hot the water leaves the tank, or where in the tank the coil should sit. Whichever tank it is, the
+thermostat reads the mean temperature.</p>
+<figure class="tmhp-drawing" id="tank-models-drawing"><svg role="img" aria-label="Three tanks side by side. The lumped tank has one temperature, which the water leaves at and the thermostat reads. The stratified tank is divided into layers from hot at the top to cold at the bottom, with a coil over its whole height. The hybrid tank has the same layers and a sharp front between hot and cold water, with a coil in its lowest layer. In both the water leaves at the temperature of the top, and the thermostat reads the mean." class="dw-drawing dw-wide" style="max-width:768px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 300">
+  <text class="dw-code dw-strong" x="8" y="16">"lumped"</text>
+  <text class="dw-small" x="76.8" y="16">one temperature</text>
+  <rect class="dw-box" x="8" y="58" width="96" height="200"/>
+  <rect class="dw-wash is-heat" x="8" y="58" width="96" height="200"/>
+  <rect class="dw-wash is-heat" x="8" y="58" width="96" height="200"/>
+  <path class="dw-flow is-heat" d="M22 88H57.92v20H22v20H57.92v20H22v20H57.92v20H22v20H57.92v20H22v20H57.92"/>
+  <path class="dw-flow is-heat" d="M82.88 58V38H120"/>
+  <path class="dw-head is-heat" d="M128 38l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M126 276H82.88V265"/>
+  <path class="dw-head is-water" d="M82.88 258l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="134" y="42">T_tank_w</text>
+  <text class="dw-small" x="134" y="280">mains water</text>
+  <path class="dw-line" d="M111 59h8M111 257h8M115 59v198"/>
+  <text class="dw-code" x="126" y="156">T_tank_w</text>
+  <text class="dw-small" x="126" y="172">for the thermostat</text>
+  <text class="dw-code dw-strong" x="270" y="16">"stratified"</text>
+  <text class="dw-small" x="369.2" y="16">layers</text>
+  <rect class="dw-box" x="270" y="58" width="96" height="200"/>
+  <rect class="dw-wash is-heat" x="270" y="58" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="58" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="58" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="58" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="78" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="78" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="78" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="78" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="98" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="98" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="98" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="118" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="118" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="118" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="138" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="138" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="158" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="178" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="198" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="198" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="218" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="218" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="218" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="238" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="238" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="238" width="96" height="20"/>
+  <path class="dw-line" d="M270 78h96M270 98h96M270 118h96M270 138h96M270 158h96M270 178h96M270 198h96M270 218h96M270 238h96"/>
+  <path class="dw-flow is-heat" d="M284 88H319.92v20H284v20H319.92v20H284v20H319.92v20H284v20H319.92v20H284v20H319.92"/>
+  <path class="dw-flow is-heat" d="M344.88 58V38H382"/>
+  <path class="dw-head is-heat" d="M390 38l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M388 276H344.88V265"/>
+  <path class="dw-head is-water" d="M344.88 258l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="396" y="42">T_tank_w_out</text>
+  <text class="dw-small" x="396" y="280">mains water</text>
+  <path class="dw-line" d="M373 59h8M373 257h8M377 59v198"/>
+  <text class="dw-code" x="388" y="156">T_tank_w</text>
+  <text class="dw-small" x="388" y="172">the mean</text>
+  <text class="dw-code" x="388" y="69">T_tank_w_top</text>
+  <text class="dw-code" x="388" y="256">T_tank_w_bottom</text>
+  <text class="dw-code dw-strong" x="532" y="16">"hybrid"</text>
+  <text class="dw-small" x="600.8" y="16">layers, sharp front</text>
+  <rect class="dw-box" x="532" y="58" width="96" height="200"/>
+  <rect class="dw-wash is-heat" x="532" y="58" width="96" height="112"/>
+  <rect class="dw-wash is-heat" x="532" y="58" width="96" height="112"/>
+  <rect class="dw-wash is-heat" x="532" y="58" width="96" height="112"/>
+  <rect class="dw-wash is-heat" x="532" y="58" width="96" height="112"/>
+  <rect class="dw-wash is-water" x="532" y="170" width="96" height="88"/>
+  <rect class="dw-wash is-water" x="532" y="170" width="96" height="88"/>
+  <rect class="dw-wash is-water" x="532" y="170" width="96" height="88"/>
+  <path class="dw-line" d="M532 78h96M532 98h96M532 118h96M532 138h96M532 158h96M532 178h96M532 198h96M532 218h96M532 238h96"/>
+  <path class="dw-flow is-ink" d="M526 170h108"/>
+  <path class="dw-flow is-heat" d="M546 243.6H581.92v9H546"/>
+  <path class="dw-flow is-heat" d="M606.88 58V38H644"/>
+  <path class="dw-head is-heat" d="M652 38l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M650 276H606.88V265"/>
+  <path class="dw-head is-water" d="M606.88 258l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="658" y="42">T_tank_w_out</text>
+  <text class="dw-small" x="658" y="280">mains water</text>
+  <path class="dw-line" d="M635 59h8M635 257h8M639 59v198"/>
+  <text class="dw-code" x="650" y="156">T_tank_w</text>
+  <text class="dw-small" x="650" y="172">the mean</text>
+  <text class="dw-code" x="650" y="69">T_tank_w_top</text>
+  <text class="dw-code" x="650" y="256">T_tank_w_bottom</text>
+</svg>
+<svg role="img" aria-label="Three tanks side by side. The lumped tank has one temperature, which the water leaves at and the thermostat reads. The stratified tank is divided into layers from hot at the top to cold at the bottom, with a coil over its whole height. The hybrid tank has the same layers and a sharp front between hot and cold water, with a coil in its lowest layer. In both the water leaves at the temperature of the top, and the thermostat reads the mean." class="dw-drawing dw-narrow" style="max-width:342px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 690">
+  <text class="dw-code dw-strong" x="8" y="16">"lumped"</text>
+  <text class="dw-small" x="76.8" y="16">one temperature</text>
+  <rect class="dw-box" x="8" y="58" width="120" height="140"/>
+  <rect class="dw-wash is-heat" x="8" y="58" width="120" height="140"/>
+  <rect class="dw-wash is-heat" x="8" y="58" width="120" height="140"/>
+  <path class="dw-flow is-heat" d="M22 79H70.4v14H22v14H70.4v14H22v14H70.4v14H22v14H70.4v14H22v14H70.4"/>
+  <path class="dw-flow is-heat" d="M101.6 58V38H144"/>
+  <path class="dw-head is-heat" d="M152 38l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M150 216H101.6V205"/>
+  <path class="dw-head is-water" d="M101.6 198l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="158" y="42">T_tank_w</text>
+  <text class="dw-small" x="158" y="220">mains water</text>
+  <path class="dw-line" d="M135 59h8M135 197h8M139 59v138"/>
+  <text class="dw-code" x="150" y="126">T_tank_w</text>
+  <text class="dw-small" x="150" y="142">for the thermostat</text>
+  <text class="dw-code dw-strong" x="8" y="250">"stratified"</text>
+  <text class="dw-small" x="107.2" y="250">layers</text>
+  <rect class="dw-box" x="8" y="292" width="120" height="140"/>
+  <rect class="dw-wash is-heat" x="8" y="292" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="292" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="292" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="292" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="306" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="306" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="306" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="306" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="320" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="320" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="320" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="334" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="334" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="334" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="348" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="348" width="120" height="14"/>
+  <rect class="dw-wash is-heat" x="8" y="362" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="376" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="390" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="390" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="404" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="404" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="404" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="418" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="418" width="120" height="14"/>
+  <rect class="dw-wash is-water" x="8" y="418" width="120" height="14"/>
+  <path class="dw-line" d="M8 306h120M8 320h120M8 334h120M8 348h120M8 362h120M8 376h120M8 390h120M8 404h120M8 418h120"/>
+  <path class="dw-flow is-heat" d="M22 313H70.4v14H22v14H70.4v14H22v14H70.4v14H22v14H70.4v14H22v14H70.4"/>
+  <path class="dw-flow is-heat" d="M101.6 292V272H144"/>
+  <path class="dw-head is-heat" d="M152 272l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M150 450H101.6V439"/>
+  <path class="dw-head is-water" d="M101.6 432l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="158" y="276">T_tank_w_out</text>
+  <text class="dw-small" x="158" y="454">mains water</text>
+  <path class="dw-line" d="M135 293h8M135 431h8M139 293v138"/>
+  <text class="dw-code" x="150" y="360">T_tank_w</text>
+  <text class="dw-small" x="150" y="376">the mean</text>
+  <text class="dw-code" x="150" y="303">T_tank_w_top</text>
+  <text class="dw-code" x="150" y="430">T_tank_w_bottom</text>
+  <text class="dw-code dw-strong" x="8" y="484">"hybrid"</text>
+  <text class="dw-small" x="76.8" y="484">layers, sharp front</text>
+  <rect class="dw-box" x="8" y="526" width="120" height="140"/>
+  <rect class="dw-wash is-heat" x="8" y="526" width="120" height="78.4"/>
+  <rect class="dw-wash is-heat" x="8" y="526" width="120" height="78.4"/>
+  <rect class="dw-wash is-heat" x="8" y="526" width="120" height="78.4"/>
+  <rect class="dw-wash is-heat" x="8" y="526" width="120" height="78.4"/>
+  <rect class="dw-wash is-water" x="8" y="604.4" width="120" height="61.6"/>
+  <rect class="dw-wash is-water" x="8" y="604.4" width="120" height="61.6"/>
+  <rect class="dw-wash is-water" x="8" y="604.4" width="120" height="61.6"/>
+  <path class="dw-line" d="M8 540h120M8 554h120M8 568h120M8 582h120M8 596h120M8 610h120M8 624h120M8 638h120M8 652h120"/>
+  <path class="dw-flow is-ink" d="M2 604.4h132"/>
+  <path class="dw-flow is-heat" d="M22 655.92H70.4v6.3H22"/>
+  <path class="dw-flow is-heat" d="M101.6 526V506H144"/>
+  <path class="dw-head is-heat" d="M152 506l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M150 684H101.6V673"/>
+  <path class="dw-head is-water" d="M101.6 666l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="158" y="510">T_tank_w_out</text>
+  <text class="dw-small" x="158" y="688">mains water</text>
+  <path class="dw-line" d="M135 527h8M135 665h8M139 527v138"/>
+  <text class="dw-code" x="150" y="594">T_tank_w</text>
+  <text class="dw-small" x="150" y="610">the mean</text>
+  <text class="dw-code" x="150" y="537">T_tank_w_top</text>
+  <text class="dw-code" x="150" y="664">T_tank_w_bottom</text>
+</svg>
+<figcaption><p>The three values of <code class="docutils literal notranslate"><span class="pre">tank_model</span></code>, with the results each reports. The coil of a layered tank spans
+all layers or sits in one of them (<code class="docutils literal notranslate"><span class="pre">condenser_node</span></code>); either tank takes either coil. In the mixed
+tank the place of the condenser makes no difference.</p>
+</figcaption></figure>
+<section id="the-balance-of-a-step">
+<h2>The balance of a step<a class="headerlink" href="#the-balance-of-a-step" title="Link to this heading">#</a></h2>
+<p>A step balances the heat of the condenser and of any solar collector or lamp, the hot water drawn, the
+mains water that replaces it and the loss through the wall. The balance is implicit: the draw and the
+loss act at the temperature of the end of the step, which is the <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code> of the row.
+<a class="reference internal" href="thermostat.html#time-step-and-thermostat"><span class="std std-ref">Time step and thermostat</span></a> says when the compressor runs inside the step and at which tank
+temperature its cycle is solved.</p>
+<p>A tank in a cold room cools below the mains temperature; the model does not hold it there.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">If the balance has no solution</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">A step whose balance has no root is solved again by bracketing over 0–⁠200 °C. If there is no
+solution in that range either, the step is taken explicitly with the whole heat rate (heat pump,
+draw, loss, subsystems) and a <code class="docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>_tank_<wbr class="in-text"/>solve.<wbr class="in-text"/>Tank<wbr class="in-text"/>Solve<wbr class="in-text"/>Warning</span></code> names it.</p>
+</div>
+</details></section>
+<section id="what-a-run-reports-about-the-hot-water">
+<span id="tank-hot-water-request"></span><h2>What a run reports about the hot water<a class="headerlink" href="#what-a-run-reports-about-the-hot-water" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Q_dhw_<wbr/>request</span> <span class="pre">[W]</span></code> is the heat the scheduled draw asks for: water at the set point <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>,
+counted from the mains temperature. <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> is the part not delivered, because the tank was
+colder than the set point or a tank with a varying level ran short. <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> warns once
+when a run leaves demand unmet (<code class="docutils literal notranslate"><span class="pre">tmhp.dhw.DHWUnmetWarning</span></code>); <a class="reference internal" href="../../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a> gives the totals of
+the run.</p>
+<p>The steps on which the thermostat called and the compressor could not run, or ran below its nameplate
+duty, are summed up in one <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> at the end of the run. It counts them by limit
+and says what they did to the tank (<a class="reference internal" href="../../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
+</section>
+<section id="a-tank-whose-level-varies">
+<span id="tank-level"></span><h2>A tank whose level varies<a class="headerlink" href="#a-tank-whose-level-varies" title="Link to this heading">#</a></h2>
+<p>The tank stays full by default: mains water replaces each litre drawn. With <code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code>
+the draw lowers the level instead. A make-up valve opens when the level reaches
+<code class="docutils literal notranslate"><span class="pre">tank_level_lower_bound</span></code> (0.5) and admits <code class="docutils literal notranslate"><span class="pre">dV_tank_w_in_refill</span></code> (1 L/⁠s) until it is back at
+<code class="docutils literal notranslate"><span class="pre">tank_level_upper_bound</span></code> (1.0). A step can refill for part of its length. The step balances the water
+and its energy together, with the draw at the end-of-step temperature:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[L_1 = L_0 + (\dot V_\mathrm{in} - \dot V_\mathrm{out})\,\Delta t / V\]</div>
+</div>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\begin{split}\begin{aligned}
+&amp; C_\mathrm{full}\,(L_1 T_1 - L_0 T_0) / \Delta t \\
+&amp; \quad = Q + \rho c\,(\dot V_\mathrm{in} T_\mathrm{in} - \dot V_\mathrm{out} T_1) \\
+&amp; \qquad {} - UA\,(T_1 - T_\mathrm{sur})
+\end{aligned}\end{split}\]</div>
+</div>
+<p>Here <code class="docutils literal notranslate"><span class="pre">L</span></code> is the level and <code class="docutils literal notranslate"><span class="pre">T</span></code> the tank temperature, at the start (0) and the end (1) of the step;
+<code class="docutils literal notranslate"><span class="pre">V</span></code> is the volume of the tank and <code class="docutils literal notranslate"><span class="pre">C_full</span></code> its heat capacity when full, <code class="docutils literal notranslate"><span class="pre">Q</span></code> the heat of the condenser
+and any collector, and <code class="docutils literal notranslate"><span class="pre">T_sur</span></code> the temperature of the room.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tank_<wbr/>level</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_tank_w_out</span> <span class="pre">[m3/s]</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_tank_w_in</span> <span class="pre">[m3/s]</span></code> are the values that balance used,
+and <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out</span> <span class="pre">[m3/s]</span></code> is the mixed water delivered. The loss <code class="docutils literal notranslate"><span class="pre">UA_tank_wall</span></code> does not depend on
+the level.</p>
+<p><code class="docutils literal notranslate"><span class="pre">prevent_<wbr/>simultaneous_<wbr/>flow=<wbr/>True</span></code> acts on a tank kept full instead: a step that draws takes no make-up,
+and a step without a draw refills at <code class="docutils literal notranslate"><span class="pre">dV_tank_w_in_refill</span></code> until the tank is full, so the level varies;
+with <code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> it changes nothing.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The lowest level, and a draw too large for the tank</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The tank never drains below <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code> (0.1 % of its volume): a draw beyond what it
+holds plus its make-up is cut, and the cut is reported as <code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_unmet</span> <span class="pre">[m3/s]</span></code>. A run
+of a level-varying tank starts with <code class="docutils literal notranslate"><span class="pre">tank_level_init</span></code> of at least <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>.</p>
+<p class="sd-card-text">A draw that would replace the whole tank in less than 10 s
+(<code class="docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>_validation.<wbr class="in-text"/>DHW_<wbr class="in-text"/>TANK_<wbr class="in-text"/>TURNOVER_<wbr class="in-text"/>MIN_S</span></code>: 15 L/⁠s for the 151 L default tank) is refused as
+a unit slip – the schedule is in m³/⁠s, and a value in L/⁠s or L/⁠min lands far above it; the same
+check applies to GSHPB, WSHPB and <code class="docutils literal notranslate"><span class="pre">step()</span></code>.</p>
+</div>
+</details></section>
+<section id="a-tank-with-layers">
+<span id="gshpb-tank-backends"></span><h2>A tank with layers<a class="headerlink" href="#a-tank-with-layers" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Ground<wbr/>Source<wbr/>Heat<wbr/>Pump<wbr/>Boiler</span></code> takes <code class="docutils literal notranslate"><span class="pre">tank_model</span></code>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;lumped&quot;</span></code>, the default, is the mixed tank.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;stratified&quot;</span></code> divides it into <code class="docutils literal notranslate"><span class="pre">n_tank_nodes</span></code> layers (10), the nodes of the model, each with its own
+temperature (<a class="reference internal" href="../../api/support/subsystems.html#tmhp.stratified_tank.StratifiedTank" title="tmhp.stratified_tank.StratifiedTank"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>stratified_<wbr class="in-text"/>tank.<wbr class="in-text"/>Stratified<wbr class="in-text"/>Tank</span></code></a>). The boundary between hot and cold water
+widens as it moves, the more so the fewer the layers.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;hybrid&quot;</span></code> has the same layers and follows that boundary itself
+(<a class="reference internal" href="../../api/support/subsystems.html#tmhp.hybrid_tank.HybridStratifiedTank" title="tmhp.hybrid_tank.HybridStratifiedTank"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>hybrid_<wbr class="in-text"/>tank.<wbr class="in-text"/>Hybrid<wbr class="in-text"/>Stratified<wbr class="in-text"/>Tank</span></code></a>): it stays a sharp front between the water drawn in and
+the water stored.</p></li>
+</ul>
+<p>The condenser is a coil in the tank. Its conductance <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> is spread evenly over the layers, or
+all of it is in one, <code class="docutils literal notranslate"><span class="pre">condenser_node</span></code> (0 is the top). Three things then differ from the mixed tank:</p>
+<ul class="simple">
+<li><p><strong>The cycle condenses near the water it heats.</strong> Heat flows only into water colder than the
+refrigerant. With cold water at the bottom and hot water above it, only the cold layers take heat, and
+the cycle condenses near them, below what the mean temperature would give. In a mixed tank the two
+agree.</p></li>
+<li><p><strong>The compressor can stop before the mean reaches the set point.</strong> The water around the coil has its
+own cut-out (<a class="reference internal" href="../../results/operating-limits.html#condensing-limit"><span class="std std-ref">Condensing limit (T_cond_max)</span></a>), and the compressor holds it there, with
+<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>.</p></li>
+<li><p><strong>The water leaves hotter than the mean.</strong> <code class="docutils literal notranslate"><span class="pre">T_tank_w_out</span> <span class="pre">[°C]</span></code> is the temperature of the water that
+left the top during the step. The top layer can be several kelvin above <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code>. After a
+large draw a hot top still gives the scheduled heat, where the mixed tank would give lukewarm water.</p></li>
+</ul>
+<p>A layered tank takes no collector, PV array or UV lamp (<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>), stays full
+(<code class="docutils literal notranslate"><span class="pre">prevent_<wbr class="in-text"/>simultaneous_<wbr class="in-text"/>flow=<wbr class="in-text"/>True</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>) and refuses
+<code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-text"/>limit_<wbr class="in-text"/>control=<wbr class="in-text"/>&quot;reduce_<wbr class="in-text"/>duty&quot;</span></code>.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The heat each layer takes, and the temperature the cycle condenses at</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> is the conductance of the tank heat exchanger at the circulation flow (1,141 W/⁠K
+for the default machine); it equals <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> (1,999 W/⁠K) only for a coil without
+circulating water (<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code>).</p>
+<p class="sd-card-text">The coil exchanges while the compressor runs. Over a step node <code class="docutils literal notranslate"><span class="pre">i</span></code> receives <code class="docutils literal notranslate"><span class="pre">f·K_i·(T_end</span> <span class="pre">−</span>
+<span class="pre">T_i)⁺</span></code>, with <code class="docutils literal notranslate"><span class="pre">K_i</span></code> the node’s share of <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code>, <code class="docutils literal notranslate"><span class="pre">f</span></code> the row’s <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span></code>,
+<code class="docutils literal notranslate"><span class="pre">T_i</span></code> the node’s end-of-step temperature and <code class="docutils literal notranslate"><span class="pre">T_end</span></code> the exchanger temperature at which the
+nodes receive the step’s condenser heat <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>, solved by the tank step: the condensing
+temperature the run ends on.</p>
+<p class="sd-card-text">A node as hot as the refrigerant receives nothing and no node is heated past <code class="docutils literal notranslate"><span class="pre">T_end</span></code>.</p>
+<p class="sd-card-text">A one-node <code class="docutils literal notranslate"><span class="pre">&quot;stratified&quot;</span></code> tank reproduces <code class="docutils literal notranslate"><span class="pre">&quot;lumped&quot;</span></code>.</p>
+<p class="sd-card-text">The cycle of a step is solved at the <strong>mean</strong> of the condensing temperatures its run passes
+through, as the lumped tank solves it at the mean tank temperature of the run: the power of a
+step is the power along that path, not the power at the temperature the run ends on.</p>
+<p class="sd-card-text">The mean is the thermostat’s mean tank temperature of the run plus how far the coil’s condensing
+level lies above the tank’s mean, read from trial steps of the node model over the run.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">T_ref_<wbr/>cond_<wbr/>sat_l</span> <span class="pre">[°C]</span></code> is that mean; <code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_l_peak</span> <span class="pre">[°C]</span></code> is the highest condensing
+temperature of the step (the level the run ends on when it warms its water), which is the one no
+heated water exceeds.</p>
+<p class="sd-card-text">A long step therefore pays for the condenser its run had: a coil over the whole tank, 55 to 65 °C without a draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped tank
+does.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The cut-out at the coil</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The <em>envelope stop</em> is the tank temperature at which the nameplate duty condenses on
+<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> (<a class="reference internal" href="../../results/operating-limits.html#condensing-limit"><span class="std std-ref">Condensing limit (T_cond_max)</span></a>).</p>
+<p class="sd-card-text">The water around the coil can reach the envelope stop while the mean the thermostat reads is
+still below the set point. The in-step thermostat stops the compressor when the coil’s
+condensing level reaches the limit: after the run time at the nameplate duty that trial steps of
+the node model give for it (not at a mean temperature: with a large draw the coil’s water warms
+while the mean falls).</p>
+<p class="sd-card-text">While the call stands it then holds the coil’s water there: it runs the share of the rest of the
+step that delivers the heat the water loses (to the draw, the nodes below, the wall), never more
+than the nameplate duty at any moment – when a cold front reaches the coil inside a long step
+the hold lasts until it would take more, and the compressor then runs flat out while the coil’s
+water cools.</p>
+<p class="sd-card-text">The row is a normal one (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span>
+<span class="pre">&quot;condensing_limit&quot;</span></code>), and the condensing temperature never needs to go above the limit.</p>
+<p class="sd-card-text">With a top coil, R290, over 6 h the heat delivered agrees from 60 s to 600 s steps (0.240 kWh),
+and so does the electricity (0.0888 and 0.0887 kWh).</p>
+<p class="sd-card-text">The condensing temperature a step ends on is not taken above the condensing limit. A step whose
+heat would need more is held instead: the heat goes to the coil’s nodes below the envelope stop
+and none is heated past it; if they cannot take all of it the row’s <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span></code>, heat
+and power are what they took (<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>) and the thermostat call
+stands. It is the same run in the next step, not a new start.</p>
+<p class="sd-card-text">A coil that reaches its envelope stop while the mean the thermostat reads is at the upper set
+point (within 0.5 K) has satisfied the thermostat: the call ends and the tank cools to the lower
+bound before the next start, as in the lumped tank.</p>
+<p class="sd-card-text">The two coincide whenever the set point is the envelope’s own – a requested set point above the
+envelope stop is capped at it (R32: 65 to 58.0 °C) – and the coil spans the tank.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Step length</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Results of a multi-node tank agree between 60 s and 600 s steps within about 2 % of heat and 5 %
+of electricity, the lumped tank’s own margin (<code class="docutils literal notranslate"><span class="pre">tank_model=&quot;stratified&quot;</span></code> with a top coil, R290,
+mixed water drawn at 6 L/⁠min for an hour: the tank gives 206 and 210 L of it and is refilled
+with as much as it gives; 5.85 and 5.98 kWh of heat, 2.06 and 2.13 kWh of electricity).</p>
+<p class="sd-card-text">What remains is the node model’s time resolution: the cold front of a draw smears faster in long
+steps (<code class="docutils literal notranslate"><span class="pre">docs/<wbr class="in-text"/>tank_<wbr class="in-text"/>backends/<wbr class="in-text"/>tank_<wbr class="in-text"/>backends.md</span></code>). The trial steps that read the coil’s level draw
+what the step itself does (the mixing valve takes more tank water as the top cools), and the top
+node ends a step at the envelope stop at most.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The heat a run accounts for</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The thermostat reads the volume-average temperature <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code>, so on/off timing and
+delivered heat follow the lumped tank; with a coil that reaches the top, the top node can sit
+several kelvin above <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> while staying below <code class="docutils literal notranslate"><span class="pre">T_cond</span></code>.</p>
+<p class="sd-card-text">The tank balance draws the hot water from the top node, not at the mean: the two take the same
+heat while both are above the mixing set point, and a tank a draw has left cold under a hot top
+still gives the scheduled heat (the lumped balance would give lukewarm water, and a mean that
+rises while the tank’s falls).</p>
+<p class="sd-card-text">Hot water leaves from the top: the mixing valve, <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_tank_w_out</span></code> and
+<code class="docutils literal notranslate"><span class="pre">X_tank_w_out</span></code> use <code class="docutils literal notranslate"><span class="pre">T_tank_w_out</span> <span class="pre">[°C]</span></code>, the temperature of the water that left during the
+step. The multi-node modes add <code class="docutils literal notranslate"><span class="pre">T_tank_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">T_tank_w_top</span></code>, <code class="docutils literal notranslate"><span class="pre">T_tank_w_bottom</span></code> and
+<code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_l_peak</span></code> to the result, and <code class="docutils literal notranslate"><span class="pre">Q_tank_loss</span></code> is the wall loss of the node
+profile.</p>
+<p class="sd-card-text">Each run closes <code class="docutils literal notranslate"><span class="pre">Σ</span> <span class="pre">Q_ref_tank·dt</span> <span class="pre">=</span> <span class="pre">C_tank·ΔT_tank_w</span> <span class="pre">+</span> <span class="pre">Σ</span> <span class="pre">ρc·dV_<wbr class="in-text"/>tank_<wbr class="in-text"/>w_<wbr class="in-text"/>out·(T_<wbr class="in-text"/>tank_<wbr class="in-text"/>w_<wbr class="in-text"/>out</span> <span class="pre">−</span>
+<span class="pre">T_tank_w_in)·dt</span> <span class="pre">+</span> <span class="pre">Σ</span> <span class="pre">Q_tank_loss·dt</span></code>. The storage exergy <code class="docutils literal notranslate"><span class="pre">Xst_tank</span></code> is still evaluated at the
+mean temperature.</p>
+</div>
+</details></section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 23, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="thermostat.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Time step and thermostat</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="condensing-limit-charging.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Charging at the condensing limit</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
+      <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

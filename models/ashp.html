@@ -13,8 +13,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/operating-map.css?v=729980b5" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +37,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="(air-to-air) heats or cools a room using outdoor air. Specify a negative load for heating and a positive load for cooling. Validation: compared with the catalogues of 5 Daikin units, with the libra..." />
 
-    <meta property="article:modified_time" content="2026-12-23T12:14:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +144,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +182,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +198,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -208,6 +219,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#base-usage">Base usage</a></li>
 <li><a class="reference internal" href="#inputs">Inputs</a></li>
 <li><a class="reference internal" href="#key-results">Key results</a></li>
+<li><a class="reference internal" href="#operating-range">Operating range</a></li>
 <li><a class="reference internal" href="#common-failures">Common failures</a></li>
 <li><a class="reference internal" href="#api-reference">API reference</a></li>
 </ul>
@@ -249,14 +261,15 @@ data-aria-dark="Switch to auto color mode">
 <p><span class="glossary" data-term="ashp">ASHP</span> (air-to-air) heats or cools a room using outdoor air. Specify a negative load
 for heating and a positive load for cooling.</p>
 <p><strong>Validation:</strong> compared with the catalogues of 5 Daikin units, with the library’s defaults: COP
-MAPE 10.1 %, bias −9.3 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
+MAPE 10.1 %, bias −9.3 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
 are shown but not scored (<a class="reference internal" href="../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a>).</p>
 <div class="model-navigation docutils container">
 <p><a class="reference internal" href="#base-usage">Base usage</a>
 <a class="reference internal" href="#inputs">Inputs</a>
 <a class="reference internal" href="#key-results">Key results</a>
+<a class="reference internal" href="#operating-range">Operating range</a>
 <a class="reference internal" href="#common-failures">Common failures</a>
-<a class="reference internal" href="../concepts/models/ashp.html"><span class="doc">Model theory</span><span class="moved-anchor" id="ashp-frost"></span><span class="moved-anchor" id="ashp-frost-coil"></span><span class="moved-anchor" id="ashp-frost-adjustment"><span id="id3"></span></span><span class="moved-anchor" id="ashp-frost-load"></span><span class="moved-anchor" id="ashp-frost-load-cop"><span id="id4"></span></span><span class="moved-anchor" id="ashp-frost-dry"></span><span class="moved-anchor" id="ashp-frost-band"></span><span class="moved-anchor" id="ashp-frost-band-cop"><span id="id5"></span></span><span class="moved-anchor" id="ashp-frost-band-capacity"><span id="id6"></span></span><span class="moved-anchor" id="ashp-frost-band-figure"><span id="id7"></span></span><span class="moved-anchor" id="ashp-frost-season-energy"><span id="id8"></span></span><span class="moved-anchor" id="ashp-theory"></span><span class="moved-anchor" id="overview"></span><span class="moved-anchor" id="source-side-mechanics"></span><span class="moved-anchor" id="ashp-fan-control"></span><span class="moved-anchor" id="fan-flows-the-point-of-least-power"></span><span class="moved-anchor" id="ashp-fan-cop"><span id="id1"></span></span><span class="moved-anchor" id="ashp-air-density"></span><span class="moved-anchor" id="air-density"></span><span class="moved-anchor" id="sink-side-mechanics"></span><span class="moved-anchor" id="ashp-indoor-airflow"></span><span class="moved-anchor" id="indoor-airflow"></span><span class="moved-anchor" id="ashp-wet-coil"></span><span class="moved-anchor" id="wet-indoor-coil-cooling"></span><span class="moved-anchor" id="ashp-cooling-balance"><span id="id2"></span></span><span class="moved-anchor" id="ashp-wet-outdoor-coil"></span><span class="moved-anchor" id="wet-outdoor-coil-heating"></span><span class="moved-anchor" id="ashp-part-load"></span><span class="moved-anchor" id="part-load-the-bottom-of-the-range-and-unmet-load"></span><span class="moved-anchor" id="frost-and-defrost"></span><span class="moved-anchor" id="ashp-sensible-request"></span><span class="moved-anchor" id="a-request-on-the-room-s-sensible-load"></span><span class="moved-anchor" id="cop-boundary"></span><span class="moved-anchor" id="references"></span></a>
+<a class="reference internal" href="../concepts/models/ashp.html"><span class="doc">Model theory</span><span class="moved-anchor" id="ashp-frost"></span><span class="moved-anchor" id="ashp-frost-coil"></span><span class="moved-anchor" id="ashp-frost-adjustment"><span id="id3"></span></span><span class="moved-anchor" id="ashp-frost-load"></span><span class="moved-anchor" id="ashp-frost-load-cop"><span id="id4"></span></span><span class="moved-anchor" id="ashp-frost-dry"></span><span class="moved-anchor" id="ashp-frost-band"></span><span class="moved-anchor" id="ashp-frost-band-cop"><span id="id5"></span></span><span class="moved-anchor" id="ashp-frost-band-capacity"><span id="id6"></span></span><span class="moved-anchor" id="ashp-frost-band-figure"><span id="id7"></span></span><span class="moved-anchor" id="ashp-frost-season-energy"><span id="id8"></span></span><span class="moved-anchor" id="ashp-theory"></span><span class="moved-anchor" id="overview"></span><span class="moved-anchor" id="what-the-power-and-the-cop-include"></span><span class="moved-anchor" id="ashp-part-load"></span><span class="moved-anchor" id="part-load-the-bottom-of-the-range-and-unmet-load"></span><span class="moved-anchor" id="ashp-wet-coil"></span><span class="moved-anchor" id="coils-in-humid-air"></span><span class="moved-anchor" id="ashp-coil-humid-air"></span><span class="moved-anchor" id="wet-indoor-coil-cooling"></span><span class="moved-anchor" id="ashp-cooling-balance"><span id="id2"></span></span><span class="moved-anchor" id="ashp-wet-outdoor-coil"></span><span class="moved-anchor" id="wet-outdoor-coil-heating"></span><span class="moved-anchor" id="fans-and-air"></span><span class="moved-anchor" id="ashp-fan-control"></span><span class="moved-anchor" id="fan-flows-the-point-of-least-power"></span><span class="moved-anchor" id="ashp-fan-flow-power"></span><span class="moved-anchor" id="ashp-fan-cop"><span id="id1"></span></span><span class="moved-anchor" id="ashp-indoor-airflow"></span><span class="moved-anchor" id="indoor-airflow"></span><span class="moved-anchor" id="ashp-air-density"></span><span class="moved-anchor" id="air-density"></span><span class="moved-anchor" id="ashp-sensible-request"></span><span class="moved-anchor" id="a-request-on-the-room-s-sensible-load"></span><span class="moved-anchor" id="ashp-two-requests"></span><span class="moved-anchor" id="cop-boundary"></span><span class="moved-anchor" id="source-side-mechanics"></span><span class="moved-anchor" id="sink-side-mechanics"></span><span class="moved-anchor" id="frost-and-defrost"></span><span class="moved-anchor" id="references"></span></a>
 <a class="reference internal" href="../api/models/ashp.html"><span class="doc">API reference</span><span class="moved-anchor" id="air-source-space-conditioning-api-ashp"></span><span class="moved-anchor" id="airsourceheatpump"></span><span class="moved-anchor" id="module-tmhp.air_source_heat_pump"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.OBJ_CAPACITY_LIMITED"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.OBJ_INFEASIBLE"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.NARROW_FAN_FLOW_RATIO"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.INDOOR_UNIT_TYPES"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.INDOOR_UA_PER_CAPACITY"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.INDOOR_UA_KEPT_REASON"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.REQUEST_BASIS_TOTAL"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.REQUEST_BASIS_SENSIBLE"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.REQUEST_BASIS_KEY"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.REQUEST_SOLVES_KEY"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.__init__"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.ref"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.V_cmp_ref"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_superheat"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_subcool"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_hx_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.PR_cycle_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.rps_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.rps_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_dis_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_cond_max"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.x_suction_min"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dT_approach_bounds"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.hp_capacity"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.n_ou"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.n_iu"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.E_ou_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dP_ou_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.eta_ou_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_ou"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_ou"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.indoor_unit_type"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.E_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.dP_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.eta_iu_fan_rated"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.vsd_coeffs_iu"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.fan_params_iu"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.T_a_room"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.defrost"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.outdoor_wet_coil"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_steady"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.analyze_dynamic"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.postprocess_exergy"></span><span class="moved-anchor" id="tmhp.air_source_heat_pump.AirSourceHeatPump.operating_range"></span><span class="moved-anchor" id="deprecated-arguments"></span></a></p>
 </div>
 <section id="base-usage">
@@ -277,8 +290,8 @@ are shown but not scored (<a class="reference internal" href="../validation/ashp
 <section id="inputs">
 <h2>Inputs<a class="headerlink" href="#inputs" title="Link to this heading">#</a></h2>
 <ul class="simple">
-<li><p>By default, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is the indoor coil load in watts. Use −3,000 for 3 kW of
-heating, +3,000 for 3 kW of cooling and zero for off.</p></li>
+<li><p>By default, <code class="docutils literal notranslate"><span class="pre">Q_r_iu</span></code> is the indoor coil load in watts. Use −3,000 for 3 kW of
+heating, +3,000 for 3 kW of cooling and zero for off.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">T0</span></code> and <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> are outdoor and room air temperatures in °C.</p></li>
 <li><p>For a <a class="reference internal" href="../concepts/models/ashp.html#ashp-sensible-request"><span class="std std-ref">sensible room load</span></a>, set
 <code class="docutils literal notranslate"><span class="pre">request_basis=&quot;sensible&quot;</span></code>. Supply
@@ -287,7 +300,7 @@ heating, +3,000 for 3 kW of cooling and zero for off.</p></li>
 </section>
 <section id="key-results">
 <h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">#</a></h2>
-<p>This point delivers 3,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>) with a system COP of
+<p>This point delivers 3,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>) with a system COP of
 5.17. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">is</span> <span class="pre">None</span></code>. Read <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> for electrical power.
 The electrical input includes both fans. Check <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> for
@@ -295,9 +308,18 @@ any part of the load the unit could not serve.</p>
 <p>See <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a> for units and
 <a class="reference internal" href="../getting-started/quickstart.html#first-cycle-states"><span class="std std-ref">the seven refrigerant states</span></a> for cycle details.</p>
 </section>
+<section id="operating-range">
+<h2>Operating range<a class="headerlink" href="#operating-range" title="Link to this heading">#</a></h2>
+<figure aria-label="The heat the default 4 kW ASHP (air-to-air) runs at, over the outdoor temperature. In heating the largest heat rises from 4.5 kW at −15 °C to 7.6 kW at 10 °C, where the indoor coil limits it, and the smallest from 0.6 to 1.2 kW. In cooling the unit runs from about 1.0 kW to 7.0 kW at 25 °C and from 0.9 to 6.2 kW at 45 °C." class="tmhp-chart" data-chart="operating-map" data-src="../_static/data/figures/operating-map-ashp.json?v=27761176" id="ashp-operating-map" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The edges of the map</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The edges of the map"><table><thead><tr><th scope="col">Machine</th><th scope="col">Outdoor air [°C]</th><th scope="col">Smallest duty [kW]</th><th scope="col">Largest duty [kW]</th><th scope="col">Held by</th><th scope="col">COP at nameplate</th></tr></thead><tbody><tr><td>ASHP, heating, room 20 °C</td><td>−15</td><td>0.6</td><td>4.5</td><td>Highest speed</td><td>2.28</td></tr><tr><td>ASHP, heating, room 20 °C</td><td>−5</td><td>0.7</td><td>5.6</td><td>Highest speed</td><td>2.85</td></tr><tr><td>ASHP, heating, room 20 °C</td><td>10</td><td>1.2</td><td>7.6</td><td>Coil limit</td><td>5.11</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>25</td><td>1.0</td><td>7.0</td><td>Highest speed</td><td>5.37</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>35</td><td>1.0</td><td>6.6</td><td>Highest speed</td><td>3.99</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>45</td><td>0.9</td><td>6.2</td><td>Highest speed</td><td>2.98</td></tr></tbody></table></div></details><figcaption><p>Steady results of the default 4 kW unit. The line is the largest heat, with the limit that holds
+it; select its name for the way past it. The dotted line is the nameplate duty.</p>
+</figcaption></figure>
+<p>A request above the line is reduced to a duty that runs, and one below the coloured area leaves the
+unit off. For a machine of your own, <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> solves the
+<a class="reference internal" href="../tutorials/standard-conditions.html"><span class="doc">standard test conditions</span></a>.</p>
+</section>
 <section id="common-failures">
 <h2>Common failures<a class="headerlink" href="#common-failures" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">compressor_min_speed</span></code> means the requested load is too small for
+<p><code class="docutils literal notranslate"><span class="pre">compressor_<wbr/>min_<wbr/>speed</span></code> means the requested load is too small for
 continuous operation. Check <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> for the smallest duty the
 search found. At high loads, check <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> for the
 constraint on output.</p>
@@ -370,12 +392,14 @@ For the equations and assumptions, see <a class="reference internal" href="../co
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/operating-map.js?v=0784ab92"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

@@ -13,9 +13,10 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="stylesheet" type="text/css" href="../_static/css/validation-explorer.css?v=23d25974" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -36,7 +37,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue operating points. 505 points are scored. 244 more, from two catalogues rated to another standard, are shown but not scored. Eig..." />
 
-    <meta property="article:modified_time" content="2026-12-20T09:38:43+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -143,10 +144,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -175,10 +182,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -189,6 +198,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -253,8 +263,9 @@ have no comparable COP.</p>
 which points are not evaluated, and how the bias changes with the outdoor
 temperature.</p>
 <p><a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a>. How close the ASHP units come in cooling and heating,
-what the offset is made of, and what the wet indoor coil and its
-conductance change.</p>
+and what the offset is made of.</p>
+<p><a class="reference internal" href="indoor-coil.html"><span class="doc">Indoor coil</span></a>. What dehumidification and the indoor conductance do to
+the cooling COP and the sensible heat ratio.</p>
 <p><a class="reference internal" href="calibrated.html"><span class="doc">Calibrated parity</span></a>. How the error changes when the compressor maps are
 calibrated to each ASHPB catalogue.</p>
 <p><a class="reference internal" href="part-load.html"><span class="doc">Part-load behaviour</span></a>. Whether the COP of an inverter heat pump falls away at
@@ -266,6 +277,91 @@ value is traced to.</p>
 </div>
 <section id="parity">
 <h2>Parity<a class="headerlink" href="#parity" title="Link to this heading">#</a></h2>
+<p>The bias is the mean of the signed COP errors, and the mean absolute error
+(MAPE) counts every error as positive. Where the two are equally large, all
+points err to the same side.</p>
+<figure aria-label="COP bias and mean absolute error of each group. ASHPB +1.2 and 6.4 %, without injection +2.4 and 6.9 %, with injection −1.1 and 5.4 %. ASHP, Daikin −9.3 and 10.1 %, in cooling −12.8 and 12.8 %, in heating −5.9 and 7.4 %. ASHP, Fujitsu, not scored, +16.7 and 23.7 %." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/parity-groups.json?v=9d20b6eb" id="parity-groups-chart" role="group"><span id="validation-group-headlines"></span><div class="tc-view"></div><details class="tc-table"><summary>Bias, mean and largest absolute error</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Bias, mean and largest absolute error"><table><thead><tr><th scope="col">Group</th><th scope="col">Units</th><th scope="col">Points</th><th scope="col">Bias [%]</th><th scope="col">Mean absolute error [%]</th><th scope="col">Largest error [%]</th></tr></thead><tbody><tr><td>ASHPB</td><td>10</td><td>145</td><td>1.2</td><td>6.4</td><td>23.3</td></tr><tr><td>No injection</td><td>6</td><td>93</td><td>2.4</td><td>6.9</td><td>23.3</td></tr><tr><td>Injection</td><td>4</td><td>52</td><td>−1.1</td><td>5.4</td><td>19.2</td></tr><tr><td>ASHP, Daikin</td><td>5</td><td>360</td><td>−9.3</td><td>10.1</td><td>25.0</td></tr><tr><td>Daikin, cooling</td><td>5</td><td>180</td><td>−12.8</td><td>12.8</td><td>21.5</td></tr><tr><td>Daikin, heating</td><td>5</td><td>180</td><td>−5.8</td><td>7.4</td><td>25.0</td></tr><tr><td>ASHP, Fujitsu</td><td>2</td><td>244</td><td>16.7</td><td>23.7</td><td>92.2</td></tr></tbody></table></div></details><figcaption><p>COP error of the default model against the catalogues. The ten ASHPB units are
+split by the injection circuit of the compressor, the five Daikin units by
+mode. The two Fujitsu units are rated to another standard and are not scored.</p>
+</figcaption></figure>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What each group is, with the points evaluated</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 30.0%" />
+<col style="width: 12.0%" />
+<col style="width: 12.0%" />
+<col style="width: 14.0%" />
+<col style="width: 32.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Group</p></th>
+<th class="head"><p>COP MAPE</p></th>
+<th class="head"><p>Bias</p></th>
+<th class="head"><p>Evaluated</p></th>
+<th class="head"><p>What it is</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>ASHPB, 10 units</p></td>
+<td><p>6.4 %</p></td>
+<td><p>+1.2 %</p></td>
+<td><p>145 / 153</p></td>
+<td><p>Low at and below +2 °C, most below −7 °C, where frost and defrost are
+adjusted; high at +7 °C and above, most at +16 and +25 °C</p></td>
+</tr>
+<tr class="row-odd"><td><p>ASHPB, no injection, 6 units</p></td>
+<td><p>6.9 %</p></td>
+<td><p>+2.4 %</p></td>
+<td><p>93 / 93</p></td>
+<td><p>Rotary compressors without injection: the machines the single-stage
+cycle represents</p></td>
+</tr>
+<tr class="row-even"><td><p>ASHPB, injection, 4 units</p></td>
+<td><p>5.4 %</p></td>
+<td><p>−1.1 %</p></td>
+<td><p>52 / 60</p></td>
+<td><p>Scroll compressors with vapour or flash injection, which the
+single-stage cycle does not represent; reported, not corrected</p></td>
+</tr>
+<tr class="row-odd"><td><p>ASHP, Daikin, 5 units</p></td>
+<td><p>10.1 %</p></td>
+<td><p>−9.3 %</p></td>
+<td><p>360 / 360</p></td>
+<td><p>EN 14511; low in cooling and in heating</p></td>
+</tr>
+<tr class="row-even"><td><p>Daikin cooling</p></td>
+<td><p>12.8 %</p></td>
+<td><p>−12.8 %</p></td>
+<td><p>180 / 180</p></td>
+<td><p>Low at every outdoor temperature, least at 40 °C</p></td>
+</tr>
+<tr class="row-odd"><td><p>Daikin heating</p></td>
+<td><p>7.4 %</p></td>
+<td><p>−5.9 %</p></td>
+<td><p>180 / 180</p></td>
+<td><p>Low at every outdoor temperature but −15 °C, frosting or not</p></td>
+</tr>
+<tr class="row-even"><td><p>Daikin heating at or below −7 °C</p></td>
+<td><p>6.7 %</p></td>
+<td><p>−2.2 %</p></td>
+<td><p>60 / 60</p></td>
+<td><p>Low at −10 °C, optimistic at −15 °C</p></td>
+</tr>
+<tr class="row-odd"><td><p>ASHP, Fujitsu, 2 units</p></td>
+<td><p>23.7 %</p></td>
+<td><p><strong>+16.7 %</strong></p></td>
+<td><p>244 / 244</p></td>
+<td><p>Shown but not scored: AHRI 210/240, COP boundary not stated;
++4.4 % in cooling, +34.4 % in heating</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details><p>The explorer below shows every point. Choose a unit to see its errors.</p>
 <div id="per-unit-results">
   <div id="validation-table-mount" class="tmhp-validation" role="region" aria-label="Validation explorer" hidden>
     <div id="vt-family" role="radiogroup" aria-label="Heat pump type">
@@ -349,9 +445,11 @@ panel are those of the scored units; the two units shown but not scored
 are drawn as hollow grey rings.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<div class="table-wrapper colwidths-given docutils container" id="id2">
-<table class="docutils align-default" id="id2">
-<caption><span class="caption-text">Coverage</span><a class="headerlink" href="#id2" title="Link to this table">#</a></caption>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="catalogue-coverage">
+<span id="id2"></span><summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What the catalogues cover</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
 <colgroup>
 <col style="width: 30.0%" />
 <col style="width: 70.0%" />
@@ -363,13 +461,13 @@ are drawn as hollow grey rings.</span><a class="headerlink" href="#id1" title="L
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Families</p></td>
-<td><p>ASHPB (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code>), ASHP (<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>)</p></td>
+<td><p>ASHPB (<code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-cell"/>Heat<wbr class="in-cell"/>Pump<wbr class="in-cell"/>Boiler</span></code>), ASHP (<code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-cell"/>Heat<wbr class="in-cell"/>Pump</span></code>)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Refrigerants</p></td>
 <td><p>R32, R410A, R290</p></td>
 </tr>
 <tr class="row-even"><td><p>Nominal capacity</p></td>
-<td><p>2.0 – 16.0 kW, a factor of eight</p></td>
+<td><p>2.0 – 16.0 kW, a factor of eight</p></td>
 </tr>
 <tr class="row-odd"><td><p>Manufacturers</p></td>
 <td><p>Panasonic, Samsung, Daikin, Fujitsu</p></td>
@@ -381,132 +479,68 @@ are drawn as hollow grey rings.</span><a class="headerlink" href="#id1" title="L
 <td><p>Heating and cooling</p></td>
 </tr>
 <tr class="row-even"><td><p>Source temperature</p></td>
-<td><p>−15 to +46.1 °C (scored units −15 to +40 °C)</p></td>
+<td><p>−15 to +46.1 °C (scored units −15 to +40 °C)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Sink temperature</p></td>
-<td><p>15 to 65 °C leaving water / indoor dry bulb</p></td>
+<td><p>15 to 65 °C leaving water / indoor dry bulb</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<div class="important admonition">
-<p class="admonition-title">How to read these numbers</p>
-<p><strong>Nothing here is fitted to anything here.</strong> Every unit is run with the
-library’s default values, unchanged. The only per-unit inputs are values the
-manufacturer publishes about the machine itself — nameplate capacity,
-refrigerant, and, where the manufacturer publishes them at all, compressor
-displacement and rated air flow. Those have the same status as the
-nameplate: specification, not tuning. Where the evidence for a default came
-from is a separate page, <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>.</p>
-<p><strong>The explorer lists every attempted point.</strong> If the model delivers more
-than 1 % less than the published duty, its COP describes a different
-operating point. That point is not evaluated, and the comparison records
-<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>. Below the minimum continuous duty, the model switches
-the unit off and reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>.
-These points are not evaluated either. No catalogue point falls below
-that minimum.</p>
 </div>
-</section>
+</details><p><strong>Nothing here is fitted to anything here.</strong> Every unit is run with the
+library’s default values, unchanged. The only per-unit inputs are values the
+manufacturer publishes about the machine itself: nameplate capacity,
+refrigerant and, where published, compressor displacement and rated airflow.
+<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a> states where the evidence for each default value comes from.</p>
+<p><strong>A point is not evaluated</strong> when the model delivers more than 1 % less than the
+published duty: its COP then describes a different operating point. The
+explorer lists these points too, and the results record <code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="validation-capacity-ratio">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How capacity is scored</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The capacity ratio is the duty the model delivers at the catalogue request
+divided by the published duty. The capacity score includes short points. A
+point that falls more than 1 % short contributes to the capacity score and is
+excluded from the COP score.</p>
+<p class="sd-card-text">The headroom is the largest duty found by a probe divided by the published
+duty. Where the probe finds the maximum, the point is a ceiling; where the
+unit meets the largest request of the probe, its headroom is a lower bound.
+Below the minimum continuous duty the model switches the unit off and reports
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code>; no catalogue point falls below
+that minimum.</p>
+<p class="sd-card-text">Capacity scores are grouped by catalogue status and model class. In
+<code class="docutils literal notranslate"><span class="pre">summary.csv</span></code>, the <code class="docutils literal notranslate"><span class="pre">class_</span></code> columns describe the model class and status of
+the catalogue on that row. In <code class="docutils literal notranslate"><span class="pre">manifest.json</span></code>,
+<code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-text"/>by_<wbr class="in-text"/>status_<wbr class="in-text"/>and_<wbr class="in-text"/>model_<wbr class="in-text"/>class</span></code> uses the status keys <code class="docutils literal notranslate"><span class="pre">adopted</span></code>
+(scored) and <code class="docutils literal notranslate"><span class="pre">hold</span></code> (shown but not scored) for the groups present in the
+results. The tables are on <a class="reference internal" href="ashpb-parity.html#capacity-ashpb"><span class="std std-ref">the ASHPB page</span></a> and
+<a class="reference internal" href="ashp-parity.html#capacity-ashp"><span class="std std-ref">the ASHP page</span></a>.</p>
+</div>
+</details></section>
 <section id="reading-the-residuals">
 <span id="validation-reading-the-residuals"></span><h2>Reading the residuals<a class="headerlink" href="#reading-the-residuals" title="Link to this heading">#</a></h2>
-<p>There is no single headline number: the two families answer different
-questions, and the set mixes rating standards (EN 14511 and AHRI 210/240) that
-define COP differently, so each family is reported on its own and nothing is
-pooled across standards. The harness runs the two catalogues shown but not
-scored and writes their results, but no statistic of the scored units
-includes them. For every unit, the compressor efficiencies come from the same
-default compressor maps, <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>),
-applied unchanged (<a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">Compressor</span></a>) inside the compressor
-operating envelope (<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>). Read every figure below and on the
-parity pages with three properties of those maps:</p>
+<p>There is no single headline number. The two families answer different questions,
+and the set mixes rating standards (EN 14511 and AHRI 210/240) that define COP
+differently, so each family is reported on its own.</p>
+<p>Every unit runs on the same default compressor maps,
+<code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>, inside the compressor operating envelope
+(<a class="reference internal" href="../results/operating-limits.html"><span class="doc">Operating limits</span></a>). Read every figure above and on the parity
+pages with three properties of those maps:</p>
 <ul class="simple">
-<li><p><strong>They are one compressor’s.</strong> The maps are fitted to 134 measured points
-of one 46 cm³/rev R290 scroll. Every unit runs on them, whatever its
-refrigerant and its compressor: the rotary and swing compressors of the set
-as much as its scrolls. To model a particular machine, calibrate the maps
-to its data (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>). No figure on this page,
-on <a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> or on <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> is calibrated;
-<a class="reference internal" href="calibrated.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a> calibrates the maps for the ASHPB units.</p></li>
+<li><p><strong>They are one compressor’s</strong>, an R290 scroll, whatever the refrigerant and the
+compressor of the unit (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>). To model a particular
+machine, calibrate the maps to its data (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>).
+No figure on this page, on <a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> or on <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> is
+calibrated; <a class="reference internal" href="calibrated.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a> calibrates the maps for the
+ASHPB units.</p></li>
 <li><p><strong>Outside their data they are followed as they are.</strong> The data cover 30 to
-110 rev/s and a hull in pressure ratio and evaporating temperature; outside
+110 rev/⁠s and a hull in pressure ratio and evaporating temperature; outside
 it the result carries <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>.</p></li>
 <li><p><strong>The electrical input is taken at the inverter input.</strong> The maps are
 fitted on the power of compressor and inverter together; there is no
 separate drive model.</p></li>
 </ul>
-<div class="table-wrapper colwidths-given docutils container" id="validation-group-headlines">
-<table class="docutils align-default" id="validation-group-headlines">
-<colgroup>
-<col style="width: 34.0%" />
-<col style="width: 12.0%" />
-<col style="width: 12.0%" />
-<col style="width: 12.0%" />
-<col style="width: 30.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Group</p></th>
-<th class="head"><p>COP MAPE</p></th>
-<th class="head"><p>Bias</p></th>
-<th class="head"><p>Evaluated</p></th>
-<th class="head"><p>What it is</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>ASHPB, 10 units</p></td>
-<td><p>6.4 %</p></td>
-<td><p>+1.2 %</p></td>
-<td><p>145 / 153</p></td>
-<td><p>Low at and below +2 °C, most below −7 °C, where frost and defrost are
-adjusted; high at +7 °C and above, most at +16 and +25 °C</p></td>
-</tr>
-<tr class="row-odd"><td><p>ASHPB, no injection, 6 units</p></td>
-<td><p>6.9 %</p></td>
-<td><p>+2.4 %</p></td>
-<td><p>93 / 93</p></td>
-<td><p>Rotary compressors without injection: the machines the single-stage
-cycle represents</p></td>
-</tr>
-<tr class="row-even"><td><p>ASHPB, injection, 4 units</p></td>
-<td><p>5.4 %</p></td>
-<td><p>−1.1 %</p></td>
-<td><p>52 / 60</p></td>
-<td><p>Scroll compressors with vapour or flash injection, which the
-single-stage cycle does not represent; reported, not corrected</p></td>
-</tr>
-<tr class="row-odd"><td><p>ASHP, Daikin, 5 units</p></td>
-<td><p>10.1 %</p></td>
-<td><p>−9.3 %</p></td>
-<td><p>360 / 360</p></td>
-<td><p>EN 14511; low in cooling and in heating</p></td>
-</tr>
-<tr class="row-even"><td><p>Daikin cooling</p></td>
-<td><p>12.8 %</p></td>
-<td><p>−12.8 %</p></td>
-<td><p>180 / 180</p></td>
-<td><p>Low at every outdoor temperature, least at 40 °C</p></td>
-</tr>
-<tr class="row-odd"><td><p>Daikin heating</p></td>
-<td><p>7.4 %</p></td>
-<td><p>−5.9 %</p></td>
-<td><p>180 / 180</p></td>
-<td><p>Low at every outdoor temperature but −15 °C, frosting or not</p></td>
-</tr>
-<tr class="row-even"><td><p>Daikin heating at or below −7 °C</p></td>
-<td><p>6.7 %</p></td>
-<td><p>−2.2 %</p></td>
-<td><p>60 / 60</p></td>
-<td><p>Low at −10 °C, optimistic at −15 °C</p></td>
-</tr>
-<tr class="row-odd"><td><p>ASHP, Fujitsu, 2 units</p></td>
-<td><p>23.7 %</p></td>
-<td><p><strong>+16.7 %</strong></p></td>
-<td><p>244 / 244</p></td>
-<td><p>Shown but not scored: AHRI 210/240, COP boundary not stated;
-+4.4 % in cooling, +34.4 % in heating</p></td>
-</tr>
-</tbody>
-</table>
-</div>
 </section>
 <section id="scope">
 <h2>Scope<a class="headerlink" href="#scope" title="Link to this heading">#</a></h2>
@@ -516,22 +550,23 @@ single-stage cycle does not represent; reported, not corrected</p></td>
 benchmarked against manufacturer catalogues here. The ground-source and
 water-source families, GSHPB
 (<a class="reference internal" href="../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPumpBoiler</span></code></a>),
-WSHPB (<a class="reference internal" href="../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code></a>),
+WSHPB
+(<a class="reference internal" href="../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">WaterSourceHeatPumpBoiler</span></code></a>),
 GSHP (<a class="reference internal" href="../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.ground_source_heat_pump.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code></a>) and the
 subsystem-augmented variants, share the same refrigerant-cycle core. The
 test suite only checks that the three base models solve a representative
 operating point (<code class="docutils literal notranslate"><span class="pre">tests/test_models_smoke.py</span></code>: one tank-heating point for
 each boiler, a heating and a cooling point for the ground-source unit; each
 must converge and deliver the requested duty). That shows they run, not that
-their numbers are right: none has been compared against unit-specific
-data. Their liquid-coupled faces take the approach temperatures of the
-coaxial and plate exchangers of real machines (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>), not the
-air-coil values.</p>
-<p>The default compressor displacement of every family, the GSHPB and the
-WSHPB included, is the one a compressor catalogue gives for
-the capacity and the refrigerant
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.default_inputs.estimate_displacement()</span></code>, <a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>). For
-the liquid-source families no unit data exist to judge it.</p>
+their numbers are right: none has been compared against unit-specific data.
+Their liquid-coupled faces take the approach temperatures of the coaxial and
+plate exchangers of real machines (<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>), not the air-coil
+values.</p>
+<p>The default compressor displacement of every family, the GSHPB and the WSHPB
+included, is the one a compressor catalogue gives for the capacity and the
+refrigerant (<code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>default_<wbr class="in-text"/>inputs.<wbr class="in-text"/>estimate_<wbr class="in-text"/>displacement()</span></code>,
+<a class="reference internal" href="defaults.html"><span class="doc">Where the defaults come from</span></a>). For the liquid-source families no unit data exist to judge
+it.</p>
 </div>
 </section>
 <section id="reproduce">
@@ -543,38 +578,35 @@ the liquid-source families no unit data exist to judge it.</p>
 </span><span data-line="5">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>validation.parity.run<span class="w"> </span>--unit<span class="w"> </span>&lt;slug&gt;<span class="w"> </span>--no-summary<span class="w"> </span>--results-dir<span class="w"> </span>&lt;scratch<span class="w"> </span>directory&gt;
 </span></pre></div>
 </div>
-<p>The full run needs the evidence archive: its EN 14825 study reads
-<code class="docutils literal notranslate"><span class="pre">validation/data/keymark_en14825_declared.csv</span></code>, which is built from hplib’s
-certificate records under <code class="docutils literal notranslate"><span class="pre">validation/evidence/data/hplib/csv/</span></code> and is not
-committed. <code class="docutils literal notranslate"><span class="pre">--parity-only</span></code> needs nothing outside the repository.</p>
-<p>Each unit run records what produced it in
-<code class="docutils literal notranslate"><span class="pre">validation/results/provenance/&lt;slug&gt;.json</span></code> — the commit, any uncommitted
-edits, the <code class="docutils literal notranslate"><span class="pre">src/tmhp</span></code> and harness tree hashes, the coefficient version, the
-Python, CoolProp and platform. The summary refuses units whose records
-disagree, and <code class="docutils literal notranslate"><span class="pre">validation/results/manifest.json</span></code> carries what they share.
-<code class="docutils literal notranslate"><span class="pre">tests/test_validation_results_current.py</span></code> reruns every committed point and
-fails when the model no longer reproduces it.</p>
-<p>To add a catalogue, follow <a class="reference internal" href="../contributing/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a>. On the
-model side it is a transcription and nothing else; the results are then
-regenerated and the figures quoted on this page and the parity pages updated.</p>
-</section>
+<p><code class="docutils literal notranslate"><span class="pre">--parity-<wbr/>only</span></code> needs nothing outside the repository. To add a catalogue,
+follow <a class="reference internal" href="../contributing/adding-a-catalogue.html"><span class="doc">Adding a catalogue</span></a>: on the model side it is a
+transcription and nothing else.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What the full run needs, and what each run records</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The full run needs the evidence archive: its EN 14825 study reads
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>data/<wbr class="in-text"/>keymark_<wbr class="in-text"/>en14825_<wbr class="in-text"/>declared.<wbr class="in-text"/>csv</span></code>, which is built from hplib’s
+certificate records under <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>evidence/<wbr class="in-text"/>data/<wbr class="in-text"/>hplib/<wbr class="in-text"/>csv/</span></code> and is not
+committed.</p>
+<p class="sd-card-text">Each unit run records what produced it in
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>results/<wbr class="in-text"/>provenance/&lt;slug&gt;.json</span></code> — the commit, any uncommitted
+edits, the <code class="docutils literal notranslate"><span class="pre">src/tmhp</span></code> and harness tree hashes, the coefficient version,
+the Python, CoolProp and platform. The summary refuses units whose records
+disagree, and <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>results/<wbr class="in-text"/>manifest.<wbr class="in-text"/>json</span></code> carries what they share.
+<code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>validation_<wbr class="in-text"/>results_<wbr class="in-text"/>current.py</span></code> reruns every committed point
+and fails when the model no longer reproduces it.</p>
+</div>
+</details></section>
 <section id="citations">
 <h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p>Jo, H. &amp; Choi, W. <em>“Thermodynamic Modeling of Refrigerant Cycle in an
-Air-Source Heat Pump Boiler and Performance Validation”</em>, KJACR (2026, in
-press).</p></li>
-<li><p>Samsung Electronics, <em>EHS Mono HT Quiet R32 Technical Data Book</em> (2024).</p></li>
-<li><p>Panasonic, <em>Aquarea WH-MXC / WH-WXG / WH-UQ service manuals and compressor
-catalogues</em> (2025).</p></li>
-<li><p>Daikin, <em>RXM-A engineering data book</em>, EEDEN24-200.</p></li>
-</ul>
-<p>Full provenance, with checksums, is in <code class="docutils literal notranslate"><span class="pre">validation/registry/sources.yaml</span></code>.</p>
+<p>The sources of each family are listed on <a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> and
+<a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a>. Full provenance, with checksums, is in
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>registry/<wbr class="in-text"/>sources.<wbr class="in-text"/>yaml</span></code>.</p>
 </section>
 </section>
-<div class="moved-sections" hidden><a href="ashpb-parity.html" tabindex="-1"><span class="moved-anchor" id="capacity" data-hash="capacity"></span></a><a href="ashp-parity.html" tabindex="-1"><span class="moved-anchor" id="cooling-and-latent-load" data-hash="cooling-and-latent-load"></span><span class="moved-anchor" id="indoor-coil-conductance" data-hash="indoor-coil-conductance"></span><span class="moved-anchor" id="id3" data-hash="validation-residual-figure"></span><span class="moved-anchor" id="id4" data-hash="validation-daikin-wet-coil"></span><span class="moved-anchor" id="id5" data-hash="validation-fujitsu-wet-coil"></span><span class="moved-anchor" id="id6" data-hash="validation-implied-indoor-conductance"></span></a><a href="calibrated.html" tabindex="-1"><span class="moved-anchor" id="calibrated-parity" data-hash=""></span><span class="moved-anchor" id="validation-calibrated-parity" data-hash=""></span><span class="moved-anchor" id="id7" data-hash="validation-calibrated-cop"></span></a></div>
+<div class="moved-sections" hidden><a href="ashpb-parity.html" tabindex="-1"><span class="moved-anchor" id="capacity" data-hash="capacity"></span></a><a href="indoor-coil.html" tabindex="-1"><span class="moved-anchor" id="cooling-and-latent-load" data-hash="cooling-and-latent-load"></span><span class="moved-anchor" id="indoor-coil-conductance" data-hash="indoor-coil-conductance"></span><span class="moved-anchor" id="id4" data-hash="validation-daikin-wet-coil"></span><span class="moved-anchor" id="id5" data-hash="validation-fujitsu-wet-coil"></span><span class="moved-anchor" id="id6" data-hash="validation-implied-indoor-conductance"></span></a><a href="calibrated.html" tabindex="-1"><span class="moved-anchor" id="calibrated-parity" data-hash=""></span><span class="moved-anchor" id="validation-calibrated-parity" data-hash=""></span><span class="moved-anchor" id="id7" data-hash="validation-calibrated-cop"></span></a><a href="ashp-parity.html" tabindex="-1"><span class="moved-anchor" id="id3" data-hash="validation-residual-figure"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -631,6 +663,8 @@ catalogues</em> (2025).</p></li>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/range-chart.js?v=33154133"></script>
       <script defer="defer" src="../_static/js/lib/d3.v7.custom.min.js?v=7bf30acd"></script>
       <script defer="defer" src="../_static/js/widgets/validation-table.js?v=f9b4f5dc"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
@@ -638,7 +672,7 @@ catalogues</em> (2025).</p></li>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

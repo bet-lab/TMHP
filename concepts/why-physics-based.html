@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="The name “Thermodynamic Models for Heat Pumps” describes what TMHP is — a library of thermodynamic cycle models. How those models are written is the part this page is about: every cycle is solved f..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -257,8 +266,8 @@ the manufacturer’s test points. That approach is cheap and accurate
 limitations that this library was built to remove.</p>
 <section id="the-three-structural-limits-of-curve-fits">
 <h2>The three structural limits of curve fits<a class="headerlink" href="#the-three-structural-limits-of-curve-fits" title="Link to this heading">#</a></h2>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
 <col style="width: 30.0%" />
 <col style="width: 35.0%" />
@@ -276,10 +285,10 @@ limitations that this library was built to remove.</p>
 unreliable.</p></td>
 <td><p>Refrigerant properties come from the EOS and hold across its
 range. The compressor efficiencies are maps fitted to 134
-measured points of one compressor: outside 30–110 rev/s and the
+measured points of one compressor: outside 30–110 rev/⁠s and the
 measured range of pressure ratio and evaporating temperature they
 are extrapolated, and the result flags it
-(<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>).</p></td>
+(<code class="docutils literal notranslate"><span class="pre">efficiency_<wbr class="in-cell"/>extrapolated</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>Refrigerant</strong></p></td>
 <td><p>Baked into the fitted coefficients. Changing R410A → R290
@@ -288,11 +297,11 @@ requires a new dataset.</p></td>
 pure or pseudo-pure CoolProp refrigerant works when it condenses
 below its critical temperature at the family’s rating point and
 at the condensing temperatures the duty needs. With default
-settings the rating point condenses at about 57 °C in the water
-heaters, 44 °C in <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code> and 33 °C in
-<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code>. R41 (critical temperature 44.1 °C) is
+settings the rating point condenses at about 57 °C in the water
+heaters, 44 °C in <code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-cell"/>Heat<wbr class="in-cell"/>Pump</span></code> and 33 °C in
+<code class="docutils literal notranslate"><span class="pre">Ground<wbr class="in-cell"/>Source<wbr class="in-cell"/>Heat<wbr class="in-cell"/>Pump</span></code>. R41 (critical temperature 44.1 °C) is
 therefore refused by the water heaters although their delivery
-set point is 40 °C; with these settings R744 (31.0 °C) is refused
+set point is 40 °C; with these settings R744 (31.0 °C) is refused
 by every family. User-defined <code class="docutils literal notranslate"><span class="pre">HEOS::</span></code> mixtures are not supported
 (<a class="reference internal" href="scope-and-limits.html#refused-outside-models"><span class="std std-ref">Refused: outside the models</span></a>).</p></td>
 </tr>
@@ -311,15 +320,15 @@ at every step.</p></td>
 <h2>Two sources over the same three days<a class="headerlink" href="#two-sources-over-the-same-three-days" title="Link to this heading">#</a></h2>
 <p>The figure below runs an air-source and a ground-source water heater,
 ASHPB (air-to-water) and GSHPB, through the same three winter days. Both have the same cycle structure,
-refrigerant (R290), nominal capacity (8 kW) and duty (6 kW into a
-50 °C tank). Otherwise each runs the defaults of its family, which
-differ: the air-source unit has 5 K of superheat and 5 K of subcooling,
-the ground-source unit 3 K of each. Giving the ground-source unit the
+refrigerant (R290), nominal capacity (8 kW) and duty (6 kW into a
+50 °C tank). Otherwise each runs the defaults of its family, which
+differ: the air-source unit has 5 K of superheat and 5 K of subcooling,
+the ground-source unit 3 K of each. Giving the ground-source unit the
 air-source settings changes its COP by less than 0.1, so the difference
 between their COP curves comes mainly from the temperature each one
 draws heat from. The outdoor air swings below freezing every
-night, and below about 5 °C the outdoor coil frosts and has to be
-defrosted (the penalty is deepest around 2 °C), so the air-source COP
+night, and below about 5 °C the outdoor coil frosts and has to be
+defrosted (the penalty is deepest around 2 °C), so the air-source COP
 falls further than the colder air alone would explain. The ground-loop
 fluid dips by a few kelvin only while the heat pump is making hot
 water, and recovers between draws. Both curves come out of the cycle,
@@ -332,13 +341,13 @@ either machine.</p>
 <p><span class="caption-text">Source temperature (a) and system COP at the same duty (b) of an
 air-source and a ground-source unit over three winter days. The
 load is hot water only and the ground starts near its undisturbed
-temperature, so the loop stays at 12–15 °C: in midwinter, with a
+temperature, so the loop stays at 12–⁠15 °C: in midwinter, with a
 space-heating load drawing on the field, the loop runs colder than
-this. The outdoor air is a synthetic profile (a 5 K daily swing on
-a 3 K cold spell), and each COP is the steady state of the running
+this. The outdoor air is a synthetic profile (a 5 K daily swing on
+a 3 K cold spell), and each COP is the steady state of the running
 machine at that hour’s source temperature — thermostat on and off
 cycles are not included. Reproduce:
-<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">scripts/visualization/source_cop_timeseries.py</span></code>.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">python</span> <span class="pre">scripts/<wbr class="in-text"/>visualization/<wbr class="in-text"/>source_<wbr class="in-text"/>cop_<wbr class="in-text"/>timeseries.py</span></code>.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -369,19 +378,19 @@ coefficients.</p>
 <td><p>Three measured maps — volumetric efficiency η<sub>v</sub>,
 overall efficiency η<sub>ov</sub> (at the inverter input) and
 heat-loss share f<sub>loss</sub> — fitted to 134 measured points of
-one 46 cm³ R290 scroll compressor. η<sub>v</sub> and η<sub>ov</sub>
+one 46 cm³ R290 scroll compressor. η<sub>v</sub> and η<sub>ov</sub>
 are evaluated at pressure ratio, shaft speed and evaporating
 temperature, f<sub>loss</sub> at pressure ratio and shaft speed. No
 isentropic or electromechanical efficiency is defined. A specific
-machine is matched with <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> or
-<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate_compressor()</span></code></a>.</p></td>
+machine is matched with <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">Compressor<wbr class="in-cell"/>Map<wbr class="in-cell"/>Scale</span></code></a> or
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate_<wbr class="in-cell"/>compressor()</span></code></a>.</p></td>
 </tr>
 <tr class="row-even"><td><p>Condenser / evaporator</p></td>
 <td><p><span class="glossary" data-term="epsilon-ntu">ε-NTU</span> heat exchanger model.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Outdoor unit fan</p></td>
 <td><p>Single-zone VAV fan power curve of PNNL-26917 with a floor of
-10 % of rated power, air-side ε-NTU.</p></td>
+10 % of rated power, air-side ε-NTU.</p></td>
 </tr>
 <tr class="row-even"><td><p>Borehole (GSHP)</p></td>
 <td><p>g-function via
@@ -425,7 +434,7 @@ bench data.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -486,7 +495,7 @@ bench data.</p>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

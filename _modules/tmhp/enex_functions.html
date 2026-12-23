@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -132,10 +132,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -164,10 +170,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -178,6 +186,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -478,369 +487,371 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="231"><span class="sd">    -------</span>
 </span><span data-line="232"><span class="sd">    dict</span>
 </span><span data-line="233"><span class="sd">        ``{&#39;alp&#39;: float, &#39;T_mix_w_out&#39;: float, &#39;T_mix_w_out_K&#39;: float}``</span>
-</span><span data-line="234"><span class="sd">        - ``alp``: hot-water fraction [0–1]</span>
-</span><span data-line="235"><span class="sd">        - ``T_mix_w_out``: actual service temperature [°C]</span>
-</span><span data-line="236"><span class="sd">        - ``T_mix_w_out_K``: actual service temperature [K]</span>
-</span><span data-line="237"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="238">    <span class="n">den</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">T_tank_w_K</span> <span class="o">-</span> <span class="n">T_tank_w_in_K</span><span class="p">)</span>
-</span><span data-line="239">    <span class="n">alp</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="p">(</span><span class="n">T_mix_w_out_K</span> <span class="o">-</span> <span class="n">T_tank_w_in_K</span><span class="p">)</span> <span class="o">/</span> <span class="n">den</span><span class="p">))</span>
-</span><span data-line="240">
-</span><span data-line="241">    <span class="n">T_mix_w_out_val_K</span> <span class="o">=</span> <span class="n">T_tank_w_K</span> <span class="k">if</span> <span class="n">alp</span> <span class="o">&gt;=</span> <span class="mf">1.0</span> <span class="k">else</span> <span class="n">alp</span> <span class="o">*</span> <span class="n">T_tank_w_K</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">alp</span><span class="p">)</span> <span class="o">*</span> <span class="n">T_tank_w_in_K</span>
-</span><span data-line="242">
-</span><span data-line="243">    <span class="n">T_mix_w_out_val</span> <span class="o">=</span> <span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="n">T_mix_w_out_val_K</span><span class="p">)</span>
-</span><span data-line="244">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="245">        <span class="s2">&quot;alp&quot;</span><span class="p">:</span> <span class="n">alp</span><span class="p">,</span>
-</span><span data-line="246">        <span class="s2">&quot;T_mix_w_out&quot;</span><span class="p">:</span> <span class="n">T_mix_w_out_val</span><span class="p">,</span>
-</span><span data-line="247">        <span class="s2">&quot;T_mix_w_out_K&quot;</span><span class="p">:</span> <span class="n">T_mix_w_out_val_K</span><span class="p">,</span>
-</span><span data-line="248">    <span class="p">}</span></div>
+</span><span data-line="234">
+</span><span data-line="235"><span class="sd">        - ``alp``: hot-water fraction [0–1]</span>
+</span><span data-line="236"><span class="sd">        - ``T_mix_w_out``: actual service temperature [°C]</span>
+</span><span data-line="237"><span class="sd">        - ``T_mix_w_out_K``: actual service temperature [K]</span>
+</span><span data-line="238"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="239">    <span class="n">den</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">T_tank_w_K</span> <span class="o">-</span> <span class="n">T_tank_w_in_K</span><span class="p">)</span>
+</span><span data-line="240">    <span class="n">alp</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="p">(</span><span class="n">T_mix_w_out_K</span> <span class="o">-</span> <span class="n">T_tank_w_in_K</span><span class="p">)</span> <span class="o">/</span> <span class="n">den</span><span class="p">))</span>
+</span><span data-line="241">
+</span><span data-line="242">    <span class="n">T_mix_w_out_val_K</span> <span class="o">=</span> <span class="n">T_tank_w_K</span> <span class="k">if</span> <span class="n">alp</span> <span class="o">&gt;=</span> <span class="mf">1.0</span> <span class="k">else</span> <span class="n">alp</span> <span class="o">*</span> <span class="n">T_tank_w_K</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">alp</span><span class="p">)</span> <span class="o">*</span> <span class="n">T_tank_w_in_K</span>
+</span><span data-line="243">
+</span><span data-line="244">    <span class="n">T_mix_w_out_val</span> <span class="o">=</span> <span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="n">T_mix_w_out_val_K</span><span class="p">)</span>
+</span><span data-line="245">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="246">        <span class="s2">&quot;alp&quot;</span><span class="p">:</span> <span class="n">alp</span><span class="p">,</span>
+</span><span data-line="247">        <span class="s2">&quot;T_mix_w_out&quot;</span><span class="p">:</span> <span class="n">T_mix_w_out_val</span><span class="p">,</span>
+</span><span data-line="248">        <span class="s2">&quot;T_mix_w_out_K&quot;</span><span class="p">:</span> <span class="n">T_mix_w_out_val_K</span><span class="p">,</span>
+</span><span data-line="249">    <span class="p">}</span></div>
 
-</span><span data-line="249">
 </span><span data-line="250">
+</span><span data-line="251">
 <div class="viewcode-block" id="calc_mixing_valve_flows">
 <a class="viewcode-back" href="../../api/support/simulation.html#tmhp.enex_functions.calc_mixing_valve_flows">[docs]</a>
-</span><span data-line="251"><span class="k">def</span><span class="w"> </span><span class="nf">calc_mixing_valve_flows</span><span class="p">(</span><span class="n">dV_mix_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">alp</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="252"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span data-line="253"><span class="sd">    Calculate volumetric flow rates at a 3-way mixing valve given a mixing ratio.</span>
-</span><span data-line="254">
-</span><span data-line="255"><span class="sd">    Parameters</span>
-</span><span data-line="256"><span class="sd">    ----------</span>
-</span><span data-line="257"><span class="sd">    dV_mix_out : float</span>
-</span><span data-line="258"><span class="sd">        Total requested service/mixed flow rate [m³/s].</span>
-</span><span data-line="259"><span class="sd">    alp : float</span>
-</span><span data-line="260"><span class="sd">        Hot water mixing ratio [0-1].</span>
-</span><span data-line="261">
-</span><span data-line="262"><span class="sd">    Returns</span>
-</span><span data-line="263"><span class="sd">    -------</span>
-</span><span data-line="264"><span class="sd">    dict</span>
-</span><span data-line="265"><span class="sd">        Dictionary containing generic mixing valve mass balances:</span>
-</span><span data-line="266"><span class="sd">        - `dV_hot_in`: Flow rate drawn from the hot source [m³/s]</span>
-</span><span data-line="267"><span class="sd">        - `dV_cold_in`: Flow rate drawn from the cold source [m³/s]</span>
-</span><span data-line="268"><span class="sd">        - `dV_mix_out`: Total mixed flow rate [m³/s]</span>
-</span><span data-line="269"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="270">    <span class="n">dV_hot_in</span> <span class="o">=</span> <span class="n">alp</span> <span class="o">*</span> <span class="n">dV_mix_out</span>
-</span><span data-line="271">    <span class="n">dV_cold_in</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">alp</span><span class="p">)</span> <span class="o">*</span> <span class="n">dV_mix_out</span>
-</span><span data-line="272">
-</span><span data-line="273">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="274">        <span class="s2">&quot;dV_hot_in&quot;</span><span class="p">:</span> <span class="n">dV_hot_in</span><span class="p">,</span>
-</span><span data-line="275">        <span class="s2">&quot;dV_cold_in&quot;</span><span class="p">:</span> <span class="n">dV_cold_in</span><span class="p">,</span>
-</span><span data-line="276">        <span class="s2">&quot;dV_mix_out&quot;</span><span class="p">:</span> <span class="n">dV_mix_out</span><span class="p">,</span>
-</span><span data-line="277">    <span class="p">}</span></div>
+</span><span data-line="252"><span class="k">def</span><span class="w"> </span><span class="nf">calc_mixing_valve_flows</span><span class="p">(</span><span class="n">dV_mix_out</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">alp</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="253"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="254"><span class="sd">    Calculate volumetric flow rates at a 3-way mixing valve given a mixing ratio.</span>
+</span><span data-line="255">
+</span><span data-line="256"><span class="sd">    Parameters</span>
+</span><span data-line="257"><span class="sd">    ----------</span>
+</span><span data-line="258"><span class="sd">    dV_mix_out : float</span>
+</span><span data-line="259"><span class="sd">        Total requested service/mixed flow rate [m³/s].</span>
+</span><span data-line="260"><span class="sd">    alp : float</span>
+</span><span data-line="261"><span class="sd">        Hot water mixing ratio [0-1].</span>
+</span><span data-line="262">
+</span><span data-line="263"><span class="sd">    Returns</span>
+</span><span data-line="264"><span class="sd">    -------</span>
+</span><span data-line="265"><span class="sd">    dict</span>
+</span><span data-line="266"><span class="sd">        The flows of the valve:</span>
+</span><span data-line="267">
+</span><span data-line="268"><span class="sd">        - ``dV_hot_in``: flow rate drawn from the hot source [m³/s]</span>
+</span><span data-line="269"><span class="sd">        - ``dV_cold_in``: flow rate drawn from the cold source [m³/s]</span>
+</span><span data-line="270"><span class="sd">        - ``dV_mix_out``: total mixed flow rate [m³/s]</span>
+</span><span data-line="271"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="272">    <span class="n">dV_hot_in</span> <span class="o">=</span> <span class="n">alp</span> <span class="o">*</span> <span class="n">dV_mix_out</span>
+</span><span data-line="273">    <span class="n">dV_cold_in</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">alp</span><span class="p">)</span> <span class="o">*</span> <span class="n">dV_mix_out</span>
+</span><span data-line="274">
+</span><span data-line="275">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="276">        <span class="s2">&quot;dV_hot_in&quot;</span><span class="p">:</span> <span class="n">dV_hot_in</span><span class="p">,</span>
+</span><span data-line="277">        <span class="s2">&quot;dV_cold_in&quot;</span><span class="p">:</span> <span class="n">dV_cold_in</span><span class="p">,</span>
+</span><span data-line="278">        <span class="s2">&quot;dV_mix_out&quot;</span><span class="p">:</span> <span class="n">dV_mix_out</span><span class="p">,</span>
+</span><span data-line="279">    <span class="p">}</span></div>
 
-</span><span data-line="278">
-</span><span data-line="279">
-</span><span data-line="280"><span class="c1"># UV functions have been moved to uv_treatment.py.</span>
-</span><span data-line="281"><span class="c1"># Re-exported above via ``from .uv_treatment import …``</span>
-</span><span data-line="282">
-</span><span data-line="283">
+</span><span data-line="280">
+</span><span data-line="281">
+</span><span data-line="282"><span class="c1"># UV functions have been moved to uv_treatment.py.</span>
+</span><span data-line="283"><span class="c1"># Re-exported above via ``from .uv_treatment import …``</span>
+</span><span data-line="284">
+</span><span data-line="285">
 <div class="viewcode-block" id="calc_Orifice_flow_coefficient">
 <a class="viewcode-back" href="../../api/support/simulation.html#tmhp.enex_functions.calc_Orifice_flow_coefficient">[docs]</a>
-</span><span data-line="284"><span class="k">def</span><span class="w"> </span><span class="nf">calc_Orifice_flow_coefficient</span><span class="p">(</span><span class="n">D0</span><span class="p">,</span> <span class="n">D1</span><span class="p">):</span>
-</span><span data-line="285"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span data-line="286"><span class="sd">    Calculate the orifice flow coefficient based on diameters.</span>
-</span><span data-line="287">
-</span><span data-line="288"><span class="sd">    Flow configuration::</span>
+</span><span data-line="286"><span class="k">def</span><span class="w"> </span><span class="nf">calc_Orifice_flow_coefficient</span><span class="p">(</span><span class="n">D0</span><span class="p">,</span> <span class="n">D1</span><span class="p">):</span>
+</span><span data-line="287"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="288"><span class="sd">    Calculate the orifice flow coefficient based on diameters.</span>
 </span><span data-line="289">
-</span><span data-line="290"><span class="sd">         ---------------</span>
-</span><span data-line="291"><span class="sd">          -&gt;      |</span>
-</span><span data-line="292"><span class="sd">          D0     D1 -&gt;</span>
+</span><span data-line="290"><span class="sd">    Flow configuration::</span>
+</span><span data-line="291">
+</span><span data-line="292"><span class="sd">         ---------------</span>
 </span><span data-line="293"><span class="sd">          -&gt;      |</span>
-</span><span data-line="294"><span class="sd">         ---------------</span>
-</span><span data-line="295">
-</span><span data-line="296"><span class="sd">    Parameters</span>
-</span><span data-line="297"><span class="sd">    ----------</span>
-</span><span data-line="298"><span class="sd">    D0 : float</span>
-</span><span data-line="299"><span class="sd">        Pipe diameter [m]</span>
-</span><span data-line="300"><span class="sd">    D1 : float</span>
-</span><span data-line="301"><span class="sd">        Hole diameter [m]</span>
-</span><span data-line="302">
-</span><span data-line="303"><span class="sd">    Returns</span>
-</span><span data-line="304"><span class="sd">    -------</span>
-</span><span data-line="305"><span class="sd">    C_d : float</span>
-</span><span data-line="306"><span class="sd">        Orifice flow coefficient (dimensionless)</span>
-</span><span data-line="307">
-</span><span data-line="308"><span class="sd">    Notes</span>
-</span><span data-line="309"><span class="sd">    -----</span>
-</span><span data-line="310"><span class="sd">    This is a simplified calculation. A more complete implementation</span>
-</span><span data-line="311"><span class="sd">    should be based on physical equations.</span>
-</span><span data-line="312"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="313">    <span class="n">m</span> <span class="o">=</span> <span class="n">D1</span> <span class="o">/</span> <span class="n">D0</span>  <span class="c1"># Opening ratio</span>
-</span><span data-line="314">    <span class="k">return</span> <span class="n">m</span><span class="o">**</span><span class="mi">2</span></div>
+</span><span data-line="294"><span class="sd">          D0     D1 -&gt;</span>
+</span><span data-line="295"><span class="sd">          -&gt;      |</span>
+</span><span data-line="296"><span class="sd">         ---------------</span>
+</span><span data-line="297">
+</span><span data-line="298"><span class="sd">    Parameters</span>
+</span><span data-line="299"><span class="sd">    ----------</span>
+</span><span data-line="300"><span class="sd">    D0 : float</span>
+</span><span data-line="301"><span class="sd">        Pipe diameter [m]</span>
+</span><span data-line="302"><span class="sd">    D1 : float</span>
+</span><span data-line="303"><span class="sd">        Hole diameter [m]</span>
+</span><span data-line="304">
+</span><span data-line="305"><span class="sd">    Returns</span>
+</span><span data-line="306"><span class="sd">    -------</span>
+</span><span data-line="307"><span class="sd">    C_d : float</span>
+</span><span data-line="308"><span class="sd">        Orifice flow coefficient (dimensionless)</span>
+</span><span data-line="309">
+</span><span data-line="310"><span class="sd">    Notes</span>
+</span><span data-line="311"><span class="sd">    -----</span>
+</span><span data-line="312"><span class="sd">    This is a simplified calculation. A more complete implementation</span>
+</span><span data-line="313"><span class="sd">    should be based on physical equations.</span>
+</span><span data-line="314"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="315">    <span class="n">m</span> <span class="o">=</span> <span class="n">D1</span> <span class="o">/</span> <span class="n">D0</span>  <span class="c1"># Opening ratio</span>
+</span><span data-line="316">    <span class="k">return</span> <span class="n">m</span><span class="o">**</span><span class="mi">2</span></div>
 
-</span><span data-line="315">
-</span><span data-line="316">
+</span><span data-line="317">
+</span><span data-line="318">
 <div class="viewcode-block" id="calc_boussinessq_mixing_flow">
 <a class="viewcode-back" href="../../api/support/simulation.html#tmhp.enex_functions.calc_boussinessq_mixing_flow">[docs]</a>
-</span><span data-line="317"><span class="k">def</span><span class="w"> </span><span class="nf">calc_boussinessq_mixing_flow</span><span class="p">(</span><span class="n">T_upper</span><span class="p">,</span> <span class="n">T_lower</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">dz</span><span class="p">,</span> <span class="n">C_d</span><span class="o">=</span><span class="mf">0.1</span><span class="p">):</span>
-</span><span data-line="318"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
-</span><span data-line="319"><span class="sd">    Calculate mixing flow rate between two adjacent nodes based on Boussinesq approximation.</span>
-</span><span data-line="320">
-</span><span data-line="321"><span class="sd">    Mixing occurs only when the lower node temperature is higher than the upper node,</span>
-</span><span data-line="322"><span class="sd">    creating a gravitationally unstable condition.</span>
-</span><span data-line="323">
-</span><span data-line="324"><span class="sd">    Parameters</span>
-</span><span data-line="325"><span class="sd">    ----------</span>
-</span><span data-line="326"><span class="sd">    T_upper : float</span>
-</span><span data-line="327"><span class="sd">        Upper node temperature [K]</span>
-</span><span data-line="328"><span class="sd">    T_lower : float</span>
-</span><span data-line="329"><span class="sd">        Lower node temperature [K]</span>
-</span><span data-line="330"><span class="sd">    A : float</span>
-</span><span data-line="331"><span class="sd">        Tank cross-sectional area [m²]</span>
-</span><span data-line="332"><span class="sd">    dz : float</span>
-</span><span data-line="333"><span class="sd">        Node height [m]</span>
-</span><span data-line="334"><span class="sd">    C_d : float, optional</span>
-</span><span data-line="335"><span class="sd">        Flow coefficient (empirical constant), default 0.1</span>
-</span><span data-line="336">
-</span><span data-line="337"><span class="sd">    Returns</span>
-</span><span data-line="338"><span class="sd">    -------</span>
-</span><span data-line="339"><span class="sd">    dV_mix : float</span>
-</span><span data-line="340"><span class="sd">        Volumetric flow rate exchanged between nodes [m3/s]</span>
-</span><span data-line="341">
-</span><span data-line="342"><span class="sd">    Notes</span>
-</span><span data-line="343"><span class="sd">    -----</span>
-</span><span data-line="344"><span class="sd">    TODO: C_d value should be calculated based on physical equations.</span>
-</span><span data-line="345"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="346">    <span class="kn">from</span><span class="w"> </span><span class="nn">.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">beta</span><span class="p">,</span> <span class="n">g</span>
-</span><span data-line="347">
-</span><span data-line="348">    <span class="k">if</span> <span class="n">T_upper</span> <span class="o">&lt;</span> <span class="n">T_lower</span><span class="p">:</span>
-</span><span data-line="349">        <span class="c1"># Upper is colder (higher density) -&gt; unstable -&gt; mixing occurs</span>
-</span><span data-line="350">        <span class="n">delta_T</span> <span class="o">=</span> <span class="n">T_lower</span> <span class="o">-</span> <span class="n">T_upper</span>
-</span><span data-line="351">        <span class="n">dV_mix</span> <span class="o">=</span> <span class="n">C_d</span> <span class="o">*</span> <span class="n">A</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">g</span> <span class="o">*</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">delta_T</span> <span class="o">*</span> <span class="n">dz</span><span class="p">)</span>
-</span><span data-line="352">        <span class="k">return</span> <span class="n">dV_mix</span>  <span class="c1"># From top to bottom</span>
-</span><span data-line="353">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="354">        <span class="c1"># Stable condition -&gt; no mixing</span>
-</span><span data-line="355">        <span class="k">return</span> <span class="mf">0.0</span></div>
+</span><span data-line="319"><span class="k">def</span><span class="w"> </span><span class="nf">calc_boussinessq_mixing_flow</span><span class="p">(</span><span class="n">T_upper</span><span class="p">,</span> <span class="n">T_lower</span><span class="p">,</span> <span class="n">A</span><span class="p">,</span> <span class="n">dz</span><span class="p">,</span> <span class="n">C_d</span><span class="o">=</span><span class="mf">0.1</span><span class="p">):</span>
+</span><span data-line="320"><span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+</span><span data-line="321"><span class="sd">    Calculate mixing flow rate between two adjacent nodes based on Boussinesq approximation.</span>
+</span><span data-line="322">
+</span><span data-line="323"><span class="sd">    Mixing occurs only when the lower node temperature is higher than the upper node,</span>
+</span><span data-line="324"><span class="sd">    creating a gravitationally unstable condition.</span>
+</span><span data-line="325">
+</span><span data-line="326"><span class="sd">    Parameters</span>
+</span><span data-line="327"><span class="sd">    ----------</span>
+</span><span data-line="328"><span class="sd">    T_upper : float</span>
+</span><span data-line="329"><span class="sd">        Upper node temperature [K]</span>
+</span><span data-line="330"><span class="sd">    T_lower : float</span>
+</span><span data-line="331"><span class="sd">        Lower node temperature [K]</span>
+</span><span data-line="332"><span class="sd">    A : float</span>
+</span><span data-line="333"><span class="sd">        Tank cross-sectional area [m²]</span>
+</span><span data-line="334"><span class="sd">    dz : float</span>
+</span><span data-line="335"><span class="sd">        Node height [m]</span>
+</span><span data-line="336"><span class="sd">    C_d : float, optional</span>
+</span><span data-line="337"><span class="sd">        Flow coefficient (empirical constant), default 0.1</span>
+</span><span data-line="338">
+</span><span data-line="339"><span class="sd">    Returns</span>
+</span><span data-line="340"><span class="sd">    -------</span>
+</span><span data-line="341"><span class="sd">    dV_mix : float</span>
+</span><span data-line="342"><span class="sd">        Volumetric flow rate exchanged between nodes [m3/s]</span>
+</span><span data-line="343">
+</span><span data-line="344"><span class="sd">    Notes</span>
+</span><span data-line="345"><span class="sd">    -----</span>
+</span><span data-line="346"><span class="sd">    ``C_d`` is an empirical constant. It is not derived from the geometry of the tank.</span>
+</span><span data-line="347"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="348">    <span class="kn">from</span><span class="w"> </span><span class="nn">.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">beta</span><span class="p">,</span> <span class="n">g</span>
+</span><span data-line="349">
+</span><span data-line="350">    <span class="k">if</span> <span class="n">T_upper</span> <span class="o">&lt;</span> <span class="n">T_lower</span><span class="p">:</span>
+</span><span data-line="351">        <span class="c1"># Upper is colder (higher density) -&gt; unstable -&gt; mixing occurs</span>
+</span><span data-line="352">        <span class="n">delta_T</span> <span class="o">=</span> <span class="n">T_lower</span> <span class="o">-</span> <span class="n">T_upper</span>
+</span><span data-line="353">        <span class="n">dV_mix</span> <span class="o">=</span> <span class="n">C_d</span> <span class="o">*</span> <span class="n">A</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">g</span> <span class="o">*</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">delta_T</span> <span class="o">*</span> <span class="n">dz</span><span class="p">)</span>
+</span><span data-line="354">        <span class="k">return</span> <span class="n">dV_mix</span>  <span class="c1"># From top to bottom</span>
+</span><span data-line="355">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="356">        <span class="c1"># Stable condition -&gt; no mixing</span>
+</span><span data-line="357">        <span class="k">return</span> <span class="mf">0.0</span></div>
 
-</span><span data-line="356">
-</span><span data-line="357">
-</span><span data-line="358"><span class="c1"># ============================================================================</span>
-</span><span data-line="359"><span class="c1"># Tank Heat Transfer Functions</span>
+</span><span data-line="358">
+</span><span data-line="359">
 </span><span data-line="360"><span class="c1"># ============================================================================</span>
-</span><span data-line="361">
-</span><span data-line="362">
-</span><span data-line="363"><span class="c1"># ============================================================================</span>
-</span><span data-line="364"><span class="c1"># TDMA Solver Functions</span>
+</span><span data-line="361"><span class="c1"># Tank Heat Transfer Functions</span>
+</span><span data-line="362"><span class="c1"># ============================================================================</span>
+</span><span data-line="363">
+</span><span data-line="364">
 </span><span data-line="365"><span class="c1"># ============================================================================</span>
-</span><span data-line="366">
-</span><span data-line="367">
-</span><span data-line="368"><span class="c1"># TDMA and advection-term functions have been moved to heat_transfer.py.</span>
-</span><span data-line="369"><span class="c1"># Re-exported above for backward compatibility.</span>
-</span><span data-line="370">
-</span><span data-line="371">
-</span><span data-line="372"><span class="c1"># calc_UA_from_dV_fan has been moved to hx_fan.py.</span>
-</span><span data-line="373"><span class="c1"># Re-exported above via ``from .hx_fan import …``</span>
-</span><span data-line="374">
-</span><span data-line="375">
-</span><span data-line="376"><span class="c1"># calc_fan_power_from_dV_fan and check_hp_schedule_active have been moved</span>
-</span><span data-line="377"><span class="c1"># to hx_fan.py.  Re-exported above via ``from .hx_fan import …``</span>
-</span><span data-line="378">
-</span><span data-line="379">
-</span><span data-line="380"><span class="c1"># get_uv_params_from_turbidity and calc_uv_exposure_time have been moved</span>
-</span><span data-line="381"><span class="c1"># to uv_treatment.py.  Re-exported above via ``from .uv_treatment import …``</span>
-</span><span data-line="382">
-</span><span data-line="383">
+</span><span data-line="366"><span class="c1"># TDMA Solver Functions</span>
+</span><span data-line="367"><span class="c1"># ============================================================================</span>
+</span><span data-line="368">
+</span><span data-line="369">
+</span><span data-line="370"><span class="c1"># TDMA and advection-term functions have been moved to heat_transfer.py.</span>
+</span><span data-line="371"><span class="c1"># Re-exported above for backward compatibility.</span>
+</span><span data-line="372">
+</span><span data-line="373">
+</span><span data-line="374"><span class="c1"># calc_UA_from_dV_fan has been moved to hx_fan.py.</span>
+</span><span data-line="375"><span class="c1"># Re-exported above via ``from .hx_fan import …``</span>
+</span><span data-line="376">
+</span><span data-line="377">
+</span><span data-line="378"><span class="c1"># calc_fan_power_from_dV_fan and check_hp_schedule_active have been moved</span>
+</span><span data-line="379"><span class="c1"># to hx_fan.py.  Re-exported above via ``from .hx_fan import …``</span>
+</span><span data-line="380">
+</span><span data-line="381">
+</span><span data-line="382"><span class="c1"># get_uv_params_from_turbidity and calc_uv_exposure_time have been moved</span>
+</span><span data-line="383"><span class="c1"># to uv_treatment.py.  Re-exported above via ``from .uv_treatment import …``</span>
+</span><span data-line="384">
+</span><span data-line="385">
 <div class="viewcode-block" id="update_tank_temperature">
 <a class="viewcode-back" href="../../api/support/simulation.html#tmhp.enex_functions.update_tank_temperature">[docs]</a>
-</span><span data-line="384"><span class="k">def</span><span class="w"> </span><span class="nf">update_tank_temperature</span><span class="p">(</span><span class="n">T_tank_w_K</span><span class="p">,</span> <span class="n">Q_gain</span><span class="p">,</span> <span class="n">UA_tank_wall</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">,</span> <span class="n">C_tank</span><span class="p">,</span> <span class="n">dt</span><span class="p">):</span>
-</span><span data-line="385"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Update tank temperature using the Crank-Nicolson implicit scheme.</span>
-</span><span data-line="386">
-</span><span data-line="387"><span class="sd">    The governing ODE for a lumped-capacitance tank is:</span>
+</span><span data-line="386"><span class="k">def</span><span class="w"> </span><span class="nf">update_tank_temperature</span><span class="p">(</span><span class="n">T_tank_w_K</span><span class="p">,</span> <span class="n">Q_gain</span><span class="p">,</span> <span class="n">UA_tank_wall</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">,</span> <span class="n">C_tank</span><span class="p">,</span> <span class="n">dt</span><span class="p">):</span>
+</span><span data-line="387"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Update tank temperature using the Crank-Nicolson implicit scheme.</span>
 </span><span data-line="388">
-</span><span data-line="389"><span class="sd">        C dT/dt = Q_gain - UA (T - T0)</span>
+</span><span data-line="389"><span class="sd">    The governing ODE for a lumped-capacitance tank is:</span>
 </span><span data-line="390">
-</span><span data-line="391"><span class="sd">    Crank-Nicolson averages the loss term across both time levels:</span>
+</span><span data-line="391"><span class="sd">        C dT/dt = Q_gain - UA (T - T0)</span>
 </span><span data-line="392">
-</span><span data-line="393"><span class="sd">        T^{n+1} = [(C/dt - UA/2) T^n + Q_gain + UA T0] / (C/dt + UA/2)</span>
+</span><span data-line="393"><span class="sd">    Crank-Nicolson averages the loss term across both time levels:</span>
 </span><span data-line="394">
-</span><span data-line="395"><span class="sd">    This scheme is second-order accurate in time and unconditionally</span>
-</span><span data-line="396"><span class="sd">    stable, eliminating the overshoot that Forward Euler can exhibit</span>
-</span><span data-line="397"><span class="sd">    when dt is large relative to the thermal time constant C/UA.</span>
-</span><span data-line="398">
-</span><span data-line="399"><span class="sd">    Parameters</span>
-</span><span data-line="400"><span class="sd">    ----------</span>
-</span><span data-line="401"><span class="sd">    T_tank_w_K : float</span>
-</span><span data-line="402"><span class="sd">        Current tank temperature [K].</span>
-</span><span data-line="403"><span class="sd">    Q_gain : float</span>
-</span><span data-line="404"><span class="sd">        Total heat gain rate [W] (condenser, UV, STC, refill, etc.).</span>
-</span><span data-line="405"><span class="sd">    UA_tank_wall : float</span>
-</span><span data-line="406"><span class="sd">        Overall tank heat-loss coefficient [W/K] (shell/insulation envelope).</span>
-</span><span data-line="407"><span class="sd">    T0_K : float</span>
-</span><span data-line="408"><span class="sd">        Dead-state / ambient temperature [K].</span>
-</span><span data-line="409"><span class="sd">    C_tank : float</span>
-</span><span data-line="410"><span class="sd">        Tank thermal capacitance [J/K] (= c_w * rho_w * V_tank * level).</span>
-</span><span data-line="411"><span class="sd">    dt : float</span>
-</span><span data-line="412"><span class="sd">        Time step [s].</span>
-</span><span data-line="413">
-</span><span data-line="414"><span class="sd">    Returns</span>
-</span><span data-line="415"><span class="sd">    -------</span>
-</span><span data-line="416"><span class="sd">    float</span>
-</span><span data-line="417"><span class="sd">        Updated tank temperature [K].</span>
-</span><span data-line="418"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="419">    <span class="n">a</span> <span class="o">=</span> <span class="n">C_tank</span> <span class="o">/</span> <span class="n">dt</span>
-</span><span data-line="420">    <span class="n">T_tank_w_K_new</span> <span class="o">=</span> <span class="p">((</span><span class="n">a</span> <span class="o">-</span> <span class="n">UA_tank_wall</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">T_tank_w_K</span> <span class="o">+</span> <span class="n">Q_gain</span> <span class="o">+</span> <span class="n">UA_tank_wall</span> <span class="o">*</span> <span class="n">T0_K</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">UA_tank_wall</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
-</span><span data-line="421">    <span class="k">return</span> <span class="n">T_tank_w_K_new</span></div>
+</span><span data-line="395"><span class="sd">        T^{n+1} = [(C/dt - UA/2) T^n + Q_gain + UA T0] / (C/dt + UA/2)</span>
+</span><span data-line="396">
+</span><span data-line="397"><span class="sd">    This scheme is second-order accurate in time and unconditionally</span>
+</span><span data-line="398"><span class="sd">    stable, eliminating the overshoot that Forward Euler can exhibit</span>
+</span><span data-line="399"><span class="sd">    when dt is large relative to the thermal time constant C/UA.</span>
+</span><span data-line="400">
+</span><span data-line="401"><span class="sd">    Parameters</span>
+</span><span data-line="402"><span class="sd">    ----------</span>
+</span><span data-line="403"><span class="sd">    T_tank_w_K : float</span>
+</span><span data-line="404"><span class="sd">        Current tank temperature [K].</span>
+</span><span data-line="405"><span class="sd">    Q_gain : float</span>
+</span><span data-line="406"><span class="sd">        Total heat gain rate [W] (condenser, UV, STC, refill, etc.).</span>
+</span><span data-line="407"><span class="sd">    UA_tank_wall : float</span>
+</span><span data-line="408"><span class="sd">        Overall tank heat-loss coefficient [W/K] (shell/insulation envelope).</span>
+</span><span data-line="409"><span class="sd">    T0_K : float</span>
+</span><span data-line="410"><span class="sd">        Dead-state / ambient temperature [K].</span>
+</span><span data-line="411"><span class="sd">    C_tank : float</span>
+</span><span data-line="412"><span class="sd">        Tank thermal capacitance [J/K] (= c_w * rho_w * V_tank * level).</span>
+</span><span data-line="413"><span class="sd">    dt : float</span>
+</span><span data-line="414"><span class="sd">        Time step [s].</span>
+</span><span data-line="415">
+</span><span data-line="416"><span class="sd">    Returns</span>
+</span><span data-line="417"><span class="sd">    -------</span>
+</span><span data-line="418"><span class="sd">    float</span>
+</span><span data-line="419"><span class="sd">        Updated tank temperature [K].</span>
+</span><span data-line="420"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="421">    <span class="n">a</span> <span class="o">=</span> <span class="n">C_tank</span> <span class="o">/</span> <span class="n">dt</span>
+</span><span data-line="422">    <span class="n">T_tank_w_K_new</span> <span class="o">=</span> <span class="p">((</span><span class="n">a</span> <span class="o">-</span> <span class="n">UA_tank_wall</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">T_tank_w_K</span> <span class="o">+</span> <span class="n">Q_gain</span> <span class="o">+</span> <span class="n">UA_tank_wall</span> <span class="o">*</span> <span class="n">T0_K</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">UA_tank_wall</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+</span><span data-line="423">    <span class="k">return</span> <span class="n">T_tank_w_K_new</span></div>
 
-</span><span data-line="422">
-</span><span data-line="423">
+</span><span data-line="424">
+</span><span data-line="425">
 <div class="viewcode-block" id="calc_stc_performance">
 <a class="viewcode-back" href="../../api/support/simulation.html#tmhp.enex_functions.calc_stc_performance">[docs]</a>
-</span><span data-line="424"><span class="k">def</span><span class="w"> </span><span class="nf">calc_stc_performance</span><span class="p">(</span>
-</span><span data-line="425">    <span class="n">I_DN_stc</span><span class="p">,</span>  <span class="c1"># direct normal irradiance [W/m²]</span>
-</span><span data-line="426">    <span class="n">I_dH_stc</span><span class="p">,</span>  <span class="c1"># diffuse horizontal irradiance [W/m²]</span>
-</span><span data-line="427">    <span class="n">T_stc_w_in_K</span><span class="p">,</span>  <span class="c1"># STC inlet water temperature (tank temperature) [K]</span>
-</span><span data-line="428">    <span class="n">T0_K</span><span class="p">,</span>  <span class="c1"># reference (ambient) temperature [K]</span>
-</span><span data-line="429">    <span class="n">A_stc_pipe</span><span class="p">,</span>  <span class="c1"># STC pipe area [m²]</span>
-</span><span data-line="430">    <span class="n">alpha_stc</span><span class="p">,</span>  <span class="c1"># absorptance [-]</span>
-</span><span data-line="431">    <span class="n">h_o_stc</span><span class="p">,</span>  <span class="c1"># outer convective HT coefficient [W/m²K]</span>
-</span><span data-line="432">    <span class="n">h_r_stc</span><span class="p">,</span>  <span class="c1"># air-gap radiative HT coefficient [W/m²K]</span>
-</span><span data-line="433">    <span class="n">k_ins_stc</span><span class="p">,</span>  <span class="c1"># insulation thermal conductivity [W/mK]</span>
-</span><span data-line="434">    <span class="n">x_air_stc</span><span class="p">,</span>  <span class="c1"># air-gap thickness [m]</span>
-</span><span data-line="435">    <span class="n">x_ins_stc</span><span class="p">,</span>  <span class="c1"># insulation thickness [m]</span>
-</span><span data-line="436">    <span class="n">dV_stc</span><span class="p">,</span>  <span class="c1"># STC volumetric flow rate [m³/s]</span>
-</span><span data-line="437">    <span class="n">E_pump</span><span class="p">,</span>  <span class="c1"># pump electrical input [W]</span>
-</span><span data-line="438">    <span class="n">is_active</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># active flag (default: True)</span>
-</span><span data-line="439"><span class="p">):</span>
-</span><span data-line="440"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute the performance of a solar thermal collector (STC).</span>
-</span><span data-line="441">
-</span><span data-line="442"><span class="sd">    Adapted from the ``SolarAssistedGasBoiler.system_update`` logic in the</span>
-</span><span data-line="443"><span class="sd">    legacy ``enex_engine.py``.</span>
-</span><span data-line="444">
-</span><span data-line="445"><span class="sd">    Parameters</span>
-</span><span data-line="446"><span class="sd">    ----------</span>
-</span><span data-line="447"><span class="sd">    I_DN_stc : float</span>
-</span><span data-line="448"><span class="sd">        Direct normal irradiance [W/m²].</span>
-</span><span data-line="449"><span class="sd">    I_dH_stc : float</span>
-</span><span data-line="450"><span class="sd">        Diffuse horizontal irradiance [W/m²].</span>
-</span><span data-line="451"><span class="sd">    T_stc_w_in_K : float</span>
-</span><span data-line="452"><span class="sd">        Inlet water temperature to the STC (equal to the tank temperature) [K].</span>
-</span><span data-line="453"><span class="sd">    T0_K : float</span>
-</span><span data-line="454"><span class="sd">        Reference / ambient temperature [K].</span>
-</span><span data-line="455"><span class="sd">    A_stc_pipe : float</span>
-</span><span data-line="456"><span class="sd">        STC pipe area [m²].</span>
-</span><span data-line="457"><span class="sd">    alpha_stc : float</span>
-</span><span data-line="458"><span class="sd">        Absorptance [-].</span>
-</span><span data-line="459"><span class="sd">    h_o_stc : float</span>
-</span><span data-line="460"><span class="sd">        Outer convective heat-transfer coefficient [W/m²K].</span>
-</span><span data-line="461"><span class="sd">    h_r_stc : float</span>
-</span><span data-line="462"><span class="sd">        Air-gap radiative heat-transfer coefficient [W/m²K].</span>
-</span><span data-line="463"><span class="sd">    k_ins_stc : float</span>
-</span><span data-line="464"><span class="sd">        Insulation thermal conductivity [W/mK].</span>
-</span><span data-line="465"><span class="sd">    x_air_stc : float</span>
-</span><span data-line="466"><span class="sd">        Air-gap thickness [m].</span>
-</span><span data-line="467"><span class="sd">    x_ins_stc : float</span>
-</span><span data-line="468"><span class="sd">        Insulation thickness [m].</span>
-</span><span data-line="469"><span class="sd">    dV_stc : float</span>
-</span><span data-line="470"><span class="sd">        STC volumetric flow rate [m³/s].</span>
-</span><span data-line="471"><span class="sd">    E_pump : float</span>
-</span><span data-line="472"><span class="sd">        Pump electrical input [W].</span>
-</span><span data-line="473"><span class="sd">    is_active : bool, optional</span>
-</span><span data-line="474"><span class="sd">        Active flag (default: True). When ``False``, returns a dict filled</span>
-</span><span data-line="475"><span class="sd">        with ``np.nan`` (except ``T_stc_w_out_K`` and ``T_stc_w_in_K``, which</span>
-</span><span data-line="476"><span class="sd">        are set to the inlet temperature).</span>
-</span><span data-line="477">
-</span><span data-line="478"><span class="sd">    Returns</span>
-</span><span data-line="479"><span class="sd">    -------</span>
-</span><span data-line="480"><span class="sd">    dict</span>
-</span><span data-line="481"><span class="sd">        - ``I_sol_stc``      — total incident irradiance [W/m²]</span>
-</span><span data-line="482"><span class="sd">        - ``Q_sol_stc``      — absorbed solar heat [W]</span>
-</span><span data-line="483"><span class="sd">        - ``Q_stc_w_in``     — inlet enthalpy flow relative to ``T0_K`` [W]</span>
-</span><span data-line="484"><span class="sd">        - ``Q_stc_w_out``    — outlet enthalpy flow relative to ``T0_K`` [W]</span>
-</span><span data-line="485"><span class="sd">        - ``ksi_stc``        — dimensionless efficiency parameter [-]</span>
-</span><span data-line="486"><span class="sd">        - ``T_stc_w_out_K``  — outlet water temperature [K]</span>
-</span><span data-line="487"><span class="sd">        - ``T_stc_w_final_K``— outlet temperature including pump heat gain [K]</span>
-</span><span data-line="488"><span class="sd">        - ``T_stc_w_in_K``   — inlet water temperature (echoed back) [K]</span>
-</span><span data-line="489"><span class="sd">        - ``T_stc_K``        — mean absorber-plate temperature [K]</span>
-</span><span data-line="490"><span class="sd">        - ``Q_l_stc``        — absorber-plate heat loss [W]</span>
-</span><span data-line="491">
-</span><span data-line="492"><span class="sd">    Notes</span>
-</span><span data-line="493"><span class="sd">    -----</span>
-</span><span data-line="494"><span class="sd">    - All variable names are suffixed with ``_stc`` to mark them as</span>
-</span><span data-line="495"><span class="sd">      STC-specific.</span>
-</span><span data-line="496"><span class="sd">    - Heat losses are reported as ``Q_l_stc``.</span>
-</span><span data-line="497"><span class="sd">    - Entropy and exergy quantities are intentionally not computed here; do</span>
-</span><span data-line="498"><span class="sd">      them as a post-processing step on the result CSV if needed.</span>
-</span><span data-line="499"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="500">    <span class="kn">from</span><span class="w"> </span><span class="nn">.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">k_a</span>
-</span><span data-line="501">
-</span><span data-line="502">    <span class="c1"># Compute U_stc from layer resistances [m²K/W].</span>
-</span><span data-line="503">    <span class="n">R_air_stc</span> <span class="o">=</span> <span class="n">x_air_stc</span> <span class="o">/</span> <span class="n">k_a</span>
-</span><span data-line="504">    <span class="n">R_ins_stc</span> <span class="o">=</span> <span class="n">x_ins_stc</span> <span class="o">/</span> <span class="n">k_ins_stc</span>
-</span><span data-line="505">    <span class="n">R_o_stc</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">h_o_stc</span>
-</span><span data-line="506">    <span class="n">R_r_stc</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">h_r_stc</span>
-</span><span data-line="507">
-</span><span data-line="508">    <span class="n">R1_stc</span> <span class="o">=</span> <span class="p">(</span><span class="n">R_r_stc</span> <span class="o">*</span> <span class="n">R_air_stc</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">R_r_stc</span> <span class="o">+</span> <span class="n">R_air_stc</span><span class="p">)</span> <span class="o">+</span> <span class="n">R_o_stc</span>
-</span><span data-line="509">    <span class="n">R2_stc</span> <span class="o">=</span> <span class="n">R_ins_stc</span> <span class="o">+</span> <span class="n">R_o_stc</span>
-</span><span data-line="510">
-</span><span data-line="511">    <span class="c1"># Overall U-value (parallel resistance network) [W/m²K].</span>
-</span><span data-line="512">    <span class="n">U1_stc</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">R1_stc</span>
-</span><span data-line="513">    <span class="n">U2_stc</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">R2_stc</span>
-</span><span data-line="514">    <span class="n">U_stc</span> <span class="o">=</span> <span class="n">U1_stc</span> <span class="o">+</span> <span class="n">U2_stc</span>
-</span><span data-line="515">
-</span><span data-line="516">    <span class="c1"># When inactive, short-circuit with a NaN-filled dict (preserving inlet T).</span>
-</span><span data-line="517">    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_active</span><span class="p">:</span>
-</span><span data-line="518">        <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="519">            <span class="s2">&quot;I_sol_stc&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-</span><span data-line="520">            <span class="s2">&quot;Q_sol_stc&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-</span><span data-line="521">            <span class="s2">&quot;Q_stc_w_in&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-</span><span data-line="522">            <span class="s2">&quot;Q_stc_w_out&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-</span><span data-line="523">            <span class="s2">&quot;ksi_stc&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-</span><span data-line="524">            <span class="s2">&quot;T_stc_w_final_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span>  <span class="c1"># echo inlet</span>
-</span><span data-line="525">            <span class="s2">&quot;T_stc_w_out_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span>  <span class="c1"># echo inlet</span>
-</span><span data-line="526">            <span class="s2">&quot;T_stc_w_in_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span>
-</span><span data-line="527">            <span class="s2">&quot;T_stc_K&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-</span><span data-line="528">            <span class="s2">&quot;Q_l_stc&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
-</span><span data-line="529">        <span class="p">}</span>
-</span><span data-line="530">
-</span><span data-line="531">    <span class="c1"># Total incident irradiance.</span>
-</span><span data-line="532">    <span class="n">I_sol_stc</span> <span class="o">=</span> <span class="n">I_DN_stc</span> <span class="o">+</span> <span class="n">I_dH_stc</span>
-</span><span data-line="533">
-</span><span data-line="534">    <span class="c1"># Absorbed solar heat.</span>
-</span><span data-line="535">    <span class="n">Q_sol_stc</span> <span class="o">=</span> <span class="n">I_sol_stc</span> <span class="o">*</span> <span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">alpha_stc</span>
-</span><span data-line="536">
-</span><span data-line="537">    <span class="c1"># Heat-capacity flow rate.</span>
-</span><span data-line="538">    <span class="n">G_stc</span> <span class="o">=</span> <span class="n">c_w</span> <span class="o">*</span> <span class="n">rho_w</span> <span class="o">*</span> <span class="n">dV_stc</span>
-</span><span data-line="539">
-</span><span data-line="540">    <span class="c1"># Inlet enthalpy flow relative to T0_K.</span>
-</span><span data-line="541">    <span class="n">Q_stc_w_in</span> <span class="o">=</span> <span class="n">calc_energy_flow</span><span class="p">(</span><span class="n">G_stc</span><span class="p">,</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">)</span>
-</span><span data-line="542">
-</span><span data-line="543">    <span class="c1"># Dimensionless efficiency parameter.</span>
-</span><span data-line="544">    <span class="n">ksi_stc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span> <span class="o">/</span> <span class="n">G_stc</span><span class="p">)</span>
-</span><span data-line="545">
-</span><span data-line="546">    <span class="c1"># STC outlet temperature.</span>
-</span><span data-line="547">    <span class="n">T_stc_w_out_numerator</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="548">        <span class="n">T0_K</span>
-</span><span data-line="549">        <span class="o">+</span> <span class="p">(</span>
-</span><span data-line="550">            <span class="n">Q_sol_stc</span>
-</span><span data-line="551">            <span class="o">+</span> <span class="n">Q_stc_w_in</span>
-</span><span data-line="552">            <span class="o">+</span> <span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span> <span class="o">*</span> <span class="p">(</span><span class="n">ksi_stc</span> <span class="o">*</span> <span class="n">T_stc_w_in_K</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ksi_stc</span><span class="p">))</span>
-</span><span data-line="553">            <span class="o">+</span> <span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span> <span class="o">*</span> <span class="n">T0_K</span>
-</span><span data-line="554">        <span class="p">)</span>
-</span><span data-line="555">        <span class="o">/</span> <span class="n">G_stc</span>
-</span><span data-line="556">    <span class="p">)</span>
-</span><span data-line="557">
-</span><span data-line="558">    <span class="n">T_stc_w_out_denominator</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span><span class="p">)</span> <span class="o">/</span> <span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ksi_stc</span><span class="p">)</span> <span class="o">*</span> <span class="n">G_stc</span><span class="p">)</span>
+</span><span data-line="426"><span class="k">def</span><span class="w"> </span><span class="nf">calc_stc_performance</span><span class="p">(</span>
+</span><span data-line="427">    <span class="n">I_DN_stc</span><span class="p">,</span>  <span class="c1"># direct normal irradiance [W/m²]</span>
+</span><span data-line="428">    <span class="n">I_dH_stc</span><span class="p">,</span>  <span class="c1"># diffuse horizontal irradiance [W/m²]</span>
+</span><span data-line="429">    <span class="n">T_stc_w_in_K</span><span class="p">,</span>  <span class="c1"># STC inlet water temperature (tank temperature) [K]</span>
+</span><span data-line="430">    <span class="n">T0_K</span><span class="p">,</span>  <span class="c1"># reference (ambient) temperature [K]</span>
+</span><span data-line="431">    <span class="n">A_stc_pipe</span><span class="p">,</span>  <span class="c1"># STC pipe area [m²]</span>
+</span><span data-line="432">    <span class="n">alpha_stc</span><span class="p">,</span>  <span class="c1"># absorptance [-]</span>
+</span><span data-line="433">    <span class="n">h_o_stc</span><span class="p">,</span>  <span class="c1"># outer convective HT coefficient [W/m²K]</span>
+</span><span data-line="434">    <span class="n">h_r_stc</span><span class="p">,</span>  <span class="c1"># air-gap radiative HT coefficient [W/m²K]</span>
+</span><span data-line="435">    <span class="n">k_ins_stc</span><span class="p">,</span>  <span class="c1"># insulation thermal conductivity [W/mK]</span>
+</span><span data-line="436">    <span class="n">x_air_stc</span><span class="p">,</span>  <span class="c1"># air-gap thickness [m]</span>
+</span><span data-line="437">    <span class="n">x_ins_stc</span><span class="p">,</span>  <span class="c1"># insulation thickness [m]</span>
+</span><span data-line="438">    <span class="n">dV_stc</span><span class="p">,</span>  <span class="c1"># STC volumetric flow rate [m³/s]</span>
+</span><span data-line="439">    <span class="n">E_pump</span><span class="p">,</span>  <span class="c1"># pump electrical input [W]</span>
+</span><span data-line="440">    <span class="n">is_active</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># active flag (default: True)</span>
+</span><span data-line="441"><span class="p">):</span>
+</span><span data-line="442"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute the performance of a solar thermal collector (STC).</span>
+</span><span data-line="443">
+</span><span data-line="444"><span class="sd">    Adapted from the ``SolarAssistedGasBoiler.system_update`` logic in the</span>
+</span><span data-line="445"><span class="sd">    legacy ``enex_engine.py``.</span>
+</span><span data-line="446">
+</span><span data-line="447"><span class="sd">    Parameters</span>
+</span><span data-line="448"><span class="sd">    ----------</span>
+</span><span data-line="449"><span class="sd">    I_DN_stc : float</span>
+</span><span data-line="450"><span class="sd">        Direct normal irradiance [W/m²].</span>
+</span><span data-line="451"><span class="sd">    I_dH_stc : float</span>
+</span><span data-line="452"><span class="sd">        Diffuse horizontal irradiance [W/m²].</span>
+</span><span data-line="453"><span class="sd">    T_stc_w_in_K : float</span>
+</span><span data-line="454"><span class="sd">        Inlet water temperature to the STC (equal to the tank temperature) [K].</span>
+</span><span data-line="455"><span class="sd">    T0_K : float</span>
+</span><span data-line="456"><span class="sd">        Reference / ambient temperature [K].</span>
+</span><span data-line="457"><span class="sd">    A_stc_pipe : float</span>
+</span><span data-line="458"><span class="sd">        STC pipe area [m²].</span>
+</span><span data-line="459"><span class="sd">    alpha_stc : float</span>
+</span><span data-line="460"><span class="sd">        Absorptance [-].</span>
+</span><span data-line="461"><span class="sd">    h_o_stc : float</span>
+</span><span data-line="462"><span class="sd">        Outer convective heat-transfer coefficient [W/m²K].</span>
+</span><span data-line="463"><span class="sd">    h_r_stc : float</span>
+</span><span data-line="464"><span class="sd">        Air-gap radiative heat-transfer coefficient [W/m²K].</span>
+</span><span data-line="465"><span class="sd">    k_ins_stc : float</span>
+</span><span data-line="466"><span class="sd">        Insulation thermal conductivity [W/mK].</span>
+</span><span data-line="467"><span class="sd">    x_air_stc : float</span>
+</span><span data-line="468"><span class="sd">        Air-gap thickness [m].</span>
+</span><span data-line="469"><span class="sd">    x_ins_stc : float</span>
+</span><span data-line="470"><span class="sd">        Insulation thickness [m].</span>
+</span><span data-line="471"><span class="sd">    dV_stc : float</span>
+</span><span data-line="472"><span class="sd">        STC volumetric flow rate [m³/s].</span>
+</span><span data-line="473"><span class="sd">    E_pump : float</span>
+</span><span data-line="474"><span class="sd">        Pump electrical input [W].</span>
+</span><span data-line="475"><span class="sd">    is_active : bool, optional</span>
+</span><span data-line="476"><span class="sd">        Active flag (default: True). When ``False``, returns a dict filled</span>
+</span><span data-line="477"><span class="sd">        with ``np.nan`` (except ``T_stc_w_out_K`` and ``T_stc_w_in_K``, which</span>
+</span><span data-line="478"><span class="sd">        are set to the inlet temperature).</span>
+</span><span data-line="479">
+</span><span data-line="480"><span class="sd">    Returns</span>
+</span><span data-line="481"><span class="sd">    -------</span>
+</span><span data-line="482"><span class="sd">    dict</span>
+</span><span data-line="483"><span class="sd">        - ``I_sol_stc``      — total incident irradiance [W/m²]</span>
+</span><span data-line="484"><span class="sd">        - ``Q_sol_stc``      — absorbed solar heat [W]</span>
+</span><span data-line="485"><span class="sd">        - ``Q_stc_w_in``     — inlet enthalpy flow relative to ``T0_K`` [W]</span>
+</span><span data-line="486"><span class="sd">        - ``Q_stc_w_out``    — outlet enthalpy flow relative to ``T0_K`` [W]</span>
+</span><span data-line="487"><span class="sd">        - ``ksi_stc``        — dimensionless efficiency parameter [-]</span>
+</span><span data-line="488"><span class="sd">        - ``T_stc_w_out_K``  — outlet water temperature [K]</span>
+</span><span data-line="489"><span class="sd">        - ``T_stc_w_final_K``— outlet temperature including pump heat gain [K]</span>
+</span><span data-line="490"><span class="sd">        - ``T_stc_w_in_K``   — inlet water temperature (echoed back) [K]</span>
+</span><span data-line="491"><span class="sd">        - ``T_stc_K``        — mean absorber-plate temperature [K]</span>
+</span><span data-line="492"><span class="sd">        - ``Q_l_stc``        — absorber-plate heat loss [W]</span>
+</span><span data-line="493">
+</span><span data-line="494"><span class="sd">    Notes</span>
+</span><span data-line="495"><span class="sd">    -----</span>
+</span><span data-line="496"><span class="sd">    - All variable names are suffixed with ``_stc`` to mark them as</span>
+</span><span data-line="497"><span class="sd">      STC-specific.</span>
+</span><span data-line="498"><span class="sd">    - Heat losses are reported as ``Q_l_stc``.</span>
+</span><span data-line="499"><span class="sd">    - Entropy and exergy quantities are intentionally not computed here; do</span>
+</span><span data-line="500"><span class="sd">      them as a post-processing step on the result CSV if needed.</span>
+</span><span data-line="501"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="502">    <span class="kn">from</span><span class="w"> </span><span class="nn">.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">k_a</span>
+</span><span data-line="503">
+</span><span data-line="504">    <span class="c1"># Compute U_stc from layer resistances [m²K/W].</span>
+</span><span data-line="505">    <span class="n">R_air_stc</span> <span class="o">=</span> <span class="n">x_air_stc</span> <span class="o">/</span> <span class="n">k_a</span>
+</span><span data-line="506">    <span class="n">R_ins_stc</span> <span class="o">=</span> <span class="n">x_ins_stc</span> <span class="o">/</span> <span class="n">k_ins_stc</span>
+</span><span data-line="507">    <span class="n">R_o_stc</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">h_o_stc</span>
+</span><span data-line="508">    <span class="n">R_r_stc</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">h_r_stc</span>
+</span><span data-line="509">
+</span><span data-line="510">    <span class="n">R1_stc</span> <span class="o">=</span> <span class="p">(</span><span class="n">R_r_stc</span> <span class="o">*</span> <span class="n">R_air_stc</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">R_r_stc</span> <span class="o">+</span> <span class="n">R_air_stc</span><span class="p">)</span> <span class="o">+</span> <span class="n">R_o_stc</span>
+</span><span data-line="511">    <span class="n">R2_stc</span> <span class="o">=</span> <span class="n">R_ins_stc</span> <span class="o">+</span> <span class="n">R_o_stc</span>
+</span><span data-line="512">
+</span><span data-line="513">    <span class="c1"># Overall U-value (parallel resistance network) [W/m²K].</span>
+</span><span data-line="514">    <span class="n">U1_stc</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">R1_stc</span>
+</span><span data-line="515">    <span class="n">U2_stc</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">R2_stc</span>
+</span><span data-line="516">    <span class="n">U_stc</span> <span class="o">=</span> <span class="n">U1_stc</span> <span class="o">+</span> <span class="n">U2_stc</span>
+</span><span data-line="517">
+</span><span data-line="518">    <span class="c1"># When inactive, short-circuit with a NaN-filled dict (preserving inlet T).</span>
+</span><span data-line="519">    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_active</span><span class="p">:</span>
+</span><span data-line="520">        <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="521">            <span class="s2">&quot;I_sol_stc&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+</span><span data-line="522">            <span class="s2">&quot;Q_sol_stc&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+</span><span data-line="523">            <span class="s2">&quot;Q_stc_w_in&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+</span><span data-line="524">            <span class="s2">&quot;Q_stc_w_out&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+</span><span data-line="525">            <span class="s2">&quot;ksi_stc&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+</span><span data-line="526">            <span class="s2">&quot;T_stc_w_final_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span>  <span class="c1"># echo inlet</span>
+</span><span data-line="527">            <span class="s2">&quot;T_stc_w_out_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span>  <span class="c1"># echo inlet</span>
+</span><span data-line="528">            <span class="s2">&quot;T_stc_w_in_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span>
+</span><span data-line="529">            <span class="s2">&quot;T_stc_K&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+</span><span data-line="530">            <span class="s2">&quot;Q_l_stc&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+</span><span data-line="531">        <span class="p">}</span>
+</span><span data-line="532">
+</span><span data-line="533">    <span class="c1"># Total incident irradiance.</span>
+</span><span data-line="534">    <span class="n">I_sol_stc</span> <span class="o">=</span> <span class="n">I_DN_stc</span> <span class="o">+</span> <span class="n">I_dH_stc</span>
+</span><span data-line="535">
+</span><span data-line="536">    <span class="c1"># Absorbed solar heat.</span>
+</span><span data-line="537">    <span class="n">Q_sol_stc</span> <span class="o">=</span> <span class="n">I_sol_stc</span> <span class="o">*</span> <span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">alpha_stc</span>
+</span><span data-line="538">
+</span><span data-line="539">    <span class="c1"># Heat-capacity flow rate.</span>
+</span><span data-line="540">    <span class="n">G_stc</span> <span class="o">=</span> <span class="n">c_w</span> <span class="o">*</span> <span class="n">rho_w</span> <span class="o">*</span> <span class="n">dV_stc</span>
+</span><span data-line="541">
+</span><span data-line="542">    <span class="c1"># Inlet enthalpy flow relative to T0_K.</span>
+</span><span data-line="543">    <span class="n">Q_stc_w_in</span> <span class="o">=</span> <span class="n">calc_energy_flow</span><span class="p">(</span><span class="n">G_stc</span><span class="p">,</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">)</span>
+</span><span data-line="544">
+</span><span data-line="545">    <span class="c1"># Dimensionless efficiency parameter.</span>
+</span><span data-line="546">    <span class="n">ksi_stc</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span> <span class="o">/</span> <span class="n">G_stc</span><span class="p">)</span>
+</span><span data-line="547">
+</span><span data-line="548">    <span class="c1"># STC outlet temperature.</span>
+</span><span data-line="549">    <span class="n">T_stc_w_out_numerator</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="550">        <span class="n">T0_K</span>
+</span><span data-line="551">        <span class="o">+</span> <span class="p">(</span>
+</span><span data-line="552">            <span class="n">Q_sol_stc</span>
+</span><span data-line="553">            <span class="o">+</span> <span class="n">Q_stc_w_in</span>
+</span><span data-line="554">            <span class="o">+</span> <span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span> <span class="o">*</span> <span class="p">(</span><span class="n">ksi_stc</span> <span class="o">*</span> <span class="n">T_stc_w_in_K</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ksi_stc</span><span class="p">))</span>
+</span><span data-line="555">            <span class="o">+</span> <span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span> <span class="o">*</span> <span class="n">T0_K</span>
+</span><span data-line="556">        <span class="p">)</span>
+</span><span data-line="557">        <span class="o">/</span> <span class="n">G_stc</span>
+</span><span data-line="558">    <span class="p">)</span>
 </span><span data-line="559">
-</span><span data-line="560">    <span class="n">T_stc_w_out_K</span> <span class="o">=</span> <span class="n">T_stc_w_out_numerator</span> <span class="o">/</span> <span class="n">T_stc_w_out_denominator</span>
-</span><span data-line="561">    <span class="n">T_stc_w_final_K</span> <span class="o">=</span> <span class="n">T_stc_w_out_K</span> <span class="o">+</span> <span class="n">E_pump</span> <span class="o">/</span> <span class="n">G_stc</span>
-</span><span data-line="562">    <span class="n">T_stc_K</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ksi_stc</span><span class="p">)</span> <span class="o">*</span> <span class="n">T_stc_w_out_K</span> <span class="o">-</span> <span class="n">ksi_stc</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ksi_stc</span><span class="p">)</span> <span class="o">*</span> <span class="n">T_stc_w_in_K</span>
-</span><span data-line="563">
-</span><span data-line="564">    <span class="c1"># STC outlet enthalpy flow relative to T0_K.</span>
-</span><span data-line="565">    <span class="n">Q_stc_w_out</span> <span class="o">=</span> <span class="n">calc_energy_flow</span><span class="p">(</span><span class="n">G_stc</span><span class="p">,</span> <span class="n">T_stc_w_out_K</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">)</span>
-</span><span data-line="566">
-</span><span data-line="567">    <span class="c1"># Absorber-plate heat loss.</span>
-</span><span data-line="568">    <span class="n">Q_l_stc</span> <span class="o">=</span> <span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span> <span class="o">*</span> <span class="p">(</span><span class="n">T_stc_K</span> <span class="o">-</span> <span class="n">T0_K</span><span class="p">)</span>
-</span><span data-line="569">
-</span><span data-line="570">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="571">        <span class="s2">&quot;I_sol_stc&quot;</span><span class="p">:</span> <span class="n">I_sol_stc</span><span class="p">,</span>
-</span><span data-line="572">        <span class="s2">&quot;Q_sol_stc&quot;</span><span class="p">:</span> <span class="n">Q_sol_stc</span><span class="p">,</span>
-</span><span data-line="573">        <span class="s2">&quot;Q_stc_w_in&quot;</span><span class="p">:</span> <span class="n">Q_stc_w_in</span><span class="p">,</span>
-</span><span data-line="574">        <span class="s2">&quot;Q_stc_w_out&quot;</span><span class="p">:</span> <span class="n">Q_stc_w_out</span><span class="p">,</span>
-</span><span data-line="575">        <span class="s2">&quot;ksi_stc&quot;</span><span class="p">:</span> <span class="n">ksi_stc</span><span class="p">,</span>
-</span><span data-line="576">        <span class="s2">&quot;T_stc_w_final_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_final_K</span><span class="p">,</span>
-</span><span data-line="577">        <span class="s2">&quot;T_stc_w_out_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_out_K</span><span class="p">,</span>
-</span><span data-line="578">        <span class="s2">&quot;T_stc_w_in_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span>
-</span><span data-line="579">        <span class="s2">&quot;T_stc_K&quot;</span><span class="p">:</span> <span class="n">T_stc_K</span><span class="p">,</span>
-</span><span data-line="580">        <span class="s2">&quot;Q_l_stc&quot;</span><span class="p">:</span> <span class="n">Q_l_stc</span><span class="p">,</span>
-</span><span data-line="581">    <span class="p">}</span></div>
+</span><span data-line="560">    <span class="n">T_stc_w_out_denominator</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span><span class="p">)</span> <span class="o">/</span> <span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ksi_stc</span><span class="p">)</span> <span class="o">*</span> <span class="n">G_stc</span><span class="p">)</span>
+</span><span data-line="561">
+</span><span data-line="562">    <span class="n">T_stc_w_out_K</span> <span class="o">=</span> <span class="n">T_stc_w_out_numerator</span> <span class="o">/</span> <span class="n">T_stc_w_out_denominator</span>
+</span><span data-line="563">    <span class="n">T_stc_w_final_K</span> <span class="o">=</span> <span class="n">T_stc_w_out_K</span> <span class="o">+</span> <span class="n">E_pump</span> <span class="o">/</span> <span class="n">G_stc</span>
+</span><span data-line="564">    <span class="n">T_stc_K</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ksi_stc</span><span class="p">)</span> <span class="o">*</span> <span class="n">T_stc_w_out_K</span> <span class="o">-</span> <span class="n">ksi_stc</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">ksi_stc</span><span class="p">)</span> <span class="o">*</span> <span class="n">T_stc_w_in_K</span>
+</span><span data-line="565">
+</span><span data-line="566">    <span class="c1"># STC outlet enthalpy flow relative to T0_K.</span>
+</span><span data-line="567">    <span class="n">Q_stc_w_out</span> <span class="o">=</span> <span class="n">calc_energy_flow</span><span class="p">(</span><span class="n">G_stc</span><span class="p">,</span> <span class="n">T_stc_w_out_K</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">)</span>
+</span><span data-line="568">
+</span><span data-line="569">    <span class="c1"># Absorber-plate heat loss.</span>
+</span><span data-line="570">    <span class="n">Q_l_stc</span> <span class="o">=</span> <span class="n">A_stc_pipe</span> <span class="o">*</span> <span class="n">U_stc</span> <span class="o">*</span> <span class="p">(</span><span class="n">T_stc_K</span> <span class="o">-</span> <span class="n">T0_K</span><span class="p">)</span>
+</span><span data-line="571">
+</span><span data-line="572">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="573">        <span class="s2">&quot;I_sol_stc&quot;</span><span class="p">:</span> <span class="n">I_sol_stc</span><span class="p">,</span>
+</span><span data-line="574">        <span class="s2">&quot;Q_sol_stc&quot;</span><span class="p">:</span> <span class="n">Q_sol_stc</span><span class="p">,</span>
+</span><span data-line="575">        <span class="s2">&quot;Q_stc_w_in&quot;</span><span class="p">:</span> <span class="n">Q_stc_w_in</span><span class="p">,</span>
+</span><span data-line="576">        <span class="s2">&quot;Q_stc_w_out&quot;</span><span class="p">:</span> <span class="n">Q_stc_w_out</span><span class="p">,</span>
+</span><span data-line="577">        <span class="s2">&quot;ksi_stc&quot;</span><span class="p">:</span> <span class="n">ksi_stc</span><span class="p">,</span>
+</span><span data-line="578">        <span class="s2">&quot;T_stc_w_final_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_final_K</span><span class="p">,</span>
+</span><span data-line="579">        <span class="s2">&quot;T_stc_w_out_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_out_K</span><span class="p">,</span>
+</span><span data-line="580">        <span class="s2">&quot;T_stc_w_in_K&quot;</span><span class="p">:</span> <span class="n">T_stc_w_in_K</span><span class="p">,</span>
+</span><span data-line="581">        <span class="s2">&quot;T_stc_K&quot;</span><span class="p">:</span> <span class="n">T_stc_K</span><span class="p">,</span>
+</span><span data-line="582">        <span class="s2">&quot;Q_l_stc&quot;</span><span class="p">:</span> <span class="n">Q_l_stc</span><span class="p">,</span>
+</span><span data-line="583">    <span class="p">}</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -1246,7 +1257,7 @@ window.runMermaid = runMermaid;</script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

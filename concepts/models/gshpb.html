@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +30,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/gshpb.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
+<meta property="og:description" content="The heats a hot-water tank with heat from boreholes. Its capacity and its refrigerant set the size of every other part. The ground answers each load with a lower temperature, so the source is a res..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="For a working example and the main inputs, see the GSHPB guide. Overview: solves the closed refrigerant cycle against a borehole heat exchanger characterised by a precomputed g-function. The class ..." />
+<meta name="description" content="The heats a hot-water tank with heat from boreholes. Its capacity and its refrigerant set the size of every other part. The ground answers each load with a lower temperature, so the source is a res..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -207,21 +216,14 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#overview">Overview</a></li>
 <li><a class="reference internal" href="#default-sizing">Default sizing</a></li>
+<li><a class="reference internal" href="#where-the-machine-runs">Where the machine runs</a></li>
 <li><a class="reference internal" href="#cycle-closures">Cycle closures</a></li>
-<li><a class="reference internal" href="#ground-loop-liquid-and-its-freezing-limit">Ground-loop liquid and its freezing limit</a></li>
-<li><a class="reference internal" href="#steady-state-a-request-without-an-operating-point">Steady state: a request without an operating point</a></li>
 <li><a class="reference internal" href="#dynamic-operation">Dynamic operation</a></li>
 <li><a class="reference internal" href="#source-side-mechanics">Source-side mechanics</a></li>
-<li><a class="reference internal" href="#sink-side-mechanics">Sink-side mechanics</a><ul>
-<li><a class="reference internal" href="#tank-backends">Tank backends</a></li>
-</ul>
-</li>
+<li><a class="reference internal" href="#sink-side-mechanics">Sink-side mechanics</a></li>
 <li><a class="reference internal" href="#composed-variants">Composed variants</a><ul>
-<li><a class="reference internal" href="#the-solar-preheat-circuit">The solar preheat circuit</a></li>
-<li><a class="reference internal" href="#the-solar-tank-loop">The solar tank loop</a></li>
 <li><a class="reference internal" href="#solar-heat-to-the-ground-loop">Solar heat to the ground loop</a></li>
 <li><a class="reference internal" href="#solar-heat-routed-between-tank-and-ground">Solar heat routed between tank and ground</a></li>
-<li><a class="reference internal" href="#solar-power-and-a-battery">Solar power and a battery</a></li>
 </ul>
 </li>
 </ul>
@@ -260,817 +262,286 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="model-theory" id="gshpb-theory">
 <h1>GSHPB theory<a class="headerlink" href="#gshpb-theory" title="Link to this heading">#</a></h1>
-<p>For a working example and the main inputs, see the <a class="reference internal" href="../../models/gshpb.html"><span class="doc">GSHPB guide</span></a>.</p>
+<p>The <span class="glossary" data-term="gshpb">GSHPB</span> heats a hot-water tank with heat from boreholes. Its capacity and its refrigerant set the
+size of every other part. The ground answers each load with a lower temperature, so the source is a
+result of the run and not an input, and the thermostat of the tank decides when the machine works.
+For a working example and the main inputs, see the <a class="reference internal" href="../../models/gshpb.html"><span class="doc">GSHPB guide</span></a>.</p>
 <section id="overview">
 <h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">#</a></h2>
-<p><span class="glossary" data-term="gshpb">GSHPB</span> solves the closed refrigerant cycle against a borehole heat
-exchanger characterised by a precomputed <strong>g-function</strong>. The class is
-<a class="reference internal" href="../../api/models/gshpb.html#tmhp.ground_source_heat_pump_boiler.GroundSourceHeatPumpBoiler" title="tmhp.GroundSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPumpBoiler</span></code></a>. Composed variants
-extend it the same way ASHPB’s do:</p>
-<ul class="simple">
-<li><p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_preheat.GSHPB_STC_preheat" title="tmhp.GSHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GSHPB_STC_preheat</span></code></a></p></li>
-<li><p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GSHPB_STC_tank</span></code></a></p></li>
-<li><p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_ground.GSHPB_STC_ground" title="tmhp.GSHPB_STC_ground"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GSHPB_STC_ground</span></code></a></p></li>
-<li><p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed" title="tmhp.GSHPB_STC_routed"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GSHPB_STC_routed</span></code></a></p></li>
-<li><p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_pv_ess.GSHPB_PV_ESS" title="tmhp.GSHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GSHPB_PV_ESS</span></code></a></p></li>
-</ul>
-<p>The base class and all variants report <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> as the whole electric
-draw: compressor <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code> + source-loop pump <code class="docutils literal notranslate"><span class="pre">E_pmp</span></code> + the collector-loop
-pump <code class="docutils literal notranslate"><span class="pre">E_stc_pump</span></code> (tank, ground, routed; the mains-driven preheat has none)
-+ the UV lamp <code class="docutils literal notranslate"><span class="pre">E_uv</span></code> (the base class and <code class="docutils literal notranslate"><span class="pre">GSHPB_PV_ESS</span></code> with <code class="docutils literal notranslate"><span class="pre">uv=</span></code>; the
-STC variants do not simulate a <code class="docutils literal notranslate"><span class="pre">uv=</span></code> lamp and refuse one). The
-lamp is counted once: <code class="docutils literal notranslate"><span class="pre">GSHPB_PV_ESS</span></code> routes the base class’s <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>.
-A model run twice with the same inputs gives the same result.</p>
-<p>The collector, its irradiance inputs (direct-normal <code class="docutils literal notranslate"><span class="pre">I_DN</span></code> and
-diffuse-horizontal <code class="docutils literal notranslate"><span class="pre">I_dH</span></code>, transposed to the collector plane with the sun
-position from <code class="docutils literal notranslate"><span class="pre">latitude</span></code>/<code class="docutils literal notranslate"><span class="pre">longitude</span></code>/<code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code>/<code class="docutils literal notranslate"><span class="pre">start_time</span></code>), the
-loop controller with its storage high limit and the preheat circuit are the
-same as for the ASHPB variants — see <a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>,
-“Solar inputs and the collector model”. The STC scenario logic is shared by both families
-(<code class="docutils literal notranslate"><span class="pre">tmhp._stc_scenarios</span></code>).</p>
+<p>A pump sends a liquid through the boreholes and the evaporator. The keys that begin with <code class="docutils literal notranslate"><span class="pre">T_bhe</span></code>
+belong to the borehole: <code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code> is its wall, <code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span> <span class="pre">[°C]</span></code> the liquid that enters it and
+<code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code> the liquid that leaves it for the evaporator.</p>
+<p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is the whole electric draw: the compressor (<code class="docutils literal notranslate"><span class="pre">E_cmp</span> <span class="pre">[W]</span></code>) and the pump of the ground
+loop (<code class="docutils literal notranslate"><span class="pre">E_pmp</span> <span class="pre">[W]</span></code>), with the pump of a collector loop (<code class="docutils literal notranslate"><span class="pre">E_stc_pump</span> <span class="pre">[W]</span></code>) and the UV lamp
+(<code class="docutils literal notranslate"><span class="pre">E_uv</span> <span class="pre">[W]</span></code>) where the machine has them.</p>
 </section>
 <section id="default-sizing">
 <span id="gshpb-defaults"></span><h2>Default sizing<a class="headerlink" href="#default-sizing" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (default 8 kW) and the refrigerant set the component
-sizes. The constructor uses <a class="reference internal" href="../shared/compressor.html"><span class="doc">B0/W55</span></a> to solve
-the rated compressor speed. At the default flow the plate condenser
-takes in water at 50 °C and delivers it at 55 °C.</p>
-<p>For a lower-temperature example, the B0/W35 row of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code>
-uses 30 °C entering water and 35 °C leaving water. With the default R290
-machine the condensing temperature is 2.0 K above the water outlet, the
-evaporating temperature is −6.6 °C and the cycle COP is 4.04. The loop
-liquid leaves the heat pump at about −3 °C. This point requires an
-antifreeze such as the default 25 % ethylene glycol (see <a class="reference internal" href="#source-fluid"><span class="std std-ref">Ground-loop liquid and its freezing limit</span></a>).</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> (default 8 kW) and the refrigerant set the component sizes. A value you pass is used as
+given.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
-<col style="width: 26.0%" />
-<col style="width: 34.0%" />
-<col style="width: 40.0%" />
+<col style="width: 24.0%" />
+<col style="width: 76.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Argument</p></th>
 <th class="head"><p>Default</p></th>
-<th class="head"><p>Rule</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(c_w</span> <span class="pre">·</span> <span class="pre">dT_w_rated)</span></code>, <code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code> 5 K</p></td>
-<td><p>Circulation flow through the plate condenser (the EN 14511 30/35 °C
-rating). <code class="docutils literal notranslate"><span class="pre">0</span></code> selects a coil without circulating water, whose
-<code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> you give.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code>, <code class="docutils literal notranslate"><span class="pre">H_b</span></code></p></td>
+<td><p>Boreholes of 200 m on a near-square grid, as many as keep the rated source heat
+(<code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>) at 50 W per metre or less: one borehole up to 13.3 kW, 2 at 14 kW,
+2 × 2 at 30 kW, 3 × 3 at 100 kW.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code></p></td>
-<td><p>Leaving-end approach 2.01 K [W/K]</p></td>
-<td><p>Plate condenser at the rated circulation flow, the tank water entering
-it: the effective conductance that reproduces the approach of the
-plate condensers of ASHPB (air-to-water) units.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code></p></td>
-<td><p>Leaving-end approach 3.47 K [W/K]</p></td>
-<td><p>Fluid-to-refrigerant evaporator at the rated loop flow, sized for the
-heat it absorbs per watt of heating nameplate: the approach of the
-coaxial evaporators of water-to-air units
-(<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em>).</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">(ρ</span> <span class="pre">c</span> <span class="pre">·</span> <span class="pre">3</span> <span class="pre">K)</span></code></p></td>
-<td><p>Rated source-side heat at a 3 K loop temperature difference:
-<code class="docutils literal notranslate"><span class="pre">ρ</span> <span class="pre">c</span></code> is that of <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>: 3.84 L/min per kW of the default
-25 % ethylene glycol (30.8 L/min at 8 kW), 3.58 of water, shared evenly
-by the boreholes.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ground_<wbr class="in-cell"/>flow_<wbr class="in-cell"/>ref_<wbr class="in-cell"/>lpm</span></code></p></td>
+<td><p>The flow that the rated source heat cools by 3 K: 3.84 L/⁠min per kW with the default 25 % ethylene
+glycol (30.8 L/⁠min at 8 kW), 3.58 with water. The boreholes share it evenly.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_pmp</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">75</span> <span class="pre">W/ton</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code></p></td>
-<td><p>Upper bound of ASHRAE ground-loop pumping grade B, 21.3 W per kW
-(171 W at 8 kW). Used when the hydraulic pump model
-(<code class="docutils literal notranslate"><span class="pre">hydraulic_pump</span></code>) is off; it enters <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> in full and warms
-the fluid entering the evaporator.</p></td>
+<td><p>The upper bound of ASHRAE ground-loop pumping grade B, 21.3 W per kW (171 W at 8 kW). It counts in
+full in <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> and warms the liquid on its way to the evaporator. <code class="docutils literal notranslate"><span class="pre">hydraulic_pump</span></code>
+replaces it with a pump model.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code>, <code class="docutils literal notranslate"><span class="pre">H_b</span></code></p></td>
-<td><p>200 m boreholes on a near-square grid</p></td>
-<td><p>With none of the three given, boreholes are added until the rated
-source-side heat (<code class="docutils literal notranslate"><span class="pre">0.75</span> <span class="pre">×</span> <span class="pre">hp_capacity</span></code>) is at most 50 W per metre:
-one borehole up to 13.3 kW, 2 at 14 kW, 2 × 2 at 30 kW, 3 × 3 at
-100 kW.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code></p></td>
+<td><p>The evaporator that leaves 3.47 K between the outgoing liquid and the evaporating refrigerant, at
+the rated loop flow (<a class="reference internal" href="../../validation/defaults.html"><span class="doc">Where the defaults come from</span></a>, <em>Heat-exchanger conductance</em>).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code></p></td>
+<td><p>The water flow through the plate condenser that the nameplate heat warms by 5 K
+(<code class="docutils literal notranslate"><span class="pre">dT_w_rated</span></code>). <code class="docutils literal notranslate"><span class="pre">0</span></code> selects a coil without circulating water; give its <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code></p></td>
+<td><p>The plate condenser that leaves 2.01 K between the condensing refrigerant and the outgoing water, at
+that water flow.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
+<td><p>The compressor speed that delivers the nameplate at <a class="reference internal" href="../shared/compressor.html"><span class="doc">B0/W55</span></a>,
+with water at 50 °C entering the condenser and at 55 °C leaving it.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>A value you pass is used as given; the older names some of these arguments
-had are listed under <a class="reference internal" href="../../api/models/gshpb.html#api-gshpb-deprecated-arguments"><span class="std std-ref">Deprecated arguments</span></a>.
-The constructor warns (<code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>) when</p>
+<p>At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.04: the
+condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.6 °C.</p>
+<p>The default refrigerant is R290, because the machine then charges its tank to the default upper set
+point of 65 °C at full capacity. It ends that charge condensing at 72.0 °C, 3.0 K inside the 75 °C
+limit of R290. A refrigerant with a lower <a class="reference internal" href="../../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a> stops earlier, and
+the constructor lowers the set points to that temperature and warns.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Reading the sizes of a machine</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The model carries what the constructor chose:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">gshpb</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">hp_capacity</span><span class="o">=</span><span class="mi">12_000</span><span class="p">)</span>
+</span><span data-line="4"><span class="nb">print</span><span class="p">(</span><span class="n">gshpb</span><span class="o">.</span><span class="n">N_1</span><span class="p">,</span> <span class="n">gshpb</span><span class="o">.</span><span class="n">N_2</span><span class="p">,</span> <span class="n">gshpb</span><span class="o">.</span><span class="n">H_b</span><span class="p">)</span>       <span class="c1"># 1 1 200.0</span>
+</span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">gshpb</span><span class="o">.</span><span class="n">ground_flow_ref_lpm</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>   <span class="c1"># 46.1 L/min</span>
+</span><span data-line="6"><span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">gshpb</span><span class="o">.</span><span class="n">E_pmp</span><span class="p">))</span>                    <span class="c1"># 256 W</span>
+</span></pre></div>
+</div>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The stop temperature with other refrigerants, and charging past it</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The cycle condenses at the tank temperature plus the approach of the tank heat exchanger,
+<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code> (7.0 K for the default machine), where <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> is the heat the
+exchanger carries per kelvin between the tank water and the condensing refrigerant. The hottest tank
+the nameplate duty can heat is therefore <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less this approach: 57.9 °C for R410A,
+58.0 °C for R32 and 54.2 °C for R407C, whose lower bound then moves from 55 to 44.2 °C to stay 10 K
+below the upper one. With <code class="docutils literal notranslate"><span class="pre">ref=&quot;R410A&quot;</span></code> give <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound=57</span></code> or lower; 60 is cut back
+to 57.9 °C with an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>. <code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-text"/>w_<wbr class="in-text"/>setpoints_<wbr class="in-text"/>requested</span></code> keeps the values you
+asked for.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">condensing_<wbr/>limit_<wbr/>control=<wbr/>&quot;reduce_<wbr/>duty&quot;</span></code> models an inverter unit, which charges on past this
+temperature at the duty the limit leaves (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>). It is for the lumped tank. The multi-node tanks keep the stop, and the
+constructor refuses the combination.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">When the constructor warns</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The constructor raises a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code> when</p>
 <ul class="simple">
-<li><p>a field you describe carries more than 80 W/m at the rated point;</p></li>
-<li><p>the default flow is laminar in the U-tubes (<code class="docutils literal notranslate"><span class="pre">Re</span> <span class="pre">&lt;</span> <span class="pre">2300</span></code>, e.g. many
-boreholes on a small machine, or a viscous antifreeze mixture);</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> plus the tank heat-exchanger approach
-(<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>, with <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> the heat the exchanger
-carries per kelvin of condensing temperature above the tank water) is at or
-above the refrigerant’s critical
-temperature: no cycle exists there, so the tank could not reach the set
-point.</p></li>
+<li><p>a field you describe carries more than 80 W/⁠m at the rated point;</p></li>
+<li><p>the default flow is laminar in the U-tubes (<code class="docutils literal notranslate"><span class="pre">Re</span> <span class="pre">&lt;</span> <span class="pre">2300</span></code>), as with many boreholes on a small
+machine or with a viscous mixture (<a class="reference internal" href="../shared/loop-liquid.html"><span class="doc">Loop liquid</span></a>);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">T_tank_<wbr/>w_<wbr/>upper_<wbr/>bound</span></code> lies above the stop temperature, or so high that the refrigerant has no
+cycle there: at or above its critical temperature less the approach of the tank heat exchanger.</p></li>
 </ul>
-<p>The compressor envelope also ends at a condensing pressure (<code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>,
-by refrigerant: R410A, R32, R407C 65 °C; R290 75 °C; R134a 80 °C; see
-<a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>). The cycle condenses at the
-tank temperature plus the tank heat-exchanger approach, so the highest tank
-temperature the machine heats at its nameplate duty is <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less
-<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span> <span class="pre">K_tank_hx</span></code>. A <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> above that cut-out
-is capped at it (<code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>; <code class="docutils literal notranslate"><span class="pre">T_tank_w_setpoints_requested</span></code> keeps the
-values asked for), and the thermostat stops the heat pump there. That is
-<code class="docutils literal notranslate"><span class="pre">condensing_limit_control=&quot;stop&quot;</span></code>, the default: a fixed-speed unit, or a
-controller that ends the charge on its high-pressure protection. With
-<code class="docutils literal notranslate"><span class="pre">&quot;reduce_duty&quot;</span></code> (an inverter unit) a dynamic run of the lumped tank charges
-on past the cut-out at the duty the limit leaves, <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span></code>,
-down to the smallest continuous duty; the set points are capped where that
-duty meets the limit, evaluated with the fluid from the ground at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>, and
-each step applies the stop of the ground as it finds it. The tank’s approach
-to the limit is solved inside the step: one hour from 50 °C with set points
-70–72 °C ends within 0.03 K, 0.05 % of heat and 0.6 % of electricity with
-60 s, 600 s and 3600 s steps (see
-<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a> for where that
-stops holding, a tank that loses much heat; rows carry
-<code class="docutils literal notranslate"><span class="pre">reduced_duty_fraction</span> <span class="pre">[-]</span></code>). It applies where the condensing limit governs
-the stretch from the cut-out to that stop, which every step that gets there
-checks with three cycles against the ground as it finds it (the default unit
-qualifies with undisturbed ground from 3 to 20 °C, the range tried). The
-three cycles sample the stretch; a step also checks its own cycle at the mean
-of its own stretch, so a limit that acts only between the three sampled tank
-temperatures withholds some steps and not others, and the charge then depends
-on the step size (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a> has a measured case). Where
-another limit does – the ground loop’s freezing limit with a cold field – reduced-duty
-charging is withheld: the step is solved exactly as <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> solves it, and
-<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> names the limit (<code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code>). The
-multi-node tanks keep the stop: their coil has its own cut-out, at which the
-compressor already holds its water (below), and the constructor refuses the
-combination.
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> against a hotter tank returns the duty that condenses on
-the limit (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span>
-<span class="pre">&quot;condensing_temperature&quot;</span></code>), or the off state with
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code> when no duty fits. A 65 °C
-set point is inside the envelope of R290 and R134a. For the other refrigerants
-the stop temperature is <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code> less the approach <code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">/</span>
-<span class="pre">K_tank_hx</span></code> (7.0 K for the default machine): 57.9 °C for R410A, 58.0 °C for
-R32 and 54.2 °C for R407C, whose lower bound then moves from 55 to 44.2 °C
-(it stays 10 K below the upper one). This is why the default refrigerant is
-R290: the default machine charges its tank to the default 65 °C set point
-condensing at 72.0 °C at the nameplate duty, 3.0 K inside the 75 °C limit.
-With <code class="docutils literal notranslate"><span class="pre">ref=&quot;R410A&quot;</span></code> give <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound=57</span></code> or lower; 60 is cut back
-to 57.9 °C with an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>.</p>
+<p class="sd-card-text">Older names of some arguments are listed under <a class="reference internal" href="../../api/models/gshpb.html#api-gshpb-deprecated-arguments"><span class="std std-ref">Deprecated arguments</span></a>.</p>
+</div>
+</details></section>
+<section id="where-the-machine-runs">
+<span id="steady-state-a-request-without-an-operating-point"></span><span id="boiler-steady-min-capacity"></span><h2>Where the machine runs<a class="headerlink" href="#where-the-machine-runs" title="Link to this heading">#</a></h2>
+<p>The <a class="reference internal" href="../../models/gshpb.html#gshpb-operating-map"><span class="std std-ref">operating map</span></a> shows the smallest and the largest duty of the default
+machine over the temperature of the entering liquid. A request above the largest duty runs at it or just
+below it, with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and the limit in <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>
+(<a class="reference internal" href="../../results/operating-limits.html#capacity-binding"><span class="std std-ref">Reading capacity_binding</span></a>). One several times larger can leave the machine off, with
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;cycle_invalid&quot;</span></code> (<a class="reference internal" href="../../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>).</p>
+<p>A request below the smallest is not run. The compressor delivers more than it even at its lowest speed,
+and <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports no part-time average: the row is off, with no heat, no power and a NaN COP.
+It has <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> says how much the machine would have delivered. With liquid at 0 °C and a 35 °C tank the
+default machine delivers 2.12 kW at its lowest speed, so a request of 1 kW is not run.</p>
+<p>A dynamic run does not meet this case: the thermostat asks for <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> whenever it calls, and the
+machine then runs for part of the step.</p>
 </section>
 <section id="cycle-closures">
 <h2>Cycle closures<a class="headerlink" href="#cycle-closures" title="Link to this heading">#</a></h2>
-<p>Two relations hold in every running result (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> and each
-<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> row).</p>
+<p>Two rules hold in every running row.</p>
 <ul class="simple">
-<li><p><strong>Suction superheat.</strong> The gas leaves the evaporator no hotter than the
-entering ground fluid: the superheat is <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code> or the evaporator
-approach less <code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code>, whichever is smaller (the same cap as ASHPB).</p></li>
-<li><p><strong>Tank heat exchanger on a speed bound.</strong> When the request is below what the
-compressor delivers at <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>) or above
-its <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> duty (<code class="docutils literal notranslate"><span class="pre">&quot;max&quot;</span></code>), the condensing temperature is solved from
-the heat actually delivered, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">=</span> <span class="pre">K_tank_hx</span> <span class="pre">×</span> <span class="pre">dT_ref_tank</span></code>, not
-from the request. <code class="docutils literal notranslate"><span class="pre">dT_ref_tank</span> <span class="pre">[K]</span></code> is the approach the cycle ran at and
-<code class="docutils literal notranslate"><span class="pre">tank_hx_residual</span> <span class="pre">[W]</span></code> the remaining imbalance (zero unless the closure
-could not be bracketed, as on the pressure-ratio floor). On the speed floor
-the running machine does not depend on the request.</p></li>
+<li><p><strong>Superheat.</strong> The gas leaves the evaporator no hotter than the liquid that enters it. The superheat
+is <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code>, or the evaporator approach (the entering liquid less the evaporating refrigerant)
+less <code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code>, whichever is smaller.</p></li>
+<li><p><strong>Tank heat exchanger.</strong> The condensing temperature follows from the heat that is delivered, not from
+the request: <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">=</span> <span class="pre">K_tank_hx</span> <span class="pre">×</span> <span class="pre">dT_ref_tank</span></code>. <code class="docutils literal notranslate"><span class="pre">dT_ref_tank</span> <span class="pre">[K]</span></code>, the condensing refrigerant
+less the tank water, is the difference the cycle ran at. This matters where the compressor is at its
+lowest or highest speed.</p></li>
 </ul>
-<p>The evaporator approach is searched between 1 and 20 K and, when the heat
-exchanger already carries the duty at 1 K (a compressor at low speed against
-an evaporator sized for the full capacity), down to 0.05 K.</p>
-</section>
-<section id="ground-loop-liquid-and-its-freezing-limit">
-<span id="source-fluid"></span><h2>Ground-loop liquid and its freezing limit<a class="headerlink" href="#ground-loop-liquid-and-its-freezing-limit" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> says what circulates between the borefield and the
-evaporator (<a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.source_fluid" title="tmhp.source_fluid"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.source_fluid</span></code></a>). The same argument and the same rule
-apply to <a class="reference internal" href="../../api/models/gshp.html#tmhp.ground_source_heat_pump.GroundSourceHeatPump" title="tmhp.GroundSourceHeatPump"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.GroundSourceHeatPump</span></code></a> and
-<a class="reference internal" href="../../api/models/wshpb.html#tmhp.water_source_heat_pump_boiler.WaterSourceHeatPumpBoiler" title="tmhp.WaterSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.WaterSourceHeatPumpBoiler</span></code></a>. Without <code class="docutils literal notranslate"><span class="pre">source_fluid</span></code>, the GSHPB
-and the GSHP run on <strong>25 % ethylene glycol</strong> (<code class="docutils literal notranslate"><span class="pre">&quot;MEG-25%&quot;</span></code>) and the WSHPB on
-<strong>water</strong>. A ground loop is rated and operated with brine (EN 14511 B0,
-ISO 13256-1 with the liquid entering at 0 °C), and of the common fills this
-one stays turbulent in the default U-tube at the default flow.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How the approaches are found</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The evaporator approach is searched between 1 and 20 K. Where the heat exchanger carries the duty
+already at 1 K, because a compressor at low speed meets an evaporator sized for the full capacity,
+the search goes down to 0.05 K.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">tank_<wbr/>hx_<wbr/>residual</span> <span class="pre">[W]</span></code> is the imbalance that remains at the tank heat exchanger. It is zero unless
+the closure could not be bracketed, as at the lowest pressure ratio.</p>
+</div>
+</details></section>
+<section id="dynamic-operation">
+<h2>Dynamic operation<a class="headerlink" href="#dynamic-operation" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>dynamic</span></code> follows the thermostat inside each step. The compressor starts when the tank falls
+to <code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code> (55 °C) and stops at <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> (65 °C), possibly several
+times in a long step (<a class="reference internal" href="../shared/thermostat.html#time-step-and-thermostat"><span class="std std-ref">Time step and thermostat</span></a>). Heat and power in a row are averages over the
+whole step. The temperatures of the loop liquid come twice:</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
-<col style="width: 22.0%" />
-<col style="width: 16.0%" />
-<col style="width: 18.0%" />
-<col style="width: 14.0%" />
-<col style="width: 16.0%" />
-<col style="width: 14.0%" />
+<col style="width: 40.0%" />
+<col style="width: 60.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">source_fluid</span></code></p></th>
-<th class="head"><p>Freezing point</p></th>
-<th class="head"><p>Operating limit</p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">ρ</span> <span class="pre">c</span></code> vs water</p></th>
-<th class="head"><p>Viscosity</p></th>
-<th class="head"><p>Conductivity</p></th>
+<tr class="row-odd"><th class="head"><p>Result key</p></th>
+<th class="head"><p>What it holds</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;MEG-25%&quot;</span></code> (default of GSHP and GSHPB)</p></td>
-<td><p>-11.0 °C</p></td>
-<td><p>-8.0 °C</p></td>
-<td><p>0.93</p></td>
-<td><p>3.7 mPa s</p></td>
-<td><p>0.465 W/(m K)</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">runtime_<wbr class="in-cell"/>fraction</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code></p></td>
+<td><p>The share of the step the compressor ran, and how often it started</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;water&quot;</span></code> (default of WSHPB)</p></td>
-<td><p>0.0 °C</p></td>
-<td><p>3.0 °C</p></td>
-<td><p>1.00</p></td>
-<td><p>1.0 mPa s</p></td>
-<td><p>0.606 W/(m K)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_bhe</span> <span class="pre">[°C]</span></code></p></td>
+<td><p>The wall of the borehole, as the mean over the step</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;MPG-20%&quot;</span></code></p></td>
-<td><p>-7.2 °C</p></td>
-<td><p>-4.2 °C</p></td>
-<td><p>0.96</p></td>
-<td><p>4.3 mPa s</p></td>
-<td><p>0.471 W/(m K)</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span> <span class="pre">[°C]</span></code>, <code class="docutils literal notranslate"><span class="pre">T_bhe_f_out</span> <span class="pre">[°C]</span></code></p></td>
+<td><p>The liquid entering and leaving the borehole, as the mean over the step, running or not</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;MPG-25%&quot;</span></code></p></td>
-<td><p>-9.8 °C</p></td>
-<td><p>-6.8 °C</p></td>
-<td><p>0.95</p></td>
-<td><p>5.5 mPa s</p></td>
-<td><p>0.450 W/(m K)</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;MPG-30%&quot;</span></code></p></td>
-<td><p>-12.8 °C</p></td>
-<td><p>-9.8 °C</p></td>
-<td><p>0.94</p></td>
-<td><p>7.1 mPa s</p></td>
-<td><p>0.428 W/(m K)</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;MEG-30%&quot;</span></code></p></td>
-<td><p>-14.6 °C</p></td>
-<td><p>-11.6 °C</p></td>
-<td><p>0.91</p></td>
-<td><p>4.3 mPa s</p></td>
-<td><p>0.446 W/(m K)</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;ethanol-20%&quot;</span></code></p></td>
-<td><p>-11.1 °C</p></td>
-<td><p>-8.1 °C</p></td>
-<td><p>1.02</p></td>
-<td><p>5.2 mPa s</p></td>
-<td><p>0.448 W/(m K)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_bhe_<wbr class="in-cell"/>f_<wbr class="in-cell"/>in_<wbr class="in-cell"/>running</span> <span class="pre">[°C]</span></code>, <code class="docutils literal notranslate"><span class="pre">T_bhe_<wbr class="in-cell"/>f_<wbr class="in-cell"/>out_<wbr class="in-cell"/>running</span> <span class="pre">[°C]</span></code></p></td>
+<td><p>The liquid while the compressor runs, which is what the evaporator sees. NaN on a step without a
+run</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">MPG</span></code> is propylene glycol, <code class="docutils literal notranslate"><span class="pre">MEG</span></code> ethylene glycol; the number is the
-concentration by mass, anything from 5 to 60 % (<code class="docutils literal notranslate"><span class="pre">&quot;MPG-33%&quot;</span></code>). Freezing point
-and properties of a mixture are read from CoolProp’s incompressible mixtures
-(<code class="docutils literal notranslate"><span class="pre">INCOMP::MEG</span></code>, <code class="docutils literal notranslate"><span class="pre">MPG</span></code>, <code class="docutils literal notranslate"><span class="pre">MEA</span></code>: the fits of Å. Melinder, <em>Properties of
-Secondary Working Fluids for Indirect Systems</em>, IIR, 2010) at 0 °C, the liquid
-inlet of the brine rating points, and are constants during a run; water keeps
-the constants the models have always used (1000 kg/m³, 4186 J/(kg K),
-1.0 mPa s, 0.606 W/(m K)). The Reynolds number of the source side (the
-laminar-flow warning and the film inside the U-tube in <code class="docutils literal notranslate"><span class="pre">R_b</span></code>) takes the
-viscosity at the heating rating inlet instead, 0 °C for GSHP and GSHPB and
-10 °C for WSHPB: the table’s value for a mixture, and for water 1.79 mPa s
-(ground loop) or 1.31 mPa s (WSHPB) rather than 1.0
-(<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.source_fluid.SourceFluid.viscosity" title="tmhp.source_fluid.SourceFluid.viscosity"><code class="xref py py-meth docutils literal notranslate"><span class="pre">tmhp.source_fluid.SourceFluid.viscosity()</span></code></a>, attribute
-<code class="docutils literal notranslate"><span class="pre">mu_bhe_f_design</span></code>).
-A <a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.source_fluid.SourceFluid" title="tmhp.source_fluid.SourceFluid"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.source_fluid.SourceFluid</span></code></a> built by hand stands for any other
-liquid or any other limit.</p>
-<p><strong>The limit.</strong> The loop liquid is never colder than its freezing point plus
-3 K. In heating the coldest liquid is the one leaving the evaporator
-(<code class="docutils literal notranslate"><span class="pre">T_bhe_f_in</span> <span class="pre">[°C]</span></code>). The 3 K is the distance between that liquid and the
-evaporator surface: with the default source heat exchanger and flow the
-refrigerant evaporates 3.1 K below the leaving liquid at the B0/W55 rating
-(3.6 K at B0/W35). The limit is checked on the leaving liquid only: where the
-evaporator approach is larger the evaporating refrigerant can sit below the
-freezing point (at <code class="docutils literal notranslate"><span class="pre">T_tank_w=35</span></code>, <code class="docutils literal notranslate"><span class="pre">T_source=-5.1</span></code> and 8 kW the liquid leaves
-at -7.9 °C, 3.0 K above the freezing point of -10.97 °C, and the refrigerant
-evaporates at -11.2 °C). The limit is also inside the range of manufacturers’ installation
-rules, which ask for a freezing point 10-15 °F below the lowest <em>entering</em>
-loop temperature (2.6-5.3 K below the leaving liquid at a 3 K loop
-difference) and for antifreeze whenever the loop may enter below 40-45 °F.</p>
-<p><strong>At the limit</strong> a variable-speed unit lowers its compressor speed, and so does
-the model (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> applies the limits in this order: the compressor
-envelope with its condensing limit reduces the duty first; a request the
-compressor at its minimum speed delivers more than at every operating point is
-answered with the unit off, <code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>, before any liquid
-temperature is looked at – as in <a class="reference internal" href="gshp.html"><span class="doc">GSHP theory</span></a> – and the loop liquid’s limit
-is then held on the operating point the request has; a compressor already on
-its speed floor has no smaller state, so there the limit switches it off). A duty that would chill the liquid below the limit is reduced to the
-largest one that does not: the result runs with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>
-and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> being what it
-delivers. When no duty helps – the liquid already arrives below the limit, or
-it leaves below it even at the compressor’s lowest speed – the compressor does
-not run: the off state with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code> (heat
-and power 0, COP NaN) and a <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> that names the
-liquid’s limit and the temperature it would have run at. In <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>
-the limit is applied to the liquid while the compressor runs
-(<code class="docutils literal notranslate"><span class="pre">T_bhe_f_in_running</span> <span class="pre">[°C]</span></code>); reduced steps carry <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code>, off
-steps the <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, and the warning at the end of the run counts both
-(<a class="reference internal" href="../../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="n">gshpb</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">()</span>                        <span class="c1"># 8 kW, 25 % ethylene glycol</span>
-</span><span data-line="4"><span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">35</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>    <span class="c1"># 8.0 kW, leaves at -2.9 °C</span>
-</span><span data-line="5"><span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">35</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=-</span><span class="mi">6</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>   <span class="c1"># 5.5 kW, leaves at -7.9 °C</span>
-</span><span data-line="6"><span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">35</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=-</span><span class="mi">10</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>  <span class="c1"># off: source_fluid_freezing</span>
-</span><span data-line="7">
-</span><span data-line="8"><span class="n">water</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">source_fluid</span><span class="o">=</span><span class="s2">&quot;water&quot;</span><span class="p">)</span>
-</span><span data-line="9"><span class="n">water</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>   <span class="c1"># 8.0 kW, leaves at 7.0 °C</span>
-</span><span data-line="10"><span class="n">water</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>    <span class="c1"># 5.5 kW, leaves at 3.0 °C</span>
-</span><span data-line="11"><span class="n">water</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">T_tank_w</span><span class="o">=</span><span class="mi">45</span><span class="p">,</span> <span class="n">T_source</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8000</span><span class="p">)</span>    <span class="c1"># off: source_fluid_freezing</span>
-</span></pre></div>
+<p><code class="docutils literal notranslate"><span class="pre">min_<wbr/>on_<wbr/>time_s</span></code> and <code class="docutils literal notranslate"><span class="pre">min_off_time_s</span></code> (default 0) hold the compressor to a minimum run and rest time.
+No standby power is added to the off time.</p>
+<p>Give the simulation step to <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>; the constructor’s <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> does not change a result.
+Steps of one hour keep the tank within its bounds but average the hot-water draws. Use 10 to 15 minutes
+or less where the draw profile matters.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How the ground and the cycle are closed inside a step</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The cycle of a step is solved against the liquid of the same step. The response of the borehole to
+the step’s own load, the borehole resistance and the loop temperature difference are closed together
+with the cycle, to 10<sup>-4</sup> K. In every running row the refrigerant therefore evaporates below
+the liquid it cools: <code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">&lt;</span> <span class="pre">T_bhe_f_out_running</span></code>.</p>
+<p class="sd-card-text">On a step with a part-time run, each load acts for its own time. The compressor extracts heat only
+while it runs, and a collector that charges the ground injects for the whole step. The ground history
+and the borehole wall take the mean net load. With the dynamic borehole, the <code class="docutils literal notranslate"><span class="pre">_running</span></code> temperatures
+are the mean over the run itself, so they do not jump when the thermostat switches inside a step.</p>
+<p class="sd-card-text">A ground coupler of your own without <code class="docutils literal notranslate"><span class="pre">preview_<wbr class="in-text"/>wall_<wbr class="in-text"/>temperature_<wbr class="in-text"/>rise</span></code> cannot evaluate a load before
+it is committed. The cycle then reads the outlet of the previous step.</p>
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">dt_s</span></code> leaves the results alone because the g-function is tabulated from a lag time of one hour
+whatever <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> is, with a straight line from zero for shorter lags.</p>
 </div>
-<p><strong>What the loop liquid changes.</strong> Its <code class="docutils literal notranslate"><span class="pre">ρ</span> <span class="pre">c</span></code> enters the loop temperature
-difference, the evaporator effectiveness and the default flow (which keeps the
-3 K); its viscosity and conductivity enter the borehole resistance <code class="docutils literal notranslate"><span class="pre">R_b</span></code> (the
-film inside the U-tube) and the laminar-flow warning. Five things do not
-follow it:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">UA_ground</span></code> is the conductance you give or the approach-temperature
-default; it is not derated for the mixture’s poorer film coefficient (the
-default is stated at the mixture’s own heat capacity rate, but its approach
-comes from tables that do not name the liquid and are read as water). Pass a smaller value when
-you know it.</p></li>
-<li><p>The default pump power is the ASHRAE grade B allowance for the capacity,
-whatever the liquid. A grade is a property of the whole installation, pipe
-sizes included, so a glycol loop designed to grade B has it too.</p></li>
-<li><p>The pipe loss of the hydraulic pump model (<code class="docutils literal notranslate"><span class="pre">hydraulic_pump</span></code>, <code class="docutils literal notranslate"><span class="pre">pump_map</span></code>,
-<code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;optimal_power&quot;</span></code>), the flow-dependent borehole
-resistance (<code class="docutils literal notranslate"><span class="pre">variable_Rb</span></code>) and the fluid-temperature closure of the
-coupled ground-flow solver are evaluated with the properties of water
-(<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.ground_loop</span></code>, <code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.ground_flow_control</span></code>), also for the
-default glycol. The pump power of the hydraulic model is then understated
-(the pipe loss is computed at 1.0 instead of 3.7 mPa s), and the loop
-temperature of the coupled solver is closed with a heat-capacity flow 7 %
-too large: a 16 °C borehole wall is reported as 15.97 °C. For these options
-<code class="docutils literal notranslate"><span class="pre">source_fluid=&quot;water&quot;</span></code> is the consistent choice above 6 °C. A model whose
-<code class="docutils literal notranslate"><span class="pre">source_fluid</span></code> you chose says so in a <code class="docutils literal notranslate"><span class="pre">UserWarning</span></code>; one left on its
-default does not.</p></li>
-<li><p><a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.borefield.FieldGroundResponse.attach" title="tmhp.borefield.FieldGroundResponse.attach"><code class="xref py py-meth docutils literal notranslate"><span class="pre">tmhp.borefield.FieldGroundResponse.attach()</span></code></a> evaluates the borehole
-resistance of its field for water.</p></li>
-<li><p>The dynamic borehole response (<code class="docutils literal notranslate"><span class="pre">borehole_dynamics</span></code>, on by default) is built
-with the heat capacity and density of water
-(<a class="reference internal" href="../../api/support/heat-transfer.html#tmhp.borehole_capacity.enable_borehole_dynamics" title="tmhp.borehole_capacity.enable_borehole_dynamics"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.borehole_capacity.enable_borehole_dynamics()</span></code></a>). It cancels the
-loop temperature difference <code class="docutils literal notranslate"><span class="pre">Q</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">ṁ</span> <span class="pre">c)</span></code> at the start of a run with
-water’s <code class="docutils literal notranslate"><span class="pre">ṁ</span> <span class="pre">c</span></code>, 7 % larger than that of the default flow of the default
-glycol: the liquid entering the heat pump then starts 0.11 K above the
-ground instead of at it (8 kW machine, rated duty).</p></li>
-</ul>
-<p>The flow optimiser of <code class="docutils literal notranslate"><span class="pre">ground_flow_control=&quot;optimal_power&quot;</span></code> does not know
-the limit either: it picks the flow of least total power, which near the limit
-can be a low flow with a large loop temperature difference. The duty is then
-reduced, or the point refused, where a larger flow would have run. Prescribe
-the flow (constant control, <code class="docutils literal notranslate"><span class="pre">ground_flow_lpm</span></code>) for a loop that runs near its
-limit.</p>
-<p>At 0 °C a glycol mixture is four to seven times as viscous as water. In the
-default 26 mm U-tube the default 3 K flow of the default 25 % ethylene glycol
-is turbulent down to about 2.6 kW per borehole (<code class="docutils literal notranslate"><span class="pre">Re</span></code> 2300 at 10 L/min;
-3520 for a 4 kW borehole, 7040 for 8 kW). Below that, and for propylene
-glycol of the same strength below about 4 kW per borehole, the flow is
-laminar, the borehole resistance rises by half and the constructor warns:
-give a larger <code class="docutils literal notranslate"><span class="pre">ground_flow_ref_lpm</span></code> or a smaller pipe.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The GSHPB and the GSHP default to 25 % ethylene glycol, which runs down
-to -8.0 °C, and a loop declared as water stops at 3 °C. The glycol’s
-properties enter the results: the system COP of the default 4 kW
-<code class="docutils literal notranslate"><span class="pre">GroundSourceHeatPump</span></code> against a 0 °C borehole wall is 3.633, and that of
-this boiler (R290) is 3.722 at B0/W35 and 2.574 at B0/W55
-(<code class="docutils literal notranslate"><span class="pre">operating_range()</span></code>). To run with the properties of water and no limit
-to speak of, pass a hand-built fluid:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.source_fluid</span><span class="w"> </span><span class="kn">import</span> <span class="n">SourceFluid</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">legacy</span> <span class="o">=</span> <span class="n">SourceFluid</span><span class="p">(</span><span class="s2">&quot;water without a freezing point&quot;</span><span class="p">,</span> <span class="o">-</span><span class="mf">60.0</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="mf">1000.0</span><span class="p">,</span> <span class="n">cp</span><span class="o">=</span><span class="mf">4186.0</span><span class="p">,</span> <span class="n">mu</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mf">0.606</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">gshpb</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">source_fluid</span><span class="o">=</span><span class="n">legacy</span><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-</section>
-<section id="steady-state-a-request-without-an-operating-point">
-<span id="boiler-steady-min-capacity"></span><h2>Steady state: a request without an operating point<a class="headerlink" href="#steady-state-a-request-without-an-operating-point" title="Link to this heading">#</a></h2>
-<p>A request without an operating point is not run, as in <a class="reference internal" href="ashp.html"><span class="doc">ASHP theory</span></a> and
-<a class="reference internal" href="gshp.html"><span class="doc">GSHP theory</span></a> (<a class="reference internal" href="../../api/support/simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>). With the source flow and the tank
-temperature given, the operating point of a request is the one approach at
-which the source heat exchanger carries it; where the compressor needs less
-than <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> there, it delivers more than the request, and
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> returns the off row of the point — no heat, no power (the
-loop pump is off with the compressor), NaN COP — with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span>
-<span class="pre">&quot;compressor_min_speed&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> the
-request against a <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">[W]</span></code> of zero, and the heat of that
-minimum-speed point in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>, a diagnostic (NaN on every other row).</p>
-<p>The default machine (8 kW, R290) at a 0 °C source and a 35 °C tank delivers
-2.12 kW at its minimum speed: a 400 W or a 1 kW request is not run.</p>
-<p>A dynamic run uses the tank thermostat: it switches the compressor, which
-runs at <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> — not at its minimum speed — for <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span>
-<span class="pre">[-]</span></code> of a step, and the row is the step mean (next section). No standby power
-is added to the off time.</p>
-</section>
-<section id="dynamic-operation">
-<h2>Dynamic operation<a class="headerlink" href="#dynamic-operation" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> follows the tank thermostat (<code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code>
-/ <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code>, 55 / 65 °C) inside each step: a step reports
-the fraction of it the compressor ran (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), its
-starts (<code class="docutils literal notranslate"><span class="pre">hp_starts</span> <span class="pre">[-]</span></code>), and heat, power and ground heat averaged
-over the step. <code class="docutils literal notranslate"><span class="pre">min_on_time_s</span></code> / <code class="docutils literal notranslate"><span class="pre">min_off_time_s</span></code> (default 0) hold
-the compressor to a minimum run and rest time. See
-<a class="reference internal" href="../../getting-started/first-dynamic-simulation.html#time-step-and-thermostat"><span class="std std-ref">Time step and the thermostat</span></a>.</p>
-<p>On a step the compressor runs only part of, loads are kept by source: the
-compressor extracts only while it runs, a solar collector charging the
-ground (<code class="docutils literal notranslate"><span class="pre">GSHPB_STC_ground</span></code>, <code class="docutils literal notranslate"><span class="pre">GSHPB_STC_routed</span></code>) injects for the whole
-step. The ground history and the borehole wall take the step-average net
-load (the ground’s step-mean response). The reported fluid temperatures
-<code class="docutils literal notranslate"><span class="pre">T_bhe_f*</span></code> are step-time averages – the borehole resistance and loop
-temperature difference are linear in the load, so continuous in the run
-fraction and equal to the injection-only state when the compressor does
-not run. <code class="docutils literal notranslate"><span class="pre">T_bhe_f*_running</span></code> are the fluid while the compressor runs (its
-running extraction net of the injection), which the evaporator’s
-source-side exergy uses. With the dynamic borehole (the default) they are
-the mean over the run itself, from the borehole’s response to the running
-load over that part of the step, so they do not jump when the thermostat
-switches inside a step (<a class="reference internal" href="../shared/ground-response.html"><span class="doc">Ground response</span></a>); <code class="docutils literal notranslate"><span class="pre">T_bhe</span></code> is the physical
-borehole wall.</p>
-<p>The cycle of a step is solved against that running fluid of the <em>same</em>
-step: the borehole’s response to the step’s own load, the borehole
-resistance and the loop temperature difference are closed together with
-the cycle (to 10<sup>-4</sup> K), so in every running row
-<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">&lt;</span> <span class="pre">T_bhe_f_out_running</span></code> (and, with the steady borehole,
-<code class="docutils literal notranslate"><span class="pre">T_bhe_f_out_running</span> <span class="pre">&lt;=</span> <span class="pre">T_bhe_f_out</span></code>). A ground coupler
-without <code class="docutils literal notranslate"><span class="pre">preview_wall_temperature_rise</span></code> cannot evaluate an uncommitted
-load; with such a backend the cycle reads the previous step’s outlet.</p>
-<p>The constructor’s <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> (default 3600 s) is not the simulation step:
-no result depends on it. The g-function is tabulated from a lag time of
-one hour whatever <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> is (shorter lags are interpolated linearly from
-zero). Pass the simulation step to <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. Hourly steps keep the tank
-within its bounds, but they average hot-water draws over the hour; use
-10–15 min steps or shorter when the draw profile matters.</p>
-</section>
+</details></section>
 <section id="source-side-mechanics">
 <h2>Source-side mechanics<a class="headerlink" href="#source-side-mechanics" title="Link to this heading">#</a></h2>
-<p>For the GSHPB and the GSHP, the source-side dynamics are encoded in a
-<strong>g-function</strong> — the dimensionless thermal response of a borehole
-field to a unit heat-extraction step. TMHP precomputes the
-g-function once via
-<a class="reference external" href="https://github.com/MassimoCimmino/pygfunction">pygfunction</a> and
-interpolates it during the simulation, so the per-step cost stays
-constant whether the field is one borehole or a hundred.</p>
-<p>The precomputed grid covers <code class="docutils literal notranslate"><span class="pre">1.5</span> <span class="pre">×</span> <span class="pre">t_max_s</span></code> (default one year). A longer
-simulation does not extrapolate it: the g-function is recomputed by
-pygfunction to cover the requested time (about 0.2 s for a 10 × 10 field), so
-a multi-year run gives the same ground temperatures whatever <code class="docutils literal notranslate"><span class="pre">t_max_s</span></code> was.
-Each step <code class="docutils literal notranslate"><span class="pre">n</span></code> reports the borehole-wall and fluid temperatures averaged over
-<code class="docutils literal notranslate"><span class="pre">[t_n,</span> <span class="pre">t_n</span> <span class="pre">+</span> <span class="pre">dt]</span></code>, including the response to that step’s own load; with an
-hourly load history the hourly means are the same for <code class="docutils literal notranslate"><span class="pre">dt</span></code> = 60, 600 or
-3600 s. Below one hour the g-function alone is the straight line from zero to
-its one-hour value and a borehole resistance has no heat capacity, which
-would move the source temperature by 3 to 5 K at every start and stop. The
-models therefore add, by default and from the inputs they already have, the
-heat capacity of fluid, pipe and grout, the short-time wall response and the
-fluid transit through the U-tube (<code class="docutils literal notranslate"><span class="pre">borehole_dynamics</span></code>; <code class="docutils literal notranslate"><span class="pre">False</span></code> gives the
-steady borehole, and <code class="docutils literal notranslate"><span class="pre">model.borehole_dynamics</span></code> says which one is in use).
-A compressor that runs for part of a step sees the fluid of its own run, so
-its source temperature is continuous through thermostat switching. Bore
-fields other than a rectangular grid are set up with <a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.borefield" title="tmhp.borefield"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borefield</span></code></a>.
-All of this is described in <a class="reference internal" href="../shared/ground-response.html"><span class="doc">Ground response</span></a>.</p>
-<figure class="align-center" id="gshpb-g-function-figure">
-<a class="reference internal image-reference" href="../../_images/g_function_curve.svg"><img alt="g-function vs ln(t/t_s) for three rectangular borehole field geometries: 1×1, 2×2, and 4×4." src="../../_images/g_function_curve.svg" style="width: 100%;" />
-</a>
-<figcaption>
-<p><span class="caption-text">Dimensionless g-function for three rectangular borehole-field
-geometries. The 1 × 1 field is the single-borehole baseline;
-2 × 2 and 4 × 4 diverge as borehole-to-borehole thermal
-interference accumulates over the multi-year horizon. Generated
-by <code class="docutils literal notranslate"><span class="pre">scripts/visualization/g_function_curve.py</span></code>.</span><a class="headerlink" href="#gshpb-g-function-figure" title="Link to this image">#</a></p>
-</figcaption>
-</figure>
+<p>The ground enters the model as a wall temperature that follows the load history, and as a resistance
+between this wall and the liquid in the pipes.</p>
+<ul class="simple">
+<li><p><strong>Field.</strong> The wall temperature comes from the g-function of the <code class="docutils literal notranslate"><span class="pre">N_1</span> <span class="pre">×</span> <span class="pre">N_2</span></code> field: the drop for
+each W/⁠m of steady extraction [m·K/⁠W], over the time since it started. It is computed once, so a step
+costs the same for one borehole and for a hundred. After about a month,
+boreholes side by side begin to cool each other (<a class="reference internal" href="../shared/bore-fields.html#ground-fields-chart"><span class="std std-ref">the g-function of six fields</span></a>).</p></li>
+<li><p><strong>Borehole.</strong> Liquid, pipes and grout hold heat, and the liquid needs minutes to pass. This dynamic
+borehole is on by default (<code class="docutils literal notranslate"><span class="pre">borehole_dynamics</span></code>). Without it, the source temperature would move by
+3 to 5 K at every start and stop (<a class="reference internal" href="../shared/ground-response.html"><span class="doc">Ground response</span></a>).</p></li>
+<li><p><strong>Liquid.</strong> The loop carries 25 % ethylene glycol by default and may cool down to −8 °C. Near this
+limit the machine delivers less heat, and then stops (<a class="reference internal" href="../shared/loop-liquid.html"><span class="doc">Loop liquid</span></a>).</p></li>
+<li><p><strong>Long runs.</strong> The g-function is computed for <code class="docutils literal notranslate"><span class="pre">1.5</span> <span class="pre">×</span> <span class="pre">t_max_s</span></code> (<code class="docutils literal notranslate"><span class="pre">t_max_s</span></code> is one year by default)
+and again for a longer run, so a run of several years gives the same ground temperatures for every
+<code class="docutils literal notranslate"><span class="pre">t_max_s</span></code>.</p></li>
+<li><p><strong>Other fields.</strong> Other layouts, unequal depths and other pipes are set up with <a class="reference internal" href="../../api/support/heat-transfer.html#module-tmhp.borefield" title="tmhp.borefield"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.borefield</span></code></a>
+(<a class="reference internal" href="../shared/bore-fields.html"><span class="doc">Bore fields and pipe configurations</span></a>).</p></li>
+</ul>
 </section>
 <section id="sink-side-mechanics">
 <h2>Sink-side mechanics<a class="headerlink" href="#sink-side-mechanics" title="Link to this heading">#</a></h2>
-<p>Single-node DHW tank, implicit per-step solve — the same demand-side
-sink used by the ASHPB and the WSHPB. A step whose
-implicit solve returns no root is solved again with the same energy balance
-by bracketing over 0-200 °C; if the balance has no solution there the step is
-taken explicitly with the whole heat rate (heat pump, draw-off, loss,
-subsystems) and a <code class="docutils literal notranslate"><span class="pre">tmhp._tank_solve.TankSolveWarning</span></code> names it. The tank
-temperature is not held at the mains temperature: a tank in a cold room cools
-below it.</p>
-<p>Every step reports the hot-water service: <code class="docutils literal notranslate"><span class="pre">Q_dhw_request</span> <span class="pre">[W]</span></code> is the
-scheduled draw at the set point <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code> counted from the mains
-temperature, <code class="docutils literal notranslate"><span class="pre">Q_dhw_unmet</span> <span class="pre">[W]</span></code> the part not delivered because the water
-left the mixing valve below the set point (the tank was colder than it) or
-a level-varying tank cut the draw. <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> warns once
-(<code class="docutils literal notranslate"><span class="pre">tmhp.dhw.DHWUnmetWarning</span></code>) when a run leaves demand unmet; see
-<a class="reference internal" href="../../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a> for the run totals.</p>
-<p>A step on which the thermostat called but the compressor could not run (an
-off row with a <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>), or ran below the nameplate duty
-(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>), is not reported while the run goes on.
-<code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> ends with one <code class="docutils literal notranslate"><span class="pre">tmhp.OperatingLimitWarning</span></code> that counts
-such steps by limit and says what they did to the tank, and the same totals
-are in <code class="docutils literal notranslate"><span class="pre">df.attrs[&quot;operating_limits&quot;]</span></code>; <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> warns once about a
-point that does not run or runs reduced (<a class="reference internal" href="../../results/failure-reasons.html#operating-limit-warning"><span class="std std-ref">Being told: OperatingLimitWarning</span></a>).</p>
-<p>A tank whose level varies (<code class="docutils literal notranslate"><span class="pre">tank_always_full=False</span></code> or
-<code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow</span></code>) follows the rules of the ASHPB
-(<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>, Sink-side mechanics): the draw stops at <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>
-(0.1 % of the volume), the make-up at full, and the reported
-<code class="docutils literal notranslate"><span class="pre">tank_level</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_tank_w_out</span> <span class="pre">[m3/s]</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_tank_w_in</span> <span class="pre">[m3/s]</span></code>
-are the ones the step’s energy balance was solved with.
-<code class="docutils literal notranslate"><span class="pre">dV_mix_w_out</span> <span class="pre">[m3/s]</span></code> is then the mixed water delivered and
-<code class="docutils literal notranslate"><span class="pre">dV_mix_w_out_unmet</span> <span class="pre">[m3/s]</span></code> the demand the tank could not supply. Such a
-run starts with <code class="docutils literal notranslate"><span class="pre">tank_level_init</span></code> of at least <code class="docutils literal notranslate"><span class="pre">TANK_LEVEL_MIN</span></code>.</p>
-<section id="tank-backends">
-<span id="gshpb-tank-backends"></span><h3>Tank backends<a class="headerlink" href="#tank-backends" title="Link to this heading">#</a></h3>
-<p>The base GSHPB supports three values of <code class="docutils literal notranslate"><span class="pre">tank_model</span></code>. Only <code class="docutils literal notranslate"><span class="pre">&quot;lumped&quot;</span></code>
-takes a subsystem: a model with an <code class="docutils literal notranslate"><span class="pre">stc</span></code>, <code class="docutils literal notranslate"><span class="pre">pv</span></code> or <code class="docutils literal notranslate"><span class="pre">uv</span></code> argument, and
-the solar and battery variants, refuse the multi-node tanks
-(<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>). <code class="docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code>, for example, circulates
-water through a collector and back into a single mixed tank. A multi-node tank
-keeps its volume – every litre drawn is replaced at once – so it cannot
-hold the draw and the make-up apart: <code class="docutils literal notranslate"><span class="pre">prevent_simultaneous_flow=True</span></code> with
-<code class="docutils literal notranslate"><span class="pre">&quot;stratified&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;hybrid&quot;</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> (use the lumped tank
-for a level that falls during a draw):</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 18.0%" />
-<col style="width: 82.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">tank_model</span></code></p></th>
-<th class="head"><p>Tank</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;lumped&quot;</span></code> (default)</p></td>
-<td><p>One fully mixed node.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;stratified&quot;</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">n_tank_nodes</span></code> nodes (<a class="reference internal" href="../../api/support/subsystems.html#tmhp.stratified_tank.StratifiedTank" title="tmhp.stratified_tank.StratifiedTank"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.stratified_tank.StratifiedTank</span></code></a>,
-sub-stepped to a Courant number of 1): smooth, numerically diffusive.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;hybrid&quot;</span></code></p></td>
-<td><p>The same nodes with a tracked thermocline
-(<a class="reference internal" href="../../api/support/subsystems.html#tmhp.hybrid_tank.HybridStratifiedTank" title="tmhp.hybrid_tank.HybridStratifiedTank"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.hybrid_tank.HybridStratifiedTank</span></code></a>): a sharp front
-between drawn and stored water.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>In the multi-node modes the condenser is a coil immersed in the tank:
-<code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> spread evenly over the nodes, or all of it at
-<code class="docutils literal notranslate"><span class="pre">condenser_node</span></code> (0 = top). <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> is the conductance of the tank
-heat exchanger at the circulation flow (1,141 W/K for the default machine);
-it equals <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> (1,999 W/K) only for a coil without circulating
-water (<code class="docutils literal notranslate"><span class="pre">m_dot_w_rated=0</span></code>). Heat flows only into water colder than the
-refrigerant:</p>
-<ul class="simple">
-<li><p>The coil exchanges while the compressor runs. Over a step node <code class="docutils literal notranslate"><span class="pre">i</span></code>
-receives <code class="docutils literal notranslate"><span class="pre">f·K_i·(T_end</span> <span class="pre">−</span> <span class="pre">T_i)⁺</span></code>, with <code class="docutils literal notranslate"><span class="pre">K_i</span></code> the node’s share of
-<code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code>, <code class="docutils literal notranslate"><span class="pre">f</span></code> the row’s
-<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span></code>, <code class="docutils literal notranslate"><span class="pre">T_i</span></code> the node’s end-of-step temperature and
-<code class="docutils literal notranslate"><span class="pre">T_end</span></code> the exchanger temperature at which the nodes receive the step’s
-condenser heat <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>, solved by the tank step: the condensing
-temperature the run ends on. A node as hot as the refrigerant receives
-nothing and no node is heated past <code class="docutils literal notranslate"><span class="pre">T_end</span></code>.</p></li>
-<li><p>The cycle condenses at the temperature that coil needs. With cold water
-at the bottom and hot water above the refrigerant temperature, only the
-cold nodes take heat and the cycle condenses near them, below what the
-mean tank temperature would give; in a mixed tank the two agree, and a
-one-node <code class="docutils literal notranslate"><span class="pre">&quot;stratified&quot;</span></code> tank reproduces <code class="docutils literal notranslate"><span class="pre">&quot;lumped&quot;</span></code>.</p></li>
-<li><p>The cycle of a step is solved at the <strong>mean</strong> of the condensing
-temperatures its run passes through, as the lumped tank solves it at the
-mean tank temperature of the run: the power of a step is the power along
-that path, not the power at the temperature the run ends on. The mean is
-the thermostat’s mean tank temperature of the run plus how far the coil’s
-condensing level lies above the tank’s mean, read from trial steps of the
-node model over the run. <code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_l</span> <span class="pre">[°C]</span></code> is that mean;
-<code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_l_peak</span> <span class="pre">[°C]</span></code> is the highest condensing temperature of
-the step (the level the run ends on when it warms its water), which is
-the one no heated water exceeds. A long step therefore pays for the
-condenser its run had: a coil over the whole tank, 55 to 65 °C without a
-draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped
-tank does.</p></li>
-<li><p>The condensing temperature a step ends on is not taken above the
-condensing limit. A step whose heat would need more is held instead: the
-heat goes to the coil’s nodes below the envelope stop and none is heated
-past it; if they cannot take all of it the row’s <code class="docutils literal notranslate"><span class="pre">runtime_fraction</span></code>,
-heat and power are what they took
-(<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_limit&quot;</span></code>) and the thermostat call
-stands. It is the same run in the next step, not a new start.</p></li>
-<li><p>A coil that reaches its envelope stop while the mean the thermostat reads
-is at the upper set point (within 0.5 K) has satisfied the thermostat:
-the call ends and the tank cools to the lower bound before the next
-start, as in the lumped tank. The two coincide whenever the set point is
-the envelope’s own – a requested set point above the envelope stop is
-capped at it (R32: 65 to 58.0 °C) – and the coil spans the tank.</p></li>
-<li><p>The water around the coil can reach the envelope stop (the tank
-temperature at which the nameplate duty condenses on <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>,
-above) while the mean the thermostat reads is still below the set point.
-The in-step thermostat stops the compressor when the coil’s condensing
-level reaches the limit: after the run time at the nameplate duty that
-trial steps of the node model give for it (not at a mean temperature: with
-a large draw the coil’s water warms while the mean falls). While the call
-stands it then holds the coil’s water there: it runs the share of the rest
-of the step that delivers the heat the water loses (to the draw, the nodes
-below, the wall), never more than the nameplate duty at any moment – when
-a cold front reaches the coil inside a long step the hold lasts until it
-would take more, and the compressor then runs flat out while the coil’s
-water cools. The row is a normal
-one (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span>
-<span class="pre">&quot;condensing_limit&quot;</span></code>), and the condensing temperature never needs to go
-above the limit. With a top coil, R290, over 6 h the heat delivered agrees
-from 60 s to 600 s steps (0.240 kWh), and so does the electricity (0.0888
-and 0.0887 kWh).</p></li>
-</ul>
-<p>Results of a multi-node tank agree between 60 s and 600 s steps within
-about 2 % of heat and 5 % of electricity, the lumped tank’s own margin
-(<code class="docutils literal notranslate"><span class="pre">tank_model=&quot;stratified&quot;</span></code> with a top coil, R290, mixed water drawn at
-6 L/min for an hour: the tank gives 206 and 210 L of it and is refilled
-with as much as it gives; 5.85 and 5.98 kWh of heat, 2.06 and 2.13 kWh of
-electricity). What remains is the node model’s time
-resolution: the cold front of a draw smears faster in long steps
-(<code class="docutils literal notranslate"><span class="pre">docs/tank_backends/tank_backends.md</span></code>). The trial steps that read the
-coil’s level draw what the step itself does (the mixing valve takes more
-tank water as the top cools), and the top node ends a step at the envelope
-stop at most.</p>
-<p>The thermostat reads the volume-average temperature <code class="docutils literal notranslate"><span class="pre">T_tank_w</span> <span class="pre">[°C]</span></code>, so
-on/off timing and delivered heat follow the lumped tank; with a coil that
-reaches the top, the top node can sit several kelvin above
-<code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound</span></code> while staying below <code class="docutils literal notranslate"><span class="pre">T_cond</span></code>. Its tank balance
-draws the hot water from the top node, not at the mean: the two take the
-same heat while both are above the mixing set point, and a tank a draw has
-left cold under a hot top still gives the scheduled heat (the lumped
-balance would give lukewarm water, and a mean that rises while the tank’s
-falls). Hot water leaves
-from the top: the mixing valve, <code class="docutils literal notranslate"><span class="pre">T_mix_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_tank_w_out</span></code> and
-<code class="docutils literal notranslate"><span class="pre">X_tank_w_out</span></code> use <code class="docutils literal notranslate"><span class="pre">T_tank_w_out</span> <span class="pre">[°C]</span></code>, the temperature of the water that
-left during the step. The multi-node modes add <code class="docutils literal notranslate"><span class="pre">T_tank_w_out</span></code>,
-<code class="docutils literal notranslate"><span class="pre">T_tank_w_top</span></code>, <code class="docutils literal notranslate"><span class="pre">T_tank_w_bottom</span></code> and <code class="docutils literal notranslate"><span class="pre">T_ref_cond_sat_l_peak</span></code> to the
-result, and <code class="docutils literal notranslate"><span class="pre">Q_tank_loss</span></code>
-is the wall loss of the node profile. Each run closes
-<code class="docutils literal notranslate"><span class="pre">Σ</span> <span class="pre">Q_ref_tank·dt</span> <span class="pre">=</span> <span class="pre">C_tank·ΔT_tank_w</span> <span class="pre">+</span> <span class="pre">Σ</span> <span class="pre">ρc·dV_tank_w_out·(T_tank_w_out</span> <span class="pre">−</span>
-<span class="pre">T_tank_w_in)·dt</span> <span class="pre">+</span> <span class="pre">Σ</span> <span class="pre">Q_tank_loss·dt</span></code>. The storage exergy <code class="docutils literal notranslate"><span class="pre">Xst_tank</span></code> is still
-evaluated at the mean temperature.</p>
-</section>
+<p>The tank is the hot-water tank of all three boilers: <a class="reference internal" href="../shared/tank.html"><span class="doc">Hot-water tank</span></a> describes its balance,
+the hot water a run reports and a tank whose level varies. Only the base GSHPB can also resolve layers of
+hot and cold water (<code class="docutils literal notranslate"><span class="pre">tank_model</span></code>, <a class="reference internal" href="../shared/tank.html#gshpb-tank-backends"><span class="std std-ref">A tank with layers</span></a>).</p>
 </section>
 <section id="composed-variants">
 <h2>Composed variants<a class="headerlink" href="#composed-variants" title="Link to this heading">#</a></h2>
-<p>The tank-side variants are composed the same way as the ASHPB’s
-(<a class="reference internal" href="ashpb.html"><span class="doc">ASHPB theory</span></a>), from the subsystems of <a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>.
-The ground-side STC variants route collected solar heat into the borehole
-field instead of, or in exclusive alternation with, the tank. For a day run through a GSHPB with a routed collector, and the keys
-the variants add to the results, see <a class="reference internal" href="../../models/solar-and-battery.html"><span class="doc">Solar and battery variants</span></a>.</p>
-<div class="sd-tab-set composition-tabs docutils">
-<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-0-content" class="sd-tab-label" for="sd-tab-item-0">
-Base</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
-<p>The standalone GSHPB: borehole-field g-function source, R290 cycle,
-DHW tank charge.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GroundSourceHeatPumpBoiler</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="n">gshpb</span> <span class="o">=</span> <span class="n">GroundSourceHeatPumpBoiler</span><span class="p">(</span>
-</span><span data-line="4">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R290&quot;</span><span class="p">,</span>
-</span><span data-line="5">    <span class="n">N_1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">N_2</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-</span><span data-line="6">    <span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">,</span>
-</span><span data-line="7"><span class="p">)</span>
-</span><span data-line="8"><span class="n">result</span> <span class="o">=</span> <span class="n">gshpb</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
-</span><span data-line="9">    <span class="n">T_tank_w</span><span class="o">=</span><span class="mf">55.0</span><span class="p">,</span>
-</span><span data-line="10">    <span class="n">T_source</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span>
-</span><span data-line="11">    <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">8_000</span><span class="p">,</span>
-</span><span data-line="12"><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-1-content" class="sd-tab-label" for="sd-tab-item-1">
-+ STC preheat</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
-<p>Adds a flat-plate STC that preheats mains water entering the
-tank. Reduces the tank-charge duty the heat pump has to deliver.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_STC_preheat</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolarThermalCollector</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">stc</span> <span class="o">=</span> <span class="n">SolarThermalCollector</span><span class="p">(</span><span class="n">A_stc</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">stc_tilt</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span> <span class="n">stc_azimuth</span><span class="o">=</span><span class="mf">180.0</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">model</span> <span class="o">=</span> <span class="n">GSHPB_STC_preheat</span><span class="p">(</span><span class="n">stc</span><span class="o">=</span><span class="n">stc</span><span class="p">,</span> <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R290&quot;</span><span class="p">,</span> <span class="n">N_1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">N_2</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-<input id="sd-tab-item-2" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-2-content" class="sd-tab-label" for="sd-tab-item-2">
-+ STC tank loop</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
-<p>A pumped collector loop draws tank water, heats it and returns it,
-under a differential controller with a storage high limit
-(<code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code>, 85 °C).</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_STC_tank</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolarThermalCollector</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">stc</span> <span class="o">=</span> <span class="n">SolarThermalCollector</span><span class="p">(</span><span class="n">A_stc</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">stc_tilt</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span> <span class="n">stc_azimuth</span><span class="o">=</span><span class="mf">180.0</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">model</span> <span class="o">=</span> <span class="n">GSHPB_STC_tank</span><span class="p">(</span><span class="n">stc</span><span class="o">=</span><span class="n">stc</span><span class="p">,</span> <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R290&quot;</span><span class="p">,</span> <span class="n">N_1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">N_2</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-<input id="sd-tab-item-3" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-3-content" class="sd-tab-label" for="sd-tab-item-3">
-+ STC ground</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
-<p>STC injects collected heat into the borehole loop for seasonal
-ground charging; the DHW tank balance remains heat-pump-only.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_STC_ground</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolarThermalCollector</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">stc</span> <span class="o">=</span> <span class="n">SolarThermalCollector</span><span class="p">(</span><span class="n">A_stc</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">stc_tilt</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span> <span class="n">stc_azimuth</span><span class="o">=</span><span class="mf">180.0</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">model</span> <span class="o">=</span> <span class="n">GSHPB_STC_ground</span><span class="p">(</span><span class="n">stc</span><span class="o">=</span><span class="n">stc</span><span class="p">,</span> <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R290&quot;</span><span class="p">,</span> <span class="n">N_1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">N_2</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-<input id="sd-tab-item-4" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-4-content" class="sd-tab-label" for="sd-tab-item-4">
-+ STC routed</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
-<p>A per-step router sends solar heat either to the tank or to the
-borehole field. The default policy serves a cold tank first, then
-charges the ground.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_STC_routed</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">SolarThermalCollector</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">stc</span> <span class="o">=</span> <span class="n">SolarThermalCollector</span><span class="p">(</span><span class="n">A_stc</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">stc_tilt</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span> <span class="n">stc_azimuth</span><span class="o">=</span><span class="mf">180.0</span><span class="p">)</span>
-</span><span data-line="5"><span class="n">model</span> <span class="o">=</span> <span class="n">GSHPB_STC_routed</span><span class="p">(</span><span class="n">stc</span><span class="o">=</span><span class="n">stc</span><span class="p">,</span> <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R290&quot;</span><span class="p">,</span> <span class="n">N_1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">N_2</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-<input id="sd-tab-item-5" name="sd-tab-set-0" type="radio">
-<label aria-controls="sd-tab-item-5-content" class="sd-tab-label" for="sd-tab-item-5">
-+ PV / ESS</label><div class="sd-tab-content docutils" id="sd-tab-item-5-content">
-<p>Photovoltaic generation + ESS preferentially feeds the
-compressor and auxiliaries.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">GSHPB_PV_ESS</span>
-</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.subsystems</span><span class="w"> </span><span class="kn">import</span> <span class="n">EnergyStorageSystem</span><span class="p">,</span> <span class="n">PhotovoltaicSystem</span>
-</span><span data-line="3">
-</span><span data-line="4"><span class="n">model</span> <span class="o">=</span> <span class="n">GSHPB_PV_ESS</span><span class="p">(</span>
-</span><span data-line="5">    <span class="n">pv</span><span class="o">=</span><span class="n">PhotovoltaicSystem</span><span class="p">(),</span>
-</span><span data-line="6">    <span class="n">ess</span><span class="o">=</span><span class="n">EnergyStorageSystem</span><span class="p">(),</span>
-</span><span data-line="7">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R290&quot;</span><span class="p">,</span>
-</span><span data-line="8">    <span class="n">N_1</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">N_2</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">H_b</span><span class="o">=</span><span class="mf">150.0</span><span class="p">,</span>
-</span><span data-line="9"><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-</div>
-<section id="the-solar-preheat-circuit">
-<span id="stc-preheat"></span><h3>The solar preheat circuit<a class="headerlink" href="#the-solar-preheat-circuit" title="Link to this heading">#</a></h3>
-<p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_preheat.GSHPB_STC_preheat" title="tmhp.GSHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_preheat</span></code></a> heats the incoming mains water before it enters the tank.</p>
-</section>
-<section id="the-solar-tank-loop">
-<span id="stc-tank-loop"></span><h3>The solar tank loop<a class="headerlink" href="#the-solar-tank-loop" title="Link to this heading">#</a></h3>
-<p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a> circulates water through a solar collector to heat the tank.</p>
-</section>
+<p>Five subclasses add a collector, or solar power with a battery, to the base boiler.
+<a class="reference internal" href="../../models/solar-and-battery.html"><span class="doc">Solar and battery variants</span></a> shows them all and runs a day through one of them. The collector, its
+controller and the battery are those of the ASHPB variants (<a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>). The
+base boiler and <code class="docutils literal notranslate"><span class="pre">GSHPB_PV_ESS</span></code> accept a UV lamp; the STC variants do not simulate a <code class="docutils literal notranslate"><span class="pre">uv=</span></code> lamp and
+refuse one.</p>
+<p>Two variants exist only here, because they put solar heat into the borehole field.</p>
 <section id="solar-heat-to-the-ground-loop">
 <span id="stc-to-ground-loop"></span><h3>Solar heat to the ground loop<a class="headerlink" href="#solar-heat-to-the-ground-loop" title="Link to this heading">#</a></h3>
-<p>Besides <code class="docutils literal notranslate"><span class="pre">Q_solar_ground</span></code> the result carries the collector columns of the tank
-variant (<code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_w_in</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_stc_pump_w_out</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Q_l_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">T_stc_*</span></code>, <code class="docutils literal notranslate"><span class="pre">dV_stc</span></code>, <code class="docutils literal notranslate"><span class="pre">E_stc_pump</span></code>), so the collector balance
-<code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span> <span class="pre">=</span> <span class="pre">(Q_stc_w_out</span> <span class="pre">-</span> <span class="pre">Q_stc_w_in)</span> <span class="pre">+</span> <span class="pre">Q_l_stc</span></code> and
-<code class="docutils literal notranslate"><span class="pre">Q_stc_w_out</span> <span class="pre">-</span> <span class="pre">Q_stc_w_in</span> <span class="pre">=</span> <span class="pre">Q_solar_ground</span></code> can be checked step by step.
-The loop runs inside the <code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code>–<code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code> window
-when the collector controller allows it (outlet at least <code class="docutils literal notranslate"><span class="pre">dT_stc_off</span></code> above
-the borehole wall, gain above the pump power). The freeze protection and the
-stagnation lock-out described in <a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a> apply
-(<code class="docutils literal notranslate"><span class="pre">stc_freeze_protected</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">stc_stagnation_lockout</span> <span class="pre">[-]</span></code>): the loop does
-not run while the idle collector is below <code class="docutils literal notranslate"><span class="pre">T_stc_freeze</span></code> or the borehole
-wall is below 0 °C (the loop carries water; <code class="docutils literal notranslate"><span class="pre">T_stc_freeze=None</span></code> for an
-antifreeze loop), and a collector that idled above <code class="docutils literal notranslate"><span class="pre">T_stc_lockout</span></code> while
-the clock window was closed is not started until it has cooled.</p>
-<p>See <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_ground.GSHPB_STC_ground" title="tmhp.GSHPB_STC_ground"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_ground</span></code></a> for the constructor parameters.</p>
-</section>
+<p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_ground.GSHPB_STC_ground" title="tmhp.GSHPB_STC_ground"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_<wbr/>STC_<wbr/>ground</span></code></a> warms the borehole field for later. The tank is heated by the heat pump
+alone. The collector loop runs between <code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code> and <code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code>, while the
+collector is warmer than the borehole wall and its heat exceeds the electricity of its pump. In every
+step <code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span> <span class="pre">=</span> <span class="pre">Q_solar_ground</span> <span class="pre">+</span> <span class="pre">Q_l_stc</span></code>: what the collector absorbs goes to the ground or is lost
+to the air.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">When the collector loop starts and stops</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<ul class="simple">
+<li><p>A stopped loop starts when the idle collector is at least <code class="docutils literal notranslate"><span class="pre">dT_stc_on</span></code> (6 K) above the borehole wall
+and the water it would return at least <code class="docutils literal notranslate"><span class="pre">dT_stc_off</span></code> (2 K) above it.</p></li>
+<li><p>A running loop goes on while its outlet stays <code class="docutils literal notranslate"><span class="pre">dT_stc_off</span></code> above the wall.</p></li>
+<li><p>The loop does not run while the idle collector is below <code class="docutils literal notranslate"><span class="pre">T_stc_freeze</span></code> or the borehole wall below
+0 °C (<code class="docutils literal notranslate"><span class="pre">stc_freeze_protected</span> <span class="pre">[-]</span></code>). <code class="docutils literal notranslate"><span class="pre">T_stc_freeze=None</span></code> is for a loop filled with antifreeze.</p></li>
+<li><p>A collector that idled above <code class="docutils literal notranslate"><span class="pre">T_stc_lockout</span></code> while the loop was held off is not started until it
+has cooled (<code class="docutils literal notranslate"><span class="pre">stc_stagnation_lockout</span> <span class="pre">[-]</span></code>).</p></li>
+</ul>
+<p class="sd-card-text">The controller and its protections are those of every collector
+(<a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>), with the borehole wall in place of the tank.</p>
+</div>
+</details></section>
 <section id="solar-heat-routed-between-tank-and-ground">
 <span id="stc-routed-between-tank-and-ground"></span><h3>Solar heat routed between tank and ground<a class="headerlink" href="#solar-heat-routed-between-tank-and-ground" title="Link to this heading">#</a></h3>
-<p>The result carries the same collector columns as <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a>.
-While the collector is active, every step closes
-<code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span> <span class="pre">=</span> <span class="pre">(Q_stc_w_out</span> <span class="pre">-</span> <span class="pre">Q_stc_w_in)</span> <span class="pre">+</span> <span class="pre">Q_l_stc</span></code> and
-<code class="docutils literal notranslate"><span class="pre">Q_stc_w_out</span> <span class="pre">-</span> <span class="pre">Q_stc_w_in</span> <span class="pre">=</span> <span class="pre">Q_solar_tank</span> <span class="pre">+</span> <span class="pre">Q_solar_ground</span></code> (one of the two is
-zero). On the tank route the collector is reported at the solved tank
-temperature, i.e. the heat that entered the tank balance, and charging stops
-at <code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code> within the step as in <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_tank.GSHPB_STC_tank" title="tmhp.GSHPB_STC_tank"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_tank</span></code></a>.
-A router that returns <code class="docutils literal notranslate"><span class="pre">&quot;off&quot;</span></code> in strong sun leaves the collector idle: at
-or above <code class="docutils literal notranslate"><span class="pre">T_stc_lockout</span></code> the loop is then locked out
-(<code class="docutils literal notranslate"><span class="pre">stc_stagnation_lockout</span> <span class="pre">[-]</span></code>) and neither route runs until the collector
-has cooled.</p>
-<p>See <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed" title="tmhp.GSHPB_STC_routed"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_routed</span></code></a> for the constructor parameters.</p>
-</section>
-<section id="solar-power-and-a-battery">
-<span id="pv-ess"></span><h3>Solar power and a battery<a class="headerlink" href="#solar-power-and-a-battery" title="Link to this heading">#</a></h3>
-<p>Routing and balances are the same as for <a class="reference internal" href="../../api/models/ashpb.html#tmhp.ashpb_pv_ess.ASHPB_PV_ESS" title="tmhp.ASHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_PV_ESS</span></code></a> (see
-<a class="reference internal" href="../shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>): no grid export (surplus is <code class="docutils literal notranslate"><span class="pre">E_dump</span></code>), every loss is a column
-(<code class="docutils literal notranslate"><span class="pre">Q_l_ctrl</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_inv</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_ess</span></code>) and each step closes
-<code class="docutils literal notranslate"><span class="pre">E_pv_out</span> <span class="pre">=</span> <span class="pre">Q_l_ctrl</span> <span class="pre">+</span> <span class="pre">E_pv_to_inv</span> <span class="pre">+</span> <span class="pre">E_ess_chg</span> <span class="pre">+</span> <span class="pre">E_dump</span></code> and
-<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">=</span> <span class="pre">E_inv_out</span> <span class="pre">+</span> <span class="pre">E_grid_import</span></code> with <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">=</span> <span class="pre">E_cmp</span> <span class="pre">+</span> <span class="pre">E_pmp</span> <span class="pre">+</span> <span class="pre">E_uv</span></code>.</p>
-<p>See <a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_pv_ess.GSHPB_PV_ESS" title="tmhp.GSHPB_PV_ESS"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_PV_ESS</span></code></a> for the constructor parameters.</p>
+<p><a class="reference internal" href="../../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed" title="tmhp.GSHPB_STC_routed"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_<wbr/>STC_<wbr/>routed</span></code></a> decides in each step where the solar heat goes, to one place at a time.
+By default a tank below its lower set point comes first, and the ground takes the rest. A function
+passed as <code class="docutils literal notranslate"><span class="pre">solar_router</span></code> can decide otherwise.</p>
+<ul class="simple">
+<li><p>The heat goes to one side only: <code class="docutils literal notranslate"><span class="pre">Q_stc_w_out</span> <span class="pre">−</span> <span class="pre">Q_stc_w_in</span> <span class="pre">=</span> <span class="pre">Q_solar_tank</span> <span class="pre">+</span> <span class="pre">Q_solar_ground</span></code>, with one
+of the two at zero. <code class="docutils literal notranslate"><span class="pre">solar_route</span> <span class="pre">[-]</span></code> names the side.</p></li>
+<li><p>On the way to the tank, the row gives the collector at the tank temperature the step ends with, and the
+charge stops at <code class="docutils literal notranslate"><span class="pre">T_stc_tank_max</span></code> within the step.</p></li>
+<li><p>A router that returns <code class="docutils literal notranslate"><span class="pre">&quot;off&quot;</span></code> in strong sun leaves the collector to heat up. At <code class="docutils literal notranslate"><span class="pre">T_stc_lockout</span></code> the
+loop is locked, and neither side is served until the collector has cooled.</p></li>
+</ul>
 </section>
 </section>
 </section>
-
+<div class="moved-sections" hidden><a href="../shared/tank.html" tabindex="-1"><span class="moved-anchor" id="gshpb-tank-backends" data-hash="gshpb-tank-backends"></span><span class="moved-anchor" id="tank-backends" data-hash="gshpb-tank-backends"></span></a><a href="../shared/loop-liquid.html" tabindex="-1"><span class="moved-anchor" id="source-fluid" data-hash="source-fluid"></span><span class="moved-anchor" id="ground-loop-liquid-and-its-freezing-limit" data-hash=""></span></a><a href="../shared/subsystems.html" tabindex="-1"><span class="moved-anchor" id="stc-preheat" data-hash="stc-preheat"></span><span class="moved-anchor" id="the-solar-preheat-circuit" data-hash="the-solar-preheat-circuit"></span><span class="moved-anchor" id="stc-tank-loop" data-hash="stc-tank-loop"></span><span class="moved-anchor" id="the-solar-tank-loop" data-hash="the-solar-tank-loop"></span><span class="moved-anchor" id="pv-ess" data-hash="pv-ess"></span><span class="moved-anchor" id="solar-power-and-a-battery" data-hash="solar-power-and-a-battery"></span></a><a href="../shared/bore-fields.html" tabindex="-1"><span class="moved-anchor" id="gshpb-g-function-figure" data-hash="ground-fields-chart"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1127,11 +598,12 @@ has cooled.</p>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

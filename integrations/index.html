@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Only AirSourceHeatPumpBoiler(ASHPB) runs inside another program. In EnergyPlus, a Python plugin answers each heating request with its analyze_steady(), and reuses the result when the rounded inputs..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -207,10 +216,8 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#can-i">Can I&#8230;?</a></li>
 <li><a class="reference internal" href="#how-energyplus-and-an-fmi-master-run-the-ashpb">How EnergyPlus and an FMI master run the ASHPB</a></li>
-<li><a class="reference internal" href="#what-integrations-enable">What integrations enable</a></li>
-<li><a class="reference internal" href="#integration-vocabulary">Integration vocabulary</a></li>
-<li><a class="reference internal" href="#which-path-should-i-use">Which path should I use?</a></li>
-<li><a class="reference internal" href="#examples-of-fmu-host-workflows">Examples of FMU host workflows</a></li>
+<li><a class="reference internal" href="#terms">Terms</a></li>
+<li><a class="reference internal" href="#programs-that-run-the-fmu">Programs that run the FMU</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -253,8 +260,8 @@ an FMU. Run the other models in Python.</p>
 tooling comes with the <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra.</p>
 <section id="can-i">
 <span id="integrations-can-i"></span><h2>Can I…?<a class="headerlink" href="#can-i" title="Link to this heading">#</a></h2>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
 <col style="width: 38.0%" />
 <col style="width: 62.0%" />
@@ -266,7 +273,7 @@ tooling comes with the <code class="docutils literal notranslate"><span class="p
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Run a TMHP heat pump inside EnergyPlus?</p></td>
-<td><p>Yes, the ASHPB, as a <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> through the Python
+<td><p>Yes, the ASHPB, as a <code class="docutils literal notranslate"><span class="pre">Plant<wbr class="in-cell"/>Component:<wbr class="in-cell"/>User<wbr class="in-cell"/>Defined</span></code> through the Python
 plugin (<a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a>). Verified with EnergyPlus 24.2.0,
 25.2.0 and 26.2.0 on Ubuntu 24.04 x86-64; the embedded Python of each
 release is 3.12.</p></td>
@@ -282,9 +289,9 @@ is the design-day plant the CI runs (<a class="reference internal" href="energyp
 <tr class="row-odd"><td><p>Run another TMHP model in EnergyPlus or as an FMU?</p></td>
 <td><p>No. Run it in Python.</p></td>
 </tr>
-<tr class="row-even"><td><p>Serve a storage tank such as <code class="docutils literal notranslate"><span class="pre">WaterHeater:Mixed</span></code> from the plugin?</p></td>
+<tr class="row-even"><td><p>Serve a storage tank such as <code class="docutils literal notranslate"><span class="pre">Water<wbr class="in-cell"/>Heater:<wbr class="in-cell"/>Mixed</span></code> from the plugin?</p></td>
 <td><p>The same component and plugin serve it, but no CI run covers a tank:
-the sample plant serves a scheduled <code class="docutils literal notranslate"><span class="pre">LoadProfile:Plant</span></code>.</p></td>
+the sample plant serves a scheduled <code class="docutils literal notranslate"><span class="pre">Load<wbr class="in-cell"/>Profile:<wbr class="in-cell"/>Plant</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Put the heat pump’s electricity on EnergyPlus meters?</p></td>
 <td><p>Yes. Declare a <code class="docutils literal notranslate"><span class="pre">Metered</span></code> plugin output variable
@@ -318,72 +325,21 @@ extra. This path has not been tested (<a class="reference internal" href="compat
 <section id="how-energyplus-and-an-fmi-master-run-the-ashpb">
 <span id="model-core-and-adapter-seams"></span><h2>How EnergyPlus and an FMI master run the ASHPB<a class="headerlink" href="#how-energyplus-and-an-fmi-master-run-the-ashpb" title="Link to this heading">#</a></h2>
 <p>Every model runs directly in Python. EnergyPlus and an FMI master each
-call a different method of the ASHPB.</p>
-<div class="tmhp-diagram" data-diagram="hero"></div><p>Choose a path to see which tool supplies the inputs, which TMHP
-method runs and what the host receives. The two paths differ in who
-advances the tank state.</p>
-<ul class="simple">
-<li><p><strong>EnergyPlus</strong> calls <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_steady" title="tmhp.AirSourceHeatPumpBoiler.analyze_steady"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_steady()</span></code></a>.
-EnergyPlus already owns the plant loop, the storage tank, the timestep, and
-the meters, so the plugin only needs a <em>steady</em> answer for the current
-conditions.</p></li>
-<li><p><strong>An FMI master</strong> calls <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step" title="tmhp.AirSourceHeatPumpBoiler.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code></a> through
-the FMU. The FMU owns the dynamic tank state and advances it one
-communication step at a time, while the master owns the schedule.</p></li>
-</ul>
-<p>So each path has one tank: EnergyPlus’s in the first, the FMU’s in the
-second. Do not model the same tank in both.</p>
-</section>
-<section id="what-integrations-enable">
-<h2>What integrations enable<a class="headerlink" href="#what-integrations-enable" title="Link to this heading">#</a></h2>
-<div class="sd-container-fluid sd-sphinx-override sd-mb-4 docutils">
-<div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-2 sd-row-cols-md-2 sd-row-cols-lg-3 sd-g-3 sd-g-xs-3 sd-g-sm-3 sd-g-md-3 sd-g-lg-3 docutils">
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Keep EnergyPlus as the building model</div>
-<p class="sd-card-text">Replace an empirical plant component with a TMHP steady
-refrigerant-cycle solve while EnergyPlus still owns the IDF,
-schedules, plant loop, and reporting.</p>
-</div>
-</div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Export the heat pump as a reusable FMU</div>
-<p class="sd-card-text">Package the ASHPB’s dynamic <code class="docutils literal notranslate"><span class="pre">step()</span></code> behind FMI
-variables so a co-simulation master can set weather and DHW draw
-inputs and read power, heat, COP, tank temperature, and diagnostics.</p>
-</div>
-</div>
-</div>
-<div class="sd-col sd-d-flex-row docutils">
-<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm docutils">
-<div class="sd-card-body docutils">
-<div class="sd-card-title sd-font-weight-bold docutils">
-Connect to other simulation ecosystems</div>
-<p class="sd-card-text">Use the ASHPB FMU in Python smoke tests, Modelica-based
-plant and controls studies, Simulink controller workflows, or
-composite FMU co-simulation while keeping the cycle physics in TMHP.</p>
-</div>
-</div>
-</div>
-</div>
-</div>
-<p>Two adapter paths are supported:</p>
-<div class="sd-container-fluid sd-sphinx-override sd-mb-4 docutils">
-<div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-2 sd-row-cols-md-2 sd-row-cols-lg-2 sd-g-3 sd-g-xs-3 sd-g-sm-3 sd-g-md-3 sd-g-lg-3 docutils">
+call a different method of the ASHPB. Choose a path to see which tool
+supplies the inputs, which TMHP method runs and what the host receives.</p>
+<div class="tmhp-diagram" data-diagram="hero"></div><p>The two paths differ in who advances the tank state:</p>
+<div class="sd-container-fluid sd-sphinx-override sd-mb-4 docutils" id="which-path-should-i-use">
+<span id="what-integrations-enable"></span><div class="sd-row sd-row-cols-1 sd-row-cols-xs-1 sd-row-cols-sm-2 sd-row-cols-md-2 sd-row-cols-lg-2 sd-g-3 sd-g-xs-3 sd-g-sm-3 sd-g-md-3 sd-g-lg-3 docutils">
 <div class="sd-col sd-d-flex-row docutils">
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 EnergyPlus plugin</div>
-<p class="sd-card-text">Use TMHP as a <code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> surrogate. EnergyPlus
-owns the plant loop and tank state; TMHP answers each heating request
-through <code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code>.</p>
+<p class="sd-card-text">EnergyPlus owns the plant loop and tank state; TMHP answers each
+heating request through <code class="docutils literal notranslate"><span class="pre">analyze_steady()</span></code>.</p>
+<p class="sd-card-text">For an EnergyPlus model whose catalogue heat-pump curve you want to
+replace with a solved refrigerant cycle. The schedules, the timestep
+and the meters stay in EnergyPlus.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a></div>
 </div>
@@ -392,124 +348,93 @@ through <code class="docutils literal notranslate"><span class="pre">analyze_ste
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 FMU export</div>
-<p class="sd-card-text">Export the ASHPB’s dynamic <code class="docutils literal notranslate"><span class="pre">step()</span></code> as a
-co-simulation FMU with named inputs, outputs, units and diagnostics.
-TMHP provides separate FMI 2.0 and FMI 3.0 artifacts.</p>
+<p class="sd-card-text">The FMU owns the tank state and advances it through <code class="docutils literal notranslate"><span class="pre">step()</span></code>, one
+communication step at a time; the FMI master owns the schedule.</p>
+<p class="sd-card-text">For coupling the boiler to a plant, a controller or a building in
+another tool. There is one archive for FMI 2.0 and one for FMI 3.0.</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="fmu.html"><span class="doc">FMU export</span></a></div>
 </div>
 </div>
 </div>
+<p>So each path has one tank: EnergyPlus’s in the first, the FMU’s in the
+second. Do not model the same tank in both.</p>
 </section>
-<section id="integration-vocabulary">
-<h2>Integration vocabulary<a class="headerlink" href="#integration-vocabulary" title="Link to this heading">#</a></h2>
-<p><strong>EnergyPlus</strong> is a whole-building energy simulation program. Its Python
-Plugin interface lets EnergyPlus call user-defined Python classes at specific
-points during a run; a plugin is just a class derived from
-<code class="docutils literal notranslate"><span class="pre">EnergyPlusPlugin</span></code> whose overridden methods decide when EnergyPlus calls
-your code (<a class="reference external" href="https://bigladdersoftware.com/epx/docs/24-2/input-output-reference/group-python-plugins.html">EnergyPlus Python Plugin documentation</a>).
-TMHP uses that mechanism to answer a plant-component request without moving
-the building model out of EnergyPlus.</p>
+<section id="terms">
+<span id="integration-vocabulary"></span><h2>Terms<a class="headerlink" href="#terms" title="Link to this heading">#</a></h2>
+<p>An <strong>EnergyPlus Python plugin</strong> is a class derived from
+<code class="docutils literal notranslate"><span class="pre">EnergyPlusPlugin</span></code>. EnergyPlus calls its methods at fixed points of a run,
+from a Python interpreter inside EnergyPlus (<a class="reference external" href="https://bigladdersoftware.com/epx/docs/24-2/input-output-reference/group-python-plugins.html">EnergyPlus Python Plugin
+documentation</a>).</p>
 <p><strong>FMI</strong>, the Functional Mock-up Interface, is a Modelica Association standard
 for exchanging dynamic models between tools. An <strong>FMU</strong> (Functional Mock-up
-Unit) is the packaged model: a ZIP archive with XML metadata, binaries, and
-source exposed through the FMI API. FMI defines several interface types; TMHP
-exports <em>Co-Simulation</em> FMUs, where the importing tool sets scalar inputs,
-calls <code class="docutils literal notranslate"><span class="pre">do_step</span></code>, and reads scalar outputs (<a class="reference external" href="https://fmi-standard.org/docs/main/">FMI specification</a>).</p>
-<p><strong>FMI 3.0</strong> is a separate major version, not a container that automatically
-includes FMI 2.0. The 3.0 specification adds features such as Scheduled
-Execution, clocks, early return, and array variables (<a class="reference external" href="https://fmi-standard.org/docs/3.0.2/">FMI 3.0.2 specification</a>). TMHP therefore ships two adapters
-over the ASHPB’s <code class="docutils literal notranslate"><span class="pre">step()</span></code> — see <a class="reference internal" href="fmu.html"><span class="doc">FMU export</span></a> for how they differ.</p>
-<p>The reason this matters is reach. The FMI project’s tools catalog covers
-hundreds of FMI-capable tools (<a class="reference external" href="https://fmi-standard.org/tools/">FMI tools</a>),
-and a 2025 project note reported 250 listed tools, including 178
-Co-Simulation importers (<a class="reference external" href="https://fmi-standard.org/news/2025-07-14-fmi-supported-by-250-tools/">FMI tools milestone</a>).
-Actual compatibility still depends on the importer and on the Python runtime
-that TMHP’s PythonFMU-based package needs, but the interface is standard
-FMI, not a TMHP-specific protocol.</p>
+Unit) is the packaged model: a ZIP archive with XML metadata and binaries.
+TMHP exports <em>Co-Simulation</em> FMUs. The importing tool, the <strong>FMI master</strong>,
+sets the inputs, calls <code class="docutils literal notranslate"><span class="pre">do_step</span></code> to advance the FMU by one communication
+step, and reads the outputs (<a class="reference external" href="https://fmi-standard.org/docs/main/">FMI specification</a>).</p>
+<p><strong>FMI 3.0</strong> is a separate major version, not a container that includes
+FMI 2.0 (<a class="reference external" href="https://fmi-standard.org/docs/3.0.2/">FMI 3.0.2 specification</a>).
+TMHP therefore ships two adapters over the same <code class="docutils literal notranslate"><span class="pre">step()</span></code>
+(<a class="reference internal" href="fmu.html#fmu-two-versions"><span class="std std-ref">FMI 2.0 or FMI 3.0</span></a>).</p>
 </section>
-<section id="which-path-should-i-use">
-<h2>Which path should I use?<a class="headerlink" href="#which-path-should-i-use" title="Link to this heading">#</a></h2>
-<p>Use <a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a> when EnergyPlus already owns the plant loop,
-schedule, and tank objects, and you want TMHP to replace an empirical
-heat-pump curve with a refrigerant-cycle-resolved answer.</p>
-<p>Use <a class="reference internal" href="fmu.html"><span class="doc">FMU export</span></a> when an FMI master should own the co-simulation schedule and
-TMHP should advance the ASHPB’s tank state across each communication
-step. This path is best for tool-to-tool coupling, and for comparing the
-FMU’s dynamic run with a native Python <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> run.</p>
-</section>
-<section id="examples-of-fmu-host-workflows">
-<h2>Examples of FMU host workflows<a class="headerlink" href="#examples-of-fmu-host-workflows" title="Link to this heading">#</a></h2>
+<section id="programs-that-run-the-fmu">
+<span id="fmu-hosts"></span><span id="examples-of-fmu-host-workflows"></span><h2>Programs that run the FMU<a class="headerlink" href="#programs-that-run-the-fmu" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
+<col style="width: 30.0%" />
+<col style="width: 46.0%" />
 <col style="width: 24.0%" />
-<col style="width: 30.0%" />
-<col style="width: 30.0%" />
-<col style="width: 16.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Host ecosystem</p></th>
-<th class="head"><p>Why it matters</p></th>
-<th class="head"><p>Example use with TMHP</p></th>
+<tr class="row-odd"><th class="head"><p>Program</p></th>
+<th class="head"><p>Use with TMHP</p></th>
 <th class="head"><p>Verified</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference external" href="https://simulationresearch.lbl.gov/modelica/">Modelica Buildings Library</a></p></td>
-<td><p>LBNL’s Buildings library provides dynamic models for building,
-district-energy, HVAC, storage, and control systems, and its
-project materials explicitly cover Spawn/EnergyPlus coupling.</p></td>
-<td><p>Use a Modelica plant and controls model around a TMHP heat-pump
-FMU, or compare TMHP against a Modelica heat-pump model in a
-district-energy study.</p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://github.com/CATIA-Systems/FMPy">FMPy</a></p></td>
+<td><p>Runs the FMU from Python: a first check, a parameter sweep, or a
+comparison with a native <code class="docutils literal notranslate"><span class="pre">analyze_<wbr class="in-cell"/>dynamic()</span></code> run.</p></td>
+<td><p>FMI 2.0 and 3.0, L0–L3 (Linux, Windows)</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
+<td><p>Drives the heat pump from a controller model.</p></td>
+<td><p>FMI 2.0; FMI 3.0 up to L2</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html">OpenModelica / OMSimulator</a></p></td>
+<td><p>Couples the heat pump to Modelica hydronic loops, tanks, district
+plants or controllers.</p></td>
+<td><p>OMSimulator, FMI 2.0</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference external" href="https://simulationresearch.lbl.gov/modelica/">Modelica Buildings Library</a></p></td>
+<td><p>Supplies the weather, the plant or the controls around the FMU, or a
+Modelica heat pump to compare it with.</p></td>
 <td><p>Weather coupling (L4)</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference external" href="https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software">Dymola</a></p></td>
+<td><p>As OpenModelica.</p></td>
+<td><p>Not tested</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference external" href="https://www.energy.gov/cmei/buildings/articles/spawn-energyplus-spawn">Spawn of EnergyPlus</a>
 and <a class="reference external" href="https://simulationresearch.lbl.gov/fmu/EnergyPlus/export/">EnergyPlusToFMU</a></p></td>
-<td><p>Spawn combines EnergyPlus loads/envelope with Modelica controls
-through FMI-based co-simulation; EnergyPlusToFMU exports
-EnergyPlus as an FMU for co-simulation.</p></td>
-<td><p>Co-simulate an EnergyPlus envelope FMU with a TMHP heat-pump FMU
-and a supervisory controller, keeping each domain in the tool that
-models it best.</p></td>
+<td><p>Couple the FMU to an EnergyPlus envelope that takes part in the same
+FMI co-simulation.</p></td>
 <td><p>Not tested</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html">OpenModelica / OMSimulator</a>
-and <a class="reference external" href="https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software">Dymola</a></p></td>
-<td><p>Modelica tools can import/export FMUs and build composite
-co-simulation models that mix Modelica and non-Modelica
-submodels.</p></td>
-<td><p>Put TMHP’s cycle-resolved ASHPB FMU next to Modelica hydronic loops,
-tanks, district plants, or controllers.</p></td>
-<td><p>OMSimulator, FMI 2.0</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/CATIA-Systems/FMPy">FMPy</a></p></td>
-<td><p>FMPy is a Python library and GUI for inspecting and simulating
-FMUs across FMI major versions, including Co-Simulation FMUs.</p></td>
-<td><p>Run local smoke tests, parameter sweeps, notebooks, and regression
-comparisons between FMU output and native TMHP Python output.</p></td>
-<td><p>FMI 2.0 and 3.0, L0–L3 (Linux, Windows)</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
-<td><p>Simulink can import FMUs and run Co-Simulation FMUs as external
-components in controller-oriented models.</p></td>
-<td><p>Couple TMHP to controller prototypes or hardware-in-the-loop style
-experiments while keeping the heat-pump physics in the FMU.</p></td>
-<td><p>FMI 2.0; FMI 3.0 up to L2</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Which hosts have been verified, at which level and how, is recorded on
-<a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a>.</p>
+<p>The levels run from L0, the program accepts the file, to L4, the FMU gives
+the right results connected to another component. <a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a>
+defines them and records what was run, on which version and when.</p>
 <div class="toctree-wrapper compound">
 </div>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -570,7 +495,7 @@ experiments while keeping the heat-pump physics in the FMU.</p></td>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

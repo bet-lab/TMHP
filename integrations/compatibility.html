@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +30,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/integrations/compatibility.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
+<meta property="og:description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs. Each program is tested level by level: it accepts the file (L0), runs it to the end (L1), gives TMHP’s own results (L2), handles a r..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a property of the host as much as of TMHP. The FM..." />
+<meta name="description" content="TMHP’s FMUs and its EnergyPlus plugin run inside other programs. Each program is tested level by level: it accepts the file (L0), runs it to the end (L1), gives TMHP’s own results (L2), handles a r..." />
 
-    <meta property="article:modified_time" content="2026-12-23T00:31:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -205,12 +214,10 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#compatibility-levels">Compatibility levels</a></li>
 <li><a class="reference internal" href="#host-and-path-matrix">Host and path matrix</a></li>
-<li><a class="reference internal" href="#scenarios">Scenarios</a></li>
-<li><a class="reference internal" href="#oracle-and-tolerances">Oracle and tolerances</a></li>
-<li><a class="reference internal" href="#receipts">Receipts</a></li>
-<li><a class="reference internal" href="#references">References</a></li>
+<li><a class="reference internal" href="#compatibility-levels">Compatibility levels</a></li>
+<li><a class="reference internal" href="#notes-on-each-host">Notes on each host</a></li>
+<li><a class="reference internal" href="#how-a-host-is-tested">How a host is tested</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -247,382 +254,231 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="host-compatibility">
 <h1>Host compatibility<a class="headerlink" href="#host-compatibility" title="Link to this heading">#</a></h1>
-<p>TMHP’s FMUs and its EnergyPlus plugin run inside other programs: an FMI
-importer, a Modelica tool, Simulink, EnergyPlus. Whether they work there is a
-property of the host as much as of TMHP. The FMU embeds CPython and needs
-the host machine’s Python runtime (see <a class="reference internal" href="fmu.html#fmu-runtime-contract"><span class="std std-ref">Runtime contract</span></a>), and each
-host steps, logs and stops the FMU in its own way. This page defines how a
-host is judged and records which hosts have been verified and how. To run a
-host yourself, including the hosts the CI cannot run, see
-<a class="reference internal" href="../contributing/host-tests.html"><span class="doc">Run the host compatibility tests</span></a>.</p>
-<p>The protocol has one rule for every host. The host runs a common scenario
-and writes its outputs to a CSV file. A comparator judges that file against
-a reference that the same TMHP commit computes in-process, and the run
-leaves a receipt.</p>
-<section id="compatibility-levels">
-<h2>Compatibility levels<a class="headerlink" href="#compatibility-levels" title="Link to this heading">#</a></h2>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
-<colgroup>
-<col style="width: 8.0%" />
-<col style="width: 20.0%" />
-<col style="width: 72.0%" />
-</colgroup>
-<thead>
-<tr class="row-odd"><th class="head"><p>Level</p></th>
-<th class="head"><p>Name</p></th>
-<th class="head"><p>What passes</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>L0</p></td>
-<td><p>Static conformance</p></td>
-<td><p>The artifact is in a form the host accepts: FMI version, interface
-type (Co-Simulation), a binary for the platform, a valid
-<code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code>. For EnergyPlus, the IDF objects and the
-Python ABI of the embedded interpreter.</p></td>
-</tr>
-<tr class="row-odd"><td><p>L1</p></td>
-<td><p>Load and run</p></td>
-<td><p>The host loads the artifact, initializes it with the scenario’s
-parameters and runs the scenario to its end without an error.</p></td>
-</tr>
-<tr class="row-even"><td><p>L2</p></td>
-<td><p>Numerical equivalence</p></td>
-<td><p>The host’s outputs equal the same-commit reference within the
-comparator’s tolerance (below).</p></td>
-</tr>
-<tr class="row-odd"><td><p>L3</p></td>
-<td><p>Contract behaviour</p></td>
-<td><p>The refusal contract of <a class="reference internal" href="fmu.html#fmu-invalid-inputs"><span class="std std-ref">Invalid importer inputs</span></a> is visible in the
-host (scenario S3), and L2 holds at other communication step sizes
-(scenarios S2-60 and S2-3600). A host passes L3 when S3’s L3 and the
-L2 of both S2 runs pass.</p></td>
-</tr>
-<tr class="row-even"><td><p>L4</p></td>
-<td><p>Coupled system</p></td>
-<td><p>Connected to another component of the host (a Modelica Buildings
-weather reader, an EnergyPlus plant loop), the signals arrive in the
-right units and the outputs still equal the reference computed from
-the inputs the host actually passed.</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Each level of each run is <code class="docutils literal notranslate"><span class="pre">pass</span></code>, <code class="docutils literal notranslate"><span class="pre">fail</span></code>, <code class="docutils literal notranslate"><span class="pre">blocked</span></code> (the host cannot
-run that level; the receipt gives the evidence) or <code class="docutils literal notranslate"><span class="pre">n/a</span></code>. A level that was
-not run is never reported as <code class="docutils literal notranslate"><span class="pre">pass</span></code>. A host that could not be installed or
-started (a download or package install that failed, a program that prints no
-version) leaves a receipt per scenario with every level it would have judged
-<code class="docutils literal notranslate"><span class="pre">blocked</span></code>, the reason and the end of the setup log, and its job fails.
-A Simulink scenario that MATLAB never reached (no trace of the run: no
-start marker, which the run writes first, no status, no result and no
-command-window output, as when MATLAB does not start for a licence or setup
-failure) gets the same blocked receipt; one MATLAB started and died in fails.</p>
-</section>
+<p>TMHP’s FMUs and its EnergyPlus plugin run inside other programs. Each program
+is tested level by level: it accepts the file (L0), runs it to the end (L1),
+gives TMHP’s own results (L2), handles a refused step and other step sizes
+(L3), and gives the right results connected to another component (L4).</p>
 <section id="host-and-path-matrix">
 <h2>Host and path matrix<a class="headerlink" href="#host-and-path-matrix" title="Link to this heading">#</a></h2>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<div class="table-wrapper colwidths-given stack-narrow host-matrix docutils container">
+<table class="stack-narrow host-matrix docutils align-default">
 <colgroup>
-<col style="width: 20.0%" />
-<col style="width: 24.0%" />
-<col style="width: 10.0%" />
-<col style="width: 46.0%" />
+<col style="width: 22.0%" />
+<col style="width: 22.0%" />
+<col style="width: 9.0%" />
+<col style="width: 9.0%" />
+<col style="width: 9.0%" />
+<col style="width: 9.0%" />
+<col style="width: 8.0%" />
+<col style="width: 12.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Host</p></th>
 <th class="head"><p>Path</p></th>
-<th class="head"><p>Levels</p></th>
-<th class="head"><p>Status</p></th>
+<th class="head"><p>L0 <span class="level">accepts</span></p></th>
+<th class="head"><p>L1 <span class="level">runs</span></p></th>
+<th class="head"><p>L2 <span class="level">same results</span></p></th>
+<th class="head"><p>L3 <span class="level">refusals</span></p></th>
+<th class="head"><p>L4 <span class="level">coupled</span></p></th>
+<th class="head"><p>Checked</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference external" href="https://github.com/CATIA-Systems/FMPy">FMPy</a> 0.3.29</p></td>
-<td><p>FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64</p></td>
-<td><p>L0–L3</p></td>
-<td><p>Verified on both platforms for both FMI versions: L0–L2 pass in all
-four scenarios, and L3 passes (the refusal in S3, both S2 step
-sizes). Every receipt records a largest difference of 0 from the
-same-machine reference. FMPy’s recorder keeps no String variables,
-so <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is not compared on this host. On Linux the
-process can die at its exit after a complete run (3 of about 200 CI
-jobs of four runs each); the receipt notes it (see
-<a class="reference internal" href="../contributing/host-tests.html#compat-fmpy"><span class="std std-ref">Running FMPy</span></a>).</p>
-<p>Checked on 2026-12-19 (<a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">CI run</a>).</p>
-</td>
+<td><p>FMI 2.0 and 3.0, Linux and Windows</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>–</p></td>
+<td><p><a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">2026-12-19</a></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/modelica/fmusim">fmusim</a> 0.18.0, the
-Modelica Association’s reference importer</p></td>
-<td><p>FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64</p></td>
-<td><p>L0–L3</p></td>
-<td><p>Verified on both platforms for both FMI versions: L0–L2 pass in all
-four scenarios, and L3 passes (the refusal in S3, both S2 step
-sizes). Every receipt records a largest difference of 0 from the
-same-machine reference.</p>
-<p>Checked on 2026-12-19 (<a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">CI run</a>).</p>
-</td>
+<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/modelica/fmusim">fmusim</a> 0.18.0</p></td>
+<td><p>FMI 2.0 and 3.0, Linux and Windows</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>–</p></td>
+<td><p><a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">2026-12-19</a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://openmodelica.org/">OpenModelica</a> 1.26.3 and its
-co-simulation host OMSimulator 2.1.3</p></td>
-<td><p>FMI 2.0 Co-Simulation, Linux x86-64</p></td>
-<td><p>L0–L3</p></td>
-<td><p>Verified for FMI 2.0: L0–L2 pass in all four scenarios, and L3
-passes. OMSimulator writes its result file with 12 significant
-digits, so the receipts record a largest relative difference of
-about 3e-12. It does not record String signals, so
-<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> is not compared on this host. <code class="docutils literal notranslate"><span class="pre">ref</span></code> reaches the
-FMU only when it is set after <code class="docutils literal notranslate"><span class="pre">oms_instantiate</span></code> (see
-<a class="reference internal" href="../contributing/host-tests.html#compat-omsimulator"><span class="std std-ref">Running OMSimulator</span></a>). OMSimulator 2.1.3
-refuses the FMI 3.0 archive (“Unsupported FMI version”); those
-receipts say <code class="docutils literal notranslate"><span class="pre">blocked</span></code>. A crash at process exit after a complete
-run (1 of 1500 runs with the adapters’ defaults) is noted in the
-receipt (see <a class="reference internal" href="../contributing/host-tests.html#compat-omsimulator"><span class="std std-ref">Running OMSimulator</span></a>).</p>
-<p>Checked on 2026-12-19 (<a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">CI run</a>).</p>
-</td>
+<tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink</a>
+R2026b Update 4</p></td>
+<td><p>FMI 2.0, Linux</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>–</p></td>
+<td><p><a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/51387397132">2026-12-23</a></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://simulationresearch.lbl.gov/modelica/">Modelica Buildings Library</a> 14.0.0</p></td>
-<td><p>TMHP FMU coupled to the Buildings weather reader in OMSimulator,
-Linux x86-64</p></td>
-<td><p>L4</p></td>
-<td><p>Verified over S1 with the Chicago TMY3 weather: the inputs the FMU
-received are in °C and as a fraction, the outputs equal the
-reference replayed on those inputs (L2; the run is read from
-OMSimulator’s <code class="docutils literal notranslate"><span class="pre">.mat</span></code> result at full precision, and the receipt
-records a largest difference of 0), and the electric energy Modelica
-integrates equals the replayed reference within 1e-6 relative (L4).</p>
-<p>Checked on 2026-12-19 (<a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">CI run</a>).</p>
-</td>
+<tr class="row-odd"><td><p>Simulink R2026b Update 4</p></td>
+<td><p>FMI 3.0, Linux</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p><span class="level-fail">Fail</span></p></td>
+<td><p>–</p></td>
+<td><p><a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/51387397132">2026-12-23</a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
-<td><p>FMI 2.0 and 3.0 Co-Simulation, Simulink R2026b Update 3, Linux
-x86-64</p></td>
-<td><p>L0–L3</p></td>
-<td><p>Verified for both FMI versions: L0–L2 pass in all four scenarios.
-The inputs reach the FMU bit for bit, and the outputs differ from
-the reference by up to 2.1e-10 relative (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>); where that
-difference arises has not been traced. L3 passes for FMI 2.0. It
-fails for FMI 3.0: Simulink shows the FMU’s refusal in S3 and runs
-on to the stop time (see <a class="reference internal" href="../contributing/host-tests.html#compat-simulink"><span class="std std-ref">Running Simulink</span></a>).</p>
-<p>Checked on 2026-12-19 (<a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">CI run</a>).</p>
-</td>
+<tr class="row-even"><td><p>OMSimulator 2.1.3 of <a class="reference external" href="https://openmodelica.org/">OpenModelica</a> 1.26.3</p></td>
+<td><p>FMI 2.0, Linux</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>–</p></td>
+<td><p><a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">2026-12-19</a></p></td>
 </tr>
-<tr class="row-odd"><td><p>EnergyPlus Python Plugin</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PlantComponent:UserDefined</span></code> (<a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a>)</p></td>
-<td><p>L0, L1, L2, L4</p></td>
-<td><p>Verified with EnergyPlus 24.2.0, 25.2.0 and 26.2.0 (design-day
-smoke run): L0 and L1 pass. L2 passes: native TMHP repeats the
-solve the embedded interpreter used for the first call of each
-simulated hour (<code class="docutils literal notranslate"><span class="pre">[replay]</span></code> lines of the plugin log) within the
-comparator’s tolerance, and at least one
-of them is a converged, running cycle. L4 passes: the heat and
-electricity the plugin handed the loop follow natively from the
-inputs the plugin used (the capped load request, inlet
-temperature, flow and specific heat), every hour the plant ran
-has a sample, and over the day the heat across the TMHP component
-and the pump equals the heat the load takes out within 1 % (0.06 %
-measured). The design-day energy
-and peak power are printed, not compared with fixed values; the
-peak must lie between 0 and the model’s nameplate electric input.</p>
-<p>Checked on 2026-12-19 (<a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50432176863">CI run</a>).</p>
-</td>
+<tr class="row-odd"><td><p>OMSimulator 2.1.3</p></td>
+<td><p>FMI 3.0, Linux</p></td>
+<td><p><span class="level-blocked">Blocked</span></p></td>
+<td><p><span class="level-blocked">Blocked</span></p></td>
+<td><p><span class="level-blocked">Blocked</span></p></td>
+<td><p><span class="level-blocked">Blocked</span></p></td>
+<td><p>–</p></td>
+<td><p><a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">2026-12-19</a></p></td>
 </tr>
-<tr class="row-even"><td><p>EnergyPlus FMU import</p></td>
-<td><p>FMU import (<code class="docutils literal notranslate"><span class="pre">ExternalInterface</span></code>)</p></td>
-<td><p>L0</p></td>
-<td><p>Not supported. EnergyPlus imports FMI 1.0 FMUs only; TMHP ships
-FMI 2.0 and 3.0 FMUs. Use the Python Plugin instead.</p></td>
+<tr class="row-even"><td><p><a class="reference external" href="https://simulationresearch.lbl.gov/modelica/">Modelica Buildings Library</a> 14.0.0, in OMSimulator</p></td>
+<td><p>FMI 2.0 with its weather reader, Linux</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>–</p></td>
+<td><p>Pass</p></td>
+<td><p><a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50433028081">2026-12-19</a></p></td>
 </tr>
-<tr class="row-odd"><td><p>MATLAB <code class="docutils literal notranslate"><span class="pre">pyenv</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">py.tmhp</span></code> called from MATLAB</p></td>
-<td><p>L1, L2</p></td>
-<td><p>Not tested; see <a class="reference internal" href="../contributing/host-tests.html#manual-hosts"><span class="std std-ref">Manual hosts</span></a>.</p></td>
-</tr>
-<tr class="row-even"><td><p>TRNSYS 18</p></td>
-<td><p>Python-calling Types (Type 169, Type 3157)</p></td>
-<td><p>L0</p></td>
-<td><p>No TMHP adapter. TRNSYS has no official FMU import.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Dymola</p></td>
-<td><p>FMU import</p></td>
-<td><p>L1, L2</p></td>
-<td><p>Not tested; see <a class="reference internal" href="../contributing/host-tests.html#manual-hosts"><span class="std std-ref">Manual hosts</span></a>.</p></td>
+<tr class="row-odd"><td><p>EnergyPlus 24.2.0, 25.2.0, 26.2.0</p></td>
+<td><p><a class="reference internal" href="energyplus-python.html"><span class="doc">Python plugin</span></a>, Linux</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>Pass</p></td>
+<td><p>–</p></td>
+<td><p>Pass</p></td>
+<td><p><a class="reference external" href="https://github.com/bet-lab/TMHP/actions/runs/50432176863">2026-12-19</a></p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Each verified status ends with the date of the CI run it was checked
-against and a link to that run, whose job summaries and artifacts hold the
-receipts. The EnergyPlus plugin row is checked in TMHP’s <code class="docutils literal notranslate"><span class="pre">EnergyPlus</span></code>
-workflow, the FMPy, fmusim, OpenModelica, Buildings and Simulink rows in its
-<code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow; the remaining rows are manual.</p>
-<p>In a run of the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow, a failing job is a finding
-about a host, and its receipts say which level failed or was blocked. The
-drivers still return failure for each blocked or failed run. CI reports an
-expected limitation in the job summary only for these Linux x86-64 results
-from FMI 3.0.</p>
+<p><em>Blocked</em>: the host cannot run that level. A dash: that path is not judged at
+the level. All runs are on x86-64. Each date links the CI run it was checked
+in, whose job summaries and artifacts hold the receipts.</p>
+<p>These paths have no result:</p>
 <ul class="simple">
-<li><p>OMSimulator 2.1.3 (<code class="docutils literal notranslate"><span class="pre">2.1.3~9-ge3a3aeb4-linux-notlm-debug</span></code>) refuses
-the FMI version in all four scenarios, blocking L0 through L3.</p></li>
-<li><p>Simulink R2026b Update 3 (<code class="docutils literal notranslate"><span class="pre">26.2.0.3476561</span></code>) passes L0 through L2 in
-S3. It logs the refusal at 10,800 s and preserves the refused step’s
-outputs but continues to 21,600 s, failing L3.</p></li>
+<li><p><strong>FMU import in EnergyPlus</strong> (<code class="docutils literal notranslate"><span class="pre">ExternalInterface</span></code>) is not possible.
+EnergyPlus imports FMI 1.0 FMUs only, and TMHP ships FMI 2.0 and 3.0. Use the
+Python plugin.</p></li>
+<li><p><strong>Dymola</strong> and <strong>MATLAB</strong> through <code class="docutils literal notranslate"><span class="pre">pyenv</span></code> have not been tested. They need a
+license the CI does not have; <a class="reference internal" href="../contributing/host-tests.html#manual-hosts"><span class="std std-ref">Manual hosts</span></a> gives the procedure.</p></li>
+<li><p><strong>TRNSYS 18</strong> has no official FMU import, and TMHP has no adapter for the
+Types that call Python (Type 169, Type 3157).</p></li>
 </ul>
-<p>CI retains the raw receipts and logs. A missing receipt, a different
-failure, a changed build in those jobs or a recovery fails the check so
-maintainers can review the evidence and retire obsolete expectations. For
-when the <code class="docutils literal notranslate"><span class="pre">Host</span> <span class="pre">compatibility</span></code> workflow runs and how a status is updated,
-see <a class="reference internal" href="../contributing/host-tests.html#compat-ci-runs"><span class="std std-ref">CI runs and the status column</span></a>.</p>
 </section>
-<section id="scenarios">
-<h2>Scenarios<a class="headerlink" href="#scenarios" title="Link to this heading">#</a></h2>
-<p>Every FMU host runs the same scenarios, defined in
-<code class="docutils literal notranslate"><span class="pre">tests/compat/scenarios.py</span></code>. Inputs are piecewise constant over each
-communication step: the row at time <code class="docutils literal notranslate"><span class="pre">t</span></code> holds the inputs of the step that
-starts at <code class="docutils literal notranslate"><span class="pre">t</span></code>. All scenarios set the parameters <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R1234yf&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">hp_capacity</span> <span class="pre">=</span> <span class="pre">12000</span></code> W, <code class="docutils literal notranslate"><span class="pre">T_tank_w_init</span> <span class="pre">=</span> <span class="pre">50</span></code> °C and <code class="docutils literal notranslate"><span class="pre">T_sur</span> <span class="pre">=</span> <span class="pre">15</span></code> °C.
-None of them is the FMU’s start value, so a host that does not pass a
-parameter runs another model and fails L2.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<section id="compatibility-levels">
+<h2>Compatibility levels<a class="headerlink" href="#compatibility-levels" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
-<col style="width: 12.0%" />
-<col style="width: 50.0%" />
-<col style="width: 38.0%" />
+<col style="width: 26.0%" />
+<col style="width: 74.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Scenario</p></th>
-<th class="head"><p>Inputs</p></th>
-<th class="head"><p>What it exercises</p></th>
+<tr class="row-odd"><th class="head"><p>Level</p></th>
+<th class="head"><p>What passes</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>S1</p></td>
-<td><p>48 h at 900 s steps. Outdoor air
-<code class="docutils literal notranslate"><span class="pre">T0</span> <span class="pre">=</span> <span class="pre">2.5</span> <span class="pre">+</span> <span class="pre">7.5</span> <span class="pre">sin(2π</span> <span class="pre">(h</span> <span class="pre">−</span> <span class="pre">9)</span> <span class="pre">/</span> <span class="pre">24)</span></code> °C (−5 to 10 °C),
-<code class="docutils literal notranslate"><span class="pre">RH_out</span> <span class="pre">=</span> <span class="pre">0.8</span> <span class="pre">+</span> <span class="pre">0.15</span> <span class="pre">sin(2π</span> <span class="pre">(h</span> <span class="pre">−</span> <span class="pre">3)</span> <span class="pre">/</span> <span class="pre">24)</span></code> (0.65 to 0.95), a
-hot-water draw of 5e-5 m³/s in the hour around 07:00 and 20:00,
-mains water at 10 °C; <code class="docutils literal notranslate"><span class="pre">h</span></code> is the clock hour.</p></td>
-<td><p>On and off switching, the frost correction and idle steps (L1, L2).</p></td>
+<tr class="row-even"><td><p>L0 Static conformance</p></td>
+<td><p>The file is in a form the host accepts: FMI version, Co-Simulation
+interface, a binary for the platform, a valid <code class="docutils literal notranslate"><span class="pre">model<wbr class="in-cell"/>Description.<wbr class="in-cell"/>xml</span></code>.
+In EnergyPlus, its own Python imports the plugin, and the plugin finds
+the objects of the IDF.</p></td>
 </tr>
-<tr class="row-odd"><td><p>S2-60, S2-3600</p></td>
-<td><p>04:00 to 10:00 of the S1 day at 60 s and at 3600 s steps.</p></td>
-<td><p>L2 at other step sizes (L3). The window holds the 07:00 draw, so the
-heat pump runs at both step sizes; 00:00 to 06:00 holds no draw.</p></td>
+<tr class="row-odd"><td><p>L1 Load and run</p></td>
+<td><p>The host loads the file, sets the parameters of the test and runs to the
+end without an error; EnergyPlus, also without a warning.</p></td>
 </tr>
-<tr class="row-even"><td><p>S3</p></td>
-<td><p>The first 6 h of S1 with <code class="docutils literal notranslate"><span class="pre">RH_out</span> <span class="pre">=</span> <span class="pre">1.5</span></code> in the step that starts at
-10800 s.</p></td>
-<td><p>The refusal contract (L3). FMI 2.0 answers <code class="docutils literal notranslate"><span class="pre">fmi2Discard</span></code> and the
-importer ends the run (<code class="docutils literal notranslate"><span class="pre">fmi2Terminated</span></code>); FMI 3.0 answers
-<code class="docutils literal notranslate"><span class="pre">fmi3Discard</span></code>. Outputs up to 10800 s must still pass L2.</p></td>
+<tr class="row-even"><td><p>L2 Numerical equivalence</p></td>
+<td><p>The host’s outputs equal what the same TMHP commit computes in Python on
+the same machine.</p></td>
+</tr>
+<tr class="row-odd"><td><p>L3 Contract behaviour</p></td>
+<td><p>The host acts on a step the FMU refuses (<a class="reference internal" href="fmu.html#fmu-invalid-inputs"><span class="std std-ref">Invalid importer inputs</span></a>), and
+L2 also holds at communication steps of 60 s and 3600 s.</p></td>
+</tr>
+<tr class="row-even"><td><p>L4 Coupled system</p></td>
+<td><p>Connected to another component of the host, a weather reader or a plant
+loop, the inputs arrive in the right units and the outputs still equal
+TMHP’s on those inputs.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 </section>
-<section id="oracle-and-tolerances">
-<h2>Oracle and tolerances<a class="headerlink" href="#oracle-and-tolerances" title="Link to this heading">#</a></h2>
-<p>The reference is computed in the host job, from the same commit, by the
-class the FMU wraps (<code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave</span></code> or <code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave</span></code>) running in
-the job’s own Python process. Its rows are the outputs right after
-initialization (<code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">0</span></code>) and at the end of every step. No fixed baseline
-is stored in the repository, so a change to the model physics never needs a
-baseline update here. The host and the reference run the same model code;
-what differs is the process that loads it.</p>
-<p>The reference runs on the host’s machine because the platforms differ in the
-last digits: the fmusim outputs on Linux and on Windows differ by up to
-1.7e-10 relative (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>), while each equals its own machine’s reference
-exactly.</p>
-<p>When a host computes some inputs itself (a weather reader in L4), the
-reference replays the inputs the host recorded instead of the scenario’s.
-That separates a host’s interpolation or unit conversion from TMHP’s
-outputs. The inputs themselves are checked separately, so a temperature
-passed in kelvin instead of °C is caught as an input error.</p>
-<p>The comparator (<code class="docutils literal notranslate"><span class="pre">tests/compat/compare.py</span></code>) applies these rules:</p>
-<ul class="simple">
-<li><p>Real outputs (<code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>, <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>,
-<code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code>) pass when <code class="docutils literal notranslate"><span class="pre">|host</span> <span class="pre">−</span> <span class="pre">reference|</span> <span class="pre">≤</span> <span class="pre">atol</span> <span class="pre">+</span> <span class="pre">rtol</span> <span class="pre">·</span> <span class="pre">|reference|</span></code>
-with <code class="docutils literal notranslate"><span class="pre">rtol</span> <span class="pre">=</span> <span class="pre">1e-9</span></code> and <code class="docutils literal notranslate"><span class="pre">atol</span> <span class="pre">=</span> <span class="pre">1e-9</span></code>, the tolerance of the FMU adapter
-tests.</p></li>
-<li><p>Booleans (<code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code>, <code class="docutils literal notranslate"><span class="pre">converged</span></code>) and the string <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>
-must be equal. <code class="docutils literal notranslate"><span class="pre">0</span></code>/<code class="docutils literal notranslate"><span class="pre">1</span></code>, <code class="docutils literal notranslate"><span class="pre">0.0</span></code>/<code class="docutils literal notranslate"><span class="pre">1.0</span></code> and <code class="docutils literal notranslate"><span class="pre">true</span></code>/<code class="docutils literal notranslate"><span class="pre">false</span></code> in any
-case read as the same Booleans. Spaces around a value or a header do not
-count, so a CSV written with <code class="docutils literal notranslate"><span class="pre">&quot;,</span> <span class="pre">&quot;</span></code> between its cells reads the same.</p></li>
-<li><p>Rows are aligned by time within 1e-6 s. A <code class="docutils literal notranslate"><span class="pre">t</span> <span class="pre">=</span> <span class="pre">0</span></code> row is optional. When
-a host writes several rows at one time (event iterations), the last one
-counts.</p></li>
-<li><p>A missing column, a missing or extra time, and a non-finite value are
-separate failure kinds, each reported with its first time.</p></li>
-</ul>
-<p>The receipt’s <code class="docutils literal notranslate"><span class="pre">max_error</span></code> gives, per real output, the largest absolute
-error and the largest relative error <code class="docutils literal notranslate"><span class="pre">|host</span> <span class="pre">−</span> <span class="pre">reference|</span> <span class="pre">/</span> <span class="pre">max(|reference|,</span>
-<span class="pre">atol</span> <span class="pre">/</span> <span class="pre">rtol)</span></code>. Below <code class="docutils literal notranslate"><span class="pre">|reference|</span> <span class="pre">=</span> <span class="pre">1</span></code> the relative error is therefore
-the absolute error, so an output that is zero while the heat pump is off
-does not turn the ratio into infinity.</p>
-<p>A host that passes values at a lower precision than this tolerance needs
-a wider tolerance. That value and the reason go into the matrix above as
-that host’s row; the comparator has no per-host exceptions.</p>
-</section>
-<section id="receipts">
-<h2>Receipts<a class="headerlink" href="#receipts" title="Link to this heading">#</a></h2>
-<p>Every host run writes one JSON receipt. Its <code class="docutils literal notranslate"><span class="pre">protocol</span></code> field is
-<code class="docutils literal notranslate"><span class="pre">tmhp-compat/1</span></code>:</p>
-<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="p">{</span>
-</span><span data-line="2"><span class="w">  </span><span class="nt">&quot;protocol&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tmhp-compat/1&quot;</span><span class="p">,</span>
-</span><span data-line="3"><span class="w">  </span><span class="nt">&quot;host&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;os&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;linux&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;arch&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;x86_64&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fmusim&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.18.0&quot;</span><span class="p">},</span>
-</span><span data-line="4"><span class="w">  </span><span class="nt">&quot;path&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;fmi2-cs&quot;</span><span class="p">,</span>
-</span><span data-line="5"><span class="w">  </span><span class="nt">&quot;tmhp&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;commit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;commit&gt;&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.1.0&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;pull_request_head&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">},</span>
-</span><span data-line="6"><span class="w">  </span><span class="nt">&quot;artifact&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;file&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;TmhpAshpbSlave.fmu&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;sha256&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&lt;hex&gt;&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;fmiVersion&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2.0&quot;</span><span class="p">},</span>
-</span><span data-line="7"><span class="w">  </span><span class="nt">&quot;python_runtime&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;3.12.3&quot;</span><span class="p">,</span>
-</span><span data-line="8"><span class="w">  </span><span class="nt">&quot;scenario&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;S1&quot;</span><span class="p">,</span>
-</span><span data-line="9"><span class="w">  </span><span class="nt">&quot;levels&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;L0&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L1&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L2&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;pass&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L3&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;n/a&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;L4&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;n/a&quot;</span><span class="p">},</span>
-</span><span data-line="10"><span class="w">  </span><span class="nt">&quot;max_error&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;E_tot&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;abs&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">4.5e-13</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;rel&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1.4e-16</span><span class="p">}},</span>
-</span><span data-line="11"><span class="w">  </span><span class="nt">&quot;blocked_reason&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
-</span><span data-line="12"><span class="w">  </span><span class="nt">&quot;unrecorded_outputs&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
-</span><span data-line="13"><span class="w">  </span><span class="nt">&quot;notes&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
-</span><span data-line="14"><span class="w">  </span><span class="nt">&quot;run&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;https://github.com/bet-lab/TMHP/actions/runs/&lt;id&gt;&quot;</span><span class="p">,</span>
-</span><span data-line="15"><span class="w">  </span><span class="nt">&quot;verdict&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;passed&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;extra_times_allowed&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;failures&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]}</span>
-</span><span data-line="16"><span class="p">}</span>
-</span></pre></div>
+<section id="notes-on-each-host">
+<h2>Notes on each host<a class="headerlink" href="#notes-on-each-host" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 78.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Host</p></th>
+<th class="head"><p>What to know</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>FMPy, fmusim</p></td>
+<td><p>Every output equals TMHP’s exactly. FMPy records no String outputs, so
+its results have no <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. On Linux, a process that runs the
+FMU in FMPy can crash at exit, after a complete run (<a class="reference internal" href="../contributing/host-tests.html#compat-fmpy"><span class="std std-ref">Running FMPy</span></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p>Simulink</p></td>
+<td><p>Use the FMI 2.0 archive where a refused step must end the run. With
+FMI 3.0, Simulink shows the FMU’s message and runs on to the stop time,
+which fails L3. Start a new MATLAB session for every simulation: a second
+one in the same session crashes MATLAB (<a class="reference internal" href="../contributing/host-tests.html#compat-simulink"><span class="std std-ref">Running Simulink</span></a>). The
+outputs differ from TMHP’s by up to 2.1e-⁠10 relative, in <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>;
+where the difference arises has not been traced.</p></td>
+</tr>
+<tr class="row-even"><td><p>OMSimulator</p></td>
+<td><p>Use the FMI 2.0 archive: OMSimulator refuses the FMI 3.0 one
+(“Unsupported FMI version”). Set <code class="docutils literal notranslate"><span class="pre">ref</span></code> after <code class="docutils literal notranslate"><span class="pre">oms_instantiate</span></code>; set
+before it, the FMU keeps the start value <code class="docutils literal notranslate"><span class="pre">R290</span></code>. OMSimulator records no
+String outputs and writes its CSV results with 12 significant digits, so
+they differ from TMHP’s by about 3e-⁠12 relative. It can crash at exit,
+after a complete run (<a class="reference internal" href="../contributing/host-tests.html#compat-omsimulator"><span class="std std-ref">Running OMSimulator</span></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p>Modelica Buildings</p></td>
+<td><p>The library’s reader gives the outdoor temperature in kelvin; convert it
+to °C for <code class="docutils literal notranslate"><span class="pre">T0</span></code>. Over two days of Chicago TMY3 weather the outputs equal
+TMHP’s on the inputs the FMU received, and the electric energy Modelica
+integrates equals theirs within 1e-⁠6 relative.</p></td>
+</tr>
+<tr class="row-even"><td><p>EnergyPlus plugin</p></td>
+<td><p>The run is the design day of the <a class="reference internal" href="energyplus-python.html#ep-sample-idf"><span class="std std-ref">sample plant</span></a>.
+TMHP in Python repeats the solves the plugin made, one in each simulated
+hour. Over the day, the heat from the heat pump and the pump equals the
+heat the load takes out within 1 % (0.06 % measured).</p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">tmhp.commit</span></code> is the commit the job checked out. In a pull request run
-that is GitHub’s merge of the pull request into its base, so
-<code class="docutils literal notranslate"><span class="pre">tmhp.pull_request_head</span></code> names the pull request’s own head commit; it is
-<code class="docutils literal notranslate"><span class="pre">null</span></code> in other runs. <code class="docutils literal notranslate"><span class="pre">verdict.extra_times_allowed</span></code> says whether rows at
-times the reference does not have were let through (<code class="docutils literal notranslate"><span class="pre">check</span>
-<span class="pre">--allow-extra-times</span></code>). <code class="docutils literal notranslate"><span class="pre">unrecorded_outputs</span></code> names the outputs the host
-cannot write to its result file; they are left out of the comparison. <code class="docutils literal notranslate"><span class="pre">notes</span></code> keeps what a driver
-observed beyond the levels, such as a known host defect it excused (<code class="docutils literal notranslate"><span class="pre">check</span>
-<span class="pre">--note</span></code>). A receipt is invalid if its
-protocol is not <code class="docutils literal notranslate"><span class="pre">tmhp-compat/1</span></code>, if a level is <code class="docutils literal notranslate"><span class="pre">blocked</span></code> without a
-<code class="docutils literal notranslate"><span class="pre">blocked_reason</span></code>, if L2 says <code class="docutils literal notranslate"><span class="pre">pass</span></code> without a verdict that passed with no
-failures, if <code class="docutils literal notranslate"><span class="pre">unrecorded_outputs</span></code> names something that is not an output, or
-if <code class="docutils literal notranslate"><span class="pre">notes</span></code> is not a list of strings. The CI uploads the receipts as
-artifacts and writes their summary table to the job summary, with the notes
-and the first line of each blocked receipt’s reason listed under it; the
-summary refuses an invalid receipt.</p>
 </section>
-<section id="references">
-<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p>FMI Cross-Check rules, the model this protocol follows:
-<a class="reference external" href="https://github.com/modelica/fmi-cross-check">modelica/fmi-cross-check</a>.</p></li>
-<li><p>fmusim, the Modelica Association’s reference importer:
-<a class="reference external" href="https://github.com/modelica/fmusim">modelica/fmusim</a>.</p></li>
-<li><p>PythonFMU’s note on loading <code class="docutils literal notranslate"><span class="pre">libpython</span></code> in non-Python hosts:
-<a class="reference external" href="https://github.com/NTNU-IHB/PythonFMU">NTNU-IHB/PythonFMU</a>.</p></li>
-<li><p>TRNSYS and FMI: <a class="reference external" href="https://simulationresearch.lbl.gov/iea-annex60/finalReport/activity_1_2.html">IEA EBC Annex 60 final report, Activity 1.2</a>;
-the FMI++ TRNSYS FMU Export Utility, <a class="reference external" href="https://github.com/fmipp/trnsys-fmu">fmipp/trnsys-fmu</a>; Type 3157,
-<a class="reference external" href="https://zenodo.org/records/6523104">Zenodo 6523104</a>.</p></li>
-<li><p>EnergyPlus FMU import accepts FMI 1.0 only:
-<code class="docutils literal notranslate"><span class="pre">ExternalInterface:FunctionalMockupUnitImport</span></code> in the
-<a class="reference external" href="https://github.com/NatLabRockies/EnergyPlus">EnergyPlus source</a>
-(<code class="docutils literal notranslate"><span class="pre">src/EnergyPlus/ExternalInterface.cc</span></code>).</p></li>
-</ul>
+<section id="how-a-host-is-tested">
+<h2>How a host is tested<a class="headerlink" href="#how-a-host-is-tested" title="Link to this heading">#</a></h2>
+<p>Every FMU host runs the same scenarios: two winter days with morning and
+evening hot-water draws at 900 s steps, six hours of the first day at 60 s and at
+3600 s steps, and six hours in which one step carries an unusable humidity. A
+comparator then checks the host’s outputs against those of the same TMHP commit
+in Python, with a tolerance of 1e-⁠9 absolute plus 1e-⁠9 relative.
+<a class="reference internal" href="../contributing/host-protocol.html"><span class="doc">Host test protocol</span></a> gives the scenarios, the tolerances and the
+format of the receipts, and <a class="reference internal" href="../contributing/host-tests.html"><span class="doc">Run the host compatibility tests</span></a> the commands to run
+a host yourself, including the hosts the CI cannot run.</p>
 </section>
 </section>
-<div class="moved-sections" hidden><a href="../contributing/host-tests.html" tabindex="-1"><span class="moved-anchor" id="running-the-tests" data-hash="running-the-tests"></span><span class="moved-anchor" id="running-fmusim" data-hash="running-fmusim"></span><span class="moved-anchor" id="compat-fmusim" data-hash="compat-fmusim"></span><span class="moved-anchor" id="running-fmpy" data-hash="running-fmpy"></span><span class="moved-anchor" id="running-omsimulator" data-hash="running-omsimulator"></span><span class="moved-anchor" id="compat-omsimulator" data-hash="compat-omsimulator"></span><span class="moved-anchor" id="coupling-with-modelica-buildings" data-hash="coupling-with-modelica-buildings"></span><span class="moved-anchor" id="running-simulink" data-hash="running-simulink"></span><span class="moved-anchor" id="compat-simulink" data-hash="compat-simulink"></span><span class="moved-anchor" id="manual-hosts" data-hash="manual-hosts"></span></a></div>
+<div class="moved-sections" hidden><a href="../contributing/host-protocol.html" tabindex="-1"><span class="moved-anchor" id="scenarios" data-hash="scenarios"></span><span class="moved-anchor" id="oracle-and-tolerances" data-hash="oracle-and-tolerances"></span><span class="moved-anchor" id="receipts" data-hash="receipts"></span><span class="moved-anchor" id="references" data-hash="references"></span></a><a href="../contributing/host-tests.html" tabindex="-1"><span class="moved-anchor" id="running-the-tests" data-hash="running-the-tests"></span><span class="moved-anchor" id="running-fmusim" data-hash="running-fmusim"></span><span class="moved-anchor" id="compat-fmusim" data-hash="compat-fmusim"></span><span class="moved-anchor" id="running-fmpy" data-hash="running-fmpy"></span><span class="moved-anchor" id="running-omsimulator" data-hash="running-omsimulator"></span><span class="moved-anchor" id="compat-omsimulator" data-hash="compat-omsimulator"></span><span class="moved-anchor" id="coupling-with-modelica-buildings" data-hash="coupling-with-modelica-buildings"></span><span class="moved-anchor" id="running-simulink" data-hash="running-simulink"></span><span class="moved-anchor" id="compat-simulink" data-hash="compat-simulink"></span><span class="moved-anchor" id="manual-hosts" data-hash="manual-hosts"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
   Last updated Dec 23, 2026
 </div>
@@ -686,7 +542,7 @@ the FMI++ TRNSYS FMU Export Utility, <a class="reference external" href="https:/
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run a unit through a year of hourly loads, then sum its heating and cooling electricity and work out its COP over the year. This page reuses run_hours and the imports from Heat and cool a room over..." />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -246,11 +256,31 @@ data-aria-dark="Switch to auto color mode">
 cooling electricity and work out its COP over the year. This page reuses
 <code class="docutils literal notranslate"><span class="pre">run_hours</span></code> and the imports from <a class="reference internal" href="heat-and-cool-a-room.html"><span class="doc">Heat and cool a room over a day</span></a>.</p>
 <p>Prepare <code class="docutils literal notranslate"><span class="pre">hourly.csv</span></code> with columns
-<code class="docutils literal notranslate"><span class="pre">time,load_W,outdoor_C,room_C</span></code> and one row per hour, beginning at
+<code class="docutils literal notranslate"><span class="pre">time,load_<wbr class="in-text"/>W,outdoor_<wbr class="in-text"/>C,room_C</span></code> and one row per hour, beginning at
 midnight on January 1. Use interval starts in UTC or a fixed local
 standard time, written without a timezone suffix. For example, the
 first row could be <code class="docutils literal notranslate"><span class="pre">2026-01-01</span> <span class="pre">00:00,-2000,7,20</span></code>.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">hours</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;hourly.csv&quot;</span><span class="p">,</span> <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">],</span> <span class="n">index_col</span><span class="o">=</span><span class="s2">&quot;time&quot;</span><span class="p">)</span>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="annual-example-file">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">No loads at hand? Write an example file</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The outdoor air follows the season and the hour, and the load follows the
+outdoor air: heating below 11 °C, cooling above 26 °C.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">times</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">date_range</span><span class="p">(</span><span class="s2">&quot;2026-01-01&quot;</span><span class="p">,</span> <span class="s2">&quot;2027-01-01&quot;</span><span class="p">,</span> <span class="n">freq</span><span class="o">=</span><span class="s2">&quot;h&quot;</span><span class="p">,</span> <span class="n">inclusive</span><span class="o">=</span><span class="s2">&quot;left&quot;</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;time&quot;</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">season</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="n">times</span><span class="o">.</span><span class="n">day_of_year</span> <span class="o">-</span> <span class="mi">20</span><span class="p">)</span> <span class="o">/</span> <span class="mi">365</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">afternoon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="n">times</span><span class="o">.</span><span class="n">hour</span> <span class="o">-</span> <span class="mi">15</span><span class="p">)</span> <span class="o">/</span> <span class="mi">24</span><span class="p">)</span>
+</span><span data-line="4"><span class="n">outdoor</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="mi">12</span> <span class="o">-</span> <span class="mi">14</span> <span class="o">*</span> <span class="n">season</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">afternoon</span><span class="p">)</span>
+</span><span data-line="5"><span class="n">heating_W</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">outdoor</span> <span class="o">&lt;</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">180</span> <span class="o">*</span> <span class="p">(</span><span class="mi">18</span> <span class="o">-</span> <span class="n">outdoor</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+</span><span data-line="6"><span class="n">cooling_W</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">outdoor</span> <span class="o">&gt;</span> <span class="mi">26</span><span class="p">,</span> <span class="mi">1000</span> <span class="o">+</span> <span class="mi">200</span> <span class="o">*</span> <span class="p">(</span><span class="n">outdoor</span> <span class="o">-</span> <span class="mi">26</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+</span><span data-line="7"><span class="n">example</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+</span><span data-line="8">    <span class="s2">&quot;load_W&quot;</span><span class="p">:</span> <span class="n">cooling_W</span> <span class="o">-</span> <span class="n">heating_W</span><span class="p">,</span>
+</span><span data-line="9">    <span class="s2">&quot;outdoor_C&quot;</span><span class="p">:</span> <span class="n">outdoor</span><span class="p">,</span>
+</span><span data-line="10">    <span class="s2">&quot;room_C&quot;</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">outdoor</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">,</span> <span class="mf">26.0</span><span class="p">),</span>
+</span><span data-line="11"><span class="p">},</span> <span class="n">index</span><span class="o">=</span><span class="n">times</span><span class="p">)</span>
+</span><span data-line="12"><span class="n">example</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="s2">&quot;hourly.csv&quot;</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+</details><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">hours</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;hourly.csv&quot;</span><span class="p">,</span> <span class="n">parse_dates</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">],</span> <span class="n">index_col</span><span class="o">=</span><span class="s2">&quot;time&quot;</span><span class="p">)</span>
 </span><span data-line="2"><span class="n">year</span> <span class="o">=</span> <span class="n">hours</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">year</span>
 </span><span data-line="3"><span class="n">expected</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">date_range</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">year</span><span class="si">}</span><span class="s2">-01-01&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">year</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">-01-01&quot;</span><span class="p">,</span> <span class="n">freq</span><span class="o">=</span><span class="s2">&quot;h&quot;</span><span class="p">,</span> <span class="n">inclusive</span><span class="o">=</span><span class="s2">&quot;left&quot;</span><span class="p">)</span>
 </span><span data-line="4"><span class="k">if</span> <span class="ow">not</span> <span class="n">hours</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">equals</span><span class="p">(</span><span class="n">expected</span><span class="p">):</span>
@@ -261,13 +291,13 @@ first row could be <code class="docutils literal notranslate"><span class="pre">
 </span></pre></div>
 </div>
 <p>The date check catches gaps, duplicates and out-of-order rows, including
-the extra day in a leap year (8,784 hours, otherwise 8,760). If the input
+the extra day in a leap year (8,784 hours, otherwise 8,760). If the input
 has separate positive heating and cooling loads, compute
 <code class="docutils literal notranslate"><span class="pre">load_W</span> <span class="pre">=</span> <span class="pre">cooling_W</span> <span class="pre">-</span> <span class="pre">heating_W</span></code> for hours with just one active load.
 Model simultaneous loads on separate units.</p>
 <section id="cop-over-the-year">
 <h2>COP over the year<a class="headerlink" href="#cop-over-the-year" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> times <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is the heat the room air received or
+<p><code class="docutils literal notranslate"><span class="pre">cop_<wbr/>sys</span> <span class="pre">[-]</span></code> times <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> is the heat the room air received or
 gave up in a step. Sum it over the hours of one mode and divide by the
 electricity of those hours.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">room_heat</span> <span class="o">=</span> <span class="n">annual</span><span class="p">[</span><span class="s2">&quot;cop_sys [-]&quot;</span><span class="p">]</span> <span class="o">*</span> <span class="n">annual</span><span class="p">[</span><span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]</span>
@@ -285,11 +315,17 @@ different figure: it weights a light hour like a heavy one. A mode that
 used no electricity in the year, such as cooling in a building that is
 only heated, has no COP. Check <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> first; hours the unit fell
 short count with what it delivered.</p>
+<figure aria-label="Electricity of the default ASHP in each month of the example file. Heating takes 859 kWh in January, 121 kWh in April and none from May to September. Cooling takes 88 kWh in July." class="tmhp-chart" data-chart="bar-chart" data-src="../_static/data/figures/annual-months.json?v=74460aee" id="annual-months" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Totals of the year</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Totals of the year"><table><thead><tr><th scope="col">Mode</th><th scope="col">Heat to or from the room [kWh]</th><th scope="col">Electricity [kWh]</th><th scope="col">COP over the year</th></tr></thead><tbody><tr><td>Heating</td><td>11,807</td><td>3,179</td><td>3.71</td></tr><tr><td>Cooling</td><td>1,148</td><td>208</td><td>5.52</td></tr></tbody></table></div></details><figcaption><p>The default ASHP on the example file above. One day stands for each month:
+the 15th, times the days of the month.</p>
+</figcaption></figure>
+<p>These twelve days give a heating COP of 3.71. The mean of <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> over
+the heating hours is 4.27: the unit is most efficient in the mild hours, which
+carry the smallest loads.</p>
 </section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -346,11 +382,13 @@ short count with what it delivered.</p>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
+      <script defer="defer" src="../_static/js/widgets/bar-chart.js?v=120aa38f"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

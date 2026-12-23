@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,12 +30,12 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/integrations/fmu.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB’s tank state and advances it through step()..." />
+<meta property="og:description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component, so that a plant, a controller or a building model in another tool can drive it ( Programs that run the FMU). The F..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
-<meta name="description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component. The FMI master owns the communication schedule; the FMU owns the ASHPB’s tank state and advances it through step()..." />
+<meta name="description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component, so that a plant, a controller or a building model in another tool can drive it ( Programs that run the FMU). The F..." />
 
-    <meta property="article:modified_time" content="2026-12-23T00:31:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +142,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +180,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +196,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -205,20 +214,15 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#install-the-optional-fmu-tooling">Install the optional FMU tooling</a></li>
 <li><a class="reference internal" href="#build-and-simulate">Build and simulate</a></li>
-<li><a class="reference internal" href="#fmi-and-fmu-in-one-minute">FMI and FMU in one minute</a></li>
-<li><a class="reference internal" href="#what-becomes-possible">What becomes possible</a></li>
-<li><a class="reference internal" href="#how-one-communication-step-works">How one communication step works</a></li>
+<li><a class="reference internal" href="#fmi-2-0-or-fmi-3-0">FMI&#160;2.0 or FMI&#160;3.0</a></li>
 <li><a class="reference internal" href="#runtime-contract">Runtime contract</a></li>
-<li><a class="reference internal" href="#compatible-host-examples">Compatible host examples</a></li>
+<li><a class="reference internal" href="#how-one-communication-step-works">How one communication step works</a></li>
 <li><a class="reference internal" href="#inputs-and-outputs">Inputs and outputs</a><ul>
 <li><a class="reference internal" href="#what-the-fmu-does-not-expose">What the FMU does not expose</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#invalid-importer-inputs">Invalid importer inputs</a></li>
-<li><a class="reference internal" href="#relationship-to-native-python-simulation">Relationship to native Python simulation</a></li>
-<li><a class="reference internal" href="#api-reference">API reference</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -256,56 +260,40 @@ data-aria-dark="Switch to auto color mode">
           <section id="fmu-export">
 <h1>FMU export<a class="headerlink" href="#fmu-export" title="Link to this heading">#</a></h1>
 <p>TMHP’s FMU wraps <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler</span></code></a> (ASHPB) as an FMI
-Co-Simulation component. The FMI master owns the communication schedule;
-the FMU owns the ASHPB’s tank state and advances it through
-<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step" title="tmhp.AirSourceHeatPumpBoiler.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code></a> at each <code class="docutils literal notranslate"><span class="pre">do_step</span></code> call.</p>
-<p>Use this path when TMHP needs to participate in a tool-level
-co-simulation workflow, or when a non-Python master should drive a
-cycle-resolved ASHPB with explicit FMI variables. Only the ASHPB is
-exported as an FMU; run the other models in Python.</p>
-<section id="install-the-optional-fmu-tooling">
-<h2>Install the optional FMU tooling<a class="headerlink" href="#install-the-optional-fmu-tooling" title="Link to this heading">#</a></h2>
-<p>The core TMHP package does not install PythonFMU or FMPy. Add the
-<code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra when building or smoke-testing the FMU:</p>
+Co-Simulation component, so that a plant, a controller or a building model in
+another tool can drive it (<a class="reference internal" href="index.html#fmu-hosts"><span class="std std-ref">Programs that run the FMU</span></a>). The FMI master owns the
+communication schedule; the FMU owns the ASHPB’s tank state and advances it
+through <a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step" title="tmhp.AirSourceHeatPumpBoiler.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code></a> at each <code class="docutils literal notranslate"><span class="pre">do_step</span></code> call.
+Only the ASHPB is exported as an FMU; run the other models in Python.
+<a class="reference internal" href="index.html#integration-vocabulary"><span class="std std-ref">Terms</span></a> explains FMI, FMU and master.</p>
+<p>EnergyPlus itself cannot import these FMUs.
+<code class="docutils literal notranslate"><span class="pre">External<wbr class="in-text"/>Interface:<wbr class="in-text"/>Functional<wbr class="in-text"/>Mockup<wbr class="in-text"/>Unit<wbr class="in-text"/>Import</span></code> accepts FMI 1.0 FMUs only,
+and TMHP ships FMI 2.0 and 3.0. Inside EnergyPlus, use
+<a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a>.</p>
+<p id="what-becomes-possible">Select a block to follow one interval through the FMU.</p>
+<div class="tmhp-diagram" data-diagram="fmu-example"></div><section id="build-and-simulate">
+<span id="install-the-optional-fmu-tooling"></span><h2>Build and simulate<a class="headerlink" href="#build-and-simulate" title="Link to this heading">#</a></h2>
+<p>Run the commands from the repository root. The core package does not install
+the FMU tools; the <code class="docutils literal notranslate"><span class="pre">integrations</span></code> extra adds PythonFMU and PythonFMU3, which
+build the archives, and FMPy, which validates and runs them.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--no-dev<span class="w"> </span>--extra<span class="w"> </span>integrations
 </span></pre></div>
 </div>
-<p>This installs:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">pythonfmu</span></code> for building the FMI 2.0 co-simulation FMU.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pythonfmu3</span></code> (1.x) for building the FMI 3.0 co-simulation FMU.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">fmpy</span></code> for model-description validation and local smoke simulation.</p></li>
-</ul>
-</section>
-<section id="build-and-simulate">
-<h2>Build and simulate<a class="headerlink" href="#build-and-simulate" title="Link to this heading">#</a></h2>
-<p>Run both commands from the repository root after installing the extra.
-The <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">.</span></code> option selects the current directory for output. A bare
-trailing dot would pass the entire directory as input files.</p>
-<p>Build the FMI 2.0 archive first.</p>
+<p>There is one archive for each FMI version (<a class="reference internal" href="#fmu-two-versions"><span class="std std-ref">FMI 2.0 or FMI 3.0</span></a>). This
+command writes the FMI 2.0 archive, <code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.fmu</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>pythonfmu<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>src/tmhp/integrations/fmu.py<span class="w"> </span>-d<span class="w"> </span>.
 </span></pre></div>
 </div>
-<p>PythonFMU writes <code class="docutils literal notranslate"><span class="pre">TmhpAshpbSlave.fmu</span></code> into the current output
-directory.</p>
-<p>Then build the FMI 3.0 archive.</p>
+<p>This one writes the FMI 3.0 archive, <code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.fmu</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>pythonfmu3<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>src/tmhp/integrations/fmu3.py<span class="w"> </span>-d<span class="w"> </span>.
 </span></pre></div>
 </div>
-<p>PythonFMU3 writes <code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.fmu</span></code>. Its archive carries export
-libraries for Linux and Windows (x86-64) and macOS (x86-64 and arm64); the
-FMI 2.0 archive carries Linux and Windows only. On Linux and macOS the
-library named after the model loads <code class="docutils literal notranslate"><span class="pre">libpythonfmu-backend</span></code> from the same
-folder, so keep the two together when unpacking or repackaging. When the
-importer has no Python loaded, it opens <code class="docutils literal notranslate"><span class="pre">libpython</span></code> itself and tries, in
-order, the <code class="docutils literal notranslate"><span class="pre">PYTHONFMU_PYTHON_LIBRARY</span></code> environment variable (a full path),
-<code class="docutils literal notranslate"><span class="pre">resources/pythonfmu_libpython.txt</span></code> (the shared <code class="docutils literal notranslate"><span class="pre">libpython</span></code> of the Python
-that built the FMU, written when that Python has one), and common library
-names.</p>
-<p>Validate both archives, then run a one-hour simulation for each archive
-that FMPy can load on this host. On macOS only the FMI 3.0 archive
-runs. Save the following as <code class="docutils literal notranslate"><span class="pre">check_fmu.py</span></code> beside the archives and run
-<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">--no-sync</span> <span class="pre">python</span> <span class="pre">check_fmu.py</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">.</span></code> option selects the current directory for output. A bare trailing
+dot would pass the entire directory as input files.</p>
+<p>To check the archives, save the following as <code class="docutils literal notranslate"><span class="pre">check_fmu.py</span></code> beside them and
+run <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">run</span> <span class="pre">--no-sync</span> <span class="pre">python</span> <span class="pre">check_fmu.py</span></code>. It validates both and simulates
+one hour, with a hot-water draw of 3 L/⁠min, for each archive that FMPy can load
+on this machine. On macOS only the FMI 3.0 archive runs.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">fmpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">simulate_fmu</span><span class="p">,</span> <span class="n">supported_platforms</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">fmpy.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">can_simulate</span>
 </span><span data-line="3"><span class="kn">from</span><span class="w"> </span><span class="nn">fmpy.validation</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_fmu</span>
@@ -331,373 +319,336 @@ runs. Save the following as <code class="docutils literal notranslate"><span cla
 </span><span data-line="23">    <span class="nb">print</span><span class="p">(</span><span class="n">archive</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;time&quot;</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;T_tank_w&quot;</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
 </span></pre></div>
 </div>
-<p>The draw of 3 L/min gives the heat pump a load. The last row should
-reach 3,600 s. FMPy’s <code class="docutils literal notranslate"><span class="pre">simulate_fmu</span></code> records numeric and Boolean
-outputs here. Both FMUs also expose the String output <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>.
-Read it through an importer that supports String variables.</p>
+<p>Each archive that runs ends at 3,600 s with the tank at 63.5 °C.</p>
 </section>
-<section id="fmi-and-fmu-in-one-minute">
-<h2>FMI and FMU in one minute<a class="headerlink" href="#fmi-and-fmu-in-one-minute" title="Link to this heading">#</a></h2>
-<p>FMI, the Functional Mock-up Interface, is a Modelica Association standard
-for exchanging dynamic models between simulation tools. An FMU,
-Functional Mock-up Unit, is the packaged model artifact: a ZIP archive
-with XML metadata and implementation files exposed through the FMI API
-(<a class="reference external" href="https://fmi-standard.org/docs/main/">FMI specification</a>).</p>
-<p>FMI separates several interface types. TMHP targets Co-Simulation, where
-the importing tool owns the communication schedule, sets inputs at
-communication points, calls <code class="docutils literal notranslate"><span class="pre">do_step</span></code>, and reads outputs. In
-Co-Simulation, the FMU abstracts its internal computation from the
-importer; the importer coordinates time advancement and data exchange
-across connected components (<a class="reference external" href="https://fmi-standard.org/docs/main/#fmi-for-co-simulation">FMI for Co-Simulation</a>).</p>
-<p>FMI 3.0 is a separate major standard, not a container that automatically
-includes FMI 2.0. The FMI 3.0.2 specification states compatibility in
-terms of the same major version and any minor version, and adds FMI 3.0
-features such as Scheduled Execution, clocks, early return, event mode,
-intermediate update, array variables, and additional scalar types
-(<a class="reference external" href="https://fmi-standard.org/docs/3.0.2/">FMI 3.0.2 specification</a>). For tool reach, TMHP therefore
-ships two adapters over the same ASHPB <code class="docutils literal notranslate"><span class="pre">step()</span></code>:</p>
-<ul class="simple">
-<li><p><a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu" title="tmhp.integrations.fmu"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu</span></code></a> builds an FMI 2.0 Co-Simulation FMU with
-<code class="docutils literal notranslate"><span class="pre">pythonfmu</span></code>. This is the conservative compatibility path.</p></li>
-<li><p><a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu3" title="tmhp.integrations.fmu3"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu3</span></code></a> builds an FMI 3.0 Co-Simulation FMU with
-<code class="docutils literal notranslate"><span class="pre">pythonfmu3</span></code>. This is the modern-major-version path. It does not
-expose clocks, Scheduled Execution, or arrays because the TMHP FMU is a
-scalar one-step heat-pump component.</p></li>
-</ul>
-<p>The FMI 2.0 and 3.0 adapters call the same ASHPB <code class="docutils literal notranslate"><span class="pre">step()</span></code> kernel and
-expose the same scalar parameters, inputs, and outputs.</p>
-<div class="tmhp-diagram" data-diagram="fmi-compare"></div><p>The practical benefit is tool reach. The FMI project maintains a tools
-catalog across importers, exporters, platforms, and FMI versions (<a class="reference external" href="https://fmi-standard.org/tools/">FMI
-tools</a>). A 2025 FMI project note
-reported 250 listed tools, including 178 Co-Simulation importers and 133
-Co-Simulation exporters (<a class="reference external" href="https://fmi-standard.org/news/2025-07-14-fmi-supported-by-250-tools/">FMI tools milestone</a>).</p>
-</section>
-<section id="what-becomes-possible">
-<h2>What becomes possible<a class="headerlink" href="#what-becomes-possible" title="Link to this heading">#</a></h2>
-<p>The FMU turns the ASHPB from a Python-only model into a reusable
-co-simulation component. That enables:</p>
-<ul class="simple">
-<li><p>putting the same cycle-resolved heat pump behind a Modelica plant loop, an
-EnergyPlus envelope FMU, a Python regression harness, or a controller
-model;</p></li>
-<li><p>comparing native Python <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> results against the FMU’s
-results under the same weather and draw schedules;</p></li>
-<li><p>running parameter sweeps or controller experiments without rewriting
-the TMHP cycle model for every host tool;</p></li>
-<li><p>keeping thermal physics, plant control, building loads, and
-post-processing in the tools that already model each part best.</p></li>
-</ul>
-<p>Select a block to follow one interval from the weather and hot-water
-draw inputs through the boiler FMU. The host reads power and tank
-temperature from the outputs. The FMU keeps the updated state for the
-next interval.</p>
-<div class="tmhp-diagram" data-diagram="fmu-example"></div></section>
-<section id="how-one-communication-step-works">
-<h2>How one communication step works<a class="headerlink" href="#how-one-communication-step-works" title="Link to this heading">#</a></h2>
-<p>Select any of the six messages to trace one communication step. The
-master sets the inputs, calls <code class="docutils literal notranslate"><span class="pre">do_step</span></code>, and reads the outputs. The
-adapter advances the ASHPB state with one <code class="docutils literal notranslate"><span class="pre">step()</span></code> call.</p>
-<div class="tmhp-diagram" data-diagram="fmu-seq"></div><p>The headline difference between the two adapters lives in that <code class="docutils literal notranslate"><span class="pre">do_step</span></code>
-return: the FMI 2.0 slave returns a bare <code class="docutils literal notranslate"><span class="pre">bool</span></code>, while the FMI 3.0 slave
-returns an <code class="docutils literal notranslate"><span class="pre">Fmi3StepResult</span></code>, which can also carry <code class="docutils literal notranslate"><span class="pre">fmi3Error</span></code> (see
-<a class="reference internal" href="#fmu-invalid-inputs"><span class="std std-ref">Invalid importer inputs</span></a>). Either way, <code class="docutils literal notranslate"><span class="pre">step()</span></code> is the only TMHP call per
-communication step, which is what keeps the FMU output aligned with a native
-<code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> run.</p>
+<section id="fmi-2-0-or-fmi-3-0">
+<span id="fmu-two-versions"></span><h2>FMI 2.0 or FMI 3.0<a class="headerlink" href="#fmi-2-0-or-fmi-3-0" title="Link to this heading">#</a></h2>
+<p>Both archives call the same <code class="docutils literal notranslate"><span class="pre">step()</span></code> and have the same parameters, inputs and
+outputs. Build the version your program imports; <a class="reference external" href="https://fmi-standard.org/tools/">FMI tools</a> lists the versions each program supports.</p>
+<div class="tmhp-diagram" data-diagram="fmi-compare"></div><p>If it imports both, the FMI 3.0 archive runs on one more platform and lets the
+importer recover from a refused step:</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 34.0%" />
+<col style="width: 38.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Difference</p></th>
+<th class="head"><p>FMI 2.0</p></th>
+<th class="head"><p>FMI 3.0</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Adapter</p></td>
+<td><p><a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu" title="tmhp.integrations.fmu"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>integrations.<wbr class="in-cell"/>fmu</span></code></a></p></td>
+<td><p><a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu3" title="tmhp.integrations.fmu3"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>integrations.<wbr class="in-cell"/>fmu3</span></code></a></p></td>
+</tr>
+<tr class="row-odd"><td><p>Binaries</p></td>
+<td><p>Linux and Windows (x86-64)</p></td>
+<td><p>Linux and Windows (x86-64), macOS (x86-64 and arm64)</p></td>
+</tr>
+<tr class="row-even"><td><p>After a refused step (<a class="reference internal" href="#fmu-invalid-inputs"><span class="std std-ref">Invalid importer inputs</span></a>)</p></td>
+<td><p>The run ends.</p></td>
+<td><p>The importer can correct the input and repeat the step.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Outputs as initial unknowns in <code class="docutils literal notranslate"><span class="pre">model<wbr class="in-cell"/>Description.<wbr class="in-cell"/>xml</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">Unknown</span></code> elements inside <code class="docutils literal notranslate"><span class="pre">InitialUnknowns</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">InitialUnknown</span></code> elements directly under <code class="docutils literal notranslate"><span class="pre">ModelStructure</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Both are for Co-Simulation only. They give no state derivatives for Model
+Exchange, and an importer cannot save the FMU’s state and roll back to it. The
+FMI 3.0 archive uses scalars only: no clocks, Scheduled Execution or arrays.</p>
 </section>
 <section id="runtime-contract">
 <span id="fmu-runtime-contract"></span><h2>Runtime contract<a class="headerlink" href="#runtime-contract" title="Link to this heading">#</a></h2>
 <p>The FMU is a tool-coupling artifact, not a hermetic binary. Install Python,
 TMHP and its dependencies (CoolProp, NumPy, SciPy and the others) on every
 machine that runs the FMU, built for its operating system, architecture and
-Python version.</p>
-<ul class="simple">
-<li><p><strong>Python in the host process.</strong> FMPy loads the FMU into its own Python
-process and needs nothing more. A host that does not load Python itself
-(fmusim, OMSimulator, Simulink) needs <code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> to name TMHP and its
-packages for both FMUs. On Linux the FMI 2.0 FMU also needs <code class="docutils literal notranslate"><span class="pre">libpython</span></code>
-preloaded with <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code>; the FMI 3.0 FMU opens it itself, and a
-preload decides which Python it runs. On Windows the host must find
-<code class="docutils literal notranslate"><span class="pre">python3.dll</span></code> (<a class="reference internal" href="../contributing/host-tests.html#compat-fmusim"><span class="std std-ref">Running fmusim</span></a>). Simulink on Linux also needs
-<code class="docutils literal notranslate"><span class="pre">PYTHONHOME</span></code> set to the interpreter’s prefix (<a class="reference internal" href="../contributing/host-tests.html#compat-simulink"><span class="std std-ref">Running Simulink</span></a>).</p></li>
-<li><p><strong>One BLAS thread.</strong> Run as an FMU in a process that has not loaded NumPy,
-the adapters set <code class="docutils literal notranslate"><span class="pre">OPENBLAS_NUM_THREADS=1</span></code> unless the environment already
-sets it. The setting then holds for the whole host process and the
-programs it starts afterwards: OpenBLAS loaded later in that process uses
-one thread. Set the variable before starting the host to choose another
-value.</p></li>
-<li><p><strong>Crash at exit.</strong> OMSimulator 2.1.3 can die with <code class="docutils literal notranslate"><span class="pre">SIGSEGV</span></code> or
-<code class="docutils literal notranslate"><span class="pre">SIGABRT</span></code> when its process exits, after a complete run whose result file
-is already written: 1 of 1500 runs with the adapters’ defaults, 0 of 1500
-with <code class="docutils literal notranslate"><span class="pre">OPENBLAS_NUM_THREADS=1</span></code> set in the environment
-(<a class="reference internal" href="../contributing/host-tests.html#compat-omsimulator"><span class="std std-ref">Running OMSimulator</span></a>). A Linux process that runs the FMU in FMPy can
-end the same way, in 3 of about 200 CI jobs of four runs each
-(<a class="reference internal" href="../contributing/host-tests.html#compat-fmpy"><span class="std std-ref">Running FMPy</span></a>). Judge such a run by its result file, not by the exit
-status alone.</p></li>
-</ul>
-<p>Both adapters intentionally target Co-Simulation only:</p>
-<ul class="simple">
-<li><p>TMHP exposes no continuous state derivatives for FMI model exchange.</p></li>
-<li><p>The ASHPB state is advanced in one pass for each communication step.</p></li>
-<li><p>Save-state and rollback support are outside the current adapter scope.</p></li>
-<li><p>A non-finite real output (NaN or infinity) is reported as 0, so the
-importer never receives one. On a step on which the compressor did not
-run, <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> is therefore 0, not NaN: a host that averages COP over
-the steps must leave out those with <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> false, or the mean is
-biased low.</p></li>
-</ul>
-<p>The FMI 3.0 adapter returns <code class="docutils literal notranslate"><span class="pre">Fmi3StepResult</span></code>; how both adapters answer a
-step they cannot take is described in <a class="reference internal" href="#fmu-invalid-inputs"><span class="std std-ref">Invalid importer inputs</span></a>. It otherwise
-exposes the
-same scalar inputs and outputs as the FMI 2.0 adapter so regression tests can
-compare both FMUs against the same native <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> schedule.</p>
-</section>
-<section id="compatible-host-examples">
-<h2>Compatible host examples<a class="headerlink" href="#compatible-host-examples" title="Link to this heading">#</a></h2>
-<p>An FMU is useful only if the importing environment can load both the FMI
-interface and the runtime dependencies of the packaged model. TMHP’s
-current PythonFMU-based FMU is therefore best treated as a transparent
-co-simulation package that still needs a compatible Python environment.
-Within that constraint, the same FMU can be used in several
-well-established ecosystems:</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+Python version. The importing program then has to find them:</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
-<col style="width: 22.0%" />
 <col style="width: 30.0%" />
-<col style="width: 32.0%" />
-<col style="width: 16.0%" />
+<col style="width: 70.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Host ecosystem</p></th>
-<th class="head"><p>Official capability</p></th>
-<th class="head"><p>Example TMHP use</p></th>
-<th class="head"><p>Verified</p></th>
+<tr class="row-odd"><th class="head"><p>Importing program</p></th>
+<th class="head"><p>What it needs</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference external" href="https://simulationresearch.lbl.gov/modelica/">Modelica Buildings Library</a></p></td>
-<td><p>LBNL’s Buildings library provides open-source dynamic models for
-buildings, district energy systems, storage, HVAC, and controls,
-and documents use cases such as rapid prototyping, integrated
-energy-system testing, controls development, and Spawn/EnergyPlus
-coupling.</p></td>
-<td><p>Place a TMHP ASHPB FMU inside a Modelica hydronic plant, compare
-it with Modelica-native heat-pump models, or study refrigerant
-choices in a district-energy controls scenario.</p></td>
-<td><p>Weather coupling (L4)</p></td>
+<tr class="row-even"><td><p>FMPy</p></td>
+<td><p>Nothing more. It loads the FMU into its own Python process.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://www.energy.gov/cmei/buildings/articles/spawn-energyplus-spawn">Spawn of EnergyPlus</a>
-and <a class="reference external" href="https://simulationresearch.lbl.gov/fmu/EnergyPlus/export/">EnergyPlusToFMU</a></p></td>
-<td><p>Spawn is described by DOE as a BEM-controls engine based on FMI
-and Modelica; EnergyPlusToFMU exports EnergyPlus 8.0+ models as
-co-simulation FMUs that can be linked to system models such as
-Modelica/Dymola HVAC models.</p></td>
-<td><p>Use EnergyPlus for loads and envelope, TMHP for heat-pump
-thermodynamics, and a separate controller or plant model for
-supervisory logic.</p></td>
-<td><p>Not tested</p></td>
+<tr class="row-odd"><td><p>A program that does not load Python itself (fmusim, OMSimulator,
+Simulink)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PYTHONPATH</span></code> naming TMHP and its packages, for both FMUs.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://openmodelica.org/doc/OpenModelicaUsersGuide/v1.26.3/omsimulator.html">OpenModelica / OMSimulator</a>
-and <a class="reference external" href="https://www.3ds.com/products/catia/dymola/export-capabilities-interfacing-other-software">Dymola</a></p></td>
-<td><p>Modelica toolchains can import FMUs and build composite
-co-simulation models that combine Modelica and non-Modelica
-submodels.</p></td>
-<td><p>Couple TMHP with equation-based tanks, hydronic loops, storage,
-district plants, or control sequences without translating TMHP to
-Modelica.</p></td>
-<td><p>OMSimulator, FMI 2.0</p></td>
+<tr class="row-even"><td><p>The same, on Linux</p></td>
+<td><p>For the FMI 2.0 FMU, <code class="docutils literal notranslate"><span class="pre">libpython</span></code> preloaded with <code class="docutils literal notranslate"><span class="pre">LD_PRELOAD</span></code>. The
+FMI 3.0 FMU opens it itself, and a preload decides which Python it runs.
+Simulink on Linux also needs <code class="docutils literal notranslate"><span class="pre">PYTHONHOME</span></code> set to the interpreter’s
+prefix (<a class="reference internal" href="../contributing/host-tests.html#compat-simulink"><span class="std std-ref">Running Simulink</span></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference external" href="https://github.com/CATIA-Systems/FMPy">FMPy</a></p></td>
-<td><p>FMPy is a Python library, GUI, CLI, and notebook-oriented tool for
-inspecting and simulating FMUs across FMI 1.0, 2.0, and 3.0.</p></td>
-<td><p>Validate the exported FMU, run local smoke simulations, and keep
-regression tests aligned with native TMHP Python simulations.</p></td>
-<td><p>FMI 2.0 and 3.0, L0–L3 (Linux, Windows)</p></td>
-</tr>
-<tr class="row-even"><td><p><a class="reference external" href="https://www.mathworks.com/help/simulink/ref_extras/fmu.html">Simulink FMU block</a></p></td>
-<td><p>Simulink can import FMUs; its Co-Simulation mode integrates FMUs
-that may contain local solvers for tool coupling.</p></td>
-<td><p>Drive TMHP from controller prototypes, supervisory logic, or
-hardware-in-the-loop style experiments while preserving the same
-heat-pump FMU interface.</p></td>
-<td><p>FMI 2.0; FMI 3.0 up to L2</p></td>
+<tr class="row-odd"><td><p>The same, on Windows</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">python3.dll</span></code> where the program finds it (<a class="reference internal" href="../contributing/host-tests.html#compat-fmusim"><span class="std std-ref">Running fmusim</span></a>).</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The <em>Verified</em> column summarizes <a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a>, which also covers
-fmusim, the Modelica Association’s reference importer (verified on Linux and
-Windows for both FMI versions).</p>
-<p>EnergyPlus itself cannot import these FMUs.
-<code class="docutils literal notranslate"><span class="pre">ExternalInterface:FunctionalMockupUnitImport</span></code> accepts FMI 1.0 FMUs only,
-and TMHP ships FMI 2.0 and 3.0. Inside EnergyPlus, use
-<a class="reference internal" href="energyplus-python.html"><span class="doc">EnergyPlus plugin</span></a>. EnergyPlus can still take part in an FMI
-co-simulation when it is exported as an FMU (EnergyPlusToFMU) or coupled
-through Spawn.</p>
+<p>When you unpack or repackage an archive on Linux or macOS, keep the library
+named after the model and <code class="docutils literal notranslate"><span class="pre">libpythonfmu-backend</span></code> in the same folder: the first
+loads the second.</p>
+<p>The FMU also changes the process it runs in. In a process that has not loaded
+NumPy, the adapters set <code class="docutils literal notranslate"><span class="pre">OPENBLAS_NUM_THREADS=1</span></code> unless the environment
+already sets it. The setting then holds for the whole host process and the
+programs it starts afterwards: OpenBLAS loaded later in that process uses one
+thread. Set the variable before starting the host to choose another value.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">Where the FMI 3.0 FMU looks for Python</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">When the importer has no Python loaded, the FMI 3.0 FMU opens <code class="docutils literal notranslate"><span class="pre">libpython</span></code>
+itself. It tries, in order:</p>
+<ol class="arabic simple">
+<li><p>the <code class="docutils literal notranslate"><span class="pre">PYTHONFMU_PYTHON_LIBRARY</span></code> environment variable (a full path);</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">resources/<wbr/>pythonfmu_<wbr/>libpython.<wbr/>txt</span></code> in the archive: the shared
+<code class="docutils literal notranslate"><span class="pre">libpython</span></code> of the Python that built the FMU, written when that Python
+has one;</p></li>
+<li><p>common library names.</p></li>
+</ol>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">A host on Linux can crash at exit, after a complete run</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">A process that ran the FMU can die with <code class="docutils literal notranslate"><span class="pre">SIGSEGV</span></code> or <code class="docutils literal notranslate"><span class="pre">SIGABRT</span></code> when it
+exits, after its result file is already written. In OMSimulator 2.1.3 it was
+1 of 1500 runs with the adapters’ defaults, 0 of 1500 with
+<code class="docutils literal notranslate"><span class="pre">OPENBLAS_NUM_THREADS=1</span></code> set in the environment
+(<a class="reference internal" href="../contributing/host-tests.html#compat-omsimulator"><span class="std std-ref">Running OMSimulator</span></a>); in FMPy, 3 of about 200 CI jobs of four runs
+each (<a class="reference internal" href="../contributing/host-tests.html#compat-fmpy"><span class="std std-ref">Running FMPy</span></a>). Judge such a run by its result file, not by the
+exit status alone.</p>
+</div>
+</details></section>
+<section id="how-one-communication-step-works">
+<h2>How one communication step works<a class="headerlink" href="#how-one-communication-step-works" title="Link to this heading">#</a></h2>
+<p>Select any of the six messages to trace one communication step. The master
+sets the inputs, calls <code class="docutils literal notranslate"><span class="pre">do_step</span></code>, and reads the outputs. The adapter
+advances the ASHPB state with one <code class="docutils literal notranslate"><span class="pre">step()</span></code> call.</p>
+<div class="tmhp-diagram" data-diagram="fmu-seq"></div><p id="relationship-to-native-python-simulation">Because that call is the only one, the FMU gives the results of a native
+<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.analyze_dynamic" title="tmhp.AirSourceHeatPumpBoiler.analyze_dynamic"><code class="xref py py-meth docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code></a> run over the same
+schedule. To check an installation, compare <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>, <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>, <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> and <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code> of the two. Inside the call the
+tank thermostat is followed to its switching events, so a communication step
+of 10 to 15 min does not run the compressor past the tank’s upper set point
+(<a class="reference internal" href="../concepts/shared/thermostat.html#time-step-and-thermostat"><span class="std std-ref">Time step and thermostat</span></a>).</p>
 </section>
 <section id="inputs-and-outputs">
 <span id="input-output-boundary"></span><h2>Inputs and outputs<a class="headerlink" href="#inputs-and-outputs" title="Link to this heading">#</a></h2>
-<p>At initialization, the master can set seven parameters that stay fixed
-for the run. At each communication step it can update four inputs and
-read eight outputs.</p>
-<p>Both FMUs declare units in <code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code> and list all eight
-outputs as initial unknowns. Under <code class="docutils literal notranslate"><span class="pre">ModelStructure</span></code>, FMI 2.0 groups
-<code class="docutils literal notranslate"><span class="pre">Unknown</span></code> elements inside <code class="docutils literal notranslate"><span class="pre">InitialUnknowns</span></code>. FMI 3.0 lists each
-<code class="docutils literal notranslate"><span class="pre">InitialUnknown</span></code> directly under <code class="docutils literal notranslate"><span class="pre">ModelStructure</span></code>.</p>
-<p>When <code class="docutils literal notranslate"><span class="pre">preset</span></code> is empty, the FMU uses the model’s equipment defaults
-and ignores <code class="docutils literal notranslate"><span class="pre">V_cmp_disp_cc</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code>. To use
-<code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code>, set both values to finite, positive numbers.</p>
-<section id="what-the-fmu-does-not-expose">
-<span id="fmu-fixed-settings"></span><h3>What the FMU does not expose<a class="headerlink" href="#what-the-fmu-does-not-expose" title="Link to this heading">#</a></h3>
-<p>The FMU builds the model as
-<code class="docutils literal notranslate"><span class="pre">AirSourceHeatPumpBoiler(ref=ref,</span> <span class="pre">hp_capacity=hp_capacity)</span></code>, plus the
-preset’s arguments when <code class="docutils literal notranslate"><span class="pre">preset</span></code> is set. Every other constructor argument
-keeps its default. Among them:</p>
-<ul class="simple">
-<li><p>the tank: 151 L (radius <code class="docutils literal notranslate"><span class="pre">r0</span></code> 0.2 m, height <code class="docutils literal notranslate"><span class="pre">H</span></code> 1.2 m);</p></li>
-<li><p>the set points: the heat pump charges the tank from 60 °C to 65 °C;</p></li>
-<li><p>the hot water drawn through <code class="docutils literal notranslate"><span class="pre">dhw_draw</span></code>: a mixing valve blends tank and
-mains water to 40 °C. It passes the mains water alone while the mains is
-at least that warm, and otherwise the tank water alone while the tank is
-cooler than that.</p></li>
-</ul>
-<p>The FMU’s default refrigerant is <code class="docutils literal notranslate"><span class="pre">R290</span></code>, the model’s own. Its condensing
-limit, 75 °C, lies above the upper set point plus the tank heat exchanger’s
-approach at the nominal capacity, so the set points above hold with or
-without the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset and building the model issues no
-warning. A refrigerant whose compressor envelope ends lower caps the upper
-set point at the bubble point at its condensing limit’s pressure less that
-approach, and building the model issues a warning. For a pure refrigerant
-that bubble point is the condensing limit itself; for a blend it lies lower
-by the glide. The R32 condensing limit is 65 °C: with
-<code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code> the tank is charged from 53.0 °C to 58.0 °C without a
-preset, with a 7.0 K approach, and from 55.0 °C to 60.0 °C with the
-<code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset, whose tank heat exchanger works against the
-tank temperature without circulating water and has a 5.0 K approach. To
-change any of these settings, edit the constructor call in the adapter file
-before building, or run the model in Python.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<p>At initialization, the master can set seven parameters that stay fixed for the
+run. At each communication step it can update four inputs and read eight
+outputs. <code class="docutils literal notranslate"><span class="pre">modelDescription.xml</span></code> declares the units.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-entry docutils container" id="fmu-parameters">
+<table class="stack-narrow stack-entry docutils align-default" id="fmu-parameters">
+<caption><span class="caption-text">Parameters</span><a class="headerlink" href="#fmu-parameters" title="Link to this table">#</a></caption>
 <colgroup>
-<col style="width: 22.0%" />
-<col style="width: 26.0%" />
-<col style="width: 52.0%" />
+<col style="width: 24.0%" />
+<col style="width: 20.0%" />
+<col style="width: 56.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Causality</p></th>
-<th class="head"><p>Variable</p></th>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Default</p></th>
 <th class="head"><p>Meaning</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Parameter</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">ref</span></code></p></td>
-<td><p>Refrigerant name. Default <code class="docutils literal notranslate"><span class="pre">R290</span></code>.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ref</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">R290</span></code></p></td>
+<td><p>Refrigerant name.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Parameter</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code></p></td>
-<td><p>Nominal heat-pump capacity. Default 15,000 W.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code></p></td>
+<td><p>15,000 W</p></td>
+<td><p>Nominal heat-pump capacity.</p></td>
 </tr>
-<tr class="row-even"><td><p>Parameter</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w_init</span></code></p></td>
-<td><p>Initial tank-water temperature. Default 55 °C.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w_init</span></code></p></td>
+<td><p>55 °C</p></td>
+<td><p>Tank-water temperature at the start.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Parameter</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T_sur</span></code></p></td>
-<td><p>Surrounding temperature for tank losses. Default 20 °C.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_sur</span></code></p></td>
+<td><p>20 °C</p></td>
+<td><p>Surrounding temperature for tank losses.</p></td>
 </tr>
-<tr class="row-even"><td><p>Parameter</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">preset</span></code></p></td>
-<td><p>Equipment preset name. Default empty string.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">preset</span></code></p></td>
+<td><p>empty</p></td>
+<td><p>Equipment preset name.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Parameter</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">V_cmp_disp_cc</span></code></p></td>
-<td><p>Compressor displacement for the selected preset. Default 0 cm³.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">V_cmp_disp_cc</span></code></p></td>
+<td><p>0 cm³</p></td>
+<td><p>Compressor displacement for the preset.</p></td>
 </tr>
-<tr class="row-even"><td><p>Parameter</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code></p></td>
-<td><p>Rated outdoor fan airflow for the selected preset. Default
-0 m³/s.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Input</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T0</span></code></p></td>
-<td><p>Outdoor air temperature in degrees Celsius.</p></td>
-</tr>
-<tr class="row-even"><td><p>Input</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">RH_out</span></code></p></td>
-<td><p>Outdoor relative humidity for the frost correction, as a fraction
-from 0 to 1; a value above 1 up to 1.1 (the EPW limit of 110%) is used
-as 1. The start value <code class="docutils literal notranslate"><span class="pre">-1</span></code> uses the model default (84% for the
-standard frost correction). Leave the input at its start value when
-no weather humidity is available.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Input</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">dhw_draw</span></code></p></td>
-<td><p>Service-water draw-off in <code class="docutils literal notranslate"><span class="pre">m3/s</span></code>.</p></td>
-</tr>
-<tr class="row-even"><td><p>Input</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T_sup_w</span></code></p></td>
-<td><p>Mains make-up water temperature in degrees Celsius.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Output</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span></code></p></td>
-<td><p>Compressor electric power in watts, averaged over the
-communication step.</p></td>
-</tr>
-<tr class="row-even"><td><p>Output</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span></code></p></td>
-<td><p>Total system electric power in watts, averaged over the
-communication step.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Output</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code></p></td>
-<td><p>Refrigerant-to-tank heat transfer in watts, averaged over the
-communication step.</p></td>
-</tr>
-<tr class="row-even"><td><p>Output</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span></code></p></td>
-<td><p>System COP including auxiliary loads, of the cycle while it ran
-(equal to <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>). 0 on a step on which the
-compressor did not run (<code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> false).</p></td>
-</tr>
-<tr class="row-odd"><td><p>Output</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code></p></td>
-<td><p>Tank-water temperature at the end of the step in degrees Celsius.</p></td>
-</tr>
-<tr class="row-even"><td><p>Output</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code></p></td>
-<td><p>Whether the compressor ran at any time during the step.</p></td>
-</tr>
-<tr class="row-odd"><td><p>Output</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">converged</span></code></p></td>
-<td><p>Whether the TMHP cycle solve accepted the step result.</p></td>
-</tr>
-<tr class="row-even"><td><p>Output</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code></p></td>
-<td><p>Step-level diagnostic reason, or <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code></p></td>
+<td><p>0 m³/⁠s</p></td>
+<td><p>Rated outdoor fan airflow for the preset.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-</section>
+<p>When <code class="docutils literal notranslate"><span class="pre">preset</span></code> is empty, the FMU uses the model’s equipment defaults and
+ignores <code class="docutils literal notranslate"><span class="pre">V_cmp_disp_cc</span></code> and <code class="docutils literal notranslate"><span class="pre">dV_fan_a_rated</span></code>. To use
+<code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code>, set both values to finite, positive numbers.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-entry docutils container" id="fmu-inputs">
+<table class="stack-narrow stack-entry docutils align-default" id="fmu-inputs">
+<caption><span class="caption-text">Inputs</span><a class="headerlink" href="#fmu-inputs" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 18.0%" />
+<col style="width: 20.0%" />
+<col style="width: 62.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>Start value</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T0</span></code></p></td>
+<td><p>7 °C</p></td>
+<td><p>Outdoor air temperature.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">RH_out</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-1</span></code></p></td>
+<td><p>Outdoor relative humidity for the frost correction, as a fraction from 0
+to 1; a value above 1 up to 1.1 (the EPW limit of 110%) is used as 1. The
+start value uses the model default (84% for the standard frost
+correction). Leave it there when no weather humidity is available.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dhw_draw</span></code></p></td>
+<td><p>0 m³/⁠s</p></td>
+<td><p>Hot-water draw at the tap, after the mixing valve.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_sup_w</span></code></p></td>
+<td><p>15 °C</p></td>
+<td><p>Mains make-up water temperature.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrapper colwidths-given stack-narrow stack-entry docutils container" id="fmu-outputs">
+<table class="stack-narrow stack-entry docutils align-default" id="fmu-outputs">
+<caption><span class="caption-text">Outputs</span><a class="headerlink" href="#fmu-outputs" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 22.0%" />
+<col style="width: 18.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Output</p></th>
+<th class="head"><p>Unit or type</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_cmp</span></code></p></td>
+<td><p>W</p></td>
+<td><p>Compressor electric power, averaged over the communication step.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span></code></p></td>
+<td><p>W</p></td>
+<td><p>Total system electric power, averaged over the communication step.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code></p></td>
+<td><p>W</p></td>
+<td><p>Refrigerant-to-tank heat transfer, averaged over the communication step.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span></code></p></td>
+<td><p>1</p></td>
+<td><p>System COP including auxiliary loads, of the cycle while it ran (equal to
+<code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span> <span class="pre">/</span> <span class="pre">E_tot</span></code>). 0 on a step on which the compressor did not run
+(<code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> false).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code></p></td>
+<td><p>°C</p></td>
+<td><p>Tank-water temperature at the end of the step.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code></p></td>
+<td><p>Boolean</p></td>
+<td><p>Whether the compressor ran at any time during the step.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">converged</span></code></p></td>
+<td><p>Boolean</p></td>
+<td><p>Whether the TMHP cycle solve accepted the step result.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">failure_reason</span></code></p></td>
+<td><p>String</p></td>
+<td><p>Step-level diagnostic reason, or <code class="docutils literal notranslate"><span class="pre">none</span></code>
+(<a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>). Read it through an importer that
+supports String variables; FMPy’s <code class="docutils literal notranslate"><span class="pre">simulate_fmu</span></code> records none.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Heat and power are averages, so multiplying them by the step size gives energy.
+In the third step of the run above, the tank reaches its upper set point and the
+heat pump stops: <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> is 2,473 W, although the heat pump delivers
+15,000 W while it runs.</p>
+<p>A non-finite real output (NaN or infinity) is reported as 0, so the importer
+never receives one. On a step on which the compressor did not run, <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>
+is therefore 0, not NaN: a host that averages COP over the steps must leave out
+those with <code class="docutils literal notranslate"><span class="pre">hp_is_on</span></code> false, or the mean is biased low.</p>
+<section id="what-the-fmu-does-not-expose">
+<span id="fmu-fixed-settings"></span><h3>What the FMU does not expose<a class="headerlink" href="#what-the-fmu-does-not-expose" title="Link to this heading">#</a></h3>
+<p>The FMU builds the model as
+<code class="docutils literal notranslate"><span class="pre">AirSource<wbr class="in-text"/>Heat<wbr class="in-text"/>Pump<wbr class="in-text"/>Boiler(<wbr class="in-text"/>ref=<wbr class="in-text"/>ref,</span> <span class="pre">hp_capacity=hp_capacity)</span></code>, plus the
+preset’s arguments when <code class="docutils literal notranslate"><span class="pre">preset</span></code> is set. Every other constructor argument
+keeps its default. Among them:</p>
+<ul class="simple">
+<li><p>the tank: 151 L (radius <code class="docutils literal notranslate"><span class="pre">r0</span></code> 0.2 m, height <code class="docutils literal notranslate"><span class="pre">H</span></code> 1.2 m);</p></li>
+<li><p>the set points: the heat pump charges the tank from 60 °C to 65 °C, or lower
+with a refrigerant whose compressor envelope ends lower;</p></li>
+<li><p>the hot water drawn through <code class="docutils literal notranslate"><span class="pre">dhw_draw</span></code>: a mixing valve blends tank and
+mains water to 40 °C. It passes the mains water alone while the mains is
+at least that warm, and otherwise the tank water alone while the tank is
+cooler than that.</p></li>
+</ul>
+<p>To change any of these settings, edit the constructor call in the adapter file
+before building, or run the model in Python.</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The set points with another refrigerant</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The FMU’s default refrigerant is <code class="docutils literal notranslate"><span class="pre">R290</span></code>, the model’s own. Its condensing
+limit, 75 °C, lies above the upper set point plus the tank heat exchanger’s
+approach at the nominal capacity, so the set points above hold with or
+without the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset and building the model issues no
+warning.</p>
+<p class="sd-card-text">A refrigerant whose compressor envelope ends lower caps the upper set point
+at the bubble point at its condensing limit’s pressure less that approach,
+and building the model issues a warning. For a pure refrigerant that bubble
+point is the condensing limit itself; for a blend it lies lower by the
+glide. The R32 condensing limit is 65 °C: with <code class="docutils literal notranslate"><span class="pre">ref</span> <span class="pre">=</span> <span class="pre">&quot;R32&quot;</span></code> the tank is
+charged from 53.0 °C to 58.0 °C without a preset, with a 7.0 K approach, and
+from 55.0 °C to 60.0 °C with the <code class="docutils literal notranslate"><span class="pre">validated_rule_set</span></code> preset, whose tank
+heat exchanger works against the tank temperature without circulating water
+and has a 5.0 K approach.</p>
+</div>
+</details></section>
 </section>
 <section id="invalid-importer-inputs">
 <span id="fmu-invalid-inputs"></span><h2>Invalid importer inputs<a class="headerlink" href="#invalid-importer-inputs" title="Link to this heading">#</a></h2>
 <p>Before advancing the internal state, the slave checks the step it is asked
 to take. A step it refuses changes nothing the importer can observe: the
 carried model state, the step counter, the time and every output keep the
-values of the last accepted step. The reason (which value, and what it was)
-goes to the importer’s log callback with the returned status (discard or
-error). The PythonFMU and PythonFMU3 bridges forward it only while debug
-logging is on: <code class="docutils literal notranslate"><span class="pre">loggingOn</span></code> at instantiation, or a later
-<code class="docutils literal notranslate"><span class="pre">fmi2SetDebugLogging</span></code> / <code class="docutils literal notranslate"><span class="pre">fmi3SetDebugLogging</span></code> call (FMPy:
-<code class="docutils literal notranslate"><span class="pre">simulate_fmu(...,</span> <span class="pre">debug_logging=True)</span></code>).</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+values of the last accepted step.</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
-<col style="width: 40.0%" />
-<col style="width: 30.0%" />
-<col style="width: 30.0%" />
+<col style="width: 52.0%" />
+<col style="width: 24.0%" />
+<col style="width: 24.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Refused step</p></th>
@@ -720,52 +671,51 @@ communication step size that is not finite and positive</p></td>
 </tbody>
 </table>
 </div>
-<p>Under FMI 3.0, <code class="docutils literal notranslate"><span class="pre">fmi3Discard</span></code> keeps “the same state as before the call”
-(FMI 3.0.2, section 2.2.4). An importer may correct an input and repeat the
-step from the same communication point, and the result is the one an
-uninterrupted run with the corrected input gives. <code class="docutils literal notranslate"><span class="pre">T_sur</span></code> is a fixed
-parameter and cannot be corrected that way. An importer that does not try
-another approach must end the run, as the standard requires. <code class="docutils literal notranslate"><span class="pre">fmi3Error</span></code>
-answers illegal arguments (section 2.2.4) and ends the run: the instance is
-then terminated (section 2.3.1) and answers any further step with
-<code class="docutils literal notranslate"><span class="pre">fmi3Error</span></code> until it is reset. The adapter never uses <code class="docutils literal notranslate"><span class="pre">earlyReturn</span></code> to
-signal a refused step (section 4.2.1).</p>
-<p>Under FMI 2.0 a discarded step ends the run: PythonFMU reports
-<code class="docutils literal notranslate"><span class="pre">fmi2Terminated</span></code> with <code class="docutils literal notranslate"><span class="pre">fmi2LastSuccessfulTime</span></code> at the communication point
-of the refused step, and it offers no FMU-state restore to repeat the step
-from. FMPy’s <code class="docutils literal notranslate"><span class="pre">simulate_fmu</span></code> then returns the result up to that point
-without raising; the log line gives the reason. PythonFMU has no
-<code class="docutils literal notranslate"><span class="pre">fmi2Error</span></code> path (it maps <code class="docutils literal notranslate"><span class="pre">False</span></code> to <code class="docutils literal notranslate"><span class="pre">fmi2Discard</span></code> and a Python
-exception to <code class="docutils literal notranslate"><span class="pre">fmi2Fatal</span></code>), so an illegal step size is discarded as well.</p>
-<p>PythonFMU3 (1.x) sets the <code class="docutils literal notranslate"><span class="pre">earlyReturn</span></code>, <code class="docutils literal notranslate"><span class="pre">eventHandlingNeeded</span></code> and
+<p>The reason (which value, and what it was) goes to the importer’s log callback
+with the returned status. The PythonFMU and PythonFMU3 bridges forward it only
+while debug logging is on: <code class="docutils literal notranslate"><span class="pre">loggingOn</span></code> at instantiation, or a later
+<code class="docutils literal notranslate"><span class="pre">fmi2SetDebugLogging</span></code> / <code class="docutils literal notranslate"><span class="pre">fmi3SetDebugLogging</span></code> call (FMPy:
+<code class="docutils literal notranslate"><span class="pre">simulate_fmu(...,</span> <span class="pre">debug_logging=True)</span></code>).</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What an FMI 3.0 importer can do next</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">fmi3<wbr/>Discard</span></code> keeps “the same state as before the call” (FMI 3.0.2,
+section 2.2.4). An importer may correct an input and repeat the step from
+the same communication point, and the result is the one an uninterrupted run
+with the corrected input gives. <code class="docutils literal notranslate"><span class="pre">T_sur</span></code> is a fixed parameter and cannot be
+corrected that way. An importer that does not try another approach must end
+the run, as the standard requires. <code class="docutils literal notranslate"><span class="pre">fmi3Error</span></code> answers illegal arguments
+(section 2.2.4) and ends the run: the instance is then terminated
+(section 2.3.1) and answers any further step with <code class="docutils literal notranslate"><span class="pre">fmi3Error</span></code> until it is
+reset. The adapter never uses <code class="docutils literal notranslate"><span class="pre">earlyReturn</span></code> to signal a refused step
+(section 4.2.1).</p>
+<p class="sd-card-text">PythonFMU3 (1.x) sets the <code class="docutils literal notranslate"><span class="pre">earlyReturn</span></code>, <code class="docutils literal notranslate"><span class="pre">eventHandlingNeeded</span></code> and
 <code class="docutils literal notranslate"><span class="pre">terminateSimulation</span></code> arguments of <code class="docutils literal notranslate"><span class="pre">fmi3DoStep</span></code> to false for every step,
-refused or not. After a refused step it sets
-<code class="docutils literal notranslate"><span class="pre">lastSuccessfulTime</span></code> to the communication point the step started from; FMI
-leaves that value undefined after a discard or an error, so an importer
-should rely on the returned status instead.
-FMPy’s <code class="docutils literal notranslate"><span class="pre">simulate_fmu</span></code> raises <code class="docutils literal notranslate"><span class="pre">FMICallException</span></code> for an FMI 3.0 discard or
-error.</p>
-</section>
-<section id="relationship-to-native-python-simulation">
-<h2>Relationship to native Python simulation<a class="headerlink" href="#relationship-to-native-python-simulation" title="Link to this heading">#</a></h2>
-<p>The FMU path is intentionally aligned with native dynamic simulation:
-each <code class="docutils literal notranslate"><span class="pre">do_step</span></code> call maps to one public
-<a class="reference internal" href="../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step" title="tmhp.AirSourceHeatPumpBoiler.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">step()</span></code></a> call. Inside that call the
-tank thermostat is followed to its switching events, so a 10–15 min
-communication interval does not run the compressor past the tank’s upper
-set point; the heat and power outputs are the averages over the
-interval, and multiplying them by the step size gives energy (see
-<a class="reference internal" href="../getting-started/first-dynamic-simulation.html#time-step-and-thermostat"><span class="std std-ref">Time step and the thermostat</span></a>). For smoke testing,
-compare FMU outputs against a native <code class="docutils literal notranslate"><span class="pre">analyze_dynamic()</span></code> run over the
-same schedule, especially <code class="docutils literal notranslate"><span class="pre">E_cmp</span></code>, <code class="docutils literal notranslate"><span class="pre">E_tot</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code>,
-<code class="docutils literal notranslate"><span class="pre">cop_sys</span></code>, and <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code>.</p>
-</section>
-<section id="api-reference">
-<h2>API reference<a class="headerlink" href="#api-reference" title="Link to this heading">#</a></h2>
-<p>See <a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu" title="tmhp.integrations.fmu"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu</span></code></a> and <a class="reference internal" href="../api/support/integrations.html#module-tmhp.integrations.fmu3" title="tmhp.integrations.fmu3"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.integrations.fmu3</span></code></a>.</p>
+refused or not. After a refused step it sets <code class="docutils literal notranslate"><span class="pre">lastSuccessfulTime</span></code> to the
+communication point the step started from; FMI leaves that value undefined
+after a discard or an error, so an importer should rely on the returned
+status instead. FMPy’s <code class="docutils literal notranslate"><span class="pre">simulate_fmu</span></code> raises <code class="docutils literal notranslate"><span class="pre">FMICallException</span></code> for an
+FMI 3.0 discard or error.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What an FMI 2.0 importer sees</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">A discarded step ends the run: PythonFMU reports <code class="docutils literal notranslate"><span class="pre">fmi2Terminated</span></code> with
+<code class="docutils literal notranslate"><span class="pre">fmi2LastSuccessfulTime</span></code> at the communication point of the refused step,
+and it offers no FMU-state restore to repeat the step from. FMPy’s
+<code class="docutils literal notranslate"><span class="pre">simulate_fmu</span></code> then returns the result up to that point without raising;
+the log line gives the reason. PythonFMU has no <code class="docutils literal notranslate"><span class="pre">fmi2Error</span></code> path (it maps
+<code class="docutils literal notranslate"><span class="pre">False</span></code> to <code class="docutils literal notranslate"><span class="pre">fmi2Discard</span></code> and a Python exception to <code class="docutils literal notranslate"><span class="pre">fmi2Fatal</span></code>), so an
+illegal step size is discarded as well.</p>
+</div>
+</details><div class="reference-links docutils container">
+<p><a class="reference internal" href="../api/support/integrations.html"><span class="doc">API of the two adapters</span></a>
+<a class="reference internal" href="index.html"><span class="doc">Integrations</span></a>
+<a class="reference internal" href="compatibility.html"><span class="doc">Host compatibility</span></a></p>
+</div>
 </section>
 </section>
-
+<div class="moved-sections" hidden><a href="index.html" tabindex="-1"><span class="moved-anchor" id="fmi-and-fmu-in-one-minute" data-hash="integration-vocabulary"></span><span class="moved-anchor" id="compatible-host-examples" data-hash="fmu-hosts"></span></a><a href="../api/support/integrations.html" tabindex="-1"><span class="moved-anchor" id="api-reference" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
   Last updated Dec 23, 2026
 </div>
@@ -824,11 +774,12 @@ same schedule, especially <code class="docutils literal notranslate"><span class
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

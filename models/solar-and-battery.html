@@ -13,8 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=9b8864c7" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=2ac9f782" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/key-tables.css?v=593ffa21" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -35,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Add a solar thermal collector, or a photovoltaic (PV) array with a battery, to an ASHPB (air-to-water) or a GSHPB. Each variant is a subclass of its base boiler: it takes the base boiler’s argument..." />
 
-    <meta property="article:modified_time" content="2026-12-22T04:04:33+00:00" />
+    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -142,10 +143,16 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshp.html">GSHP theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/shared/index.html">Shared submodels</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/tank.html">Hot-water tank</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/fans.html">Fans</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/bore-fields.html">Bore fields and pipe configurations</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../concepts/shared/loop-liquid.html">Loop liquid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../concepts/shared/subsystems.html">Solar collector, PV and battery</a></li>
 </ul>
 </li>
@@ -174,10 +181,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
 </ul>
@@ -188,6 +197,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
 <li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
 </ul>
 </li>
@@ -267,8 +277,8 @@ component object, and its dynamic results carry the component’s keys.</p>
 <h2>Variants<a class="headerlink" href="#variants" title="Link to this heading">#</a></h2>
 <p>Each variant needs a component object and, for a dynamic run, the
 irradiance schedules <code class="docutils literal notranslate"><span class="pre">I_DN_schedule</span></code> and <code class="docutils literal notranslate"><span class="pre">I_dH_schedule</span></code>.</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
+<table class="stack-narrow stack-term docutils align-default">
 <colgroup>
 <col style="width: 23.0%" />
 <col style="width: 7.0%" />
@@ -285,7 +295,7 @@ irradiance schedules <code class="docutils literal notranslate"><span class="pre
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><a class="reference internal" href="../api/models/ashpb.html#tmhp.ashpb_stc_preheat.ASHPB_STC_preheat" title="tmhp.ASHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_STC_preheat</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/models/ashpb.html#tmhp.ashpb_stc_preheat.ASHPB_STC_preheat" title="tmhp.ASHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">ASHPB_<wbr class="in-cell"/>STC_<wbr class="in-cell"/>preheat</span></code></a></p></td>
 <td><p>ASHPB</p></td>
 <td><p>A collector in the mains line heats the make-up water before it
 enters the tank. The mains pressure drives the flow, so there is no
@@ -307,7 +317,7 @@ grid supplies the rest.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">pv=</span></code>, <code class="docutils literal notranslate"><span class="pre">ess=</span></code> (optional); irradiance</p></td>
 <td><p><a class="reference internal" href="#pv-and-battery-keys">PV and battery keys</a></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/models/gshpb.html#tmhp.gshpb_stc_preheat.GSHPB_STC_preheat" title="tmhp.GSHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_preheat</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/models/gshpb.html#tmhp.gshpb_stc_preheat.GSHPB_STC_preheat" title="tmhp.GSHPB_STC_preheat"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_<wbr class="in-cell"/>STC_<wbr class="in-cell"/>preheat</span></code></a></p></td>
 <td><p>GSHPB</p></td>
 <td><p>A collector in the mains line heats the make-up water before it
 enters the tank. The mains pressure drives the flow, so there is no
@@ -322,14 +332,14 @@ the tank.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">stc=</span></code>; irradiance</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Q_solar_tank</span> <span class="pre">[W]</span></code>, <a class="reference internal" href="#collector-keys">collector keys</a></p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="../api/models/gshpb.html#tmhp.gshpb_stc_ground.GSHPB_STC_ground" title="tmhp.GSHPB_STC_ground"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_ground</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="../api/models/gshpb.html#tmhp.gshpb_stc_ground.GSHPB_STC_ground" title="tmhp.GSHPB_STC_ground"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_<wbr class="in-cell"/>STC_<wbr class="in-cell"/>ground</span></code></a></p></td>
 <td><p>GSHPB</p></td>
 <td><p>A pumped collector loop puts the collected heat into the borehole
 field. No solar heat enters the tank.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">stc=</span></code>; irradiance</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Q_solar_ground</span> <span class="pre">[W]</span></code>, <a class="reference internal" href="#collector-keys">collector keys</a></p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed" title="tmhp.GSHPB_STC_routed"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_STC_routed</span></code></a></p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="../api/models/gshpb.html#tmhp.gshpb_stc_routed.GSHPB_STC_routed" title="tmhp.GSHPB_STC_routed"><code class="xref py py-class docutils literal notranslate"><span class="pre">GSHPB_<wbr class="in-cell"/>STC_<wbr class="in-cell"/>routed</span></code></a></p></td>
 <td><p>GSHPB</p></td>
 <td><p>Each step, a router sends the collected heat to the tank or to the
 borehole field, never to both.</p></td>
@@ -352,10 +362,10 @@ grid supplies the rest.</p></td>
 <h2>Build a variant<a class="headerlink" href="#build-a-variant" title="Link to this heading">#</a></h2>
 <ol class="arabic simple">
 <li><p>Make the component. <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.SolarThermalCollector" title="tmhp.subsystems.SolarThermalCollector"><code class="xref py py-class docutils literal notranslate"><span class="pre">SolarThermalCollector</span></code></a>
-is a 2 m² flat-plate collector and
-<a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.PhotovoltaicSystem" title="tmhp.subsystems.PhotovoltaicSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code></a> a 5 m² array, both tilted
+is a 2 m² flat-plate collector and
+<a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.PhotovoltaicSystem" title="tmhp.subsystems.PhotovoltaicSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">PhotovoltaicSystem</span></code></a> a 5 m² array, both tilted
 35° and facing south. <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.EnergyStorageSystem" title="tmhp.subsystems.EnergyStorageSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">EnergyStorageSystem</span></code></a>
-is a 1 kWh battery that starts empty.</p></li>
+is a 1 kWh battery that starts empty.</p></li>
 <li><p>Set the site and the clock on the collector or the array. Without
 <code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and <code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> the sun is placed for
 Seoul. <code class="docutils literal notranslate"><span class="pre">start_time</span></code> is the local time of simulation second 0: set it
@@ -369,19 +379,19 @@ variants keep the single mixed tank: they refuse
 <code class="docutils literal notranslate"><span class="pre">tank_model=&quot;stratified&quot;</span></code> and the other multi-node tanks
 (<code class="docutils literal notranslate"><span class="pre">NotImplementedError</span></code>). The ASHPB has only the mixed tank.</p></li>
 <li><p>Run <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> with <code class="docutils literal notranslate"><span class="pre">I_DN_schedule</span></code> and <code class="docutils literal notranslate"><span class="pre">I_dH_schedule</span></code>,
-the direct-normal and diffuse-horizontal irradiance in W/m² for each
+the direct-normal and diffuse-horizontal irradiance in W/⁠m² for each
 step. Without them the irradiance is zero. The other arguments are
 those of the base boiler.</p></li>
 </ol>
-<p><code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> takes no irradiance and returns the base boiler’s
+<p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>steady</span></code> takes no irradiance and returns the base boiler’s
 point, so use a dynamic run to see what a component adds.</p>
 <p>A UV lamp has no variant class: pass a <a class="reference internal" href="../api/support/subsystems.html#tmhp.subsystems.UVLamp" title="tmhp.subsystems.UVLamp"><code class="xref py py-class docutils literal notranslate"><span class="pre">UVLamp</span></code></a>
 as <code class="docutils literal notranslate"><span class="pre">uv=</span></code> to the base boiler or to a PV and battery variant (see the UV
 lamp section of <a class="reference internal" href="../concepts/shared/subsystems.html"><span class="doc">Solar collector, PV and battery</span></a>). The collector variants do
 not take <code class="docutils literal notranslate"><span class="pre">uv</span></code>.</p>
 <p>Both examples below run one clear March day in Seoul in 5-minute steps,
-with outdoor air at 5 °C and a tank that starts at 50 °C. At noon and at
-19:00 the tank supplies 120 L of mixed water at 40 °C.</p>
+with outdoor air at 5 °C and a tank that starts at 50 °C. At noon and at
+19:00 the tank supplies 120 L of mixed water at 40 °C.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">pvlib</span>
@@ -429,14 +439,14 @@ with outdoor air at 5 °C and a tank that starts at 50 °C. At noon and at
 </span><span data-line="11">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">key</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">kwh</span><span class="p">(</span><span class="n">df</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kWh&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>The boiler uses 5.23 kWh (<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>). The array produces 5.59 kWh
+<p>The boiler uses 5.23 kWh (<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>). The array produces 5.59 kWh
 (<code class="docutils literal notranslate"><span class="pre">E_pv_out</span> <span class="pre">[W]</span></code>), mostly while the heat pump is off: the heat pump runs
 at midnight to charge the cold tank, and during and just after the draws
-at noon and at 19:00. Only 0.30 kWh of the array output goes
+at noon and at 19:00. Only 0.30 kWh of the array output goes
 straight to the inverter (<code class="docutils literal notranslate"><span class="pre">E_pv_to_inv</span> <span class="pre">[W]</span></code>). The battery is full
 before noon and charges again in the afternoon; it covers the start of
-each draw and is empty before the draw ends. The grid supplies the remaining 3.41 kWh
-(<code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code>). There is no grid export, so 2.89 kWh of array
+each draw and is empty before the draw ends. The grid supplies the remaining 3.41 kWh
+(<code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code>). There is no grid export, so 2.89 kWh of array
 output is discarded (<code class="docutils literal notranslate"><span class="pre">E_dump</span> <span class="pre">[W]</span></code>).</p>
 </section>
 <section id="gshpb-with-a-routed-collector">
@@ -459,12 +469,12 @@ output is discarded (<code class="docutils literal notranslate"><span class="pre
 (<code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code> to <code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code>), the router picks where
 the heat goes. The default, <a class="reference internal" href="../api/models/gshpb.html#tmhp.gshpb_stc_routed.default_solar_router" title="tmhp.default_solar_router"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_solar_router()</span></code></a>, picks the
 tank while it is below its lower set point (<code class="docutils literal notranslate"><span class="pre">T_tank_w_lower_bound</span></code>,
-55 °C by default) and the borehole field otherwise. The collector
+55 °C by default) and the borehole field otherwise. The collector
 loop then runs if its controller allows it at that destination.</p>
 <p>On this day the collector runs for 108 steps. For 4 of them, during and
-just after the noon draw, the tank is below 55 °C and receives
-0.39 kWh (<code class="docutils literal notranslate"><span class="pre">Q_solar_tank</span> <span class="pre">[W]</span></code>). The other 104 put 9.41 kWh into the
-ground (<code class="docutils literal notranslate"><span class="pre">Q_solar_ground</span> <span class="pre">[W]</span></code>). The collector pump draws 0.45 kWh, which
+just after the noon draw, the tank is below 55 °C and receives
+0.39 kWh (<code class="docutils literal notranslate"><span class="pre">Q_solar_tank</span> <span class="pre">[W]</span></code>). The other 104 put 9.41 kWh into the
+ground (<code class="docutils literal notranslate"><span class="pre">Q_solar_ground</span> <span class="pre">[W]</span></code>). The collector pump draws 0.45 kWh, which
 <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> includes.</p>
 <p>To choose the destination yourself, pass <code class="docutils literal notranslate"><span class="pre">solar_router</span></code>: a function
 that receives <code class="docutils literal notranslate"><span class="pre">hour_of_day</span></code>, <code class="docutils literal notranslate"><span class="pre">T_tank_w</span></code>, <code class="docutils literal notranslate"><span class="pre">T_tank_lower</span></code>, <code class="docutils literal notranslate"><span class="pre">T_bhe</span></code>
@@ -472,14 +482,14 @@ and <code class="docutils literal notranslate"><span class="pre">T0</span></code
 <code class="docutils literal notranslate"><span class="pre">&quot;ground&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;off&quot;</span></code>.</p>
 </section>
 <section id="read-the-results">
-<h2>Read the results<a class="headerlink" href="#read-the-results" title="Link to this heading">#</a></h2>
+<span id="variant-result-keys"></span><h2>Read the results<a class="headerlink" href="#read-the-results" title="Link to this heading">#</a></h2>
 <p>These are the main keys the variants add to the rows of
 <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code>. For the keys of the base boilers, see
 <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>.</p>
 <section id="collector-keys">
 <h3>Collector keys<a class="headerlink" href="#collector-keys" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<div class="table-wrapper colwidths-given key-index docutils container">
+<table class="key-index docutils align-default">
 <colgroup>
 <col style="width: 36.0%" />
 <col style="width: 64.0%" />
@@ -490,34 +500,52 @@ and <code class="docutils literal notranslate"><span class="pre">T0</span></code
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Q_solar_tank</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-Q_solar_tank-W"><span class="pre">Q_solar_tank</span> <span class="pre">[W]</span></code></p></td>
 <td><p>Solar heat the tank receives from the preheated make-up water or
 from the collector loop. The heat of the loop’s pump, which also
 reaches the tank, is not included.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_solar_ground</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-Q_solar_ground-W"><span class="pre">Q_solar_ground</span> <span class="pre">[W]</span></code></p></td>
 <td><p>Solar heat the collector loop puts into the borehole field.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solar_route</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-solar_route"><span class="pre">solar_route</span> <span class="pre">[-]</span></code></p></td>
 <td><p>Destination of the step: <code class="docutils literal notranslate"><span class="pre">&quot;tank&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;ground&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;off&quot;</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_stc_pump</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-E_stc_pump-W"><span class="pre">E_stc_pump</span> <span class="pre">[W]</span></code></p></td>
 <td><p>Collector-loop pump power, averaged over the step and included in
 <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>. Zero for the preheat variants.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stc_active</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">stc_runtime_fraction</span> <span class="pre">[-]</span></code></p></td>
-<td><p>Whether the collector ran in the step, and for what share of it.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-stc_active"><span class="pre">stc_active</span> <span class="pre">[-]</span></code></p></td>
+<td><p>Whether the collector ran in the step.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stc_freeze_protected</span> <span class="pre">[-]</span></code>, <code class="docutils literal notranslate"><span class="pre">stc_stagnation_lockout</span> <span class="pre">[-]</span></code></p></td>
-<td><p>Whether the freeze protection or the stagnation lock-out kept the
-collector from running.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-stc_runtime_fraction"><span class="pre">stc_<wbr class="in-cell"/>runtime_<wbr class="in-cell"/>fraction</span> <span class="pre">[-]</span></code></p></td>
+<td><p>Share of the step the collector ran.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Q_sol_stc</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_stc</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_stc</span> <span class="pre">[-]</span></code></p></td>
-<td><p>Heat the collector absorbs, its heat loss, and its efficiency.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-stc_freeze_protected"><span class="pre">stc_<wbr class="in-cell"/>freeze_<wbr class="in-cell"/>protected</span> <span class="pre">[-]</span></code></p></td>
+<td><p>Whether the freeze protection kept the collector from running.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">T_stc_w_in</span> <span class="pre">[°C]</span></code>, <code class="docutils literal notranslate"><span class="pre">T_stc_w_out</span> <span class="pre">[°C]</span></code>, <code class="docutils literal notranslate"><span class="pre">T_stc_stag</span> <span class="pre">[°C]</span></code></p></td>
-<td><p>Collector inlet and outlet temperatures, and the temperature of the
-idle collector.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-stc_stagnation_lockout"><span class="pre">stc_<wbr class="in-cell"/>stagnation_<wbr class="in-cell"/>lockout</span> <span class="pre">[-]</span></code></p></td>
+<td><p>Whether the stagnation lock-out kept the collector from running.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-Q_sol_stc-W"><span class="pre">Q_sol_stc</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Solar heat the collector absorbs.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-Q_l_stc-W"><span class="pre">Q_l_stc</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Heat the collector loses to the outdoor air. An idle collector loses
+all it absorbs.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-eta_stc"><span class="pre">eta_stc</span> <span class="pre">[-]</span></code></p></td>
+<td><p>Collector efficiency: heat the water gains over the irradiance on the
+collector.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-T_stc_w_in-C"><span class="pre">T_stc_w_in</span> <span class="pre">[°C]</span></code></p></td>
+<td><p>Water entering the collector.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-T_stc_w_out-C"><span class="pre">T_stc_w_out</span> <span class="pre">[°C]</span></code></p></td>
+<td><p>Water leaving the collector.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-T_stc_stag-C"><span class="pre">T_stc_stag</span> <span class="pre">[°C]</span></code></p></td>
+<td><p>Temperature of the idle collector.</p></td>
 </tr>
 </tbody>
 </table>
@@ -525,8 +553,8 @@ idle collector.</p></td>
 </section>
 <section id="pv-and-battery-keys">
 <h3>PV and battery keys<a class="headerlink" href="#pv-and-battery-keys" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<div class="table-wrapper colwidths-given key-index docutils container">
+<table class="key-index docutils align-default">
 <colgroup>
 <col style="width: 36.0%" />
 <col style="width: 64.0%" />
@@ -537,26 +565,44 @@ idle collector.</p></td>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_pv_out</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">E_ctrl_out</span> <span class="pre">[W]</span></code></p></td>
-<td><p>Array output, and the output after the charge controller.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-E_pv_out-W"><span class="pre">E_pv_out</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Output of the array.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_pv_to_inv</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-E_ctrl_out-W"><span class="pre">E_ctrl_out</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Output of the array after the charge controller.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-E_pv_to_inv-W"><span class="pre">E_pv_to_inv</span> <span class="pre">[W]</span></code></p></td>
 <td><p>Array power sent straight to the inverter.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_ess_chg</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">E_ess_dis</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">SOC_ess</span> <span class="pre">[-]</span></code></p></td>
-<td><p>Battery charge and discharge power, and its state of charge.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-E_ess_chg-W"><span class="pre">E_ess_chg</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Power that charges the battery.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_inv_out</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code></p></td>
-<td><p>Inverter output and grid import. Together they are <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>.</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-E_ess_dis-W"><span class="pre">E_ess_dis</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Power the battery gives back.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_dump</span> <span class="pre">[W]</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-SOC_ess"><span class="pre">SOC_ess</span> <span class="pre">[-]</span></code></p></td>
+<td><p>State of charge of the battery.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-E_inv_out-W"><span class="pre">E_inv_out</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Inverter output. With <code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code> it makes <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-E_grid_import-W"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Power the grid supplies.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-E_dump-W"><span class="pre">E_dump</span> <span class="pre">[W]</span></code></p></td>
 <td><p>Array power that neither the boiler nor the battery can take. It is
 discarded: there is no grid export.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_l_ctrl</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_inv</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_l_ess</span> <span class="pre">[W]</span></code></p></td>
-<td><p>Losses of the charge controller, the inverter and the battery.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-Q_l_ctrl-W"><span class="pre">Q_l_ctrl</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Loss of the charge controller.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cop_grid</span> <span class="pre">[-]</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-Q_l_inv-W"><span class="pre">Q_l_inv</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Loss of the inverter.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate" id="key-Q_l_ess-W"><span class="pre">Q_l_ess</span> <span class="pre">[W]</span></code></p></td>
+<td><p>Loss of the battery.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate" id="key-cop_grid"><span class="pre">cop_grid</span> <span class="pre">[-]</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">Q_tank_w_out</span> <span class="pre">[W]</span></code> over <code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code>. NaN on a step
 without grid import.</p></td>
 </tr>
@@ -581,7 +627,7 @@ in <a class="reference internal" href="../api/support/subsystems.html"><span cla
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 22, 2026
+  Last updated Dec 23, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -642,7 +688,7 @@ in <a class="reference internal" href="../api/support/subsystems.html"><span cla
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=ba5b22ad"></script>
-      <script defer="defer" src="../_static/js/core/reference.js?v=e658bd1a"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

@@ -354,11 +354,8 @@ changes.
    qualified source state is withheld also depends on the step itself, through the check of its own
    cycles described below.
 
-   Where the stretch does not qualify, reduced-duty charging is **withheld** for that step. The
-   step is then solved exactly as ``"stop"`` solves it: the same call of the kernel with the
-   nameplate cut-out, the same cycle solves, the same heat, electricity and labels. The thermostat
-   band is not changed (it stays the one the model was built with), so a call for heat above the
-   nameplate cut-out stands and is not met while the source state lasts.
+   A withheld step is the step of ``"stop"`` in every respect: the same cycle solves, heat,
+   electricity and labels, with the nameplate cut-out.
 
    Two keys say what happened: ``reduced_duty_fraction [-]`` is 0, and ``reduced_duty_withheld``
    names what withheld the charging on every row in which the nameplate cut-out then acted (the

@@ -214,7 +214,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
    delivered heat follow the lumped tank; with a coil that reaches the top, the top node can sit
    several kelvin above ``T_tank_w_upper_bound`` while staying below ``T_cond``.
 
-   Its tank balance draws the hot water from the top node, not at the mean: the two take the same
+   The tank balance draws the hot water from the top node, not at the mean: the two take the same
    heat while both are above the mixing set point, and a tank a draw has left cold under a hot top
    still gives the scheduled heat (the lumped balance would give lukewarm water, and a mean that
    rises while the tank's falls).

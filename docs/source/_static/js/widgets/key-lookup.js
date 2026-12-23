@@ -88,16 +88,22 @@
   function highlight(needle) {
     if (!window.Highlight || !CSS.highlights) return;
     const ranges = [];
-    for (const row of needle.length > 1 ? rows.filter(item => !item.hidden) : []) {
-      const texts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
-      while (texts.nextNode()) {
-        const text = plain(texts.currentNode.data);
-        for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + needle.length)) {
-          const range = new Range();
-          range.setStart(texts.currentNode, at);
-          range.setEnd(texts.currentNode, at + needle.length);
-          ranges.push(range);
-        }
+    const visible = needle.length > 1 ? rows.filter(row => !row.hidden) : [];
+    for (const cell of visible.flatMap(row => [...row.cells])) {
+      // A name is in several pieces where it may break, so the words are looked for in the text of the cell.
+      const pieces = [];
+      let text = "";
+      for (const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); walk.nextNode();) {
+        pieces.push({ node: walk.currentNode, from: text.length });
+        text += plain(walk.currentNode.data);
+      }
+      for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + needle.length)) {
+        const range = new Range();
+        const first = pieces.findLast(piece => piece.from <= at);
+        const last = pieces.findLast(piece => piece.from < at + needle.length);
+        range.setStart(first.node, at - first.from);
+        range.setEnd(last.node, at + needle.length - last.from);
+        ranges.push(range);
       }
     }
     CSS.highlights.set("key-lookup", new Highlight(...ranges));

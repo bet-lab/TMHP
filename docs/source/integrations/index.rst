@@ -18,6 +18,7 @@ Can I…?
 ========
 
 .. list-table::
+   :class: stack-narrow stack-term
    :header-rows: 1
    :widths: 38 62
 

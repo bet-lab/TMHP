@@ -576,7 +576,6 @@ pre.literal-block {
 
 /* Lines break by sense. A quantity stays whole (`_ext/line_breaks.py`), a heading or a cell divides into even lines,
  * and a paragraph does not end on one word where the browser can avoid it. */
-.yue .nw { white-space: nowrap; }
 .yue :is(p, li, dd, figcaption) { text-wrap-style: pretty; }
 .yue :is(h1, h2, h3, h4, th, td, summary),
 .yue :is(th, td) > p { text-wrap-style: balance; }
@@ -981,6 +980,10 @@ details.sd-dropdown[open] .sd-summary-content {
 .localtoc ul ul ul {
     display: none;
 }
+
+/* A name that needs a second line continues further in, so that the line does not look like the next entry. */
+.localtoc a > code.literal { font-size: .86em; padding-inline: 0; }
+.localtoc a:has(> code:first-child) { display: block; padding-inline-start: .8rem; text-indent: -.8rem; }
 
 /* ---------------------------------------------------------------------------
  * API signatures
@@ -1442,8 +1445,17 @@ nav.toc a.is-active,
     overflow-wrap: normal;
     white-space: nowrap;
 }
-.yue:has(.reference-lookup, .stackable-table) { container-type: inline-size; }
+.yue table:is(.constructor-parameters, .deprecated-arguments) td:not(:last-child) wbr { display: none; }
+.yue { container-type: inline-size; }
+
+/* The breaks between the words of a name (_ext/line_breaks.py). A column of a table is at least as wide as the
+ * longest word in it. In a stacked table a cell has the whole width, and only the name that heads it may need them. */
+.yue :is(th, td) code.literal { overflow-wrap: normal; }
+@container (min-width: 36.01rem) { .yue wbr.in-text { display: none; } }
+@container (min-width: 45.01rem) { .yue wbr.in-cell { display: none; } }
+@container (max-width: 45rem) { .yue .table-wrapper :is(th, td) { padding-inline: .55rem; } }
 @container (max-width: 36rem) {
+    .yue .stackable-table td:not(:first-child) wbr.in-cell { display: none; }
     .yue .reference-lookup { padding: .75rem; }
     .yue .reason-result dl { display: block; }
     .yue .reason-result dt:not(:first-child) { margin-top: .7rem; }

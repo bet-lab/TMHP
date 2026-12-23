@@ -127,6 +127,7 @@ lies outside the data.
 .. dropdown:: Source and archive of each rule
 
     .. list-table::
+        :class: stack-narrow stack-term
         :header-rows: 1
         :widths: 24 46 30
 
@@ -295,13 +296,12 @@ The data do not cover three kinds of exchanger. Pass your own value for them:
           - Leaving approach, median (p10–p90)
           - Inlet difference, median
         * - Outdoor coil, condensing
-          - ``AirSourceHeatPump`` ``UA_ou_rated``
+          - ASHP ``UA_ou_rated``
           - 120 / 11 / 4
           - 2.73 K (0.9–3.9)
           - 9.4 K
         * - Outdoor coil, evaporating
-          - ``AirSourceHeatPump`` ``UA_ou_evap_rated``; ``AirSourceHeatPumpBoiler``
-            ``UA_ou_rated``
+          - ASHP ``UA_ou_evap_rated``, ASHPB ``UA_ou_rated``
           - 87 / 8 / 2
           - 2.82 K (2.0–4.5)
           - 6.8 K
@@ -311,19 +311,18 @@ The data do not cover three kinds of exchanger. Pass your own value for them:
           - 2.01 K (0.7–3.3)
           - 7.0 K
         * - Coaxial source exchanger, condensing
-          - ``GroundSourceHeatPump`` ``UA_ground_rated``
+          - GSHP ``UA_ground_rated``
           - 117 / 5 / 2
           - 4.06 K (1.6–6.5)
           - 10.2 K
         * - Coaxial source exchanger, evaporating
-          - ``GroundSourceHeatPump`` ``UA_ground_evap_rated``;
-            ``GroundSourceHeatPumpBoiler`` ``UA_ground``;
-            ``WaterSourceHeatPumpBoiler`` ``UA_water``
+          - GSHP ``UA_ground_evap_rated``, GSHPB ``UA_ground``,
+            WSHPB ``UA_water``
           - 118 / 5 / 2
           - 3.47 K (1.0–6.6)
           - 7.7 K
         * - Water-to-air indoor coil, condensing
-          - ``GroundSourceHeatPump`` ``UA_iu_rated``
+          - GSHP ``UA_iu_rated``
           - 113 / 5 / 2
           - 2.79 K (1.5–6.6)
           - 15.9 K
@@ -539,47 +538,47 @@ the smallest water-to-air unit.
           - Rows / families / manufacturers
           - Capacity [kW]
           - Family hold-out MAPE
-        * - ``AirSourceHeatPump`` outdoor, cooling-rated
+        * - ASHP outdoor, cooling-rated
           - ``0.1084·Q + 0.1776``
           - 128 / 31 / 4
           - 1.5–13.6
           - 14.5 %
-        * - ``AirSourceHeatPump`` outdoor, heating-rated
+        * - ASHP outdoor, heating-rated
           - ``0.1224·Q``
           - 125 / 30 / 4
           - 2.0–16.0
           - 16.4 %
-        * - ``AirSourceHeatPump`` indoor wall-mounted, cooling-rated
+        * - ASHP indoor wall-mounted, cooling-rated
           - ``0.0320·Q + 0.1035``
           - 130 / 38 / 5
           - 1.5–9.7
           - 12.9 %
-        * - ``AirSourceHeatPump`` indoor wall-mounted, heating-rated
+        * - ASHP indoor wall-mounted, heating-rated
           - ``0.0312·Q + 0.0950``
           - 131 / 37 / 5
           - 2.0–11.2
           - 12.4 %
-        * - ``AirSourceHeatPump`` indoor floor-standing, cooling-rated
+        * - ASHP indoor floor-standing, cooling-rated
           - ``0.0425·Q``
           - 26 / 7 / 3
           - 2.4–13.6
           - 12.8 %
-        * - ``AirSourceHeatPump`` indoor floor-standing, heating-rated
+        * - ASHP indoor floor-standing, heating-rated
           - ``0.0330·Q + 0.0402``
           - 26 / 7 / 3
           - 3.2–16.0
           - 10.9 %
-        * - ``GroundSourceHeatPump`` indoor, cooling-rated
+        * - GSHP indoor, cooling-rated
           - ``0.0491·Q + 0.1305``
           - 52 / 7 / 4
           - 4.7–21.6
           - 9.6 %
-        * - ``GroundSourceHeatPump`` indoor, heating-rated
+        * - GSHP indoor, heating-rated
           - ``0.1158·Q^0.824``
           - 52 / 7 / 4
           - 3.4–16.9
           - 8.2 %
-        * - ``AirSourceHeatPumpBoiler`` outdoor, heating-rated
+        * - ASHPB outdoor, heating-rated
           - ``0.0864·Q + 0.2208``
           - 59 / 13 / 6
           - 3.0–16.0

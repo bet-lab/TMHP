@@ -1270,6 +1270,7 @@ def result_keys(page: Page) -> None:
     expect(fold).to_have_attribute("open", "")
     query.fill("Q_ou_latent")
     expect(fold).not_to_have_attribute("open", "")
+    assert "Q_ou_latent" in page.evaluate("[...CSS.highlights.get('key-lookup')].map(String)")
 
     # A link to a hidden key shows the whole page again. The history keeps what was looked for.
     page.evaluate("location.hash = 'key-E_cmp-W'")
@@ -1459,6 +1460,48 @@ def drawings(page: Page, root: Path) -> None:
         illegible = figures.evaluate_all(ILLEGIBLE)
         assert not illegible, (path, illegible)
     assert seen >= 10, seen
+
+
+#: Where a line ends inside a word of a name in code font. The next line may start with a capital: ``AirSource|Heat``.
+CUT = """() => {
+    for (const fold of document.querySelectorAll("article details")) fold.open = true;
+    const cut = [], letter = document.createRange();
+    for (const name of document.querySelectorAll("article :is(code, .sig-name)")) {
+        if (name.closest("pre") || name.closest("thead")?.offsetWidth < 5) continue;  // the head of a stacked table
+        let line = "", bottom = 0;
+        for (const texts = document.createTreeWalker(name, NodeFilter.SHOW_TEXT); texts.nextNode();) {
+            for (let at = 0; at < texts.currentNode.length; at++) {
+                letter.setStart(texts.currentNode, at);
+                letter.setEnd(texts.currentNode, at + 1);
+                const box = [...letter.getClientRects()].pop();
+                if (/\\s/.test(letter)) line = "";
+                if (!box?.width) continue;
+                const pair = line.slice(-1) + letter;
+                if (box.top > bottom - 2 && /[a-z0-9]{2}/i.test(pair) && !/[a-z0-9][A-Z]/.test(pair)) cut.push(`${line}|${letter}`);
+                line = box.top > bottom - 2 ? `${letter}` : line + letter;
+                bottom = box.bottom;
+            }
+        }
+    }
+    return cut;
+}"""
+
+
+def line_breaks(page: Page, root: Path) -> None:
+    """No line ends inside a word of a name in code font, and the text of a page keeps a number with its unit."""
+    seen = whole = 0
+    for file in sorted(root.rglob("*.html")):
+        html = file.read_text(encoding="utf-8")
+        whole += "\N{NO-BREAK SPACE}°C" in html
+        if '<code class="docutils literal' not in html:
+            continue
+        path = file.relative_to(root).as_posix()
+        page.goto(BASE + path)
+        page.evaluate("document.fonts.ready")
+        cut = page.evaluate(CUT)
+        assert not cut, (path, cut)
+        seen += 1
+    assert seen >= 60 and whole >= 30, (seen, whole)
 
 
 #: A drag of the scroll bar: it moves the page frame by frame, and no other event tells of it.
@@ -2115,6 +2158,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         explore(page)
         charts(page, root, mobile)
         drawings(page, root)
+        line_breaks(page, root)
         late_charts(page)
         operating_map(page, root)
         failure_reasons(page)

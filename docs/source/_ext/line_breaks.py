@@ -1,65 +1,127 @@
-"""Keep a number and its unit on one line.
+"""Keep a number and its unit on one line, and break a name that does not fit its line between two of its words.
 
-A browser breaks a line at any space and after a dash, so a line can end in "58" and the next begin with "°C". In the
-running text of the built pages a quantity ("58 °C", "0.5–1.2 kg/s", "1e-6 s"), a range, a rating condition
-("A7/W35") and the number of a table, an equation or a standard ("EN 14825") become an inline element that does not
-break (``.nw`` in ``custom.css``). Code, formulas and raw HTML are left alone. In a table only a quantity is kept
-whole: a longer piece would widen its column.
+A browser breaks a line at any space and after a dash, so a line can end in "58" and the next begin with "°C". The
+space in a quantity ("58 °C"), a range ("0.5–1.2 kg/s") and the number of a table, an equation or a standard
+("EN 14825") is written as a no-break space, and the dash of a range is joined to the number after it. Code, formulas
+and raw HTML are left alone. In a table only a quantity is kept whole: a longer piece would widen its column. An inline
+element with ``white-space: nowrap`` would look the same, but Safari draws the words between two of them twice.
+
+A name in code font has no space, so a line too short for it would end at any letter ("UA_ground_evap_rat" and "ed").
+It gets ``<wbr>`` at its joints instead. But a browser takes such a break wherever it helps to fill a line, also where
+the whole name fits the next one, so a name has the breaks only where they are likely to be needed:
+
+- in running text and headings, one that starts its line, and in a narrow column also a long one (``wbr.in-text``);
+- in a table a long one, and where the columns are narrow also one of middle length (``wbr.in-cell``);
+- in a signature the name of the function or class.
+
+All of this is added to the HTML alone. The document keeps its spaces and names as written, for the search to find them.
 """
 
 from __future__ import annotations
 
 import re
+from itertools import pairwise
 from typing import Any
 
 from docutils import nodes
 from sphinx import addnodes
 from sphinx.application import Sphinx
-from sphinx.transforms.post_transforms import SphinxPostTransform
 
 _NUMBER = r"[−+±~≈-]?\d+(?:[.,]\d+)*(?:e[−+-]?\d+)?"
 _SYMBOL = r"(?:°[CF]|degC|K|%|[kMm]?Wh?|[kM]?J|[kMm]?Pa|bar|atm|[cmk]?m[²³]?|L|k?g|s|min|h|rpm|rev|Hz)"
 _UNIT = rf"(?:{_SYMBOL}(?:[·/](?:\([^)\s]+\)|[A-Za-z]+[²³]?))*|(?:second|minute|hour|day|month|year)s?)(?![\w-])"
 _LABEL = r"(?:Table|Figure|Fig\.|Eq\.|Section|EN|ISO|IEC|ASHRAE|AHRI|FMI|Python)"
 
-_QUANTITY = rf"{_NUMBER} {_UNIT}"
+_QUANTITY = rf"{_NUMBER}\s{_UNIT}"
 _CELL = re.compile(rf"(?<![\w.,]){_QUANTITY}")
 _TEXT = re.compile(
-    rf"(?<![\w.,–-])(?:{_NUMBER}(?:[–-]|\.\.){_QUANTITY}|{_QUANTITY}|{_NUMBER}–{_NUMBER}(?!\w)|[ABW]−?\d+/[AW]\d+\b"
-    rf"|{_LABEL} \d[\w:-]*(?:\.\d[\w:-]*)*)"
+    rf"(?<![\w.,–-])(?:(?P<range>{_NUMBER}(?:[–-]|\.\.){_QUANTITY}|{_NUMBER}–{_NUMBER}(?!\w))|{_QUANTITY}|{_LABEL}\s\d)"
 )
 _AS_WRITTEN = (nodes.FixedTextElement, nodes.literal, nodes.math, nodes.math_block, nodes.raw, addnodes.desc_signature)
 
-
-class KeepTogether(SphinxPostTransform):
-    """Set each piece that must not break as an inline element of the class ``nw``."""
-
-    default_priority = 900
-    formats = ("html",)
-
-    def run(self, **_kwargs: Any) -> None:
-        for text in list(self.document.findall(nodes.Text)):
-            around = text.parent
-            pattern = _TEXT
-            while around is not None and not isinstance(around, _AS_WRITTEN):
-                if isinstance(around, nodes.entry):
-                    pattern = _CELL
-                around = around.parent
-            if around is None and pattern.search(text):
-                text.parent.replace(text, _pieces(text.astext(), pattern))
+_JOINT = re.compile(
+    r"(?<=[A-Za-z_)\]]\.)(?=[A-Za-z_])|(?<=[A-Za-z0-9)][_/-])(?=[A-Za-z0-9])|(?<=[A-Za-z0-9]=)|(?<=[A-Za-z]:)(?=[A-Za-z])"
+    r"|(?<=[A-Za-z0-9]\()(?=[A-Za-z0-9\"'])|(?<=[a-z0-9])(?=[A-Z][a-z])"
+)
+#: Characters of a long name, which the line of a phone may not hold, and of one that a column of a table may not.
+_LONG, _MIDDLE = 30, 16
 
 
-def _pieces(text: str, pattern: re.Pattern[str]) -> list[nodes.Node]:
-    parts: list[nodes.Node] = []
-    end = 0
-    for found in pattern.finditer(text):
-        if found.start() > end:
-            parts.append(nodes.Text(text[end : found.start()]))
-        parts.append(nodes.inline("", found.group(), classes=["nw"]))
-        end = found.end()
-    return [*parts, nodes.Text(text[end:])] if end < len(text) else parts
+def _whole(found: re.Match[str]) -> str:
+    """A quantity, a range or a numbered label that does not end a line at its space or, in a range, after its dash."""
+    piece = re.sub(r"\s", "\N{NO-BREAK SPACE}", found.group())
+    return re.sub(r"(?<=[–-])", "\N{WORD JOINER}", piece) if found.lastgroup == "range" else piece
+
+
+def _visit_text(self: Any, node: nodes.Text) -> None:
+    around, pattern = node.parent, _TEXT
+    while around is not None and not isinstance(around, _AS_WRITTEN):
+        if isinstance(around, nodes.entry):
+            pattern = _CELL
+        around = around.parent
+    type(self).visit_Text(self, node if around else nodes.Text(pattern.sub(_whole, node.astext())))
+
+
+def words_of(name: str) -> list[str]:
+    """The parts of a name between which it may break. The first has four characters or more, the last three."""
+    joints = [found.start() for found in _JOINT.finditer(name) if 4 <= found.start() <= len(name) - 3]
+    return [name[start:end] for start, end in pairwise([0, *joints, len(name)])]
+
+
+def _joint(name: str, cell: bool, starts: bool) -> str:
+    """The break to set between the words of a name in a table, or in running text where it may start its line."""
+    if cell:
+        if len(name) < _MIDDLE:
+            return ""
+        return "<wbr/>" if len(name) >= _LONG else '<wbr class="in-cell"/>'
+    if starts:
+        return "<wbr/>"
+    return '<wbr class="in-text"/>' if len(name) >= _LONG else ""
+
+
+def _written(self: Any, name: str, joint: str) -> str:
+    return f'<span class="pre">{joint.join(map(self.encode, words_of(name)))}</span>'
+
+
+def _visit_literal(self: Any, node: nodes.literal) -> None:
+    """Write the names of a literal with their breaks, closed because the theme reads the table of contents as XML."""
+    if {"code", "kbd"} & {*node["classes"]} or any(not isinstance(part, nodes.Text) for part in node.children):
+        type(self).visit_literal(self, node)
+        return
+    starts, cell = _starts_a_line(node), _in_a_table(node)
+    self.body.append(self.starttag(node, "code", "", CLASS="docutils literal notranslate"))
+    for at, name in enumerate(self.words_and_spaces.findall(node.astext())):
+        if name.isspace():
+            self.body.append("&#160;" * (len(name) - 1) + name[-1])
+            continue
+        self.body.append(_written(self, name, _joint(name, cell, starts and at == 0)))
+    self.body.append("</code>")
+    raise nodes.SkipNode
+
+
+def _visit_desc_name(self: Any, node: addnodes.desc_name) -> None:
+    self.body.append(self.starttag(node, "span", ""))
+    self.body.append(_written(self, node.astext(), "<wbr/>") + "</span>")
+    raise nodes.SkipNode
+
+
+def _starts_a_line(node: nodes.Node) -> bool:
+    """Whether no text stands before an inline element in its paragraph, heading or term."""
+    while isinstance(node, nodes.Inline):
+        if any(part.astext().strip() for part in node.parent.children[: node.parent.index(node)]):
+            return False
+        node = node.parent
+    return True
+
+
+def _in_a_table(node: nodes.Node | None) -> bool:
+    while node is not None and not isinstance(node, nodes.entry):
+        node = node.parent
+    return node is not None
 
 
 def setup(app: Sphinx) -> dict[str, Any]:
-    app.add_post_transform(KeepTogether)
+    app.add_node(nodes.Text, override=True, html=(_visit_text, None))
+    app.add_node(nodes.literal, override=True, html=(_visit_literal, None))
+    app.add_node(addnodes.desc_name, override=True, html=(_visit_desc_name, None))
     return {"parallel_read_safe": True, "parallel_write_safe": True}

@@ -1323,7 +1323,7 @@ def test_defaults_air_to_water_airflow_law_matches_the_packaged_stratum() -> Non
     text = _read("docs/source/validation/defaults.rst")
     start = text.index(".. list-table:: Catalogue airflow laws the constructors use")
     table = text[start : text.index("The duty is the one the nameplate names", start)]
-    row = re.sub(r"\s+", " ", _list_table_row(table, "``AirSourceHeatPumpBoiler`` outdoor, heating-rated"))
+    row = re.sub(r"\s+", " ", _list_table_row(table, "ASHPB outdoor, heating-rated"))
     cells = [cell.strip() for cell in row.split(" - ")[1:]]
     assert cells == [
         formula,

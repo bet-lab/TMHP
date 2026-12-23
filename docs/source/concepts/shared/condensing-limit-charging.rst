@@ -246,6 +246,14 @@ not on the step, and not on where in the stretch the tank is. Whether a
 given step of a qualified source state is withheld also depends on the step
 itself, through the check of its own cycles described below.
 
+With a frosting coil the knee depends on the frost of its own cycle, so the
+check has to find it first. It starts from the coldest tank the knee can be
+at, up to 1.5 K below it, and asks each cycle on the way for the nameplate
+duty. A hotter tank only tightens the discharge limit and the pressure-ratio
+ceiling. Where one of them holds a cycle on the way below that duty, or leaves
+it no operating point, it does so at the knee too: the stretch does not
+qualify, and the check ends there.
+
 Where the stretch does not qualify, reduced-duty charging is **withheld** for
 that step. The step is then solved exactly as ``"stop"`` solves it: the same
 call of the kernel with the nameplate cut-out, the same cycle solves, the same
@@ -256,8 +264,8 @@ happened: ``reduced_duty_fraction [-]`` is 0, and ``reduced_duty_withheld``
 names what withheld the charging on every row in which the nameplate cut-out
 then acted (the compressor stopped at it, or stayed off above it;
 ``hp_stop_reason == "condensing_limit"``). The name is the
-``capacity_binding`` of the first of the three cycles that was held below the
-limit's duty (for example ``"source_fluid_freezing"``, ``"pressure_ratio"``,
+``capacity_binding`` of the first cycle of the check that was held below the
+duty asked (for example ``"source_fluid_freezing"``, ``"pressure_ratio"``,
 ``"outdoor_coil"``, ``"discharge_temperature"``; ``"compressor"`` for the
 speed ceiling), or the ``failure_reason`` of the
 first that did not run (for example ``"source_fluid_freezing"``,
@@ -280,22 +288,22 @@ tolerance; the band is set on that model after it is built, because
 (``tests/test_reduced_duty_charge.py``,
 ``tests/test_docs_limits_operating_page.py``):
 
-- outdoor −12 °C, R290, with an outdoor coil of half the default conductance
-  (``LMTD_ou_rated=13``), set points 70–72 °C. At the knee (66.72 °C) that
-  coil, at the fan's largest airflow, lets the cycle deliver 13.2 of
+- outdoor −11 °C, R290, with an outdoor coil of half the default conductance
+  (``LMTD_ou_rated=13``), set points 70–72 °C. At the knee (66.67 °C) that
+  coil, at the fan's largest airflow, lets the cycle deliver 14.7 of
   the 15 kW the condensing limit would leave, so ``reduced_duty_withheld ==
   "outdoor_coil"``. The compressor runs to the nameplate cut-out and holds
-  the tank there, 455 to 474 s of run time in the hour: 67.99 °C,
+  the tank there, 455 to 461 s of run time in the hour: 67.99 °C,
   1.89 kWh of heat and 1.3 kWh of electricity, the same to the last digit
   shown with 60 s, 600 s and 3600 s steps;
-- outdoor −15 °C, R290, set points 70–72 °C: at the knee (66.82 °C) the
-  pressure ratio is at its ceiling ``PR_cycle_max`` of 11 and the cycle
-  delivers 7.7 kW (``"pressure_ratio"``); 67.99 °C, 1.89 kWh and 1.3 kWh at
-  the three step sizes;
-- outdoor −1 °C, R32, set points 60–62 °C: the discharge limit
-  ``T_dis_max = 150 °C``, at the set superheat, holds the cycle at the knee
-  at 11.8 kW (``"discharge_temperature"``); 57.99 °C, 0.1298 kWh and
-  0.066 kWh at the three step sizes;
+- outdoor −15 °C, R290, set points 70–72 °C: on the way to the knee, at
+  66.50 °C, the pressure ratio is at its ceiling ``PR_cycle_max`` of 11 and
+  the cycle delivers 8.3 kW (``"pressure_ratio"``); 67.99 °C, 1.89 kWh and
+  1.3 kWh at the three step sizes;
+- outdoor −1 °C, R32, set points 60–62 °C: on the way to the knee, at
+  55.58 °C, the discharge limit ``T_dis_max = 150 °C``, at the set superheat,
+  holds the cycle at 13.5 kW (``"discharge_temperature"``); 57.99 °C,
+  0.1298 kWh and 0.066 kWh at the three step sizes;
 - outdoor −8 °C, R290, with a compressor ceiling of 100 rev/s
   (``rps_max=100``), set points 70–72 °C: at its ceiling the compressor
   delivers 14.6 kW at the knee (``"compressor"``); 67.99 °C, 1.89 kWh and
@@ -435,24 +443,25 @@ others; :doc:`/concepts/models/ashpb` gives them.
      - 2 to 45 °C
    * - withheld, ``"discharge_temperature"``
      - none
-     - −2 to 1 °C
+     - −3 to 1 °C
    * - withheld, ``"pressure_ratio"``
      - −16 to −13 °C
      - none
    * - withheld, ``"discharge_temp_above_max"`` (no cycle at the knee)
      - none
-     - −18 to −3 °C
+     - −19 to −4 °C
    * - withheld, ``"pr_above_max"`` (no cycle at the knee)
      - −30 to −17 °C
-     - −30 to −19 °C
+     - −30 to −20 °C
 
 At 2 and 3 °C the discharge limit sets the end of the R32 unit's stretch
-(61.54 and 62.66 °C), from 4 °C up the speed floor does. From −2 to 1 °C the
-discharge limit holds the knee cycle itself (8.8 kW at −2 °C, 14.9 kW at 1 °C),
-and colder than that no cycle runs at its knee. For the R290 unit it is the
-pressure ratio at its ceiling that holds the knee cycle below the nameplate
-duty in cold air (14.5 kW at −13 °C, 4.3 kW at −16 °C). Where no cycle runs at the knee the
-verdict is that cycle's ``failure_reason``. Below the cut-out the pressure
+(61.54 and 62.66 °C), from 4 °C up the speed floor does. From −3 to 1 °C the
+discharge limit holds a cycle of the check below the nameplate duty, at the
+knee or on the way to it (7.3 kW at −3 °C, 14.9 kW at 1 °C), and colder than
+that the first cycle on the way does not run. For the R290 unit it is the
+pressure ratio at its ceiling that holds such a cycle in cold air (14.5 kW at
+−13 °C, 4.9 kW at −16 °C). Where the first cycle does not run the
+verdict is its ``failure_reason``. Below the cut-out the pressure
 ratio then stops the compressor or keeps it off, and whether the tank gets
 to the cut-out first depends on the step. The R290 unit at −17 °C, set
 points 70–72 °C, one hour from 60 °C without a draw, stops at 65.95 °C in
@@ -530,15 +539,16 @@ knee, then the search for the stop (three solves where the speed floor sets it,
 then the cycles at the middle and at the stop. ASHPB and WSHPB keep the result
 per source state; GSHPB, whose source is the ground as the step finds it, pays
 it in every step that gets to the limit. A stretch that fails at the knee costs
-that one cycle and no search. In frosting air the straight line takes three
-solves of its own where the stretch qualifies, and up to 23 where the discharge
-limit holds the knee cycle (the R32 unit with the wet coil from −2 to 1 °C). It is
-solved for only where the compressor runs, or is called, with the tank at or
+that one cycle and no search. In frosting air the check also has to find the
+knee: two or three solves more where the stretch qualifies, and 2 to 11 in all
+where the discharge limit or the pressure ratio withholds it. The knee is
+looked for only where the compressor runs, or is called, with the tank at or
 above the coldest knee that air allows; with a lower set point above the knee
 every call needs it.
 
 Cycle solves and CPU time of the 15 kW ASHPB with its default wet coil, on one
-thread of a Linux server (the counts are exact, the times approximate):
+thread of a Linux server that was running other work (the counts are exact, the
+times are the range of three runs):
 
 .. list-table::
    :header-rows: 1
@@ -548,17 +558,17 @@ thread of a Linux server (the counts are exact, the times approximate):
      - ``"stop"``
      - ``"reduce_duty"``
    * - one day of 60 s steps, R290, set points 60–65 °C
-     - 27 solves, 0.6 s
-     - 27 solves, 0.6 s
+     - 27 solves, 0.5–0.6 s
+     - 27 solves, 0.5–1.1 s
    * - the same day, R32, default set points
-     - 837 solves, 8–11 s
-     - 20,569 solves, 150–210 s
+     - 837 solves, 12–13 s
+     - 9,927 solves, 129–154 s
    * - 14 winter days of 1 h steps, R290, set points 70–72 °C
-     - 294 solves, 2–5 s
-     - 1,656 solves, 13–18 s
+     - 294 solves, 3–6 s
+     - 1,656 solves, 21–30 s
    * - the same days, R32, set points 60–62 °C
-     - 1,375 solves, 9–17 s
-     - 8,988 solves, 68–91 s
+     - 1,375 solves, 9–19 s
+     - 4,700 solves, 57–60 s
 
 The day is the one of
 :doc:`Simulate a day of hot water use </tutorials/realistic-dynamic-simulation>`.

@@ -108,7 +108,7 @@ Running and saving
 the same shape as the returned object — convenient for piping
 into pandas / Excel without re-running the simulation.
 
-The run takes a few minutes. The temperature at which a charge ends depends on
+The run takes a minute or two. The temperature at which a charge ends depends on
 the outdoor air, which changes every minute here, and the model solves for it
 in each minute that reaches the condensing limit.
 

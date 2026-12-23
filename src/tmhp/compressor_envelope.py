@@ -827,19 +827,19 @@ def smallest_duty_on_condensing_limit(
     of the stored water (:data:`tmhp.dynamic_context.T_WATER_BOIL_C`, the
     upper end of the tank temperatures the models accept). A refrigerant
     whose limit lies high enough (R600a with ``T_cond_max`` above about
-    101 °C) meets its smallest duty above 100 °C; the duty returned is then
-    the one at 100 °C, the tank temperature it gives
+    101 °C, in outdoor air of 12 °C) meets its smallest duty above 100 °C; the
+    duty returned is then the one at 100 °C, the tank temperature it gives
     (``T_reach - duty / K_tank_hx``) is above the boiling point, and the
     boiling cut-out, not the condensing limit, ends the charge.
 
     Above the tank temperature the returned duty gives the compressor does not
     run on the condensing limit. In the second case above it could run on at
-    less than that limit's duty, held by the discharge limit, for up to about
-    1 K (R32 with the source at 1 to 1.5 °C); the models do not follow that
-    limit, and the charge ends at the temperature given. ``None`` without a
-    condensing limit, or when no duty below the nameplate runs at the
-    nameplate cut-out (there is then no reduced stretch: the cut-out is the
-    limit).
+    less than that limit's duty, held by the discharge limit, for a few tenths
+    of a kelvin (0.6 K for a 15 kW R32 ASHPB without frost at 1 °C outdoor);
+    the models do not follow that limit, and the charge ends at the temperature
+    given. ``None`` without a condensing limit, or when no duty below the
+    nameplate runs at the nameplate cut-out (there is then no reduced stretch:
+    the cut-out is the limit).
     """
     T_zero = condensing_tank_reach(model)
     if T_zero is None:

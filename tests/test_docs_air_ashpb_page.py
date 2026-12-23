@@ -461,17 +461,27 @@ def test_where_no_cycle_runs_the_tank_side_of_the_stop_decides_the_label(page: s
         page,
         "Colder still, no cycle runs at the envelope stop. A tank just below the stop then has rows with "
         '``failure_reason == "{w}"`` and no ``reduced_duty_withheld``; a tank above it, where the compressor stays '
-        'off while the call stands, has ``reduced_duty_withheld == "{w}"``.',
+        'off while the call stands, has ``reduced_duty_withheld == "{w}"``. (For the {w} unit at {} °C it is '
+        '``"{w}"``: the check starts at a tank colder than the stop, where that limit refuses the cycle first.)',
     )
     assert reason[0] == reason[1] == VERDICT_ROWS['no run (``"pr_above_max"``)'][1]
+    other_ref, other_T0, other_reason = reason[2], float(_whole(reason[3])), reason[4]
+    assert other_reason != reason[1]
+    met = set()
     for column, unit in enumerate(units):
-        T0 = float(_degrees(rows['no run (``"pr_above_max"``)'][column])[0][-1])  # the warmest degree with no run
+        # The warmest degree with no run, and the next.
+        warmest = float(_degrees(rows['no run (``"pr_above_max"``)'][column])[0][-1])
         model = _boiler(**unit)
-        assert _verdict(model, T0) == ("no run", reason[0]), (unit["ref"], T0)
         cutout = condensing_tank_cutout(model)
-        df = model.analyze_dynamic(180.0, 60.0, cutout + 0.5, np.zeros(3), np.full(3, T0))
-        assert df["Q_ref_tank [W]"].sum() == 0.0, (unit["ref"], T0)
-        assert set(df["reduced_duty_withheld"].dropna()) == {reason[1]}, (unit["ref"], T0)
+        for T0 in (warmest, warmest - 1.0):
+            assert _verdict(model, T0) == ("no run", reason[0]), (unit["ref"], T0)
+            df = model.analyze_dynamic(180.0, 60.0, cutout + 0.5, np.zeros(3), np.full(3, T0))
+            assert df["Q_ref_tank [W]"].sum() == 0.0, (unit["ref"], T0)
+            other = (unit["ref"], T0) == (other_ref, other_T0)
+            assert set(df["reduced_duty_withheld"].dropna()) == {other_reason if other else reason[1]}, T0
+            if other:
+                met.add(T0)
+    assert met == {other_T0}
 
 
 LOWER_LIMITS = (

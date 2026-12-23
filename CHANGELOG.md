@@ -30,10 +30,10 @@ behind a change are in its issue or pull request, not here.
   ASHPB, WSHPB and GSHPB with the lumped tank charge the tank on past the
   nameplate cut-out at a reduced duty
   (`condensing_limit_control="reduce_duty"`;
-  [#227](https://github.com/bet-lab/TMHP/issues/227), merged 2026-12-24). The
-  15 kW R32 ASHPB at 15 °C outdoor, one hour from 50 °C with set points of
-  60–62 °C, heats its tank to 62.00 °C instead of 57.99 °C, and its default set
-  points become 60–63 °C instead of 53–58 °C (R410A the same). The default R290
+  [#227](https://github.com/bet-lab/TMHP/issues/227)). The 15 kW R32 ASHPB at
+  15 °C outdoor, one hour from 50 °C with set points of 60–62 °C, heats its
+  tank to 62.00 °C instead of 57.99 °C, and its default set points become
+  60–63 °C instead of 53–58 °C (R410A the same). The default R290
   machines with their 60–65 °C set points give the same results, with two more
   columns, `reduced_duty_fraction [-]` and `reduced_duty_withheld`; a minimum
   run time can take their tank past 67.99 °C, to about 73 °C. `analyze_steady`
@@ -43,13 +43,15 @@ behind a change are in its issue or pull request, not here.
   gives the earlier runs. The stratified and hybrid tanks of GSHPB keep
   `"stop"`.
 - `condensing_limit_control="reduce_duty"` charges at outdoor temperatures at
-  which it was withheld ([#227](https://github.com/bet-lab/TMHP/issues/227),
-  merged 2026-12-24): the 15 kW R32 ASHPB at 84 % humidity at 2, 3 and 5 °C,
-  and R410A at −9, −7 and −6 °C. On a frosting coil the reduced duty starts
-  where the duty line of that coil leaves the nameplate duty, below the
-  nameplate cut-out, and where the discharge limit is reached above the
-  compressor's lowest speed the charge ends at that temperature. The duty line
-  is solved only in steps that reach it.
+  which it was withheld ([#227](https://github.com/bet-lab/TMHP/issues/227)):
+  the 15 kW R32 ASHPB at 84 % humidity at 2, 3 and 5 °C, and R410A at −9, −7
+  and −6 °C. On a frosting coil the reduced duty starts where the duty line of
+  that coil leaves the nameplate duty, below the nameplate cut-out, and where
+  the discharge limit is reached above the compressor's lowest speed the charge
+  ends at that temperature. The duty line is solved only in steps that reach
+  it. The check of a frosting unit ends at the first cycle that the discharge
+  limit or the pressure ratio holds, so `reduced_duty_withheld` names the other
+  of the two at some outdoor temperatures.
 - The suction superheat is `dT_superheat` at every operating point of every
   model ([#373](https://github.com/bet-lab/TMHP/issues/373)). It was lowered
   where the evaporator approach was below `dT_superheat + dT_hx_min` (5.5 K by

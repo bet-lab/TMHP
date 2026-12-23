@@ -201,7 +201,10 @@ All of this covers the outdoor states in which the condensing limit is the
 limit that governs the stretch from the envelope stop to the charging limit.
 Each outdoor state is checked for it once, with three cycles: at the start of
 the stretch (the envelope stop, or a colder tank on a frosting coil), at its
-middle and at its end, each asked for the duty the line gives there. If one of them does not run, delivers
+middle and at its end, each asked for the duty the line gives there. (On a
+frosting coil the check finds that start from a colder tank, and ends there if
+the discharge limit or the pressure-ratio ceiling, which a hotter tank only
+tightens, already holds the cycle.) If one of them does not run, delivers
 another duty (by more than 0.1 %) or names another limit, reduced-duty
 charging is **withheld** in that outdoor state: the step is solved exactly as
 ``"stop"`` solves it, ending the charge at the envelope stop, with
@@ -257,7 +260,10 @@ than the nameplate duty from −16 to −13 °C (``"pressure_ratio"``).
 Colder still, no cycle runs at the envelope stop. A tank just below the stop
 then has rows with ``failure_reason == "pr_above_max"`` and no
 ``reduced_duty_withheld``; a tank above it, where the compressor stays off
-while the call stands, has ``reduced_duty_withheld == "pr_above_max"``. A low discharge-temperature limit withholds the
+while the call stands, has ``reduced_duty_withheld == "pr_above_max"``. (For
+the R32 unit at −19 °C it is ``"discharge_temp_above_max"``: the check starts
+at a tank colder than the stop, where that limit refuses the cycle first.)
+A low discharge-temperature limit withholds the
 charging too (``"discharge_temperature"``), and so does the compressor's
 speed ceiling where that is lower than the default 120 rev/s (the R290 unit
 with ``rps_max=100``: ``"compressor"`` from −13 to −6 °C).

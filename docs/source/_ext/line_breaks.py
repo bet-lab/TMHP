@@ -1,11 +1,12 @@
 """Keep a number and its unit on one line, and break a name that does not fit its line between two of its words.
 
-A browser breaks a line at any space and after a dash, so a line can end in "58" and the next begin with "°C". The
-space in a quantity ("58 °C"), a range ("0.5–1.2 kg/s") and the number of a table, an equation or a standard
-("EN 14825") is written as a no-break space, also where the number of a quantity stands in code font, and the dash of a
-range is joined to the number after it. Code, formulas and raw HTML are left alone. In a table only a quantity is kept
-whole: a longer piece would widen its column. An inline element with ``white-space: nowrap`` would look the same, but
-Safari draws the words between two of them twice.
+A browser breaks a line at any space, after a dash and, in Firefox, after a slash, so a line can end in "58" and the next
+begin with "°C". The space in a quantity ("58 °C"), a range ("0.5–1.2 kg/s") and the number of a table, an equation or a
+standard ("EN 14511-2") is written as a no-break space, also where the number of a quantity stands in code font. The
+dash in a range or such a number, the slash of a unit and the hyphen of an exponent ("1e-5") are joined to what follows
+them. Code, formulas and raw HTML are left alone. In a table a range and such a number may still break: they would widen
+their column. An inline element with ``white-space: nowrap`` would look the same, but Safari draws the words between two
+of them twice.
 
 A name in code font has no space, so a line too short for it would end at any letter ("UA_ground_evap_rat" and "ed").
 It gets ``<wbr>`` at its joints instead. But a browser takes such a break wherever it helps to fill a line, also where
@@ -31,14 +32,17 @@ from sphinx.application import Sphinx
 _NUMBER = r"[−+±~≈-]?\d+(?:[.,]\d+)*(?:e[−+-]?\d+)?"
 _SYMBOL = r"(?:°[CF]|degC|K|%|[kMm]?Wh?|[kM]?J|[kMm]?Pa|bar|atm|[cmk]?m[²³]?|L|k?g|s|min|h|rpm|rev|Hz)"
 _UNIT = rf"(?:{_SYMBOL}(?:[·/](?:\([^)\s]+\)|[A-Za-z]+[²³]?))*|(?:second|minute|hour|day|month|year)s?)(?![\w-])"
-_LABEL = r"(?:Table|Figure|Fig\.|Eq\.|Section|EN|ISO|IEC|ASHRAE|AHRI|FMI|Python)"
+_LABEL = r"(?:Table|Figure|Fig\.|Eqs?\.|Section|Standard|EN|ISO|IEC|ASHRAE|AHRI|FMI|Python)"
 
 _QUANTITY = rf"{_NUMBER}\s{_UNIT}"
-_UNIT_FIRST = re.compile(rf"\s{_UNIT}")
+_UNIT_FIRST = re.compile(rf"\A\s(?={_UNIT})")
 _CELL = re.compile(rf"(?<![\w.,]){_QUANTITY}")
 _TEXT = re.compile(
-    rf"(?<![\w.,–-])(?:(?P<range>{_NUMBER}(?:[–-]|\.\.){_QUANTITY}|{_NUMBER}–{_NUMBER}(?!\w))|{_QUANTITY}|{_LABEL}\s\d)"
+    rf"(?<![\w.,–-])(?:{_NUMBER}(?:[–-]|\.\.){_QUANTITY}|{_NUMBER}–{_NUMBER}(?!\w)|{_QUANTITY}"
+    rf"|{_LABEL}\s\d[\d.]*(?:[–-]\d[\d.]*)?)"
 )
+#: The slash of a unit and the hyphen of an exponent.
+_INSIDE = re.compile(rf"(?<!\w){_SYMBOL}/(?=[A-Za-z(])|(?<=\de-)(?=\d)")
 _AS_WRITTEN = (nodes.FixedTextElement, nodes.literal, nodes.math, nodes.math_block, nodes.raw, addnodes.desc_signature)
 
 _JOINT = re.compile(
@@ -50,9 +54,8 @@ _LONG, _MIDDLE = 28, 16
 
 
 def _whole(found: re.Match[str]) -> str:
-    """A quantity, a range or a numbered label that does not end a line at its space or, in a range, after its dash."""
-    piece = re.sub(r"\s", "\N{NO-BREAK SPACE}", found.group())
-    return re.sub(r"(?<=[–-])", "\N{WORD JOINER}", piece) if found.lastgroup == "range" else piece
+    """A quantity, a range or a numbered label that does not end a line at its space or after the dash in it."""
+    return re.sub(r"(?<=\d[–-])", "\N{WORD JOINER}", re.sub(r"\s", "\N{NO-BREAK SPACE}", found.group()))
 
 
 def _visit_text(self: Any, node: nodes.Text) -> None:
@@ -62,8 +65,9 @@ def _visit_text(self: Any, node: nodes.Text) -> None:
             pattern = _CELL
         around = around.parent
     text = pattern.sub(_whole, node.astext())
-    if _UNIT_FIRST.match(text) and _follows_a_number(node):
-        text = "\N{NO-BREAK SPACE}" + text[1:]
+    if _follows_a_number(node):
+        text = _UNIT_FIRST.sub("\N{NO-BREAK SPACE}", text)
+    text = _INSIDE.sub("\\g<0>\N{WORD JOINER}", text)
     type(self).visit_Text(self, node if around else nodes.Text(text))
 
 

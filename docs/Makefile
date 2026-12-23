@@ -32,7 +32,8 @@ DATA_TARGETS = \
 DATA_SCRIPT_SOURCES = $(wildcard $(REPOROOT)/scripts/data/*.py)
 TMHP_SOURCES = $(wildcard $(REPOROOT)/src/tmhp/*.py $(REPOROOT)/src/tmhp/data/*.json)
 CYCLE_SOURCES = $(REPOROOT)/scripts/data/gen_refrigerant_data.py $(REPOROOT)/src/tmhp/calc_util.py \
-                $(REPOROOT)/src/tmhp/mollier_diagram.py $(REPOROOT)/src/tmhp/refrigerant.py
+                $(REPOROOT)/src/tmhp/compressor_efficiency.py $(REPOROOT)/src/tmhp/mollier_diagram.py \
+                $(REPOROOT)/src/tmhp/refrigerant.py
 BUILD_INPUTS = $(REPOROOT)/uv.lock $(REPOROOT)/pyproject.toml
 # The site's validation data is now derived from the parity harness output
 # rather than recomputed here, so it depends on the results CSVs. Rerun

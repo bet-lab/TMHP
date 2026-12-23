@@ -78,9 +78,10 @@ Operating range
    holds it; select its name for the way past it. The step at 5 °C is the frost correction, which
    applies from there down. The dotted line is the nameplate duty.
 
-A request above the line is reduced to a duty that runs. One below the coloured area is off in steady
-state. A dynamic run does not meet that case: the tank takes up what the compressor delivers, and the
-thermostat switches it. For a machine of your own, ``operating_range()`` solves the
+A request above the line is reduced to a duty that runs, but one far above it can leave the machine off
+(:ref:`capacity-binding`). One below the coloured area is off in steady state. A dynamic run does not
+meet that case: the tank takes up what the compressor delivers, and the thermostat switches it. For a
+machine of your own, ``operating_range()`` solves the
 :doc:`standard test conditions </tutorials/standard-conditions>`.
 
 Common failures

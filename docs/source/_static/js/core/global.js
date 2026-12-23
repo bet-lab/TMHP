@@ -150,41 +150,47 @@
   }
 
   /**
-   * Keep the place an address points to in view while the charts above it draw and push it down, until the reader
+   * Keep the place the address points to in view while the charts above it draw and push it down, until the reader
    * moves. A page that is shown again stands where the reader left it instead.
    */
   function holdTarget() {
-    const target = addressed();
-    if (!target || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
     const root = document.documentElement;
-    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) + (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
+    let holds = Boolean(addressed()) && performance.getEntriesByType("navigation")[0]?.type === "navigate";
+    let height = root.scrollHeight;
     /** Whether the target is where an address brings it: under the header, or as near to it as the end of the page lets it. */
     const stands = () => {
+      const target = addressed();
+      if (!target) return false;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) + (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
       const short = target.getBoundingClientRect().top - margin;
       return Math.abs(short) < 2 || (short > 0 && window.scrollY + window.innerHeight > root.scrollHeight - 2);
     };
-    let height = root.scrollHeight;
     const watcher = new ResizeObserver(() => {
-      target.scrollIntoView();
+      addressed()?.scrollIntoView();
       height = root.scrollHeight;
     });
-    // The browser brings the page to the target itself until it has loaded.
-    const start = () => watcher.observe(document.body);
-    const release = () => {
-      watcher.disconnect();
-      window.removeEventListener("load", start);
-      window.removeEventListener("scroll", moved);
+    const hold = () => {
+      holds = true;
+      height = root.scrollHeight;
+      // The browser brings the page to the target itself until it has loaded.
+      if (document.readyState === "complete") watcher.observe(document.body);
     };
+    const release = () => {
+      holds = false;
+      watcher.disconnect();
+    };
+    for (const move of ["wheel", "touchstart", "pointerdown", "keydown", "click"]) {
+      window.addEventListener(move, release, { passive: true });
+    }
     // A drag of the scroll bar moves a page of the same height. The browser moves one that has grown or shrunk.
-    const moved = () => {
+    window.addEventListener("scroll", () => {
+      if (!holds) return;
       if (!stands() && root.scrollHeight === height) release();
       height = root.scrollHeight;
-    };
-    for (const move of ["wheel", "touchstart", "pointerdown", "keydown", "hashchange"]) {
-      window.addEventListener(move, release, { once: true, passive: true });
-    }
-    window.addEventListener("scroll", moved, { passive: true });
-    window.addEventListener("load", start);
+    }, { passive: true });
+    // A link within the page brings its target into view, a step back in the history the place the reader left.
+    window.addEventListener("hashchange", () => (stands() ? hold : release)());
+    window.addEventListener("load", () => holds && hold());
   }
 
   /**
@@ -204,10 +210,25 @@
     target.scrollIntoView();
   }
 
+  /**
+   * Write the names that a full-text search looked for in one piece. A name that may break at the end of a line is in
+   * several (line_breaks.py), and Sphinx, which marks the words of the search next, finds a word only inside one.
+   */
+  function joinSoughtNames() {
+    const sought = localStorage.getItem("sphinx_highlight_terms") || new URLSearchParams(location.search).get("highlight");
+    const words = sought?.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+    if (!words.length) return;
+    for (const joint of document.querySelectorAll(".pre > wbr:first-of-type")) {
+      const name = joint.parentNode;
+      if (words.some(word => name.textContent.toLowerCase().includes(word))) name.textContent = name.textContent;
+    }
+  }
+
   if (window.tmhpGlossary) window.tmhpGlossary.attach();
   document.querySelectorAll(".model-picker").forEach(enablePicker);
   document.querySelectorAll('.yue figure img[src$=".svg"]').forEach(addFigureControls);
   window.addEventListener("hashchange", revealTarget);
   holdTarget();
   revealTarget();
+  joinSoughtNames();
 })();

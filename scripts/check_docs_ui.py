@@ -41,6 +41,20 @@ def search(page: Page, start: str) -> None:
     expect(page).to_have_url(BASE + "getting-started/quickstart.html")
 
 
+def search_marks(page: Page) -> None:
+    """The page a full-text search opens marks the words, also in a name that may break at the end of a line."""
+    from playwright.sync_api import expect
+
+    name = "warn_if_loop_modelled_as_water"
+    page.goto(BASE + f"search.html?q={name}")
+    page.locator("#search-results a").first.click()
+    expect(page).to_have_url(re.compile(r"/api/support/heat-transfer\.html"))
+    article = page.locator("article")
+    written = (article.text_content() or "").count(name)
+    assert written
+    expect(article.locator(".highlighted")).to_have_text([name] * written)
+
+
 def reference_search(page: Page) -> None:
     """Check real index entries and their destinations, including same-page results."""
     from playwright.sync_api import expect
@@ -418,7 +432,7 @@ RENUMBERED_CAPTIONS = (
     ("getting-started/first-dynamic-simulation.html", "id1", "The run of the code above"),
     ("models/index.html", "id1", "The five families share the same refrigerant cycle"),
     ("tutorials/borehole-field.html", "id1", "The arguments of a field"),
-    ("tutorials/borehole-field.html", "id2", "8 kW GSHPB, 4 L/min of hot water"),
+    ("tutorials/borehole-field.html", "id2", "8 kW GSHPB"),
     ("tutorials/swap-refrigerant.html", "id1", "The four cycles of the sweep"),
     ("tutorials/visualize-the-cycle.html", "id1", "The P–h diagram (a) and the T–s diagram (b)"),
     ("tutorials/visualize-the-cycle.html", "id2", "The P–h diagram (a) and the T–s diagram (b)"),
@@ -1262,15 +1276,20 @@ def result_keys(page: Page) -> None:
     expect(count).to_have_text(re.compile(r"^2\d\d keys$"))
     expect(page.locator("#how-to-read-a-result")).to_be_visible()
 
-    # A plain word is looked for in the meanings and in their folds, which open for it and close again.
+    # What is looked for is marked, also in a name that may break at the end of a line.
     query = page.locator("#key-name")
+    marked = "[...CSS.highlights.get('key-lookup')].map(String)"
+    query.fill("ou_fan_flow_min_limit")
+    assert "ou_fan_flow_min_limit" in page.evaluate(marked)
+
+    # A plain word is looked for in the meanings and in their folds, which open for it and close again.
     query.fill("triple point")
     fold = page.locator("tr:visible details")
     expect(keys).to_have_text("Q_ou_latent [W]")
     expect(fold).to_have_attribute("open", "")
     query.fill("Q_ou_latent")
     expect(fold).not_to_have_attribute("open", "")
-    assert "Q_ou_latent" in page.evaluate("[...CSS.highlights.get('key-lookup')].map(String)")
+    assert "Q_ou_latent" in page.evaluate(marked)
 
     # A link to a hidden key shows the whole page again. The history keeps what was looked for.
     page.evaluate("location.hash = 'key-E_cmp-W'")
@@ -1487,21 +1506,41 @@ CUT = """() => {
 }"""
 
 
+#: The units that the next check looks for behind a number.
+UNIT = r"(?:°C|K|k?Wh?|L/min|kg/s|rev/s|mm?|h|min|s|%)(?![\w-])"
+#: Where a line of a built page could end between a number and its unit or inside one of them: at a plain space, or after
+#: a dash or a slash that no word joiner follows. In a table a range and the number of a standard may break. Code,
+#: formulas and raw HTML stand as written.
+LOOSE = r"""([html, unit]) => {
+    const article = new DOMParser().parseFromString(html, "text/html").querySelector("article");
+    const quantity = new RegExp(String.raw`(?<![\w.,-])\d[\d.,]*(?:e-\u2060?\d+)?[ \n]${unit}|\de-\d`, "g");
+    const slash = /(?<!\w)(?:L|kg|rev|W|k?J)\/[a-z(]/gi;
+    const other = /\d–\d[\d.]*(?!\w)|(?<![\w.,–-])(?:(?:Eq\.|EN|ISO|Python)[ \n]\d|(?:EN|ISO)\s\d+-\d)/g;
+    const written = "pre, code, .sig, .math, svg, script, style, .tmhp-chart, .tmhp-day, .power-comparison", loose = [];
+    for (const texts = document.createTreeWalker(article, NodeFilter.SHOW_TEXT); texts.nextNode();) {
+        const text = texts.currentNode, around = text.parentElement;
+        if (around.closest(written)) continue;
+        const patterns = around.closest("td, th") ? [quantity, slash] : [quantity, slash, other];
+        loose.push(...patterns.flatMap(pattern => text.data.match(pattern) ?? []));
+    }
+    return loose;
+}"""
+
+
 def line_breaks(page: Page, root: Path) -> None:
-    """No line ends inside a word of a name in code font, and the text of a page keeps a number with its unit."""
-    seen = whole = 0
+    """No line ends inside a word of a name in code font, between a number and its unit or inside one of them."""
+    seen = 0
     for file in sorted(root.rglob("*.html")):
         html, path = file.read_text(encoding="utf-8"), file.relative_to(root).as_posix()
-        whole += "\N{NO-BREAK SPACE}°C" in html
-        assert not re.search(r"\d</span></code>[ \n]°C", html), path
+        assert not re.search(rf"\d</span></code>[ \n]{UNIT}", html), path
         if '<code class="docutils literal' not in html:
             continue
         page.goto(BASE + path)
         page.evaluate("document.fonts.ready")
-        cut = page.evaluate(CUT)
-        assert not cut, (path, cut)
+        cut, loose = page.evaluate(CUT), page.evaluate(LOOSE, [html, UNIT])
+        assert not cut and not loose, (path, cut, loose)
         seen += 1
-    assert seen >= 60 and whole >= 30, (seen, whole)
+    assert seen >= 60, seen
 
 
 #: A drag of the scroll bar: it moves the page frame by frame, and no other event tells of it.
@@ -1522,15 +1561,21 @@ def late_charts(page: Page) -> None:
         else:
             route.fallback()
 
-    def visit(page: Page, address: str, reader: str, finish: Callable[[], None] | None = None) -> float:
+    def visit(
+        page: Page, address: str, reader: str, finish: Callable[[], None] | None = None, link: bool = False
+    ) -> float:
         """Where the section stands once the charts have drawn, if the reader has done this before.
 
-        With `finish`, which lets the page finish loading, the reader has done it before that too.
+        With `finish`, which lets the page finish loading, the reader has done it before that too. With `link` a link
+        within the page has brought the reader to the section.
         """
         nonlocal holds
         holds = True
+        path, section = address.split("#")
         page.goto("about:blank")
-        page.goto(BASE + address, wait_until="domcontentloaded" if finish else "load")
+        page.goto(BASE + (path if link else address), wait_until="domcontentloaded" if finish else "load")
+        if link:
+            page.evaluate("section => { location.hash = section; }", section)
         page.wait_for_function("scrollY > 0")
         page.wait_for_timeout(100)  # the page has taken its place
         before = page.evaluate("scrollY")
@@ -1561,8 +1606,25 @@ def late_charts(page: Page) -> None:
         for reader in readers:
             top = visit(page, address, reader)
             assert (top < 160) == (reader == "stays"), (address, reader, top)  # under the page's header
+    for reader in readers:
+        top = visit(page, address, reader, link=True)
+        assert (top < 160) == (reader == "stays"), (address, reader, "after a link within the page", top)
 
     page.unroute(figures)
+
+    # The address can change in the very frame in which the page above grows. The new place counts, not the old one.
+    page.goto(BASE + "tutorials/borehole-field.html#borehole-field-arguments")
+    expect(page.locator(".tmhp-chart .tc-view:empty")).to_have_count(0)
+    page.evaluate(
+        """section => new Promise(done => requestAnimationFrame(() => {
+            document.querySelector("article").prepend(document.createElement("hr"));
+            location.hash = section;
+            setTimeout(done, 200);
+        }))""",
+        "borehole-fields-result",
+    )
+    top = page.locator(":target").evaluate("table => table.getBoundingClientRect().top")
+    assert top < 160, ("a page that grows as its address changes", top)
 
     # A reader can move while the page is still loading: a picture on its way holds the end of that back.
     slow = page.context.new_page()
@@ -2136,6 +2198,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
             touch_search(page)
         search(page, "")
         search(page, "concepts/why-physics-based.html")
+        search_marks(page)
         reference_search(page)
         navigation(page, mobile)
         model_bookmarks(page)

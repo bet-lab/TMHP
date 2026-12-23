@@ -191,6 +191,28 @@ def test_a_request_far_above_the_range_can_come_to_less_than_the_largest_duty_or
     assert off.state == "pr_above_max"
 
 
+@pytest.mark.parametrize(
+    ("machine", "case", "at", "ends"),
+    [
+        ("ASHPB", "50 °C", 7, "cycle_invalid"),
+        ("GSHPB", "50 °C", 0, "cycle_invalid"),
+        ("WSHPB", "50 °C", 10, "cycle_invalid"),
+        ("ASHP", "Heating, room 20 °C", -7, "held"),
+        ("GSHP", "Cooling, room 27 °C", 30, "held"),
+    ],
+)
+def test_the_guide_says_whether_a_request_far_above_the_line_can_leave_the_machine_off(
+    machine: str, case: str, at: float, ends: str, solves: dict[tuple[str, str], operating_map.Solve]
+) -> None:
+    line = _column(machine, case, at)["runs"][-1]["kW"][1]
+    with operating_limits.silenced():
+        above, far = (operating_map.ask(solves[machine, case], at, times * line) for times in (1.5, 5))
+    assert above.state == "held" and above.duty == pytest.approx(line, rel=0.05)
+    assert far.state == ends
+    guide = (DOCS / f"models/{machine.lower()}.rst").read_text(encoding="utf-8")
+    assert ("but one far above it can leave the machine off" in flat(guide)) is (ends != "held")
+
+
 def test_the_step_of_the_air_source_ceiling_is_where_frost_begins() -> None:
     warm, cold = (
         _column("ASHPB", "50 °C", at)["runs"][-1]["kW"][-1]

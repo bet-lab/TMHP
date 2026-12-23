@@ -91,8 +91,8 @@ def format_cell(value: Any, digits: int | None = None) -> str:
 
 
 def _whole(text: str) -> str:
-    """Text as HTML, with a number on the line of its unit (``whole`` in ``chart.js``)."""
-    return re.sub(r"(?<=\d) ", "\u00a0", html.escape(text))
+    """Text as HTML, with a number on the line of its unit (``whole`` in ``chart.js``) and no break after a slash."""
+    return re.sub(r"(?<=\d) ", "\u00a0", html.escape(text)).replace("/", "/\u2060")
 
 
 def _table(data: dict[str, Any]) -> str:
@@ -106,10 +106,10 @@ def _table(data: dict[str, Any]) -> str:
         for part in ([data] if "rows" in table else map(_load, data["maps"]))
         for row in part["table"]["rows"]
     )
-    title = _whole(table.get("title", "Values in this chart"))
+    title = table.get("title", "Values in this chart")
     return (
-        f'<details class="tc-table"><summary>{title}</summary><div class="tc-scroll" tabindex="0" role="region" '
-        f'aria-label="{title}"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div></details>'
+        f'<details class="tc-table"><summary>{_whole(title)}</summary><div class="tc-scroll" tabindex="0" role="region" '
+        f'aria-label="{html.escape(title)}"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div></details>'
     )
 
 

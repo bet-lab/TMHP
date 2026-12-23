@@ -187,7 +187,7 @@ jobs:
           key: >-
             cycle-grid-${{ runner.os }}-${{ env.UV_PYTHON }}-ci-${{ hashFiles('uv.lock', 'pyproject.toml', 'docs/Makefile',
             'scripts/data/gen_refrigerant_data.py', 'src/tmhp/calc_util.py',
-            'src/tmhp/mollier_diagram.py', 'src/tmhp/refrigerant.py') }}
+            'src/tmhp/compressor_efficiency.py', 'src/tmhp/mollier_diagram.py', 'src/tmhp/refrigerant.py') }}
 
       - name: Install project (dev + docs groups, lockfile pinned)
         run: uv sync --group docs --locked

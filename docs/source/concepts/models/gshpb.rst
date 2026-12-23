@@ -122,7 +122,8 @@ Where the machine runs
 The :ref:`operating map <gshpb-operating-map>` shows the smallest and the largest duty of the default
 machine over the temperature of the entering liquid. A request above the largest duty runs at it or just
 below it, with ``capacity_clamped == "max"`` and the limit in ``capacity_binding``
-(:ref:`capacity-binding`).
+(:ref:`capacity-binding`). One several times larger can leave the machine off, with
+``failure_reason == "cycle_invalid"`` (:doc:`/results/failure-reasons`).
 
 A request below the smallest is not run. The compressor delivers more than it even at its lowest speed,
 and ``analyze_steady`` reports no part-time average: the row is off, with no heat, no power and a NaN COP.

@@ -119,8 +119,8 @@
       sliders[key].disabled = sliders[key].max === "0";
     }
     find("#cwScope").textContent = "Teaching cycle · " + value("Q_cond") / 1000 +
-      "\u00a0kW condenser duty · Fixed UA " + value("UA_cond") + "\u00a0W/K (condenser), " +
-      value("UA_evap") + "\u00a0W/K (evaporator). Refrigerant COP excludes auxiliary power.";
+      "\u00a0kW condenser duty · Fixed UA " + value("UA_cond") + "\u00a0W/\u2060K (condenser), " +
+      value("UA_evap") + "\u00a0W/\u2060K (evaporator). Refrigerant COP excludes auxiliary power.";
   }
 
   /** Install labelled controls and event handlers once. */

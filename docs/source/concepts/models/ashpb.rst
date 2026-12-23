@@ -65,10 +65,11 @@ Three quantities set that distance. Give a flow or a conductance to describe ano
        without circulating water, working against the tank temperature,
        whose ``UA_tank_hx`` you give.
    * - ``UA_tank_hx``
-     - Leaving-end approach 2.01 K [W/K]
-     - Plate condenser at the rated circulation flow: the conductance that
-       reproduces the approach of the plate condensers of air-to-water units
-       (:doc:`/validation/defaults`), 3,749 W/K for the 15 kW default.
+     - 3,749 W/K for the 15 kW default
+     - Conductance of the plate at the rated circulation flow. The default
+       leaves 2.01 K between the condensing refrigerant and the leaving
+       water, as the plate condensers of air-to-water units do
+       (:doc:`/validation/defaults`).
    * - ``K_tank_hx`` (property)
      - ``C_w (1 − exp(−UA_tank_hx / C_w))``, ``C_w = m_dot_w_rated · c_w``
      - Heat the plate carries per kelvin of condensing temperature above
@@ -152,7 +153,8 @@ switches it.
    :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.9 kW at −15 °C to 8.1 kW at 35 °C, and the largest from 15.7 kW to over 40 kW. Requests below the smallest duty are off.
 
    Steady results of the default ASHPB, over the outdoor temperature. Below the coloured field the
-   request is off; the line above it is the largest duty, with the limit that holds it.
+   request is off; the line above it is the largest duty, with the limit that holds it. The step at
+   5 °C is the frost correction, which applies from there down.
 
 The row of such a request says so:
 
@@ -208,8 +210,8 @@ The row of such a request says so:
 Default compressor efficiencies
 ===============================
 
-A bare ``AirSourceHeatPumpBoiler`` takes its volumetric efficiency, overall efficiency and heat loss
-from the default compressor maps. They come from one measured R290 scroll and serve every family and
+Without a compressor of your own, ``AirSourceHeatPumpBoiler`` takes its volumetric efficiency, overall
+efficiency and heat loss from the default compressor maps. They come from one measured R290 scroll and serve every family and
 refrigerant. ``E_cmp [W]`` is the input to the inverter; there is no separate drive model.
 :doc:`/concepts/shared/compressor` shows what they do to the cycle, and
 :doc:`/validation/compressor-maps` gives their data and how far these reach. ``compressor_scale``
@@ -274,20 +276,21 @@ Wet outdoor coil
 
 By default the coil is wet, as on the ASHP (:ref:`ashp-wet-outdoor-coil`): it takes water out of the air
 as well as heat, and the latent heat lets it carry its duty at a warmer evaporating temperature and a
-smaller airflow. For the boiler that is worth 4 % of the electricity in the case below.
+smaller airflow. Here that is worth 4 % of the electricity:
 
 .. code-block:: python
 
    from tmhp import AirSourceHeatPumpBoiler
 
-   model = AirSourceHeatPumpBoiler()                         # wet outdoor coil
-   dry = AirSourceHeatPumpBoiler(outdoor_wet_coil=False)     # the dry coil
-   row = model.analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.84)
-   print(f"{row['Q_ou_latent [W]']:.0f} W of latent heat, {row['cop_sys [-]']:.3f} COP")
+   for wet in (True, False):
+       model = AirSourceHeatPumpBoiler(outdoor_wet_coil=wet)
+       row = model.analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.84)
+       print(f"{'Wet' if wet else 'Dry'} coil: {row['Q_ou_latent [W]']:.0f} W latent, COP {row['cop_sys [-]']:.2f}")
 
 .. code-block:: text
 
-   1033 W of latent heat, 2.881 COP
+   Wet coil: 1033 W latent, COP 2.88
+   Dry coil: 0 W latent, COP 2.76
 
 The humidity is that of the frost correction: ``RH_out`` of the call or ``RH_out_schedule`` of the run,
 else 84 %. A real fin surface is warmer than the evaporating refrigerant and takes out less water, so

@@ -57,6 +57,8 @@ cut-out, so the duty starts to fall a little earlier.
 The same charge over time
 =========================
 
+The charge of the chart at 15 °C outdoor, as a run of one hour from 50 °C:
+
 .. code-block:: python
 
    import numpy as np
@@ -82,7 +84,8 @@ The same charge over time
    Ended by          condensing_limit
 
 The run also ends with a ``tmhp.OperatingLimitWarning``: it counts 55 of the 60 steps as run below the
-request. With this option that is the reduced duty at work.
+request. They are the minutes at reduced duty and the hold at the charging limit after them, not a
+fault.
 
 .. chart:: run-chart
    :data: charge-over-time
@@ -95,7 +98,7 @@ request. With this option that is the reduced duty at work.
 .. list-table:: The hour of the run, against the same boiler with ``"stop"``
    :name: charging-hour
    :header-rows: 1
-   :widths: 34 33 33
+   :widths: 30 30 40
 
    * - Quantity
      - ``"stop"``
@@ -478,7 +481,21 @@ changes.
         - 3 to 20 °C
         - none
 
-.. dropdown:: What the option adds, and what a withheld run differs by
+   The qualification is strict about the knee. A compressor that falls short of the nameplate duty
+   there by more than 0.1 % at its speed ceiling withholds the charging (``"compressor"``),
+   although only the lower end of the stretch is affected. With the default ceiling of 120 rev/s
+   that does not occur for the machines above: the knee cycle runs at 113.6 rev/s at most (R290 at
+   −13 °C), and in colder air the outdoor coil and the pressure ratio hold it first. It does occur
+   for a compressor given a lower ceiling (``rps_max``): the 15 kW R290 unit with 100 rev/s is
+   withheld as ``"compressor"`` from −14 to −8 °C (14.7 kW at the knee at −8 °C), with 110 rev/s
+   from −13 to −12 °C (14.8 kW at −12 °C); in colder air the outdoor coil and then the pressure
+   ratio hold it. The reason for the strictness is the step size. Below the tank temperature at
+   which the ceiling's duty meets the condensing limit a step has one duty for its whole full-duty
+   stretch, the one its cycle delivers at that stretch's mean, while the ceiling's duty falls as
+   the tank warms. A knee accepted there would make the time on the limit and the electricity of a
+   charge depend on the length of the steps.
+
+.. dropdown:: What the option adds, and five withheld cases against the plain stop
 
    What qualifying adds, against a ``"stop"`` model built with the same set points (which it caps
    at the cut-out), one hour from 50 °C without a draw in 60 s steps, set points 60–62 °C for R32
@@ -491,8 +508,6 @@ changes.
    call stands, and the compressor holds the tank there instead of letting it cool: 0.01 to 0.04
    kWh more. Where it does not (``"pr_above_max"``, and source water at 3 °C), the two runs differ
    by less than 0.0001 kWh in heat and in electricity.
-
-.. dropdown:: Five withheld cases against the plain stop
 
    Measured without a draw of hot water (``dhw_usage_schedule`` zero throughout). The ASHPB cases
    are the 15 kW R32 boiler with the default wet outdoor coil, one hour from 57.5 °C; the WSHPB
@@ -627,26 +642,11 @@ changes.
    not close it, because the model does not follow another limit inside the step (*What it does not
    cover*).
 
-.. dropdown:: A lower speed ceiling withholds it too
-
-   The qualification is strict about the knee. A compressor that falls short of the nameplate duty
-   there by more than 0.1 % at its speed ceiling withholds the charging (``"compressor"``),
-   although only the lower end of the stretch is affected. With the default ceiling of 120 rev/s
-   that does not occur for the machines above: the knee cycle runs at 113.6 rev/s at most (R290 at
-   −13 °C), and in colder air the outdoor coil and the pressure ratio hold it first. It does occur
-   for a compressor given a lower ceiling (``rps_max``): the 15 kW R290 unit with 100 rev/s is
-   withheld as ``"compressor"`` from −14 to −8 °C (14.7 kW at the knee at −8 °C), with 110 rev/s
-   from −13 to −12 °C (14.8 kW at −12 °C); in colder air the outdoor coil and then the pressure
-   ratio hold it. The reason for the strictness is the step size. Below the tank temperature at
-   which the ceiling's duty meets the condensing limit a step has one duty for its whole full-duty
-   stretch, the one its cycle delivers at that stretch's mean, while the ceiling's duty falls as
-   the tank warms. A knee accepted there would make the time on the limit and the electricity of a
-   charge depend on the length of the steps.
-
 The row
 =======
 
 .. list-table::
+   :class: stack-narrow
    :header-rows: 1
    :widths: 36 32 32
 

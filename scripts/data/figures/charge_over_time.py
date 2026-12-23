@@ -18,14 +18,14 @@ STEP_S, MINUTES = 10, 15
 def build() -> dict[str, Any]:
     names = run_page(PAGES[0], "condensing_limit_control=")
     boiler, printed, start = names["boiler"], names["run"], names["start_C"]
+    count = MINUTES * 60 // STEP_S
+    outdoor = np.full(count, float(names["outdoor_C"]))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", tmhp.OperatingLimitWarning)
         plain = tmhp.AirSourceHeatPumpBoiler(ref=boiler.ref, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=63.0)
-    count = MINUTES * 60 // STEP_S
-    outdoor = np.full(count, float(names["outdoor_C"]))
-    reduced, stopped = (
-        each.analyze_dynamic(MINUTES * 60, STEP_S, start, np.zeros(count), outdoor) for each in (boiler, plain)
-    )
+        reduced, stopped = (
+            each.analyze_dynamic(MINUTES * 60, STEP_S, start, np.zeros(count), outdoor) for each in (boiler, plain)
+        )
 
     def duty(run: Any) -> list[float | None]:
         return rounded(run["Q_ref_tank [W]"] / 1000, 2)
@@ -49,7 +49,7 @@ def build() -> dict[str, Any]:
             "unit": "min",
             "digits": 1,
             "ticks": [0, 3, 6, 9, 12, 15],
-            "at": 45,
+            "at": 63,
         },
         "events": [
             {"at": round(knee, 2), "label": "Limit reached"},

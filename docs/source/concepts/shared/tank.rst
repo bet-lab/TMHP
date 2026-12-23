@@ -6,16 +6,17 @@ Hot-water tank
 
 The boilers heat a tank of domestic hot water. By default it is one fully mixed volume with one
 temperature, ``T_tank_w [°C]``: the tank to start with, and the only one of ASHPB and WSHPB. A GSHPB can
-resolve the layers of its tank instead. Choose layers when the question is how hot the water leaves
-the tank, or where in the tank the coil should sit. The thermostat reads the mean in all three, so the
-compressor starts and stops much as it does with the mixed tank.
+resolve the layers of its tank instead (:ref:`gshpb-tank-backends`). Choose layers when the question is
+how hot the water leaves the tank, or where in the tank the coil should sit. Whichever tank it is, the
+thermostat reads the mean temperature.
 
 .. drawing:: tank-models
    :name: tank-models-drawing
    :alt: Three tanks side by side. The lumped tank has one temperature, which the water leaves at and the thermostat reads. The stratified tank is divided into layers from hot at the top to cold at the bottom, with a coil over its whole height. The hybrid tank has the same layers and a sharp front between hot and cold water, with a coil in its lowest layer. In both the water leaves at the temperature of the top, and the thermostat reads the mean.
 
    The three values of ``tank_model``, with the results each reports. The coil of a layered tank spans
-   all layers or sits in one of them (``condenser_node``); either tank takes either coil.
+   all layers or sits in one of them (``condenser_node``); either tank takes either coil. In the mixed
+   tank the place of the condenser makes no difference.
 
 The balance of a step
 =====================
@@ -62,20 +63,27 @@ and its energy together, with the draw at the end-of-step temperature:
 
 .. math::
 
+   L_1 = L_0 + (\dot V_\mathrm{in} - \dot V_\mathrm{out})\,\Delta t / V
+
+.. math::
+
    \begin{aligned}
-   L_1 &= L_0 + (\dot V_\mathrm{in} - \dot V_\mathrm{out})\,\Delta t / V \\
-   C_\mathrm{full}\,(L_1 T_1 - L_0 T_0) &= \Delta t\,\bigl(Q
-      + \rho c\,(\dot V_\mathrm{in} T_\mathrm{in} - \dot V_\mathrm{out} T_1) \\
-   &\qquad\quad - UA\,(T_1 - T_\mathrm{sur})\bigr)
+   & C_\mathrm{full}\,(L_1 T_1 - L_0 T_0) / \Delta t \\
+   & \quad = Q + \rho c\,(\dot V_\mathrm{in} T_\mathrm{in} - \dot V_\mathrm{out} T_1) \\
+   & \qquad {} - UA\,(T_1 - T_\mathrm{sur})
    \end{aligned}
+
+Here ``L`` is the level and ``T`` the tank temperature, at the start (0) and the end (1) of the step;
+``V`` is the volume of the tank and ``C_full`` its heat capacity when full, ``Q`` the heat of the condenser
+and any collector, and ``T_sur`` the temperature of the room.
 
 ``tank_level [-]``, ``dV_tank_w_out [m3/s]`` and ``dV_tank_w_in [m3/s]`` are the values that balance used,
 and ``dV_mix_w_out [m3/s]`` is the mixed water delivered. The loss ``UA_tank_wall`` does not depend on
 the level.
 
-``prevent_simultaneous_flow=True`` acts on a tank kept full instead:
-a step that draws takes no make-up, and a step without a draw refills at ``dV_tank_w_in_refill``
-until the tank is full, so the level varies; with ``tank_always_full=False`` it changes nothing.
+``prevent_simultaneous_flow=True`` acts on a tank kept full instead: a step that draws takes no make-up,
+and a step without a draw refills at ``dV_tank_w_in_refill`` until the tank is full, so the level varies;
+with ``tank_always_full=False`` it changes nothing.
 
 .. dropdown:: The lowest level, and a draw too large for the tank
 
@@ -93,26 +101,18 @@ until the tank is full, so the level varies; with ``tank_always_full=False`` it 
 A tank with layers
 ==================
 
-``GroundSourceHeatPumpBoiler`` takes ``tank_model``. Its condenser is a coil in the tank:
+``GroundSourceHeatPumpBoiler`` takes ``tank_model``:
 
-.. list-table::
-   :header-rows: 1
-   :widths: 18 82
+- ``"lumped"``, the default, is the mixed tank.
+- ``"stratified"`` divides it into ``n_tank_nodes`` layers (10), the nodes of the model, each with its own
+  temperature (:class:`tmhp.stratified_tank.StratifiedTank`). The boundary between hot and cold water
+  widens as it moves, the more so the fewer the layers.
+- ``"hybrid"`` has the same layers and follows that boundary itself
+  (:class:`tmhp.hybrid_tank.HybridStratifiedTank`): it stays a sharp front between the water drawn in and
+  the water stored.
 
-   * - ``tank_model``
-     - Tank
-   * - ``"lumped"`` (default)
-     - One fully mixed node.
-   * - ``"stratified"``
-     - ``n_tank_nodes`` nodes (:class:`tmhp.stratified_tank.StratifiedTank`,
-       sub-stepped to a Courant number of 1): smooth, numerically diffusive.
-   * - ``"hybrid"``
-     - The same nodes with a tracked thermocline
-       (:class:`tmhp.hybrid_tank.HybridStratifiedTank`): a sharp front
-       between drawn and stored water.
-
-The coil's conductance ``K_tank_hx`` is spread evenly over the nodes, or all of it is at
-``condenser_node`` (0 is the top). Three things then differ from the mixed tank:
+The condenser is a coil in the tank. Its conductance ``K_tank_hx`` is spread evenly over the layers, or
+all of it is in one, ``condenser_node`` (0 is the top). Three things then differ from the mixed tank:
 
 - **The cycle condenses near the water it heats.** Heat flows only into water colder than the
   refrigerant. With cold water at the bottom and hot water above it, only the cold layers take heat, and

@@ -119,7 +119,7 @@ def build() -> dict[str, Any]:
             "digits": 1,
             "domain": [START_C, 66],
             "ticks": [52, 54, 56, 58, 60, 62, 64, 66],
-            "at": 60,
+            "at": 61,
         },
         "choices": [
             {"name": "Outdoor air", "options": [f"{T} °C".replace("-", "−") for T in OUTDOOR_C], "at": 2},

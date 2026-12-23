@@ -349,9 +349,9 @@ TANK_HX = (
     "plate [kg/s], ``c_w`` {} J/(kg·K): {} kg/s for the {} kW default. ``analyze_steady(..., m_dot_w=...)`` solves one "
     "call at another flow. ``0`` selects a coil without circulating water, working against the tank temperature, "
     "whose ``UA_tank_hx`` you give. "
-    "* - ``UA_tank_hx`` - Leaving-end approach {} K [W/K] - Plate condenser at the rated circulation flow: the "
-    "conductance that reproduces the approach of the plate condensers of air-to-water units "
-    "(:doc:`/validation/defaults`), {} W/K for the {} kW default. "
+    "* - ``UA_tank_hx`` - {} W/K for the {} kW default - Conductance of the plate at the rated circulation flow. The "
+    "default leaves {} K between the condensing refrigerant and the leaving water, as the plate condensers of "
+    "air-to-water units do (:doc:`/validation/defaults`). "
     "* - ``K_tank_hx`` (property) - ``C_w (1 − exp(−UA_tank_hx / C_w))``, ``C_w = m_dot_w_rated · c_w`` - Heat the "
     "plate carries per kelvin of condensing temperature above the entering tank water [W/K]; ``UA_tank_hx`` itself "
     "without circulating water. {} W/K for the {} kW default, so its nameplate duty condenses {} K above the tank "
@@ -361,7 +361,7 @@ TANK_HX = (
 
 def test_the_tank_heat_exchanger(page: str) -> None:
     model = _boiler()
-    rise, specific_heat, flow, flow_capacity, approach, ua, ua_capacity, k_hx, k_capacity, lift = _read(page, TANK_HX)
+    rise, specific_heat, flow, flow_capacity, ua, ua_capacity, approach, k_hx, k_capacity, lift = _read(page, TANK_HX)
     for capacity in (flow_capacity, ua_capacity, k_capacity):
         assert 1000.0 * _value(capacity) == model.hp_capacity, capacity
     assert _value(specific_heat) == c_w
@@ -526,14 +526,27 @@ def test_where_the_default_unit_leaves_the_data_of_its_maps(page: str) -> None:
     assert not row["efficiency_extrapolated"]
 
 
+def test_the_step_of_the_map_is_the_frost_correction(page: str) -> None:
+    (edge,) = _read(page, "The step at {} °C is the frost correction, which applies from there down.")
+    model, plain = _boiler(), _boiler(defrost=False)
+
+    def cop(machine, T0: float) -> float:
+        return machine.analyze_steady(T_tank_w=50.0, T0=T0, Q_ref_tank=10_000.0)["cop_sys [-]"]
+
+    at = _value(edge)
+    assert cop(model, at) < 0.95 * cop(plain, at)
+    assert cop(model, at + 0.1) == pytest.approx(cop(plain, at + 0.1), rel=1e-6)
+
+
 def test_the_wet_coil_example(page: str) -> None:
-    latent, cop, saved = _read(page, "{} W of latent heat, {} COP")[:2] + _read(
-        page, "that is worth {} % of the electricity"
+    latent, wet_cop, none, dry_cop = _read(page, "Wet coil: {} W latent, COP {} Dry coil: {} W latent, COP {}")
+    (saved,) = _read(page, "Here that is worth {} % of the electricity:")
+    wet, dry = (
+        _boiler(outdoor_wet_coil=coil).analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.84)
+        for coil in (True, False)
     )
-    rows = [
-        _boiler(outdoor_wet_coil=wet).analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.84)
-        for wet in (True, False)
-    ]
-    _quotes(latent, rows[0]["Q_ou_latent [W]"], "ashpb.rst, latent heat of the example")
-    _quotes(cop, rows[0]["cop_sys [-]"], "ashpb.rst, COP of the example")
-    _quotes(saved, 100.0 * (1.0 - rows[0]["E_tot [W]"] / rows[1]["E_tot [W]"]), "ashpb.rst, electricity saved")
+    _quotes(latent, wet["Q_ou_latent [W]"], "ashpb.rst, latent heat of the example")
+    assert _value(none) == dry["Q_ou_latent [W]"] == 0.0
+    _quotes(wet_cop, wet["cop_sys [-]"], "ashpb.rst, COP with the wet coil")
+    _quotes(dry_cop, dry["cop_sys [-]"], "ashpb.rst, COP with the dry coil")
+    _quotes(saved, 100.0 * (1.0 - wet["E_tot [W]"] / dry["E_tot [W]"]), "ashpb.rst, electricity saved")

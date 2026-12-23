@@ -1,7 +1,7 @@
 """Why one refrigerant looks badly predicted, and why that reading is wrong.
 
 The air-to-air parity panel shows R410A sitting above the diagonal, with
-about twice the mean error of R32, which invites the conclusion that the
+about three times the mean error of R32, which invites the conclusion that the
 compressor correlations mishandle that fluid. They do not. The R410A in that
 panel is two Fujitsu units and nothing else, and those two are also the only
 units in the air-to-air set rated to AHRI 210/240 rather than EN 14511.
@@ -17,8 +17,8 @@ This module separates them, three ways:
    point and compare what the model says about each, rather than what two
    different documents declare about them.
 3. **Find the lever.** Sweep the one scalar that could carry a machine-level
-   offset -- how the nameplate is read -- and watch the bias cross zero while
-   an untouched control does not move.
+   offset -- how the nameplate is read -- and watch the bias fall with it
+   while an untouched control does not move.
 
 The sweep in step 3 is the expensive part: it re-runs both Fujitsu catalogues
 at every multiplier, plus a control. It is cached to CSV so the figure script
@@ -160,10 +160,10 @@ def main() -> None:
     print(f"  control {CONTROL} MAPE across the sweep: {control.mape_pct.min():.2f}-{control.mape_pct.max():.2f} %")
     for slug in RESCALED:
         block = sweep[sweep.slug == slug].sort_values("multiplier", ascending=False)
-        crossing = block.iloc[(block.bias_pct.abs()).argmin()]
+        closest = block.iloc[(block.bias_pct.abs()).argmin()]
         print(
             f"  {slug:22s} bias {block.bias_pct.iloc[0]:+.2f} -> {block.bias_pct.iloc[-1]:+.2f} %,"
-            f" crosses zero near x{crossing.multiplier:.2f};"
+            f" closest to zero at x{closest.multiplier:.2f};"
             f" MAPE floors at {block.mape_pct.min():.2f} %"
         )
     print()

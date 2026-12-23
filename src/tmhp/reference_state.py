@@ -119,13 +119,14 @@ class RatingStandard:
 #: Standard rating points per model family and mode.
 #:
 #: ``source_T_C`` / ``load_T_C`` are the secondary-fluid inlet temperatures.
-#: TMHP's air coils are dry (sensible only), so wet-bulb conditions of the
-#: standards are not used. The boilers' ``load_T_C`` is the standard's water
-#: outlet temperature: a plate condenser with circulating water is rated with
-#: water entering at the outlet less the rise its rated flow takes at
-#: ``hp_capacity`` (:func:`tmhp.heat_exchanger.tank_hx_rating_side`); a
-#: condenser without circulating water works against a tank at the outlet
-#: temperature, the conservative end of the condenser water range.
+#: The reference state is solved with dry air coils (sensible heat only), so
+#: the wet-bulb conditions of the standards are not used. The boilers'
+#: ``load_T_C`` is the standard's water outlet temperature: a plate condenser
+#: with circulating water is rated with water entering at the outlet less the
+#: rise its rated flow takes at ``hp_capacity``
+#: (:func:`tmhp.heat_exchanger.tank_hx_rating_side`); a condenser without
+#: circulating water works against a tank at the outlet temperature, the
+#: conservative end of the condenser water range.
 RATING_STANDARDS: dict[str, dict[str, RatingStandard]] = {
     "ASHP": {
         "cooling": RatingStandard(35.0, 27.0, "ISO 5151:2017 T1 cooling (outdoor 35 °C DB, indoor 27 °C DB)"),

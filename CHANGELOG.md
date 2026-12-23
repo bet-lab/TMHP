@@ -342,7 +342,10 @@ behind a change are in its issue or pull request, not here.
   - A value for one role of the ASHP outdoor coil or of the GSHP ground
     exchanger serves both roles, under an old name too. `UA_ou_evap_rated` or
     `UA_ground_evap_rated` given alone therefore now sets the condensing role
-    as well, where it set only the evaporating role before.
+    as well, where it set only the evaporating role before. For example, a 4 kW
+    ASHP given only `UA_ou_evap_rated=500` cools 3 kW at 35 °C outdoors and
+    27 °C indoors with a system COP of 4.198 instead of 4.605; the new defaults
+    alone give 4.527.
 - The older names of the rated fan airflow raise `DeprecationWarning`:
   ASHPB's `dV_fan_a_ref`, ASHP's `dV_ou_fan_a_ref` and `dV_iu_fan_a_ref`, and
   GSHP's `dV_iu_fan_a_ref`

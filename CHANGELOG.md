@@ -430,20 +430,23 @@ behind a change are in its issue or pull request, not here.
   and defrost, in ASHPB and in the heating of ASHP
   ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).
   `Q_ref_ou [W]` is now the delivered heat less `E_cmp − Q_cmp_loss`. It had
-  been scaled with the delivered heat and was too large. It falls by 2 to 14 %
-  over the operating points checked, and from 3,552 to 3,362 W for 5 kW into a
-  50 °C tank at 0 °C and 90 % outdoor humidity. `Q_ou_a [W]`,
-  `Q_ou_sensible [W]`, `Q_ou_latent [W]`, `m_dot_ou_condensate [kg/s]` and
-  `dV_ou_a [m3/s]` change by the same factor. The delivered heat, the power
-  and the COP do not change, nor does any row without frost. On a frosting row
-  `Q_ref_ou` is no longer `m_dot_ref (h_1 − h_4)`: the state points and
-  `m_dot_ref [kg/s]` stay those of the frost-free cycle, the flow scaled with
-  the delivered heat. The work that flow does not carry had been counted as
-  destroyed in the compressor. It is now in `Xc_ou_hx [W]`, and `Xc_cmp [W]`
-  is the shell loss and the gas's entropy gain times `T0`. `X_ref_ou [W]`,
-  `X_a_ou_mid [W]`, `X_a_ou_out [W]`, `X_eff_cmp [-]`, `X_eff_ou_hx [-]`,
-  `X_eff_ou_fan [-]` and the `X_in_*` and `X_out_*` columns of these parts
-  follow.
+  been scaled with the delivered heat and was too large. At the default settings
+  and a tank up to 60 °C it falls by 2 to 14 % up to the nameplate duty, and by
+  up to 16 % at 1.3 times the nameplate; with
+  `DefrostModel(coil_temperature="correlation")` by up to 20 %. For 5 kW into a
+  50 °C tank at 0 °C and 90 % outdoor humidity it goes from 3,552 to 3,362 W.
+  `Q_ou_a [W]`, `Q_ou_sensible [W]`, `Q_ou_latent [W]`,
+  `m_dot_ou_condensate [kg/s]` and `dV_ou_a [m3/s]` change by the same factor.
+  The delivered heat, the power and the COP do not change, nor does any row
+  without frost. On a frosting row `Q_ref_ou` is no longer
+  `m_dot_ref (h_1 − h_4)`: the state points and `m_dot_ref [kg/s]` stay those of
+  the frost-free cycle, the flow scaled with the delivered heat. The work that
+  flow does not carry had been counted as destroyed in the compressor. It is now
+  in `Xc_ou_hx [W]`, which grows to 3 to 9 times its value in the days checked,
+  while `Xc_cmp [W]` falls by 17 to 42 % to the shell loss and the gas's entropy
+  gain times `T0`. `X_ref_ou [W]`, `X_a_ou_mid [W]`, `X_a_ou_out [W]`,
+  `Xc_ou_fan [W]`, `X_eff_cmp [-]`, `X_eff_ou_hx [-]`, `X_eff_ou_fan [-]` and
+  the `X_in_*` and `X_out_*` columns of these parts follow.
 - The FMU and EnergyPlus adapters of a TMHP that another package carries under
   its own name use that copy's classes, and the models of the copy read the
   copy's data files for their default inputs

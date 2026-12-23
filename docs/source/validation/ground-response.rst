@@ -58,6 +58,7 @@ run itself (:ref:`how it works <a-compressor-that-runs-part-of-a-step>`). Its er
 much smaller than with the step-average load, and next to nothing in the first run.
 
 .. list-table:: Largest error of the mean outlet rise while running, per unit load, as a fraction of :math:`R_b^*`: default borehole, several hours of steps
+    :name: ground-response-part-step-error
     :header-rows: 1
     :widths: 28 18 18 18 18
 

@@ -37,6 +37,7 @@ def _conf_value(name: str) -> object:
 REDIRECTS: dict[str, str] = _conf_value("redirects")  # type: ignore[assignment]
 SECTIONS: dict[str, dict[str, str]] = _conf_value("moved_sections")  # type: ignore[assignment]
 RENAMED: dict[str, dict[str, str]] = _conf_value("renamed_sections")  # type: ignore[assignment]
+RENUMBERED: dict[str, dict[str, str]] = _conf_value("renumbered_captions")  # type: ignore[assignment]
 TEMPLATE = DOCS / str(_conf_value("redirect_html_template_file"))
 
 #: Every page that moved, and the document its old address opens.
@@ -101,6 +102,7 @@ MOVED_SECTIONS = {
         "ashpb-compressor-calibration",
     ): "tutorials/calibrate-compressor#ashpb-compressor-calibration",
     ("concepts/models/ashpb", "calibrating-the-compressor-to-a-catalogue"): "tutorials/calibrate-compressor",
+    ("concepts/models/ashpb", "id1"): "concepts/shared/condensing-limit-charging#charging-verdicts-dry-coil",
     ("concepts/models/gshpb", "gshpb-tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
     ("concepts/models/gshpb", "tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
     ("concepts/models/gshpb", "source-fluid"): "concepts/shared/loop-liquid#source-fluid",
@@ -114,6 +116,12 @@ MOVED_SECTIONS = {
     ("concepts/models/gshpb", "gshpb-g-function-figure"): "concepts/shared/bore-fields#ground-fields-chart",
     ("concepts/shared/ground-response", "checks"): "validation/ground-response",
     ("concepts/shared/ground-response", "bore-fields-and-pipe-configurations"): "concepts/shared/bore-fields",
+    ("concepts/shared/ground-response", "id4"): "validation/ground-response#ground-response-part-step-error",
+    ("concepts/shared/ground-response", "id5"): "validation/ground-response#ground-response-checks-chart",
+    ("concepts/shared/ground-response", "id6"): "validation/ground-response#ground-response-checks-chart",
+    ("concepts/shared/ground-response", "id7"): "validation/ground-response#ground-response-checks-chart",
+    ("concepts/shared/ground-response", "id13"): "concepts/shared/bore-fields#borehole-resistance-by-pipe",
+    ("concepts/shared/ground-response", "id14"): "concepts/shared/bore-fields#ground-fields-chart",
     (
         "integrations/energyplus-python",
         "what-energyplus-python-plugins-are",
@@ -218,6 +226,32 @@ MOVED_SECTIONS = {
     ("validation/defaults", "id8"): "validation/compressor-maps#compressor-maps-fit",
     ("validation/defaults", "id9"): "validation/compressor-maps#compressor-maps-axis-candidates",
     ("validation/defaults", "id10"): "validation/compressor-maps#compressor-maps-en14825-verdict",
+}
+
+#: Figures and tables whose only address was a number: (page, that number) and the id of what shows their content now.
+RENUMBERED_CAPTIONS = {
+    ("concepts/shared/ground-response", "id2"): "ground-step-response-chart",
+    ("concepts/shared/ground-response", "id3"): "ground-step-response-chart",
+    ("concepts/shared/ground-response", "id8"): "ground-step-response-chart",
+    ("concepts/shared/ground-response", "id9"): "ground-step-response-chart",
+    ("concepts/shared/ground-response", "id10"): "ground-cycling-chart",
+    ("concepts/shared/ground-response", "id11"): "ground-cycling-chart",
+    ("concepts/shared/ground-response", "id12"): "ground-cycling-chart",
+    ("getting-started/first-dynamic-simulation", "id1"): "first-day-run",
+    ("models/index", "id1"): "choose-a-model",
+    ("tutorials/borehole-field", "id1"): "borehole-field-arguments",
+    ("tutorials/borehole-field", "id2"): "borehole-fields-result",
+    ("tutorials/swap-refrigerant", "id1"): "refrigerant-cycles",
+    ("tutorials/visualize-the-cycle", "id1"): "solved-cycle-diagrams",
+    ("tutorials/visualize-the-cycle", "id2"): "solved-cycle-diagrams",
+    ("validation/defaults", "id3"): "defaults-example",
+    ("validation/defaults", "id4"): "defaults-displacement",
+    ("validation/defaults", "id5"): "defaults-example",
+    ("validation/defaults", "id6"): "defaults-airflow-laws",
+    ("validation/defaults", "id7"): "defaults-fan-airflow",
+    ("validation/index", "id2"): "catalogue-coverage",
+    ("validation/part-load", "id1"): "part-load-chart",
+    ("validation/part-load", "id2"): "part-load-air-chart",
 }
 
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.
@@ -384,6 +418,20 @@ def test_each_renamed_heading_keeps_an_id_no_label_could_keep(page: str, old: st
     elsewhere = any(doc != page and old in _anchors(doc) for doc in docs)
     shared = any(other != page and old in ids for other, ids in RENAMED.items())
     assert elsewhere or shared, f"#{old} is used nowhere else; keep it on {page} as an explicit label"
+
+
+def test_conf_keeps_each_caption_number() -> None:
+    assert {(page, old): new for page, ids in RENUMBERED.items() for old, new in ids.items()} == RENUMBERED_CAPTIONS
+
+
+@pytest.mark.parametrize(("page", "number"), sorted(RENUMBERED_CAPTIONS))
+def test_each_caption_number_opens_something_named_on_its_page(page: str, number: str) -> None:
+    """The browser check opens the number and reads what it lands on; the build refuses a number in use."""
+    assert re.fullmatch(r"id\d+", number), number
+    assert RENUMBERED_CAPTIONS[page, number] in _anchors(page), (page, RENUMBERED_CAPTIONS[page, number])
+    assert (page, number) not in MOVED_SECTIONS
+    script = (REPO_ROOT / "scripts" / "check_docs_ui.py").read_text(encoding="utf-8")
+    assert f'("{page}.html", "{number}", "' in script, (page, number)
 
 
 #: Renamed headings whose old id only that heading used: an explicit label above the heading keeps it.

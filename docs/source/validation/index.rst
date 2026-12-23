@@ -209,6 +209,7 @@ The explorer below shows every point. Choose a unit to see its errors.
     are drawn as hollow grey rings.
 
 .. dropdown:: What the catalogues cover
+    :name: catalogue-coverage
 
     .. list-table::
         :header-rows: 1

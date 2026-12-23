@@ -169,7 +169,7 @@ def test_the_matrix_shows_the_hosts_the_workflows_run(matrix_page: str) -> None:
     expected[
         (
             f"Modelica Buildings Library {buildings[1]}, in OMSimulator",
-            "FMI 2.0 FMU with the library's weather reader, Linux",
+            "FMI 2.0 with its weather reader, Linux",
         )
     ] = coupled
     plants = _workflow("energyplus.yml")["jobs"]["plant"]["strategy"]["matrix"]["include"]

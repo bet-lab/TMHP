@@ -530,6 +530,7 @@ the smallest water-to-air unit.
     kW, the result m³/s).
 
     .. list-table:: Catalogue airflow laws the constructors use
+        :name: defaults-airflow-laws
         :header-rows: 1
         :widths: 34 22 16 14 14
 

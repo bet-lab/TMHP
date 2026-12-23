@@ -192,6 +192,13 @@ def api_folds(page: Page) -> None:
         (model, f"{ashpb}.n_ou", 1),
         # The constructor has a fold for each group of arguments, and none of them is meant.
         (model, f"{ashpb}.__init__", 0),
+        # A heading of a docstring.
+        ("api/support/refrigerant-thermo.html", "wet-suction", 1),
+        ("api/support/simulation.html", "heat-and-electricity", 1),
+        ("api/support/simulation.html", "what-a-step-gives-the-subsystem", 1),
+        ("api/support/simulation.html", "carried-state", 1),
+        ("api/support/simulation.html", "exergy", 1),
+        ("api/support/subsystems.html", "thermal-model", 1),
     ):
         page.goto("about:blank")
         page.goto(f"{BASE}{path}#{target}")
@@ -394,6 +401,47 @@ RENAMED_HEADINGS = (
 )
 
 
+#: A figure or table whose only address was a number: its page, that number (conf.py ``renumbered_captions``) and
+#: words of what shows its content now.
+RENUMBERED_CAPTIONS = (
+    ("concepts/shared/ground-response.html", "id2", "Drop below the undisturbed ground"),
+    ("concepts/shared/ground-response.html", "id3", "Drop below the undisturbed ground"),
+    ("concepts/shared/ground-response.html", "id8", "Drop below the undisturbed ground"),
+    ("concepts/shared/ground-response.html", "id9", "Drop below the undisturbed ground"),
+    ("concepts/shared/ground-response.html", "id10", "The default machines in one-minute steps"),
+    ("concepts/shared/ground-response.html", "id11", "The default machines in one-minute steps"),
+    ("concepts/shared/ground-response.html", "id12", "The default machines in one-minute steps"),
+    ("getting-started/first-dynamic-simulation.html", "id1", "The run of the code above"),
+    ("models/index.html", "id1", "Choose a model"),
+    ("tutorials/borehole-field.html", "id1", "The arguments of a field"),
+    ("tutorials/borehole-field.html", "id2", "8 kW GSHPB, 4 L/min of hot water"),
+    ("tutorials/swap-refrigerant.html", "id1", "The four cycles of the sweep"),
+    ("tutorials/visualize-the-cycle.html", "id1", "The P–h diagram (a) and the T–s diagram (b)"),
+    ("tutorials/visualize-the-cycle.html", "id2", "The P–h diagram (a) and the T–s diagram (b)"),
+    ("validation/defaults.html", "id3", "The sizes these rules give a machine of 8 kW"),
+    ("validation/defaults.html", "id4", "Default displacement for each kilowatt"),
+    ("validation/defaults.html", "id5", "The sizes these rules give a machine of 8 kW"),
+    ("validation/defaults.html", "id6", "Catalogue airflow laws"),
+    ("validation/defaults.html", "id7", "Catalogue units and the default"),
+    ("validation/index.html", "id2", "What the catalogues cover"),
+    ("validation/part-load.html", "id1", "A 9 kW R32 ASHPB in steady operation"),
+    ("validation/part-load.html", "id2", "A 3.5 kW R32 ASHP in steady operation"),
+)
+
+
+def renumbered_captions(page: Page) -> None:
+    """The old number of a figure or table opens what shows its content now."""
+    from playwright.sync_api import expect
+
+    around = "ancestor-or-self::*[self::figure or self::details or self::section or self::div[@id]][1]"
+    for address, number, words in RENUMBERED_CAPTIONS:
+        page.goto(f"{BASE}{address}#{number}")
+        expect(page).to_have_url(f"{BASE}{address}#{number}")
+        shown = page.locator(":target").first.locator(f"xpath={around}")
+        expect(shown).to_contain_text(words)
+        expect(shown).to_be_in_viewport()
+
+
 def renamed_headings(page: Page) -> None:
     """An old heading id is on its page once and opens the renamed heading, from its page and from the guide.
 
@@ -480,6 +528,19 @@ MOVED_PAGES = (
     (
         "concepts/shared/ground-response.html#bore-fields-and-pipe-configurations",
         "concepts/shared/bore-fields.html",
+    ),
+    (
+        "concepts/shared/ground-response.html#id4",
+        "validation/ground-response.html#ground-response-part-step-error",
+    ),
+    ("concepts/shared/ground-response.html#id5", "validation/ground-response.html#ground-response-checks-chart"),
+    ("concepts/shared/ground-response.html#id6", "validation/ground-response.html#ground-response-checks-chart"),
+    ("concepts/shared/ground-response.html#id7", "validation/ground-response.html#ground-response-checks-chart"),
+    ("concepts/shared/ground-response.html#id13", "concepts/shared/bore-fields.html#borehole-resistance-by-pipe"),
+    ("concepts/shared/ground-response.html#id14", "concepts/shared/bore-fields.html#ground-fields-chart"),
+    (
+        "concepts/models/ashpb.html#id1",
+        "concepts/shared/condensing-limit-charging.html#charging-verdicts-dry-coil",
     ),
     ("concepts/models/ashpb.html#ashpb-frost", "concepts/shared/frost.html#ashpb-frost"),
     ("concepts/models/ashpb.html#ashpb-frost-example", "concepts/shared/frost.html#ashpb-frost-example"),
@@ -1302,10 +1363,30 @@ def explore(page: Page) -> None:
     expect(page.locator("#day-time")).to_have_text("00:00")
 
 
-def charts(page: Page, root: Path) -> None:
-    """Every chart draws inside the page's width, and its cursor answers the keyboard."""
+#: The words of a chart that leave their drawing or lie on each other, for every option of its switches. A switch draws
+#: at once.
+ILLEGIBLE = """figures => figures.flatMap(figure => {
+    const found = () => [...figure.querySelectorAll(".tc-view svg")].flatMap(svg => {
+        const edge = svg.getBoundingClientRect();
+        const words = [...svg.querySelectorAll("text")].map(text => ({ text: text.textContent, box: text.getBoundingClientRect() }))
+            .filter(word => word.box.width);
+        const cut = words.filter(({ box }) => box.left < edge.left - 1 || box.right > edge.right + 1).map(word => word.text);
+        const on = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
+        const pairs = words.flatMap((word, i) => words.slice(i + 1).filter(other => on(word.box, other.box)).map(other => word.text + " | " + other.text));
+        return [...cut, ...pairs].map(text => figure.id + ": " + text);
+    });
+    return [...found(), ...[...figure.querySelectorAll(".tc-choice input")].flatMap(input => { input.click(); return found(); })];
+})"""
+
+
+def charts(page: Page, root: Path, mobile: bool) -> None:
+    """Every chart draws inside the page's width, all its words can be read, and its cursor answers the keyboard."""
     from playwright.sync_api import expect
 
+    usual = page.viewport_size
+    assert usual is not None
+    if mobile:
+        page.set_viewport_size({"width": 360, "height": usual["height"]})  # the narrowest phone has the least room
     drawn = 0
     for file in sorted(root.rglob("*.html")):
         if 'class="tmhp-chart' not in file.read_text(encoding="utf-8"):
@@ -1322,11 +1403,47 @@ def charts(page: Page, root: Path) -> None:
                 svg.getBoundingClientRect().right > figure.getBoundingClientRect().right + 1).map(() => figure.id))"""
         )
         assert not wide, (path, wide)
+        illegible = figures.evaluate_all(ILLEGIBLE)
+        assert not illegible, (path, sorted(set(illegible)))
         for slider in page.locator(".tmhp-chart .tc-slider input").all():
             before = slider.get_attribute("aria-valuetext")
             slider.press("End" if slider.input_value() != slider.get_attribute("max") else "Home")
             expect(slider).not_to_have_attribute("aria-valuetext", before or "")
     assert drawn >= 40, drawn
+    page.set_viewport_size(usual)
+
+
+def late_charts(page: Page) -> None:
+    """The place an address points to stays in view while the charts above it draw, until the reader moves."""
+    from playwright.sync_api import expect
+
+    figures = "**/_static/data/figures/*.json*"
+    waiting: list[Route] = []
+    page.route(figures, waiting.append)
+    for path, section in (
+        ("validation/part-load.html", "what-is-not-modelled"),
+        ("concepts/models/ashp.html", "fans-and-air"),
+        ("results/operating-limits.html", "discharge-temperature-control"),
+    ):
+        for reader in ("stays", "turns the wheel", "drags the scroll bar"):
+            page.goto("about:blank")
+            page.goto(f"{BASE}{path}#{section}")
+            page.wait_for_timeout(100)  # the page has taken its place
+            before = page.evaluate("scrollY")
+            if reader == "turns the wheel":
+                page.mouse.wheel(0, -400)
+            elif reader == "drags the scroll bar":
+                page.evaluate("scrollBy(0, -400)")
+            if reader != "stays":
+                page.wait_for_function("before => scrollY < before", arg=before)
+                page.wait_for_timeout(100)
+            while waiting:
+                waiting.pop().fallback()
+            expect(page.locator(".tmhp-chart:not(.is-ready)")).to_have_count(0)
+            page.wait_for_timeout(200)
+            top = page.locator(f"#{section}").evaluate("section => section.getBoundingClientRect().top")
+            assert (top < 160) == (reader == "stays"), (path, section, reader, top)  # under the page's header
+    page.unroute(figures)
 
 
 def operating_map(page: Page) -> None:
@@ -1772,6 +1889,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         navigation(page, mobile)
         model_bookmarks(page)
         renamed_headings(page)
+        renumbered_captions(page)
         moved_pages(page)
         model_tables(page, mobile)
         deprecated_arguments(page)
@@ -1788,7 +1906,8 @@ def check(browser: Browser, root: Path, width: int) -> None:
         cycle(page, root, mobile)
         result_keys(page)
         explore(page)
-        charts(page, root)
+        charts(page, root, mobile)
+        late_charts(page)
         operating_map(page)
         failure_reasons(page)
         validation(page, root)

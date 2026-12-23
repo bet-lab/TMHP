@@ -40,6 +40,7 @@ A request that needs a higher condensing temperature returns
 What else separates them:
 
 .. list-table:: Size of the compressor, climate effect and safety
+    :name: refrigerant-size-and-safety
     :header-rows: 1
     :widths: 24 34 20 22
 
@@ -176,6 +177,7 @@ tank to 58 °C. The steady calculation sets the tank temperature itself and is n
 affected.
 
 .. list-table:: 8 kW to a 55 °C tank at 5 °C outdoors
+    :name: refrigerant-sweep-result
     :header-rows: 1
     :widths: 34 16 17 16 17
 

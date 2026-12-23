@@ -265,6 +265,8 @@ moved_sections = {
         "ashpb-pv-ess-balance": "concepts/shared/subsystems#ashpb-pv-ess-balance",
         "ashpb-compressor-calibration": "tutorials/calibrate-compressor#ashpb-compressor-calibration",
         "calibrating-the-compressor-to-a-catalogue": "tutorials/calibrate-compressor",
+        # The table that left has a name of its own now; this was its numbered id.
+        "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-dry-coil",
     },
     "concepts/models/gshpb": {
         "gshpb-tank-backends": "concepts/shared/tank#gshpb-tank-backends",
@@ -290,6 +292,13 @@ moved_sections = {
     "concepts/shared/ground-response": {
         "checks": "validation/ground-response",
         "bore-fields-and-pipe-configurations": "concepts/shared/bore-fields",
+        # The numbered ids of the tables that left, and the chart or the named table that has their content now.
+        "id4": "validation/ground-response#ground-response-part-step-error",
+        "id5": "validation/ground-response#ground-response-checks-chart",
+        "id6": "validation/ground-response#ground-response-checks-chart",
+        "id7": "validation/ground-response#ground-response-checks-chart",
+        "id13": "concepts/shared/bore-fields#borehole-resistance-by-pipe",
+        "id14": "concepts/shared/bore-fields#ground-fields-chart",
     },
     "validation/index": {
         "capacity": "validation/ashpb-parity#capacity",
@@ -394,6 +403,37 @@ renamed_sections = {
     },
     "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
+}
+
+# Figures and tables whose only address was the number Sphinx gives a caption without a name (id1, id2, …). Such a
+# number passes to another caption as soon as one is added, taken out or named. Each published number stays, as a
+# second id, on the figure, table or section that shows its content now (``_keep_renamed_ids``); those whose content
+# left the page are in ``moved_sections``. The build refuses a number that a caption of the page has again: give that
+# caption a ``:name:``.
+renumbered_captions = {
+    "concepts/shared/ground-response": {
+        "id2": "ground-step-response-chart",
+        "id3": "ground-step-response-chart",
+        "id8": "ground-step-response-chart",
+        "id9": "ground-step-response-chart",
+        "id10": "ground-cycling-chart",
+        "id11": "ground-cycling-chart",
+        "id12": "ground-cycling-chart",
+    },
+    "getting-started/first-dynamic-simulation": {"id1": "first-day-run"},
+    "models/index": {"id1": "choose-a-model"},
+    "tutorials/borehole-field": {"id1": "borehole-field-arguments", "id2": "borehole-fields-result"},
+    "tutorials/swap-refrigerant": {"id1": "refrigerant-cycles"},
+    "tutorials/visualize-the-cycle": {"id1": "solved-cycle-diagrams", "id2": "solved-cycle-diagrams"},
+    "validation/defaults": {
+        "id3": "defaults-example",
+        "id4": "defaults-displacement",
+        "id5": "defaults-example",
+        "id6": "defaults-airflow-laws",
+        "id7": "defaults-fan-airflow",
+    },
+    "validation/index": {"id2": "catalogue-coverage"},
+    "validation/part-load": {"id1": "part-load-chart", "id2": "part-load-air-chart"},
 }
 
 # -- 404 page -----------------------------------------------------------------
@@ -510,7 +550,7 @@ def _keep_moved_sections(app: Sphinx, doctree: nodes.document, docname: str) -> 
     for anchor, target in moved.items():
         if anchor in doctree.ids:
             if re.fullmatch(r"id\d+", anchor):
-                continue  # a numbered id the page gave something else since: that element keeps it
+                raise ValueError(f"{docname}#{anchor} was a caption that left; name the one that has its number now")
             raise ValueError(f"{docname}#{anchor} is still on the page; drop it from moved_sections")
         page, _, fragment = target.partition("#")
         pages.setdefault(page, []).append((anchor, fragment))
@@ -524,7 +564,7 @@ def _keep_moved_sections(app: Sphinx, doctree: nodes.document, docname: str) -> 
 
 
 def _keep_renamed_ids(app: Sphinx, doctree: nodes.document) -> None:
-    """Give each renamed heading of ``renamed_sections`` its old id as a second id."""
+    """Keep each old id of ``renamed_sections`` and ``renumbered_captions`` as a second id of what it names now."""
     docname = app.env.docname
     for old, new in renamed_sections.get(docname, {}).items():
         section = doctree.ids.get(new)
@@ -534,6 +574,30 @@ def _keep_renamed_ids(app: Sphinx, doctree: nodes.document) -> None:
             raise ValueError(f"{docname}#{old} is still on the page; drop it from renamed_sections")
         section["ids"].append(old)
         doctree.ids[old] = section
+    for old, new in renumbered_captions.get(docname, {}).items():
+        shown = doctree.ids.get(new)
+        if shown is None:
+            raise ValueError(f"{docname}#{new} is not on the page; fix renumbered_captions")
+        if old in doctree.ids:
+            raise ValueError(f"{docname}#{old} is on the page again; name the caption that has this number now")
+        shown["ids"].append(old)
+        doctree.ids[old] = shown
+
+
+#: Marks a heading of a docstring until the page is read.
+_DOCSTRING_HEADING = "docstring-heading"
+
+
+def _address_docstring_headings(_app: Sphinx, doctree: nodes.document) -> None:
+    """Give each heading that ``_head_with_rubrics`` set the id of a section of its name, unless the page has it."""
+    for rubric in doctree.findall(nodes.rubric):
+        if _DOCSTRING_HEADING not in rubric["classes"]:
+            continue
+        rubric["classes"].remove(_DOCSTRING_HEADING)
+        anchor = nodes.make_id(rubric.astext())
+        if anchor and anchor not in doctree.ids:
+            rubric["ids"].append(anchor)
+            doctree.ids[anchor] = rubric
 
 
 def _viewcode_definitions(_app: Sphinx, module: str, _fullname: str) -> str | None:
@@ -750,7 +814,7 @@ def _head_with_rubrics(_app: Sphinx, what: str, _name: str, _obj: object, _optio
         heading = lines[i - 1]
         alone = i == 1 or not lines[i - 2].strip()
         if alone and heading[:1].strip() and re.fullmatch(r"([-=~])\1{2,}", lines[i].rstrip()):
-            lines[i - 1 : i + 1] = [f".. rubric:: {heading.strip()}", ""]
+            lines[i - 1 : i + 1] = [f".. rubric:: {heading.strip()}", f"   :class: {_DOCSTRING_HEADING}", ""]
 
 
 def _tables_its_constructor(what: str, obj: object) -> bool:
@@ -816,6 +880,7 @@ def setup(app: Sphinx) -> None:
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _keep_renamed_ids)
+    app.connect("doctree-read", _address_docstring_headings)
     app.connect("env-updated", _check_public_api)
     app.connect("doctree-resolved", _keep_model_bookmarks)
     app.connect("doctree-resolved", _keep_moved_sections)

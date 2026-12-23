@@ -78,6 +78,7 @@ Three views show what each length and count sets:
    :name: thermal-arguments
 
    .. list-table:: Thermal arguments of the field
+       :name: borehole-field-thermal-arguments
        :header-rows: 1
        :widths: 16 26 58
 
@@ -215,6 +216,7 @@ fields for four weeks: the default 200 m borehole, one of 100 m and one of
    liquid that leaves the heat pump while it runs.
 
 .. list-table:: 8 kW GSHPB, 4 L/min of hot water for 8 hours a day, four weeks in hourly steps
+    :name: borehole-fields-result
     :header-rows: 1
     :widths: 40 20 20 20
 

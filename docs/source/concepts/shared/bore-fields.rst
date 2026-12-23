@@ -104,6 +104,7 @@ What you can describe
     relation the models use. For the 2 × 2 field the two differ by 1 % after 30 years.
 
 .. list-table:: Borehole resistance by pipe: 24 L/min of water per borehole, 200 m deep, 160 mm wide [m·K/W]
+    :name: borehole-resistance-by-pipe
     :header-rows: 1
     :widths: 14 40 23 23
 

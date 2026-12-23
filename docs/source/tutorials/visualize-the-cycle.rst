@@ -73,6 +73,7 @@ same seven states for a complete machine. This one is an ASHPB (air-to-water)
 with R32 that delivers 8 kW to a 60 °C tank at 12 °C outdoors.
 
 .. figure:: ../_static/mollier_cycle_R32.svg
+    :name: solved-cycle-diagrams
     :alt: Refrigerant cycle of R32 in the ASHPB (air-to-water) on a P–h
         diagram on the left and on a T–s diagram on the right, with the tank
         water at 60 °C and the outdoor air at 12 °C.

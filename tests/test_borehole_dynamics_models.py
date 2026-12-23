@@ -149,12 +149,13 @@ def test_false_is_the_steady_borehole():
     # side was 15.939691, 15.819112, ... with 15 °C standard air (E_cmp 593.32, 602.46 W).
     # Re-recorded on the compressor maps of 2026-11-21 (#222): it was 15.939813, 15.819479, ...
     # (E_cmp 598.04, 607.16 W). Re-recorded on the default maps when the marker stopped holding those
-    # (#274): it was 15.938150, 15.814491, ... (E_cmp 620.29, 632.13 W).
-    wall = [16.0, 15.938182923415, 15.814591353735, 15.752816860639, 15.691085009941, 15.567664010111]
-    outlet = [16.0, 13.268515891801, 13.146763356624, 15.752816860639, 13.025098591363, 12.903521725445]
+    # (#274): it was 15.938150, 15.814491, ... (E_cmp 620.29, 632.13 W). Re-recorded with the superheat
+    # fixed (#373): it was 15.938183, 15.814591, ... (E_cmp 619.94, 631.70 W, evaporator approach 5.0 K).
+    wall = [16.0, 15.938444329225435, 15.815377141826518, 15.753865625202168, 15.692398329009562, 15.569508023613718]
+    outlet = [16.0, 13.28006651592466, 13.158906194486576, 15.753865625202195, 13.037837110101805, 12.916859407533195]
     np.testing.assert_allclose(out["T_bhe [°C]"].to_numpy()[:6], wall, rtol=0, atol=1e-6)
     np.testing.assert_allclose(out["T_bhe_f_out [°C]"].to_numpy()[:6], outlet, rtol=0, atol=1e-6)
-    np.testing.assert_allclose(out["E_cmp [W]"].to_numpy()[[1, 11]], [619.9363238161325, 631.7021480837983], rtol=1e-6)
+    np.testing.assert_allclose(out["E_cmp [W]"].to_numpy()[[1, 11]], [631.8460575973886, 644.0575280455655], rtol=1e-6)
 
 
 def test_default_falls_back_where_the_model_cannot_use_it():

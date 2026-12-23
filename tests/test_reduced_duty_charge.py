@@ -1575,12 +1575,15 @@ def test_a_limit_met_above_the_boiling_point_constructs_and_keeps_the_band(famil
     LMTD defaults, #311, 96.992 with them). With reduced duty the
     smallest duty meets the limit above 100 degC (the search handed ``analyze_steady`` a tank of
     103 degC and raised): the boiling point is the limit, and the band asked for is kept.
+    ``PR_cycle_max=15`` keeps the pressure ratio out of it: at the 7 degC outdoor air the band is
+    checked at, ASHPB meets the default ceiling of 11 at every duty.
     """
     cls, kwargs, source, _ = FAMILIES[family]
     kwargs = {
         **kwargs,
         "ref": "R600a",
         "T_cond_max": 104.0,
+        "PR_cycle_max": 15.0,
         "T_tank_w_lower_bound": 97.0,
         "T_tank_w_upper_bound": 100.0,
     }
@@ -2075,10 +2078,10 @@ R32_COLD = dict(ref="R32", hp_capacity=15000.0)
 R290_COLD = dict(ref="R290", hp_capacity=15000.0, T_tank_w_lower_bound=70.0, T_tank_w_upper_bound=72.0)
 #: Source states in which another limit governs the stretch: name -> (class, arguments, start tank, outdoor,
 #: source water, horizon, what withholds). The first two are the reviewers' source-water cases. With the suction
-#: dry at the set superheat (#357) the default R32 compressor's discharge limit holds the knee from -6 to 0 degC,
-#: and colder than that no R32 cycle runs at the knee; the reviewers' discharge cases (105 degC at 0 degC, 115 degC
-#: at -7 degC) leave no cycle at all near the cut-out now, and the speed-ceiling and pressure-ratio cases are the
-#: R290 unit's (its cut-out is 67.99 degC, hence the set points 70-72 degC). The default speed ceiling
+#: dry at the set superheat (#357, #373) the default R32 compressor's discharge limit holds the knee at -1 and
+#: 0 degC, and colder than that no R32 cycle runs at the knee; the reviewers' discharge cases (105 degC at 0 degC,
+#: 115 degC at -7 degC) leave no cycle at all near the cut-out now, and the speed-ceiling and pressure-ratio cases
+#: are the R290 unit's (its cut-out is 67.99 degC, hence the set points 70-72 degC). The default speed ceiling
 #: (120 rev/s) is not reached at the knee down to the outdoor temperature at which the pressure ratio is: the
 #: speed-ceiling case is a compressor with a lower ceiling.
 COMPETING = {
@@ -2109,11 +2112,11 @@ COMPETING = {
         600.0,
         "discharge_temperature",
     ),
-    "default R32 discharge limit at -6 degC": (
+    "default R32 discharge limit at -1 degC": (
         tmhp.AirSourceHeatPumpBoiler,
         dict(R32_COLD, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0),
         57.0,
-        -6.0,
+        -1.0,
         None,
         600.0,
         "discharge_temperature",
@@ -2127,13 +2130,12 @@ COMPETING = {
         600.0,
         "compressor",
     ),
-    # With the default wet outdoor coil the outdoor coil withholds the R290 charging at -14 degC, before the
-    # pressure ratio does; from -15 to -20 degC it is the pressure ratio.
-    "R290 pressure-ratio limit at -18 degC": (
+    # The pressure ratio withholds the R290 charging from -13 to -16 degC; colder, no cycle runs at the knee.
+    "R290 pressure-ratio limit at -15 degC": (
         tmhp.AirSourceHeatPumpBoiler,
         R290_COLD,
         67.0,
-        -18.0,
+        -15.0,
         None,
         600.0,
         "pressure_ratio",
@@ -2212,17 +2214,14 @@ def test_the_verdict_follows_the_source_state_of_each_step():
     """Outdoor air moving across the point where the pressure-ratio limit starts to hold the knee.
 
     R290, 15 kW, set points 70-72 degC: at -8 degC the condensing limit governs the stretch; at
-    -18 degC the pressure ratio is at its ceiling at the knee, short of the nameplate duty, and the
+    -15 degC the pressure ratio is at its ceiling at the knee, short of the nameplate duty, and the
     charging is withheld. Every step is that of its own outdoor state: on the limit at -8 degC,
-    and at -18 degC the step a ``"stop"`` model with the same band takes from the same state.
-    At -14 degC the outdoor coil withholds the charging instead, before the pressure ratio does.
-    (R32 before #357; with its suction dry at the set superheat no R32 cycle runs at the knee
-    below -6 degC.)
+    and at -15 degC the step a ``"stop"`` model with the same band takes from the same state.
     """
     kwargs = R290_COLD
     m = _quiet(tmhp.AirSourceHeatPumpBoiler, **kwargs, condensing_limit_control="reduce_duty")
     stop = _stop_model_with_the_band_of(tmhp.AirSourceHeatPumpBoiler, kwargs, m)
-    outdoor = [-8.0, -18.0, -18.0, -8.0, -18.0, -8.0, -8.0]
+    outdoor = [-8.0, -15.0, -15.0, -8.0, -15.0, -8.0, -8.0]
     state, rows = m.make_initial_state(67.0), []
     for i, T0 in enumerate(outdoor):
         inputs = dict(n=i, current_time_s=i * 120.0, T0=T0, dV_mix_w_out=0.0, T_sup_w=15.0, T_sur=20.0)
@@ -2280,18 +2279,17 @@ def test_a_boiling_stop_of_a_model_is_not_flagged_as_withheld():
 
 # ---- a limit between the three points of the check ----
 
-#: The final review's case: the default R290 water-source unit with a discharge limit of 92.408 degC and a
-#: compressor whose efficiency dips around 35 rev/s. At the knee (49.5 rev/s), the middle (30.9 rev/s)
+#: The final review's case: the default R290 water-source unit with a discharge limit of 97 degC and a
+#: compressor whose efficiency dips around 35 rev/s. At the knee (49.1 rev/s), the middle (31.2 rev/s)
 #: and the stop (15.0 rev/s) of the stretch at 16 degC source water the cycle delivers the condensing limit's duty;
-#: between the knee and the middle (seen from 69.18 to 70.04 degC) the discharge limit holds it below that. (With the
-#: discharge-temperature control before #357, a source-heat-exchanger limit seen from 69.24 to 69.41 degC.)
+#: between the knee and the middle (seen from 69.35 to 70.26 degC) the discharge limit holds it below that.
 #: The dip is on eta_ov with the map's f_loss: eta_ov = (0.8 - 0.4 exp(-((N - 35) / 3)^2)) (1 - f_loss), the
 #: compressor this case was found with (until #274 an isentropic efficiency 0.8 - 0.4 exp(...) beside the maps).
 BETWEEN_COMPRESSOR = CompressorDouble(
     eta_ov=lambda pr, rps, te: (0.8 - 0.4 * math.exp(-(((rps - 35.0) / 3.0) ** 2))) * (1.0 - map_f_loss(pr, rps))
 )
 BETWEEN_KW = dict(
-    T_dis_max=92.408,
+    T_dis_max=97.0,
     T_tank_w_lower_bound=72.0,
     T_tank_w_upper_bound=73.0,
 )
@@ -2335,9 +2333,7 @@ def test_the_three_points_of_the_check_do_not_see_a_limit_between_them(between_t
     """The stretch qualifies: knee, middle and stop each deliver the condensing limit's duty, under no other limit."""
     for dt in STEPS:
         _, _, cycles, (floor, reason), m = between_the_samples[dt]
-        # 2447.3 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 2454.1 before the rating-point
-        # LMTD defaults (#311)
-        assert reason is None and floor == pytest.approx(2452.56, rel=1e-4), dt
+        assert reason is None and floor == pytest.approx(2236.98, rel=1e-4), dt
         knee, reach = condensing_tank_cutout(m), condensing_tank_reach(m)
         stop = reach - floor / m.K_tank_hx
         first = cycles[0][0]
@@ -2354,19 +2350,17 @@ def test_a_limit_between_the_three_points_withholds_the_steps_whose_cycle_lands_
     """60 s steps: the cycle of nearly every step lands where the other limit acts, and it is withheld.
 
     Their stretch on the limit would start at 68.95 degC; its mean (69.41 degC in the first step)
-    asks for 6377 W and the cycle delivers 5341 W, held by the discharge limit. Each such row says
+    asks for 6377 W and the cycle delivers 5381 W, held by the discharge limit. Each such row says
     ``reduced_duty_withheld == "cycle"`` and is the row of the ``"stop"`` model with the same band
     (the compressor stays off above the nameplate cut-out), every column. The tank cools a little
-    in each of them; after 45 the cycle of one step is clear of the limit and it charges on the
-    condensing limit, to 69.63 degC, and the cycles of the steps after it land on the limit again.
-    (Before #357, with the discharge-temperature control, 34 steps were withheld and the charge
-    then ran on to the set point.)
+    in each of them; after 21 the cycle of one step is clear of the limit and it charges on the
+    condensing limit, to 69.75 degC, and the cycles of the steps after it land on the limit again.
     """
     df, reference, cycles, _, _ = between_the_samples[60.0]
     withheld = df.index[df["reduced_duty_withheld"].notna()].tolist()
     charged = [i for i in range(len(df)) if i not in withheld]
     # One step charges (the count and the step depend on where a step's mean lands).
-    assert len(charged) == 1 and 40 <= charged[0] <= 50, charged
+    assert len(charged) == 1 and 16 <= charged[0] <= 26, charged
     assert set(df["reduced_duty_withheld"].dropna()) == {BINDING_CYCLE}
     rows = df.iloc[withheld]
     assert (rows["hp_stop_reason"] == STOP_CONDENSING_LIMIT).all() and (rows["reduced_duty_fraction [-]"] == 0.0).all()
@@ -2390,11 +2384,11 @@ def test_a_limit_between_the_three_points_withholds_the_steps_whose_cycle_lands_
     # The cycle that withheld the first step: at the mean of its stretch on the limit, short of the duty asked.
     step, T_mean, asked, got, binding = next(c for c in cycles[3:] if c[0] == 0)
     assert T_mean == pytest.approx(69.414, abs=2e-3) and asked == pytest.approx(6377.0, rel=1e-3)
-    assert got < asked * (1.0 - DUTY_MATCH_RTOL) and got == pytest.approx(5341.0, rel=2e-3)
+    assert got < asked * (1.0 - DUTY_MATCH_RTOL) and got == pytest.approx(5380.6, rel=2e-3)
     assert binding == BINDING_DISCHARGE
     # The step that charges does so on the condensing limit.
     row = df.iloc[charged[0]]
-    assert row["reduced_duty_fraction [-]"] > 0.0 and row["T_tank_w [°C]"] == pytest.approx(69.63, abs=0.01)
+    assert row["reduced_duty_fraction [-]"] > 0.0 and row["T_tank_w [°C]"] == pytest.approx(69.75, abs=0.01)
 
 
 @pytest.mark.xdist_group("limit-between-the-samples")
@@ -2402,9 +2396,8 @@ def test_such_a_limit_makes_the_charge_depend_on_the_step(between_the_samples):
     """600 s and 3600 s steps have the mean of their stretch elsewhere, and charge without a withheld row.
 
     The documented exception to the step-size agreement of a qualified charge: the 60 s run ends
-    the hour 2.96 K cooler and delivers 24 % of the heat and 23 % of the electricity of the longer
-    ones (which agree with each other), because 59 of its 60 steps are withheld. (Before #357,
-    with the discharge-temperature control: 0.21 K, 4.8 % and 8.1 %, 34 steps withheld.)
+    the hour 3.14 K cooler and delivers 23 % of the heat and 22 % of the electricity of the longer
+    ones (which agree with each other), because 59 of its 60 steps are withheld.
     """
     totals = {}
     for dt in STEPS:
@@ -2416,11 +2409,11 @@ def test_such_a_limit_makes_the_charge_depend_on_the_step(between_the_samples):
             int(df["reduced_duty_withheld"].notna().sum()),
         )
     assert totals[600.0][3] == 0 and totals[3600.0][3] == 0 and totals[60.0][3] == 59
-    assert totals[60.0][:3] == pytest.approx((69.552, 0.11083, 0.04351), rel=1e-2, abs=0.03)
-    assert totals[600.0][:3] == pytest.approx((72.513, 0.45998, 0.18595), rel=2e-3, abs=5e-3)
-    assert totals[3600.0][:3] == pytest.approx((72.514, 0.45998, 0.18595), rel=2e-3, abs=5e-3)
+    assert totals[60.0][:3] == pytest.approx((69.528, 0.10841, 0.04407), rel=1e-2, abs=0.03)
+    assert totals[600.0][:3] == pytest.approx((72.668, 0.47829, 0.20100), rel=2e-3, abs=5e-3)
+    assert totals[3600.0][:3] == pytest.approx((72.669, 0.47829, 0.20100), rel=2e-3, abs=5e-3)
     # The two longer step sizes agree as a qualified charge does; the 60 s run does not.
     assert totals[3600.0][1] == pytest.approx(totals[600.0][1], rel=1e-3)
-    assert 2.8 < totals[600.0][0] - totals[60.0][0] < 3.1
-    assert 0.22 < totals[60.0][1] / totals[600.0][1] < 0.26
-    assert 0.21 < totals[60.0][2] / totals[600.0][2] < 0.25
+    assert 3.0 < totals[600.0][0] - totals[60.0][0] < 3.3
+    assert 0.21 < totals[60.0][1] / totals[600.0][1] < 0.25
+    assert 0.20 < totals[60.0][2] / totals[600.0][2] < 0.24

@@ -62,9 +62,9 @@ def test_default_unit_converges_near_rating(hp, load, room, wall):
         assert available == pytest.approx(required, rel=1e-4)
     else:
         # Spare ground-HX capacity only at the cooling pressure-ratio floor
-        # (head-pressure control) or at the smallest searched approach.
+        # (head-pressure control) or at the smallest approach that superheats the vapour.
         assert available > required
-        assert row["pr_floor_active"] or row["ground_approach [K]"] == pytest.approx(1.0)
+        assert row["pr_floor_active"] or row["ground_approach [K]"] == pytest.approx(hp.dT_superheat + hp.dT_hx_min)
     assert 1.0 < row["cop_sys [-]"] < row["cop_ref [-]"]
     assert row["T_ref_evap_sat [°C]"] < row["T_ref_cond_sat_l [°C]"]
 

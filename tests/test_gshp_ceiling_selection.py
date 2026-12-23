@@ -16,14 +16,13 @@ the one of least total input is the operating point.
 On the compressor maps of 2026-11-21 (#222) the flat-out heat of that R1234yf
 point falls by 0.46 % across the band, so the largest airflow delivers the most
 heat as well and the ranking no longer depends on a few watts. The scenarios are
-pinned where the heat is flat again: R1234ze(E) at a -2 °C borehole wall and an
-18 °C room, where it varies by 0.02 % across the band while the input rises by
-4 %. A band whose largest airflow delivers more than 0.5 % less than the
-starved end (heat rising with the approach) is not found on these maps at a
-point that runs: for R1234ze(E) the shortfall exceeds 0.5 % only at a borehole
-wall of -15 °C with a room of 10 °C or less, below the lowest temperature of the
-default loop liquid (-8 °C for MEG 25 %), and the unit is off there. That case is
-examined with efficiencies constructed to give it.
+pinned where the heat is flat again: R1234ze(E) at a 0 °C borehole wall and an
+18 °C room, where it varies by 0.01 % across the band while the input rises by
+2.5 %. A band whose largest airflow delivers more than 0.5 % less than the
+starved end (heat rising with the approach) is not found on these maps: for
+R1234ze(E) the shortfall is 0.4 % at most, at a borehole wall of -15 °C and a
+room of 10 °C (walls of -15 to 1 °C, rooms of 5 to 26 °C). That case is examined
+with efficiencies constructed to give it.
 """
 
 import warnings
@@ -43,7 +42,7 @@ pytestmark = [
     pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED),
 ]  # scenarios pinned on the earlier default machine: tests/conftest.py
 
-POINT = dict(T0=0.0, T_a_room=18.0, T_bhe_wall=-2.0)
+POINT = dict(T0=0.0, T_a_room=18.0, T_bhe_wall=0.0)
 #: Relative heat within which two flat-out candidates deliver the same ceiling.
 TOL = 5e-3
 
@@ -80,7 +79,7 @@ def test_flat_out_heat_is_flat_and_the_input_is_not(flat_out_unit):
     power = [c[2] for c in _flat_out_candidates(flat_out_unit, POINT)]
     assert len(heat) >= 4
     assert (max(heat) - min(heat)) / max(heat) < 0.2 * TOL
-    assert (max(power) - min(power)) / min(power) > 0.03
+    assert (max(power) - min(power)) / min(power) > 0.02
 
 
 def test_ceiling_is_the_least_input_candidate_among_the_largest_heat(flat_out_unit):

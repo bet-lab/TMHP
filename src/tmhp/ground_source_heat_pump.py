@@ -43,6 +43,14 @@ from ._opt_utils import (
     margin_feasible_interval,
     operating_point_objective,
 )
+from ._superheat import (
+    EVAPORATOR_APPROACH_MAX_K,
+    approach_samples,
+    cycle_superheat,
+    evaporator_approach_min,
+    liquid_subcooling,
+    spare_evaporator_area,
+)
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
 from .borehole_capacity import configure_borehole_dynamics
@@ -65,6 +73,7 @@ from .compressor_envelope import (
     resolve_discharge_temp_max,
     resolve_x_suction_min,
     steady_envelope,
+    superheat_rule,
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import CAPACITY_CLAMPED_MAX, solve_compressor_speed
@@ -192,6 +201,18 @@ class _StepWall:
         if abs(delta) > 1e-6:
             rise += delta * self._own
         return self._model.Ts_K - rise
+
+
+def _evaporator_point(model: Any, row: Mapping[str, Any]) -> tuple[Mapping[str, Any], float] | None:
+    """Running row and its evaporator approach [K], for :func:`~tmhp.compressor_envelope.superheat_rule`.
+
+    The evaporator is the ground heat exchanger in heating and the indoor coil in cooling.
+    """
+    if not row.get("hp_is_on") or row.get("failure_reason", "none") != "none":
+        return None
+    if row["mode"] == "heating":
+        return row, float(row["ground_approach [K]"])
+    return row, float(row["T_a_room [°C]"]) - float(row["T_ref_evap_sat [°C]"])
 
 
 class _IndoorSearch:
@@ -532,17 +553,19 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` and ``ref``, ``hp_capacity / (rho_1 * dh * eta_v * N)`` at the catalogue rating point of
             inverter twin-rotary compressors, recorded in ``default_input_estimates["V_cmp_ref"]``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet. The cycle uses
-            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``. A discharge above ``T_dis_max`` lowers it
-            only where ``x_suction_min`` is below 1.
+            Suction superheat the expansion valve holds at the evaporator outlet. Every operating point has it, so the
+            evaporator approach (the fluid entering the evaporator less the evaporating temperature) is at least
+            ``dT_superheat + dT_hx_min``: a heat exchanger that would carry the duty at a smaller one runs there, and the
+            evaporating temperature is lower for it. A discharge above ``T_dis_max`` lowers the superheat only where
+            ``x_suction_min`` is below 1.
         dT_subcool [K]
-            Liquid subcooling at the condenser outlet. The cycle uses
-            ``min(dT_subcool, max(0, condenser approach - dT_hx_min))``.
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``: a small
+            condenser approach runs with less subcooling, down to 0.
         dT_hx_min [K]
-            Temperature difference that caps the superheat and the subcooling, in operation and at the rating
-            condition: each is cut to its heat exchanger's approach less ``dT_hx_min``, and to 0 where that is
-            negative. It does not bound the approach itself: a smaller approach runs with no superheat or
-            subcooling.
+            Smallest temperature difference between the refrigerant leaving a heat exchanger and the fluid entering it.
+            In the evaporator it sets the smallest approach, ``dT_superheat + dT_hx_min``, which must be below
+            20 K in heating and below ``indoor_approach_max_K`` in cooling (ValueError otherwise). In the
+            condenser it caps the subcooling.
         hp_capacity [W]
             Rated capacity: the indoor-coil duty the unit delivers at the rating condition (``rated_condition``)
             at the rated speed. It fixes ``rps_rated`` when that is None and sizes every capacity-based default
@@ -641,7 +664,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             and finite.
         indoor_approach_min_K [K]
             Smallest indoor-coil approach the operating-point search tries: the condensing temperature above the
-            room air in heating, the room air above the evaporating temperature in cooling. Require finite
+            room air in heating, the room air above the evaporating temperature in cooling, where the search starts at
+            ``dT_superheat + dT_hx_min`` if that is larger. Require finite
             ``0 < indoor_approach_min_K < indoor_approach_max_K`` (ValueError otherwise).
         indoor_approach_max_K [K]
             Largest indoor-coil approach the operating-point search tries.
@@ -980,6 +1004,10 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
+        #: Suction superheat the control holds in it [K] (None: the control does not act).
+        self._superheat_held: float | None = None
+        #: Smallest evaporator approach of the search [K] (None: the one ``dT_superheat`` needs; `superheat_rule`).
+        self._evaporator_floor: float | None = None
 
         # --- 3. Indoor unit fan ---
         # The rated airflow is the unit's largest: with none given it is the
@@ -1348,8 +1376,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # pressure-ratio floor (PR_cycle_min); a separate fixed minimum lift is
         # redundant and non-transferable across refrigerants/operating levels.
 
-        actual_dT_subcool: float = min(self.dT_subcool, max(0.0, dT_ref_cond - self.dT_hx_min))
-        actual_dT_superheat: float = min(self.dT_superheat, max(0.0, dT_ref_evap - self.dT_hx_min))
+        actual_dT_subcool = liquid_subcooling(self.dT_subcool, dT_ref_cond, self.dT_hx_min)
+        actual_dT_superheat = cycle_superheat(self, dT_ref_evap)
 
         # The cycle without its discharge state: pressures, suction state and
         # isentropic discharge enthalpy are what the speed solve needs, and the
@@ -1400,7 +1428,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # available subcooling must follow that projected temperature,
                 # not the pre-projection trial approach used by the HX search.
                 sink_K = cu.C2K(T_a_room) if mode == "heating" else T_source_K
-                actual_dT_subcool = min(self.dT_subcool, max(0.0, T_cond_sat_K - sink_K - self.dT_hx_min))
+                actual_dT_subcool = liquid_subcooling(self.dT_subcool, T_cond_sat_K - sink_K, self.dT_hx_min)
                 cycle_states, h_isen = calc_ref_state_without_discharge(
                     T_evap_sat_K,
                     T_cond_sat_K,
@@ -1501,6 +1529,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 custom_fan_curve=not is_generic_fan_curve(self.vsd_coeffs_iu),
                 is_active=is_active,
                 rho_air="inlet",
+                spare_area=spare_evaporator_area(self, dT_ref_evap, self.indoor_approach_min_K),
             )
         elif mode == "heating":
             iu_hx = calc_HX_perf_for_target_heat(
@@ -1651,6 +1680,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             UA_ground_actual,
             Q_ground_available,
             result["Q_ref_ground [W]"],
+            spare_area=mode == "heating" and spare_evaporator_area(self, dT_ref_evap, self._GROUND_APPROACH_BOUNDS[0]),
         )
         if speed_clamp_is_failure is None:
             speed_clamp_is_failure = bool(self._ground_settings["active"] or source_temperature_K is not None)
@@ -1715,6 +1745,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """At fixed flow, close the ground HX and optimize the indoor approach."""
         cache: dict[float, dict] = {}
         minimum_ground_cache: dict[float, dict | None] = {}
+        ground_bounds = self._ground_approach_range(Q_r_iu)
 
         def evaluate_ground(load_approach: float, ground_approach: float) -> dict | None:
             evap, cond = (ground_approach, load_approach) if Q_r_iu < 0 else (load_approach, ground_approach)
@@ -1739,6 +1770,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     lambda ground: evaluate_ground(load_approach, ground),
                     "Q_ref_iu [W]",
                     abs(Q_r_iu),
+                    ground_bounds,
                 )
                 if cache[load_approach].get("failure_reason") == "cycle_invalid" and self._last_pr_event is not None:
                     cache[load_approach]["failure_reason"] = (
@@ -1752,8 +1784,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             row = evaluate_load_approach(float(x))
             return float(row["E_tot [W]"]) if row.get("converged", False) else 1e30
 
-        grid = np.linspace(self.indoor_approach_min_K, self.indoor_approach_max_K, 7)
-        powers = [objective(float(x)) for x in grid]
+        grid = self._indoor_samples(Q_r_iu, 7)
+        powers = [objective(x) for x in grid]
 
         # PR-floor projection makes the ground-HX duty residual flat in ground
         # approach, creating a narrow feasible boundary in indoor approach.
@@ -1761,7 +1793,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # can otherwise miss it and return a higher-power point just above PRmin.
         def minimum_ground_residual(load_approach: float) -> float:
             if load_approach not in minimum_ground_cache:
-                minimum_ground_cache[load_approach] = evaluate_ground(load_approach, 1.0)
+                minimum_ground_cache[load_approach] = evaluate_ground(load_approach, ground_bounds[0])
             row = minimum_ground_cache[load_approach]
             if row is None:
                 raise ValueError("Invalid cycle at minimum ground approach")
@@ -1843,6 +1875,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return self._report_part_load(result, arguments["Q_r_iu"])
 
     @source_freeze_limited(duty_arg="Q_r_iu", off="_freeze_off", delivered_key="Q_ref_iu [W]")
+    @superheat_rule(_evaporator_point)
     def _solve_ground_flow(
         self,
         Q_r_iu: float,
@@ -1878,7 +1911,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # =============================================================
 
     #: Ground-side approach search range [K]; the coupled solver uses the same.
-    _GROUND_APPROACH_BOUNDS: tuple[float, float] = (1.0, 20.0)
+    #: In heating it starts where the superheat admits it (:meth:`_ground_approach_range`).
+    _GROUND_APPROACH_BOUNDS: tuple[float, float] = (1.0, EVAPORATOR_APPROACH_MAX_K)
     #: Coarse indoor-approach samples. They only locate the feasible band; its
     #: edges are then solved from the fan capacity margins, so a band narrower
     #: than the spacing (narrow or fixed fan range) is not missed.
@@ -1895,10 +1929,26 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     _FLUID_TEMPERATURE_TOL_K = 1e-5
     #: Ground-side closures that describe a physical operating state. Spare
     #: ground-HX capacity is accepted in two places only: at the smallest
-    #: approach searched, and in cooling at the compressor pressure-ratio
+    #: approach searched (in heating the one the superheat needs,
+    #: :mod:`tmhp._superheat`), and in cooling at the compressor pressure-ratio
     #: floor, where the condensing pressure is held up (head-pressure control:
     #: the condenser runs partly flooded) instead of following the ground loop.
     _BALANCED = frozenset({"equality", "slack_bound", "slack_floor"})
+
+    def _ground_approach_range(self, Q_r_iu: float) -> tuple[float, float]:
+        """Ground-side approaches searched for a request [K]: an evaporator in heating, a condenser in cooling."""
+        lo, hi = self._GROUND_APPROACH_BOUNDS
+        return (evaporator_approach_min(self, lo) if Q_r_iu < 0 else lo), hi
+
+    def _indoor_approach_range(self, Q_r_iu: float) -> tuple[float, float]:
+        """Indoor approaches searched for a request [K]: an evaporator in cooling, a condenser in heating."""
+        lo = self.indoor_approach_min_K
+        return (evaporator_approach_min(self, lo) if Q_r_iu > 0 else lo), self.indoor_approach_max_K
+
+    def _indoor_samples(self, Q_r_iu: float, count: int) -> tuple[float, ...]:
+        """Coarse indoor approaches of a search [K]."""
+        bounds = (self.indoor_approach_min_K, self.indoor_approach_max_K)
+        return approach_samples(bounds, self._indoor_approach_range(Q_r_iu)[0], count)
 
     def _ground_conductance(self, mode: str, ground_flow_ratio: float = 1.0) -> tuple[dict, float]:
         """Loop state and ε·ṁ·c_p of the ground HX at a fixed loop flow [W/K] (the reference flow by default)."""
@@ -1949,7 +1999,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         heating = Q_r_iu < 0
         fluid = self.source_fluid
-        lo, hi = self._GROUND_APPROACH_BOUNDS
+        lo, hi = self._ground_approach_range(Q_r_iu)
         loop, conductance = self._ground_conductance("heating" if heating else "cooling", ground_flow_ratio)
         # Ground duty is the indoor duty minus (heating) or plus (cooling) the
         # compressor work; a COP near 4 is a starting guess only.
@@ -2095,6 +2145,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         return "not_closed", row, g, T_out
 
     @source_freeze_limited(duty_arg="Q_r_iu", off="_freeze_off", delivered_key="Q_ref_iu [W]")
+    @superheat_rule(_evaporator_point)
     def _solve_operating_point(
         self,
         Q_r_iu: float,
@@ -2356,13 +2407,13 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         around the best sample is searched for the least objective; with it
         the search stops at the first accepted point.
         """
-        lo_i, hi_i = self.indoor_approach_min_K, self.indoor_approach_max_K
+        lo_i, hi_i = self._indoor_approach_range(search.Q_r_iu)
         if accept is not None and seed is not None and accept(seed):
             return
-        for x in np.linspace(lo_i, hi_i, self._INDOOR_GRID_POINTS):
-            if accept is not None and accept(float(x)):
+        for x in self._indoor_samples(search.Q_r_iu, self._INDOOR_GRID_POINTS):
+            if accept is not None and accept(x):
                 return
-            search(float(x))
+            search(x)
         samples = sorted(x for x in search.rows if lo_i <= x <= hi_i)
         feasible = [x for x in samples if search.feasible(x)]
         if feasible:
@@ -2449,7 +2500,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         edge delivers less than that, the approach at which the heat reaches
         the band is solved, so the choice moves continuously with the inputs.
         """
-        lo_i, hi_i = self.indoor_approach_min_K, self.indoor_approach_max_K
+        lo_i, hi_i = self._indoor_approach_range(search.Q_r_iu)
 
         def flat_out(x: float) -> dict | None:
             value, _, row = search.entry(x)

@@ -47,9 +47,8 @@ Discharge temperature (``T_dis_max``)
 
     By default the suction state is not moved to hold the limit
     (``x_suction_min=1``). Every family solves the cycle with a dry suction at
-    the superheat ``dT_superheat`` it is given (5 K by default), capped only by
-    the evaporator approach less ``dT_hx_min``; the discharge temperature is a
-    result of that cycle and is checked against ``T_dis_max``
+    the superheat ``dT_superheat`` it is given (5 K by default); the discharge
+    temperature is a result of that cycle and is checked against ``T_dis_max``
     (:func:`envelope_checked`). A unit whose discharge is too hot at the
     requested duty runs at a smaller duty or stops. Liquid or vapour injection
     is not modelled.
@@ -249,11 +248,12 @@ from scipy.optimize import brentq
 
 from . import calc_util as cu
 from ._capacity_binding import BINDING_CONDENSING as _BINDING_CONDENSING
+from ._superheat import ANY_APPROACH, superheat_approach
 from .compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
 from .compressor_speed import CAPACITY_CLAMPED_MAX
 from .dynamic_context import DUTY_MATCH_RTOL, T_WATER_BOIL_C
 from .min_capacity import is_below_min_capacity
-from .operating_limits import OperatingLimitWarning
+from .operating_limits import OperatingLimitWarning, own_notes
 from .refrigerant import _props
 
 __all__ = [
@@ -315,6 +315,7 @@ __all__ = [
     "X_SUCTION_DRY",
     "resolve_x_suction_min",
     "envelope_checked",
+    "superheat_rule",
     "SUPERHEAT_KEY",
     "QUALITY_KEY",
     "CONTROL_KEY",
@@ -1164,7 +1165,7 @@ _F = TypeVar("_F", bound=Callable[..., Any])
 # ---------------------------------------------------------------------------
 
 #: Result keys the check adds to every running cycle state (all five families): the suction superheat the cycle
-#: was solved with, ``dT_superheat`` or less where the evaporator approach caps it ...
+#: was solved with, ``dT_superheat`` or less where the discharge-temperature control lowers it ...
 SUPERHEAT_KEY = "dT_ref_superheat [K]"
 #: ... its suction vapour quality, below 1 only where the discharge-temperature control wets the suction ...
 QUALITY_KEY = "quality_ref_cmp_in [-]"
@@ -1227,9 +1228,9 @@ def envelope_checked(reject: bool) -> Callable[[_F], _F]:
     """Wrap a family's cycle evaluation with the envelope check of the candidate it solves.
 
     The wrapped method evaluates one candidate operating point; it reads the
-    suction superheat from ``self.dT_superheat``, capped by the evaporator
-    approach less ``self.dT_hx_min``, and the suction quality from
-    ``self._x_suction`` (1: dry). Every running state gets
+    suction superheat from :func:`tmhp._superheat.cycle_superheat`
+    (``self.dT_superheat``, or what the control holds) and the suction
+    quality from ``self._x_suction`` (1: dry). Every running state gets
     :data:`SUPERHEAT_KEY`, :data:`QUALITY_KEY` and :data:`CONTROL_KEY`.
 
     Where the state discharges above ``self.T_dis_max``, the
@@ -1311,8 +1312,8 @@ def _hold_discharge(
     diags: dict[int, dict] = {}
 
     def at(superheat: float, quality: float) -> dict | None:
-        saved = (model.dT_superheat, model._x_suction)
-        model.dT_superheat, model._x_suction = superheat, quality
+        saved = (model._superheat_held, model._x_suction)
+        model._superheat_held, model._x_suction = superheat, quality
         call_kwargs = dict(kwargs)
         fresh: dict = {}
         if diag_out is not None:
@@ -1322,7 +1323,7 @@ def _hold_discharge(
         except ValueError:
             return None
         finally:
-            model.dT_superheat, model._x_suction = saved
+            model._superheat_held, model._x_suction = saved
         solved = _solved_cycle(state)
         if not isinstance(state, dict) or solved is None or not math.isfinite(_discharge(solved)):
             return None
@@ -1531,6 +1532,112 @@ def _control_bracketed(
     return state, inside(state)
 
 
+# --- Which evaporator approaches the control opens ---
+
+#: Width at which the search for the smallest approach the control admits stops [K].
+_CONTROL_APPROACH_XTOL_K = 5e-3
+#: What a solve leaves on its model besides its result; kept with the solve that is returned.
+_SOLVE_RECORDS = (
+    "_last_pr_event",
+    "_last_cycle_failure_reason",
+    "_solve_bound_at_speed_floor",
+    "_refused_from_below",
+    "_condensing_rejected",
+    "_opt_evals",
+)
+
+
+def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | None]) -> Callable[[_F], _F]:
+    """Apply the evaporator-approach rule to a family's operating-point search while the discharge control is on.
+
+    The vapour leaves the evaporator no hotter than the entering source fluid
+    less ``dT_hx_min``, so an operating point with the superheat
+    ``dT_superheat`` has an evaporator approach of at least
+    ``dT_superheat + dT_hx_min`` (:mod:`tmhp._superheat`). The search applies
+    that bound by itself, and with the control off (``x_suction_min = 1``, or
+    ``T_dis_max=None``) nothing else is to be done: the search runs once.
+
+    With the control on, a smaller approach is an operating point too where the
+    control has lowered the superheat to what the approach admits, to hold
+    ``T_dis_max``. Where the discharge is below the limit with the largest
+    superheat the approach admits, the valve is back on superheat control and
+    the evaporating temperature falls, so that approach is not one. The
+    discharge temperature falls with the approach; the approaches the control
+    opens are therefore one interval below the bound. The search
+
+    1. runs with the bound. A result the control did not act on is the result
+       with the control off, and it is returned;
+    2. otherwise runs over every approach. A result the control acts on is an
+       operating point;
+    3. where it does not act on that one, takes the lower end of the interval
+       (bisection, :data:`_CONTROL_APPROACH_XTOL_K`).
+
+    ``read(self, result)`` gives the running state in a result of the search and
+    its evaporator approach [K], or ``None`` for a result that does not run.
+    """
+
+    def decorate(function: _F) -> _F:
+        @wraps(function)
+        def wrapped(self: Any, *args: Any, **kwargs: Any) -> Any:
+            control = self.T_dis_max is not None and self.x_suction_min < X_SUCTION_DRY
+            if not control or self._evaporator_floor is not None:
+                return function(self, *args, **kwargs)
+            return _solve_with_control(self, lambda: function(self, *args, **kwargs), read)
+
+        return cast(_F, wrapped)
+
+    return decorate
+
+
+def _solve_with_control(
+    model: Any, solve: Callable[[], Any], read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | None]
+) -> Any:
+    """The operating point of ``solve()`` under :func:`superheat_rule`."""
+
+    def solved(smallest: float) -> tuple[bool, bool, float, Callable[[], Any]]:
+        """``(runs, controlled, approach, take)`` of the search from ``smallest`` up."""
+        model._evaporator_floor = smallest
+        try:
+            with own_notes() as keep_notes:
+                result = solve()
+        finally:
+            model._evaporator_floor = None
+        records = {name: getattr(model, name) for name in _SOLVE_RECORDS if hasattr(model, name)}
+
+        def take() -> Any:
+            keep_notes()
+            for name, value in records.items():
+                setattr(model, name, value)
+            return result
+
+        point = read(model, result)
+        if point is None:
+            return False, False, math.nan, take
+        state, approach = point
+        return True, bool(state.get(CONTROL_KEY)), approach, take
+
+    bound = superheat_approach(model.dT_superheat, model.dT_hx_min)
+    runs, controlled, _, take_bounded = solved(bound)
+    if runs and not controlled:
+        return take_bounded()
+    runs, controlled, approach, take = solved(ANY_APPROACH)
+    if not runs:
+        return take_bounded()
+    if controlled or approach >= bound:
+        return take()
+    below, above, best = approach, bound, take_bounded
+    while above - below > _CONTROL_APPROACH_XTOL_K:
+        middle = 0.5 * (below + above)
+        runs, controlled, approach, take = solved(middle)
+        if runs and not controlled:
+            below = max(middle, approach)
+        else:
+            above = middle
+            if runs:
+                best = take
+    return best()
+
+
 # ---------------------------------------------------------------------------
 # Steady-state wrapper
 # ---------------------------------------------------------------------------
@@ -1557,10 +1664,6 @@ _REDUCIBLE_BINDING: Mapping[str, str] = {
     PR_ABOVE_MAX: BINDING_PRESSURE_RATIO,
     "hx_not_converged": BINDING_HEAT_EXCHANGER,
 }
-#: ``failure_detail`` of a failure a smaller duty makes worse, whatever its
-#: reason: the outdoor coil already absorbs more than the cycle takes at the
-#: smallest airflow.
-_NOT_REDUCIBLE_DETAIL = frozenset({"outdoor_coil_excess_at_min_airflow"})
 #: ``failure_detail`` of the ``cycle_invalid`` results a smaller duty can cure.
 #:
 #: Only a discharge enthalpy beyond the fluid's equation of state: that is a
@@ -1605,12 +1708,9 @@ def duty_reduction_binding(result: Mapping[str, Any], bindings: Mapping[str, str
     ``bindings`` lets a family rename one (the ASHPB's heat exchanger is its
     outdoor coil).
     """
-    detail = result.get("failure_detail")
-    if detail in _NOT_REDUCIBLE_DETAIL:
-        return None
     reason = result.get("failure_reason")
     if reason == "cycle_invalid":
-        return _REDUCIBLE_CYCLE_DETAIL.get(cast(str, detail))
+        return _REDUCIBLE_CYCLE_DETAIL.get(cast(str, result.get("failure_detail")))
     binding = _REDUCIBLE_BINDING.get(cast(str, reason))
     if binding is not None and bindings is not None:
         binding = bindings.get(cast(str, reason), binding)
@@ -1812,8 +1912,7 @@ def _between_reasons(
     another third reason appears, which this cannot order).
     """
     reason_above, reason_below = r_above.get("failure_reason"), r_below.get("failure_reason")
-    low_side = reason_below in _CURED_BY_MORE_DUTY or r_below.get("failure_detail") in _NOT_REDUCIBLE_DETAIL
-    if reason_above == reason_below or not low_side:
+    if reason_above == reason_below or reason_below not in _CURED_BY_MORE_DUTY:
         return None
     upper: dict = dict(r_above)
     while q_above - q_below > tolerance:

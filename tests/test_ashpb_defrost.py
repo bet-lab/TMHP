@@ -41,14 +41,16 @@ FROST_KEYS = (
 #: ``analyze_steady`` of the frost-free default boiler (``defrost=False``), the solve the boiler made before
 #: the correction existed: (T0, T_tank_w, request) -> (Q_ref_tank, E_cmp, E_ou_fan, E_tot, cop_sys, m_dot_ref,
 #: T_ref_evap_sat). First recorded on branch ``fix/ashpb-min-speed-search`` (5210553); recorded again on the
-#: compressor maps of 2026-11-21 (#222), and on the default maps when the marker stopped holding those (#274:
-#: E_cmp moved by -0.07 to +0.19 %).
+#: compressor maps of 2026-11-21 (#222), on the default maps when the marker stopped holding those (#274:
+#: E_cmp moved by -0.07 to +0.19 %), and with the superheat fixed (#373): the first three points ran at an
+#: approach of 4.7 to 5.2 K with less than 5 K of superheat and run at 5.5 K, 0.1 to 0.6 % below the COP
+#: recorded before; the last, at -15 degC until then, has no operating point within PR 11 there any more.
 FROST_FREE_STEADY = {
-    (2.0, 45.0, 8000.0): (8000.0, 2324.852812666426, 81.69998334251791, 2406.552796008944, 3.3242570091407493, 0.04387997215526177, -3.235268352544608),
-    (0.0, 45.0, 8000.0): (7999.999999999999, 2440.815880233905, 82.64413043763346, 2523.4600106715384, 3.1702503571162413, 0.04353171734968315, -5.11630183110924),
-    (-7.0, 45.0, 8000.0): (8000.000000000001, 2881.732812855846, 84.17366547266863, 2965.906478328515, 2.6973203836516557, 0.04199681421603637, -11.707324080336889),
-    (2.0, 35.0, 15000.0): (14999.999999999996, 3872.0639880533736, 224.6089499994878, 4096.672938052861, 3.661507820326379, 0.07699232641150378, -5.720337660629127),
-    (-15.0, 55.0, 15000.0): (7968.75, 3923.412659068616, 214.60271159720398, 4138.01537066582, 1.925742000981935, 0.04125540443312344, -18.002166748046875),
+    (2.0, 45.0, 8000.0): (7999.999999999996, 2340.434077593642, 67.98316277841947, 2408.4172403720618, 3.321683579529652, 0.043757128799159634, -3.5),
+    (0.0, 45.0, 8000.0): (8000.000000000001, 2464.3032150043346, 63.13891239494958, 2527.4421273992843, 3.1652554625382976, 0.04334722289358603, -5.5),
+    (-7.0, 45.0, 8000.0): (7999.999999999999, 2936.124225148998, 47.37087670956639, 2983.4951018585643, 2.6814188483220267, 0.04156526199005898, -12.5),
+    (2.0, 35.0, 15000.0): (14999.999999999996, 3872.0639887086486, 224.60894939293476, 4096.672938101583, 3.661507820282833, 0.07699232640921853, -5.720337665629131),
+    (-12.0, 55.0, 15000.0): (10593.749999999998, 5214.508659195338, 60.84547008471984, 5275.354129280057, 2.0081590240929965, 0.05253155032417247, -17.5),
 }  # fmt: skip
 STEADY_KEYS = (
     "Q_ref_tank [W]",
@@ -315,15 +317,15 @@ def test_request_the_unit_cannot_make_up_under_frost_is_delivered_short(frosting
 
 
 def test_envelope_ceiling_under_frost_reports_the_mean_it_delivers(frosting, frost_free):
-    """A-15/W55: the pressure-ratio ceiling sets the duty, frost lowers what reaches the tank."""
-    limited = frost_free.analyze_steady(T_tank_w=55.0, T0=-15.0, Q_ref_tank=15000.0)
+    """A-12/W55: the pressure-ratio ceiling sets the duty, frost lowers what reaches the tank."""
+    limited = frost_free.analyze_steady(T_tank_w=55.0, T0=-12.0, Q_ref_tank=15000.0)
     assert limited["capacity_clamped"] == "max" and limited["capacity_binding"] == "pressure_ratio"
-    result = frosting.analyze_steady(T_tank_w=55.0, T0=-15.0, Q_ref_tank=15000.0)
+    result = frosting.analyze_steady(T_tank_w=55.0, T0=-12.0, Q_ref_tank=15000.0)
     assert result["capacity_clamped"] == "max" and result["capacity_binding"] == "pressure_ratio"
     assert result["Q_request [W]"] == 15000.0
     assert result["Q_max [W]"] == result["Q_ref_tank [W]"]
     # The frost is that of the ceiling's own operating point ...
-    frost = _frost_of(result, -15.0)
+    frost = _frost_of(result, -12.0)
     assert result["frost_capacity_factor [-]"] == pytest.approx(frost.capacity_multiplier, rel=1e-12)
     # ... held at the same ceiling as the frost-free request. Each search for the ceiling stops within 1 % of
     # the duty it was asked for (the bisection of the duty reduction), so the two agree to that resolution.
@@ -370,10 +372,10 @@ def test_frosted_request_below_the_floor_is_off_and_the_floor_is_the_frosted_mea
 def test_bottom_of_the_range_frosts_at_its_own_evaporating_temperature(frosting, frost_free):
     """The default unit at A2/W35: 1.5 kW is below the bottom of the range with and without frost.
 
-    The least floor delivery the search finds turns the outdoor fan down, so its coil is well below
-    the frost point of the air (-0.5 degC) and frosts: the frosted bottom of the range is lower than
-    the frost-free one. Just above it the unit runs on its speed floor, the coil at its own
-    evaporating temperature.
+    The least floor delivery the search finds evaporates 5.5 K below the outdoor air, the approach the
+    superheat needs, below the frost point of the air (-0.5 degC), and frosts: the frosted bottom of
+    the range is lower than the frost-free one. Just above it the unit runs next to its speed floor,
+    the coil at its own evaporating temperature.
     """
     point = {"T_tank_w": 35.0, "T0": 2.0, "Q_ref_tank": 1500.0}
     result, reference = frosting.analyze_steady(**point), frost_free.analyze_steady(**point)
@@ -381,8 +383,9 @@ def test_bottom_of_the_range_frosts_at_its_own_evaporating_temperature(frosting,
     assert result["defrost_fraction [-]"] == 0.0 and result["frost_capacity_factor [-]"] == 1.0
     assert 1500.0 < result["Q_min [W]"] < 0.9 * reference["Q_min [W]"]
     above = frosting.analyze_steady(**{**point, "Q_ref_tank": 1.01 * result["Q_min [W]"]})
-    assert above["failure_reason"] == "none" and above["cmp_rpm [rpm]"] / 60.0 == pytest.approx(frosting.rps_min)
-    assert above["T_ref_evap_sat [°C]"] < -1.0 and above["defrost_fraction [-]"] > 1e-2
+    assert above["failure_reason"] == "none"
+    assert frosting.rps_min <= above["cmp_rpm [rpm]"] / 60.0 < 1.02 * frosting.rps_min
+    assert above["T_ref_evap_sat [°C]"] == pytest.approx(2.0 - 5.5, abs=1e-9) and above["defrost_fraction [-]"] > 1e-2
     frost = _frost_of(above, 2.0)
     assert above["frost_capacity_factor [-]"] == pytest.approx(frost.capacity_multiplier, rel=1e-12)
 
@@ -500,7 +503,7 @@ def test_every_steady_row_has_the_same_keys_with_and_without_frost(frosting):
         # No operating point (#278): off, with the outdoor air the request was asked under.
         "below the floor": frosting.analyze_steady(T_tank_w=35.0, T0=2.0, Q_ref_tank=1500.0),
         "speed ceiling": frosting.analyze_steady(T_tank_w=35.0, T0=0.0, Q_ref_tank=15000.0),
-        "reduced": frosting.analyze_steady(T_tank_w=55.0, T0=-15.0, Q_ref_tank=15000.0),
+        "reduced": frosting.analyze_steady(T_tank_w=55.0, T0=-12.0, Q_ref_tank=15000.0),
         "off": frosting.analyze_steady(T_tank_w=45.0, T0=0.0, Q_ref_tank=0.0),
         # No duty runs against an 80 degC tank at -7 degC.
         "refused": frosting.analyze_steady(T_tank_w=80.0, T0=-7.0, Q_ref_tank=1500.0),

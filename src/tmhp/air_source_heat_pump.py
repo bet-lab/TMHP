@@ -33,6 +33,13 @@ from ._air_exergy import _NotARow
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import warn_deprecated_arguments
 from ._opt_utils import FLOOR_MATCH_RTOL, OBJ_ABOVE_REQUEST, over_delivers, specific_energy_objective
+from ._superheat import (
+    approach_samples,
+    cycle_superheat,
+    evaporator_approach_min,
+    liquid_subcooling,
+    spare_evaporator_area,
+)
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
 from .compressor_efficiency import (
@@ -58,6 +65,7 @@ from .compressor_envelope import (
     resolve_discharge_temp_max,
     resolve_x_suction_min,
     steady_envelope,
+    superheat_rule,
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import (
@@ -262,7 +270,7 @@ class _NarrowFanSearch:
         """Inner approach at which the inner fan carries its duty, or ``None``."""
         outer = float(outer)
         if outer not in self._inner_points:
-            lo, hi = self.model.dT_approach_bounds
+            lo, hi = self.model._approach_range(evaporator=self.inner_is_iu != self.heating)
             band = _opt_utils.margin_band_on_valid_range(
                 lambda x: self._side_margins(outer, x, self.inner_is_iu),
                 lo,
@@ -298,7 +306,7 @@ class _NarrowFanSearch:
             self._run()
 
     def _run(self) -> None:
-        lo, hi = self.model.dT_approach_bounds
+        lo, hi = self.model._approach_range(evaporator=self.inner_is_iu == self.heating)
         band = _opt_utils.margin_band_on_valid_range(
             self._outer_margins,
             lo,
@@ -379,6 +387,27 @@ def _check_request_basis(value: Any) -> str:
     if isinstance(value, str) and value in (REQUEST_BASIS_TOTAL, REQUEST_BASIS_SENSIBLE):
         return value
     raise ValueError(f"request_basis must be {REQUEST_BASIS_TOTAL!r} or {REQUEST_BASIS_SENSIBLE!r}, got {value!r}")
+
+
+#: Key under which a ceiling of the model's own searches carries the state it was read from.
+_CEILING_STATE_KEY = "_state"
+
+
+def _evaporator_point(model: Any, row: Mapping[str, Any]) -> tuple[Mapping[str, Any], float] | None:
+    """Running row and its evaporator approach [K], for :func:`~tmhp.compressor_envelope.superheat_rule`.
+
+    The evaporator is the outdoor coil in heating and the indoor coil in cooling.
+    """
+    if not row.get("hp_is_on") or row.get("failure_reason", "none") != "none":
+        return None
+    entering = row["T_ou_a_in [°C]"] if row["mode"] == "heating" else row["T_iu_a_in [°C]"]
+    return row, float(entering) - float(row["T_ref_evap_sat [°C]"])
+
+
+def _ceiling_point(model: Any, ceiling: Mapping[str, Any]) -> tuple[Mapping[str, Any], float] | None:
+    """The same for the ceiling of :meth:`AirSourceHeatPump.max_capacity`."""
+    state = ceiling.get(_CEILING_STATE_KEY)
+    return None if state is None else (state, float(ceiling["dT_ref_evap [K]"]))
 
 
 class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
@@ -631,15 +660,19 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet, capped at the evaporator approach less ``dT_hx_min``. A
-            discharge above ``T_dis_max`` lowers it only where ``x_suction_min`` is below 1.
+            Suction superheat the expansion valve holds at the evaporator outlet. Every operating point has it, so the
+            evaporator approach (the fluid entering the evaporator less the evaporating temperature) is at least
+            ``dT_superheat + dT_hx_min``: a heat exchanger that would carry the duty at a smaller one runs there, and the
+            evaporating temperature is lower for it. A discharge above ``T_dis_max`` lowers the superheat only where
+            ``x_suction_min`` is below 1.
         dT_subcool [K]
-            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``: a small
+            condenser approach runs with less subcooling, down to 0.
         dT_hx_min [K]
-            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
-            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
-            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
-            superheat or subcooling.
+            Smallest temperature difference between the refrigerant leaving a heat exchanger and the fluid entering it.
+            In the evaporator it sets the smallest approach, ``dT_superheat + dT_hx_min``, which must be below
+            the largest approach of ``dT_approach_bounds`` (ValueError otherwise). In the
+            condenser it caps the subcooling.
         hp_capacity [W]
             Nameplate capacity: the load-side duty the machine delivers at the rating condition
             (``rated_condition``), at which ``rps_rated`` is solved. It is the duty of the indoor coil, a cooling
@@ -769,7 +802,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Smallest and largest approach temperature the operating-point search tries, a ``(min, max)`` pair that
             bounds both coils: how far the evaporating temperature may lie below the air entering the evaporator,
             and the condensing temperature above the air entering the condenser. Both must be positive and ``min``
-            below ``max`` (ValueError otherwise). The upper bound is a bound of the search, not of a component: a
+            below ``max`` (ValueError otherwise). The evaporator's approaches start at ``dT_superheat + dT_hx_min``
+            where that is above ``min``. The upper bound is a bound of the search, not of a component: a
             duty that a coil at its largest airflow carries only beyond it is not delivered, and the ceiling there
             is reported with ``capacity_binding == "cycle"``. The bounds hold for the approaches the search tries;
             a cycle raised onto ``PR_cycle_min`` afterwards condenses higher, so its condenser approach can exceed
@@ -957,6 +991,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
+        #: Suction superheat the control holds in it [K] (None: the control does not act).
+        self._superheat_held: float | None = None
+        #: Smallest evaporator approach of the search [K] (None: the one ``dT_superheat`` needs; `superheat_rule`).
+        self._evaporator_floor: float | None = None
         self.dT_approach_bounds: tuple[float, float] = (
             float(dT_approach_bounds[0]),
             float(dT_approach_bounds[1]),
@@ -1206,7 +1244,20 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
     def _wet_point_key(self, kind: str, T0: float, T_a_room: float, *more: float) -> tuple:
         """Key of an entry of :attr:`_wet_points` for the condition being solved."""
-        return (kind, float(T0), float(T_a_room), self._w_room, *more)
+        return (kind, float(T0), float(T_a_room), self._w_room, self._evaporator_floor, *more)
+
+    def _approach_range(self, *, evaporator: bool) -> tuple[float, float]:
+        """Approaches a search tries for one coil [K]: ``dT_approach_bounds``.
+
+        The evaporator's start at the approach the superheat needs where that
+        is larger (:func:`tmhp._superheat.evaporator_approach_min`).
+        """
+        lo, hi = self.dT_approach_bounds
+        return (evaporator_approach_min(self, lo) if evaporator else lo), hi
+
+    def _coil_approach_ranges(self, heating: bool) -> tuple[tuple[float, float], tuple[float, float]]:
+        """:meth:`_approach_range` of the indoor and of the outdoor coil."""
+        return self._approach_range(evaporator=not heating), self._approach_range(evaporator=heating)
 
     @property
     def _coil_may_be_wet(self) -> bool:
@@ -1239,7 +1290,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     def _wet_coil_approach(
         self, approach: float, duty: float, capacity: float, T_a_room: float, w: float | None = None
     ) -> float:
-        """Approach at which the wet indoor coil carries ``duty`` where it carries ``capacity`` at ``approach`` [K].
+        """Approach at which a wet coil carries ``duty`` where it carries ``capacity`` at ``approach`` [K].
 
         A dry coil's capacity at a fixed airflow is proportional to its
         approach, so the answer there is ``approach * duty / capacity``. A wet coil's
@@ -1268,7 +1319,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         scaled = approach * duty / capacity
         if not w > 0.0:
             return scaled
-        lo, hi = self.dT_approach_bounds
+        lo, hi = self._approach_range(evaporator=True)
         present = self._wet_coil_drive(approach, T_a_room, w)
         goal = present * duty / capacity
         if not (math.isfinite(goal) and goal > 0.0):
@@ -1464,8 +1515,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # pressure-ratio floor (PR_cycle_min); a separate fixed minimum lift is
         # redundant and non-transferable across refrigerants/operating levels.
 
-        actual_dT_subcool: float = min(self.dT_subcool, max(0.0, dT_ref_cond - self.dT_hx_min))
-        actual_dT_superheat: float = min(self.dT_superheat, max(0.0, dT_ref_evap - self.dT_hx_min))
+        actual_dT_subcool = liquid_subcooling(self.dT_subcool, dT_ref_cond, self.dT_hx_min)
+        actual_dT_superheat = cycle_superheat(self, dT_ref_evap)
+        spare_area = spare_evaporator_area(self, dT_ref_evap, self.dT_approach_bounds[0])
 
         # Same name (`cs`) is annotated up in the inactive branch (~L206);
         # re-annotating here triggers mypy [no-redef] even though the
@@ -1615,6 +1667,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # where the evaporating temperature is below its dew or frost
                 # point. None (no humidity, or the switch off): the dry coil.
                 w_a_in=w_ou_a_in if self.outdoor_wet_coil else None,
+                spare_area=spare_area,
             )
 
         dV_ou_a: float = ou_hx["dV_fan"]
@@ -1652,6 +1705,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # evaporating temperature is below the room's dew point.
                 # None (no RH_room): the dry coil.
                 w_a_in=self._w_room,
+                spare_area=spare_area,
             )
         else:
             # Indoor = condenser → ref rejects heat → air is heated
@@ -1921,8 +1975,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             search = _NarrowFanSearch(self, Q_r_iu, T0, T_a_room, w_ou_a_in=w_ou_a_in)
             search.run()
             value, x, _ = search.best()
-            lo_b, hi_b = self.dT_approach_bounds
-            middle = 0.5 * (lo_b + hi_b)
+            middle = 0.5 * sum(self.dT_approach_bounds)
             result = OptimizeResult(
                 x=np.array(x if x is not None else (middle, middle), dtype=float),
                 fun=value,
@@ -1984,9 +2037,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             (12.0, 5.0),
             (10.0, 10.0),
         ]
+        evap_range, cond_range = self._approach_range(evaporator=True), self._approach_range(evaporator=False)
         best_x0 = [15.0, 15.0]
         best_val = OBJ_INFEASIBLE
         for cand in _candidates:
+            # Not below the approach the superheat needs.
+            cand = (max(cand[0], evap_range[0]), cand[1])
             val = _objective(cand)
             if val < best_val:
                 best_val = val
@@ -2026,10 +2082,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         for rungs in (8, 16):
             if best_val < OBJ_INFEASIBLE or beyond_reach:
                 break
-            lo_b, hi_b = self.dT_approach_bounds
-            lattice = tuple(float(v) for v in np.linspace(lo_b, hi_b, rungs))
-            for de in lattice:
-                for dc in lattice:
+            for de in approach_samples(self.dT_approach_bounds, evap_range[0], rungs):
+                for dc in approach_samples(self.dT_approach_bounds, cond_range[0], rungs):
                     val = _objective((de, dc))
                     if val < best_val:
                         best_val = val
@@ -2052,7 +2106,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             return minimize(
                 _objective,
                 x0=x0,
-                bounds=[self.dT_approach_bounds, self.dT_approach_bounds],
+                bounds=[evap_range, cond_range],
                 method="Nelder-Mead",
                 options={"maxiter": self._REFINE_MAXITER, "xatol": 1e-3, "fatol": 1e-1},
             )
@@ -2093,7 +2147,26 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             )
             if cheaper or ended_instead:
                 result = from_seed
+        if self._in_speed_floor_corner(_objective, result.x):
+            from_inside = refine([result.x[0] + self._CORNER_STEP_K, result.x[1]])
+            if float(from_inside.fun) < float(result.fun):
+                result = from_inside
         return result
+
+    def _in_speed_floor_corner(self, objective: Callable[[tuple[float, float]], float], x: Iterable[float]) -> bool:
+        """Whether a refinement ended where the compressor's speed floor meets the smallest evaporator approach.
+
+        ``x`` is ``(dT_ref_evap, dT_ref_cond)`` [K]. The approaches at which
+        the speed floor still delivers a small request end on a slanted line:
+        a smaller condenser approach needs a larger evaporator approach. The
+        simplex can contract into the corner between that line and the
+        smallest evaporator approach although the input falls along the line.
+        """
+        dT_ref_evap, dT_ref_cond = x
+        if not spare_evaporator_area(self, dT_ref_evap, self.dT_approach_bounds[0]):
+            return False
+        beyond = objective((dT_ref_evap, max(dT_ref_cond - self._CORNER_PROBE_K, self.dT_approach_bounds[0])))
+        return OBJ_ABOVE_REQUEST <= beyond < OBJ_CAPACITY_LIMITED
 
     # =============================================================
     # Part load: off without an operating point, unmet load above the maximum
@@ -2391,6 +2464,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: point replaces the one from the pre-scan (the refinements stop at 0.1 W,
     #: about 2e-4 of a typical input).
     _SEED_GAIN = 1e-3
+    #: Step below the condenser approach that looks for the speed floor, and step off the smallest
+    #: evaporator approach a second refinement starts with (:meth:`_in_speed_floor_corner`) [K].
+    _CORNER_PROBE_K = 0.05
+    _CORNER_STEP_K = 0.1
     #: Iteration cap of the Nelder-Mead refinement in :meth:`_optimize_operation`.
     _REFINE_MAXITER = 1000
     #: Starting approaches of :meth:`_largest_airflow_point`, as fractions of the bounds' span.
@@ -2466,12 +2543,14 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         x_iu: float,
         x_ou: float,
         perf: dict,
+        ranges: tuple[tuple[float, float], tuple[float, float]],
         wet: tuple[float, float] | None = None,
         wet_ou: tuple[float, float] | None = None,
     ) -> tuple[float, float] | None:
         """Approaches at which each coil would carry this state's duty at its largest airflow [K].
 
-        ``(indoor, outdoor)``, kept inside the approach bounds. At a fixed
+        ``(indoor, outdoor)``, kept inside ``ranges``, the approaches the
+        search tries for each (:meth:`_coil_approach_ranges`). At a fixed
         airflow a coil's capacity is proportional to its temperature
         difference, so the approach that closes the coil at its largest
         airflow is the present one times duty over capacity there. ``perf`` is
@@ -2547,9 +2626,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     self.dV_ou_fan_a_max,
                 ),
             ]
-        lo, hi = self.dT_approach_bounds
         target = []
-        for indoor, x, (duty, margin) in zip((True, False), (x_iu, x_ou), pairs, strict=True):
+        for indoor, x, (duty, margin), (lo, hi) in zip((True, False), (x_iu, x_ou), pairs, ranges, strict=True):
             capacity = duty + margin
             if not (math.isfinite(duty) and math.isfinite(capacity) and duty > 0.0 and capacity > 0.0):
                 return None
@@ -2623,8 +2701,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         outdoor approach is scaled through its driving difference
         (:meth:`_largest_airflow_approaches`, ``wet_ou``).
         """
-        lo, hi = self.dT_approach_bounds
         heating = Q_r_iu < 0
+        ranges = self._coil_approach_ranges(heating)
         # A cooling point solved with a room humidity: the indoor coil may be wet.
         wet = (T_a_room, T0) if self._coil_may_be_wet and not heating else None
         # A heating point with the wet outdoor coil and humid outdoor air.
@@ -2644,6 +2722,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 dT_ref_evap=de, dT_ref_cond=dc, Q_r_iu=Q_r_iu, T0=T0, T_a_room=T_a_room, w_ou_a_in=w_ou_a_in
             )
 
+        def within(x: Iterable[float]) -> tuple[float, float]:
+            """``(indoor, outdoor)`` approaches cut to the ones the search tries."""
+            x_iu, x_ou = (min(max(v, lo), hi) for v, (lo, hi) in zip(x, ranges, strict=True))
+            return x_iu, x_ou
+
         def missing() -> str:
             event = self._last_pr_event
             return event[0] if event is not None and event[0] != "pr_below_min" else "cycle_invalid"
@@ -2654,8 +2737,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # are tried before the cycle is taken not to exist.
         starts: list[tuple[float, float]] = []
         if start is not None:
-            starts.append(approaches((min(max(start[0], lo), hi), min(max(start[1], lo), hi))))
-        starts.extend((lo + f * (hi - lo),) * 2 for f in self._LEAST_LIFT_STARTS)
+            starts.append(within(approaches(start)))
+        starts.extend(within(lo + f * (hi - lo) for lo, hi in ranges) for f in self._LEAST_LIFT_STARTS)
         x: tuple[float, float] = starts[0]
         perf = None
         first_reason: str | None = None
@@ -2687,7 +2770,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         flat_out = False
         for _ in range(self._LEAST_LIFT_MAX_ITER):
             flat_out = flat_out or perf.get("capacity_clamped") == CAPACITY_CLAMPED_MAX
-            target = self._largest_airflow_approaches(x[0], x[1], perf, wet, wet_ou)
+            target = self._largest_airflow_approaches(x[0], x[1], perf, ranges, wet, wet_ou)
             if target is None:
                 return None, None, "cycle_invalid"
             if at_fixed_point(x, target):
@@ -2709,7 +2792,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             if not flat_out:
                 return None, None, "cycle_invalid"
             for _ in range(self._LEAST_LIFT_MAX_ITER):
-                target = self._largest_airflow_approaches(x[0], x[1], perf, wet, wet_ou)
+                target = self._largest_airflow_approaches(x[0], x[1], perf, ranges, wet, wet_ou)
                 if target is None:
                     return None, None, "cycle_invalid"
                 if at_fixed_point(x, target):
@@ -2725,7 +2808,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # the coil solve closes or not by the sign of a rounding error (a fan
         # with its own power curve is closed with no tolerance). A step inside
         # -- far below any tolerance of the cycle -- makes the closure definite.
-        inside = (min(x[0] * (1.0 + step_inside), hi), min(x[1] * (1.0 + step_inside), hi))
+        # An evaporator at the smallest approach the superheat admits stays there:
+        # its fan runs below its largest airflow, or the coil has area to spare.
+        evap, cond = approaches(within(v * (1.0 + step_inside) for v in x))
+        if spare_evaporator_area(self, approaches(x)[0], self.dT_approach_bounds[0]):
+            evap = approaches(x)[0]
+        inside = approaches((evap, cond))
         closed = evaluate(inside)
         if closed is None:
             return None, None, missing()
@@ -3497,7 +3585,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # A heating ceiling with a frosting coil is the mean over frosting and
         # defrost of the frost of its own operating point (:meth:`_calc_state`).
         with self._frosting(-1.0 if mode == "heating" else 0.0, T0, RH_out, w_ou_a_in):
-            return self._max_capacity(T0, T_a_room, mode, rel_tol, RH_out, RH_room, w_ou_a_in)
+            ceiling = self._max_capacity(T0, T_a_room, mode, rel_tol, RH_out, RH_room, w_ou_a_in)
+        ceiling.pop(_CEILING_STATE_KEY, None)
+        return ceiling
 
     def _ceiling_frost_coil(self, perf: dict, mode: str, T0: float) -> float:
         """``T_frost_coil [°C]`` of a ceiling: the coil temperature its frost correction is evaluated at.
@@ -3514,6 +3604,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             coil = self.defrost.coil_temperature_C(T0, float(perf.get("T_ref_evap_sat [°C]", math.nan)))
         return coil
 
+    @superheat_rule(_ceiling_point)
     def _max_capacity(
         self,
         T0: float,
@@ -3648,6 +3739,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             # The same ceiling as the room's net sensible heat: the coil's
             # sensible heat there with the indoor fan's heat counted.
             "Q_room_sensible_at_Q_max [W]": float(lo_perf.get("Q_room_sensible [W]", float("nan"))),
+            _CEILING_STATE_KEY: lo_perf,
         }
         return ceiling
 
@@ -4754,6 +4846,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         return result
 
+    @superheat_rule(_evaporator_point)
     def _solve_steady_point(
         self, Q_r_iu: float, T0: float, T_a_room: float, *, verbose: bool, w_ou_a_in: float | None
     ) -> dict:

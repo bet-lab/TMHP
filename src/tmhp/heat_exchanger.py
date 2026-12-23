@@ -567,6 +567,7 @@ def calc_HX_perf_for_target_heat(
     custom_fan_curve=False,
     rho_air=None,
     w_a_in=None,
+    spare_area=False,
 ):
     """Numerically solve for the air-side flow rate of an ε-NTU heat exchanger.
 
@@ -627,6 +628,16 @@ def calc_HX_perf_for_target_heat(
     heat and the airflow are unchanged, the leaving air is warmer and drier
     than on the line, and more of the heat is latent.
 
+    **Spare area** (``spare_area=True``). Without it a coil that carries more
+    than the duty even at the fan's smallest airflow has not converged. An
+    evaporator at the smallest approach its suction superheat admits
+    (:mod:`tmhp._superheat`) runs there all the same: the evaporating
+    temperature does not rise any further, and the area beyond the duty
+    superheats the vapour. The fan runs at its smallest airflow, the heat is
+    the duty, and ``epsilon`` and ``UA`` are those of the area in use,
+    ``epsilon = Q / (C dT)`` and ``UA = -C ln(1 - epsilon)``.
+    ``min_flow_capacity_margin_W`` is then 0.
+
     Parameters
     ----------
     Q_ref_target : float
@@ -646,6 +657,9 @@ def calc_HX_perf_for_target_heat(
         Active flag.
     exponent : float
         UA scaling exponent (default: 0.71).
+    spare_area : bool
+        Whether a coil that carries more than the duty at the smallest airflow
+        runs there with area to spare (see above).
 
     # Legacy aliases (optional)
     T_ou_a_in_C : float, optional
@@ -764,8 +778,11 @@ def calc_HX_perf_for_target_heat(
     # through the approach temperature, so the coil is converged within the same
     # tolerance as the generic curve.
     tolerance = 0.0 if custom_fan_curve and dV_min != dV_max else max(0.01, 1e-5 * abs(Q_ref_target))
+    spare = False
     if min_limit:
         dV_sol, converged = dV_min, bool(abs(err_min) <= tolerance)
+        if spare_area and not converged:
+            spare = converged = True
     elif max_limit:
         dV_sol, converged = dV_max, bool(abs(err_max) <= tolerance)
     elif err_min < 0 < err_max:
@@ -790,6 +807,11 @@ def calc_HX_perf_for_target_heat(
     UA_sol = calc_UA_from_dV_fan(dV_sol, dV_fan_ref, A_cross, UA_rated, exponent)
     C_air_sol = C_air_per_flow * dV_sol
     eps_sol = 1 - np.exp(-UA_sol / C_air_sol) if dV_sol > 0 else 0.0
+    if spare:
+        # The part of the area that carries the duty.
+        eps_sol = Q_ref_target / (C_air_sol * dT_drive)
+        UA_sol = -C_air_sol * np.log1p(-eps_sol)
+        err_min = 0.0
 
     # Exit air temperature (before fan heat if any)
     T_a_mid_K = T_a_in_K - (T_a_in_K - T_ref_sat_K) * eps_sol

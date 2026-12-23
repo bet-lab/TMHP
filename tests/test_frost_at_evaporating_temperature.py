@@ -218,21 +218,37 @@ def test_max_capacity_is_corrected_at_its_evaporating_temperature(hp, T0):
 
 
 def test_the_search_trades_lift_for_frost(boiler):
-    """The 6 kW point: the mean is cheapest at a warmer coil than the frost-free optimum of the same duty.
+    """At 12 kW the mean is cheapest at a warmer coil than the frost-free optimum of the same duty.
 
     A warmer coil collects less frost; the search pays for it with outdoor-fan
     power, which the frost-free ranking of a fixed frost state does not see.
+    At 6 kW there is nothing to trade: with and without frost the coil runs at
+    the smallest approach that superheats the vapour.
     """
-    row = boiler.analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.84)
-    gross = row["Q_ref_tank_frost_free [W]"]
-    free = AirSourceHeatPumpBoiler(defrost=False).analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=gross, RH_out=0.84)
+    dry = AirSourceHeatPumpBoiler(defrost=False)
+
+    def pair(request):
+        row = boiler.analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=request, RH_out=0.84)
+        gross = row["Q_ref_tank_frost_free [W]"]
+        return row, dry.analyze_steady(T_tank_w=45.0, T0=2.0, Q_ref_tank=gross, RH_out=0.84)
+
+    row, free = pair(12000.0)
     assert row["T_ref_evap_sat [°C]"] > free["T_ref_evap_sat [°C]"] + 0.1
     assert row["E_ou_fan [W]"] / row["frost_power_factor [-]"] > free["E_ou_fan [W]"]
+    coldest = 2.0 - (boiler.dT_superheat + boiler.dT_hx_min)
+    for part_load in pair(6000.0):
+        assert part_load["T_ref_evap_sat [°C]"] == pytest.approx(coldest, abs=1e-9)
 
 
 @pytest.mark.parametrize(
     "T0,RH,T_tank_w,Q_request",
-    [(2.0, 0.84, 45.0, 6000.0), (4.5, 0.84, 60.0, 9000.0), (-7.0, 0.95, 35.0, 1500.0), (0.0, 0.6, 55.0, 11000.0)],
+    [
+        (2.0, 0.84, 45.0, 6000.0),
+        (2.0, 0.84, 45.0, 12500.0),  # the optimum lies above the smallest approach
+        (4.5, 0.84, 60.0, 9000.0),
+        (-7.0, 0.95, 35.0, 1500.0),
+        (0.0, 0.6, 55.0, 11000.0),
+    ],
 )
 def test_the_search_finds_what_a_dense_scan_of_the_approach_finds(boiler, T0, RH, T_tank_w, Q_request):
     w = boiler._outdoor_humidity_ratio(T0, RH)
@@ -240,7 +256,8 @@ def test_the_search_finds_what_a_dense_scan_of_the_approach_finds(boiler, T0, RH
     assert condition is not None
     opt = boiler._optimize_operation(T_tank_w, Q_request, T0, flow_state=STEADY_FLOW, w_ou_a_in=w, frost=condition)
     scan = _OutdoorSearch(boiler, T_tank_w, Q_request, T0, STEADY_FLOW, None, w, condition)
-    lo, hi = boiler._OUTDOOR_APPROACH_BOUNDS
+    hi = boiler._OUTDOOR_APPROACH_BOUNDS[1]
+    lo = boiler.dT_superheat + boiler.dT_hx_min
     for x in np.linspace(lo, hi, 300):
         scan(float(x))
     best, _ = scan.best()

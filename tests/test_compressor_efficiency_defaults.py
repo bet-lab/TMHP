@@ -77,14 +77,17 @@ def test_low_load_operation_meets_the_request_and_keeps_the_coil_fed() -> None:
     """Where an operating point with a fed outdoor coil delivers the request, the search takes it.
 
     The optimiser picks the operating point by specific energy among candidates
-    that meet the request; the outdoor fan must stay well above its bound and
-    the air-side temperature drop within what real coils show (7.7 K max across
-    1,414 catalogue coils). So must the unit at its lowest step, the most
-    efficient operating point at the minimum speed (the EN 14825 comparison's
-    convention, :func:`validation.floor.at_lowest_step`). The fractions skip
-    the narrow band between the least the speed floor delivers and its most
-    efficient operating point, where the only operating points left have the
-    fan turned down (pinned in the next test).
+    that meet the request; the outdoor fan must stay above its bound (15 % of
+    rated) and the air-side temperature drop within what real coils show
+    (7.7 K max across 1,414 catalogue coils). So must the unit at its lowest
+    step, the most efficient operating point at the minimum speed (the
+    EN 14825 comparison's convention, :func:`validation.floor.at_lowest_step`).
+    The fan slows with the duty, because the approach stays at the least that
+    superheats the vapour (``dT_superheat + dT_hx_min``) and the coil then
+    needs less conductance for less heat. The fractions skip the narrow band
+    between the least the speed floor delivers and its most efficient
+    operating point, where the coil is turned down further at a larger
+    approach (pinned in the next test).
     """
     model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
 
@@ -97,7 +100,7 @@ def test_low_load_operation_meets_the_request_and_keeps_the_coil_fed() -> None:
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
         assert result["Q_ref_tank [W]"] >= min(request, result["Q_ref_tank [W]"]) * (1 - 0.02)
-        assert result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated >= 0.30, (
+        assert result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated >= 0.22, (
             fraction,
             result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated,
         )
@@ -113,21 +116,33 @@ def test_the_bottom_of_the_range_is_a_coil_at_its_smallest_airflow() -> None:
     No minimum output is set beforehand: a request with an operating point
     runs. At the bottom of the range the only operating points the speed
     floor leaves are those with the outdoor fan near its smallest airflow
-    (15 % of rated by default), where the coil's air-side temperature drop is
-    more than twice that of the fed coil above and the COP falls. Pinned here
-    so a change of that consequence is seen.
+    (15 % of rated by default), at an approach above the least that
+    superheats the vapour, where the air-side temperature drop is larger than
+    on the fed coil above and the COP falls. Pinned here so a change of that
+    consequence is seen.
     """
     model = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
-    result = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=3000.0, return_dict=True)
-    assert result["failure_reason"] == "none" and result["Q_ref_tank [W]"] == pytest.approx(3000.0, rel=2e-4)
-    assert result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated < 0.2
-    fed = model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=3600.0, return_dict=True)
-    assert fed["dV_ou_a [m3/s]"] / model.dV_fan_a_rated > 0.5
+
+    def solve(q):
+        return model.analyze_steady(T_tank_w=42.5, T0=7.0, Q_ref_tank=q, return_dict=True)
 
     def air_drop(row):
         return row["T_ou_a_in [°C]"] - row["T_ou_a_out [°C]"]
 
-    assert air_drop(result) > 2.0 * air_drop(fed)
+    def approach(row):
+        return 7.0 - row["T_ref_evap_sat [°C]"]
+
+    bottom = 1.001 * solve(500.0)["Q_min [W]"]
+    result = solve(bottom)
+    assert result["failure_reason"] == "none" and result["Q_ref_tank [W]"] == pytest.approx(bottom, rel=2e-4)
+    assert result["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=1e-6)
+    assert result["dV_ou_a [m3/s]"] / model.dV_fan_a_rated < 0.16
+    smallest = model.dT_superheat + model.dT_hx_min
+    assert approach(result) > smallest + 1.0
+    fed = solve(3600.0)
+    assert approach(fed) == pytest.approx(smallest, abs=1e-6)
+    assert fed["dV_ou_a [m3/s]"] / model.dV_fan_a_rated > 0.3
+    assert air_drop(result) > 1.3 * air_drop(fed)
     assert result["cop_sys [-]"] < 0.95 * fed["cop_sys [-]"]
 
 
@@ -143,7 +158,8 @@ def test_air_to_air_low_load_keeps_the_coil_fed_too() -> None:
         assert isinstance(result, dict)
         assert result.get("failure_reason", "none") == "none", (fraction, result.get("failure_reason"))
         assert abs(result["Q_ref_iu [W]"]) >= 3500.0 * fraction * (1 - 0.02)
-        assert result["dV_ou_a [m3/s]"] / model.dV_ou_fan_a_rated >= 0.25, fraction
+        # The bound is 15 % of rated; the lowest step runs at 17.9 %.
+        assert result["dV_ou_a [m3/s]"] / model.dV_ou_fan_a_rated >= 0.17, fraction
         assert abs(result["T_ou_a_in [°C]"] - result["T_ou_a_out [°C]"]) <= 8.0, fraction
 
 

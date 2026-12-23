@@ -74,6 +74,14 @@ from ._subsystem_coupling import (
     step_subsystems,
     subsystem_exergy,
 )
+from ._superheat import (
+    EVAPORATOR_APPROACH_MAX_K,
+    approach_samples,
+    cycle_superheat,
+    evaporator_approach_min,
+    liquid_subcooling,
+    spare_evaporator_area,
+)
 from ._tank_solve import recover_tank_temperature
 from ._validation import validate_ctor, validate_dynamic, validate_initial_state, validate_steady, validate_step
 from .air_properties import air_heat_capacity_rate
@@ -112,6 +120,7 @@ from .compressor_envelope import (
     smallest_duty_on_condensing_limit,
     steady_envelope,
     steady_smallest_duty,
+    superheat_rule,
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import solve_compressor_speed
@@ -213,7 +222,6 @@ BINDING_OUTDOOR_COIL = "outdoor_coil"
 _CAPACITY_BINDINGS = {"hx_not_converged": BINDING_OUTDOOR_COIL}
 
 OUTDOOR_COIL_SHORT = "outdoor_coil_short_at_max_airflow"
-OUTDOOR_COIL_EXCESS = "outdoor_coil_excess_at_min_airflow"
 OUTDOOR_COIL_NO_BAND = "outdoor_coil_no_band"
 
 
@@ -376,9 +384,13 @@ class _OutdoorSearch:
             return None
         if all(m_max < 0.0 for m_max, _ in margins):
             return OUTDOOR_COIL_SHORT
-        if all(m_min > 0.0 for _, m_min in margins):
-            return OUTDOOR_COIL_EXCESS
         return OUTDOOR_COIL_NO_BAND
+
+
+def _outdoor_point(model: Any, opt: OptimizeResult) -> tuple[Mapping[str, Any], float] | None:
+    """Running state and outdoor approach [K] of the search, for :func:`~tmhp.compressor_envelope.superheat_rule`."""
+    state = opt.solved[0]
+    return (state, float(opt.x)) if state is not None and opt.fun < _OBJ_OUTSIDE_ENVELOPE else None
 
 
 class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
@@ -581,7 +593,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         vsd_coeffs: dict | None = None,
         # Surrounding temperature parameter
         T_sur: float = 20.0,
-        # Approach left over the superheat and the subcooling caps [K].
+        # Smallest temperature difference between the refrigerant leaving a heat exchanger and the fluid entering it [K].
         dT_hx_min: float = 0.5,
         # Compressor pressure-ratio envelope (PR = P_cond / P_evap); the
         # ceiling is the single-stage scroll limit (see compressor_envelope).
@@ -666,15 +678,19 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet, capped at the evaporator approach less ``dT_hx_min``. A
-            discharge above ``T_dis_max`` lowers it only where ``x_suction_min`` is below 1.
+            Suction superheat the expansion valve holds at the evaporator outlet. Every operating point has it, so the
+            evaporator approach (the fluid entering the evaporator less the evaporating temperature) is at least
+            ``dT_superheat + dT_hx_min``: a heat exchanger that would carry the duty at a smaller one runs there, and the
+            evaporating temperature is lower for it. A discharge above ``T_dis_max`` lowers the superheat only where
+            ``x_suction_min`` is below 1.
         dT_subcool [K]
-            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``: a small
+            condenser approach runs with less subcooling, down to 0.
         dT_hx_min [K]
-            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
-            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
-            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
-            superheat or subcooling.
+            Smallest temperature difference between the refrigerant leaving a heat exchanger and the fluid entering it.
+            In the evaporator it sets the smallest approach, ``dT_superheat + dT_hx_min``, which must be below
+            20 K, the largest the operating-point search tries (ValueError otherwise). In the
+            condenser it caps the subcooling.
         hp_capacity [W]
             Nameplate capacity: the load-side duty the machine delivers at the rating condition
             (``rated_condition``), at which ``rps_rated`` is solved. The catalogue defaults of the arguments left as
@@ -1045,6 +1061,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
+        #: Suction superheat the control holds in it [K] (None: the control does not act).
+        self._superheat_held: float | None = None
+        #: Smallest evaporator approach of the search [K] (None: the one ``dT_superheat`` needs; `superheat_rule`).
+        self._evaporator_floor: float | None = None
         # Records the PR-envelope event of the most recent _calc_state call
         # (None | ("pr_below_min", pr, bound) | ("pr_above_max", pr, bound)).
         self._last_pr_event: tuple[str, float, float] | None = None
@@ -1450,8 +1470,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # Low-lift feasibility is enforced downstream by the compressor
             # pressure-ratio floor (PR_cycle_min); a separate fixed minimum lift is
             # redundant and non-transferable across refrigerants/operating levels.
-            actual_dT_subcool = min(self.dT_subcool, max(0.0, dT_tank - self.dT_hx_min))
-            actual_dT_superheat = min(self.dT_superheat, max(0.0, dT_ref_ou - self.dT_hx_min))
+            actual_dT_subcool = liquid_subcooling(self.dT_subcool, dT_tank, self.dT_hx_min)
+            actual_dT_superheat = cycle_superheat(self, dT_ref_ou)
             T_cond_K = T_tank_w_K + dT_tank
 
             cs_i, h_cmp_out_isen = calc_ref_state_without_discharge(
@@ -1673,6 +1693,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # The wet coil: water leaves the outdoor air where the evaporating
             # temperature is below its dew or frost point (None: the dry coil).
             w_a_in=w_ou_a_in if self.outdoor_wet_coil else None,
+            spare_area=spare_evaporator_area(self, dT_ref_ou, self._OUTDOOR_APPROACH_BOUNDS[0]),
         )
         if hx_diag is not None:
             hx_diag.update(HX_perf_ou)
@@ -1816,8 +1837,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # Outdoor-approach search
     # -------------------------------------------------------------
 
-    #: Outdoor (evaporator) approach search range [K].
-    _OUTDOOR_APPROACH_BOUNDS: tuple[float, float] = (1.0, 20.0)
+    #: Outdoor (evaporator) approach search range [K]. It starts at the approach
+    #: the superheat needs where that is larger (:mod:`tmhp._superheat`).
+    _OUTDOOR_APPROACH_BOUNDS: tuple[float, float] = (1.0, EVAPORATOR_APPROACH_MAX_K)
     #: Coarse outdoor-approach samples. They only locate the band the fan can
     #: serve; its edges are solved from the coil capacity margins at the fan
     #: flow limits, so a band narrower than the spacing is not missed.
@@ -1845,6 +1867,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     #: Distance inside a band edge at which an edge minimum is checked [K].
     _EDGE_PROBE_K = 1e-3
 
+    @superheat_rule(_outdoor_point)
     def _optimize_operation(
         self,
         T_tank_w: float,
@@ -1861,7 +1884,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         The outdoor fan modulates between its flow limits, so only a band of
         outdoor approaches can carry the evaporator duty: below it the coil
         cannot absorb the duty even at the largest airflow, above it the coil
-        absorbs more than the duty even at the smallest airflow. The band's
+        absorbs more than the duty even at the smallest airflow. At the
+        smallest approach the superheat admits, a coil with area to spare
+        carries the duty at the smallest airflow
+        (:func:`tmhp._superheat.spare_evaporator_area`). The band's
         edges are the roots of the coil capacity margins at those two flows
         (:func:`~tmhp._opt_utils.margin_feasible_interval`); coarse samples
         only locate it (:meth:`_search_outdoor`). Candidates in the band are
@@ -1906,10 +1932,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             state there, as before. ``failure_detail`` is set when no
             approach lets the outdoor coil carry the duty:
             ``"outdoor_coil_short_at_max_airflow"`` (it absorbs too little
-            even at the largest airflow at every approach the cycle reaches),
-            ``"outdoor_coil_excess_at_min_airflow"`` (it absorbs too much even
-            at the smallest airflow), or ``"outdoor_coil_no_band"`` (the two
-            limits leave no approach between them); otherwise ``None``.
+            even at the largest airflow at every approach the cycle reaches)
+            or ``"outdoor_coil_no_band"`` (the two flow limits leave no
+            approach between them); otherwise ``None``.
         """
         search = _OutdoorSearch(self, T_tank_w, Q_ref_tank, T0, flow_state, m_dot_w, w_ou_a_in, frost)
         self._search_outdoor(search)
@@ -2160,9 +2185,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         is still found. Each band is then scanned and minimised
         (:meth:`_minimize_in_band`).
         """
-        lo_x, hi_x = self._OUTDOOR_APPROACH_BOUNDS
-        for x in np.linspace(lo_x, hi_x, self._OUTDOOR_GRID_POINTS):
-            search(float(x))
+        bounds = self._OUTDOOR_APPROACH_BOUNDS
+        for x in approach_samples(bounds, evaporator_approach_min(self, bounds[0]), self._OUTDOOR_GRID_POINTS):
+            search(x)
         for band in self._coarse_bands(search):
             self._minimize_in_band(search, band)
 
@@ -2386,8 +2411,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               :func:`tmhp.dynamic_context.unphysical_cycle_detail` rejected a
               solved cycle; on ``"hx_not_converged"``, which fan limit the
               outdoor coil fails at every approach the cycle reaches
-              (``"outdoor_coil_short_at_max_airflow"``,
-              ``"outdoor_coil_excess_at_min_airflow"`` or
+              (``"outdoor_coil_short_at_max_airflow"`` or
               ``"outdoor_coil_no_band"``).
             - ``"capacity_clamped"`` (str | None) — ``"min"`` when the
               compressor at ``rps_min`` delivered more than the request at
@@ -2431,9 +2455,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             - ``"discharge_control"`` (bool), ``"dT_ref_superheat [K]"``,
               ``"quality_ref_cmp_in [-]"`` — whether the discharge-temperature
               control held ``T_dis_max`` (only with ``x_suction_min`` below 1)
-              and the suction state the cycle used: ``dT_superheat`` capped by
-              the evaporator approach less ``dT_hx_min``, and a quality of 1,
-              unless the control cooled the suction; see
+              and the suction state the cycle used: ``dT_superheat`` and a
+              quality of 1, unless the control cooled the suction; see
               :mod:`tmhp.compressor_envelope`.
             - ``"defrost_fraction [-]"``, ``"frost_capacity_factor [-]"``,
               ``"frost_power_factor [-]"``, ``"E_defrost [W]"``,

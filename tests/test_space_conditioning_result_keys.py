@@ -146,7 +146,10 @@ def test_gshp_unsolved_rows_carry_nan_approach_keys(gshp_rows):
         row = gshp_rows[name]
         assert math.isnan(row["indoor_approach [K]"]) and math.isnan(row["ground_approach [K]"]), name
         assert row["ground_balance"] is None, name
-    assert gshp_rows["running"]["ground_balance"] == "equality"
+    # 2.5 kW: the ground exchanger has area to spare at the approach the superheat needs (#373).
+    running = gshp_rows["running"]
+    assert running["ground_balance"] == "slack_bound" and running["ground_approach [K]"] == pytest.approx(5.5, abs=1e-9)
+    assert gshp_rows["ceiling"]["ground_balance"] == "equality" and gshp_rows["ceiling"]["ground_approach [K]"] > 5.5
     assert gshp_rows["freeze-off"]["failure_detail"] == "source_inlet_below_limit"  # a 2 °C wall: below 3 °C already
     assert all(row["failure_detail"] is None for name, row in gshp_rows.items() if name != "freeze-off")
     # The wall temperature is echoed; NaN says it was not given.

@@ -1,0 +1,240 @@
+"""The suction superheat is the input value; only the subcooling depends on the approach (#373).
+
+A vapour superheated by ``dT_superheat`` leaves the evaporator no hotter than
+the entering source fluid less ``dT_hx_min``, so the evaporator runs at an
+approach of at least the sum of the two (:mod:`tmhp._superheat`). An
+evaporator that could carry the duty at a smaller approach runs there with
+area to spare, at a lower evaporating temperature. Pinned here for the five
+models and the rated state:
+
+* where the smallest approach binds, the row runs there with the whole
+  superheat, and its energy balance closes on what the cycle takes;
+* where it does not, the row is the one of before (values of e5e08b20);
+* the subcooling still follows the condenser: at most the approach less
+  ``dT_hx_min``;
+* a superheat no approach of the search admits is refused at construction.
+"""
+
+from __future__ import annotations
+
+import math
+import warnings
+from typing import Any
+
+import pytest
+
+import tmhp
+from tmhp import reference_state
+from tmhp._superheat import (
+    ANY_APPROACH,
+    EVAPORATOR_APPROACH_MAX_K,
+    approach_samples,
+    available_superheat,
+    evaporator_approach_min,
+    liquid_subcooling,
+    spare_evaporator_area,
+    superheat_approach,
+)
+from tmhp.air_properties import air_density, air_heat_capacity_rate
+from tmhp.constants import c_w, rho_w
+from tmhp.heat_exchanger import calc_HX_perf_for_target_heat
+
+MODELS: dict[str, Any] = {
+    "ASHPB": tmhp.AirSourceHeatPumpBoiler,
+    "GSHPB": tmhp.GroundSourceHeatPumpBoiler,
+    "WSHPB": tmhp.WaterSourceHeatPumpBoiler,
+    "ASHP": tmhp.AirSourceHeatPump,
+    "GSHP": tmhp.GroundSourceHeatPump,
+}
+#: name -> (family, steady call of a duty, temperature of the evaporator's source before a pump [°C]).
+CALLS: dict[str, tuple[str, Any, float]] = {
+    "ASHPB": ("ASHPB", lambda q: dict(T_tank_w=45.0, T0=7.0, Q_ref_tank=q), 7.0),
+    "GSHPB": ("GSHPB", lambda q: dict(T_tank_w=50.0, T_source=5.0, T0=7.0, Q_ref_tank=q), 5.0),
+    "WSHPB": ("WSHPB", lambda q: dict(T_tank_w=50.0, T_source=10.0, T0=7.0, Q_ref_tank=q), 10.0),
+    "ASHP heating": ("ASHP", lambda q: dict(Q_r_iu=-q, T0=7.0, T_a_room=20.0), 7.0),
+    "ASHP cooling": ("ASHP", lambda q: dict(Q_r_iu=q, T0=35.0, T_a_room=27.0), 27.0),
+    "GSHP heating": ("GSHP", lambda q: dict(Q_r_iu=-q, T0=0.0, T_a_room=20.0), 16.0),
+    "GSHP cooling": ("GSHP", lambda q: dict(Q_r_iu=q, T0=30.0, T_a_room=27.0), 27.0),
+}
+
+
+def _quiet(fn, *args, **kwargs):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return fn(*args, **kwargs)
+
+
+@pytest.fixture(scope="module")
+def machines() -> dict[str, Any]:
+    return {name: _quiet(cls) for name, cls in MODELS.items()}
+
+
+def _run(model: Any, name: str, duty: float) -> dict[str, Any]:
+    row = _quiet(model.analyze_steady, **CALLS[name][1](duty))
+    assert row["failure_reason"] == "none" and row["capacity_clamped"] is None, row["failure_reason"]
+    return row
+
+
+def _approach(row: dict[str, Any], name: str) -> float:
+    """Entering fluid less saturation temperature; a pumped source reaches the evaporator with the pump's heat."""
+    entering = CALLS[name][2]
+    if name in ("GSHPB", "WSHPB", "GSHP heating"):
+        entering += row["E_pmp [W]"] / (row["dV_bhe_f [m3/s]"] * rho_w * c_w)
+    return entering - row["T_ref_evap_sat [°C]"]
+
+
+@pytest.mark.parametrize(
+    ("name", "duty"),
+    [("ASHPB", 6000.0), ("GSHPB", 4000.0), ("WSHPB", 4000.0), ("ASHP heating", 1600.0), ("GSHP heating", 2000.0)],
+)
+def test_part_load_runs_at_the_smallest_approach_with_the_whole_superheat(machines, name, duty):
+    model = machines[CALLS[name][0]]
+    row = _run(model, name, duty)
+    smallest = model.dT_superheat + model.dT_hx_min
+    # The source fluid of GSHPB and GSHP is an antifreeze mixture: the pump's heat is a few mK off water's.
+    assert _approach(row, name) == pytest.approx(smallest, abs=0.01)
+    assert row["dT_ref_superheat [K]"] == model.dT_superheat
+    assert row["T_ref_cmp_in [°C]"] == pytest.approx(row["T_ref_evap_sat [°C]"] + model.dT_superheat, abs=1e-6)
+    # The heat taken from the source is what the cycle needs, not what the exchanger could carry.
+    taken = next(row[key] for key in ("Q_ref_ou [W]", "Q_ref_ground [W]", "Q_ref_water [W]") if key in row)
+    assert taken == pytest.approx(duty + row["Q_cmp_loss [W]"] - row["E_cmp [W]"], rel=1e-6)
+
+
+#: (call, duty, system COP and evaporating temperature [°C] at e5e08b20): the approach is above the smallest one.
+UNBOUND = [
+    ("ASHPB", 15000.0, 3.4770130847629654, 1.0639363539895612),
+    ("GSHPB", 8000.0, 2.8413070535090537, -1.089380978828217),
+    ("WSHPB", 8000.0, 3.1897887303139134, 3.611938408805372),
+    ("ASHP heating", 4000.0, 4.636129243371626, 0.7599950158008824),
+    ("ASHP cooling", 1200.0, 4.099997817878032, 8.834594532592291),
+    ("ASHP cooling", 4000.0, 3.8892751155802006, 10.66521811149812),
+    ("GSHP heating", 4000.0, 5.543668020018497, 8.555290497927615),
+    ("GSHP cooling", 1500.0, 5.383481088976724, 7.502605230736265),
+    ("GSHP cooling", 4000.0, 6.955981288750047, 9.789403387889251),
+]
+
+
+@pytest.mark.parametrize(("name", "duty", "cop", "T_evap"), UNBOUND, ids=[f"{n} {q:g} W" for n, q, _, _ in UNBOUND])
+def test_a_point_above_the_smallest_approach_is_the_one_of_before(machines, name, duty, cop, T_evap):
+    model = machines[CALLS[name][0]]
+    row = _run(model, name, duty)
+    assert _approach(row, name) > model.dT_superheat + model.dT_hx_min + 0.1
+    assert row["cop_sys [-]"] == pytest.approx(cop, rel=1e-6)
+    # The search of ASHP stops within its tolerance on the approach.
+    assert row["T_ref_evap_sat [°C]"] == pytest.approx(T_evap, abs=2e-3)
+
+
+@pytest.mark.parametrize(
+    ("name", "duty"),
+    [("ASHPB", 4000.0), ("GSHPB", 4000.0), ("WSHPB", 4000.0), ("ASHP heating", 1200.0), ("GSHP heating", 2000.0)],
+)
+def test_the_subcooling_is_at_most_what_the_condenser_approach_admits(name, duty):
+    family = CALLS[name][0]
+    model = _quiet(MODELS[family], dT_subcool=12.0)
+    row = _run(model, name, duty)
+    sink = 20.0 if family in ("ASHP", "GSHP") else CALLS[name][1](duty)["T_tank_w"]
+    approach = row["T_ref_cond_sat_l [°C]"] - sink
+    assert approach < 12.0
+    subcooling = row["T_ref_cond_sat_l [°C]"] - row["T_ref_exp_in [°C]"]
+    assert subcooling == pytest.approx(approach - model.dT_hx_min, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("cls", "evaporator", "T_source"),
+    [
+        (tmhp.AirSourceHeatPumpBoiler, dict(LMTD_ou_rated=0.2, dV_fan_a_rated=5.0), 7.0),
+        (tmhp.GroundSourceHeatPumpBoiler, dict(LMTD_ground_rated=0.2), 0.0),
+        (tmhp.WaterSourceHeatPumpBoiler, dict(LMTD_water_rated=0.2), 10.0),
+        (tmhp.AirSourceHeatPump, dict(LMTD_iu_rated=0.2, dV_iu_fan_a_rated=1.5), 27.0),
+        (tmhp.GroundSourceHeatPump, dict(LMTD_iu_rated=0.2, dV_iu_fan_a_rated=1.5), 27.0),
+    ],
+    ids=["ASHPB", "GSHPB", "WSHPB", "ASHP", "GSHP"],
+)
+def test_the_rated_state_follows_the_same_rule(monkeypatch, cls, evaporator, T_source):
+    """An evaporator several times the rated size: the rated evaporating temperature stops 5.5 K below the source."""
+    seen = []
+    solve = reference_state.calc_ref_state
+
+    def spy(*args, **kwargs):
+        seen.append((kwargs["dT_superheat"], kwargs["dT_subcool"]))
+        return solve(*args, **kwargs)
+
+    monkeypatch.setattr(reference_state, "calc_ref_state", spy)
+    model = _quiet(cls, **evaporator, dT_subcool=12.0)
+    state = model.reference_state
+    smallest = model.dT_superheat + model.dT_hx_min
+    side = state.condition.source if state.condition.mode == "heating" else state.condition.load
+    sink = state.condition.load if state.condition.mode == "heating" else state.condition.source
+    assert side.T_in_C == T_source
+    assert state.Q_evap < side.conductance * smallest
+    assert state.T_evap_sat_C == pytest.approx(T_source - smallest, abs=1e-9)
+    assert {superheat for superheat, _ in seen} == {model.dT_superheat}
+    condenser_approach = state.T_cond_sat_C - sink.T_in_C
+    assert condenser_approach < 12.0
+    assert seen[-1][1] == pytest.approx(condenser_approach - model.dT_hx_min, abs=1e-6)
+
+
+@pytest.mark.parametrize(
+    ("cls", "limit"),
+    [
+        (tmhp.AirSourceHeatPumpBoiler, "the largest evaporator approach the model searches (20.0 K)"),
+        (tmhp.GroundSourceHeatPumpBoiler, "the largest evaporator approach the model searches (20.0 K)"),
+        (tmhp.WaterSourceHeatPumpBoiler, "the largest evaporator approach the model searches (20.0 K)"),
+        (tmhp.GroundSourceHeatPump, "the largest evaporator approach the model searches (20.0 K)"),
+        (tmhp.AirSourceHeatPump, "dT_approach_bounds[1] (30.0 K)"),
+    ],
+)
+def test_a_superheat_no_approach_admits_is_refused(cls, limit):
+    with pytest.raises(ValueError) as caught:
+        _quiet(cls, dT_superheat=30.0)
+    text = str(caught.value)
+    assert limit in text and "dT_superheat + dT_hx_min" in text and text.endswith("got 30.5")
+
+
+def test_a_narrow_approach_range_is_refused_too():
+    with pytest.raises(ValueError, match=r"dT_approach_bounds\[1\] \(5\.0 K\).*got 5\.5"):
+        _quiet(tmhp.AirSourceHeatPump, dT_approach_bounds=(1.0, 5.0))
+    with pytest.raises(ValueError, match=r"indoor_approach_max_K \(5\.0 K\).*got 5\.5"):
+        _quiet(tmhp.GroundSourceHeatPump, indoor_approach_max_K=5.0)
+
+
+class _Limits:
+    dT_superheat, dT_hx_min = 5.0, 0.5
+    _evaporator_floor: float | None = None
+
+
+def test_the_rule_itself():
+    assert superheat_approach(5.0, 0.5) == 5.5
+    assert [available_superheat(5.0, x, 0.5) for x in (20.0, 5.5, 3.0, 0.5, 0.1)] == [5.0, 5.0, 2.5, 0.0, 0.0]
+    assert [liquid_subcooling(5.0, x, 0.5) for x in (20.0, 5.5, 3.0, 0.5, 0.1)] == [5.0, 5.0, 2.5, 0.0, 0.0]
+    model = _Limits()
+    assert evaporator_approach_min(model, 0.05) == 5.5 and evaporator_approach_min(model, 8.0) == 8.0
+    assert spare_evaporator_area(model, 5.5, 0.05) and not spare_evaporator_area(model, 5.6, 0.05)
+    # The discharge-temperature control searches every approach: there an exchanger balances.
+    model._evaporator_floor = ANY_APPROACH
+    assert evaporator_approach_min(model, 0.05) == 0.05 and not spare_evaporator_area(model, 0.05, 0.05)
+    # The samples above the smallest approach are those of the whole range.
+    assert approach_samples((1.0, 21.0), 5.5, 5) == (5.5, 6.0, 11.0, 16.0, 21.0)
+    assert EVAPORATOR_APPROACH_MAX_K == 20.0
+
+
+def test_a_coil_with_area_to_spare_transfers_what_is_asked_at_its_smallest_airflow():
+    """The outdoor-coil solve: the smallest airflow carries more than the target at this evaporating temperature."""
+    coil = dict(T_a_in_C=20.0, T_ref_sat_K=273.15, A_cross=1.0, UA_rated=2000.0, rho_air=air_density(20.0))
+    coil |= dict(dV_fan_rated=1.0, dV_fan_min=0.5, dV_fan_max=1.0)
+    without = calc_HX_perf_for_target_heat(Q_ref_target=1000.0, **coil)
+    assert not without["converged"]
+    spare = calc_HX_perf_for_target_heat(Q_ref_target=1000.0, **coil, spare_area=True)
+    assert spare["converged"] and spare["dV_fan"] == 0.5
+    # The leaving air and the effectiveness are those of the duty transferred ...
+    capacity_rate = air_heat_capacity_rate(0.5, 20.0)
+    assert spare["Q_air"] == pytest.approx(1000.0, rel=1e-9)
+    assert (20.0 - spare["T_a_mid_C"]) * capacity_rate == pytest.approx(1000.0, rel=1e-9)
+    assert spare["epsilon"] == pytest.approx(1000.0 / (capacity_rate * 20.0), rel=1e-9)
+    # ... with the part of the area that carries it.
+    assert spare["UA"] == pytest.approx(-capacity_rate * math.log1p(-spare["epsilon"]), rel=1e-9)
+    assert spare["UA"] < without["UA"]
+    # Where the coil has none to spare, the argument changes nothing.
+    target = 15000.0
+    plain = calc_HX_perf_for_target_heat(Q_ref_target=target, **coil)
+    assert plain["converged"] and plain == calc_HX_perf_for_target_heat(Q_ref_target=target, **coil, spare_area=True)

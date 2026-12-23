@@ -60,6 +60,8 @@ from typing import Any
 
 import numpy as np
 
+from ._superheat import EVAPORATOR_APPROACH_MAX_K, superheat_approach
+
 # --------------------------------------------------------------------------
 # Physical ranges (see module docstring for the reasoning)
 # --------------------------------------------------------------------------
@@ -584,6 +586,9 @@ CTOR_SPECS: dict[str, dict[str, str]] = {
     },
 }
 
+#: The constructors that solve a refrigerant cycle.
+_CYCLE_FAMILIES = frozenset({"ASHP", "GSHP", "ASHPB", "GSHPB", "WSHPB"})
+
 #: Strict orderings checked when both names are present in a constructor.
 _ORDERINGS: tuple[tuple[str, str], ...] = (
     ("T_tank_w_lower_bound", "T_tank_w_upper_bound"),
@@ -634,6 +639,25 @@ def _check_approach_bounds(value: Any) -> None:
     hi = check_positive("dT_approach_bounds[1]", hi)
     if lo >= hi:
         raise _fail("dT_approach_bounds", "a pair with min < max", value)
+
+
+def _check_superheat_approach(scope: str, args: Mapping[str, Any]) -> None:
+    """The evaporator approach the superheat needs must lie inside the approaches the model searches."""
+    if scope == "ASHP":
+        largest = [("dT_approach_bounds[1]", float(args["dT_approach_bounds"][1]))]
+    else:
+        largest = [("the largest evaporator approach the model searches", EVAPORATOR_APPROACH_MAX_K)]
+    if scope == "GSHP":
+        largest.append(("indoor_approach_max_K", float(args["indoor_approach_max_K"])))
+    needed = superheat_approach(float(args["dT_superheat"]), float(args["dT_hx_min"]))
+    for name, limit in largest:
+        if needed >= limit:
+            raise _fail(
+                "dT_superheat + dT_hx_min",
+                f"below {name} ({_fmt(limit)} K): it is the smallest evaporator approach that superheats the "
+                "vapour by dT_superheat",
+                needed,
+            )
 
 
 def _warn_suspicious_pair(args: Mapping[str, Any]) -> None:
@@ -727,6 +751,8 @@ def validate_ctor(scope: str, args: Mapping[str, Any]) -> None:
         _check_hp_on_schedule(args["hp_on_schedule"])
     if args.get("dT_approach_bounds") is not None:
         _check_approach_bounds(args["dT_approach_bounds"])
+    if scope in _CYCLE_FAMILIES:
+        _check_superheat_approach(scope, args)
     if scope in ("ASHPB", "GSHPB", "WSHPB"):
         _check_subcritical_delivery(args)
         _check_nodal_tank_flows(args)

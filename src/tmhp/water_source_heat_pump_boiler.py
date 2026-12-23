@@ -35,16 +35,18 @@ from ._boiler_results import (
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
+    APPROACH_MIN_K,
     BOREHOLE_DEPTH_DEFAULT_M,
     BOREHOLE_LOAD_DESIGN_W_PER_M,
     approach_bracket,
-    capped_superheat,
     close_source_temperature,
     close_tank_hx,
     default_pump_power,
     default_source_flow_lpm,
     rated_circulation_flow,
     rated_source_heat,
+    solved_point,
+    source_carries_cycle,
     warn_if_field_overloaded,
     warn_if_laminar,
     warn_if_setpoint_unreachable,
@@ -57,6 +59,7 @@ from ._subsystem_coupling import (
     step_subsystems,
     subsystem_exergy,
 )
+from ._superheat import cycle_superheat, evaporator_approach_min, liquid_subcooling
 from ._tank_solve import solve_lumped_tank
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .compressor_efficiency import (
@@ -90,6 +93,7 @@ from .compressor_envelope import (
     smallest_duty_on_condensing_limit,
     steady_envelope,
     steady_smallest_duty,
+    superheat_rule,
 )
 from .compressor_plots import CompressorMapPlotMixin
 from .compressor_speed import solve_compressor_speed
@@ -194,9 +198,11 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     tank set point whose condensing temperature is at or above the
     refrigerant's critical temperature.
 
-    In every running result the suction superheat is at most the evaporator
-    approach less ``dT_hx_min``; on a compressor speed bound the tank heat
-    exchanger is closed on the heat actually delivered (``dT_ref_tank [K]``,
+    In every running result the evaporator approach is at least
+    ``dT_superheat + dT_hx_min`` and the suction superheat is
+    ``dT_superheat``, or less where the discharge-temperature control
+    (``x_suction_min`` below 1) lowers it; on a compressor speed bound the
+    tank heat exchanger is closed on the heat actually delivered (``dT_ref_tank [K]``,
     ``tank_hx_residual [W]``). In ``analyze_dynamic`` the cycle of a step is
     solved against the fluid the coil returns from that step's source water
     (``T_source_w_schedule``) while it carries that step's own extraction.
@@ -399,15 +405,19 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet, capped at the evaporator approach less ``dT_hx_min``. A
-            discharge above ``T_dis_max`` lowers it only where ``x_suction_min`` is below 1.
+            Suction superheat the expansion valve holds at the evaporator outlet. Every operating point has it, so the
+            evaporator approach (the fluid entering the evaporator less the evaporating temperature) is at least
+            ``dT_superheat + dT_hx_min``: a heat exchanger that would carry the duty at a smaller one runs there, and the
+            evaporating temperature is lower for it. A discharge above ``T_dis_max`` lowers the superheat only where
+            ``x_suction_min`` is below 1.
         dT_subcool [K]
-            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
+            Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``: a small
+            condenser approach runs with less subcooling, down to 0.
         dT_hx_min [K]
-            Temperature difference that caps the superheat and the subcooling: the superheat is at most the
-            evaporator approach less ``dT_hx_min`` and the subcooling at most the condenser approach less
-            ``dT_hx_min``, neither below 0. It does not bound the approach itself: a smaller approach runs with no
-            superheat or subcooling.
+            Smallest temperature difference between the refrigerant leaving a heat exchanger and the fluid entering it.
+            In the evaporator it sets the smallest approach, ``dT_superheat + dT_hx_min``, which must be below
+            20 K, the largest the operating-point search tries (ValueError otherwise). In the
+            condenser it caps the subcooling.
         hp_capacity [W]
             Nameplate capacity: the heating duty to the tank water at the rating condition (``rated_condition``,
             W10/W55 by default), at which ``rps_rated`` is solved. It sizes the defaults of ``V_cmp_ref``,
@@ -898,6 +908,10 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
+        #: Suction superheat the control holds in it [K] (None: the control does not act).
+        self._superheat_held: float | None = None
+        #: Smallest evaporator approach of the search [K] (None: the one ``dT_superheat`` needs; `superheat_rule`).
+        self._evaporator_floor: float | None = None
         # Records the PR-envelope event of the most recent _calc_state call
         # (None | ("pr_below_min", pr, bound) | ("pr_above_max", pr, bound)).
         self._last_pr_event: tuple[str, float, float] | None = None
@@ -1120,9 +1134,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         T_water_sat_K = T_water_in_K - dT_ref_water
 
-        # The suction gas leaves the evaporator no hotter than the entering
-        # source water less the minimum HX temperature difference (#96 C11).
-        actual_dT_superheat = capped_superheat(self.dT_superheat, dT_ref_water, self.dT_hx_min)
+        actual_dT_superheat = cycle_superheat(self, dT_ref_water)
 
         def _cycle_unchecked(dT_tank: float, rps_fixed: float | None = None) -> dict | None:
             """Refrigerant cycle at one tank-side approach [K]; ``None`` if infeasible.
@@ -1133,7 +1145,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             # Low-lift feasibility is enforced downstream by the compressor
             # pressure-ratio floor (PR_cycle_min); a separate fixed minimum lift is
             # redundant and non-transferable across refrigerants/operating levels.
-            actual_dT_subcool = min(self.dT_subcool, max(0.0, dT_tank - self.dT_hx_min))
+            actual_dT_subcool = liquid_subcooling(self.dT_subcool, dT_tank, self.dT_hx_min)
             T_cond_K = T_tank_w_K + dT_tank
 
             cs_i, h_cmp_out_isen = calc_ref_state_without_discharge(
@@ -1354,6 +1366,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         event = getattr(self, "_last_pr_event", None)
         return "pr_above_max" if event is not None and event[0] == "pr_above_max" else "cycle_invalid"
 
+    @superheat_rule(solved_point)
     def _optimize_operation(
         self,
         T_tank_w: float,
@@ -1364,6 +1377,10 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         source_temperature_K: float | None = None,
     ) -> CycleSolveOutcome:
         """Solve the evaporator approach at which the source-water HX carries the cycle.
+
+        The approach is at least the one the superheat needs
+        (:mod:`tmhp._superheat`): a heat exchanger that would carry the cycle
+        at a smaller one runs there with area to spare.
 
         Returns a :class:`CycleSolveOutcome` naming the failure reason, if any.
         ``source_temperature_K`` is the fluid temperature entering the heat
@@ -1417,7 +1434,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return CycleSolveOutcome(False, float("nan"), reason, detail)
 
         try:
-            bracket = approach_bracket(_objective)
+            bracket = approach_bracket(_objective, evaporator_approach_min(self, APPROACH_MIN_K))
         except ValueError:
             # A cycle existed at some approach but none balances the
             # source-water HX, or no approach gave a cycle at all.
@@ -1448,7 +1465,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             if not (math.isfinite(residual) and math.isfinite(required) and required > 0):
                 # The source-water heat exchanger has no finite energy balance.
                 return failed("hx_not_converged")
-            if abs(residual) > max(0.01, 1e-5 * required):
+            if not source_carries_cycle(self, opt_x, residual, required):
                 # The source-water heat exchanger did not close the energy balance.
                 return failed("hx_not_converged")
             detail = unphysical_cycle_detail(final, self.hp_capacity)
@@ -1459,7 +1476,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             if envelope is not None:
                 # The solved cycle is outside the compressor envelope.
                 return failed(envelope)
-            return CycleSolveOutcome(True, float(opt_x), "none")
+            return CycleSolveOutcome(True, float(opt_x), "none", state=final)
         except (ValueError, RuntimeError, ArithmeticError):
             # The cycle existed but the search did not settle: brentq ran out
             # of iterations (RuntimeError) or met an approach without a cycle

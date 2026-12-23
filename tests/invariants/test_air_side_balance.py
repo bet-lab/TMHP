@@ -79,7 +79,7 @@ COILS: dict[str, tuple[AirCoil, ...]] = {
 
 # family -> (T_source, T_demand, part load of hp_capacity); see _families for the meaning per family.
 POINTS: dict[str, tuple[tuple[float, float, float], ...]] = {
-    "ASHPB": ((-20.0, 35.0, 0.5), (-7.0, 50.0, 0.5), (7.0, 45.0, 0.75), (25.0, 50.0, 0.5)),
+    "ASHPB": ((-18.0, 35.0, 0.5), (-7.0, 50.0, 0.5), (7.0, 45.0, 0.75), (25.0, 50.0, 0.5)),
     "ASHP-heat": ((-20.0, 20.0, 0.5), (-7.0, 20.0, 0.5), (7.0, 20.0, 0.75), (15.0, 22.0, 0.5)),
     "ASHP-cool": ((27.0, 25.0, 0.5), (27.0, 35.0, 0.75), (24.0, 43.0, 0.5)),
     "GSHP-heat": ((5.0, 18.0, 0.5), (5.0, 24.0, 0.75)),

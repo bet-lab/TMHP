@@ -14,16 +14,17 @@ out four times, once per ``W_fixed``, with the same ``T_evap``/``T_cond``/
 
 **B -- superheat / subcooling.** Two modes that must not be mixed:
 
-``mode_A``  the model exactly as shipped. ``_calc_state`` clips the setpoint,
-            ``actual_SH = min(SH_set, max(0, dT_ref_evap - dT_hx_min))``, so a
-            large setpoint survives only where the optimiser keeps a large
-            approach. Measuring how much of it survives at low load is the
-            point of this mode.
-``mode_B``  the setpoint is made reachable: the optimiser is constrained to
+``mode_A``  the model exactly as shipped (:mod:`tmhp._superheat`). The superheat
+            is the setpoint: the search keeps ``dT_ref_evap >= SH + dT_hx_min``.
+            The subcooling setpoint is clipped, ``actual_SC = min(SC_set,
+            max(0, dT_ref_cond - dT_hx_min))``, so a large one survives only
+            where the optimiser keeps a large condenser approach. Measuring how
+            much of it survives at low load is the point of this mode.
+``mode_B``  both setpoints are made reachable: the optimiser is constrained to
             ``dT_ref_evap >= SH + dT_hx_min`` and ``dT_ref_cond >= SC +
-            dT_hx_min``. ``AirSourceHeatPump`` passes one shared bounds tuple
-            for both variables, so a per-variable lower bound needs the shim in
-            :func:`_patched_minimize`. Whether it bound is *verified* from the
+            dT_hx_min``. The shipped search takes no floor on the condenser
+            approach, so it needs the shim in :func:`_patched_minimize`.
+            Whether it bound is *verified* from the
             result -- ``SH_actual``/``SC_actual`` are read back off the
             refrigerant state (compressor-inlet minus evaporating temperature,
             condensing minus expansion-inlet), not recomputed from the formula.
@@ -111,9 +112,9 @@ APPROACH_LO = 1.0
 # Mode B: per-variable approach bounds
 # ---------------------------------------------------------------------------
 # ``AirSourceHeatPump._optimize_operation`` hands ``scipy.optimize.minimize``
-# the *same* tuple for both variables, so the physical constraint of mode B --
-# a different floor on each -- cannot be expressed through the public
-# constructor. The shim below rewrites the ``bounds`` keyword on the way in and
+# a floor for the superheat on the evaporator approach and none for the
+# subcooling on the condenser approach, so the constraint of mode B cannot be
+# expressed through the public constructor. The shim below rewrites the ``bounds`` keyword on the way in and
 # clips ``x0`` into the rewritten box (SciPy only warns and clips silently,
 # which would move the start point without saying so).
 #

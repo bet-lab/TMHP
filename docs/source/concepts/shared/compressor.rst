@@ -291,12 +291,13 @@ machine whose discharge gas gets too hot has two more steps before that:
 
 .. dropdown:: Three refusals in detail: a small displacement, a small condenser and CO₂
 
-    **Displacement.** R600a has a low pressure and needs a large one. On the 45 cm³ of
+    **Displacement.** R600a has a low pressure and needs a large
+    displacement. On the 45 cm³ of
     an R32 machine, ``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
     9,359 W of its 15 kW at the speeds the search samples from ``rps_min``,
     15 rev/s, to 150 rev/s. With ``rps_max=250`` it reaches 15 kW at
-    205.4 rev/s and builds. The default displacement follows the refrigerant,
-    203 cm³/rev for R600a, and builds.
+    205.4 rev/s and builds. The default displacement follows the refrigerant: a machine
+    with 203 cm³/rev for R600a builds too.
 
     **Condenser.** An 8 kW R410A boiler with a condenser of 500 W/K (``UA_tank_hx``) condenses at
     68.7 °C at W55, above the 65 °C limit of R410A. The error names the

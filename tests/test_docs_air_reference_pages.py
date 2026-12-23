@@ -235,10 +235,10 @@ UNREACHABLE = (
     "omitted), as with a displacement that does not match the capacity or the refrigerant;"
 )
 UNREACHABLE_EXAMPLE = (
-    "**Displacement.** {w} has a low pressure and needs a large one. On the 45 cm³ of an {w} machine, "
+    "**Displacement.** {w} has a low pressure and needs a large displacement. On the 45 cm³ of an {w} machine, "
     '``AirSourceHeatPumpBoiler(ref="{w}", V_cmp_ref=45e-6)`` delivers at most {} W of its {} kW at the speeds the '
     "search samples from ``rps_min``, {} rev/s, to {} rev/s. With ``rps_max={}`` it reaches {} kW at {} rev/s and "
-    "builds. The default displacement follows the refrigerant, {} cm³/rev for {w}, and builds."
+    "builds. The default displacement follows the refrigerant: a machine with {} cm³/rev for {w} builds too."
 )
 
 

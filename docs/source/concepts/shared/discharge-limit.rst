@@ -81,7 +81,7 @@ Two assumptions limit what a controlled row can be used for:
   amount that is not known. This concerns full-duty points too. On the default
   boiler with R32 the control acts at full duty: it delivers its full 15 kW at A−7
   and A−10 against a 55 °C tank and at A−15 against a 50 °C tank, with suction
-  qualities of 0.971, 0.950 and 0.934.
+  qualities of 0.971, 0.950 and 0.934. A−7 stands for outdoor air of −7 °C.
 
 .. dropdown:: What the literature says about the order, the floor and the penalty
 

@@ -2,9 +2,10 @@
 
 A browser breaks a line at any space and after a dash, so a line can end in "58" and the next begin with "°C". The
 space in a quantity ("58 °C"), a range ("0.5–1.2 kg/s") and the number of a table, an equation or a standard
-("EN 14825") is written as a no-break space, and the dash of a range is joined to the number after it. Code, formulas
-and raw HTML are left alone. In a table only a quantity is kept whole: a longer piece would widen its column. An inline
-element with ``white-space: nowrap`` would look the same, but Safari draws the words between two of them twice.
+("EN 14825") is written as a no-break space, also where the number of a quantity stands in code font, and the dash of a
+range is joined to the number after it. Code, formulas and raw HTML are left alone. In a table only a quantity is kept
+whole: a longer piece would widen its column. An inline element with ``white-space: nowrap`` would look the same, but
+Safari draws the words between two of them twice.
 
 A name in code font has no space, so a line too short for it would end at any letter ("UA_ground_evap_rat" and "ed").
 It gets ``<wbr>`` at its joints instead. But a browser takes such a break wherever it helps to fill a line, also where
@@ -33,6 +34,7 @@ _UNIT = rf"(?:{_SYMBOL}(?:[·/](?:\([^)\s]+\)|[A-Za-z]+[²³]?))*|(?:second|minu
 _LABEL = r"(?:Table|Figure|Fig\.|Eq\.|Section|EN|ISO|IEC|ASHRAE|AHRI|FMI|Python)"
 
 _QUANTITY = rf"{_NUMBER}\s{_UNIT}"
+_UNIT_FIRST = re.compile(rf"\s{_UNIT}")
 _CELL = re.compile(rf"(?<![\w.,]){_QUANTITY}")
 _TEXT = re.compile(
     rf"(?<![\w.,–-])(?:(?P<range>{_NUMBER}(?:[–-]|\.\.){_QUANTITY}|{_NUMBER}–{_NUMBER}(?!\w))|{_QUANTITY}|{_LABEL}\s\d)"
@@ -59,7 +61,16 @@ def _visit_text(self: Any, node: nodes.Text) -> None:
         if isinstance(around, nodes.entry):
             pattern = _CELL
         around = around.parent
-    type(self).visit_Text(self, node if around else nodes.Text(pattern.sub(_whole, node.astext())))
+    text = pattern.sub(_whole, node.astext())
+    if _UNIT_FIRST.match(text) and _follows_a_number(node):
+        text = "\N{NO-BREAK SPACE}" + text[1:]
+    type(self).visit_Text(self, node if around else nodes.Text(text))
+
+
+def _follows_a_number(node: nodes.Text) -> bool:
+    """Whether the text stands right after code that ends in a digit."""
+    before = next((one for one, two in pairwise(node.parent.children) if two is node), None)
+    return isinstance(before, nodes.literal) and before.astext()[-1:].isdigit()
 
 
 def words_of(name: str) -> list[str]:

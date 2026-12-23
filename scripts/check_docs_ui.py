@@ -1491,11 +1491,11 @@ def line_breaks(page: Page, root: Path) -> None:
     """No line ends inside a word of a name in code font, and the text of a page keeps a number with its unit."""
     seen = whole = 0
     for file in sorted(root.rglob("*.html")):
-        html = file.read_text(encoding="utf-8")
+        html, path = file.read_text(encoding="utf-8"), file.relative_to(root).as_posix()
         whole += "\N{NO-BREAK SPACE}°C" in html
+        assert not re.search(r"\d</span></code>[ \n]°C", html), path
         if '<code class="docutils literal' not in html:
             continue
-        path = file.relative_to(root).as_posix()
         page.goto(BASE + path)
         page.evaluate("document.fonts.ready")
         cut = page.evaluate(CUT)

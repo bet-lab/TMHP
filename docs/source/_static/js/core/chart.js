@@ -175,24 +175,78 @@ window.tmhpCharts = (() => {
     }
   }
 
-  /** The line above a plot: its name, and every series with its reading at the cursor. `show` writes the readings. */
-  function head(name, series) {
-    const values = series.map(() => html("b", {}));
-    const node = html("p", { class: "tc-head" }, name ? html("span", { class: "tc-head-name" }, name) : null, series.map((item, i) =>
-      html("span", { class: "tc-reading" }, html("i", { class: "tc-key tc-key-" + (item.mark ?? "line"), style: color(item.role) }),
-        series.length > 1 || item.name !== name ? item.name + " " : null, values[i])));
-    return { node, show: texts => texts.forEach((text, i) => { values[i].textContent = text; }) };
+  /** The longest of some texts. */
+  const longest = texts => texts.reduce((best, text) => text.length > best.length ? text : best, "");
+
+  /** The lowest and the highest value, and null where one is missing: written with as many digits, one of them is longest. */
+  function extremes(values) {
+    const known = values.filter(value => value !== null);
+    return [...known.length ? [Math.min(...known), Math.max(...known)] : [], ...known.length < values.length ? [null] : []];
   }
 
-  /** The slider under a chart moves its cursor from the keyboard and with a finger. */
+  /**
+   * A text that changes with the cursor. `keep` gives it the room of the longest it can be, so that nothing around it
+   * moves, and `show` writes it.
+   */
+  function reading(tag, name) {
+    const text = html(tag, {});
+    const node = html("span", { class: "tc-room " + name }, text);
+    return { node, keep: longest => { node.dataset.longest = longest; }, show: value => { text.textContent = value; } };
+  }
+
+  /**
+   * The line above a plot: its name, and every series with its reading at the cursor. `show` writes the readings, and
+   * a series says with `longest` which of its own takes the most room.
+   */
+  function head(name, series) {
+    const values = series.map(item => {
+      const value = reading("b", "");
+      value.keep(item.longest ?? "");
+      return value;
+    });
+    const node = html("p", { class: "tc-head" }, name ? html("span", { class: "tc-head-name" }, name) : null, series.map((item, i) =>
+      html("span", { class: "tc-reading" }, html("i", { class: "tc-key tc-key-" + (item.mark ?? "line"), style: color(item.role) }),
+        series.length > 1 || item.name !== name ? item.name + " " : null, values[i].node)));
+    return { node, show: texts => texts.forEach((text, i) => values[i].show(text)) };
+  }
+
+  /** The place of the smallest distance. */
+  const closest = distances => distances.reduce((best, distance, i) => distance < distances[best] ? i : best, 0);
+
+  /** Whether a finger or a mouse button is down, until its release is over: Firefox moves a slider once more with that. */
+  let held = false;
+  addEventListener("pointerdown", () => { held = true; }, true);
+  for (const end of ["pointerup", "pointercancel"]) addEventListener(end, () => setTimeout(() => { held = false; }), true);
+
+  /**
+   * The slider under a chart moves its cursor from the keyboard and with a finger. It counts in the pixels of the plot,
+   * so that its thumb stands under the cursor however unevenly the stops lie: `place` takes the plot over it and the x
+   * of every stop there, and `set` moves the thumb to one of them.
+   */
   function slider(name, change) {
-    const input = html("input", { type: "range", min: 0, step: 1, "aria-label": name });
-    input.addEventListener("input", () => change(input.valueAsNumber));
+    const input = html("input", { type: "range", step: 0.01, "aria-label": name });
+    const node = html("div", { class: "tc-slider" }, input);
+    const half = 8; // of the thumb, whose middle keeps that far from the ends of the input
+    let stops = [];
+    let at = 0;
+    input.addEventListener("input", () => {
+      const x = input.valueAsNumber;
+      // Of the stops at one place it is the one nearest to the last, so that a drag from either side reaches its own.
+      const near = closest(stops.map((stop, i) => Math.abs(stop - x) + Math.abs(i - at) * 1e-6));
+      // An arrow key and a screen reader move the thumb by one step, which asks for the next stop.
+      change(near === at && !held ? at + Math.sign(x - stops[at]) : near);
+    });
     return {
-      node: html("div", { class: "tc-slider" }, input),
-      set(value, count, spoken) {
-        input.max = String(count - 1);
-        input.value = String(value);
+      node,
+      place(plot, places) {
+        stops = places;
+        input.min = plot.left;
+        input.max = plot.right;
+        node.style.paddingInline = plot.left - half + "px " + (plot.width - plot.right - half) + "px";
+      },
+      set(stop, spoken) {
+        at = stop;
+        input.value = stops[stop];
         input.setAttribute("aria-valuetext", spoken);
       },
     };
@@ -253,5 +307,5 @@ window.tmhpCharts = (() => {
     }
   }
 
-  return { define, svg, html, number, ticks, scale, line, steps, frame, follow, color, annotate, head, slider, choice, switches, legend };
+  return { define, svg, html, number, ticks, scale, line, steps, frame, follow, color, annotate, longest, extremes, reading, head, closest, slider, choice, switches, legend };
 })();

@@ -13,7 +13,7 @@
  */
 (() => {
   "use strict";
-  const { define, svg, html, number, line, frame, follow, color, annotate, head, slider, switches } = window.tmhpCharts;
+  const { define, svg, html, number, line, frame, follow, color, annotate, longest, extremes, reading, head, closest, slider, switches } = window.tmhpCharts;
 
   /** A range that holds a panel's values whatever the switches say, so that the axis stays put. */
   function domain(panel, series) {
@@ -76,9 +76,6 @@
   /** Where the word at a point stands: its offset and the end it is anchored at. */
   const SIDES = { left: [-9, -4, "end"], right: [9, -5, "start"], above: [0, -10, "middle"], below: [3, 19, "start"] };
 
-  /** The place of the smallest distance. */
-  const closest = distances => distances.reduce((best, distance, i) => distance < distances[best] ? i : best, 0);
-
   define("xy-chart", (view, data) => {
     const controls = switches(data.choices, () => render(drawn));
     const shown = controls.shown;
@@ -96,11 +93,11 @@
       return axis.log ? [low * (low / high) ** room, high * (high / low) ** room] : [low - (high - low) * room, high + (high - low) * room];
     })();
     const note = data.notes && html("p", { class: "tc-now-line" });
-    const now = html("output", { class: "tc-now" });
-    const picked = html("span", { class: "tc-picked" });
+    const now = reading("output", "tc-now");
+    const picked = reading("span", "tc-picked");
     const plots = html("div", { class: "tc-plots" });
     const cursor = slider(axis.name, i => select(i));
-    view.replaceChildren(...[controls.node, note, html("p", { class: "tc-now-line" }, now, " ", picked), plots, cursor.node].filter(Boolean));
+    view.replaceChildren(...[controls.node, note, html("p", { class: "tc-now-line" }, now.node, picked.node), plots, cursor.node].filter(Boolean));
 
     let drawn = 0;
     let at = axis.at ?? data.at;
@@ -119,6 +116,11 @@
         .filter(dot => dot.y !== null).sort((a, b) => a.x - b.x);
       // The cursor stops where the curves have points or, on a chart of points alone, at each of them.
       const stops = curves.length ? [...new Set(curves.flatMap(item => item.x))].sort((a, b) => a - b) : dots.map(dot => dot.x);
+      const place = x => axis.name + " " + readX(x);
+      /** What a point says: beside curves, whose reading is above the plot, its own value too. */
+      const about = dot => curves.length ? [dot.text, withUnit(dot.y, data.panels[dot.item.panel ?? 0]) + " at " + readX(dot.x)].filter(Boolean).join(": ") : dot.text ?? "";
+      now.keep(longest(stops.map(place)));
+      picked.keep(longest(dots.map(about)));
       const columns = width >= 560 ? data.columns ?? 1 : 1;
       const each = Math.floor((width - 24 * (columns - 1)) / columns);
       plots.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0, 1fr))";
@@ -128,7 +130,12 @@
         const mine = inPanel(index, curves);
         // Points that carry their own words need no entry in the line above the plot.
         const named = inPanel(index, visible).filter(item => !item.labels);
-        const top = head(panel.name, named.map(item => ({ ...item, mark: item.draw === "dots" ? "dot" : item.dash ? "dash" : "line" })));
+        const top = head(panel.name, named.map(item => ({
+          ...item,
+          mark: item.draw === "dots" ? "dot" : item.dash ? "dash" : "line",
+          // Points beside curves have no reading.
+          longest: item.draw === "dots" && curves.length ? "" : longest(extremes(item.y).map(value => withUnit(value, panel))),
+        })));
         const foot = columns > 1 || place === panels.length - 1;
         const plot = frame({
           width: each,
@@ -184,13 +191,14 @@
           if (curves.length) {
             const dot = distances[near] < 14 ? points[near] : null;
             mark(dot);
-            picked.textContent = dot ? [dot.text, withUnit(dot.y, panel) + " at " + readX(dot.x)].filter(Boolean).join(": ") : "";
+            picked.show(dot ? about(dot) : "");
             select(closest(stops.map(stop => Math.abs(plot.x(stop) - px))));
           } else if (distances[near] < 30) {
             select(points[near].order);
           }
         });
         return {
+          plot,
           node: html("div", { class: "tc-panel" }, top.node, html("div", { class: "tc-holder" }, plot.root)),
           move(x, dot) {
             rule.setAttribute("x", plot.x(x) - 0.5);
@@ -207,15 +215,16 @@
         };
       });
       plots.replaceChildren(...drawings.map(drawing => drawing.node));
+      cursor.place(drawings[0].plot, stops.map(drawings[0].plot.x));
 
       select = i => {
         const stop = Math.max(0, Math.min(stops.length - 1, i));
         at = stops[stop];
-        now.textContent = axis.name + " " + readX(at);
+        now.show(place(at));
         const dot = curves.length ? null : dots[stop];
-        if (dot) picked.textContent = dot.text ?? "";
+        if (dot) picked.show(about(dot));
         const spoken = drawings.flatMap(drawing => drawing.move(at, dot));
-        cursor.set(stop, stops.length, [dot?.text, now.textContent, ...spoken].filter(Boolean).join(", "));
+        cursor.set(stop, [dot?.text, place(at), ...spoken].filter(Boolean).join(", "));
       };
       select(at === undefined ? Math.floor(stops.length / 2) : closest(stops.map(stop => Math.abs(stop - at))));
     }

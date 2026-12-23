@@ -52,7 +52,7 @@
     .om-reading dl > div { min-width: 0; }
     .om-reading dt { font-size: 12.5px; }
     .om-reading dd { font-size: 16px; }
-    .om-reading { min-height: 100px; }
+    .om-reading { min-height: 110px; }
     .om-legend { gap: 4px 14px; }
     .om-legend > span:first-child { margin-right: -6px; }
     .om-ramp i { width: 24px; }

@@ -11,7 +11,7 @@
  */
 (() => {
   "use strict";
-  const { define, svg, html, number, line, steps, frame, follow, color, annotate, head, slider, switches } = window.tmhpCharts;
+  const { define, svg, html, number, line, steps, frame, follow, color, annotate, longest, extremes, reading, head, slider, switches } = window.tmhpCharts;
   const MARGIN = { left: 46, right: 12 };
 
   /** A range that holds a panel's values and limits whatever the switches say, with a little room above the highest. */
@@ -36,11 +36,12 @@
     const readTime = i => time.each ? time.each + " " + (i + 1) : long ? clock(edge(i)) + "–" + clock(edge(i + 1))
       : time.clock ? clock(edge(i)) : number(edge(i), time.digits ?? 0) + " " + time.unit;
     const ranges = new Map(data.panels.map(panel => [panel, domain(panel)]));
-    const now = html("output", { class: "tc-now" });
+    const now = reading("output", "tc-now");
+    now.keep(longest([0, time.count - 1].map(readTime)));
     const plots = html("div", { class: "tc-plots" });
     const cursor = slider(time.name, step => select(step));
     const { node: controls, shown } = switches(data.choices, () => render(drawn));
-    view.replaceChildren(...[controls, html("p", { class: "tc-now-line" }, now), plots, cursor.node].filter(Boolean));
+    view.replaceChildren(...[controls, html("p", { class: "tc-now-line" }, now.node), plots, cursor.node].filter(Boolean));
 
     let drawn = 0;
     let selected = time.at ?? 0;
@@ -52,7 +53,8 @@
       const drawings = panels.map((panel, index) => {
         const mine = panel.series.filter(shown);
         const last = index === panels.length - 1;
-        const top = head(panel.name, mine);
+        const write = series => value => value === null ? series.missing ?? "–" : number(value, panel.digits ?? 1) + " " + panel.unit;
+        const top = head(panel.name, mine.map(series => ({ ...series, longest: longest(extremes(series.values).map(write(series))) })));
         const plot = frame({
           width,
           height: (width < 480 ? 104 : 124) + (last ? 20 : 0),
@@ -82,6 +84,7 @@
         plot.over.append(rule, ...dots);
         follow(plot.root, x => select(Math.floor((plot.x.invert(x) - edge(0)) / time.step)));
         return {
+          plot,
           node: html("div", { class: "tc-panel" }, top.node, html("div", { class: "tc-holder" }, plot.root)),
           /** Move the cursor to the selected step and write what every series has there. */
           move() {
@@ -89,10 +92,11 @@
             const texts = mine.map((series, i) => {
               const value = series.values[series.ends ? selected + 1 : selected];
               dots[i].setAttribute("visibility", value === null ? "hidden" : "visible");
-              if (value === null) return series.missing ?? "–";
-              dots[i].setAttribute("cx", series.ends ? edges[selected + 1] : (edges[selected] + edges[selected + 1]) / 2);
-              dots[i].setAttribute("cy", plot.y(value));
-              return number(value, panel.digits ?? 1) + " " + panel.unit;
+              if (value !== null) {
+                dots[i].setAttribute("cx", series.ends ? edges[selected + 1] : (edges[selected] + edges[selected + 1]) / 2);
+                dots[i].setAttribute("cy", plot.y(value));
+              }
+              return write(series)(value);
             });
             top.show(texts);
             return texts.map((text, i) => mine[i].name + " " + text);
@@ -100,12 +104,13 @@
         };
       });
       plots.replaceChildren(...drawings.map(drawing => drawing.node));
+      cursor.place(drawings[0].plot, Array.from({ length: time.count }, (_, i) => drawings[0].plot.x(edge(i + 0.5))));
 
       select = step => {
         selected = Math.max(0, Math.min(time.count - 1, step));
-        now.textContent = readTime(selected);
+        now.show(readTime(selected));
         const spoken = drawings.flatMap(drawing => drawing.move());
-        cursor.set(selected, time.count, [now.textContent, ...spoken].join(", "));
+        cursor.set(selected, [readTime(selected), ...spoken].join(", "));
       };
       select(selected);
     }

@@ -1395,8 +1395,27 @@ ILLEGIBLE = """figures => figures.flatMap(figure => {
 })"""
 
 
+#: Where the thumb of a chart's slider stands for a value, from the slider's left, and how far that is from the cursor.
+#: A browser draws the thumb 16 px wide. Plots side by side share one slider, which runs under them all.
+THUMB = """(input, value) => {
+    const chart = input.closest(".tmhp-chart");
+    const track = input.getBoundingClientRect();
+    const thumb = 8 + (value - input.min) / (input.max - input.min) * (track.width - 16);
+    const cursor = chart.querySelector(".tc-cursor:not([visibility=hidden]), .tc-cursor-step, .tc-ring:not([visibility=hidden])").getBoundingClientRect();
+    const beside = new Set([...chart.querySelectorAll(".tc-plot")].map(plot => plot.getBoundingClientRect().left)).size > 1;
+    return [thumb, beside ? 0 : Math.abs(track.left + thumb - cursor.left - cursor.width / 2)];
+}"""
+
+#: The heights a chart has while its cursor goes from one end to the other.
+HEIGHTS = """input => [...new Set(Array.from({ length: 41 }, (_, i) => {
+    input.value = Number(input.min) + (input.max - input.min) * i / 40;
+    input.dispatchEvent(new Event("input"));
+    return input.closest(".tc-view").offsetHeight;
+}))]"""
+
+
 def charts(page: Page, root: Path, mobile: bool) -> None:
-    """Every chart draws inside the page's width, all its words can be read, and its cursor answers the keyboard."""
+    """Every chart draws inside the page's width, all its words can be read, and its slider moves the cursor over it."""
     from playwright.sync_api import expect
 
     usual = page.viewport_size
@@ -1422,9 +1441,18 @@ def charts(page: Page, root: Path, mobile: bool) -> None:
         illegible = figures.evaluate_all(ILLEGIBLE)
         assert not illegible, (path, sorted(set(illegible)))
         for slider in page.locator(".tmhp-chart .tc-slider input").all():
-            before = slider.get_attribute("aria-valuetext")
-            slider.press("End" if slider.input_value() != slider.get_attribute("max") else "Home")
-            expect(slider).not_to_have_attribute("aria-valuetext", before or "")
+            stops = []
+            for key in ("Home", "ArrowRight", "ArrowRight", "End"):
+                slider.press(key)
+                stops.append((slider.input_value(), slider.get_attribute("aria-valuetext")))
+                assert slider.evaluate(THUMB, stops[-1][0])[1] < 1.5, (path, stops[-1])
+            assert len(set(stops)) == 4, (path, stops)
+            # A press on the track takes the cursor to the stop there.
+            slider.hover(position={"x": slider.evaluate(THUMB, stops[2][0])[0], "y": 20})
+            page.mouse.down()
+            page.mouse.up()
+            assert slider.input_value() == stops[2][0], (path, stops)
+            assert len(slider.evaluate(HEIGHTS)) == 1, (path, stops)
     assert drawn >= 40, drawn
     page.set_viewport_size(usual)
 

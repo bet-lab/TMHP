@@ -5,7 +5,7 @@
  */
 (() => {
   "use strict";
-  const { define, svg, html, number, frame, follow, color, head, slider } = window.tmhpCharts;
+  const { define, svg, html, number, frame, follow, color, longest, extremes, reading, head, slider } = window.tmhpCharts;
 
   /** A bar with a rounded end; `foot` is the pixel height of its lower edge. */
   function bar(x, width, top, foot, role) {
@@ -20,11 +20,13 @@
     const count = data.x.labels.length;
     const totals = data.x.labels.map((_, i) => data.series.map(item => item.values[i] ?? 0));
     const highest = Math.max(...totals.map(values => data.stacked ? values.reduce((sum, value) => sum + value, 0) : Math.max(...values)));
-    const now = html("output", { class: "tc-now" });
-    const top = head(data.y.name, data.series.map(item => ({ ...item, mark: "fill" })));
+    const now = reading("output", "tc-now");
+    now.keep(longest(data.x.labels));
+    const write = value => value === null ? "–" : number(value, data.y.digits ?? 0) + (data.y.unit ? " " + data.y.unit : "");
+    const top = head(data.y.name, data.series.map(item => ({ ...item, mark: "fill", longest: longest(extremes(item.values).map(write)) })));
     const holder = html("div", { class: "tc-holder" });
     const cursor = slider(data.x.name, i => select(i));
-    view.replaceChildren(html("p", { class: "tc-now-line" }, now), top.node, holder, cursor.node);
+    view.replaceChildren(html("p", { class: "tc-now-line" }, now.node), top.node, holder, cursor.node);
     let selected = data.x.at ?? 0;
     let select = () => {};
 
@@ -54,13 +56,14 @@
       });
       follow(plot.root, x => select(Math.floor((x - plot.left) / pitch)));
       holder.replaceChildren(plot.root);
+      cursor.place(plot, totals.map((_, i) => plot.left + pitch * (i + 0.5)));
       select = i => {
         selected = Math.max(0, Math.min(count - 1, i));
         shade.setAttribute("x", plot.left + pitch * selected);
-        now.textContent = data.x.labels[selected];
-        const texts = data.series.map(item => item.values[selected] === null ? "–" : number(item.values[selected], data.y.digits ?? 0) + (data.y.unit ? " " + data.y.unit : ""));
+        now.show(data.x.labels[selected]);
+        const texts = data.series.map(item => write(item.values[selected]));
         top.show(texts);
-        cursor.set(selected, count, [now.textContent, ...texts.map((text, j) => data.series[j].name + " " + text)].join(", "));
+        cursor.set(selected, [data.x.labels[selected], ...texts.map((text, j) => data.series[j].name + " " + text)].join(", "));
       };
       select(selected);
     };

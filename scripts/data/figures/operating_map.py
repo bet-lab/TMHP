@@ -201,7 +201,7 @@ def machines() -> list[Machine]:
             model=wshpb,
             name="WSHPB",
             title="WSHPB",
-            source="Source water entering",
+            source="Loop liquid entering",
             step_kW=0.5,
             start=(10,) * 4,
             top_kW=24,

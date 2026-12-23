@@ -344,10 +344,7 @@ def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
 # WSHPB: where the reduced-duty cap is evaluated
 # ---------------------------------------------------------------------------
 
-WSHPB_CAP = (
-    "the set points are then capped where that duty meets the limit, evaluated with the loop liquid entering the heat "
-    "pump at ``Ts``, as ``analyze_steady`` evaluates it with ``T_source=Ts``"
-)
+WSHPB_CAP = "has its set points capped for one source temperature: that of ``Ts``, also when you pass a schedule."
 
 
 def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:

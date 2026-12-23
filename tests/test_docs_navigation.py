@@ -103,6 +103,15 @@ MOVED_SECTIONS = {
     ("concepts/models/ashpb", "calibrating-the-compressor-to-a-catalogue"): "tutorials/calibrate-compressor",
     ("concepts/models/gshpb", "gshpb-tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
     ("concepts/models/gshpb", "tank-backends"): "concepts/shared/tank#gshpb-tank-backends",
+    ("concepts/models/gshpb", "source-fluid"): "concepts/shared/loop-liquid#source-fluid",
+    ("concepts/models/gshpb", "ground-loop-liquid-and-its-freezing-limit"): "concepts/shared/loop-liquid",
+    ("concepts/models/gshpb", "stc-preheat"): "concepts/shared/subsystems#stc-preheat",
+    ("concepts/models/gshpb", "the-solar-preheat-circuit"): "concepts/shared/subsystems#the-solar-preheat-circuit",
+    ("concepts/models/gshpb", "stc-tank-loop"): "concepts/shared/subsystems#stc-tank-loop",
+    ("concepts/models/gshpb", "the-solar-tank-loop"): "concepts/shared/subsystems#the-solar-tank-loop",
+    ("concepts/models/gshpb", "pv-ess"): "concepts/shared/subsystems#pv-ess",
+    ("concepts/models/gshpb", "solar-power-and-a-battery"): "concepts/shared/subsystems#solar-power-and-a-battery",
+    ("concepts/models/gshpb", "gshpb-g-function-figure"): "concepts/shared/bore-fields#ground-fields-chart",
     ("concepts/shared/ground-response", "checks"): "validation/ground-response",
     ("concepts/shared/ground-response", "bore-fields-and-pipe-configurations"): "concepts/shared/bore-fields",
     (
@@ -199,9 +208,6 @@ MOVED_SECTIONS = {
 
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.
 RENAMED_SECTIONS = {
-    ("concepts/models/gshpb", "stc-preheat"): "the-solar-preheat-circuit",
-    ("concepts/models/gshpb", "stc-tank-loop"): "the-solar-tank-loop",
-    ("concepts/models/gshpb", "pv-ess"): "solar-power-and-a-battery",
     ("integrations/energyplus-python", "input-output-boundary"): "inputs-and-outputs",
     ("integrations/fmu", "input-output-boundary"): "inputs-and-outputs",
 }

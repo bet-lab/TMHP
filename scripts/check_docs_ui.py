@@ -275,7 +275,6 @@ def model_bookmarks(page: Page) -> None:
         ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
         ("ashpb", 4, "pv_ess_energy_balance.svg", "shared/subsystems"),
         ("gshp", 1, "4 kW R32 unit, heating at 20 °C", "models/gshp"),
-        ("gshpb", 2, "g_function_curve.svg", "models/gshpb"),
     ):
         page.goto(BASE + f"models/{family}.html#id{number}")
         expect(page).to_have_url(re.compile(rf"/concepts/{theory}\.html#"))
@@ -315,11 +314,13 @@ RENAMED_HEADINGS = (
     ("tutorials/swap-refrigerant.html", "the-cycles-side-by-side", "Reading the result"),
     ("tutorials/swap-refrigerant.html", "compare-two-cycle-diagrams", "Reading the result"),
     ("tutorials/visualize-the-cycle.html", "the-t-s-companion-view", "Plot a solved boiler cycle"),
-    ("concepts/models/gshpb.html", "stc-preheat", "The solar preheat circuit"),
-    ("concepts/models/gshpb.html", "stc-tank-loop", "The solar tank loop"),
+    (
+        "concepts/models/gshpb.html",
+        "steady-state-a-request-without-an-operating-point",
+        "Where the machine runs",
+    ),
     ("concepts/models/gshpb.html", "stc-to-ground-loop", "Solar heat to the ground loop"),
     ("concepts/models/gshpb.html", "stc-routed-between-tank-and-ground", "Solar heat routed between tank and ground"),
-    ("concepts/models/gshpb.html", "pv-ess", "Solar power and a battery"),
     ("integrations/index.html", "model-core-and-adapter-seams", "How EnergyPlus and an FMI master run the ASHPB"),
     ("integrations/fmu.html", "input-output-boundary", "Inputs and outputs"),
     ("integrations/energyplus-python.html", "input-output-boundary", "Inputs and outputs"),
@@ -403,6 +404,23 @@ MOVED_PAGES = (
     ("concepts/models/ashp.html#ashp-frost-season-energy", "concepts/shared/frost.html#ashp-frost-season-energy"),
     ("concepts/models/gshpb.html#gshpb-tank-backends", "concepts/shared/tank.html#gshpb-tank-backends"),
     ("concepts/models/gshpb.html#tank-backends", "concepts/shared/tank.html#gshpb-tank-backends"),
+    ("concepts/models/gshpb.html#source-fluid", "concepts/shared/loop-liquid.html#source-fluid"),
+    ("concepts/models/gshpb.html#ground-loop-liquid-and-its-freezing-limit", "concepts/shared/loop-liquid.html"),
+    ("concepts/models/gshpb.html#stc-preheat", "concepts/shared/subsystems.html#stc-preheat"),
+    (
+        "concepts/models/gshpb.html#the-solar-preheat-circuit",
+        "concepts/shared/subsystems.html#the-solar-preheat-circuit",
+    ),
+    ("concepts/models/gshpb.html#stc-tank-loop", "concepts/shared/subsystems.html#stc-tank-loop"),
+    ("concepts/models/gshpb.html#the-solar-tank-loop", "concepts/shared/subsystems.html#the-solar-tank-loop"),
+    ("concepts/models/gshpb.html#pv-ess", "concepts/shared/subsystems.html#pv-ess"),
+    (
+        "concepts/models/gshpb.html#solar-power-and-a-battery",
+        "concepts/shared/subsystems.html#solar-power-and-a-battery",
+    ),
+    ("concepts/models/gshpb.html#gshpb-g-function-figure", "concepts/shared/bore-fields.html#ground-fields-chart"),
+    # The figure's number on the guide, from before the guide and the theory were two pages.
+    ("models/gshpb.html#id2", "concepts/shared/bore-fields.html#ground-fields-chart"),
     ("concepts/shared/ground-response.html#checks", "validation/ground-response.html"),
     (
         "concepts/shared/ground-response.html#bore-fields-and-pipe-configurations",

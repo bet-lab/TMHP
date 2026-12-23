@@ -1,0 +1,79 @@
+/* The tables of result keys, and the lookup that filters them in place. */
+.key-filters {
+    display: grid;
+    grid-template-columns: minmax(9rem, 2fr) minmax(6.5rem, 1fr) minmax(8.5rem, 1.15fr) minmax(9.5rem, 1.3fr) max-content;
+    gap: .7rem;
+    align-items: end;
+}
+.key-lookup output a { white-space: nowrap; }
+#result-keys tr[hidden] { display: none; }
+#result-keys code[id] { scroll-margin-top: 9rem; }
+.yue :is(.key-index, .state-index, .exergy-index, .former-index) tr:has(:target) { background-color: var(--rx-accent-3); }
+::highlight(key-lookup) { background-color: var(--rx-amber-6); color: inherit; }
+
+/* A key, and under it the models that report it. */
+.yue :is(.key-index, .former-index) td > p { margin: 0; }
+.yue :is(.key-index, .former-index) td:first-child > p + p {
+    margin-top: .25rem;
+    color: var(--rx-ink-muted);
+    font-size: .8125rem;
+    line-height: 1.5;
+}
+.yue .exergy-index td:not(:first-child) { color: var(--rx-ink-muted); font-size: .8125rem; line-height: 1.5; }
+.yue .exergy-index td > p { margin: 0; }
+.yue .exergy-index code[id] { display: block; width: fit-content; }
+.yue .exergy-index code[id] + code[id] { margin-top: .2rem; }
+
+/* A detail that waits for a reader who needs it. */
+.yue .sd-dropdown.key-more { margin: .4rem 0 0; border: 0; border-radius: 0; overflow: visible; }
+.yue .sd-dropdown.key-more > summary.sd-card-header {
+    width: fit-content;
+    padding: 0 !important;
+    color: var(--rx-accent-11) !important;
+    font-size: .875rem;
+}
+.yue .sd-dropdown.key-more > summary:hover .sd-summary-text { text-decoration: underline; }
+.yue .sd-dropdown.key-more > .sd-card-body { padding: .35rem 0 .2rem; }
+.yue .key-more > .sd-card-body > :first-child { margin-top: 0; }
+.yue .key-more > .sd-card-body > :last-child { margin-bottom: 0; }
+.yue section > .sd-dropdown.key-more { margin-block: 1rem; }
+
+/* While the lookup filters, a section is its heading and the rows that fit. */
+.is-filtered section > :not(h2, h3, section, .table-wrapper, details:has(tr:not([hidden]) code[id])) { display: none; }
+.yue .is-filtered h2 { margin-top: 1.6rem; }
+.is-filtered td:has(.is-other):has(code[id]:not(.is-other)) .is-other,
+.is-filtered td:has(.is-other):not(:has(code[id]:not(.is-other))) { opacity: .4; }
+
+@container (max-width: 36rem) {
+    .key-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .key-filters label:first-child { grid-column: 1 / -1; }
+    .key-filters button { justify-self: start; }
+
+    .yue .key-words :is(tbody, tr, th, td) { display: block; border: 0; background: none; }
+    .yue .key-words colgroup { display: none; }
+    .yue .key-words th { padding-bottom: 0; }
+    .yue .key-words tr + tr { border-top: 1px solid var(--rx-hairline); }
+
+    /* The models stand at the end of the key's line where they fit. */
+    .yue .table-wrapper .stackable-table:is(.key-index, .former-index) td:first-child {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        column-gap: .75rem;
+    }
+    .yue :is(.key-index, .former-index) td:first-child > p + p { margin-top: 0; }
+    .stackable-table.key-index td::before,
+    .stackable-table:is(.former-index, .state-index, .exergy-index) td:first-child::before { content: none; }
+    .yue .stackable-table:is(.state-index, .exergy-index) td:first-child { font-weight: 600; }
+
+    /* Properties and values in two aligned columns under their point or part. */
+    .yue .table-wrapper .stackable-table:is(.state-index, .exergy-index) td:not(:first-child) {
+        display: grid;
+        grid-template-columns: min(7rem, 36%) minmax(0, 1fr);
+        column-gap: .5rem;
+        align-items: baseline;
+        padding-block: .1rem;
+    }
+    .yue .table-wrapper .stackable-table.exergy-index td:empty { display: none; }
+}

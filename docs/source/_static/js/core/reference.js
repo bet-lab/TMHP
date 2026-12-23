@@ -11,142 +11,14 @@
     return link;
   }
 
-  /** Get one searchable entry per key, including grouped, retired and state-point names. */
-  function indexKeys() {
-    const entries = [];
-    const rows = document.querySelectorAll(
-      ".key-index tbody tr, .former-index tbody tr, .state-index tbody tr"
-    );
-    for (const row of rows) {
-      const [first, where, meaning] = row.cells;
-      const former = row.closest(".former-index");
-      const state = row.closest(".state-index");
-      const scope = state ? "all" : (former ? first : where).textContent;
-      const models = new Set(scope.match(/\b(?:ASHPB?|GSHPB?|WSHPB|all)\b/g));
-      const keys = state ? row.querySelectorAll("td code") : first.querySelectorAll("code");
-      keys.forEach((key, i) => {
-        const name = key.textContent.trim();
-        const unit = name.match(/\[(.+)\]$/)?.[1] || "No unit";
-        const details = document.createElement("details");
-        const summary = document.createElement("summary");
-        summary.appendChild(key.cloneNode(true));
-        if (former) summary.append(" (former name)");
-        details.appendChild(summary);
-
-        const info = document.createElement("p");
-        if (state) {
-          const property = row.closest("table").tHead.rows[0].cells[i + 1];
-          info.textContent = property.textContent + " · " + first.textContent + " · All models";
-        } else if (former) {
-          const names = where.querySelectorAll("code");
-          const replacement = names[i] || names[0];
-          info.textContent = replacement ? "Current key " + replacement.textContent : "Removed";
-          // A key may be retired only for steady solves and still appear in dynamic rows.
-          info.append(" · " + scope.slice(scope.indexOf("(") + 1, scope.lastIndexOf(")")));
-        } else {
-          info.textContent = scope === "all" ? "All models" : scope;
-        }
-        details.append(info);
-        if (!state) details.appendChild(meaning.querySelector("p").cloneNode(true));
-        // Keep separate anchors for current and retired uses of the same name and unit.
-        const prefix = former ? "former-key-" : "key-";
-        const id = prefix + name.replace(/[^a-z0-9_]+/gi, "-").replace(/-$/, "");
-        details.appendChild(sourceLink(row, id, "View in table"));
-        entries.push({ name: name.toLowerCase(), unit, models, details });
-      });
-    }
-    return entries;
-  }
-
-  /** Combine substring search with exact family and unit filters. Preserve other URL parameters. */
-  function enableKeys(form) {
-    const entries = indexKeys();
-    const query = form.querySelector("#key-name");
-    const family = form.querySelector("#key-family");
-    const units = form.querySelector("#key-unit");
-    const list = form.querySelector(".key-matches");
-    const status = form.querySelector("output");
-    for (const unit of [...new Set(entries.map(entry => entry.unit))].sort()) {
-      units.add(new Option(unit, unit));
-    }
-    const fields = [query, family, units];
-    let displayed = [];
-
-    /** Restore the URL filters without closing details or scrolling the list on anchor jumps. */
-    function restore() {
-      const params = new URLSearchParams(location.search);
-      for (const field of fields) {
-        field.value = params.get(field.name) || "";
-        if (field.selectedIndex === -1) field.selectedIndex = 0;
-      }
-      if (fields.some((field, i) => field.value !== displayed[i])) filter();
-    }
-
-    /** Reuse details so the source table and search results share their links and terminology. */
-    function filter() {
-      displayed = fields.map(field => field.value);
-      const needle = query.value.trim().toLowerCase();
-      const searching = needle || family.value || units.value;
-      const matches = entries.filter(({ name, models, unit }) =>
-        name.includes(needle) &&
-        (!family.value || models.has("all") || models.has(family.value)) &&
-        (!units.value || unit === units.value)
-      );
-      list.replaceChildren();
-      if (!searching) {
-        status.textContent = "Search current and former key names across all five models.";
-        return;
-      }
-      status.textContent = matches.length ? matches.length + (matches.length === 1 ? " match" : " matches")
-        : "No matching keys. Change the name, model or unit.";
-      for (const { name, details } of matches) {
-        details.open = matches.length === 1 || name === needle || name.split(" [")[0] === needle;
-        list.appendChild(details);
-      }
-      list.scrollTop = 0;
-    }
-
-    /** Save the filters in the current history entry, without adding one entry per keystroke. */
-    function update() {
-      filter();
-      const url = new URL(location.href);
-      for (const field of fields) {
-        if (field.value) url.searchParams.set(field.name, field.value);
-        else url.searchParams.delete(field.name);
-      }
-      url.hash = "";
-      history.replaceState(history.state, "", url);
-    }
-    form.addEventListener("input", update);
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      list.querySelector("summary")?.focus();
-    });
-    let pending;
-
-    /** Wait for native form changes, letting a quick reset supersede a pending anchor jump. */
-    function defer(action) {
-      clearTimeout(pending);
-      pending = setTimeout(action, 0);
-    }
-    form.addEventListener("reset", () => defer(update));
-    window.addEventListener("popstate", () => defer(restore));
-    restore();
-    form.hidden = false;
-  }
-
-  /** Pair each documented failure with the advice from the operating-limit table, or from its own row. */
+  /** Answer with the entry of the chosen reason: its cause, the next step and a link to it. */
   function enableReasons(panel) {
     const selector = panel.querySelector("select");
     const result = panel.querySelector(".reason-result");
     const reasons = new Map();
-    const limits = new Map();
-    for (const row of document.querySelectorAll(".limit-index tbody tr")) {
-      limits.set(row.cells[0].querySelector("code").textContent, row);
-    }
-    for (const row of document.querySelectorAll(".reason-index tbody tr")) {
-      const name = row.cells[0].textContent.trim();
-      reasons.set(name, row);
+    for (const entry of document.querySelectorAll(".failure-reason")) {
+      const name = entry.querySelector("code").textContent.trim();
+      reasons.set(name, entry);
       selector.add(new Option(name, name));
     }
     const prompt = new Option("Choose a value", "");
@@ -162,34 +34,24 @@
       if (selector.value !== displayed) show();
     }
 
-    /** Explain differences between stopped, limited and successfully solved rows. */
     function show() {
       const name = selector.value;
       displayed = name;
-      const row = reasons.get(name);
-      if (!row) {
+      const entry = reasons.get(name);
+      if (!entry) {
         result.textContent = "Unknown failure_reason. Choose a value from the list.";
         return;
       }
       prompt.remove();
-      const limit = limits.get(name);
       const details = document.createElement("dl");
-      const fields = [
-        ["Cause", limit ? limit.cells[1].textContent : row.cells[1].textContent],
-        ["Result", row.cells[2]?.textContent || "The ground-coupled solve returns an off row with zero heat and power, NaN COP and converged = False."],
-        ["Next step", limit ? limit.cells[2].textContent : row.cells[3]?.textContent ||
-          'Check hp_is_on to see whether the unit ran and capacity_clamped == "max" for a reduced duty.'],
-      ];
-      for (const [title, value] of fields) {
+      for (const [title, source] of [["Cause", ".reason-meaning"], ["Next step", ".reason-next"]]) {
         const term = document.createElement("dt");
         term.textContent = title;
         const description = document.createElement("dd");
-        description.textContent = value;
+        description.append(...entry.querySelector(source).cloneNode(true).childNodes);
         details.append(term, description);
       }
-      const context = sourceLink(row, "reason-" + name, "Full definition");
-      result.replaceChildren(details, context);
-      if (limit) result.appendChild(sourceLink(limit, "limit-" + name, "Operating limit"));
+      result.replaceChildren(details, sourceLink(entry, "reason-" + name, "Full entry"));
     }
 
     selector.addEventListener("change", () => {
@@ -212,7 +74,8 @@
         "table.constructor-parameters, table.stack-narrow"
     )) {
       const headers = table.tHead?.rows;
-      if (headers?.length !== 1 || !table.tBodies.length) continue;
+      // The table under a chart scrolls in its own frame.
+      if (headers?.length !== 1 || !table.tBodies.length || table.closest(".tc-scroll")) continue;
       const labels = [...headers[0].cells].map(cell => cell.textContent.trim());
       const rows = [...table.tBodies[0].rows];
       if (!rows.every(row => row.cells.length === labels.length)) continue;
@@ -223,7 +86,26 @@
     }
   }
 
-  document.querySelectorAll(".key-lookup").forEach(enableKeys);
+  /** Give a page of the API reference one button for all its folds, to read it through or to search it. */
+  function openAllFolds() {
+    const folds = [...document.querySelectorAll(".api-fold")];
+    const first = document.querySelector(".yue section > section");
+    if (folds.length < 4 || !first) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "open-folds";
+    /** The button opens the folds as long as one of them is closed. */
+    const label = () => { button.textContent = folds.every(fold => fold.open) ? "Close all details" : "Open all details"; };
+    button.addEventListener("click", () => {
+      const open = !folds.every(fold => fold.open);
+      folds.forEach(fold => { fold.open = open; });
+    });
+    folds.forEach(fold => fold.addEventListener("toggle", label));
+    label();
+    first.before(button);
+  }
+
   document.querySelectorAll(".reason-lookup").forEach(enableReasons);
   labelTables();
+  openAllFolds();
 })();

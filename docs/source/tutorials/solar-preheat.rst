@@ -107,8 +107,19 @@ the total by 3.6 million to convert joules to kWh.
    saving = daily_kwh(base["E_cmp [W]"]) - daily_kwh(df["E_cmp [W]"])
    print(f"STC preheat saving: {saving:.2f} kWh/day")
 
+.. chart:: run-chart
+   :data: solar-preheat-day
+   :name: solar-preheat-run
+   :alt: Compressor electricity since midnight rises to 2.07 kWh without the collector and to 1.64 kWh with it, all of the difference at the noon draw. Without flow the collector reaches 148 °C.
+
+   The day of the code above, with and without the collector. The compressor also
+   runs for a few minutes at midnight, because the tank starts at the lower
+   limit of the thermostat.
+
 On this clear day, preheating saves about 0.43 kWh of compressor
 electricity. Both tanks finish near 52.44 °C and meet the full draw.
+During the draw the collector gives 3.0 kW and the water enters the
+tank at 25–26 °C instead of 15 °C.
 Moving the draw outside the preheat window removes that saving.
 
 Check the collector between draws
@@ -117,8 +128,8 @@ Check the collector between draws
 The collector is bypassed whenever the clock is outside the
 ``preheat_start_hour``–``preheat_end_hour`` window or no water is drawn.
 Between draws it has no flow, so on a clear
-day it idles far above 100 °C (``T_stc_stag [°C]``) and the next draw
-passes through it. Check that column before relying on this placement
+day it idles far above 100 °C (``T_stc_stag [°C]``, the lower plot above:
+148 °C here) and the next draw passes through it. Check that column before relying on this placement
 where draws are rare, or circulate tank water through the collector with
 :class:`~tmhp.ASHPB_STC_tank` instead.
 

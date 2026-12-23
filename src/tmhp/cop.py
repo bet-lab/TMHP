@@ -1,6 +1,7 @@
 """Heat pump Coefficient of Performance (COP) models.
 
 Provides empirical COP correlations for:
+
 - Air source heat pumps (cooling and heating modes)
 - Ground source heat pumps (EnergyPlus water-to-air EquationFit curves)
 """
@@ -37,6 +38,7 @@ def calc_ASHP_cooling_COP(T_a_int_out, T_a_ext_in, Q_r_int, Q_r_max, COP_ref):
     Note
     ----
     COP is calculated based on:
+
     - PLR: Part Load Ratio
     - EIR: Energy input to cooling output ratio
     """

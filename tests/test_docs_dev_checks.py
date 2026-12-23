@@ -49,6 +49,7 @@ PAGE_STEPS = (
     COVERAGE_PYTEST,
     ("docs", "Install project (dev + docs groups, lockfile pinned)"),
     ("docs", "Build docs with interactive data (warnings-as-errors)"),
+    ("docs", "Check that the committed figure data are what the library gives"),
     ("docs", "Check documentation in desktop and mobile Chromium"),
 )
 #: The ``if:`` of each job. Only the test matrix is conditional: the scope job skips it for a pull request that
@@ -206,17 +207,21 @@ def test_the_local_runner_runs_what_the_page_says() -> None:
         "installs the environment and runs Ruff, the format check, mypy and pytest, in that order; pytest runs "
         "with the coverage floor of the Python 3.12 step" in page
     )
-    _, lint, tests, coverage, docs, browser = _bash_blocks(page_text)
+    _, lint, tests, coverage, docs, figure_data, browser = _bash_blocks(page_text)
     steps = _ci_local_steps()
     names = [name for name, _ in steps]
-    assert names == ["sync", "ruff-check", "ruff-format", "mypy", "pytest", "sync-docs", "docs", "docs-ui"]
+    assert names == [
+        *("sync", "ruff-check", "ruff-format", "mypy", "pytest"),
+        *("sync-docs", "docs", "figure-data", "docs-ui"),
+    ]
     commands = dict(steps)
     assert [commands[name] for name in names[:4]] == lint
     assert commands["sync"] == tests[2]
     (coverage_command,) = coverage
     assert commands["pytest"] == coverage_command.removeprefix("COVERAGE_CORE=sysmon ")
     # With --docs it builds and checks the docs as the page does.
-    assert commands["docs"] == docs[1] and [commands["docs-ui"]] == browser
+    assert commands["docs"] == docs[1]
+    assert [commands["figure-data"]] == figure_data and [commands["docs-ui"]] == browser
     floor = re.search(r"requires at least (\d+) % coverage", page).group(1)
     assert f"--cov-fail-under={floor}" in commands["pytest"]
     assert f"--cov-fail-under={floor}" in _one_line(WORKFLOW.read_text(encoding="utf-8"))

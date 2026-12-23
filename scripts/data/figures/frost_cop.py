@@ -78,7 +78,7 @@ def build() -> dict[str, Any]:
             {"name": "Outdoor humidity", "options": [f"{100 * value:.0f} %" for value in HUMIDITIES], "at": 2},
         ],
         "panels": [
-            {"name": "System COP", "unit": "", "digits": 2, "height": 230, "domain": [1.5, 6]},
+            {"name": "System COP", "unit": "", "digits": 2, "height": 230, "domain": [1.5, 6.5]},
             {"name": "Time in defrost", "unit": "%", "digits": 1, "height": 110, "domain": [0, 8]},
         ],
         "series": series,

@@ -1,6 +1,6 @@
 {
-"inputs": "a2abd970835e63b7",
-"x": {"name":"Outdoor air, source water or undisturbed ground","unit":"°C","domain":[-31,21],"ticks":[-30,-20,-10,0,10,20]},
+"inputs": "96bcf57199241e47",
+"x": {"name":"Temperature of the source","unit":"°C","domain":[-31,21],"ticks":[-30,-20,-10,0,10,20]},
 "left": 164,
 "keys": [{"role":"ink","mark":"fill","label":"Charges on at reduced duty"},{"role":"water","mark":"fill","label":"Withheld: frost correction"},{"role":"context","mark":"fill","label":"Withheld: limit of a cold source"}],
 "rows": [{"name":"ASHPB, R290","segments":[{"from":-30.44,"to":-13.56,"role":"context"},{"from":-13.44,"to":2.44,"role":"ink"},{"from":2.56,"to":5.44,"role":"water"},{"from":5.56,"to":20.44,"role":"ink"}]},{"name":"ASHPB, R32","segments":[{"from":-30.44,"to":-14.56,"role":"context"},{"from":-14.44,"to":0.44,"role":"ink"},{"from":0.56,"to":5.44,"role":"water"},{"from":5.56,"to":20.44,"role":"ink"}]},{"name":"ASHPB, R290, dry coil","segments":[{"from":-30.44,"to":-12.56,"role":"context"},{"from":-12.44,"to":-0.56,"role":"ink"},{"from":-0.44,"to":5.44,"role":"water"},{"from":5.56,"to":20.44,"role":"ink"}]},{"name":"ASHPB, R32, dry coil","segments":[{"from":-30.44,"to":-13.56,"role":"context"},{"from":-13.44,"to":-2.56,"role":"ink"},{"from":-2.44,"to":5.44,"role":"water"},{"from":5.56,"to":20.44,"role":"ink"}]},{"name":"WSHPB, R290","segments":[{"from":1.56,"to":5.44,"role":"context"},{"from":5.56,"to":20.44,"role":"ink"}]},{"name":"GSHPB, R290","segments":[{"from":2.56,"to":20.44,"role":"ink"}]}],

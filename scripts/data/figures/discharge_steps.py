@@ -187,7 +187,7 @@ def build() -> dict[str, Any]:
                 "name": "Discharge temperature",
                 "unit": "°C",
                 "digits": 0,
-                "domain": [50, 280],
+                "domain": [40, 280],
                 "ticks": [50, 100, 150, 200, 250],
                 "height": 170,
                 "limits": limits,

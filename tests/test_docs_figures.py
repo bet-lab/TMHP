@@ -9,6 +9,7 @@ drawings.
 from __future__ import annotations
 
 import json
+import math
 import re
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
@@ -114,6 +115,38 @@ def test_curves_have_a_height_for_every_place_and_name_the_switches_that_show_th
         assert set(item.get("sides", [])) <= {"left", "right", "above", "below"}, item["name"]
         assert item.get("open") in (None, "start", "end"), item["name"]
         assert all(low <= high for low, high in item.get("dashed", [])), item["name"]
+
+
+def _shown_together(one: dict[str, Any], other: dict[str, Any]) -> bool:
+    """Whether some setting of the switches shows both items."""
+
+    def options(item: dict[str, Any]) -> list[set[int] | None]:
+        wanted = item.get("when", [])
+        return [None if one is None else set(one) if isinstance(one, list) else {one} for one in wanted]
+
+    return all(a is None or b is None or a & b for a, b in zip(options(one), options(other), strict=False))
+
+
+def _check_axis(axis: dict[str, Any], values: list[float | None], item: str) -> None:
+    """The stated range of an axis holds every value: the drawing cuts off what lies outside."""
+    low, high = axis.get("domain", [-math.inf, math.inf])
+    outside = [value for value in values if value is not None and not low <= value <= high]
+    assert not outside, f"{item}: {outside} outside {axis['domain']}"
+
+
+@pytest.mark.parametrize("name", [*_files_of("run-chart"), *_files_of("xy-chart")])
+def test_every_value_lies_on_its_axis(name: str) -> None:
+    data = _payload(name)
+    for index, panel in enumerate(data["panels"]):
+        for item in panel.get("series", [item for item in data.get("series", []) if item.get("panel", 0) == index]):
+            for values in (item.get("values", []), item.get("y", []), item.get("base", [])):
+                _check_axis(panel, values, f"{panel['name']}, {item['name']}")
+        _check_axis(panel, [limit["value"] for limit in panel.get("limits", [])], f"limits of {panel['name']}")
+    axes = data["x"] if isinstance(data.get("x"), list) else [data.get("x", {})]
+    for axis in axes:
+        for item in data.get("series", []):
+            if _shown_together(axis, item):
+                _check_axis(axis, item["x"], f"{axis['name']}, {item['name']}")
 
 
 @pytest.mark.parametrize("name", _files_of("range-chart"))

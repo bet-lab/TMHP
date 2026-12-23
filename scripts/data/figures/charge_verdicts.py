@@ -86,7 +86,7 @@ def build() -> dict[str, Any]:
                 table.append([name, run[0], run[-1], reason or "applied"])
     return {
         "x": {
-            "name": "Outdoor air, source water or undisturbed ground",
+            "name": "Temperature of the source",
             "unit": "°C",
             "domain": [-31, 21],
             "ticks": [-30, -20, -10, 0, 10, 20],

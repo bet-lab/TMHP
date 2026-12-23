@@ -37,6 +37,9 @@ window.tmhpCharts = (() => {
     return Number.isFinite(step) ? Math.max(0, Math.min(3, -Math.floor(Math.log10(step) + 1e-9))) : 0;
   }
 
+  /** About how wide a label is: a character takes some 7 px. */
+  const wide = label => label.length * 7;
+
   /** Map data to pixels; `invert` maps back. */
   function scale(domain, range, log = false) {
     const to = log ? Math.log10 : value => value;
@@ -71,6 +74,21 @@ window.tmhpCharts = (() => {
   }
 
   /**
+   * Where the labels under an axis stand, given as [place, label] from left to right. One at an edge of the drawing
+   * starts or ends there instead of being cut, and one that would touch the label before it is left out.
+   */
+  function tickLabels(ticks, width) {
+    let end = -Infinity;
+    return ticks.map(([at, label]) => {
+      const half = wide(label) / 2;
+      const [x, anchor, from] = at < half ? [0, "start", 0] : at + half > width ? [width, "end", width - 2 * half] : [at, "middle", at - half];
+      if (from < end) return { at };
+      end = from + 2 * half;
+      return { at, x, anchor, label };
+    });
+  }
+
+  /**
    * A plot area with its axes. `x` and `y` take a domain and optionally ticks, a tick format, a name and `log`.
    * Marks go into `plot`, which is clipped to the area; `over` lies above it and is not clipped.
    */
@@ -93,18 +111,14 @@ window.tmhpCharts = (() => {
         svg("line", { x1: m.left, x2: width - m.right, y1: up(value), y2: up(value) }),
         svg("text", { x: m.left - 8, y: up(value), dy: "0.34em", "text-anchor": "end" }, yFormat(value)))),
       svg("line", { class: "tc-axis", x1: m.left, x2: width - m.right, y1: height - m.bottom, y2: height - m.bottom }),
-      x.bare ? null : xTicks.map(value => {
-        const label = xFormat(value);
-        // A label at the right edge ends there instead of being cut; a character is about 6.6 px wide.
-        const cut = across(value) + label.length * 3.3 > width;
-        return svg("g", { class: "tc-tick" },
-          svg("line", { x1: across(value), x2: across(value), y1: height - m.bottom, y2: height - m.bottom + 4 }),
-          svg("text", { x: cut ? width : across(value), y: height - m.bottom + 17, "text-anchor": cut ? "end" : "middle" }, label));
-      }),
+      x.bare ? null : tickLabels(xTicks.map(value => [across(value), xFormat(value)]), width).map(({ at, x, anchor, label }) =>
+        svg("g", { class: "tc-tick" },
+          svg("line", { x1: at, x2: at, y1: height - m.bottom, y2: height - m.bottom + 4 }),
+          label ? svg("text", { x, y: height - m.bottom + 17, "text-anchor": anchor }, label) : null)),
       y.name ? svg("text", { class: "tc-name", x: 0, y: 12 }, y.name) : null,
       x.name ? svg("text", { class: "tc-name", x: width - m.right, y: height - 6, "text-anchor": "end" }, x.name) : null,
       plot, over);
-    return { root, plot, over, x: across, y: up, left: m.left, right: width - m.right, top: m.top, bottom: height - m.bottom };
+    return { root, plot, over, width, x: across, y: up, left: m.left, right: width - m.right, top: m.top, bottom: height - m.bottom };
   }
 
   /** Report the pointer over a plot. A mouse needs no button; a finger drags sideways and still scrolls the page. */
@@ -126,10 +140,18 @@ window.tmhpCharts = (() => {
 
   /**
    * Lines and shades that explain a plot. `limits` are dashed lines at a value, with their label at the right end or,
-   * with `left`, at the left; `bands` shade a stretch of the axis; `marks` are dashed lines at one place on it.
+   * with `left`, at the left; `bands` shade a stretch of the axis; `marks` are dashed lines at one place on it, with
+   * their label on the right, or on the left with `left` or where the right has no room.
    */
   function annotate(plot, { limits = [], bands = [], marks = [] }) {
-    const note = (x, y, anchor, label) => plot.over.append(svg("text", { class: "tc-note tc-note-back", x, y, "text-anchor": anchor }, label));
+    const placed = [];
+    /** Whether a label at a height is inside the drawing and clear of the labels before it and of every mark's line. */
+    const free = (from, to, y) => from >= 0 && to <= plot.width && marks.every(({ at }) => plot.x(at) < from || plot.x(at) > to) &&
+      placed.every(other => to + 4 < other.from || from - 4 > other.to || Math.abs(y - other.y) > 14);
+    const note = (x, y, anchor, label) => {
+      placed.push(anchor === "end" ? { from: x - wide(label), to: x, y } : { from: x, to: x + wide(label), y });
+      plot.over.append(svg("text", { class: "tc-note tc-note-back", x, y, "text-anchor": anchor }, label));
+    };
     for (const band of bands) {
       const [from, to] = [band.from, band.to].map(plot.x);
       plot.plot.append(svg("rect", { class: "tc-band", x: from, y: plot.top, width: Math.max(0, to - from), height: plot.bottom - plot.top }));
@@ -140,10 +162,16 @@ window.tmhpCharts = (() => {
       plot.plot.append(svg("line", { class: "tc-limit", x1: plot.left, x2: plot.right, y1: y, y2: y }));
       if (limit.label) note(limit.left ? plot.left + 8 : plot.right - 4, y + (limit.below ? 15 : -5), limit.left ? "start" : "end", limit.label);
     }
-    for (const mark of marks) {
+    // From the right end: a label that goes to the left of its line there leaves the next one to find its side.
+    for (const mark of [...marks].sort((a, b) => b.at - a.at)) {
       const x = plot.x(mark.at);
+      const y = plot.top + 12;
       plot.plot.append(svg("line", { class: "tc-mark", x1: x, x2: x, y1: plot.top, y2: plot.bottom }));
-      if (mark.label) note(x + (mark.left ? -6 : 6), plot.top + 12, mark.left ? "end" : "start", mark.label);
+      if (!mark.label) continue;
+      const right = free(x + 6, x + 6 + wide(mark.label), y);
+      const left = free(x - 6 - wide(mark.label), x - 6, y);
+      if (mark.left ? left || !right : left && !right) note(x - 6, y, "end", mark.label);
+      else note(x + 6, y, "start", mark.label);
     }
   }
 

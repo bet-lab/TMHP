@@ -22,7 +22,7 @@ POINTS = 9
 CLOSE_K = 0.03
 LIQUIDS = (  # source_fluid, name, role, and the word at the end of its curve; from the coldest limit to the warmest
     ("MPG-30%", "Propylene glycol 30 %", "step-1", "Propylene", "left"),
-    ("MEG-25%", "Ethylene glycol 25 %", "step-3", "Ethylene", "right"),
+    ("MEG-25%", "Ethylene glycol 25 %", "step-3", "Ethylene", "below"),
     ("water", "Water", "step-5", "Water", "left"),
 )
 FLOWS = (("Default", 1), ("Twice the default", 2))

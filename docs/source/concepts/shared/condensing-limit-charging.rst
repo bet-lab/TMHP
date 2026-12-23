@@ -314,9 +314,9 @@ same effect.
    :name: charge-verdicts-chart
    :alt: Source temperatures from −30 to 20 °C at which six boilers charge on at reduced duty. The default ASHPB does from 6 °C up and from −13 to 2 °C with R290, or −14 to 0 °C with R32; the frost correction withholds it in between, other limits in colder air. With the dry coil that gap is wider. The WSHPB does from 6 °C source water up, the GSHPB at every ground temperature from 3 °C.
 
-   Whether a charge goes on past the cut-out, at each whole degree of the source, for the 15 kW ASHPB
-   and the 8 kW WSHPB and GSHPB. In outdoor air from 20 to 45 °C it does with either refrigerant and
-   either coil.
+   Whether a charge goes on past the cut-out, at each whole degree of the source: the outdoor air of the
+   15 kW ASHPB, the source water of the 8 kW WSHPB, the undisturbed ground of the 8 kW GSHPB. In outdoor
+   air from 20 to 45 °C it does with either refrigerant and either coil.
 
 For each source state the model solves three cycles along the way: at the cut-out (the *knee* of the
 path), in the middle and at the charging limit (the *stop*). If one of them does not run, misses its

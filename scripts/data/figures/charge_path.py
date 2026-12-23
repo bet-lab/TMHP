@@ -135,7 +135,7 @@ def build() -> dict[str, Any]:
                 "domain": [0, 18],
                 "ticks": [0, 5, 10, 15],
                 "height": 280,
-                "limits": [{"value": boiler.hp_capacity / 1000, "label": "Nameplate duty"}, *limits],
+                "limits": [{"value": boiler.hp_capacity / 1000, "label": "Nameplate"}, *limits],
             }
         ],
         "series": series,

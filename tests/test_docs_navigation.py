@@ -145,6 +145,20 @@ MOVED_SECTIONS = {
         "validation-implied-indoor-conductance",
     ): "validation/indoor-coil#validation-implied-indoor-conductance",
     ("validation/index", "id7"): "validation/calibrated#validation-calibrated-cop",
+    ("concepts/shared/compressor", "discharge-control"): "concepts/shared/discharge-limit#discharge-control",
+    ("concepts/shared/compressor", "discharge-temperature-control"): (
+        "concepts/shared/discharge-limit#discharge-temperature-control"
+    ),
+    ("concepts/shared/compressor", "discharge-control-against-catalogues"): (
+        "concepts/shared/discharge-limit#discharge-control-against-catalogues"
+    ),
+    ("concepts/shared/compressor", "the-control-against-the-catalogues"): (
+        "concepts/shared/discharge-limit#the-control-against-the-catalogues"
+    ),
+    ("concepts/shared/compressor", "operating-point-search"): "concepts/shared/discharge-limit#operating-point-search",
+    ("concepts/shared/compressor", "answering-a-point-outside-the-envelope"): (
+        "concepts/shared/discharge-limit#answering-a-point-outside-the-envelope"
+    ),
     ("results/operating-limits", "compressor-efficiency-baseline-and-speed"): (
         "concepts/shared/compressor#compressor-efficiency-baseline-and-speed"
     ),
@@ -154,7 +168,7 @@ MOVED_SECTIONS = {
     ("results/operating-limits", "id1"): "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
     ("results/operating-limits", "id2"): "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
     ("results/operating-limits", "discharge-control-against-catalogues"): (
-        "concepts/shared/compressor#discharge-control-against-catalogues"
+        "concepts/shared/discharge-limit#discharge-control-against-catalogues"
     ),
     ("results/operating-limits", "ground-loop-api-and-migration"): "concepts/shared/ground-flow#loop-flow-inputs",
     ("results/operating-limits", "fan-api-and-migration"): "concepts/shared/fans#fan-inputs",

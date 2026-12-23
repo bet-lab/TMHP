@@ -282,6 +282,8 @@ def model_bookmarks(page: Page) -> None:
         target = page.locator(":target")
         if content.endswith(".svg"):
             expect(target.locator("img")).to_have_attribute("src", re.compile(re.escape(content) + "$"))
+        elif (family, number) == ("ashpb", 4):
+            expect(target).to_contain_text(content)
         elif (family, number) == ("ashpb", 2):
             expect(target.locator(".sd-drawing")).to_contain_text(content)
         else:
@@ -487,6 +489,27 @@ MOVED_PAGES = (
         "validation/indoor-coil.html#validation-implied-indoor-conductance",
     ),
     ("validation/index.html#id7", "validation/calibrated.html#validation-calibrated-cop"),
+    ("concepts/shared/compressor.html#discharge-control", "concepts/shared/discharge-limit.html#discharge-control"),
+    (
+        "concepts/shared/compressor.html#discharge-temperature-control",
+        "concepts/shared/discharge-limit.html#discharge-temperature-control",
+    ),
+    (
+        "concepts/shared/compressor.html#discharge-control-against-catalogues",
+        "concepts/shared/discharge-limit.html#discharge-control-against-catalogues",
+    ),
+    (
+        "concepts/shared/compressor.html#the-control-against-the-catalogues",
+        "concepts/shared/discharge-limit.html#the-control-against-the-catalogues",
+    ),
+    (
+        "concepts/shared/compressor.html#operating-point-search",
+        "concepts/shared/discharge-limit.html#operating-point-search",
+    ),
+    (
+        "concepts/shared/compressor.html#answering-a-point-outside-the-envelope",
+        "concepts/shared/discharge-limit.html#answering-a-point-outside-the-envelope",
+    ),
     (
         "results/operating-limits.html#compressor-efficiency-baseline-and-speed",
         "concepts/shared/compressor.html#compressor-efficiency-baseline-and-speed",
@@ -502,7 +525,7 @@ MOVED_PAGES = (
     ),
     (
         "results/operating-limits.html#discharge-control-against-catalogues",
-        "concepts/shared/compressor.html#discharge-control-against-catalogues",
+        "concepts/shared/discharge-limit.html#discharge-control-against-catalogues",
     ),
     (
         "results/operating-limits.html#ground-loop-api-and-migration",

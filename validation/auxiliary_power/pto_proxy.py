@@ -48,6 +48,12 @@ check only, and its P_TO is *not* comparable in level.
 Run::
 
     uv run python3 -m validation.auxiliary_power.pto_proxy
+
+This reads hplib's certificate records (its ``input/csv``,
+https://github.com/FZJ-IEK3-VSA/hplib), which are not in the repository, from
+``validation/evidence/data/hplib/csv/``. Without them, ``--only fit fig``
+rebuilds the results from the committed tables in
+``validation/data/auxiliary_power/``.
 """
 
 from __future__ import annotations
@@ -99,6 +105,11 @@ def _outdoor_unit(model: str) -> str:
 
 
 def extract() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Build the two committed P_TO tables from the hplib records.
+
+    Raises ``FileNotFoundError``, with both tables left as they are, when the
+    records are absent or give no row for one of the two populations.
+    """
     a2a, a2w = {}, {}
     for f in sorted(glob.glob(str(HPLIB / "*.csv"))):
         try:
@@ -161,6 +172,15 @@ def extract() -> tuple[pd.DataFrame, pd.DataFrame]:
                 "note": "P_TO = thermostat-off (compressor off, controls live). Proxy, NOT P_aux,active.",
             }
             (a2a if is_a2a else a2w)[(man, t)] = rec
+
+    if not a2a or not a2w:
+        raise FileNotFoundError(
+            f"too few hplib records to rebuild both tables: {len(a2a)} air-to-air and "
+            f"{len(a2w)} air-to-water models found in {HPLIB}. The tables in {DATA_DIR} "
+            "are left unchanged. Copy the CSV files of hplib's input/csv "
+            f"(https://github.com/FZJ-IEK3-VSA/hplib) into {HPLIB}, or run with "
+            "--only fit fig to rebuild the results from the committed tables."
+        )
 
     da = pd.DataFrame(sorted(a2a.values(), key=lambda r: r["Q_rated_kW"]))
     dw = pd.DataFrame(sorted(a2w.values(), key=lambda r: r["Q_rated_kW"]))

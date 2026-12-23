@@ -44,7 +44,7 @@ _JOINT = re.compile(
     r"|(?<=[A-Za-z0-9]\()(?=[A-Za-z0-9\"'])|(?<=[a-z0-9])(?=[A-Z][a-z])"
 )
 #: Characters of a long name, which the line of a phone may not hold, and of one that a column of a table may not.
-_LONG, _MIDDLE = 30, 16
+_LONG, _MIDDLE = 28, 16
 
 
 def _whole(found: re.Match[str]) -> str:

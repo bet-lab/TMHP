@@ -437,19 +437,21 @@ def test_a_boiler_request_with_no_cycle_is_refused_by_the_limit_only_where_a_ten
     (``T_cond_max=None``) a request whose condensing temperature is at or above the critical point has no cycle
     (``cycle_invalid``). 12 kW into a 65 degC tank has none, and a tenth of it has a cycle that the limit refuses:
     the request is refused by the limit. 16 kW into a 70 degC tank has none, and neither has a tenth of it: the
-    request stays ``cycle_invalid``.
+    request stays ``cycle_invalid``. The discharge temperature refuses a tenth of the third request, 24 kW from an
+    8 kW R32 boiler into a 60 degC tank with the source at -10 degC, and names it.
     """
     page = _page("results/failure-reasons.rst")
     assert (
         "and for a boiler request with no cycle, its condensing temperature at or above the critical point, when a "
-        "tenth of the request is refused by the condensing limit. Where a tenth of it is also at or above the "
-        "critical point, the request is ``cycle_invalid``."
+        "tenth of the request is refused by the condensing limit (``discharge_temp_above_max`` when the discharge "
+        "temperature refuses it). Where a tenth of it is also at or above the critical point, the request is "
+        "``cycle_invalid``."
     ) in page
     source = "T0" if cls is AirSourceHeatPumpBoiler else "T_source"
     limited, unlimited = cls(ref="R410A", hp_capacity=8000.0), cls(ref="R410A", hp_capacity=8000.0, T_cond_max=None)
 
-    def reason(model, tank: float, duty: float) -> str:
-        row = model.analyze_steady(T_tank_w=tank, Q_ref_tank=duty, **{source: 10.0})
+    def reason(model, tank: float, duty: float, T_source: float = 10.0) -> str:
+        row = model.analyze_steady(T_tank_w=tank, Q_ref_tank=duty, **{source: T_source})
         assert not row["hp_is_on"], (tank, duty)
         return row["failure_reason"]
 
@@ -462,6 +464,11 @@ def test_a_boiler_request_with_no_cycle_is_refused_by_the_limit_only_where_a_ten
     # A tenth of the second has no cycle either.
     assert reason(unlimited, 70.0, 1600.0) == "cycle_invalid"
     assert reason(limited, 70.0, 16000.0) == "cycle_invalid"
+    # A tenth of the third discharges above T_dis_max.
+    limited, unlimited = cls(ref="R32", hp_capacity=8000.0), cls(ref="R32", hp_capacity=8000.0, T_cond_max=None)
+    assert reason(unlimited, 60.0, 24000.0, T_source=-10.0) == "cycle_invalid"  # no cycle
+    assert reason(limited, 60.0, 2400.0, T_source=-10.0) == "discharge_temp_above_max"
+    assert reason(limited, 60.0, 24000.0, T_source=-10.0) == "discharge_temp_above_max"
 
 
 def _reason_rows(section: str) -> dict[str, list[str]]:

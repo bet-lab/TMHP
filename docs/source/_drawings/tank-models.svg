@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300">
+  <text class="dw-code dw-strong" x="8" y="16">"lumped"</text>
+  <text class="dw-small" x="76.8" y="16">one temperature</text>
+  <rect class="dw-box" x="8" y="58" width="96" height="200"/>
+  <rect class="dw-wash is-heat" x="8" y="58" width="96" height="200"/>
+  <rect class="dw-wash is-heat" x="8" y="58" width="96" height="200"/>
+  <path class="dw-flow is-heat" d="M22 88H57.92v20H22v20H57.92v20H22v20H57.92v20H22v20H57.92v20H22v20H57.92"/>
+  <path class="dw-flow is-heat" d="M82.88 58V38H120"/>
+  <path class="dw-head is-heat" d="M128 38l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M126 276H82.88V265"/>
+  <path class="dw-head is-water" d="M82.88 258l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="134" y="42">T_tank_w</text>
+  <text class="dw-small" x="134" y="280">mains water</text>
+  <path class="dw-line" d="M111 59h8M111 257h8M115 59v198"/>
+  <text class="dw-code" x="126" y="156">T_tank_w</text>
+  <text class="dw-small" x="126" y="172">for the thermostat</text>
+  <text class="dw-code dw-strong" x="270" y="16">"stratified"</text>
+  <text class="dw-small" x="369.2" y="16">layers</text>
+  <rect class="dw-box" x="270" y="58" width="96" height="200"/>
+  <rect class="dw-wash is-heat" x="270" y="58" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="58" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="58" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="58" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="78" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="78" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="78" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="78" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="98" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="98" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="98" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="118" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="118" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="118" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="138" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="138" width="96" height="20"/>
+  <rect class="dw-wash is-heat" x="270" y="158" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="178" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="198" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="198" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="218" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="218" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="218" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="238" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="238" width="96" height="20"/>
+  <rect class="dw-wash is-water" x="270" y="238" width="96" height="20"/>
+  <path class="dw-line" d="M270 78h96M270 98h96M270 118h96M270 138h96M270 158h96M270 178h96M270 198h96M270 218h96M270 238h96"/>
+  <path class="dw-flow is-heat" d="M284 88H319.92v20H284v20H319.92v20H284v20H319.92v20H284v20H319.92v20H284v20H319.92"/>
+  <path class="dw-flow is-heat" d="M344.88 58V38H382"/>
+  <path class="dw-head is-heat" d="M390 38l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M388 276H344.88V265"/>
+  <path class="dw-head is-water" d="M344.88 258l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="396" y="42">T_tank_w_out</text>
+  <text class="dw-small" x="396" y="280">mains water</text>
+  <path class="dw-line" d="M373 59h8M373 257h8M377 59v198"/>
+  <text class="dw-code" x="388" y="156">T_tank_w</text>
+  <text class="dw-small" x="388" y="172">the mean</text>
+  <text class="dw-code" x="388" y="69">T_tank_w_top</text>
+  <text class="dw-code" x="388" y="256">T_tank_w_bottom</text>
+  <text class="dw-code dw-strong" x="532" y="16">"hybrid"</text>
+  <text class="dw-small" x="600.8" y="16">layers, sharp front</text>
+  <rect class="dw-box" x="532" y="58" width="96" height="200"/>
+  <rect class="dw-wash is-heat" x="532" y="58" width="96" height="112"/>
+  <rect class="dw-wash is-heat" x="532" y="58" width="96" height="112"/>
+  <rect class="dw-wash is-heat" x="532" y="58" width="96" height="112"/>
+  <rect class="dw-wash is-heat" x="532" y="58" width="96" height="112"/>
+  <rect class="dw-wash is-water" x="532" y="170" width="96" height="88"/>
+  <rect class="dw-wash is-water" x="532" y="170" width="96" height="88"/>
+  <rect class="dw-wash is-water" x="532" y="170" width="96" height="88"/>
+  <path class="dw-line" d="M532 78h96M532 98h96M532 118h96M532 138h96M532 158h96M532 178h96M532 198h96M532 218h96M532 238h96"/>
+  <path class="dw-flow is-ink" d="M526 170h108"/>
+  <path class="dw-flow is-heat" d="M546 243.6H581.92v9H546"/>
+  <path class="dw-flow is-heat" d="M606.88 58V38H644"/>
+  <path class="dw-head is-heat" d="M652 38l-9 -4.6v9.2Z"/>
+  <path class="dw-flow is-water" d="M650 276H606.88V265"/>
+  <path class="dw-head is-water" d="M606.88 258l-4.6 9h9.2Z"/>
+  <text class="dw-code" x="658" y="42">T_tank_w_out</text>
+  <text class="dw-small" x="658" y="280">mains water</text>
+  <path class="dw-line" d="M635 59h8M635 257h8M639 59v198"/>
+  <text class="dw-code" x="650" y="156">T_tank_w</text>
+  <text class="dw-small" x="650" y="172">the mean</text>
+  <text class="dw-code" x="650" y="69">T_tank_w_top</text>
+  <text class="dw-code" x="650" y="256">T_tank_w_bottom</text>
+</svg>

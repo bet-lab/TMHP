@@ -9,7 +9,7 @@ Each test reads its sentence off the page (:mod:`tests._docs_figures`) and check
 * the constant ground-loop flow and where the loop pump's heat goes (``concepts/shared/ground-flow.rst``);
 * the rise of the boilers' tank circulation at the rating point (``validation/defaults.rst``);
 * where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
-* the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``, ``concepts/shared/frost.rst``);
+* the reduced-duty line and stop on a frosting outdoor coil (``condensing-limit-charging.rst``, ``frost.rst``);
 * the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
   ``results/operating-limits.rst``, ``concepts/shared/discharge-limit.rst``, ``ashp.rst``).
 """
@@ -376,21 +376,13 @@ def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
 # ASHPB: reduced-duty charging on a frosting outdoor coil
 # ---------------------------------------------------------------------------
 
-STEADY_AND_DYNAMIC = (
-    "``analyze_steady`` reports that reduced duty against a hotter tank; on a frosting outdoor coil a dynamic run "
-    "holds one frost correction over the whole stretch, so with the default frost correction its duty can lie below "
-    "the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`)."
-)
-REDUCE_DUTY_ROW = (
-    "runs on past the envelope stop at a duty that falls along a straight line in the tank temperature, down to the "
-    "smallest duty the compressor runs at continuously. Without frost on the outdoor coil the line is the duty that "
-    "condenses on the limit, ``K_tank_hx (T_reach − T)`` (``T_reach``: ``T_cond_max`` as the cycle's bubble point). "
-    "On a frosting coil it is the mean over frosting and defrost, with one frost correction ``m`` and one defrost heat "
-    "``Q_defrost`` held over the stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``; the stretch's cycles, solved with "
-    "their own frost, condense at the limit or below it. The charge ends where "
-    "the smallest duty meets the line: ``T_reach − Q_min / K_tank_hx`` without frost, "
-    "``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil. The set points are capped at the first, "
-    "evaluated at the rating point's outdoor air (``charge_limit_reference_C``)."
+#: The charging page: the two lines, and where the charge ends on each.
+LINES_AND_ENDS = (
+    'With the default frost correction (``DefrostModel(coil_temperature="evaporating")``) that line can lie below '
+    "what ``analyze_steady`` delivers",
+    "The charging limit is the tank temperature at which that duty meets the line of *The limit as a duty*: "
+    "``T_reach − Q_min / K_tank_hx`` without frost, ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting "
+    "coil's line",
 )
 FROST_STATE = (
     "the line is straight only with one frost state. So the line holds one frost correction and one defrost heat "
@@ -406,8 +398,8 @@ _ON_LIMIT_K = 0.05
 
 
 def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
-    page = _page("concepts", "models", "ashpb.rst")
-    for text in (STEADY_AND_DYNAMIC, REDUCE_DUTY_ROW):
+    page = _page("concepts", "shared", "condensing-limit-charging.rst")
+    for text in LINES_AND_ENDS:
         _once(page, text)
     # The frost state of the stretch is in the ASHPB's section of the frost page.
     frost = _page("concepts", "shared", "frost.rst")
@@ -465,7 +457,6 @@ def test_the_reduced_duty_line_and_stop_with_and_without_frost() -> None:
 
 
 def test_the_set_points_are_capped_without_frost_at_the_rating_point() -> None:
-    _once(_page("concepts", "models", "ashpb.rst"), REDUCE_DUTY_ROW)
     _once(_page("concepts", "shared", "condensing-limit-charging.rst"), LIMITS_CAP)
     # A machine rated at −7 °C outdoor air, where the coil frosts: the cap is the frost-free stop there.
     model = _quiet(

@@ -421,6 +421,7 @@ def test_model_guide_delivers_the_quoted_duty_and_system_cop(family):
         "models/gshpb",
         "models/wshpb",
         "shared/compressor",
+        pytest.param("shared/condensing-limit-charging", marks=pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY)),
         "shared/discharge-limit",
         "shared/frost",
         "shared/loop-liquid",

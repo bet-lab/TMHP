@@ -130,14 +130,12 @@ first-order lag that is solved inside the step, and ends where the limit
 leaves less than the compressor's smallest continuous duty (or at 100 °C,
 ``hp_stop_reason == "boiling_limit"``, if that comes first).
 
-This applies in
-the source states in which the condensing limit governs that whole stretch.
-In the others (a cold source that brings in the pressure-ratio ceiling, the
-freezing limit, a discharge-temperature limit or a low speed ceiling), the
-step is the one ``"stop"`` solves, and ``reduced_duty_withheld`` says why.
-Its value is ``"cycle"`` where a cycle did not run as required and gave no
-name; :doc:`/concepts/shared/condensing-limit-charging` lists what that can be. One of those
-causes is a limit that the check of the source state did not see, and with
-such a limit the charge depends on the step size. See
-:ref:`ashpb-reduced-duty-charging` and
-:ref:`Charging at the condensing limit <reduced-duty-charging>`.
+This applies in the source states in which the condensing limit governs that
+whole stretch. In the others (a cold source that brings in the pressure-ratio
+ceiling, the freezing limit, a discharge-temperature limit or a low speed
+ceiling), the step is the one ``"stop"`` solves, and ``reduced_duty_withheld``
+says why. Its value is ``"cycle"`` where a cycle did not run as required and
+gave no name. One of the causes of that is a limit that the check of the source
+state did not see, and with such a limit the charge depends on the step size.
+:ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge
+and lists the causes.

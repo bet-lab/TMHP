@@ -313,6 +313,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Deprecated
 
+- The constructor arguments that no calculation uses raise
+  `DeprecationWarning` when given
+  ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
+  2026-12-19): `T0`, `B`, `D_b`, `r_b`, `k_g`, `k_s`, `c_s`, `rho_s` and
+  `t_max_s` of WSHPB, `T0` of GSHPB, `dt_s` of GSHP and `dV_mix_w_out_max` of
+  ASHPB, GSHPB and WSHPB. Their defaults are `None`: left out, an argument
+  is checked and kept as before; results do not change. Each model's API page
+  lists them under *Arguments without effect*.
 - The heat-exchanger conductance inputs of the five models raise
   `DeprecationWarning` ([#311](https://github.com/bet-lab/TMHP/issues/311),
   merged 2026-12-23). A conductance given is used as given. The replacements
@@ -335,14 +343,6 @@ behind a change are in its issue or pull request, not here.
     exchanger serves both roles, under an old name too. `UA_ou_evap_rated` or
     `UA_ground_evap_rated` given alone therefore now sets the condensing role
     as well, where it set only the evaporating role before.
-- The constructor arguments that no calculation uses raise
-  `DeprecationWarning` when given
-  ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
-  2026-12-19): `T0`, `B`, `D_b`, `r_b`, `k_g`, `k_s`, `c_s`, `rho_s` and
-  `t_max_s` of WSHPB, `T0` of GSHPB, `dt_s` of GSHP and `dV_mix_w_out_max` of
-  ASHPB, GSHPB and WSHPB. Their defaults are `None`: left out, an argument
-  is checked and kept as before; results do not change. Each model's API page
-  lists them under *Arguments without effect*.
 - The older names of the rated fan airflow raise `DeprecationWarning`:
   ASHPB's `dV_fan_a_ref`, ASHP's `dV_ou_fan_a_ref` and `dV_iu_fan_a_ref`, and
   GSHP's `dV_iu_fan_a_ref`

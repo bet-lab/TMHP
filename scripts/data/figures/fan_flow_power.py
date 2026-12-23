@@ -50,7 +50,10 @@ def build() -> dict[str, Any]:
             panels.append({"name": "Electricity", "unit": "W", "digits": 0, "height": 250, "when": when})
             shared = {"panel": panel, "when": when, "x": shares}
             series.append({"name": "Compressor and both fans", "role": "ink", "y": total, "base": compressor, **shared})
-            series.append({"name": "Compressor", "role": "context", "y": compressor, **shared})
+            # The cursor stops at every airflow of the axis, also below the smallest that carries the duty.
+            refused = [share for share in SHARES if share < shares[0]]
+            every = {"x": [*refused, *shares], "y": [*(None for _ in refused), *compressor]}
+            series.append({"name": "Compressor", "role": "context", **shared, **every})
             series.append(
                 {
                     **{"name": "The model's choice", "role": "ink", "draw": "dots", "panel": panel, "when": when},
@@ -66,7 +69,7 @@ def build() -> dict[str, Any]:
                     )
     return {
         "x": {"name": "Airflow", "unit": "% of largest", "digits": 0, "domain": [20, 100]},
-        "at": 50,
+        "at": 60,
         "right": 48,
         "choices": [
             {"name": "Fan", "options": [name for name, _ in FANS]},

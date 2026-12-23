@@ -3,12 +3,16 @@ window.tmhpCharts = (() => {
   "use strict";
   const SVG = "http://www.w3.org/2000/svg";
 
+  /** A number stays on the line of the word after it, which is mostly its unit. */
+  const whole = text => text.replace(/(\d) /g, "$1\u00a0");
+
   /** Set the attributes that have a value and append the children; strings become text. */
   function build(node, attributes, children) {
     for (const [name, value] of Object.entries(attributes ?? {})) {
       if (value !== null && value !== undefined && value !== false) node.setAttribute(name, value === true ? "" : value);
     }
-    node.append(...children.flat().filter(child => child !== null && child !== undefined));
+    node.append(...children.flat().filter(child => child !== null && child !== undefined)
+      .map(child => typeof child === "string" ? whole(child) : child));
     return node;
   }
   const svg = (tag, attributes, ...children) => build(document.createElementNS(SVG, tag), attributes, children);
@@ -191,7 +195,7 @@ window.tmhpCharts = (() => {
   function reading(tag, name) {
     const text = html(tag, {});
     const node = html("span", { class: "tc-room " + name }, text);
-    return { node, keep: longest => { node.dataset.longest = longest; }, show: value => { text.textContent = value; } };
+    return { node, keep: longest => { node.dataset.longest = whole(longest); }, show: value => { text.textContent = whole(value); } };
   }
 
   /**
@@ -307,5 +311,5 @@ window.tmhpCharts = (() => {
     }
   }
 
-  return { define, svg, html, number, ticks, scale, line, steps, frame, follow, color, annotate, longest, extremes, reading, head, closest, slider, choice, switches, legend };
+  return { define, whole, svg, html, number, ticks, scale, line, steps, frame, follow, color, annotate, longest, extremes, reading, head, closest, slider, choice, switches, legend };
 })();

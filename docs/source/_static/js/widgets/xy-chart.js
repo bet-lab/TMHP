@@ -13,7 +13,7 @@
  */
 (() => {
   "use strict";
-  const { define, svg, html, number, line, frame, follow, color, annotate, longest, extremes, reading, head, closest, slider, switches } = window.tmhpCharts;
+  const { define, whole, svg, html, number, line, frame, follow, color, annotate, longest, extremes, reading, head, closest, slider, switches } = window.tmhpCharts;
 
   /** A range that holds a panel's values whatever the switches say, so that the axis stays put. */
   function domain(panel, series) {
@@ -109,7 +109,7 @@
       if (chosen !== axis) at = chosen.at ?? at;
       axis = chosen;
       const title = axis.title !== undefined ? axis.title : axis.name + (axis.unit ? " [" + axis.unit + "]" : "");
-      if (note) note.textContent = data.notes.filter(shown).map(item => item.text).join(" ");
+      if (note) note.textContent = whole(data.notes.filter(shown).map(item => item.text).join(" "));
       const visible = data.series.filter(shown);
       const curves = visible.filter(item => item.draw !== "dots");
       const dots = visible.filter(item => item.draw === "dots").flatMap(item => item.x.map((x, i) => ({ item, x, y: item.y[i], text: item.text?.[i], label: item.labels?.[i], side: item.sides?.[i] })))

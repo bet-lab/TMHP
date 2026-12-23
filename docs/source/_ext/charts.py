@@ -90,9 +90,14 @@ def format_cell(value: Any, digits: int | None = None) -> str:
     return (f"{value:,}" if digits is None else f"{value:,.{digits}f}").replace("-", "−")
 
 
+def _whole(text: str) -> str:
+    """Text as HTML, with a number on the line of its unit (``whole`` in ``chart.js``)."""
+    return re.sub(r"(?<=\d) ", "\u00a0", html.escape(text))
+
+
 def _table(data: dict[str, Any]) -> str:
     table = data["table"]
-    head = "".join(f'<th scope="col">{html.escape(column)}</th>' for column in table["columns"])
+    head = "".join(f'<th scope="col">{_whole(column)}</th>' for column in table["columns"])
     digits = table.get("digits") or [None] * len(table["columns"])
     rows = "".join(
         "<tr>"
@@ -101,7 +106,7 @@ def _table(data: dict[str, Any]) -> str:
         for part in ([data] if "rows" in table else map(_load, data["maps"]))
         for row in part["table"]["rows"]
     )
-    title = html.escape(table.get("title", "Values in this chart"))
+    title = _whole(table.get("title", "Values in this chart"))
     return (
         f'<details class="tc-table"><summary>{title}</summary><div class="tc-scroll" tabindex="0" role="region" '
         f'aria-label="{title}"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div></details>'

@@ -8,7 +8,8 @@ Usage
 -----
 ::
 
-    from tmhp import SolarThermalCollector, GSHPB_STC_preheat
+    from tmhp import GSHPB_STC_preheat
+    from tmhp.subsystems import SolarThermalCollector
 
     stc = SolarThermalCollector(A_stc=4.0, start_time="2026-06-01")
     model = GSHPB_STC_preheat(stc=stc)

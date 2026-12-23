@@ -415,7 +415,16 @@ def test_model_guide_delivers_the_quoted_duty_and_system_cop(family):
 @pytest.mark.filterwarnings(STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
 @pytest.mark.parametrize(
     "page",
-    ["models/ashp", "models/gshp", "models/ashpb", "models/gshpb", "models/wshpb", "shared/frost", "shared/subsystems"],
+    [
+        "models/ashp",
+        "models/gshp",
+        "models/ashpb",
+        "models/gshpb",
+        "models/wshpb",
+        "shared/frost",
+        "shared/subsystems",
+        pytest.param("shared/condensing-limit-charging", marks=pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY)),
+    ],
 )
 def test_theory_examples_work_without_imports_from_the_model_guide(page):
     """Individually copied examples should work, including those nested in tabs."""

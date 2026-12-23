@@ -1,0 +1,6 @@
+{
+"inputs": "3e32c41bd3d9dd10",
+"map": "operating-map",
+"machine": "ASHPB",
+"table": {"title":"The edges of the map","columns":["Machine","Source [°C]","Smallest duty [kW]","Largest duty [kW]","Held by","COP at nameplate"],"digits":[null,0,null,null,null,2],"rows":[["ASHPB, 30 °C",-15,"1.9","15.8","Highest speed",2.25],["ASHPB, 30 °C",-5,"2.4","19.2","Highest speed",2.83],["ASHPB, 30 °C",10,"4.5","33.9","Highest speed",5.11],["ASHPB, 30 °C",20,"5.9","over 40.0","–",6.83],["ASHPB, 30 °C",35,"8.5","over 40.0","–",8.9],["ASHPB, 40 °C",-15,"1.9","15.8","Highest speed",1.95],["ASHPB, 40 °C",-5,"2.4","19.1","Highest speed",2.38],["ASHPB, 40 °C",10,"4.3","33.1","Highest speed",4.12],["ASHPB, 40 °C",20,"5.6","over 40.0","–",5.34],["ASHPB, 40 °C",35,"8.5","over 40.0","–",8.58],["ASHPB, 50 °C",-15,"1.9","15.7","Highest speed",1.71],["ASHPB, 50 °C",-5,"2.4","19.0","Highest speed",2.03],["ASHPB, 50 °C",10,"4.2","31.9","Highest speed",3.37],["ASHPB, 50 °C",20,"5.4","over 40.0","–",4.27],["ASHPB, 50 °C",35,"8.1","over 40.0","–",6.36],["ASHPB, 65 °C",-15,"1.8","13.6","Pressure ratio",1.46],["ASHPB, 65 °C",-5,"2.3","17.6","Highest speed",1.63],["ASHPB, 65 °C",10,"3.9","21.4","Condensing limit",2.52],["ASHPB, 65 °C",20,"5.0","21.4","Condensing limit",3.11],["ASHPB, 65 °C",35,"7.3","21.4","Condensing limit",4.39]]}
+}

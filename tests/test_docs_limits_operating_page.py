@@ -78,6 +78,21 @@ _N = NUMBER
 _KEY = r"``([^`]+)``"
 
 
+def unfolded(page: str) -> str:
+    """The page with every fold (``.. dropdown::``) replaced by what it holds, so that a check reads either alike."""
+    lines: list[str] = []
+    inside = False
+    for text in page.splitlines():
+        if text.startswith(".. dropdown::"):
+            inside = True
+        elif inside and text and not text.startswith(" "):
+            inside = False
+        if text.startswith(".. dropdown::") or (inside and text.startswith("   :")):
+            continue
+        lines.append(text.removeprefix("   ") if inside else text)
+    return "\n".join(lines) + "\n"
+
+
 @pytest.fixture(scope="module")
 def page() -> str:
     """The operating-limits page."""
@@ -87,7 +102,7 @@ def page() -> str:
 @pytest.fixture(scope="module")
 def charging() -> str:
     """The page of reduced-duty charging at the condensing limit."""
-    return CHARGING_PATH.read_text(encoding="utf-8")
+    return unfolded(CHARGING_PATH.read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")
@@ -900,9 +915,10 @@ _CHARGES_ON = (
     "applies)."
 )
 _WITHOUT_FROST = (
-    "The cycle condenses at the tank temperature plus ``Q / K_tank_hx``, so on the limit a "
-    "cycle without frost on the outdoor coil delivers ``Q_lim(T) = K_tank_hx (T_reach − T)``, with ``T_reach`` the "
-    "bubble point of the limit pressure (:func:`tmhp.compressor_envelope.condensing_tank_reach`)."
+    "The cycle condenses at the tank temperature plus ``Q / K_tank_hx`` (:ref:`the tank heat exchanger "
+    "<ashpb-tank-hx>`). Held at the condensing limit ``T_reach``, the bubble point of the limit pressure "
+    "(:func:`tmhp.compressor_envelope.condensing_tank_reach`), it can therefore deliver .. math:: "
+    r"Q_\mathrm{lim}(T) = K_\mathrm{tank,hx} \, (T_\mathrm{reach} - T) to a tank at ``T``."
 )
 _FROST_LINE = (
     "With a frosting outdoor coil a dynamic run takes the heat on the limit as the mean over frosting and defrost, "
@@ -955,8 +971,8 @@ def test_the_line_under_frost_lies_below_the_steady_duty(page: str, charging: st
     # line on the charging page.
     for sentence in (_INVERTER, _CHARGES_ON):
         _in_sentence(page, re.escape(_flat(sentence)))
-    for sentence in (_WITHOUT_FROST, _FROST_LINE):
-        _in_sentence(charging, re.escape(_flat(sentence)))
+    assert _WITHOUT_FROST in _flat(charging)
+    _in_sentence(charging, re.escape(_flat(_FROST_LINE)))
     for text in (page, charging):
         assert "a dynamic run follows the unit along the limit" not in _flat(text)
     capacity, T0, middle, on_line, nameplate, steady, smaller = _sentence_of(charging, _BELOW_THE_STEADY_DUTY)
@@ -1841,8 +1857,7 @@ _TABLE_INTRO = (
     r"the range named; the ASHPB has the default wet outdoor coil and frost correction at the default "
     rf"outdoor humidity of {_N} % \(``tests/test_docs_limits_operating_page\.py`` solves the degrees on both sides "
     r"of each edge\)\. They say nothing about temperatures outside those ranges or about other humidities\. With the "
-    r"dry outdoor coil \(``outdoor_wet_coil=False``\) the edges are others; :doc:`/concepts/models/ashpb` gives "
-    r"them\."
+    r"dry outdoor coil \(``outdoor_wet_coil=False``\) the edges are others; the second table gives them\."
 )
 _AIR_TABLE = "ASHPB, outdoor air from"
 #: A row of the air-source table: the verdict, and whether no cycle runs at the knee.

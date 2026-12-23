@@ -16,6 +16,7 @@ checked the same way.
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import warnings
@@ -94,18 +95,17 @@ def _ashp_row(model: AirSourceHeatPump, request: float, T0: float, T_a_room: flo
 
 #: The columns of the adjustment table, in their order, with what each quotes from a frost state.
 ADJUSTMENT_COLUMNS = {
-    "``defrost_fraction``": lambda frost: frost.defrost_fraction,
+    "Time in defrost": lambda frost: frost.defrost_fraction,
     "Capacity multiplier": lambda frost: frost.capacity_multiplier,
     "Power multiplier": lambda frost: frost.power_multiplier,
     "COP multiplier": _cop_multiplier,
 }
 #: The paragraph after the table, whole.
 ADJUSTMENT_TEXT = (
-    "The frost point of that air is {} °C. A coil at or above it collects nothing, and :math:`\\Delta\\omega` sits on "
-    "its floor: only the fixed losses remain (the COP multiplier {}), down to the frost point and through 0 °C. "
-    "EnergyPlus corrects only a coil below 0 °C; at the evaporating temperature of every candidate that would put a "
-    "step into the search's objective, so here the correction goes on, continuous in the coil temperature. {} °C is "
-    "the estimated coil temperature at {} °C."
+    "The frost point of that air is {} °C. A coil at or above it collects nothing: :math:`\\Delta\\omega` is at its "
+    "floor of 10\\ :sup:`−6`, and only the fixed losses remain (the COP multiplier {}). EnergyPlus corrects only a coil "
+    "below 0 °C. That limit would put a step into what the search minimizes, so here the correction goes on for a "
+    "warmer coil. {} °C is the estimated coil temperature at {} °C."
 )
 
 
@@ -139,6 +139,29 @@ LOAD_TABLE = (
     "The default {} kW unit against a {} °C room: .. list-table:: System COP under frost, by load ({} % relative "
     "humidity), wet outdoor coil"
 )
+#: What the chart that opens the page shows, in the sentence under it and in its description.
+HUMIDITY_AT_TWO = "at 2 °C the ASHP's is {} at {} % humidity and {} at {} %."
+OPENING_ALT = (
+    "At {} °C and {} % humidity the ASHP falls from {} to {} and spends {} % of the time defrosting; the ASHPB falls "
+    "from {} to {} with {} %."
+)
+
+
+def test_the_opening_chart_shows_what_the_page_says_of_it(frost_page: str, ashp: AirSourceHeatPump) -> None:
+    chart = json.loads((DOCS / "_static" / "data" / "figures" / "frost-cop.json").read_text())
+    rows = {tuple(row[:3]): row[3:] for row in chart["table"]["rows"]}
+    dry, dry_RH, humid, humid_RH = _sentence(frost_page, HUMIDITY_AT_TWO)
+    for cell, humidity in ((dry, dry_RH), (humid, humid_RH)):
+        _quotes(cell, rows["ASHP", f"{humidity} %", 2.0][1], f"frost.rst, COP with frost at {humidity} %")
+    T0, humidity, *figures = _sentence(frost_page, OPENING_ALT)
+    shown = [*rows["ASHP", f"{humidity} %", _value(T0)], *rows["ASHPB", f"{humidity} %", _value(T0)]]
+    for cell, figure in zip(figures, shown, strict=True):
+        _quotes(cell, figure, "frost.rst, description of the opening chart")
+    # The chart is the model's.
+    row = _ashp_row(ashp, 3000.0, 2.0, RH_out=_value(humid_RH) / 100.0)
+    _quotes(humid, row["cop_sys [-]"], "frost.rst, COP with frost in humid air")
+
+
 #: The part-load rule both models share, stated once on the page.
 FIXED_LOSSES = (
     "The fixed losses ({} % of the capacity, {} % of the power) apply at every load; only the deposition follows the "
@@ -305,7 +328,9 @@ def test_ashp_ceiling_under_frost(
 def test_ashp_step_of_the_energyplus_switch(frost_page: str, ashp: AirSourceHeatPump) -> None:
     onset, low, high, below, above = _sentence(
         frost_page,
-        "At the {} °C onset the COP of the default unit steps from {} to {} between {} and {} °C at nameplate capacity.",
+        "The onset at {} °C is EnergyPlus' switch, a setting of the defrost controller and not the temperature at "
+        "which a coil frosts over. The COP of the default ASHP at nameplate capacity steps from {} to {} between {} "
+        "and {} °C.",
     )
     below, above = _value(below), _value(above)
     assert _value(onset) == ashp.defrost.T_out_max and below <= ashp.defrost.T_out_max < above
@@ -321,8 +346,8 @@ def test_ashp_step_of_the_energyplus_switch(frost_page: str, ashp: AirSourceHeat
 def test_ashp_dry_air_paragraph(frost_page: str, ashp: AirSourceHeatPump) -> None:
     T_out, RH, load, point, coil, multiplier, share, cop, frost_free = _sentence(
         frost_page,
-        "At {} °C and {} % relative humidity the air cannot deposit on the coil of the default unit delivering {} kW "
-        "— its frost point, {} °C, is below the coil at {} °C — and the correction still applies its COP multiplier "
+        "At {} °C and {} % relative humidity the air cannot deposit on the coil of the default ASHP delivering {} kW"
+        ": its frost point, {} °C, is below the coil at {} °C. The correction still applies its COP multiplier "
         "of {}, with a defrost time of {} % of the runtime. The cycle then runs at the larger frost-free duty that "
         "mean needs, so the system COP falls further: {} against {} frost-free.",
     )
@@ -339,7 +364,7 @@ def test_ashp_dry_air_paragraph(frost_page: str, ashp: AirSourceHeatPump) -> Non
     _quotes(frost_free, reference["cop_sys [-]"], "frost.rst, ASHP frost-free COP in dry air")
     # "falls further": the system COPs differ by more than the adjustment's multiplier.
     assert row["cop_sys [-]"] / reference["cop_sys [-]"] < _cop_multiplier(frost) - 0.01
-    # "With the band that unit draws the frost-free figure."
+    # "Air whose frost point is at or below the coil is not corrected, and the unit above draws the frost-free figure."
     banded = _ashp_row(_build(AirSourceHeatPump, defrost=BAND), load, T_out, RH_out=RH)
     assert banded["defrost_fraction [-]"] == 0.0
     assert banded["cop_sys [-]"] == pytest.approx(reference["cop_sys [-]"], rel=1e-9)
@@ -356,45 +381,7 @@ def boilers() -> dict[str, AirSourceHeatPumpBoiler]:
         "default": _build(AirSourceHeatPumpBoiler),
         "frost_free": _build(AirSourceHeatPumpBoiler, defrost=False),
         "correlation": _build(AirSourceHeatPumpBoiler, defrost=ENERGYPLUS),
-        "band": _build(AirSourceHeatPumpBoiler, defrost=BAND),
     }
-
-
-#: The dry-air paragraph of the ASHPB's section, from its first figure to its end.
-ASHPB_DRY_AIR = (
-    "At {} °C and {} % relative humidity the default {} kW unit delivering {} kW to a {} °C tank draws {} W, where the "
-    "frost-free cycle draws {} W; with a frost-point band (``DefrostModel(frost_point_band_K={})``) the air, whose "
-    "frost point is below the coil, is not corrected and the unit draws the frost-free "
-    "figure. At {} % it draws {} W against {} W with the band, and at the rating humidity, {} %, {} W either way."
-)
-
-
-def test_ashpb_dry_air_paragraph(frost_page: str, boilers) -> None:
-    (T0, RH, capacity, request, tank, here_50, frost_free_50, band_K, RH_60, here_60, band_60, RH_rating, rating) = (
-        _sentence(frost_page, ASHPB_DRY_AIR)
-    )
-    point = {"T_tank_w": _value(tank), "T0": _value(T0), "Q_ref_tank": 1000.0 * _value(request)}
-    assert boilers["default"].hp_capacity == 1000.0 * _value(capacity)
-    assert BAND.frost_point_band_K == _value(band_K)
-    assert _value(RH_rating) / 100.0 == boilers["default"].defrost.RH_out
-    dry, humid, rated = (_value(cell) / 100.0 for cell in (RH, RH_60, RH_rating))
-
-    def power(name: str, RH_out: float) -> float:
-        row = boilers[name].analyze_steady(**point, RH_out=RH_out)
-        assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
-        return float(row["E_tot [W]"])
-
-    _quotes(here_50, power("default", dry), "frost.rst, ASHPB dry air")
-    # The same air: the wet outdoor coil reads the humidity without a frost model too (#279).
-    _quotes(frost_free_50, power("frost_free", dry), "frost.rst, ASHPB dry air, frost-free")
-    # The air's frost point is below the coil, and the band draws the frost-free figure.
-    coil = boilers["default"].analyze_steady(**point, RH_out=dry)["T_frost_coil [°C]"]
-    assert frost_point(_value(T0), humidity_ratio(_value(T0), dry)) < coil
-    assert power("band", dry) == pytest.approx(power("frost_free", dry), rel=1e-9)
-    _quotes(here_60, power("default", humid), "frost.rst, ASHPB dry air, more humid")
-    _quotes(band_60, power("band", humid), "frost.rst, ASHPB dry air, more humid, with the band")
-    _quotes(rating, power("default", rated), "frost.rst, ASHPB dry air, rating humidity")
-    assert power("band", rated) == pytest.approx(power("default", rated), rel=1e-9)  # "either way"
 
 
 #: The 8 kW table: the paragraph before it and its caption.
@@ -466,8 +453,8 @@ def test_ashpb_table_by_outdoor_temperature(frost_page: str, boilers) -> None:
 LIGHT_LOAD = (
     "At {} kW the unit frosts less ({} at {} °C, evaporating at {} °C, against {} frost-free), and the fixed losses "
     "stay (:ref:`part load <ashp-frost-load>`). Frost also lowers what the unit can deliver: at A2 against a {} °C "
-    "tank the default unit reaches its speed ceiling at a frost-free {} kW, a mean of {} kW -- what a {} kW request "
-    "receives."
+    "tank the default unit reaches its speed ceiling at a frost-free {} kW, a mean of {} kW, which is what a {} kW "
+    "request receives."
 )
 
 
@@ -605,7 +592,7 @@ def _correlation_coil(T0: float) -> float:
 
 #: The ASHP's answer to the coil-temperature caveats.
 ASHP_COIL = (
-    "At {} °C the default unit, delivering {} to {} kW to a {} °C room, evaporates {} to {} K warmer than the "
+    "At {} °C the default ASHP, delivering {} to {} kW to a {} °C room, evaporates {} to {} K warmer than the "
     "estimated coil temperature."
 )
 
@@ -835,12 +822,10 @@ def test_the_sources_of_the_frost_adjustment_as_far_as_they_were_found(frost_pag
         "what operating conditions it was fitted).",
         # the coil temperature: the constants
         "EnergyPlus uses the constants 0.01446, 0.875 and 0.954 with its estimated coil temperature; what they "
-        "were fitted to is not known, and they are not refitted here",
+        "were fitted to is not known, and they are not refitted here. At the evaporating temperature, and for ASHPB, "
+        "which is no air-to-air coil, they are an extrapolation.",
         # dry air: the catalogue's conditions, apart from the multipliers
         "The conditions of a catalogue rating are humid (EN 14511 puts the wet bulb 1 K below the dry bulb",
-        # the ASHPB note: the multipliers
-        "The multipliers are those EnergyPlus applies to air-to-air DX coils with its coil-temperature correlation, "
-        "and what they were fitted to is not known;",
     ):
         assert statement in page, statement
     limits = " ".join(SOURCE_TEXTS["scope-and-limits.rst"].read_text().split())

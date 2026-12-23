@@ -2108,7 +2108,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 x0=x0,
                 bounds=[evap_range, cond_range],
                 method="Nelder-Mead",
-                options={"maxiter": self._REFINE_MAXITER, "xatol": 1e-3, "fatol": 1e-1},
+                options={"maxiter": self._REFINE_MAXITER, "xatol": 1e-3, "fatol": self._REFINE_FATOL},
             )
 
         seed_val = _objective(seed) if seed is not None else OBJ_INFEASIBLE
@@ -2147,6 +2147,17 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             )
             if cheaper or ended_instead:
                 result = from_seed
+        # The simplex can stall along the evaporator approach where a step was
+        # cut at the smallest one: it goes flat across that axis and ends with
+        # the input still falling along it (0.5 % of the input for a Daikin
+        # RXM25A, 6/25 degC, 2.69 kW). Where a small step finds a lower input,
+        # the refinement starts again from there.
+        beside = [min(max(result.x[0] + step, evap_range[0]), evap_range[1]) for step in self._STALL_STEPS_K]
+        lower, x_evap = min((_objective((x, result.x[1])), x) for x in beside)
+        if lower < float(result.fun) - self._REFINE_FATOL:
+            again = refine([x_evap, result.x[1]])
+            if float(again.fun) < float(result.fun):
+                result = again
         if self._in_speed_floor_corner(_objective, result.x):
             from_inside = refine([result.x[0] + self._CORNER_STEP_K, result.x[1]])
             if float(from_inside.fun) < float(result.fun):
@@ -2470,6 +2481,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     _CORNER_STEP_K = 0.1
     #: Iteration cap of the Nelder-Mead refinement in :meth:`_optimize_operation`.
     _REFINE_MAXITER = 1000
+    #: Change in the input at which that refinement ends [W].
+    _REFINE_FATOL = 0.1
+    #: Steps in the evaporator approach that look for a lower input beside where the refinement ended [K].
+    _STALL_STEPS_K = (-0.1, 0.1)
     #: Starting approaches of :meth:`_largest_airflow_point`, as fractions of the bounds' span.
     _LEAST_LIFT_STARTS: tuple[float, ...] = (0.0, 0.1, 0.2, 0.35, 0.55)
     #: The same for the least-lift point used as a starting point of the search.

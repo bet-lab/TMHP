@@ -22,9 +22,10 @@ import warnings
 from typing import Any
 
 import pytest
+from scipy.optimize import minimize
 
 import tmhp
-from tmhp import reference_state
+from tmhp import air_source_heat_pump, reference_state
 from tmhp._superheat import (
     ANY_APPROACH,
     EVAPORATOR_APPROACH_MAX_K,
@@ -196,6 +197,23 @@ def test_a_narrow_approach_range_is_refused_too():
         _quiet(tmhp.AirSourceHeatPump, dT_approach_bounds=(1.0, 5.0))
     with pytest.raises(ValueError, match=r"indoor_approach_max_K \(5\.0 K\).*got 5\.5"):
         _quiet(tmhp.GroundSourceHeatPump, indoor_approach_max_K=5.0)
+
+
+@pytest.mark.parametrize(("ref", "duty", "T0"), [("R32", 3700.0, 6.0), ("R290", 3700.0, 12.0)])
+def test_the_air_source_search_does_not_stall_beside_the_smallest_approach(monkeypatch, ref, duty, T0):
+    """Without a second look, the simplex stopped 0.3 K of evaporator approach above the least input here."""
+    searched: dict[str, Any] = {}
+
+    def recorded(objective, x0, **kwargs):
+        searched.update(objective=objective)
+        return minimize(objective, x0=x0, **kwargs)
+
+    monkeypatch.setattr(air_source_heat_pump, "minimize", recorded)
+    row = _quiet(tmhp.AirSourceHeatPump(ref=ref, hp_capacity=4000.0).analyze_steady, Q_r_iu=-duty, T0=T0, T_a_room=24.0)
+    x_evap, x_cond = T0 - row["T_ref_evap_sat [°C]"], row["T_ref_cond_sat_v [°C]"] - 24.0
+    assert x_evap > 5.5
+    for step in (-0.1, 0.1):
+        assert searched["objective"]((max(x_evap + step, 5.5), x_cond)) > row["E_tot [W]"] - 0.1
 
 
 class _Limits:

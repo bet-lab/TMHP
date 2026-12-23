@@ -40,8 +40,8 @@
   <text class="dw-code" x="442" y="84">T_bhe</text>
   <text class="dw-small" x="442" y="100">wall</text>
   <text class="dw-small" x="476" y="174" text-anchor="middle">ground</text>
-  <path class="dw-line" d="M340 150L323.197 133.197M323.197 133.197L294 104"/>
-  <text class="dw-code" x="290" y="100" text-anchor="middle">r_eq</text>
+  <path class="dw-line" d="M340 150L302 112"/>
+  <text class="dw-code" x="301" y="108" text-anchor="middle">r_eq</text>
   <text class="dw-small" x="362" y="276.48" text-anchor="middle">a filled dot stores heat</text>
   <rect class="dw-wash is-ground" x="552" y="64" width="176" height="194"/>
   <path class="dw-line" d="M552 64H728"/>

@@ -67,7 +67,7 @@
   <text class="dw-code" x="240" y="306">T_bhe</text>
   <text class="dw-small" x="240" y="322">wall</text>
   <text class="dw-small" x="278" y="402" text-anchor="middle">ground</text>
-  <path class="dw-line" d="M130 378L80 328"/>
-  <text class="dw-code" x="76" y="324" text-anchor="middle">r_eq</text>
+  <path class="dw-line" d="M130 378L90 338"/>
+  <text class="dw-code" x="88" y="334" text-anchor="middle">r_eq</text>
   <text class="dw-small" x="171" y="512" text-anchor="middle">a filled dot stores heat</text>
 </svg>

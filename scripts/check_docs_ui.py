@@ -20,6 +20,8 @@ from typing import TYPE_CHECKING
 from urllib.parse import unquote, urlsplit
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from playwright.sync_api import Browser, Locator, Page, Route
 
 BASE = "https://docs.test/TMHP/"
@@ -1418,37 +1420,85 @@ def charts(page: Page, root: Path, mobile: bool) -> None:
     page.set_viewport_size(usual)
 
 
+#: A drag of the scroll bar: it moves the page frame by frame, and no other event tells of it.
+DRAG = "async () => { for (let i = 0; i < 4; i++) { scrollBy(0, -100); await new Promise(requestAnimationFrame); } }"
+
+
 def late_charts(page: Page) -> None:
     """The place an address points to stays in view while the charts above it draw, until the reader moves."""
     from playwright.sync_api import expect
 
     figures = "**/_static/data/figures/*.json*"
     waiting: list[Route] = []
-    page.route(figures, waiting.append)
-    for path, section in (
-        ("validation/part-load.html", "what-is-not-modelled"),
-        ("concepts/models/ashp.html", "fans-and-air"),
-        ("results/operating-limits.html", "discharge-temperature-control"),
+    holds = True
+
+    def hold(route: Route) -> None:
+        if holds:
+            waiting.append(route)
+        else:
+            route.fallback()
+
+    def visit(page: Page, address: str, reader: str, finish: Callable[[], None] | None = None) -> float:
+        """Where the section stands once the charts have drawn, if the reader has done this before.
+
+        With `finish`, which lets the page finish loading, the reader has done it before that too.
+        """
+        nonlocal holds
+        holds = True
+        page.goto("about:blank")
+        page.goto(BASE + address, wait_until="domcontentloaded" if finish else "load")
+        page.wait_for_function("scrollY > 0")
+        page.wait_for_timeout(100)  # the page has taken its place
+        before = page.evaluate("scrollY")
+        if reader == "turns the wheel":
+            page.mouse.wheel(0, -400)
+        elif reader == "drags the scroll bar":
+            page.evaluate(DRAG)
+        if reader != "stays":
+            page.wait_for_function("before => scrollY < before", arg=before)
+            page.wait_for_timeout(100)
+        if finish:
+            assert page.evaluate("document.readyState") == "interactive"
+            finish()
+        holds = False  # a map asks for the files of its machines when it has its own
+        while waiting:
+            waiting.pop().fallback()
+        expect(page.locator(".tmhp-chart .tc-view:empty")).to_have_count(0)
+        page.wait_for_timeout(200)
+        return page.locator(":target").evaluate("section => section.getBoundingClientRect().top")
+
+    page.route(figures, hold)
+    readers = ("stays", "turns the wheel", "drags the scroll bar")
+    for address in (
+        "validation/part-load.html#what-is-not-modelled",
+        "concepts/models/ashp.html#fans-and-air",
+        "results/operating-limits.html#discharge-temperature-control",
     ):
-        for reader in ("stays", "turns the wheel", "drags the scroll bar"):
-            page.goto("about:blank")
-            page.goto(f"{BASE}{path}#{section}")
-            page.wait_for_timeout(100)  # the page has taken its place
-            before = page.evaluate("scrollY")
-            if reader == "turns the wheel":
-                page.mouse.wheel(0, -400)
-            elif reader == "drags the scroll bar":
-                page.evaluate("scrollBy(0, -400)")
-            if reader != "stays":
-                page.wait_for_function("before => scrollY < before", arg=before)
-                page.wait_for_timeout(100)
-            while waiting:
-                waiting.pop().fallback()
-            expect(page.locator(".tmhp-chart:not(.is-ready)")).to_have_count(0)
-            page.wait_for_timeout(200)
-            top = page.locator(f"#{section}").evaluate("section => section.getBoundingClientRect().top")
-            assert (top < 160) == (reader == "stays"), (path, section, reader, top)  # under the page's header
+        for reader in readers:
+            top = visit(page, address, reader)
+            assert (top < 160) == (reader == "stays"), (address, reader, top)  # under the page's header
+
     page.unroute(figures)
+
+    # A reader can move while the page is still loading: a picture on its way holds the end of that back.
+    slow = page.context.new_page()
+    slow.route(figures, hold)
+    slow.add_init_script(
+        """addEventListener("DOMContentLoaded", () => document.body.append(Object.assign(new Image(), { src: "late.png" })))"""
+    )
+    pictures: list[Route] = []
+    slow.route("**/late.png", lambda route: pictures.append(route))
+
+    def finish() -> None:
+        while pictures:
+            pictures.pop().abort()
+        slow.wait_for_load_state("load")
+        slow.wait_for_timeout(100)
+
+    for reader in readers:
+        top = visit(slow, "validation/part-load.html#what-is-not-modelled", reader, finish)
+        assert (top < 160) == (reader == "stays"), (reader, "before the page has loaded", top)
+    slow.close()
 
 
 def operating_map(page: Page) -> None:

@@ -156,20 +156,35 @@
   function holdTarget() {
     const target = addressed();
     if (!target || performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
-    let held = null;
+    const root = document.documentElement;
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) + (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
+    /** Whether the target is where an address brings it: under the header, or as near to it as the end of the page lets it. */
+    const stands = () => {
+      const short = target.getBoundingClientRect().top - margin;
+      return Math.abs(short) < 2 || (short > 0 && window.scrollY + window.innerHeight > root.scrollHeight - 2);
+    };
+    let height = root.scrollHeight;
     const watcher = new ResizeObserver(() => {
       target.scrollIntoView();
-      held = window.scrollY;
+      height = root.scrollHeight;
     });
-    const release = () => watcher.disconnect();
-    watcher.observe(document.body);
+    // The browser brings the page to the target itself until it has loaded.
+    const start = () => watcher.observe(document.body);
+    const release = () => {
+      watcher.disconnect();
+      window.removeEventListener("load", start);
+      window.removeEventListener("scroll", moved);
+    };
+    // A drag of the scroll bar moves a page of the same height. The browser moves one that has grown or shrunk.
+    const moved = () => {
+      if (!stands() && root.scrollHeight === height) release();
+      height = root.scrollHeight;
+    };
     for (const move of ["wheel", "touchstart", "pointerdown", "keydown", "hashchange"]) {
       window.addEventListener(move, release, { once: true, passive: true });
     }
-    // A drag of the scroll bar moves the page without any of these.
-    window.addEventListener("scroll", () => {
-      if (held !== null && window.scrollY !== held) release();
-    }, { passive: true });
+    window.addEventListener("scroll", moved, { passive: true });
+    window.addEventListener("load", start);
   }
 
   /**
@@ -193,6 +208,6 @@
   document.querySelectorAll(".model-picker").forEach(enablePicker);
   document.querySelectorAll('.yue figure img[src$=".svg"]').forEach(addFigureControls);
   window.addEventListener("hashchange", revealTarget);
-  window.addEventListener("load", holdTarget);
+  holdTarget();
   revealTarget();
 })();

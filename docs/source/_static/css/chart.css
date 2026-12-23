@@ -59,7 +59,7 @@ html.dark :is(.tmhp-chart, .tmhp-drawing) {
 }
 .tmhp-chart, .tmhp-chart * { box-sizing: border-box; }
 .tc-view { position: relative; font-variant-numeric: tabular-nums; }
-.tc-view:empty { min-height: 280px; }
+.tc-view:not(:has(svg)) { min-height: 280px; }
 .has-failed .tc-view { min-height: 0; color: var(--tc-muted); }
 
 .tc-plot { display: block; max-width: 100%; overflow: visible; }

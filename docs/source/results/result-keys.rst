@@ -1039,7 +1039,7 @@ without a running cycle carry NaN or 0.
       - Exergy consumed (destroyed) in the indoor fan.
     * - ``Xc_iu_hx [W]``
       - ASHP, GSHP (d)
-      - Exergy consumed (destroyed) in the indoor coil. NaN on an ASHP row whose coil removes water (``Q_iu_latent [W]`` > 0, which most cooling rows at the default room humidity have): the refrigerant side carries the latent heat and the air side only the thermal exergy of dry air, so ``X_in_iu_hx − X_out_iu_hx`` is not the coil's destruction there. ``RH_room=0`` gives it at every cooling point.
+      - Exergy consumed (destroyed) in the indoor coil. NaN on an ASHP row whose coil removes water (``Q_iu_latent [W]`` > 0: at the default room humidity the larger cooling requests and the smallest ones): the refrigerant side carries the latent heat and the air side only the thermal exergy of dry air, so ``X_in_iu_hx − X_out_iu_hx`` is not the coil's destruction there. ``RH_room=0`` gives it at every cooling point.
     * - ``Xc_mix [W]``
       - ASHPB (d), GSHPB (d), WSHPB (d)
       - Exergy consumed (destroyed) in the mixing valve.

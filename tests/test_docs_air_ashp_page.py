@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 import re
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from tests._docs_figures import value as _value
 from tests.test_ashp_envelope_ceiling import _mid_speed_dip
 from tmhp import AirSourceHeatPump
 from tmhp.compressor_envelope import BINDING_DISCHARGE
+from tmhp.standard_conditions import RH_ROOM_COOLING_DEFAULT
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
 #: The coil a column names.
@@ -248,6 +250,80 @@ def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> No
     _quotes(difference, balance, "ashp.rst, refrigerant less air exergy of a wet indoor coil")
     assert balance < 0.0  # negative: not a destruction
     assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"))
+
+
+def _edge(state: Callable[[float], object], low: float, high: float) -> float:
+    """The duty [W] between ``low`` and ``high`` at which ``state`` changes, to 1 W."""
+    below = state(low)
+    assert state(high) != below, (low, high, below)
+    while high - low > 1.0:
+        middle = 0.5 * (low + high)
+        low, high = (middle, high) if state(middle) == below else (low, middle)
+    return high
+
+
+def test_where_the_default_room_humidity_leaves_the_indoor_coil_dry(page: str) -> None:
+    T0, room, capacity, upper, lower, share_small, small, share_large, large = _read(
+        page,
+        "At the default room humidity, {} °C outdoor and a {} °C room, the default {} kW unit removes water at "
+        "requests above {} kW and below {} kW, and its coil stays dry between them. The upper bound is {} % of the "
+        "nameplate on a {} kW unit and {} % on a {} kW unit.",
+    )
+
+    def wet(unit: AirSourceHeatPump) -> Callable[[float], bool]:
+        def removes_water(request: float) -> bool:
+            row = unit.analyze_steady(request, _value(T0), _value(room), return_dict=True)
+            assert row["failure_reason"] == "none", request
+            water = row["Q_iu_latent [W]"] > 0.0
+            # No moist-air exergy: the coil's balance is reported where it removes no water, and nowhere else.
+            assert all(math.isnan(row[key]) is water for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]")), request
+            return water
+
+        return removes_water
+
+    default = wet(_unit())
+    assert _unit().hp_capacity == 1000.0 * _value(capacity)
+    middle = 500.0 * (_value(upper) + _value(lower))
+    assert not default(middle)
+    _quotes(lower, _edge(default, 900.0 * _value(lower), middle) / 1000.0, "ashp.rst, indoor coil dry from")
+    _quotes(upper, _edge(default, middle, 1000.0 * _value(capacity)) / 1000.0, "ashp.rst, indoor coil dry to")
+    for share, size in ((share_small, small), (share_large, large)):
+        nameplate = 1000.0 * _value(size)
+        edge = _edge(wet(_unit(hp_capacity=nameplate)), 0.45 * nameplate, nameplate)
+        _quotes(share, 100.0 * edge / nameplate, f"ashp.rst, indoor coil dry to, {size} kW unit")
+
+
+#: The smallest cooling requests that run in mild weather, and the reason below them.
+SMALL_REQUESTS = (
+    "about {} kW for the default unit at {} °C outdoor, {} °C room and {} %. A smaller request has no operating point "
+    'and is answered with the unit off, ``failure_reason == "{w}"`` (a coil cannot carry so little inside its fan\'s '
+    "flow range); no larger duty is run in its place. At the default {} % and with the dry coil the unit runs down to "
+    "{} and {} kW there, and a smaller request is off for the compressor's lowest speed "
+    '(``"{w}"``). At {} °C outdoor the reason is ``"{w}"`` at the default humidity too, below {} kW.'
+)
+
+
+def test_the_smallest_cooling_request_in_mild_weather_and_what_stops_it(page: str) -> None:
+    figures = _read(page, SMALL_REQUESTS)
+    least_wet, T0, room, humid, coil, default, least_default, least_dry, speed, cooler, again, least_cooler = figures
+    unit = _unit()
+    assert _value(default) == 100.0 * RH_ROOM_COOLING_DEFAULT
+    for floor, outdoor, humidity, reason in (
+        (least_wet, T0, {"RH_room": _value(humid) / 100.0}, coil),
+        (least_default, T0, {}, speed),
+        (least_dry, T0, {"RH_room": 0.0}, speed),
+        (least_cooler, cooler, {}, again),
+    ):
+
+        def outcome(request: float, outdoor: str = outdoor, humidity: dict = humidity) -> str:
+            return unit.analyze_steady(request, _value(outdoor), _value(room), return_dict=True, **humidity)[
+                "failure_reason"
+            ]
+
+        page_floor = 1000.0 * _value(floor)
+        assert outcome(1.1 * page_floor) == "none"
+        assert {outcome(share * page_floor) for share in (0.05, 0.3, 0.6, 0.9)} == {reason}, (outdoor, humidity)
+        _quotes(floor, _edge(outcome, 0.9 * page_floor, 1.1 * page_floor) / 1000.0, f"ashp.rst, floor at {outdoor} °C")
 
 
 def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str) -> None:

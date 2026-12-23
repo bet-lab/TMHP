@@ -37,10 +37,11 @@ behind a change are in its issue or pull request, not here.
   a system COP of 4.29 instead of 1.00 and 3.99, and its ceiling is 7.90
   instead of 6.62 kW. The smallest cooling request that runs is larger, so a
   small request can now be off: 1.0 kW there. Where the coil removes water,
-  `Xc_iu_hx [W]`, `X_eff_iu_hx [-]` and `X_eff_sys [-]` are NaN, which is now
-  most cooling rows. `RH_room=0` gives the former results. Heating and cooling
-  with a given humidity do not change. A row says where its humidity comes from
-  in the new key `RH_room_source` (`"given"` or `"default"`).
+  `Xc_iu_hx [W]`, `X_eff_iu_hx [-]` and `X_eff_sys [-]` are NaN: at requests
+  above 3.03 kW and below 1.46 kW there. `RH_room=0` gives the former results.
+  Heating and cooling with a given humidity do not change. A row says where its
+  humidity comes from in the new key `RH_room_source` (`"given"` or
+  `"default"`).
 - The air-to-air catalogue comparison runs each cooling row at the indoor wet
   bulb its catalogue prints instead of with a dry coil
   ([#248](https://github.com/bet-lab/TMHP/issues/248), merged 2026-12-24): the

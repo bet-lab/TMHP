@@ -606,12 +606,13 @@ def test_docs_prose_quotes_the_study(committed, held):
     small, large = units.loc["daikin_rxm20a"], units.loc["daikin_rxm50a"]
     gap = (committed.T_evap_C_wet - committed.T_adp_catalog_C).groupby(committed.slug).mean()
     below_one = numbers["rows_published_ratio_at_least_095"] - numbers["rows_published_ratio_one"]
-    # Counted on the rows both passes solve, as rows whose wet input is lower: a row of equal input is not one.
+    # Counted on the rows both passes solve, as rows whose wet input is lower. A row whose coil stays dry in the wet
+    # pass has the input of the dry pass to the rounding of the solve (1e-8 of it), and is not one.
     both = committed[committed.usable_dry & committed.usable_wet]
-    fewer = int((both.power_kW_wet < both.power_kW_dry).sum())
-    equal = int((both.power_kW_wet == both.power_kW_dry).sum())
-    assert len(both) == numbers["rows_scored_wet"]
-    assert fewer + equal + numbers["rows_wet_draws_more_than_dry"] == len(both)
+    change = both.power_kW_wet / both.power_kW_dry - 1.0
+    fewer, same = int((change < -1e-6).sum()), both[change.abs() <= 1e-6]
+    assert len(both) == numbers["rows_scored_wet"] == fewer + len(same)
+    assert len(same) == 1 and (same.q_latent_W_wet == 0.0).all()  # "the one whose coil stays dry"
     held_numbers = study.headline(held)
     held_low = held[held.shr_catalog < 0.75]
     assert 0.0 < held_numbers["shr_correlation"] < 0.5  # "The two correlate weakly"
@@ -648,7 +649,7 @@ def test_docs_prose_quotes_the_study(committed, held):
         f"model's coil condenses water on {numbers['rows_published_ratio_at_least_095_with_latent_heat']} of them",
         f"runs its evaporator {numbers['T_evap_rise_wet_minus_dry_K_mean']:.1f} K warmer than the dry one for the "
         f"same total heat and draws {-numbers['power_change_wet_vs_dry_pct_mean']:.1f} % less — less on {fewer} of "
-        f"the {numbers['rows_scored_wet']} rows",
+        f"the {numbers['rows_scored_wet']} rows, and the same on the one whose coil stays dry",
         f"The bias goes from {_signed(numbers['cop_bias_pct_dry'])} % to {_signed(numbers['cop_bias_pct_wet'])} % and "
         f"the mean absolute error from {numbers['cop_MAPE_pct_dry']:.1f} % to {numbers['cop_MAPE_pct_wet']:.1f} %",
         f"{gain['below 0.75']:.1f} points where the published ratio is below 0.75, {gain['0.95 and above']:.1f} points "
@@ -692,6 +693,13 @@ def test_docs_prose_quotes_the_study(committed, held):
         (REPO_ROOT / "docs" / "source" / "validation" / "ashp-parity.rst").read_text(encoding="utf-8").split()
     )
     assert f"at {_signed(numbers['cop_bias_pct_wet'])} % over the same rows" in page
+    # The count on the model page.
+    model_page = " ".join(
+        (REPO_ROOT / "docs" / "source" / "concepts" / "models" / "ashp.rst").read_text(encoding="utf-8").split()
+    )
+    assert f"on {fewer} of the {numbers['rows_scored_wet']} Daikin catalogue rows; on the other one the coil" in (
+        model_page
+    )
     # ... and where the held units are named beside it.
     by_unit = study.by_unit(held).set_index("slug")
     small, large = by_unit.loc["fujitsu_asuh09lpas"], by_unit.loc["fujitsu_asuh12lpas"]

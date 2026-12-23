@@ -348,8 +348,9 @@ unit). The band at 0.95 and above is not a dry band: 17 of its 25 rows publish
 a ratio below 1, and the model's coil condenses water on 24 of them.
 
 **COP.** Over these rows the wet coil runs its evaporator 3.1 K warmer than
-the dry one for the same total heat and draws 9.5 % less — less on 180 of the
-180 rows, which is what these conditions give and not a property of a wet coil
+the dry one for the same total heat and draws 9.5 % less — less on 179 of the
+180 rows, and the same on the one whose coil stays dry, which is what these
+conditions give and not a property of a wet coil
 (:ref:`ashp-wet-coil`). The bias goes from −12.8 % to −3.1 % and the mean
 absolute error from 12.8 % to 9.6 %. The gain is not even. It grows with the
 latent load — 15.8 points where the published ratio is below 0.75, 1.5 points

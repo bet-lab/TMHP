@@ -503,7 +503,8 @@ What the model assumes:
 At a fixed total duty a wetter room needs a smaller temperature difference at
 the coil, so the evaporating temperature rises — while less of the duty is
 sensible cooling. In this example the electrical input falls with it (997 W
-dry, 909 W at 50 %), as it does on all 180 Daikin catalogue rows
+dry, 909 W at 50 %), as it does on 179 of the 180 Daikin catalogue rows; on
+the other one the coil stays dry
 (:doc:`/validation/ashp-parity`, *Cooling and latent load*). That is what these
 conditions give, not a rule. Where the pressure ratio is on its floor a warmer
 evaporator lifts the condensing temperature with it, and the input can rise:
@@ -578,12 +579,15 @@ coil carries more at a given evaporating temperature:
   at no less than its fan's smallest airflow. The evaporating temperature that
   would make room for the outdoor coil makes a wet indoor coil carry more
   than a small duty, so below some duty no pair of approaches runs
-  continuously: about 1.55 kW for the default unit at 10 °C outdoor, 27 °C
-  room and 80 %, 1.28 kW at the default 47 % (the dry coil runs down to about
-  1.06 kW there). A smaller
+  continuously: about 1.54 kW for the default unit at 10 °C outdoor, 27 °C
+  room and 80 %. A smaller
   request has no operating point and is answered with the unit off,
   ``failure_reason == "hx_not_converged"`` (a coil cannot carry so little
-  inside its fan's flow range); no larger duty is run in its place.
+  inside its fan's flow range); no larger duty is run in its place. At the
+  default 47 % and with the dry coil the unit runs down to 1.28 and 1.06 kW
+  there, and a smaller request is off for the compressor's lowest speed
+  (``"compressor_min_speed"``). At 5 °C outdoor the reason is
+  ``"hx_not_converged"`` at the default humidity too, below 1.38 kW.
   Fans with a high smallest flow put that duty above twice the nameplate:
   with both at 65 % of the largest flow nothing below about 8.4 kW runs at
   15 °C outdoor and a saturated 35 °C room. The least-lift point of a request
@@ -660,9 +664,12 @@ What it leaves out, beyond the assumptions above:
   side only the temperature change, so their difference is not the coil's
   destruction (a 2.5 kW unit at 2 kW, 15 °C outdoor, 35 °C room and 90 %:
   −2.6 W). ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]`` are
-  therefore NaN on those rows, among them most cooling rows at the default
-  room humidity; rows that remove no water keep their values, and
-  ``RH_room=0`` gives them at every cooling point.
+  therefore NaN on those rows; rows that remove no water keep their values,
+  and ``RH_room=0`` gives them at every cooling point. At the default room
+  humidity, 35 °C outdoor and a 27 °C room, the default 4 kW unit removes
+  water at requests above 3.03 kW and below 1.46 kW, and its coil stays dry
+  between them. The upper bound is 90 % of the nameplate on a 2.5 kW unit and
+  55 % on a 15 kW unit.
   (``X_eff_sys [-]`` is the thermal exergy the room air gains over the
   electrical input, and is negative on the dry coil too wherever the outdoor
   air, the dead state, is colder than the room: cooling a room towards the

@@ -321,7 +321,7 @@
 
       show = () => {
         const result = ask(columns, at, request, machine.step);
-        const point = points.find(item => Math.abs(item.at - at) < 0.5 && Math.abs(item.kW - request) <= machine.step);
+        const point = points.find(item => Math.abs(item.at - at) < 0.5 && Math.abs(item.kW - request) < machine.step / 2);
         across.input.value = String(at);
         across.value.textContent = degrees(at);
         up.input.value = String(request);

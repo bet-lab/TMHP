@@ -113,7 +113,7 @@
       const visible = data.series.filter(shown);
       const curves = visible.filter(item => item.draw !== "dots");
       const dots = visible.filter(item => item.draw === "dots").flatMap(item => item.x.map((x, i) => ({ item, x, y: item.y[i], text: item.text?.[i], label: item.labels?.[i], side: item.sides?.[i] })))
-        .filter(dot => dot.y !== null).sort((a, b) => a.x - b.x);
+        .filter(dot => dot.y !== null).sort((a, b) => a.x - b.x).map((dot, order) => ({ ...dot, order }));
       // The cursor stops where the curves have points or, on a chart of points alone, at each of them.
       const stops = curves.length ? [...new Set(curves.flatMap(item => item.x))].sort((a, b) => a - b) : dots.map(dot => dot.x);
       const place = x => axis.name + " " + readX(x);
@@ -168,7 +168,7 @@
         plot.over.append(...ends.map((end, i) => svg("text", {
           class: "tc-note tc-note-back", x: data.right ? end.x + 7 : end.x, y: heights[i] + (data.right ? 4 : -7), "text-anchor": data.right ? "start" : "end",
         }, end.text)));
-        const points = dots.map((dot, order) => ({ ...dot, order, px: plot.x(dot.x), py: plot.y(dot.y) })).filter(dot => (dot.item.panel ?? 0) === index);
+        const points = dots.filter(dot => (dot.item.panel ?? 0) === index).map(dot => ({ ...dot, px: plot.x(dot.x), py: plot.y(dot.y) }));
         plot.plot.append(...points.map(dot => svg("circle", { class: "tc-point", cx: dot.px, cy: dot.py, r: 3.5, style: color(dot.item.role) })));
         plot.over.append(...points.filter(dot => dot.label).map(dot => {
           const [across, down, anchor] = SIDES[dot.side ?? "above"];
@@ -180,19 +180,17 @@
         const ring = svg("circle", { class: "tc-ring", r: 7, visibility: "hidden" });
         plot.over.append(rule, ...handles, ring);
 
-        /** Ring a point of this plot. */
+        /** Ring a point if it is of this plot, and no other. */
         const mark = dot => {
-          ring.setAttribute("visibility", dot ? "visible" : "hidden");
-          if (dot) { ring.setAttribute("cx", dot.px); ring.setAttribute("cy", dot.py); }
+          const mine = dot && points.find(point => point.order === dot.order);
+          ring.setAttribute("visibility", mine ? "visible" : "hidden");
+          if (mine) { ring.setAttribute("cx", mine.px); ring.setAttribute("cy", mine.py); }
         };
         follow(plot.root, (px, py) => {
           const distances = points.map(dot => Math.hypot(dot.px - px, dot.py - py));
           const near = distances.length ? closest(distances) : -1;
           if (curves.length) {
-            const dot = distances[near] < 14 ? points[near] : null;
-            mark(dot);
-            picked.show(dot ? about(dot) : "");
-            select(closest(stops.map(stop => Math.abs(plot.x(stop) - px))));
+            select(closest(stops.map(stop => Math.abs(plot.x(stop) - px))), distances[near] < 14 ? points[near] : null);
           } else if (distances[near] < 30) {
             select(points[near].order);
           }
@@ -207,8 +205,9 @@
               handle.setAttribute("visibility", values[i] === null ? "hidden" : "visible");
               if (values[i] !== null) { handle.setAttribute("cx", plot.x(x)); handle.setAttribute("cy", plot.y(values[i])); }
             });
-            if (dot) mark(points.find(point => point.order === dots.indexOf(dot)) ?? null);
-            const texts = named.map(item => item.draw === "dots" ? (item === dot?.item ? withUnit(dot.y, panel) : "") : withUnit(values[mine.indexOf(item)], panel));
+            mark(dot);
+            const texts = named.map(item => item.draw !== "dots" ? withUnit(values[mine.indexOf(item)], panel)
+              : !curves.length && item === dot?.item ? withUnit(dot.y, panel) : "");
             top.show(texts);
             return named.map((item, i) => texts[i] && item.name + " " + texts[i]).filter(Boolean);
           },
@@ -217,14 +216,15 @@
       plots.replaceChildren(...drawings.map(drawing => drawing.node));
       cursor.place(drawings[0].plot, stops.map(drawings[0].plot.x));
 
-      select = i => {
+      // Beside curves a point is picked by the pointer alone, and let go when the cursor moves on or a switch changes.
+      select = (i, near = null) => {
         const stop = Math.max(0, Math.min(stops.length - 1, i));
         at = stops[stop];
         now.show(place(at));
-        const dot = curves.length ? null : dots[stop];
-        if (dot) picked.show(about(dot));
+        const dot = curves.length ? near : dots[stop];
+        picked.show(dot ? about(dot) : "");
         const spoken = drawings.flatMap(drawing => drawing.move(at, dot));
-        cursor.set(stop, [dot?.text, place(at), ...spoken].filter(Boolean).join(", "));
+        cursor.set(stop, [dot && about(dot), place(at), ...spoken].filter(Boolean).join(", "));
       };
       select(at === undefined ? Math.floor(stops.length / 2) : closest(stops.map(stop => Math.abs(stop - at))));
     }

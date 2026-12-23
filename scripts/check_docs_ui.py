@@ -1363,9 +1363,35 @@ HEIGHTS = """input => [...new Set(Array.from({ length: 41 }, (_, i) => {
     return input.closest(".tc-view").offsetHeight;
 }))]"""
 
+#: What a chart with points beside its curves says of a point under the pointer, and how many points it rings: for a point
+#: of its first and of its last plot, after the slider has moved the cursor on, and after a switch has changed the curves.
+PICKED = """figures => figures.filter(figure => figure.querySelector(".tc-point") && figure.querySelector(".tc-cursor:not([visibility=hidden])")).map(figure => {
+    const says = () => [figure.querySelector(".tc-picked").textContent, figure.querySelectorAll(".tc-ring:not([visibility=hidden])").length];
+    const pick = place => {
+        const point = [...figure.querySelectorAll(".tc-point")].at(place);
+        const box = point.getBoundingClientRect();
+        point.ownerSVGElement.dispatchEvent(new PointerEvent("pointermove", {
+            pointerType: "mouse", clientX: box.x + box.width / 2, clientY: box.y + box.height / 2,
+        }));
+        return says();
+    };
+    const input = figure.querySelector(".tc-slider input");
+    const first = pick(0);
+    const last = pick(-1);
+    input.value = input.valueAsNumber > (Number(input.min) + Number(input.max)) / 2 ? input.min : input.max;
+    input.dispatchEvent(new Event("input"));
+    const moved = says();
+    pick(0);
+    figure.querySelector(".tc-choice input:not(:checked)")?.click();
+    return { chart: figure.id, picked: [first, last], left: figure.querySelector(".tc-choice") ? [moved, says()] : [moved] };
+})"""
+
 
 def charts(page: Page, root: Path, mobile: bool) -> None:
-    """Every chart draws inside the page's width, all its words can be read, and its slider moves the cursor over it."""
+    """Every chart draws inside the page's width, all its words can be read, and its slider moves the cursor over it.
+
+    A point beside a curve is read while the pointer is on it, and never under other curves or another place of the cursor.
+    """
     from playwright.sync_api import expect
 
     usual = page.viewport_size
@@ -1373,6 +1399,7 @@ def charts(page: Page, root: Path, mobile: bool) -> None:
     if mobile:
         page.set_viewport_size({"width": 360, "height": usual["height"]})  # the narrowest phone has the least room
     drawn = 0
+    pointed = 0
     for file in sorted(root.rglob("*.html")):
         if 'class="tmhp-chart' not in file.read_text(encoding="utf-8"):
             continue
@@ -1390,6 +1417,10 @@ def charts(page: Page, root: Path, mobile: bool) -> None:
         assert not wide, (path, wide)
         illegible = figures.evaluate_all(ILLEGIBLE)
         assert not illegible, (path, sorted(set(illegible)))
+        for found in figures.evaluate_all(PICKED):
+            pointed += 1
+            assert all(text and rings == 1 for text, rings in found["picked"]), (path, found)
+            assert all(state == ["", 0] for state in found["left"]), (path, found)
         for slider in page.locator(".tmhp-chart .tc-slider input").all():
             stops = []
             for key in ("Home", "ArrowRight", "ArrowRight", "End"):
@@ -1403,8 +1434,14 @@ def charts(page: Page, root: Path, mobile: bool) -> None:
             page.mouse.up()
             slider.press("ArrowLeft")
             assert slider.input_value() == stops[1][0], (path, stops)
+            # A drag that ends nearer to its stop than to the next leaves the cursor there.
+            if float(stops[2][0]) - float(stops[1][0]) > 6:
+                for thumb, act in ((0, page.mouse.down), (2, page.mouse.up)):
+                    slider.hover(position={"x": slider.evaluate(THUMB, stops[1][0])[0] + thumb, "y": 20})
+                    act()
+                assert slider.input_value() == stops[1][0], (path, stops)
             assert len(slider.evaluate(HEIGHTS)) == 1, (path, stops)
-    assert drawn >= 40, drawn
+    assert drawn >= 40 and pointed >= 10, (drawn, pointed)
     page.set_viewport_size(usual)
 
 
@@ -1489,22 +1526,45 @@ def late_charts(page: Page) -> None:
     slow.close()
 
 
-#: What the map says at source temperatures for every step of the request: the readings and the sentence under them.
+#: What the map says at source temperatures for every step of the request: the readings, the sentences under them, and
+#: the words of the two sliders.
 READINGS = """(chart, temperatures) => {
-    const [across, up] = chart.querySelectorAll(".om-slider input");
+    const sliders = [...chart.querySelectorAll(".om-slider input")];
+    const [across, up] = sliders;
     const set = (input, value) => { input.value = value; input.dispatchEvent(new Event("input")); };
     return temperatures.map(at => {
         set(across, at);
         return Array.from({ length: Math.round(up.max / up.step) }, (_, i) => {
             set(up, (i + 1) * up.step);
-            return [...chart.querySelectorAll(".om-reading dd, .om-says")].map(node => node.textContent);
+            return [...chart.querySelectorAll(".om-reading dd, .om-says")].map(node => node.textContent)
+                .concat(sliders.map(input => input.getAttribute("aria-valuetext"))).map(text => text.replaceAll("\u00a0", " "));
         });
     });
 }"""
 
 
-def map_answer(data: dict[str, Any], column: dict[str, Any], step: int, request: float) -> tuple[str, list[Any]]:
+def map_data(files: Path, name: str) -> dict[str, Any]:
+    """A file of the map with the machines of the files it names, which it can give cases of its own."""
+    data = json.loads((files / f"{name}.json").read_text(encoding="utf-8"))
+    if "maps" not in data:
+        return data
+    maps = [json.loads((files / f"{other}.json").read_text(encoding="utf-8")) for other in data["maps"]]
+    machines = {machine["name"]: machine for file in maps for machine in file["machines"]}
+    for own in data.get("machines", []):
+        columns = {case["name"]: case["columns"] for case in machines[own["name"]]["cases"]}
+        cases = [{**case, "columns": case.get("columns") or columns[case["from"]]} for case in own["cases"]]
+        machines[own["name"]] = {**machines[own["name"]], "cases": cases}
+    return {**maps[0], "machines": list(machines.values())}
+
+
+def map_answer(data: dict[str, Any], case: dict[str, Any], column: dict[str, Any], step: int, request: float) -> tuple:
     """What a file of the map holds for a step of the request: the sentence, and the duty, the COP and the speed."""
+    for point in case.get("points", []):
+        if point["at"] == column["at"] and abs(point["kW"] - request) < 1e-6:
+            values = (
+                [0.0, None, None] if point["status"] == "off" else [point[key] for key in ("delivered", "cop", "rps")]
+            )
+            return f"{point['name']}: {point['says']}", values
     for run in column["runs"]:
         if run["steps"][0] <= step <= run["steps"][1]:
             place = step - run["steps"][0] + 1
@@ -1519,7 +1579,7 @@ def map_answer(data: dict[str, Any], column: dict[str, Any], step: int, request:
     return f"Off: {data['reasons'][reason]['words']}.", [0.0, None, None]
 
 
-def map_readings(chart: Locator, files: Path) -> None:
+def map_readings(chart: Locator, data: dict[str, Any]) -> None:
     """Every machine and case of the map, at a few temperatures and every request: the page says what its file holds."""
 
     def says(shown: str, value: float | None) -> bool:
@@ -1529,34 +1589,60 @@ def map_readings(chart: Locator, files: Path) -> None:
             return value is None and shown == "–"
         return abs(float(digits) - value) <= 0.501 * 10.0 ** -len(digits.partition(".")[2])
 
+    def spans(words: str, at: float, runs: list[dict[str, Any]], top: float) -> bool:
+        """Whether a sentence gives the least and the largest duty at a temperature; the axis can end below the largest."""
+        place = f" At {at:.0f} °C it runs ".replace("-", "−")
+        if not runs:
+            return words == place + "at no duty."
+        least, largest = runs[0]["kW"][0], runs[-1]["kW"][1]
+        found = re.fullmatch(r"from ([\d.]+) to (at least )?([\d.]+) kW\.", words.removeprefix(place))
+        return bool(found and says(found[1], least) and says(found[3], largest)) and bool(found[2]) == (
+            largest > 0.998 * top
+        )
+
     machines, cases = chart.locator(".tc-choice").first, chart.locator(".tc-choice").last
-    for label in machines.locator("label").all():
-        label.click()
-        name = machines.locator("input:checked").get_attribute("value") or ""
-        data = json.loads((files / f"operating-map-{name.lower()}.json").read_text(encoding="utf-8"))
-        machine = data["machines"][0]
-        for i, case in enumerate(machine["cases"]):
-            cases.locator("label").nth(i).click()
+    solved = {machine["name"]: machine for machine in data["machines"]}
+    names = machines.locator("input").evaluate_all("inputs => inputs.map(input => input.value)")
+    assert set(names) == set(solved) and len(names) == 5, names
+    for i, name in enumerate(names):
+        machines.locator("label").nth(i).click()
+        machine = solved[name]
+        for j, case in enumerate(machine["cases"]):
+            cases.locator("label").nth(j).click()
             whole = [column for column in case["columns"] if column["at"] == int(column["at"])]
             chosen = [whole[round(share * (len(whole) - 1))] for share in (0, 0.05, 0.1, 0.16, 0.5, 1)]
+            chosen += [column for column in whole if column["at"] in {point["at"] for point in case.get("points", [])}]
             for column, texts in zip(chosen, chart.evaluate(READINGS, [item["at"] for item in chosen]), strict=True):
                 assert len(texts) == round(machine["top"] / machine["step"])
-                for step, (asked, *shown, words) in enumerate(texts, 1):
+                for step, (asked, *shown, words, across, up) in enumerate(texts, 1):
                     request = step * machine["step"]
-                    sentence, values = map_answer(data, column, step, request)
-                    where = (name, case["name"], column["at"], asked, shown, words, sentence, values)
+                    sentence, values = map_answer(data, case, column, step, request)
+                    where = (name, case["name"], column["at"], asked, shown, words, sentence, values, up)
                     assert says(asked, request) and words.startswith(sentence), where
                     assert all(says(*pair) for pair in zip(shown, values, strict=True)), where
+                    assert spans(words.removeprefix(sentence), column["at"], column["runs"], machine["top"]), where
+                    spoken = f"{machine['source']} {column['at']:.0f} °C, request {asked}: ".replace("-", "−") + words
+                    assert across == up == spoken + ("" if values[1] is None else f" COP {shown[1]}"), where
 
 
 def operating_map(page: Page, root: Path) -> None:
     """The map says what its files hold, answers the keyboard, and the name of a limit on its edge opens the limit."""
     from playwright.sync_api import expect
 
-    page.goto(BASE + "results/operating-limits.html")
-    chart = page.locator("#operating-map-chart")
-    expect(chart.locator(".om-reading")).to_be_visible()
-    map_readings(chart, root / "_static/data/figures")
+    files = root / "_static/data/figures"
+    for address, name in (
+        ("tutorials/standard-conditions", "operating-map-ratings"),
+        ("results/operating-limits", "operating-map"),
+    ):
+        page.goto(BASE + address + ".html")
+        chart = page.locator(f"#{name}-chart")
+        expect(chart.locator(".om-reading")).to_be_visible()
+        drawn = chart.locator("path.om-cop").evaluate_all("bands => bands.map(band => getComputedStyle(band).fill)")
+        keys = chart.locator(".om-ramp i").evaluate_all(
+            "keys => keys.map(key => getComputedStyle(key).backgroundColor)"
+        )
+        assert drawn == keys and len(set(keys)) == 6, (drawn, keys)
+        map_readings(chart, map_data(files, name))
     page.reload()
     request = chart.get_by_role("slider", name="Request")
     request.press("End")

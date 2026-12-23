@@ -1,0 +1,61 @@
+/* The operating map: COP as the fill, grey where the machine is off, blank where a request is reduced. */
+.om-off { fill: var(--gray-3, #f0f0f3); }
+.om-held { fill: var(--tc-bg); }
+.om-cop { fill: var(--tc); stroke: var(--tc); stroke-width: .6; }
+.om-edge { fill: none; stroke: var(--tc-text); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.om-joint { fill: var(--tc-bg); stroke: var(--tc-text); stroke-width: 2; }
+.om-nameplate { stroke: var(--tc-text); stroke-dasharray: 2 4; opacity: .55; }
+.om-label text { text-decoration: underline; text-decoration-skip-ink: none; text-decoration-color: var(--tc-edge); text-underline-offset: 3px; cursor: pointer; }
+/* The marks follow the pointer: they must not lie between it and the name of a limit. */
+:is(.om-cross, .om-drop, .om-asked, .om-given) { pointer-events: none; }
+.om-label:hover text { text-decoration-color: currentColor; }
+.om-cross { stroke: var(--tc-text); opacity: .3; }
+.om-drop { stroke: var(--tc-text); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.om-asked { fill: var(--tc-text); stroke: var(--tc-bg); stroke-width: 2; }
+.om-asked.is-off { fill: var(--tc-bg); stroke: var(--tc-text); }
+.om-asked.is-held { fill: var(--tc-bg); stroke: var(--tc-text); }
+.om-given { fill: var(--tc-text); stroke: var(--tc-bg); stroke-width: 2; }
+
+.om-reading { margin-bottom: 8px; min-height: 88px; }
+.yue .om-reading dl, .om-reading dl { display: flex; flex-wrap: wrap; gap: 2px 28px; margin: 0; }
+.om-reading dl > div { min-width: 5.4em; }
+.yue .om-reading :is(dt, dd), .om-reading :is(dt, dd) { margin: 0; padding: 0; }
+.om-reading dt { font-size: 13px; font-weight: 400; color: var(--tc-muted); }
+.om-reading dd { font-size: 18px; font-weight: 600; line-height: 1.4; }
+.yue .om-says, .om-says { margin: 6px 0 0; font-size: 14px; line-height: 1.5; }
+
+.om-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-bottom: 6px; font-size: 13px; color: var(--tc-muted); }
+.om-legend > span:first-child { margin-right: -10px; }
+.om-legend > span { display: inline-flex; align-items: center; gap: 7px; }
+.om-legend .om-ramp { gap: 0; margin-bottom: 16px; }
+.om-ramp i { position: relative; display: block; width: 34px; height: 12px; background: var(--tc); }
+.om-ramp b { position: absolute; top: 13px; right: 0; transform: translateX(50%); font-weight: 400; font-style: normal; font-size: 12px; }
+.om-quiet { fill: var(--tc-muted); }
+.om-held-key { width: 14px; height: 12px; background: var(--tc-bg); border: 1px solid var(--tc-edge); }
+.om-off-key { width: 14px; height: 12px; background: var(--gray-3, #f0f0f3); border: 1px solid var(--tc-edge); }
+
+.om-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 4px; }
+.om-slider { display: block; margin: 0; font-size: 13.5px; color: var(--tc-muted); }
+.om-slider b { color: var(--tc-text); font-weight: 600; }
+.om-slider input { display: block; width: 100%; height: 40px; margin: 0; accent-color: var(--tc-ink); cursor: ew-resize; }
+.om-slider input:focus-visible { outline: 2px solid var(--tc-ink); outline-offset: -2px; border-radius: 4px; }
+
+.om-point { stroke: var(--tc-bg); stroke-width: 1.5; fill: var(--tc-text); }
+.om-point.is-short { fill: var(--tc-bg); stroke: var(--tc-text); stroke-width: 2; }
+.om-point.is-off { fill: var(--tc-heat); }
+.om-point-name { font-weight: 600; }
+.om-point-key { width: 11px; height: 11px; border-radius: 50%; background: var(--tc-text); }
+.om-point-key.is-short { background: var(--tc-bg); border: 2px solid var(--tc-text); }
+.om-point-key.is-off { background: var(--tc-heat); }
+@container (max-width: 480px) {
+    .yue .om-reading dl, .om-reading dl { gap: 2px 18px; }
+    .om-reading dl > div { min-width: 0; }
+    .om-reading dt { font-size: 12.5px; }
+    .om-reading dd { font-size: 16px; }
+    .om-reading { min-height: 110px; }
+    .om-legend { gap: 4px 14px; }
+    .om-legend > span:first-child { margin-right: -6px; }
+    .om-ramp i { width: 24px; }
+    .om-sliders { grid-template-columns: 1fr; }
+}
+@media print { .om-sliders { display: none; } }

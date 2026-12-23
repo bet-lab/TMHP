@@ -28,7 +28,7 @@ What is left out, and how much it is:
 - **Fan power.** The fan curves stay functions of the volume flow at the rated
   static pressure. By the fan laws the pressure rise, and so the power, is
   proportional to the density at a fixed volume flow; the models do not apply
-  that (outdoor fan at -25 degC: +16 % of its power, 0.5 to 0.7 % of the total
+  that (outdoor fan at -25 degC: +16 % of its power, 0.4 to 0.5 % of the total
   electrical input).
 
 The volume flows of the air-source models (``dV_ou_a``, ``dV_iu_a``, the fan

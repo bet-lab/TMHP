@@ -4,103 +4,183 @@
 Solar collector, PV and battery
 ===============================
 
-A composed boiler variant adds a solar thermal collector, or solar power with
-a battery, to a base boiler; a UV lamp is attached with ``uv=`` instead
-(`UV lamp`_). The ASHPB and GSHPB variants use the same subsystems. The
-variants of each family are in the Composed variants sections of
-:doc:`/concepts/models/ashpb` and :doc:`/concepts/models/gshpb`, and a day run
-through them, with the keys they add, is in :doc:`/models/solar-and-battery`.
+A solar thermal collector adds heat to the tank or to the ground, an array with a
+battery supplies part of the electricity, and a UV lamp adds a small load. Each
+follows a rule of its own, apart from the thermostat of the boiler. The lamp is an
+option of the base boilers (``uv=``). The others make variants of the
+:doc:`ASHPB </concepts/models/ashpb>` and the :doc:`GSHPB </concepts/models/gshpb>`.
+
+.. list-table::
+    :class: stack-narrow stack-term
+    :header-rows: 1
+    :widths: 24 38 38
+
+    * - Device
+      - What it adds to the boiler
+      - When it runs
+    * - Collector in a pumped loop
+      - Heat to the tank or the ground loop, ``Q_solar_tank [W]`` and
+        ``Q_solar_ground [W]``; the pump, ``E_stc_pump [W]``
+      - While the `controller <When the collector loop runs_>`_ finds a gain
+    * - Collector in the mains line
+      - Warmer make-up water, ``T_tank_w_in [°C]``
+      - During draws in its daily window
+    * - UV lamp
+      - ``E_uv [W]``, and most of it as heat to the tank
+      - By its own schedule
+    * - Array and battery
+      - Supply for all of ``E_tot [W]``; what is missing comes from the grid,
+        ``E_grid_import [W]``
+      - At every step: the array first, then the battery, then the grid
 
 .. _ashpb-solar-inputs:
 
 Solar inputs and the collector model
 ------------------------------------
 
-**Irradiance inputs.** ``I_DN_schedule`` is the **direct-normal**
-irradiance (beam on a surface facing the sun) and ``I_dH_schedule`` the
-**diffuse-horizontal** irradiance, step averages in W/m². They are not
-added: the collector (and the PV array) transposes them to its own plane —
-beam ``I_DN·cos θ``, sky diffuse (Perez by default) and ground reflection
-(``albedo`` 0.2) — with the sun position of the step. For measured
-global-horizontal data (e.g. KMA hourly GHI) split it first with
-:func:`tmhp.weather.decompose_ghi_to_poa`, whose ``dni`` / ``dhi`` columns
-are these two schedules.
+The sun enters a run as two series of step averages in W/m²: ``I_DN_schedule``, the
+**direct-normal** irradiance (the beam on a surface that faces the sun), and
+``I_dH_schedule``, the **diffuse-horizontal** irradiance. Collector and array turn them
+to their own plane, so they are not to be added up beforehand. Measured
+global-horizontal data are split first with :func:`tmhp.weather.decompose_ghi_to_poa`,
+whose ``dni`` and ``dhi`` columns are these two series.
 
-**Site and clock.** The sun position needs where and when:
-``latitude`` / ``longitude`` (default Seoul, 37.57 °N 126.98 °E),
-``utc_offset_h`` (default 9, KST) and ``start_time``, the local standard
-time of simulation second 0 (default 00:00 on 20 March, a year-average sun
-path). Set ``start_time`` to the first timestamp of your weather data,
-at local midnight so that the boiler's clock schedules agree. A beam given
-while the sun is below the horizon for a whole step is dropped with a
-warning: it means the site or the clock does not match the data.
+Set ``start_time`` to the first timestamp of the weather data, at local midnight, and
+``latitude``, ``longitude`` and ``utc_offset_h`` to the site: the position of the sun
+follows from them. The default is Seoul at 00:00 on 20 March.
 
-**Collector.** :class:`~tmhp.subsystems.SolarThermalCollector` uses the
-ISO 9806 / EN 12975 quasi-steady efficiency on the mean fluid temperature,
-``Q_u = A·[η0·(K_b·G_b + K_d·G_d) − a1·ΔT_m − a2·ΔT_m²]``, with the ASHRAE
-incidence-angle modifier ``K_b = 1 − b0·(1/cos θ − 1)``. ``A_stc`` is the
-area the coefficients refer to. The defaults are a representative
-single-glazed flat plate (``eta0_stc`` 0.78, ``a1_stc`` 3.6 W/(m²·K),
-``a2_stc`` 0.015 W/(m²·K²), ``b0_stc`` 0.10; stagnation about 170 °C at
-1000 W/m²); take them from a datasheet for a given product. The pumped
-loops circulate the ISO test flow, 0.02 kg/(s·m²) of collector, unless
-``dV_stc_w`` is set. The former construction parameters (``A_stc_pipe``,
-``alpha_stc``, ``h_o_stc`` …) are accepted with a ``DeprecationWarning``.
+.. dropdown:: The collector equation, its default coefficients, and the clock
 
-**Loop control.** A pumped loop is run by a differential controller. A
-stopped pump starts when the idle collector is ``dT_stc_on`` (6 K) above the
-sink and its running outlet would also be ``dT_stc_off`` (2 K) above it, so
-that the run would not stop at once; a running pump runs on while its outlet
-stays ``dT_stc_off`` above the sink. Either way the pump runs only while the
-heat it collects exceeds the pump power and the outlet stays below
-``T_stc_boil`` (100 °C). Charging the tank
-stops at ``T_stc_tank_max`` (85 °C) within the step, and so does circulation
-once the outlet reaches ``T_stc_boil`` as the tank warms:
-``stc_runtime_fraction [-]`` is the share of the step the loop ran, and the
-flow, pump power and delivered heat are step averages. After the tank has
-reached its limit a loop charging the tank starts again only once the tank is
-2 K below it. A loop charging the ground loop of a GSHPB (the ground variant,
-and the routed variant on a step it sends to the ground) has no storage limit:
-it runs while the tank is held at its limit, and the tank stays held until it
-is 2 K below the limit.
-Every step closes ``Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc`` with
-``Q_stc_w_out − Q_stc_w_in = Q_solar_tank + Q_solar_ground``, a sink a variant
-does not report counting as 0: the tank loops and the preheat circuits deliver
-the heat to the tank, the GSHPB ground variant to the ground loop, and the
-routed variant to the one sink it chooses on the step.
+    **Equation.** The heat a collector of area :math:`A` collects falls with the mean
+    temperature of its fluid above the outdoor air, :math:`\Delta T_m` (ISO 9806 /
+    EN 12975, quasi-steady):
 
-With the default flow (the ISO test flow) the running outlet is only a few
-kelvin above the inlet, so the 2 K stop threshold decides in both directions;
-the start threshold matters for low-flow loops (``dV_stc_w``).
+    .. math::
 
-**Freeze protection.** A tank or preheat collector carries water (tank water
-or mains water), so the system is a drain-back one: while the idle collector is
-below ``T_stc_freeze`` (4 °C) the loop does not run and the collector is
-drained. A GSHPB collector on the ground loop circulates the ground-loop fluid
-and follows the same rule.
-``stc_freeze_protected [-]`` marks those steps (winter nights, and dull
-winter days). ``T_stc_freeze=None`` declares a loop filled with antifreeze
-and switches the protection off; a separate antifreeze loop with a heat
-exchanger is not modelled.
+        \begin{aligned}
+        Q_u &= A\,\bigl[\eta_0\,(K_b G_b + K_d G_d) \\
+            &\qquad - a_1\,\Delta T_m - a_2\,\Delta T_m^2\bigr] \\
+        K_b &= 1 - b_0\,(1/\cos\theta - 1)
+        \end{aligned}
 
-**Stagnation lock-out.** When the tank is at its limit a loop charging the
-tank stops and the collector idles at its stagnation temperature (``T_stc_stag [°C]``, 130–160 °C
-on a clear day). Pumping tank water into an absorber that hot makes steam,
-so a loop that a protection holds off while its idle collector is at or above
-``T_stc_lockout`` (130 °C) is locked out: it is not started again, even if a
-draw cools the tank, until the collector has cooled 10 K below the lock-out
-temperature. ``stc_stagnation_lockout [-]`` marks those steps. On a clear
-day that fills the tank before noon a tank loop therefore collects nothing more
-until the sun has weakened enough for the idle collector to cool 10 K below the
-lock-out temperature; ``T_stc_lockout=None`` switches the lock-out off. The
-collector has no heat capacity in the model, so its idle temperature is the
-equilibrium one of the step.
+    :math:`G_b` and :math:`G_d` are beam and diffuse irradiance on the plane, and
+    :math:`\theta` is the angle of incidence.
 
-The pump latch, the limit hold and the lock-out are state of the run, and a
-run starts with all of them cleared. An ASHPB variant carries them in
-``DynamicState.subsystem_state`` between ``step()`` calls; a GSHPB variant has
-no ``step()`` (its borehole response reads the whole load history) and keeps
-them within one ``analyze_dynamic()`` run.
+    **Coefficients.** The defaults are those of a representative single-glazed flat
+    plate: ``eta0_stc`` 0.78, ``a1_stc`` 3.6 W/(m²·K), ``a2_stc`` 0.015 W/(m²·K²) and
+    ``b0_stc`` 0.10. It stagnates at about 170 °C at 1000 W/m². Take the values of a
+    given product from its datasheet, with ``A_stc`` the area they refer to.
+
+    **Flow.** The pumped loops circulate the flow of the ISO test, 0.02 kg/(s·m²) of
+    collector, unless ``dV_stc_w`` is set.
+
+    **Sky.** Diffuse sky radiation follows Perez (``sky_model``), and the ground
+    reflects 0.2 of the global irradiance (``albedo``).
+
+    **Clock.** ``start_time`` is the local standard time of second 0, and the daily
+    schedules of the boiler count from it. The default site is 37.57 °N, 126.98 °E with
+    ``utc_offset_h`` 9. A beam given while the sun is below the horizon for a whole step
+    is dropped with a warning: site or clock do not match the data.
+
+.. _collector-controller:
+
+When the collector loop runs
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The *sink* is the tank or the ground loop, whichever the variant heats.
+
+.. list-table::
+    :class: stack-narrow stack-term
+    :header-rows: 1
+    :widths: 12 38 24 26
+
+    * - Rule
+      - What it does
+      - Argument, default
+      - Result key
+    * - Start
+      - The pump starts when the idle collector is this much warmer than the sink, if
+        the run would not stop at once
+      - ``dT_stc_on``, 6 K
+      - ``stc_active [-]``
+    * - Stop
+      - The pump stops when its outlet is less than this above the sink, or when it
+        would collect less heat than the pump draws
+      - ``dT_stc_off``, 2 K
+      - ``stc_active [-]``
+    * - Storage limit
+      - Charging stops when the tank gets there, and starts again 2 K below
+      - ``T_stc_tank_max``, 85 °C
+      - ``stc_runtime_fraction [-]``
+    * - Boiling
+      - The loop stops when its outlet gets there
+      - ``T_stc_boil``, 100 °C
+      - ``stc_runtime_fraction [-]``
+    * - Freezing
+      - The loop is drained while the idle collector is colder than this
+      - ``T_stc_freeze``, 4 °C
+      - ``stc_freeze_protected [-]``
+    * - Lock-out
+      - A loop that is held off with its collector this hot waits until the collector has
+        cooled 10 K below
+      - ``T_stc_lockout``, 130 °C
+      - ``stc_stagnation_lockout [-]``
+    * - Daily window
+      - The variants that can heat the ground loop also rest outside these hours
+      - ``preheat_start_hour``, ``preheat_end_hour``, 6 to 18 h
+      - ``stc_active [-]``
+
+A limit can end a run within a step. ``stc_runtime_fraction [-]`` is the share of the
+step the loop ran, and flow, pump power and delivered heat are averages of the step.
+
+**A tank that is full before noon ends the collection for hours.** On a clear
+day the idle collector is then above the lock-out temperature, and it stays there until
+the sun weakens.
+
+.. dropdown:: A full tank, a loop on the ground, freezing, and the state between steps
+
+    **Full tank.** When the tank is at its limit a loop charging the tank stops and the
+    collector idles at its stagnation temperature (``T_stc_stag [°C]``, 130–160 °C on a
+    clear day). Water pumped into an absorber that hot would turn to steam, so the
+    lock-out holds even if a draw cools the tank. On a clear day that fills the tank
+    before noon a tank loop therefore collects nothing more until the sun has weakened
+    enough for the idle collector to cool 10 K below the lock-out temperature;
+    ``T_stc_lockout=None`` switches the lock-out off.
+
+    **Ground.** After the tank has reached its limit a loop charging the tank starts
+    again only once the tank is 2 K below it. A loop charging the ground loop of a GSHPB
+    (the ground variant, and the routed variant on a step it sends to the ground) has no
+    storage limit: it runs while the tank is held at its limit, and the tank stays held
+    until it is 2 K below the limit.
+
+    **Freezing.** A tank or preheat collector carries water (tank water
+    or mains water), so the system is a drain-back one: while the idle collector is
+    below ``T_stc_freeze`` (4 °C) the loop does not run and the collector is
+    drained. A GSHPB collector on the ground loop circulates the loop liquid and
+    follows the same rule; its flow is computed with the density and the heat capacity
+    of water, whatever ``source_fluid`` is. ``T_stc_freeze=None`` declares a loop filled
+    with antifreeze. A separate antifreeze loop with a heat exchanger is not modelled.
+
+    **Thresholds.** With the default flow the outlet of a running collector is only a
+    few kelvin above the inlet, so the 2 K of the stop rule decide in both directions.
+    The start threshold matters for loops of low flow (``dV_stc_w``).
+
+    **Idle collector.** The collector has no heat capacity in the model. Its idle
+    temperature is the equilibrium one of the step.
+
+    **State.** The pump latch, the hold at the limit and the lock-out are state of the
+    run, and a run starts with all of them cleared. An ASHPB variant carries them in
+    ``DynamicState.subsystem_state`` between ``step()`` calls; a GSHPB variant has
+    no ``step()`` (its borehole response reads the whole load history) and keeps
+    them within one ``analyze_dynamic()`` run.
+
+Every step closes the heat balance of the collector::
+
+   Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc
+   Q_stc_w_out − Q_stc_w_in = Q_solar_tank + Q_solar_ground
+
+A sink that a variant does not report counts as 0. The routed variant delivers to the one
+sink it chooses at the step.
 
 .. _ashpb-stc-preheat:
 
@@ -109,123 +189,123 @@ them within one ``analyze_dynamic()`` run.
 The solar preheat circuit
 -------------------------
 
-A :class:`~tmhp.subsystems.SolarThermalCollector` sits in the mains line
-that feeds the tank: mains → collector → tank make-up inlet, while the
-mixing valve's cold side takes mains water directly. Only the water that
-enters the tank passes the collector, so its flow is the tank's make-up
-flow; it is solved together with the tank temperature and the preheated
-inflow is the reported ``T_tank_w_in [°C]``. The collector is bypassed
-outside the ``preheat_start_hour``–``preheat_end_hour`` window, without a
-draw and when it would cool the feed; when its outlet reaches
-``T_stc_tank_max`` at the flow the end-of-step tank draws, it is bypassed for
-the rest of the step. The mains pressure drives it: no pump power. The
-freeze protection applies (bypassed and drained below ``T_stc_freeze``); the
-stagnation lock-out does not, there being no pump to hold off. Between draws
-the collector has no flow, so on a clear day it idles far above 100 °C
-(``T_stc_stag [°C]``) and the next draw passes through it: check that column
-before relying on this placement where draws are rare.
+The collector sits in the mains line that feeds the tank. The mixing valve takes its
+cold water from the mains directly, so only the water that enters the tank passes the
+collector. The mains pressure drives the flow, and there is no pump power.
 
-:doc:`/tutorials/solar-preheat` runs this variant through a clear day
-and compares its compressor electricity with the base boiler's. See
-:class:`~tmhp.ASHPB_STC_preheat` for the constructor parameters.
+The collector is bypassed without a draw, outside the window from
+``preheat_start_hour`` to ``preheat_end_hour`` (6 to 18 h), when it would cool the feed, and when it
+is colder than ``T_stc_freeze``. When its outlet reaches ``T_stc_tank_max`` it is
+bypassed for the rest of the step. There is no pump to hold off, and so no lock-out.
+
+Between draws no water flows, and on a clear day the collector idles **far above
+100 °C**. The next draw passes through it. Check ``T_stc_stag [°C]`` before you rely on
+this circuit where draws are rare. :doc:`/tutorials/solar-preheat` runs the variant
+through a clear day and compares its compressor electricity with the base boiler's.
 
 .. _stc-tank-loop:
 
 The solar tank loop
 -------------------
 
-:class:`~tmhp.ASHPB_STC_tank` circulates water through a solar collector to heat the tank.
+A pump circulates tank water through the collector, under the rules of
+`When the collector loop runs`_ alone: the daily window does not apply
+(:class:`~tmhp.ASHPB_STC_tank`, :class:`~tmhp.GSHPB_STC_tank`).
 
 UV lamp
 -------
 
-A :class:`~tmhp.subsystems.UVLamp` (``uv=`` on the base boilers and the PV +
-ESS variants; the STC variants do not simulate a lamp and refuse ``uv=``)
-switches on ``num_switching`` times per ``period_sec`` for
-``exposure_sec`` each. Each step reports the lamp's step-average power
-``E_uv [W]`` (the schedule integrated over the step, so a 12 s exposure is
-12 s of lamp energy at any ``dt_s``) and the heat it gives the tank water,
-``Q_uv_tank = heat_to_water_fraction · E_uv``. The default fraction 0.9
-assumes the lamp in a quartz sleeve inside the tank (its UV, light and heat
-all end in the water) and its ballast (about 90 % efficient) in the control
-box outside; set 1.0 when both are inside the tank boundary.
+A :class:`~tmhp.subsystems.UVLamp` switches on ``num_switching`` times per
+``period_sec``, for ``exposure_sec`` each. Pass it as ``uv=`` to a base boiler or to a
+PV and battery variant; the STC variants do not simulate a lamp and refuse ``uv=``.
 
-``E_tot [W]`` includes the lamp: ``E_tot = E_cmp + E_ou_fan + E_uv`` on the
-base boiler (``E_pmp`` in place of the fan on the ground- and water-source
-boilers). The PV + ESS variants route that ``E_tot``, so the lamp is counted
-once. COP columns (``cop_ref``, ``cop_sys``) describe the heat-pump cycle and
-do not include the lamp.
+``E_uv [W]`` is the average over the step: an exposure of 12 s is 12 s of lamp energy
+at any ``dt_s``. ``E_tot [W]`` includes it, and the COP does not. The tank receives
+``Q_uv_tank = heat_to_water_fraction · E_uv``. The default fraction of 0.9 stands for a
+lamp in a quartz sleeve inside the tank with its ballast (about 90 % efficient)
+outside; with both inside it is 1.0.
 
 .. _pv-ess:
 
 Solar power and a battery
 -------------------------
 
-:class:`~tmhp.subsystems.PhotovoltaicSystem` generation feeds the
-compressor and auxiliaries; an :class:`~tmhp.subsystems.EnergyStorageSystem`
-buffers midday surplus for evening load; grid import covers
-whatever the two cannot supply.
+.. chart:: run-chart
+   :data: pv-battery-day
+   :name: ashpb-pv-ess-balance
+   :alt: A clear day of an ASHPB with a 10 m² array, for a battery of 8 kWh and one of 1 kWh. The array delivers 8.9 kWh, nearly all of it while the boiler is off. The large battery stores 8.1 kWh and serves most of the evening run. The small one is full before 10:00, and 6.8 kWh are discarded.
 
-**No grid export.** DC power that neither the heat pump nor the battery can
-take is discarded and reported as ``E_dump [W]``; nothing is sold to the grid
-(a large array on a small load dumps a large share of its output).
+   A clear day of an ASHPB with a 10 m² array and two draws, at 7:00 and 20:00. The
+   array is far weaker than the running boiler and works while the boiler
+   rests, so the battery decides how much of its power is used. The 1 kWh battery is the
+   default.
 
-**Where the efficiencies act.** The charge controller (``eta_ctrl``) sits between
-the array output ``E_pv_out`` and ``E_ctrl_out``; the battery efficiencies
-(``eta_ess_chg``, ``eta_ess_dis``) act inside the battery; the inverter
-(``eta_inv``, ``0 < eta_inv <= 1``) acts on the DC power that reaches it, i.e.
-PV direct plus battery discharge. Every loss is a result column, so each step
-closes (all in W)::
+At each step the array serves the boiler first. What it has left charges the battery, and
+what the battery cannot take is discarded (``E_dump [W]``): **nothing is sold to the
+grid**. When the array is short, the battery discharges, and the grid supplies the
+rest. Every loss is a result, so each step closes, in W:
+
+.. code-block:: text
 
    E_pv_out  = Q_l_ctrl + E_pv_to_inv + E_ess_chg + E_dump
    E_tot     = E_inv_out + E_grid_import
-   E_inv_out = eta_inv * (E_pv_to_inv + E_ess_dis),   Q_l_inv = (1 - eta_inv) * (E_pv_to_inv + E_ess_dis)
+   E_inv_out = eta_inv * (E_pv_to_inv + E_ess_dis)
+   Q_l_inv   = (1 - eta_inv) * (E_pv_to_inv + E_ess_dis)
    E_ess_chg - E_ess_dis = C_ess_max * dSOC_ess/dt + Q_l_ess
 
-``E_tot`` is the whole electric draw of the system: compressor, the outdoor
-fan ``E_ou_fan`` (ASHPB) or the source-loop pump ``E_pmp`` (GSHPB), and the UV
-lamp ``E_uv`` when one is attached. ``E_inv_out`` is the
-AC power out of the inverter only (it excludes ``E_grid_import``). ``cop_grid`` is
-``Q_tank_w_out / E_grid_import`` and is NaN while the import is at most 1 mW
-(``tmhp.subsystems.GRID_IMPORT_FLOOR_W``): without a grid draw there is no
-meaningful ratio.
+**The battery starts empty, below its own floor.** ``SOC_init`` is 0, and a battery does
+not discharge below ``SOC_min``, 0.10. The first tenth of its capacity is therefore
+charged once and stays in the battery: it costs 0.11 kWh of array power for each kWh of
+capacity. Give ``SOC_init=0.10`` for a battery that has been in use. Every
+``analyze_dynamic`` starts from ``SOC_init`` again.
 
-In the exergy columns the electricity bought ``X_grid_fuel [W]`` is
-``E_grid_import``, the light the array absorbs (``X_sol [W]``) is part of
-``X_natural_in [W]``, and ``Xst_ess [W]`` is ``C_ess_max * dSOC_ess/dt``. A UV
-lamp is in ``E_tot`` and so in the grid import. See :ref:`exergy-of-a-period`.
+.. dropdown:: Sizes, efficiencies and the totals
 
-The battery state of charge belongs to the run: every ``analyze_dynamic`` starts
-from ``ess.SOC_init`` again, so the same model run twice gives the same result.
+    **Sizes.** The array of the chart with its larger battery (the capacity is in
+    joules), here for a battery that has been in use:
 
-.. code-block:: python
+    .. code-block:: python
 
-   from tmhp import ASHPB_PV_ESS
-   from tmhp.subsystems import EnergyStorageSystem, PhotovoltaicSystem
+        from tmhp import ASHPB_PV_ESS
+        from tmhp.subsystems import EnergyStorageSystem
+        from tmhp.subsystems import PhotovoltaicSystem
 
-   model = ASHPB_PV_ESS(
-       pv  = PhotovoltaicSystem(),
-       ess = EnergyStorageSystem(),
-       ref = "R32",
-   )
+        model = ASHPB_PV_ESS(
+            pv=PhotovoltaicSystem(A_pv=10),
+            ess=EnergyStorageSystem(
+                C_ess_max=8 * 3.6e6, SOC_init=0.10
+            ),
+        )
 
-   # Pass I_DN_schedule + I_dH_schedule to analyze_dynamic exactly
-   # as you would for ASHPB_STC_preheat.
+    ``analyze_dynamic`` takes ``I_DN_schedule`` and ``I_dH_schedule`` as for the
+    collector variants. The GSHPB variant is :class:`~tmhp.GSHPB_PV_ESS`.
 
-.. figure:: ../../_static/pv_ess_energy_balance.svg
-    :name: ashpb-pv-ess-balance
-    :alt: Two-panel daily energy balance for the PV + ESS scenario.
-        Panel (a) is the timeseries of PV generation, HP load, and
-        grid import. Panel (b) is the stacked-bar daily ledger of
-        where PV ended up and where HP load came from.
-    :align: center
-    :width: 100%
+    **Efficiencies.**
 
-    24-hour ``ASHPB_PV_ESS`` run with a clear-sky irradiance profile
-    and default ``PhotovoltaicSystem`` / ``EnergyStorageSystem`` sizes.
-    Panel (b) makes the sizing tradeoff readable: shrinking the ESS
-    column on the left would push more of the right-hand bar from
-    "PV" to "Grid". Reproduce:
-    ``uv run python scripts/visualization/pv_ess_energy_balance.py``.
+    .. list-table::
+        :class: stack-narrow stack-term
+        :header-rows: 1
+        :widths: 34 20 46
 
-See :class:`~tmhp.ASHPB_PV_ESS` for the constructor parameters.
+        * - Efficiency
+          - Default
+          - Where it acts
+        * - ``eta_ctrl``, charge controller
+          - 0.95
+          - On all of the array output
+        * - ``eta_ess_chg``, ``eta_ess_dis``
+          - 0.90 each
+          - Inside the battery
+        * - ``eta_inv``, inverter
+          - 0.95
+          - On the DC power that goes to the boiler
+
+    **Totals.** ``E_tot`` is the whole electric draw of the system: compressor, the outdoor
+    fan ``E_ou_fan`` (ASHPB) or the source-loop pump ``E_pmp`` (GSHPB), and the UV
+    lamp ``E_uv`` when one is attached. ``cop_grid [-]`` is
+    ``Q_tank_w_out / E_grid_import``, and NaN at a step that takes nothing from the grid.
+
+    **Exergy.** The electricity bought, ``X_grid_fuel [W]``, is ``E_grid_import``. The light
+    the array absorbs, ``X_sol [W]``, is part of ``X_natural_in [W]``, and ``Xst_ess [W]`` is
+    ``C_ess_max * dSOC_ess/dt``. A UV lamp is in ``E_tot`` and so in the grid import. See
+    :ref:`exergy-of-a-period`.

@@ -16,7 +16,7 @@ candidate rules, and runs each rule as the default
 - the tables and the manifest, recomputed from the committed rows;
 - the record: made by the script as it is, from a commit, all of its files;
 - what the study found, in the direction it is reported;
-- the figures ``docs/source/validation/ashp-parity.rst`` quotes from it.
+- the figures ``docs/source/validation/indoor-coil.rst`` quotes from it.
 """
 
 from __future__ import annotations
@@ -709,7 +709,7 @@ def test_no_rule_improves_the_shipped_parity_results_as_the_default(committed):
 
 
 # ---------------------------------------------------------------------------
-# docs/source/validation/ashp-parity.rst, "Indoor coil conductance"
+# docs/source/validation/indoor-coil.rst, "Indoor coil conductance"
 # ---------------------------------------------------------------------------
 
 
@@ -718,9 +718,9 @@ def _signed(value: float, digits: int = 1) -> str:
 
 
 def _section() -> str:
-    text = (REPO_ROOT / "docs" / "source" / "validation" / "ashp-parity.rst").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "docs" / "source" / "validation" / "indoor-coil.rst").read_text(encoding="utf-8")
     match = re.search(r"^Indoor coil conductance\n=+\n(.*?)(?=^[^\n]+\n=+\n)", text, flags=re.M | re.S)
-    assert match, "ashp-parity.rst has no 'Indoor coil conductance' section"
+    assert match, "indoor-coil.rst has no 'Indoor coil conductance' section"
     return match.group(1)
 
 
@@ -868,4 +868,4 @@ def test_docs_prose_quotes_the_study(committed):
         f"on {low_airflow} of the {numbers['cooling_rows']} rows the model runs its indoor fan below the published "
         f"airflow",
     ):
-        assert sentence in flat, f"ashp-parity.rst lacks {sentence!r}"
+        assert sentence in flat, f"indoor-coil.rst lacks {sentence!r}"

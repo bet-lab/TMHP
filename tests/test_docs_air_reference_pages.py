@@ -232,11 +232,13 @@ def test_an_explicit_rated_speed_leaves_the_rated_mass_flow_to_the_solved_state(
 UNREACHABLE = (
     "With ``{w}`` omitted, the constructor raises :class:`tmhp.reference_state.{w}` (a ``{w}``) whose message starts "
     "with ``{w}`` when * the speed needed is outside ``[rps_min, rps_max]`` (``[rps_min, {}]`` when ``rps_max`` is "
-    "omitted) -- typically a displacement that does not match the capacity, e.g. a low-pressure fluid such as {w} on "
-    'the displacement of the {w} machine (``AirSourceHeatPumpBoiler(ref="{w}", V_cmp_ref=45e-6)`` delivers at most '
-    "{} W of its {} kW at the speeds the search samples from ``rps_min``, {} rev/s, to {} rev/s; with ``rps_max={}`` "
-    "it reaches {} kW at {} rev/s and builds; the default displacement follows the refrigerant, {} cm³/rev for {w}, "
-    "and builds);"
+    "omitted), as with a displacement that does not match the capacity or the refrigerant;"
+)
+UNREACHABLE_EXAMPLE = (
+    "**Displacement.** {w} has a low pressure and needs a large displacement. On the 45 cm³ of an {w} machine, "
+    '``AirSourceHeatPumpBoiler(ref="{w}", V_cmp_ref=45e-6)`` delivers at most {} W of its {} kW at the speeds the '
+    "search samples from ``rps_min``, {} rev/s, to {} rev/s. With ``rps_max={}`` it reaches {} kW at {} rev/s and "
+    "builds. The default displacement follows the refrigerant: a machine with {} cm³/rev for {w} builds too."
 )
 
 
@@ -259,7 +261,7 @@ def test_an_unreachable_rated_capacity_is_refused(reference_page: str) -> None:
         speed,
         default,
         built,
-    ) = _read(reference_page, UNREACHABLE)
+    ) = [*_read(reference_page, UNREACHABLE), *_read(reference_page, UNREACHABLE_EXAMPLE)]
     assert omitted == "rps_rated"
     assert error == ReferenceStateError.__name__ and issubclass(ReferenceStateError, getattr(builtins, base))
     assert _value(search_max) == _value(highest) == RATED_SPEED_SEARCH_MAX  # the rated speed is solved up to it

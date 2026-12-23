@@ -16,10 +16,8 @@ A-7/W55?" before a simulation is set up::
 
 The check is a method and not part of construction because it solves the
 cycle at every condition: an air-source model is built in a few milliseconds,
-and solving its standard conditions takes a few tenths of a second, 30 to 140
-times as long (the measured times are in the documentation, *Failure
-reasons*). The constructor's own
-set-point check (a boiler's upper tank set point above what its compressor
+and solving its standard conditions takes a few tenths of a second. The
+constructor's own set-point check (a boiler's upper tank set point above what its compressor
 envelope reaches) looks at the settings; this method solves operating points.
 
 Conditions

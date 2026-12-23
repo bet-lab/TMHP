@@ -418,6 +418,15 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- Three scripts under `validation/` that stopped on a fresh clone
+  ([#398](https://github.com/bet-lab/TMHP/issues/398), merged 2026-12-23).
+  Without hplib's records, `auxiliary_power/pto_proxy.py` now stops before
+  writing and says how to get them, where it emptied its two committed input
+  tables. The LG KSSJB481A study takes its catalogue from
+  `LG_KSSJB481A_CATALOG` only and says so when it is unset; its `figures.py`
+  draws the figures from the committed results, without the catalogue.
+  `diagnostics/fan_model_sensitivity_once.py` is removed; its results stay as a
+  dated record.
 - Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
   no negative amount of it
   ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The

@@ -16,6 +16,7 @@ points outside cooling < 21.1 degC; ``head``: maps + pressure-ratio floor on all
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import matplotlib
 
@@ -33,9 +34,10 @@ from tmhp.compressor_plots import (  # noqa: E402
     plot_cop_parity,
 )
 
-from .maps import Params, efficiencies  # noqa: E402
-from .run import OUT  # noqa: E402
+from .maps import Params, scale  # noqa: E402
 
+# Not imported from .run: that module loads the catalogue, which these figures do not need.
+OUT = Path(__file__).resolve().parent / "results"
 FIG = OUT / "figures"
 FITS = {
     "all": "compressor maps, all 246 points",
@@ -99,7 +101,7 @@ def main() -> None:
         )
         fig = plot_compressor_map(
             None,
-            efficiencies(p),
+            scale(p),
             points=ops,
             labels=("Default maps", f"Fitted ({d['chosen_stage']})"),
             title=f"LG KSSJB481A, {title}: η_ov default (top) vs fitted {d['chosen_stage']} (bottom)",

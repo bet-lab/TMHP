@@ -410,7 +410,9 @@ to hold the discharge temperature, as some R32 rotary units do. A state above
 2. if that is not enough, the suction becomes two-phase, down to a quality of
    ``x_suction_min``.
 
-The control stops at the driest suction that meets the limit. A state still
+The control stops at the driest suction that meets the limit. Where it lowers
+the superheat, the smallest evaporator approach (:ref:`fixed-superheat`) falls
+with it, to that superheat plus ``dT_hx_min``. A state still
 above the limit at ``x_suction_min`` is outside the envelope and is answered as
 it is by default. A state below the limit is not touched, so the option changes
 only the points the limit binds on. A row the control acted on carries

@@ -1570,7 +1570,12 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     2. otherwise runs over every approach. A result the control acts on is an
        operating point;
     3. where it does not act on that one, takes the lower end of the interval
-       (bisection, :data:`_CONTROL_APPROACH_XTOL_K`).
+       (bisection, :data:`_CONTROL_APPROACH_XTOL_K`), where the evaporator has
+       area to spare. It does so too where step 2 finds no operating point
+       although the bound has one: a small request, which the evaporator
+       carries without spare area only at approaches so small that the
+       compressor delivers more than the request at its lowest speed. Where
+       the compressor does that at the lower end as well, the unit is off.
 
     ``read(self, result)`` gives the running state in a result of the search and
     its evaporator approach [K], or ``None`` for a result that does not run.
@@ -1617,25 +1622,30 @@ def _solve_with_control(
         return True, bool(state.get(CONTROL_KEY)), approach, take
 
     bound = superheat_approach(model.dT_superheat, model.dT_hx_min)
-    runs, controlled, _, take_bounded = solved(bound)
-    if runs and not controlled:
+    bound_runs, controlled, _, take_bounded = solved(bound)
+    if bound_runs and not controlled:
         return take_bounded()
-    runs, controlled, approach, take = solved(ANY_APPROACH)
-    if not runs:
+    balances, controlled, approach, take = solved(ANY_APPROACH)
+    if not (balances or bound_runs):
         return take_bounded()
-    if controlled or approach >= bound:
+    if balances and (controlled or approach >= bound):
         return take()
-    below, above, best = approach, bound, take_bounded
+    below, above, best = (approach if balances else 0.0), bound, take_bounded
+    refused: Callable[[], Any] | None = None
     while above - below > _CONTROL_APPROACH_XTOL_K:
         middle = 0.5 * (below + above)
         runs, controlled, approach, take = solved(middle)
-        if runs and not controlled:
-            below = max(middle, approach)
-        else:
+        if runs and controlled:
+            above, best = middle, take
+        elif runs:
+            below, refused = max(middle, approach), None
+        elif balances:
+            # Too cold an evaporator: the interval ends below.
             above = middle
-            if runs:
-                best = take
-    return best()
+        else:
+            # The compressor's lowest speed delivers more than the request.
+            below, refused = middle, take
+    return best() if refused is None else refused()
 
 
 # ---------------------------------------------------------------------------

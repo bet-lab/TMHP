@@ -1302,6 +1302,33 @@ def explore(page: Page) -> None:
     expect(page.locator("#day-time")).to_have_text("00:00")
 
 
+def charts(page: Page, root: Path) -> None:
+    """Every chart draws inside the page's width, and its cursor answers the keyboard."""
+    from playwright.sync_api import expect
+
+    drawn = 0
+    for file in sorted(root.rglob("*.html")):
+        if 'class="tmhp-chart' not in file.read_text(encoding="utf-8"):
+            continue
+        path = file.relative_to(root).as_posix()
+        page.goto(BASE + path)
+        # A chart in a fold draws when the fold opens.
+        page.evaluate("document.querySelectorAll('details:has(.tmhp-chart)').forEach(fold => { fold.open = true; })")
+        figures = page.locator(".tmhp-chart")
+        expect(page.locator(".tmhp-chart.is-ready:has(.tc-view svg)")).to_have_count(figures.count())
+        drawn += figures.count()
+        wide = figures.evaluate_all(
+            """figures => figures.flatMap(figure => [...figure.querySelectorAll(".tc-view svg")].filter(svg =>
+                svg.getBoundingClientRect().right > figure.getBoundingClientRect().right + 1).map(() => figure.id))"""
+        )
+        assert not wide, (path, wide)
+        for slider in page.locator(".tmhp-chart .tc-slider input").all():
+            before = slider.get_attribute("aria-valuetext")
+            slider.press("End" if slider.input_value() != slider.get_attribute("max") else "Home")
+            expect(slider).not_to_have_attribute("aria-valuetext", before or "")
+    assert drawn >= 40, drawn
+
+
 def operating_map(page: Page) -> None:
     """The map answers the keyboard, and the name of the limit on its edge opens the limit under the pointer's marks."""
     from playwright.sync_api import expect
@@ -1761,6 +1788,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         cycle(page, root, mobile)
         result_keys(page)
         explore(page)
+        charts(page, root)
         operating_map(page)
         failure_reasons(page)
         validation(page, root)

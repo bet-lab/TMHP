@@ -358,7 +358,6 @@ The equations of the collector, the battery and the UV lamp are in :doc:`/concep
 Validation
 ==========
 
-ASHPB and ASHP are compared with manufacturer catalogues in one parity
-harness: of the 17 units, 15 are scored (the Samsung EHS Mono HT Quiet R32
-14 kW unit is one of them). See :doc:`/validation/index` for the parity
-plot, the per-unit results and the catalogues shown but not scored.
+ASHPB and ASHP are compared with the catalogues of 17 units, 15 of which are scored.
+:doc:`/validation/index` has the parity plot, the result of each unit and the two shown but not
+scored.

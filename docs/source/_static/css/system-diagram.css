@@ -130,7 +130,7 @@ html.dark .system-diagram {
 /* ------------------------------------------------------------------------------------------------------- drawing */
 .sd-drawing { display: block; width: 100%; height: auto; overflow: visible; }
 .sd-drawing :is(path, circle, ellipse, rect) { stroke-linecap: round; stroke-linejoin: round; }
-.sd-drawing :is(.sd-hair, .sd-seam, .sd-gloss, .sd-spray, .sd-cut, .sd-surface, .sd-ripple, .sd-wall-pipe) { fill: none; }
+.sd-drawing :is(.sd-hair, .sd-seam, .sd-gloss, .sd-spray, .sd-cut, .sd-surface, .sd-ripple) { fill: none; }
 
 .sd-tone-shell-hi { stop-color: var(--sd-shell-hi); }
 .sd-tone-shell-lo { stop-color: var(--sd-shell-lo); }

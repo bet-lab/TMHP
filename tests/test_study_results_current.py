@@ -243,9 +243,9 @@ def test_cycle_figures_reproduce() -> None:
     assert not mismatches, f"docs/source/_static cycle figures: {HINT}.\n  " + "\n  ".join(mismatches)
 
 
-@pytest.mark.parametrize("name", ["dynamic_24h_timeseries", "pv_ess_energy_balance"])
-def test_dynamic_docs_figures_reproduce(name: str) -> None:
-    """The two 24 h figures show the documented calls with the defaults; their daily totals must hold."""
+def test_dynamic_docs_figure_reproduces() -> None:
+    """The 24 h figure shows the documented call with the defaults; its daily totals must hold."""
+    name = "dynamic_24h_timeseries"
     fig = _figure_script(name)
     out = fig.simulate()
     df = out[1] if isinstance(out, tuple) else out

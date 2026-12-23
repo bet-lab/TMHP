@@ -273,12 +273,13 @@ def test_readme_quotes_the_stated_biases(points: pd.DataFrame) -> None:
         f"{words[len(discharge)]} on the discharge-temperature limit and {words[len(condensing)]} of the Samsung unit "
         "at 65 °C leaving water on the R32 condensing limit"
     ) in text
-    above = off[off.failure_reason == "discharge_temp_above_max"]
-    assert (above.t_source_C == -15.0).all() and set(above.t_sink_C) == {55.0, 60.0}
-    assert set(off.failure_reason) == {"discharge_temp_above_max", "condensing_temp_above_max"}
+    assert set(off.failure_reason) == {"discharge_temp_above_max"}
+    above, (samsung,) = off[off.t_source_C == -15.0], off[off.t_source_C != -15.0].itertuples()
+    assert set(above.t_sink_C) == {55.0, 60.0}
+    assert (samsung.slug, samsung.t_source_C, samsung.t_sink_C) == ("samsung_ehs_mono_ht_r32_14kw", -10.0, 65.0)
     assert (
-        f"The other {len(off)} do not run: six above the discharge-temperature limit at -15 °C outdoor with 55 and "
-        "60 °C leaving water, one above the condensing limit."
+        f"The other {len(off)} do not run, refused by the discharge-temperature limit at every smaller duty tried: six "
+        "at -15 °C outdoor with 55 and 60 °C leaving water and the Samsung unit at -10 °C with 65 °C."
     ) in text and len(above) == 6
     from tmhp.compressor_efficiency import COEFFICIENT_VERSION
 
@@ -435,9 +436,8 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     ashp = _flat(ASHP_PAGE)
     ashpb = points[_ashpb(points)]
     bad = ashpb[~ashpb.usable]
-    # Since the suction stays dry at the set superheat (#357) some points do not run at all: until then every
-    # unevaluated point was capacity_short, and the discharge-temperature control evaluated the rest.
-    assert set(bad.failure_reason) == {"capacity_short", "discharge_temp_above_max", "condensing_temp_above_max"}
+    # With the suction dry at the set superheat, the default (#357), some points do not run at all.
+    assert set(bad.failure_reason) == {"capacity_short", "discharge_temp_above_max"}
     short = bad[bad.failure_reason == "capacity_short"]
     off = bad[bad.failure_reason != "capacity_short"]
     assert (
@@ -475,7 +475,8 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         f"The other {words[len(condensing)]} are the Samsung unit at 65 °C leaving water, held at {ratio.min():.0f} "
         f"to {ratio.max():.0f} % of the duty by the 65 °C condensing limit of R32"
     ) in text
-    above = off[off.failure_reason == "discharge_temp_above_max"]
+    samsung_off = off.slug == "samsung_ehs_mono_ht_r32_14kw"
+    above = off[~samsung_off]
     assert (
         len(above) == 6
         and above.unit.nunique() == 3
@@ -485,12 +486,13 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
             (-15.0, 60.0),
         }
     )
-    (cond_off,) = off[off.failure_reason == "condensing_temp_above_max"].itertuples()
-    assert (cond_off.slug, cond_off.t_source_C, cond_off.t_sink_C) == ("samsung_ehs_mono_ht_r32_14kw", -10.0, 65.0)
+    (hot,) = off[samsung_off].itertuples()
+    assert (hot.t_source_C, hot.t_sink_C) == (-10.0, 65.0)
     assert (
         "six are the three WH-MXC units at -15 °C outdoor with 55 and 60 °C leaving water, above ``T_dis_max`` at "
-        "every duty the search tries (``discharge_temp_above_max``), and one is the Samsung unit at -10 °C with "
-        "65 °C, above the condensing limit (``condensing_temp_above_max``)"
+        "every duty the search tries, and one is the Samsung unit at -10 °C with 65 °C, which condenses above the "
+        "limit from about 78 % of the published duty up and discharges above ``T_dis_max`` at every smaller duty the "
+        "search tries. All seven report ``discharge_temp_above_max``."
     ) in text
     air = points[points.model_class == "ASHP"]
     assert air.usable.all()
@@ -663,8 +665,8 @@ def test_parity_capacity_tables_print_the_manifest(page: str, model_class: str) 
 
 
 def test_parity_pages_state_the_dry_suction() -> None:
-    """No discharge-temperature control and no strata since #357: both parity pages say every scored point runs
-    with a dry suction at the set superheat, and the manifest carries no ``discharge_control_strata``."""
+    """The control is off by default (#357): both parity pages say every scored point runs with a dry suction at the
+    set superheat, and the manifest carries no ``discharge_control_strata``."""
     import json
 
     assert "discharge_control_strata" not in json.loads((RESULTS / "manifest.json").read_text(encoding="utf-8"))

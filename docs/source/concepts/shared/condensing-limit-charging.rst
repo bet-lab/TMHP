@@ -429,15 +429,12 @@ ranges or about other humidities. With the dry outdoor coil
    * - withheld, ``"outdoor_coil"``
      - −14 °C
      - none
-   * - withheld, ``"condensing_temp_above_max"`` (no cycle at the knee)
+   * - withheld, ``"discharge_temp_above_max"`` (no cycle at the knee)
      - none
-     - −14 to −7 °C
-   * - withheld, ``"hx_not_converged"`` (no cycle at the knee)
-     - none
-     - −18 to −15 °C
+     - −22 to −7 °C
    * - withheld, ``"pr_above_max"`` (no cycle at the knee)
      - −30 to −21 °C
-     - −30 to −19 °C
+     - −30 to −23 °C
 
 Between 1 and 5 °C the knee cycle reaches the condensing limit at 14.91 to
 14.98 of the 15 kW, more than 0.1 % short of the nameplate duty, so the limit

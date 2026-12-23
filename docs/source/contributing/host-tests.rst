@@ -274,7 +274,7 @@ into place, so a write that fails leaves none). A run that ended with an
 error fails L1 even in S3, because the rows cannot tell whether the error
 came in the refused step or in a later one.
 
-On the refused step Simulink R2026b Update 3 shows the FMU's message
+On the refused step Simulink R2026b Update 4 shows the FMU's message
 (``[status:fmi2Discard] doStep at t = 10800.0 s rejected: ...``). With
 FMI 2.0 it then sets ``fmi2Terminated``, says so in a line of its own
 (``... returns 'fmi2Discard' during a step started from '10800'``) and
@@ -312,7 +312,7 @@ they show exactly this on Linux x86-64:
 
 * OMSimulator 2.1.3 (``2.1.3~9-ge3a3aeb4-linux-notlm-debug``) refuses
   the FMI 3.0 archive in all four scenarios, blocking L0 through L3.
-* Simulink R2026b Update 3 (``26.2.0.3476561``) passes L0 through L2 in
+* Simulink R2026b Update 4 (``26.2.0.3491903``) passes L0 through L2 in
   S3 with FMI 3.0. It logs the refusal at 10,800 s and preserves the refused
   step's outputs but continues to 21,600 s, failing L3.
 

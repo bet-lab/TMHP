@@ -247,7 +247,7 @@ def test_the_update_procedure_is_on_the_host_tests_page(matrix_page: str) -> Non
         "That workflow is informational, not a required check: a red job is a finding about a host",
         f"* OMSimulator {OMS_VERSION.split('~')[0]} (``{OMS_VERSION}``) refuses the FMI 3.0 archive in all four "
         "scenarios, blocking L0 through L3.",
-        f"* Simulink R2026b Update 3 (``{SIM_VERSION.split(' ')[0]}``) passes L0 through L2 in S3 with FMI 3.0.",
+        f"* Simulink R2026b Update 4 (``{SIM_VERSION.split(' ')[0]}``) passes L0 through L2 in S3 with FMI 3.0.",
         "each FMI version of Simulink and the FMI 2.0 OMSimulator runs put S3 in a job of its own, apart from S1 and "
         "both S2 runs. The OMSimulator FMI 3.0 job keeps all four scenarios together",
         "The levels, versions and dates of the matrix are edited by hand in a pull request, from the receipts.",

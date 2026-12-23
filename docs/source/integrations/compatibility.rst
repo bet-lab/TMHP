@@ -44,22 +44,22 @@ Host and path matrix
      - –
      - `2026-12-19 <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__
    * - `Simulink <https://www.mathworks.com/help/simulink/ref_extras/fmu.html>`_
-       R2026b Update 3
+       R2026b Update 4
      - FMI 2.0, Linux
      - Pass
      - Pass
      - Pass
      - Pass
      - –
-     - `2026-12-19 <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__
-   * - Simulink R2026b Update 3
+     - `2026-12-23 <https://github.com/bet-lab/TMHP/actions/runs/51387397132>`__
+   * - Simulink R2026b Update 4
      - FMI 3.0, Linux
      - Pass
      - Pass
      - Pass
      - :level-fail:`Fail`
      - –
-     - `2026-12-19 <https://github.com/bet-lab/TMHP/actions/runs/50433028081>`__
+     - `2026-12-23 <https://github.com/bet-lab/TMHP/actions/runs/51387397132>`__
    * - OMSimulator 2.1.3 of `OpenModelica <https://openmodelica.org/>`_ 1.26.3
      - FMI 2.0, Linux
      - Pass

@@ -208,7 +208,7 @@ def _readback(parameters=PARAMETERS):
 
 def _status(**fields):
     status = {
-        "release": "26.2.0.3476561 (R2026b) Update 3",
+        "release": "26.2.0.3491903 (R2026b) Update 4",
         "loaded": True,
         "inports": len(INPUTS),
         "outports": len(OUTPUTS_REAL) + len(OUTPUTS_EXACT),
@@ -247,7 +247,7 @@ def test_judge_passes_a_run_that_matches_the_reference(tmp_path, monkeypatch):
         "L2": "pass",
         "L3": "n/a",
     }
-    assert (receipt["host"]["name"], receipt["host"]["version"]) == ("Simulink", "26.2.0.3476561 (R2026b) Update 3")
+    assert (receipt["host"]["name"], receipt["host"]["version"]) == ("Simulink", "26.2.0.3491903 (R2026b) Update 4")
     assert receipt["path"] == "fmi2-cs"
 
 

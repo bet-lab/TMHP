@@ -16,7 +16,7 @@ from .receipt import default_run, validate_receipt
 from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS
 
 OMS_VERSION = "2.1.3~9-ge3a3aeb4-linux-notlm-debug"
-SIM_VERSION = "26.2.0.3476561 (R2026b) Update 3"
+SIM_VERSION = "26.2.0.3491903 (R2026b) Update 4"
 REFUSAL = "error:   [NewComponent] upported FMI version:"
 DISCARD = (
     "Log from FMU: [category:logStatusDiscard, status:fmi3Discard] doStep at t = 10800.0 s rejected: "

@@ -453,6 +453,22 @@ behind a change are in its issue or pull request, not here.
   change. With a subsystem of your own that returns `T_tank_w_in_override_K`,
   the tank columns take the mains water as well, as they do in ASHPB, not the
   inlet the subsystem gives (still open in #352).
+- The compressor-speed search finds the solution when the efficiencies have no
+  value at some speeds ([#296](https://github.com/bet-lab/TMHP/issues/296),
+  merged 2026-12-23), as with a `compressor_scale` that takes one to zero at
+  low speed, or with a residual of your own given to `solve_compressor_speed`.
+  Over a range of 15–150 rev/s, a request met at 25 rev/s by a residual valid
+  only up to 30 rev/s was reported as `converged == False`, a gap between two
+  stretches of valid speeds could raise `ValueError`, and a model whose lowest
+  speed is invalid was off at every load. Where the search meets invalid speeds
+  and no solution, the range is now sampled at 65 speeds and each stretch of
+  valid ones is searched, from the lowest speed up. ASHP with
+  `CompressorMapScale(w_N=0.5, delta_N=25)` heating 2800 W at 2 °C now runs at
+  43.9 rev/s; it was off with `cycle_invalid`. A residual that answers `-inf`
+  instead of raising can no longer have the edge of such a gap reported as its
+  solution. A request above the duty of every valid speed runs at the valid
+  speed of the largest duty, with `capacity_clamped == "max"`. Results with the
+  default efficiency maps do not change.
 - `PhotovoltaicSystem` solves the cell temperature and the efficiency
   together ([#385](https://github.com/bet-lab/TMHP/issues/385), merged
   2026-12-22): the reported `eta_pv` is the one at the reported `T_pv_K`. It

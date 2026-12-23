@@ -382,14 +382,14 @@ gives:
      - Default (dry suction)
      - ``x_suction_min=0.9``
    * - −7 °C
-     - 7.41 kW, COP 1.92, superheat 2.8 K
-     - 15.00 kW, COP 1.82, quality 0.973
+     - 7.4 kW, COP 1.92, superheat 2.8 K
+     - 15.0 kW, COP 1.82, quality 0.973
    * - −15 °C
      - off, ``"discharge_temp_above_max"``
-     - 15.00 kW, COP 1.62, quality 0.915
+     - 15.0 kW, COP 1.62, quality 0.915
    * - −20 °C
      - off, ``"discharge_temp_above_max"``
-     - 8.62 kW, COP 1.60, quality 0.932
+     - 8.6 kW, COP 1.60, quality 0.932
 
 The two COPs at −7 °C are at different duties. At −20 °C the pressure-ratio
 ceiling holds the duty in place of the discharge temperature.
@@ -403,9 +403,9 @@ What the option does not evaluate:
   basis. Two-phase suction is an experimentally used way to hold the R32
   discharge temperature (Wang et al., ICEC 2014, paper 1595; Zheng et al., IRACC
   2016, paper 1766; Seong et al., Appl. Sci. 2017), and the published sources
-  put a bound anywhere from quality 0.75 (a Daikin patent's reliability rating
-  for R32) to 0.84--0.91 (where the refrigerant flow of a 3.5 kW R32 unit
-  collapsed).
+  put the lowest quality for R32 anywhere from 0.60 (the usable level of a
+  Daikin patent, US 6,581,397 B1, which rates the reliability highest from 0.75)
+  to 0.84--0.91 (where the refrigerant flow of a 3.5 kW R32 unit collapsed).
 * **An efficiency penalty.** The efficiency maps are used unchanged, which
   extrapolates them: they were fitted to dry suction and take the pressure
   ratio, the speed and the evaporating temperature, so a wet suction changes the
@@ -417,9 +417,9 @@ What the option does not evaluate:
   efficiency was found that applies to an unspecified compressor, so the COP of
   a wet-suction row is optimistic.
 * **A manufacturer's control.** Neither the order of the stages nor stopping at
-  the driest suction has been confirmed against one. One patent describes a
-  similar order (Daikin, US 6,581,397 B1, FIG. 10) without naming the compressor
-  type or the test; units also hold a discharge or discharge-superheat target
+  the driest suction has been confirmed against one. The Daikin patent above
+  describes a similar order (FIG. 10) without naming the compressor type or the
+  test; units also hold a discharge or discharge-superheat target
   with the expansion valve, and compressor makers bound liquid return by the oil
   or shell superheat rather than by the suction quality.
 

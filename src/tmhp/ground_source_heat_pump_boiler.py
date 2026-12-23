@@ -3739,9 +3739,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               not an operating point, see
               :func:`tmhp.dynamic_context.unphysical_cycle_detail`),
               ``"pr_above_max"`` (pressure-ratio ceiling),
-              ``"discharge_temp_above_max"`` (the request and every
-              smaller duty tried exceed ``T_dis_max``; a request above the
-              limit that a smaller duty meets returns that duty with
+              ``"discharge_temp_above_max"`` (the discharge exceeds
+              ``T_dis_max`` down to the smallest duty tried; a request above
+              the limit that a smaller duty meets returns that duty with
               ``capacity_clamped="max"`` and
               ``capacity_binding="discharge_temperature"``; a request refused
               at low speed is off with this reason, no larger duty is run in

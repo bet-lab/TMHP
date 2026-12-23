@@ -123,8 +123,9 @@ Common to all families
         dynamic). The reason is reported when no duty fits — the tank, room
         or ground is itself at the limit — and for a boiler request with no
         cycle, its condensing temperature at or above the critical point,
-        when a tenth of the request is refused by the condensing limit.
-        Where a tenth of it is also at or above the critical point, the
+        when a tenth of the request is refused by the condensing limit
+        (``discharge_temp_above_max`` when the discharge temperature refuses
+        it). Where a tenth of it is also at or above the critical point, the
         request is ``cycle_invalid``.
       - Off row with zero heat and power, and NaN COP.
 
@@ -372,10 +373,10 @@ condensing temperature -- the tank temperature plus the condenser approach
 the duty needs -- at or above the critical point. With the condensing limit
 it is treated as beyond that limit: reduced onto it when a smaller duty runs
 and the duties that run end on the limit, reported as
-``condensing_temp_above_max`` when a tenth of the request is still above the
-limit, and otherwise left as it is. With ``T_cond_max=None`` it stays a
-failure: the largest smaller duty would sit on the critical point itself, a
-state no machine runs at.
+``condensing_temp_above_max`` or ``discharge_temp_above_max`` when that limit
+refuses a tenth of the request, and otherwise left as it is. With
+``T_cond_max=None`` it stays a failure: the largest smaller duty would sit on
+the critical point itself, a state no machine runs at.
 
 .. _failure-detail:
 

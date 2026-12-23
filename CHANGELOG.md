@@ -33,11 +33,13 @@ behind a change are in its issue or pull request, not here.
   `"auto"` and `None` leave the suction dry. A point whose discharge is above
   `T_dis_max` then runs at a smaller duty
   (`capacity_binding="discharge_temperature"`) or is off with
-  `failure_reason="discharge_temp_above_max"`. Cold, hot-water points of R32
-  units are the ones that move: the 15 kW R32 boiler asked for 15 kW against a
-  55 °C tank at −7 °C outdoor delivers 7.4 kW. `x_suction_min=0.9` restores the
-  former control. `x_suction_min=1` used to lower the superheat only; it now
-  switches the control off.
+  `failure_reason="discharge_temp_above_max"`. R32 boilers move most: a 15 kW
+  unit asked for 15 kW against a 55 °C tank at −7 °C outdoor delivers 7.4 kW.
+  R410A boilers deliver less at the coldest hot-water points (11.5 kW against
+  that tank at −15 °C), and R717 boilers are off at points where they ran (a
+  45 °C tank at 0 °C). `x_suction_min=0.9` restores the former control.
+  `x_suction_min=1` used to lower the superheat only; it now switches the
+  control off.
 - **Breaking:** the result key `x_ref_cmp_in [-]`, the vapour quality at the
   compressor suction, is `quality_ref_cmp_in [-]` in every model
   ([#357](https://github.com/bet-lab/TMHP/issues/357)). The old name read like
@@ -272,8 +274,8 @@ behind a change are in its issue or pull request, not here.
   request is refused by the condensing limit, and runs short of the request on
   that limit when a tenth of it runs and the duty it is reduced to is held by
   the limit ([#136](https://github.com/bet-lab/TMHP/issues/136), merged
-  2026-11-14). It reported `cycle_invalid`, as it still does in every other
-  case, a tenth of the request also at or above the critical point included.
+  2026-11-14). It reported `cycle_invalid`, as it still does where a tenth of
+  the request is also at or above the critical point.
 - `AirSourceHeatPump.max_capacity()` no longer sweeps a grid of approach
   temperatures: `grid_points` is accepted and unused (it was 13), and
   `rel_tol` defaults to 0.001 instead of 0.005

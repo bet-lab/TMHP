@@ -2198,9 +2198,11 @@ def steady_envelope(
     smaller duty can cure (:func:`duty_reduction_binding`) is retried at
     smaller duties; the largest one with an operating point is returned with
     ``capacity_clamped='max'``, ``capacity_binding`` naming the limit,
-    ``Q_max [W]`` and ``Q_request [W]`` (the caller's request). If no smaller duty runs, the original off-state
-    result stands; no larger duty is run in place of the request (a request
-    the discharge limit refuses at low speed is the unit off). The trial
+    ``Q_max [W]`` and ``Q_request [W]`` (the caller's request). If no smaller duty runs, the off-state result
+    stands, with the reason of the smallest duty tried where the condensing or
+    the discharge temperature refuses it (:func:`_refused_at_every_duty`); no
+    larger duty is run in place of the request (a request the discharge limit
+    refuses at low speed is the unit off). The trial
     solves run silently. ``bindings`` renames a
     ``capacity_binding`` for the family (:func:`duty_reduction_binding`).
     """

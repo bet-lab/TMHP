@@ -278,8 +278,9 @@ def test_readme_quotes_the_stated_biases(points: pd.DataFrame) -> None:
     assert set(above.t_sink_C) == {55.0, 60.0}
     assert (samsung.slug, samsung.t_source_C, samsung.t_sink_C) == ("samsung_ehs_mono_ht_r32_14kw", -10.0, 65.0)
     assert (
-        f"The other {len(off)} do not run, refused by the discharge-temperature limit at every smaller duty tried: six "
-        "at -15 °C outdoor with 55 and 60 °C leaving water and the Samsung unit at -10 °C with 65 °C."
+        f"The other {len(off)} do not run: six at -15 °C outdoor with 55 and 60 °C leaving water discharge above the "
+        "limit at every duty tried, and the Samsung unit at -10 °C with 65 °C condenses above its limit at the larger "
+        "duties and discharges above `T_dis_max` at the smaller ones."
     ) in text and len(above) == 6
     from tmhp.compressor_efficiency import COEFFICIENT_VERSION
 

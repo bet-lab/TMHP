@@ -155,14 +155,14 @@ def test_the_example_of_the_option() -> None:
             dry, wet = (m.analyze_steady(T_tank_w=55.0, T0=T0, Q_ref_tank=15000.0) for m in (default, cooled))
         if dry["Q_ref_tank [W]"] > 0.0:
             assert dry_cell == (
-                f"{dry['Q_ref_tank [W]'] / 1000.0:.2f} kW, COP {dry['cop_sys [-]']:.2f}, "
+                f"{dry['Q_ref_tank [W]'] / 1000.0:.1f} kW, COP {dry['cop_sys [-]']:.2f}, "
                 f"superheat {dry['dT_ref_superheat [K]']:.1f} K"
             )
         else:
             assert dry_cell == f'off, ``"{dry["failure_reason"]}"``'
         assert wet["discharge_control"] is True and wet["dT_ref_superheat [K]"] == 0.0
         assert cooled_cell == (
-            f"{wet['Q_ref_tank [W]'] / 1000.0:.2f} kW, COP {wet['cop_sys [-]']:.2f}, "
+            f"{wet['Q_ref_tank [W]'] / 1000.0:.1f} kW, COP {wet['cop_sys [-]']:.2f}, "
             f"quality {wet['quality_ref_cmp_in [-]']:.3f}"
         )
     assert T0 == -20.0 and wet["capacity_binding"] == "pressure_ratio"

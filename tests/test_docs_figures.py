@@ -168,11 +168,16 @@ def test_bars_have_a_value_for_every_label(name: str) -> None:
 
 @pytest.mark.parametrize("name", sorted(FILES))
 def test_every_table_row_has_a_cell_for_each_column(name: str) -> None:
-    table = _payload(name).get("table")
+    data = _payload(name)
+    table = data.get("table")
     if table is None:
         pytest.skip("no table")
-    assert table["title"] and table["rows"]
-    assert {len(row) for row in table["rows"]} == {len(table["columns"])}
+    # A chart of several files has theirs one after the other (docs/source/_ext/charts.py).
+    rows = (
+        table["rows"] if "rows" in table else [row for part in data["maps"] for row in _payload(part)["table"]["rows"]]
+    )
+    assert table["title"] and rows
+    assert {len(row) for row in rows} == {len(table["columns"])}
     assert len(table.get("digits", table["columns"])) == len(table["columns"])
 
 

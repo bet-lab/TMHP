@@ -1,8 +1,8 @@
 """The standard rating points of each default machine on the operating map (``operating_range()``).
 
-The map under the points is ``operating_map.py``'s where the machine is asked the same way there. The water of an
-ASHPB rated at W55 enters at 47 °C with the flow that gives the 8 K rise of EN 14511 at the nameplate duty, which is
-no tank temperature of that map: those columns are solved here.
+The map under the points is the machine's own (``operating_map.py``) where it is asked the same way there. The water
+of an ASHPB rated at W55 enters at 47 °C with the flow that gives the 8 K rise of EN 14511 at the nameplate duty,
+which is no tank temperature of that map: those columns are solved here.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 import pandas as pd
 
 from scripts.data.figures import operating_map
-from scripts.data.figures.operating_map import AIR_HEATING, LIMITS, Machine
+from scripts.data.figures.operating_map import LIMITS, MAPS, Machine
 from tmhp import operating_limits
 from tmhp.standard_conditions import en14511_condenser_water
 
@@ -52,8 +52,8 @@ def _case(machine: Machine, rows: pd.DataFrame, name: str, group: Any) -> dict[s
     case: dict[str, Any] = {"name": name, "points": points, "start": points[0]["at"]}
     if group == ("ASHPB", 55.0):
         water = en14511_condenser_water(55.0, machine.nameplate_W)
-        solve, temperatures = operating_map.at_the_condenser(machine.model, water), (*AIR_HEATING, 25, 30, 35)
-        return {**case, "columns": operating_map.columns(solve, temperatures, machine.top_kW)}
+        solve = operating_map.at_the_condenser(machine.model, water)
+        return {**case, "columns": operating_map.columns(solve, operating_map.outdoors(35), machine)}
     return {**case, "from": name if machine.switch == "Mode" else f"{rows['T_tank_w [°C]'].iloc[0]:.0f} °C"}
 
 
@@ -88,7 +88,7 @@ def build() -> dict[str, Any]:
                     ]
                 )
         return {
-            "map": "operating-map",
+            "maps": MAPS,
             "machines": shown,
             "table": {
                 "title": "The rating points of the default machines",

@@ -1,16 +1,17 @@
-"""The operating map of the documentation: its file against the library, and against what its script reads.
+"""The operating maps of the documentation: their files against the library, and against what their script reads.
 
-``scripts/data/figures/operating_map.py`` solves the grid and ``operating_map_ratings.py`` puts the standard rating
-points on it. The chart itself is ``docs/source/_static/js/widgets/operating-map.js``.
+``scripts/data/figures/operating_map.py`` solves the map of each machine and ``operating_map_ratings.py`` puts the
+standard rating points on them. The chart itself is ``docs/source/_static/js/widgets/operating-map.js``;
+``scripts/check_docs_ui.py`` holds what it says against the files.
 """
 
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pytest
 from scripts.data.figures import operating_map
 
@@ -27,25 +28,65 @@ def _file(name: str) -> dict[str, Any]:
     return loaded
 
 
-MAP, RATINGS = _file("operating-map"), _file("operating-map-ratings")
-MACHINES = {machine["name"]: machine for machine in MAP["machines"]}
-#: Cells solved again: the machine, the case, a source temperature and what holds the largest duty there.
-CELLS = [
-    ("ASHP", "Heating, room 20 °C", -10, "compressor"),
-    ("ASHP", "Cooling, room 27 °C", 50, "condensing_temperature"),
-    ("GSHP", "Heating, room 20 °C", 10, "cycle"),
-    ("ASHPB", "50 °C", -10, "compressor"),
-    ("ASHPB", "65 °C", 5, "compressor"),
-    ("ASHPB", "65 °C", 20, "condensing_temperature"),
-    ("GSHPB", "50 °C", -5, "source_fluid_freezing"),
-    ("WSHPB", "65 °C", 20, "condensing_temperature"),
+ALL, RATINGS = _file("operating-map"), _file("operating-map-ratings")
+FILES = {name: _file(name) for name in ALL["maps"]}
+MACHINES = {machine["name"]: machine for data in FILES.values() for machine in data["machines"]}
+CASES = [(name, case["name"]) for name, machine in MACHINES.items() for case in machine["cases"]]
+
+#: Readings solved again: the places a review found a map with fewer points wrong at, by machine, case, source
+#: temperature [°C] and request [kW], and twelve of every case drawn at random.
+REVIEWED = [
+    ("ASHPB", "65 °C", -22, 10.0),
+    ("ASHPB", "65 °C", -22, 20.0),
+    ("ASHPB", "65 °C", -22, 25.0),
+    ("ASHPB", "65 °C", -22, 40.0),
+    ("ASHPB", "65 °C", -15, 16.0),
+    ("ASHPB", "65 °C", -15, 20.0),
+    ("ASHPB", "65 °C", -15, 40.0),
+    ("ASHPB", "65 °C", 5, 17.0),
+    ("ASHPB", "65 °C", 5, 17.5),
+    ("GSHPB", "65 °C", 13, 2.5),
+    ("GSHP", "Heating, room 20 °C", 5, 7.8),
+    ("ASHP", "Heating, room 20 °C", 16, 1.5),
+    ("GSHP", "Cooling, room 27 °C", 18, 4.4),
+    ("ASHPB", "30 °C", 27, 15.0),
+    ("WSHPB", "30 °C", 22, 4.5),
 ]
 
 
-def _column(machine: str, case: str, at: float) -> dict[str, Any]:
-    columns = next(item["columns"] for item in MACHINES[machine]["cases"] if item["name"] == case)
-    found: dict[str, Any] = next(column for column in columns if column["at"] == at)
+def _columns(machine: str, case: str) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = next(item["columns"] for item in MACHINES[machine]["cases"] if item["name"] == case)
     return found
+
+
+def _column(machine: str, case: str, at: float) -> dict[str, Any]:
+    return next(column for column in _columns(machine, case) if column["at"] == at)
+
+
+def _drawn() -> list[tuple[str, str, float, float]]:
+    draw = random.Random(20261223)
+    places = []
+    for machine, case in CASES:
+        steps = round(MACHINES[machine]["top"] / MACHINES[machine]["step"])
+        for _ in range(12):
+            at = draw.choice(_columns(machine, case))["at"]
+            places.append((machine, case, at, round(draw.randint(1, steps) * MACHINES[machine]["step"], 3)))
+    return places
+
+
+def _read(column: dict[str, Any], step: int) -> tuple[str, dict[str, float]]:
+    """What the script reads from a column at a step of the request: met, the limit that holds it, or why it is off."""
+    for run in column["runs"]:
+        if run["steps"][0] <= step <= run["steps"][1]:
+            place = step - run["steps"][0] + 1
+            return "met", {"cop": run["cop"][place], "rps": run["rps"][place]}
+    for less in column["held"]:
+        if less["steps"][0] <= step <= less["steps"][1]:
+            each = {
+                key: less[key][step - less["steps"][0] if len(less[key]) > 1 else 0] for key in less if key != "steps"
+            }
+            return each.pop("by"), each
+    return next(reason for first, last, reason in column["off"] if first <= step <= last), {}
 
 
 @pytest.fixture(scope="module")
@@ -57,67 +98,97 @@ def solves() -> dict[tuple[str, str], operating_map.Solve]:
     }
 
 
-@pytest.mark.parametrize(("machine", "case", "at", "held"), CELLS)
-def test_the_map_is_what_the_library_returns(
-    machine: str, case: str, at: float, held: str, solves: dict[tuple[str, str], operating_map.Solve]
+@pytest.mark.parametrize(("machine", "case"), CASES)
+def test_a_reading_is_what_the_library_returns(
+    machine: str, case: str, solves: dict[tuple[str, str], operating_map.Solve]
 ) -> None:
-    solve, column = solves[machine, case], _column(machine, case, at)
-    run = column["runs"][-1]
-    middle = len(run["kW"]) // 2
-    with operating_limits.silenced():
-        inside = operating_map.ask(solve, at, run["kW"][middle])
-        reduced = operating_map.ask(solve, at, run["kW"][-1] * 1.05)
-        small = operating_map.ask(solve, at, column["runs"][0]["kW"][0] * 0.95)
-    assert inside.runs and inside.held is None
-    assert inside.cop == pytest.approx(run["cop"][middle], abs=0.02)
-    assert inside.speed == pytest.approx(run["rps"][middle], abs=0.2)
-    assert reduced.held == column["held"] == held
-    comes_to = column.get("reduced", {"kW": run["kW"][-1], "cop": run["cop"][-1]})
-    assert reduced.duty == pytest.approx(comes_to["kW"], rel=0.01)
-    assert reduced.cop == pytest.approx(comes_to["cop"], abs=0.02)
-    assert not small.runs and small.reason == column["off"][0][2]
+    places = [place for place in [*REVIEWED, *_drawn()] if place[:2] == (machine, case)]
+    assert len(places) >= 12
+    for _, _, at, request in places:
+        with operating_limits.silenced():
+            point = operating_map.ask(solves[machine, case], at, request)
+        state, read = _read(_column(machine, case, at), round(request / MACHINES[machine]["step"]))
+        assert state == ("met" if point.state == "met" else point.held or point.reason), (at, request)
+        if point.runs:
+            assert read["cop"] == pytest.approx(point.cop, abs=0.006), (at, request)
+            assert read["rps"] == pytest.approx(point.speed, abs=0.15), (at, request)
+            assert read.get("kW", request) == pytest.approx(point.duty, rel=1.5e-3), (at, request)
+
+
+def test_every_place_the_sliders_reach_has_one_answer() -> None:
+    for (machine, case), columns in [((name, case), _columns(name, case)) for name, case in CASES]:
+        places = [column["at"] for column in columns]
+        assert places == sorted(set(places))
+        assert set(range(int(places[0]), int(places[-1]) + 1)) <= set(places), (machine, case)
+        for column in columns:
+            stretches = [*(run["steps"] for run in column["runs"]), *(less["steps"] for less in column["held"])]
+            stretches += [[first, last] for first, last, _ in column["off"]]
+            covered = [step for first, last in sorted(stretches) for step in range(first, last + 1)]
+            steps = round(MACHINES[machine]["top"] / MACHINES[machine]["step"])
+            assert covered == [*range(1, steps + 1)], (machine, case, column["at"])
+            for run in column["runs"]:
+                # The least duty, every step and the largest.
+                assert len(run["cop"]) == len(run["rps"]) == run["steps"][1] - run["steps"][0] + 3
+            for less in column["held"]:
+                assert {len(less[key]) for key in ("kW", "cop", "rps", "by")} <= {
+                    1,
+                    less["steps"][1] - less["steps"][0] + 1,
+                }
+                assert len(less["kW"]) == len(less["cop"]) == len(less["rps"])
 
 
 @pytest.mark.parametrize(
-    ("machine", "case", "at"),
+    ("machine", "case", "at", "limit"),
     [
-        ("ASHP", "Heating, room 20 °C", 10),
-        ("ASHP", "Cooling, room 27 °C", 35),
-        ("GSHP", "Heating, room 20 °C", 5),
-        ("GSHP", "Cooling, room 27 °C", 15),
-        ("ASHPB", "65 °C", 5),
+        ("ASHP", "Heating, room 20 °C", -10, "compressor"),
+        ("ASHP", "Cooling, room 27 °C", 50, "condensing_temperature"),
+        ("GSHP", "Heating, room 20 °C", 10, "cycle"),
+        ("ASHPB", "50 °C", -10, "compressor"),
+        ("ASHPB", "65 °C", -15, "pressure_ratio"),
+        ("ASHPB", "65 °C", 5, "compressor"),
+        ("ASHPB", "65 °C", 20, "condensing_temperature"),
+        ("GSHPB", "50 °C", -5, "source_fluid_freezing"),
+        ("WSHPB", "65 °C", 20, "condensing_temperature"),
     ],
 )
-def test_a_reading_between_two_points_is_near_what_the_library_returns(
-    machine: str, case: str, at: float, solves: dict[tuple[str, str], operating_map.Solve]
+def test_the_edges_are_where_the_library_stops(
+    machine: str, case: str, at: float, limit: str, solves: dict[tuple[str, str], operating_map.Solve]
 ) -> None:
-    """The COP climbs steeply just above the least duty, where a straight line between two coarse points misses it."""
-    for run in _column(machine, case, at)["runs"]:
-        least, largest = run["kW"][0], run["kW"][-1]
-        for share in (0.01, 0.03, 0.06, 0.12, 0.3, 0.6, 0.97):
-            duty = least + share * (largest - least)
-            with operating_limits.silenced():
-                point = operating_map.ask(solves[machine, case], at, duty)
-            assert point.runs and point.held is None
-            read = {name: np.interp(duty, run["kW"], run[name]) for name in ("cop", "rps")}
-            assert read["cop"] == pytest.approx(point.cop, abs=2 * operating_map.NEAR_COP), duty
-            assert read["rps"] == pytest.approx(point.speed, abs=2 * operating_map.NEAR_RPS), duty
+    run = _column(machine, case, at)["runs"][-1]
+    least, largest = run["kW"]
+    with operating_limits.silenced():
+        below, bottom, top, above = (
+            operating_map.ask(solves[machine, case], at, duty)
+            for duty in (least * 0.99, least * 1.001, largest * 0.99, largest * 1.02)
+        )
+    assert not below.runs and bottom.state == top.state == "met" and above.state == "held"
+    assert bottom.cop == pytest.approx(run["cop"][0], abs=0.05), "it climbs steeply from the least duty"
+    assert run["limit"] == limit
 
 
-def test_a_request_far_above_the_range_can_come_to_less_than_the_largest_duty(
+def test_a_request_far_above_the_range_can_come_to_less_than_the_largest_duty_or_to_none(
     solves: dict[tuple[str, str], operating_map.Solve],
 ) -> None:
-    column = _column("ASHPB", "65 °C", 5)
     page = (DOCS / "results/operating-limits.rst").read_text(encoding="utf-8")
     met, asked, comes_to = sentence(
         page,
         "Against a 65 °C tank at 5 °C outdoors the default ASHPB meets a request of {} kW in full, and one of {} kW is "
         "reduced to {} kW.",
     )
+    solve = solves["ASHPB", "65 °C"]
     with operating_limits.silenced():
-        full, reduced = (operating_map.ask(solves["ASHPB", "65 °C"], 5, value(duty)) for duty in (met, asked))
-    assert full.held is None and full.duty == pytest.approx(value(met), rel=1e-3)
-    assert value(comes_to) == round(reduced.duty, 1) == round(column["reduced"]["kW"], 1) < column["runs"][-1]["kW"][-1]
+        full, reduced = (operating_map.ask(solve, 5, value(duty)) for duty in (met, asked))
+    assert full.state == "met" and full.duty == pytest.approx(value(met), rel=1e-3)
+    assert value(comes_to) == round(reduced.duty, 1) < _column("ASHPB", "65 °C", 5)["runs"][-1]["kW"][1]
+    cold, small, little, large = sentence(
+        page,
+        "The search can also find none: at {} °C a request of {} kW is reduced to {} kW, and one of {} kW leaves the "
+        'machine off with ``failure_reason == "pr_above_max"``.',
+    )
+    with operating_limits.silenced():
+        reduced, off = (operating_map.ask(solve, value(cold), value(duty)) for duty in (small, large))
+    assert reduced.state == "held" and round(reduced.duty, 1) == value(little)
+    assert off.state == "pr_above_max"
 
 
 def test_the_step_of_the_air_source_ceiling_is_where_frost_begins() -> None:
@@ -129,32 +200,47 @@ def test_the_step_of_the_air_source_ceiling_is_where_frost_begins() -> None:
 
 
 def test_every_column_lies_on_the_axes_and_names_what_the_script_can_say() -> None:
-    assert MAP["bands"] == sorted(MAP["bands"]) and len(MAP["bands"]) == 5, "the ramp has six colours"
-    assert MAP["start"] in MACHINES
-    for machine in [*MAP["machines"], *RATINGS["machines"]]:
+    assert ALL["start"] in MACHINES
+    for data in FILES.values():
+        assert data["bands"] == sorted(data["bands"]) and len(data["bands"]) == 5, "the ramp has six colours"
+        assert {name: data[name] for name in ("bands", "limits", "reasons")} == {
+            name: FILES["operating-map-ashp"][name] for name in ("bands", "limits", "reasons")
+        }, "the map of all five takes the words of the first"
+    limits, reasons = (set(FILES["operating-map-ashp"][name]) for name in ("limits", "reasons"))
+    for machine in [*MACHINES.values(), *RATINGS["machines"]]:
         base = MACHINES[machine["name"]]
         assert 0 <= machine["at"] < len(machine["cases"])
         assert 0 < base["nameplate"] < base["top"]
+        assert base["nameplate"] / base["step"] == pytest.approx(round(base["nameplate"] / base["step"])), "a step"
         for case in machine["cases"]:
             if "columns" not in case:
                 assert case["from"] in {item["name"] for item in base["cases"]}
                 continue
             places = [column["at"] for column in case["columns"]]
-            assert places == sorted(set(places)) and places[0] <= case["start"] <= places[-1]
+            assert places[0] <= case["start"] <= places[-1]
             for column in case["columns"]:
                 for run in column["runs"]:
-                    assert len(run["kW"]) == len(run["cop"]) == len(run["rps"]) and run["kW"] == sorted(run["kW"])
-                    assert run["kW"][0] > 0 and run["kW"][-1] <= base["top"] * 1.0001
-                if "reduced" in column:
-                    assert column["held"] and 0 < column["reduced"]["kW"] < column["runs"][-1]["kW"][-1]
-                assert {reason for *_, reason in column["off"]} <= set(MAP["reasons"])
-                assert column.get("held") in {None, *MAP["limits"]}
+                    assert 0 < run["kW"][0] < run["kW"][1] <= base["top"] * 1.0001
+                    assert run.get("limit") in {None, *limits}
+                for less in column["held"]:
+                    assert set(less["by"]) <= limits
+                    assert max(less["kW"]) <= column["runs"][-1]["kW"][1]
+                assert {reason for *_, reason in column["off"]} <= reasons
+
+
+def test_the_map_of_all_five_has_a_table_for_theirs() -> None:
+    assert len(ALL["maps"]) == len(set(ALL["maps"])) == len(MACHINES) == 5
+    assert "rows" not in ALL["table"] and RATINGS["maps"] == ALL["maps"]
+    for data in FILES.values():
+        assert {len(row) for row in data["table"]["rows"]} == {len(ALL["table"]["columns"])}
 
 
 def test_the_words_cover_the_limits_the_library_names() -> None:
     """A name the library gains without words here would stop the module, not a reader."""
-    assert set(MAP["limits"]) == set(operating_map.LIMITS)
-    assert set(MAP["reasons"]) == set(operating_map.REASONS) <= {limit.reason for limit in operating_limits.LIMITS}
+    for data in FILES.values():
+        assert set(data["limits"]) == set(operating_map.LIMITS)
+        assert set(data["reasons"]) == set(operating_map.REASONS)
+    assert set(operating_map.REASONS) <= {limit.reason for limit in operating_limits.LIMITS}
 
 
 @pytest.mark.parametrize("model", [tmhp.AirSourceHeatPump, tmhp.GroundSourceHeatPumpBoiler])
@@ -181,7 +267,7 @@ def _alt(page: str, chart: str) -> str:
 
 def test_the_map_is_described_with_its_own_numbers() -> None:
     alt = _alt("results/operating-limits.rst", "operating-map-chart")
-    assert MAP["start"] == "ASHPB" and "default ASHPB runs at against a 50 °C tank" in alt
+    assert ALL["start"] == "ASHPB" and "default ASHPB runs at against a 50 °C tank" in alt
     frost_ends = tmhp.defrost.T_OUT_MAX_DEFROST_C
     largest = [
         _column("ASHPB", "50 °C", at)["runs"][-1]["kW"][-1] for at in (-25, frost_ends, round(frost_ends + 0.01, 2))

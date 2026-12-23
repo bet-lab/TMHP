@@ -4,7 +4,7 @@ Operating limits
 At each source temperature a machine runs between a smallest duty and a
 largest one. A request below the smallest leaves it off. A request above the
 largest is reduced to a duty that runs, and the result names the limit that
-held it there.
+held it there; if no such duty is found, it leaves the machine off as well.
 
 .. chart:: operating-map
    :data: operating-map
@@ -28,7 +28,9 @@ down.
 
 The reduced duty is found by a search, which need not reach the largest duty
 that runs. Against a 65 °C tank at 5 °C outdoors the default ASHPB meets a
-request of 17 kW in full, and one of 20 kW is reduced to 15.2 kW.
+request of 17 kW in full, and one of 20 kW is reduced to 15.2 kW. The search
+can also find none: at −22 °C a request of 20 kW is reduced to 2.6 kW, and one
+of 40 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
 
 .. list-table::
     :class: stack-narrow

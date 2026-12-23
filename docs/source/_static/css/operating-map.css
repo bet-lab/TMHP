@@ -1,4 +1,4 @@
-/* The operating map: COP as the fill, grey where the machine is off, blank where a request is held at the edge. */
+/* The operating map: COP as the fill, grey where the machine is off, blank where a request is reduced. */
 .om-off { fill: var(--gray-3, #f0f0f3); }
 .om-held { fill: var(--tc-bg); }
 .om-cop { fill: var(--tc); stroke: var(--tc); stroke-width: .6; }
@@ -53,7 +53,9 @@
     .om-reading dt { font-size: 12.5px; }
     .om-reading dd { font-size: 16px; }
     .om-reading { min-height: 100px; }
-    .om-ramp i { width: 30px; }
+    .om-legend { gap: 4px 14px; }
+    .om-legend > span:first-child { margin-right: -6px; }
+    .om-ramp i { width: 24px; }
     .om-sliders { grid-template-columns: 1fr; }
 }
 @media print { .om-sliders { display: none; } }

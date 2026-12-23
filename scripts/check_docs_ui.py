@@ -16,7 +16,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote, urlsplit
 
 if TYPE_CHECKING:
@@ -1380,9 +1380,18 @@ ILLEGIBLE = """figures => figures.flatMap(figure => {
         const cut = words.filter(({ box }) => box.left < edge.left - 1 || box.right > edge.right + 1).map(word => word.text);
         const on = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
         const pairs = words.flatMap((word, i) => words.slice(i + 1).filter(other => on(word.box, other.box)).map(other => word.text + " | " + other.text));
-        return [...cut, ...pairs].map(text => figure.id + ": " + text);
+        // A bold line or a point under a word: its middle, along its length.
+        const marks = [...svg.querySelectorAll(".om-edge, .om-point")].flatMap(mark => {
+            const [length, matrix] = [mark.getTotalLength(), mark.getScreenCTM()];
+            return Array.from({ length: Math.ceil(length / 2) + 1 }, (_, i) => mark.getPointAtLength(Math.min(length, 2 * i)).matrixTransform(matrix));
+        });
+        const struck = words.filter(({ box }) => marks.some(({ x, y }) => x > box.left + 1 && x < box.right - 1 && y > box.top + 3 && y < box.bottom - 3)).map(word => word.text + " | a line");
+        return [...cut, ...pairs, ...struck].map(text => figure.id + ": " + text);
     });
-    return [...found(), ...[...figure.querySelectorAll(".tc-choice input")].flatMap(input => { input.click(); return found(); })];
+    // Under every setting of the switches. Setting one can draw the others anew.
+    const switches = () => [...figure.querySelectorAll(".tc-choice")].map(group => [...group.querySelectorAll("input")]);
+    const each = i => i < switches().length ? switches()[i].flatMap((_, option) => { switches()[i][option].click(); return each(i + 1); }) : found();
+    return each(0);
 })"""
 
 
@@ -1501,12 +1510,75 @@ def late_charts(page: Page) -> None:
     slow.close()
 
 
-def operating_map(page: Page) -> None:
-    """The map answers the keyboard, and the name of the limit on its edge opens the limit under the pointer's marks."""
+#: What the map says at source temperatures for every step of the request: the readings and the sentence under them.
+READINGS = """(chart, temperatures) => {
+    const [across, up] = chart.querySelectorAll(".om-slider input");
+    const set = (input, value) => { input.value = value; input.dispatchEvent(new Event("input")); };
+    return temperatures.map(at => {
+        set(across, at);
+        return Array.from({ length: Math.round(up.max / up.step) }, (_, i) => {
+            set(up, (i + 1) * up.step);
+            return [...chart.querySelectorAll(".om-reading dd, .om-says")].map(node => node.textContent);
+        });
+    });
+}"""
+
+
+def map_answer(data: dict[str, Any], column: dict[str, Any], step: int, request: float) -> tuple[str, list[Any]]:
+    """What a file of the map holds for a step of the request: the sentence, and the duty, the COP and the speed."""
+    for run in column["runs"]:
+        if run["steps"][0] <= step <= run["steps"][1]:
+            place = step - run["steps"][0] + 1
+            return "Meets the request.", [request, run["cop"][place], run["rps"][place]]
+    for less in column["held"]:
+        if less["steps"][0] <= step <= less["steps"][1]:
+            here = [
+                less[key][step - less["steps"][0] if len(less[key]) > 1 else 0] for key in ("kW", "cop", "rps", "by")
+            ]
+            return f"Held by {data['limits'][here.pop()]['words']}.", here
+    reason = next(reason for first, last, reason in column["off"] if first <= step <= last)
+    return f"Off: {data['reasons'][reason]['words']}.", [0.0, None, None]
+
+
+def map_readings(chart: Locator, files: Path) -> None:
+    """Every machine and case of the map, at a few temperatures and every request: the page says what its file holds."""
+
+    def says(shown: str, value: float | None) -> bool:
+        """Whether a number on the page is ``value`` to the digit it is shown with; a dash is no value."""
+        digits = re.sub(r"[^\d.]", "", shown)
+        if value is None or not digits:
+            return value is None and shown == "–"
+        return abs(float(digits) - value) <= 0.501 * 10.0 ** -len(digits.partition(".")[2])
+
+    machines, cases = chart.locator(".tc-choice").first, chart.locator(".tc-choice").last
+    for label in machines.locator("label").all():
+        label.click()
+        name = machines.locator("input:checked").get_attribute("value") or ""
+        data = json.loads((files / f"operating-map-{name.lower()}.json").read_text(encoding="utf-8"))
+        machine = data["machines"][0]
+        for i, case in enumerate(machine["cases"]):
+            cases.locator("label").nth(i).click()
+            whole = [column for column in case["columns"] if column["at"] == int(column["at"])]
+            chosen = [whole[round(share * (len(whole) - 1))] for share in (0, 0.05, 0.1, 0.16, 0.5, 1)]
+            for column, texts in zip(chosen, chart.evaluate(READINGS, [item["at"] for item in chosen]), strict=True):
+                assert len(texts) == round(machine["top"] / machine["step"])
+                for step, (asked, *shown, words) in enumerate(texts, 1):
+                    request = step * machine["step"]
+                    sentence, values = map_answer(data, column, step, request)
+                    where = (name, case["name"], column["at"], asked, shown, words, sentence, values)
+                    assert says(asked, request) and words.startswith(sentence), where
+                    assert all(says(*pair) for pair in zip(shown, values, strict=True)), where
+
+
+def operating_map(page: Page, root: Path) -> None:
+    """The map says what its files hold, answers the keyboard, and the name of a limit on its edge opens the limit."""
     from playwright.sync_api import expect
 
     page.goto(BASE + "results/operating-limits.html")
     chart = page.locator("#operating-map-chart")
+    expect(chart.locator(".om-reading")).to_be_visible()
+    map_readings(chart, root / "_static/data/figures")
+    page.reload()
     request = chart.get_by_role("slider", name="Request")
     request.press("End")
     expect(chart).to_contain_text("Held by the highest compressor speed")
@@ -1963,7 +2035,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         explore(page)
         charts(page, root, mobile)
         late_charts(page)
-        operating_map(page)
+        operating_map(page, root)
         failure_reasons(page)
         validation(page, root)
         catalogue_filters(page)

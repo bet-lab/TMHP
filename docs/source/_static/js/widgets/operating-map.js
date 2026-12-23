@@ -1,26 +1,27 @@
 /**
  * Where a machine runs: the duties it delivers over the source temperature, their COP, and what ends the range.
  *
- * The colour is the COP. Below the coloured region the unit is off, above it a request is held at the edge, and
- * the edge is labelled with the limit that holds it. The reading follows the pointer; a click keeps it until the
- * pointer returns, so that the link in it can be reached. The two sliders do the same from the keyboard.
+ * The colour is the COP. Below the coloured region the unit is off, above it a request is reduced, and the edge is
+ * labelled with the limit that holds it. The reading follows the pointer; a click keeps it until the pointer
+ * returns, so that the link in it can be reached. The two sliders do the same from the keyboard.
  *
- * The data file gives `bands` (the limits between the six colours), `limits` and `reasons` (the words and the section
+ * A data file gives `bands` (the limits between the six colours), `limits` and `reasons` (the words and the section
  * of each) and `machines`: {name, title, source, top, step, nameplate, switch, at, cases}. A case is {name, start,
- * columns} with the source temperature its reading starts at, a column {at, runs, off, held, reduced}: at one source
- * temperature `runs` has the solved points (kW, cop, rps) of each running stretch, `off` the stretches [from, to,
- * reason] it stays off in, `held` what holds its largest duty, and `reduced` what a request above that comes to
- * where it is less than the largest duty.
+ * columns} with the source temperature its reading starts at. A column {at, runs, held, off} has what each step of
+ * the request comes to at one source temperature, so that a reading is a solved row and not a value between two:
+ *   `runs`  the stretches that are met: {steps: [first, last], kW: [least, largest], cop, rps, limit}, with the COP
+ *           and the speed at the least duty, at each step and at the largest, and the limit that holds the largest
+ *   `held`  the stretches that are reduced: {steps, kW, cop, rps, by}; a list has a value for each step, or one for all
+ *   `off`   the stretches that leave the machine off: [first, last, reason]
  *
- * A file with `map` draws the machines of the file it names instead of its own:
- *   `machine`   shows that machine alone, without the switch between machines
- *   `machines`  replaces the switch of the machines it names: {name, switch, at, cases}. A case is {name, from} for a
- *               case of the map or brings its own `columns`, and has `points` (name, at, kW, status, cop, rps, says).
+ * A file with `maps` draws the machines of the files it names. Its own `machines` replace their switches: {name, switch,
+ * at, cases}. A case is {name, from} for a case of the map or brings its own `columns`, and has `points` (name, at, kW,
+ * status, cop, rps, says).
  */
 (() => {
   "use strict";
   const { define, svg, html, number, scale, frame, follow, choice, line } = window.tmhpCharts;
-  /** Heights at which the solved points of a column are read, from its lower to its upper edge. */
+  /** Equal parts of a column, from its lower to its upper edge, between which the colour is drawn. */
   const LEVELS = 24;
 
   /** Value of `ys` at `x` between the sorted `xs`; the end values outside them. */
@@ -30,30 +31,15 @@
     if (i < 0) return ys[ys.length - 1];
     return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1] || 1);
   }
-  const low = run => run.kW[0];
-  const high = run => run.kW[run.kW.length - 1];
-  const last = run => ({ kW: high(run), cop: run.cop.at(-1), rps: run.rps.at(-1) });
   const mix = (a, b, share) => a + (b - a) * share;
 
-  /** A running stretch cut in two at `at`, with nothing between, where the next column has a hole. */
-  function cut(run, at) {
-    const middle = Math.max(low(run), Math.min(high(run), at));
-    const part = keep => {
-      const kept = run.kW.map((_, i) => i).filter(i => keep(run.kW[i]));
-      const end = [middle, read(run.kW, run.cop, middle), read(run.kW, run.rps, middle)];
-      const pick = (values, value, first) => first ? [value, ...kept.map(i => values[i])] : [...kept.map(i => values[i]), value];
-      return first => ({ kW: pick(run.kW, end[0], first), cop: pick(run.cop, end[1], first), rps: pick(run.rps, end[2], first) });
-    };
-    return [part(kW => kW < middle)(false), part(kW => kW > middle)(true)];
-  }
-
-  /** The running stretches of two neighbouring columns, paired from the smallest duty up. */
-  function pairs(left, right) {
-    let [a, b] = [left.runs, right.runs];
-    if (!a.length || !b.length) return [];
-    if (a.length === 1 && b.length === 2) a = cut(a[0], (high(b[0]) + low(b[1])) / 2);
-    if (b.length === 1 && a.length === 2) b = cut(b[0], (high(a[0]) + low(a[1])) / 2);
-    return a.slice(0, b.length).map((run, i) => [run, b[i]]);
+  /** The COP of a stretch at the heights the colour is drawn between, as [duty, COP]. */
+  function heights({ steps: [first, last], kW: [least, largest], cop }, step) {
+    const duties = [least, ...Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step), largest];
+    return Array.from({ length: LEVELS + 1 }, (_, level) => {
+      const kW = mix(least, largest, level / LEVELS);
+      return [kW, read(duties, cop, kW)];
+    });
   }
 
   /** A closed shape through the points, of which only the position is drawn. */
@@ -73,90 +59,121 @@
     return kept.length ? outline(kept) : "";
   }
 
-  /** What a request [kW] at a source temperature comes to, read between the solved columns. */
-  function ask(columns, at, kW) {
-    const i = Math.max(1, columns.findIndex(column => column.at >= at));
-    const [left, right] = [columns[i - 1], columns[i]];
-    const share = Math.max(0, Math.min(1, (at - left.at) / (right.at - left.at)));
-    const near = share < 0.5 ? left : right;
-    const runs = share === 0 || share === 1 ? [] : pairs(left, right);
-    const here = (runs.length ? runs : near.runs.map(run => [run, run])).map(([a, b]) => ({
-      a, b, from: mix(low(a), low(b), share), to: mix(high(a), high(b), share),
-    }));
-    const point = (run, t) => {
-      const [cop, rps] = ["cop", "rps"].map(key => mix(...[run.a, run.b].map(side => read(side.kW, side[key], mix(low(side), high(side), t))), share));
-      return { kW: mix(run.from, run.to, t), cop, rps };
-    };
-    const span = here.length ? [here[0].from, here[here.length - 1].to] : null;
-    const inside = here.find(run => kW >= run.from - 1e-9 && kW <= run.to + 1e-9);
-    if (inside) return { ...point(inside, (kW - inside.from) / (inside.to - inside.from || 1)), span, state: "runs" };
-    // An off stretch above the largest duty is one a request falls into instead of being reduced.
-    const refused = near.off.find(([from, to]) => (!near.runs.length || from > high(near.runs.at(-1))) && kW >= from && kW <= to);
-    if (span && kW > span[1] && !refused && near.held) {
-      const [a, b] = (runs.length ? [left, right] : [near, near]).map(column => column.reduced ?? last(column.runs.at(-1)));
-      const reduced = Object.fromEntries(["kW", "cop", "rps"].map(key => [key, mix(a[key], b[key], share)]));
-      return { ...reduced, span, state: "held", why: near.held };
+  /** The strip between two neighbouring columns where the COP is at least `limit`, as path data. */
+  function shade(left, right, limit) {
+    const parts = [];
+    let from = null;
+    for (let level = 0; level <= LEVELS; level++) {
+      const cell = level < LEVELS ? [left[level], right[level], right[level + 1], left[level + 1]] : [];
+      if (cell.length && cell.every(corner => corner[2] >= limit)) { from ??= level; continue; }
+      if (from !== null) parts.push(outline([left[from], right[from], right[level], left[level]]));
+      from = null;
+      const [p, q, r, s] = cell;
+      if (cell.some(corner => corner[2] >= limit)) parts.push(above([p, q, r], limit), above([p, r, s], limit));
     }
-    const below = here.filter(run => run.from > kW).length;
-    const off = refused ?? (near.runs.length ? near.off.filter(([, to]) => to < high(near.runs.at(-1)))[here.length - below]
-      : near.off.reduce((best, item) => kW >= item[0] ? item : best, near.off[0]));
-    return { span, state: "off", why: off?.[2] ?? "compressor_min_speed" };
+    return parts.join("");
+  }
+
+  /** What a request [kW] at a source temperature comes to: the answer of the column there at that step. */
+  function ask(columns, at, kW, step) {
+    const { runs, held, off } = columns.reduce((best, column) => Math.abs(column.at - at) < Math.abs(best.at - at) ? column : best);
+    const asked = Math.round(kW / step);
+    const within = ({ steps: [first, last] }) => asked >= first && asked <= last;
+    const span = runs.length ? [runs[0].kW[0], runs.at(-1).kW[1]] : null;
+    const run = runs.find(within);
+    if (run) return { state: "runs", span, kW, cop: run.cop[asked - run.steps[0] + 1], rps: run.rps[asked - run.steps[0] + 1] };
+    const less = held.find(within);
+    if (less) {
+      const pick = values => values[values.length > 1 ? asked - less.steps[0] : 0];
+      return { state: "held", span, kW: pick(less.kW), cop: pick(less.cop), rps: pick(less.rps), why: pick(less.by) };
+    }
+    return { state: "off", span, why: off.find(([first, last]) => asked >= first && asked <= last)[2] };
   }
 
   /** Neighbouring columns whose largest duty is held by the same limit, as the points of that edge. */
   function edges(columns) {
     const found = [];
-    columns.forEach((column, i) => {
-      const top = column.runs.length ? high(column.runs.at(-1)) : null;
+    columns.forEach(({ at, runs }) => {
       const last = found.at(-1);
-      if (top === null) { if (last) last.open = false; return; }
-      if (last?.open && last.held === column.held) last.points.push([column.at, top]);
+      if (!runs.length) { if (last) last.open = false; return; }
+      const { kW: [, top], limit } = runs.at(-1);
+      if (last?.open && last.limit === limit) last.points.push([at, top]);
       else {
-        const before = columns[i - 1];
-        const start = last?.open && before ? [[before.at, high(before.runs.at(-1))]] : [];
+        const start = last?.open ? [last.points.at(-1)] : [];
         if (last) last.open = false;
-        found.push({ held: column.held, points: [...start, [column.at, top]], open: true });
+        found.push({ limit, points: [...start, [at, top]], open: true });
       }
     });
-    return found.filter(edge => edge.held);
+    return found.filter(edge => edge.limit);
   }
 
-  /** Lay the labels of the edges out along the plot: above their edge, inside the plot, clear of one another. */
-  function place(labels, plot) {
+  /** The highest and the lowest place, in pixels down the plot, that the lines have between two places across it. */
+  function reach(lines, from, to) {
+    const heights = lines.flatMap(points => {
+      const [xs, ys] = [0, 1].map(axis => points.map(point => point[axis]));
+      const ends = [from, to].filter(end => end >= xs[0] && end <= xs.at(-1)).map(end => read(xs, ys, end));
+      return [...ys.filter((_, i) => xs[i] > from && xs[i] < to), ...ends];
+    });
+    return [Math.min(...heights), Math.max(...heights)];
+  }
+
+  /** A word on the plot with the box it fills, as [left, right, top, bottom]. */
+  function word(text, x, y, width, anchor = "middle") {
+    const left = x - { start: 0, middle: width / 2, end: width }[anchor];
+    return { text, x, y, anchor, box: [left - 3, left + width + 3, y - 12, y + 4] };
+  }
+
+  /** Whether a box is clear of the lines and of the boxes that are taken. */
+  function clear(box, lines, taken) {
+    const [top, low] = reach(lines, box[0], box[1]);
+    return (top > box[3] || low < box[2]) && taken.every(other => box[1] <= other[0] || other[1] <= box[0] || box[3] <= other[2] || other[3] <= box[2]);
+  }
+
+  /** The labels of the edges, the longest edge first: above the edges, to the right of a steep one, or below them. */
+  function place(edges, lines, taken, plot) {
     const placed = [];
-    for (const label of labels.sort((a, b) => b.reach - a.reach)) {
-      const half = label.width / 2;
-      const x = Math.max(plot.left + half + 2, Math.min(plot.right - half, label.x));
-      const ends = [x - half - 6, x + half + 6];
-      // Clear of its own edge and of every other one it reaches over.
-      const top = Math.min(...labels.flatMap(({ points }) => {
-        const [xs, ys] = [0, 1].map(axis => points.map(point => point[axis]));
-        const reached = ends.filter(end => end >= xs[0] && end <= xs.at(-1)).map(end => read(xs, ys, end));
-        return [...ys.filter((_, i) => xs[i] > ends[0] && xs[i] < ends[1]), ...reached];
-      }));
-      const free = y => y > plot.top + 10 && y < plot.bottom && placed.every(other => Math.abs(other.x - x) > (other.width + label.width) / 2 + 6 || Math.abs(other.y - y) > 15);
-      const y = [top - 8, top - 24, top - 40, label.y + 18, label.y + 34].find(free);
-      if (y !== undefined) placed.push({ ...label, x, y });
+    for (const edge of edges.sort((a, b) => b.long - a.long)) {
+      const { text, width, middle, third } = edge;
+      const inside = x => Math.max(plot.left + width / 2 + 2, Math.min(plot.right - width / 2, x));
+      const x = inside(middle);
+      const [top, low] = reach(lines, x - width / 2 - 6, x + width / 2 + 6);
+      const right = Array.from({ length: 8 }, (_, i) => [inside(third[0] + width / 2 + 8 + 6 * i), third[1] + 4]);
+      const found = [[x, top - 10], [x, top - 26], [x, top - 42], ...right, [x, low + 18], [x, low + 34]]
+        .filter(([, y]) => y > plot.top + 10 && y < plot.bottom).map(([x, y]) => word(text, x, y, width))
+        .find(({ box }) => clear(box, lines, [...taken, ...placed.map(other => other.box)]));
+      if (found) placed.push({ ...found, limit: edge.limit });
     }
     return placed;
   }
 
-  /** The machines a file shows, after a file that names a map has put its own switches over them. */
-  function resolve(data, map) {
-    const machines = map.machines.filter(machine => !data.machine || machine.name === data.machine);
-    if (data === map || !data.machines) return machines;
-    return data.machines.map(own => {
+  /** The names of the points, beside them: on the side that suits the most of them, where that is free. */
+  function beside(points, lines, taken) {
+    const sides = [[0, -10], [0, 20], [10, 4, "start"], [-10, 4, "end"], [0, 36], [0, 52]];
+    const on = ({ x, y, text }, [across, down, anchor]) => word(text, x + across, y + down, text.length * 8.6, anchor);
+    const suits = side => points.filter(point => clear(on(point, side).box, lines, taken)).length;
+    const order = sides.map(side => ({ side, count: suits(side) })).sort((a, b) => b.count - a.count).map(({ side }) => side);
+    return points.reduce((named, point) => {
+      const tried = order.map(side => on(point, side));
+      const others = [...taken, ...named.map(other => other.box)];
+      return [...named, tried.find(({ box }) => clear(box, lines, others)) ?? tried.find(({ box }) => clear(box, [], others)) ?? tried[0]];
+    }, []);
+  }
+
+  /** The machines of a file that names maps: theirs, or its own switches over them. */
+  function resolve(data, maps) {
+    const machines = maps.flatMap(map => map.machines);
+    return data.machines?.map(own => {
       const machine = machines.find(item => item.name === own.name);
       const cases = own.cases.map(item => ({ ...item, columns: item.columns ?? machine.cases.find(other => other.name === item.from).columns }));
       return { ...machine, ...own, cases };
-    });
+    }) ?? machines;
   }
 
-  function build(view, data, map, figure) {
+  function build(view, data, figure) {
     const site = new URL("../../../", new URL(figure.dataset.src, document.baseURI));
-    const machines = resolve(data, map);
+    const { machines } = data;
     const chosen = new Map(machines.map(machine => [machine.name, machine.at]));
-    let machine = machines.find(item => item.name === map.start) ?? machines[0];
+    let machine = machines.find(item => item.name === data.start) ?? machines[0];
     let at = null;
     let request = null;
     let drawn = 0;
@@ -210,8 +227,8 @@
 
     /** Six swatches with the limits between them, and the grey of an off request. */
     const legend = () => html("div", { class: "om-legend" }, html("span", {}, "COP"), html("span", { class: "om-ramp" },
-      [...map.bands, null].map((limit, i) => html("i", { style: "--tc: var(--tc-ramp-" + (i + 1) + ")" }, limit === null ? null : html("b", {}, String(limit))))),
-      html("span", {}, html("i", { class: "om-held-key" }), "Reduced to the edge"), html("span", {}, html("i", { class: "om-off-key" }), "Off"),
+      [...data.bands, null].map((limit, i) => html("i", { style: "--tc: var(--tc-ramp-" + (i + 1) + ")" }, limit === null ? null : html("b", {}, String(limit))))),
+      html("span", {}, html("i", { class: "om-held-key" }), "Reduced"), html("span", {}, html("i", { class: "om-off-key" }), "Off"),
       current().points ? [["meets", "Rating point"], ["short", "Runs short"], ["off", "Off"]].filter(([status], i) => !i || current().points.some(point => point.status === status))
         .map(([status, label]) => html("span", {}, html("i", { class: "om-point-key is-" + status }), label)) : null);
 
@@ -228,35 +245,25 @@
         y: { domain: [0, machine.top], name: "Requested duty [kW]" },
         margin: { top: 30, right: 14 },
       });
-      // Off everywhere, then what runs and, above it, the requests that are held at the edge.
+      // Off everywhere, then what runs and, above it, the requests that are reduced.
       plot.plot.append(svg("rect", { class: "om-off", x: plot.left, y: plot.top, width: plot.right - plot.left, height: plot.bottom - plot.top }));
+      const strips = columns.map(({ at, runs, held }) => ({
+        x: plot.x(at), held: held.at(-1),
+        runs: runs.map(run => heights(run, machine.step).map(([kW, cop]) => [plot.x(at), plot.y(kW), cop])),
+      }));
+      const bands = [-Infinity, ...data.bands].map(limit => ({ limit, parts: [] }));
       const heldAbove = [];
-      // A request far above the edge can fall into an off stretch instead of being reduced.
-      const ceiling = column => column.off.find(([from]) => from > high(column.runs.at(-1)))?.[0] ?? machine.top;
-      const levels = map.bands.map(() => []);
-      const all = [];
-      columns.slice(1).forEach((right, i) => {
-        const left = columns[i];
-        const joined = pairs(left, right);
-        joined.forEach(([a, b]) => {
-          const [ax, bx] = [plot.x(left.at), plot.x(right.at)];
-          const points = [[a, ax], [b, bx]].map(([run, x]) => Array.from({ length: LEVELS + 1 }, (_, level) => {
-            const kW = mix(low(run), high(run), level / LEVELS);
-            return [x, plot.y(kW), read(run.kW, run.cop, kW)];
-          }));
-          all.push(outline([points[0][0], points[1][0], points[1][LEVELS], points[0][LEVELS]]));
-          for (let level = 0; level < LEVELS; level++) {
-            const [p, q, r, s] = [points[0][level], points[1][level], points[1][level + 1], points[0][level + 1]];
-            map.bands.forEach((limit, band) => levels[band].push(above([p, q, r], limit), above([p, r, s], limit)));
-          }
-        });
-        if (joined.length && left.held && right.held) {
-          const [a, b] = joined.at(-1).map(high);
-          heldAbove.push(outline([[plot.x(left.at), plot.y(a)], [plot.x(right.at), plot.y(b)], [plot.x(right.at), plot.y(ceiling(right))], [plot.x(left.at), plot.y(ceiling(left))]]));
-        }
+      strips.slice(1).forEach((right, i) => {
+        const left = strips[i];
+        const pairs = left.runs.slice(0, right.runs.length).map((run, j) => [run, right.runs[j]]);
+        for (const { limit, parts } of bands) parts.push(...pairs.map(pair => shade(...pair, limit)));
+        if (!pairs.length || !left.held || !right.held) return;
+        // A request far above the edge can leave the machine off instead of being reduced.
+        const [from, to] = [left, right].map(({ x, runs, held }) => [[x, runs.at(-1).at(-1)[1]], [x, plot.y(held.steps[1] * machine.step)]]);
+        heldAbove.push(outline([from[0], to[0], to[1], from[1]]));
       });
-      plot.plot.append(svg("path", { class: "om-held", d: heldAbove.join("") }));
-      [all, ...levels].forEach((parts, i) => plot.plot.append(svg("path", { class: "om-cop", d: parts.join(""), style: "--tc: var(--tc-ramp-" + (i + 1) + ")" })));
+      plot.plot.append(svg("path", { class: "om-held", d: heldAbove.join("") }),
+        ...bands.map(({ parts }, i) => svg("path", { class: "om-cop", d: parts.join(""), style: "--tc: var(--tc-ramp-" + (i + 1) + ")" })));
 
       const found = edges(columns);
       const lines = found.map(edge => ({ ...edge, pixels: edge.points.map(([x, y]) => [plot.x(x), plot.y(y)]) }));
@@ -270,26 +277,21 @@
       const nameplate = plot.y(machine.nameplate);
       plot.plot.append(svg("line", { class: "om-nameplate", x1: plot.left, x2: plot.right, y1: nameplate, y2: nameplate }));
       plot.over.append(svg("text", { class: "tc-note tc-note-back om-quiet", x: plot.right - 4, y: nameplate - 6, "text-anchor": "end" }, "Nameplate"));
-      const labels = long.map(edge => {
-        const reach = edge.pixels.at(-1)[0] - edge.pixels[0][0];
-        const x = edge.pixels[0][0] + reach / 2;
-        const text = map.limits[edge.held].label;
-        return { ...edge, reach, x, text, width: text.length * 6.9 + 4, y: read(edge.pixels.map(p => p[0]), edge.pixels.map(p => p[1]), x), points: edge.pixels };
-      });
-      for (const label of place(labels, plot)) {
-        plot.over.append(svg("a", { href: new URL(map.limits[label.held].section ?? "", site).href, tabindex: -1, class: "om-label" },
-          svg("text", { class: "tc-note tc-note-back", x: label.x, y: label.y, "text-anchor": "middle" }, label.text)));
-      }
-      // The switch gives the load side, so the name on the map is the source side. It stands above its point, or in
-      // the first row below that a near neighbour leaves free.
-      const rows = [[-10, -Infinity], [20, -Infinity], [34, -Infinity]];
-      for (const point of [...points].sort((a, b) => a.at - b.at)) {
-        const x = plot.x(point.at), y = plot.y(point.kW);
-        const row = rows.find(([, last]) => x - last >= 38) ?? rows[0];
-        row[1] = x;
-        plot.over.append(svg("circle", { class: "om-point is-" + point.status, cx: x, cy: y, r: 5 }),
-          svg("text", { class: "tc-note tc-note-back om-point-name", x, y: y + row[0], "text-anchor": "middle" }, point.name.split("/")[0]));
-      }
+      const pixels = lines.map(edge => edge.pixels);
+      // The switch gives the load side, so the name on the map is the source side.
+      const marks = [...points].sort((a, b) => a.at - b.at).map(point => ({ status: point.status, x: plot.x(point.at), y: plot.y(point.kW), text: point.name.split("/")[0] }));
+      const taken = marks.map(({ x, y }) => [x - 5, x + 5, y - 5, y + 5]);
+      const labels = place(long.map(({ limit, pixels: points }) => {
+        const [from, to] = [points[0][0], points.at(-1)[0]];
+        const third = from + (to - from) / 3;
+        const text = data.limits[limit].label;
+        return { limit, text, width: text.length * 6.7, long: to - from, middle: (from + to) / 2, third: [third, read(points.map(p => p[0]), points.map(p => p[1]), third)] };
+      }), pixels, taken, plot);
+      plot.over.append(...labels.map(({ limit, text, x, y }) => svg("a", { href: new URL(data.limits[limit].section, site).href, tabindex: -1, class: "om-label" },
+        svg("text", { class: "tc-note tc-note-back", x, y, "text-anchor": "middle" }, text))));
+      plot.over.append(...marks.map(({ status, x, y }) => svg("circle", { class: "om-point is-" + status, cx: x, cy: y, r: 5 })));
+      plot.over.append(...beside(marks, pixels, [...taken, ...labels.map(label => label.box)])
+        .map(({ text, x, y, anchor }) => svg("text", { class: "tc-note tc-note-back om-point-name", x, y, "text-anchor": anchor }, text)));
       const upright = svg("line", { class: "om-cross", y1: plot.top, y2: plot.bottom });
       const drop = svg("line", { class: "om-drop" });
       const asked = svg("circle", { class: "om-asked", r: 5.5 });
@@ -298,7 +300,7 @@
       holder.replaceChildren(legend(), plot.root);
 
       for (const [control, name, from, to, step, text] of [
-        [across, machine.source, ...domain(), 1, "°C"], [up, "Request", 0, machine.top, machine.step, "kW"],
+        [across, machine.source, ...domain(), 1, "°C"], [up, "Request", machine.step, machine.top, machine.step, "kW"],
       ]) {
         Object.assign(control.input, { min: from, max: to, step });
         control.label.textContent = name;
@@ -306,7 +308,7 @@
       }
 
       show = () => {
-        const result = ask(columns, at, request);
+        const result = ask(columns, at, request, machine.step);
         const point = points.find(item => Math.abs(item.at - at) < 0.5 && Math.abs(item.kW - request) <= machine.step);
         across.input.value = String(at);
         across.value.textContent = degrees(at);
@@ -319,8 +321,8 @@
         values.cop.textContent = runs ? number(read.cop, 1) : "–";
         values.speed.textContent = runs ? number(read.rps) + " rev/s" : "–";
         const words = point ? [html("b", {}, point.name), ": " + point.says] : result.state === "runs" ? ["Meets the request."]
-          : result.state === "held" ? ["Held by ", link(map.limits[result.why], map.limits[result.why].words), "."]
-            : ["Off: ", link(map.reasons[result.why], map.reasons[result.why].words), "."];
+          : result.state === "held" ? ["Held by ", link(data.limits[result.why], data.limits[result.why].words), "."]
+            : ["Off: ", link(data.reasons[result.why], data.reasons[result.why].words), "."];
         const open = result.span && result.span[1] > machine.top * 0.998;
         const span = result.span
           ? " At " + degrees(at) + " it runs from " + number(result.span[0], digits()) + " to " + (open ? "at least " : "") + kilowatts(result.span[1]) + "."
@@ -346,7 +348,7 @@
         const near = points.find(point => Math.hypot(plot.x(point.at) - px, plot.y(point.kW) - py) < 12);
         const clamp = (value, [from, to]) => Math.max(from, Math.min(to, value));
         at = near ? near.at : clamp(Math.round(plot.x.invert(px)), domain());
-        request = near ? near.kW : clamp(Math.round(plot.y.invert(py) / machine.step) * machine.step, [0, machine.top]);
+        request = near ? near.kW : clamp(Math.round(plot.y.invert(py) / machine.step) * machine.step, [machine.step, machine.top]);
         show();
       };
       plot.root.addEventListener("click", () => { kept = true; });
@@ -359,17 +361,18 @@
   }
 
   define("operating-map", (view, data, figure) => {
-    if (!data.map) return build(view, data, data, figure);
+    if (!data.maps) return build(view, data, figure);
     let width = 0;
     let draw = null;
-    fetch(new URL(data.map + ".json", new URL(figure.dataset.src, document.baseURI)), { cache: "no-cache" }).then(response => {
-      if (!response.ok) throw new Error("HTTP " + response.status);
+    const load = name => fetch(new URL(name + ".json", new URL(figure.dataset.src, document.baseURI)), { cache: "no-cache" }).then(response => {
+      if (!response.ok) throw new Error(name + ": HTTP " + response.status);
       return response.json();
-    }).then(map => {
-      draw = build(view, data, map, figure);
+    });
+    Promise.all(data.maps.map(load)).then(maps => {
+      draw = build(view, { ...maps[0], ...data, machines: resolve(data, maps) }, figure);
       if (width) draw(width);
     }).catch(error => {
-      console.error("Chart " + data.map + ": " + error.message);
+      console.error("Chart " + error.message);
       view.replaceChildren(html("p", { role: "status" }, "The chart did not load. Its values are in the table below."));
       figure.classList.add("has-failed");
     });

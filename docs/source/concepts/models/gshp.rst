@@ -153,11 +153,11 @@ Part load: the bottom of the range and unmet load
 .. chart:: operating-map
    :data: operating-map-gshp
    :name: gshp-operating-map-chart
-   :alt: The duties the default 4 kW GSHP runs at, over the temperature of the liquid that arrives from the borefield, for heating a 20 °C room and for cooling a 27 °C room. In heating the smallest duty rises from 1.1 kW at 0 °C to 1.8 kW at 20 °C and the largest from 7.2 to 7.7 kW. In colder liquid the freezing limit lowers the largest duty, to 3.9 kW at −5 °C.
+   :alt: The duties the default 4 kW GSHP runs at, over the temperature of the liquid that arrives from the borefield, for heating a 20 °C room and for cooling a 27 °C room. In heating the smallest duty rises from 1.1 kW at 0 °C to 1.8 kW at 20 °C and the largest from 7.2 to 7.7 kW. In colder liquid the freezing limit lowers the largest duty, to 4.0 kW at −5 °C.
 
    The default 4 kW machine at steady state. A request below the coloured area leaves
-   the unit off. A request above it runs at the upper line, held by the limit named
-   there. The dotted line is the nameplate duty.
+   the unit off. A request above it runs at the upper line or just below it, held by
+   the limit named there. The dotted line is the nameplate duty.
 
 * **A request below the smallest duty is not run.** At every operating point tried, the
   compressor at ``rps_min`` delivers more. The row is off, with no heat and no power and

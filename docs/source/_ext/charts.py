@@ -13,7 +13,8 @@ The argument names the script in ``_static/js/widgets/`` that draws it, and ``da
 ``_static/data/figures/`` it draws. That file is written by the module of the same name in
 ``scripts/data/figures/`` from the library itself. Its ``table`` entry, ``{"title", "columns", "rows"}`` and
 the decimals of each column as ``digits``, is rendered here at build time: the values are on the page without
-JavaScript, and for a reader who wants numbers rather than a picture.
+JavaScript, and for a reader who wants numbers rather than a picture. A file that draws others names them in ``maps``;
+a ``table`` without rows then has theirs, one file after the other.
 """
 
 from __future__ import annotations
@@ -33,6 +34,11 @@ from sphinx.util.osutil import relative_uri
 
 _STATIC = Path(__file__).resolve().parents[1] / "_static"
 _DATA = "data/figures/{}.json"
+
+
+def _load(name: str) -> dict[str, Any]:
+    loaded: dict[str, Any] = json.loads((_STATIC / _DATA.format(name)).read_bytes())
+    return loaded
 
 
 class chart(nodes.General, nodes.Element):  # noqa: N801 - docutils names nodes in lower case
@@ -56,10 +62,10 @@ class Chart(SphinxDirective):
         for option in ("data", "alt"):
             if option not in self.options:
                 raise self.error(f"chart needs the option :{option}:")
-        for asset in (f"js/widgets/{kind}.js", _DATA.format(self.options["data"])):
-            if not (_STATIC / asset).is_file():
-                raise self.error(f"chart: _static/{asset} does not exist; run make -C docs data")
-            self.env.note_dependency(f"_static/{asset}")
+        self._needs(f"js/widgets/{kind}.js")
+        self._needs(_DATA.format(self.options["data"]))
+        for name in _load(self.options["data"]).get("maps", []):
+            self._needs(_DATA.format(name))
         node = chart(
             kind=kind, data=self.options["data"], alt=self.options["alt"], classes=self.options.get("class", [])
         )
@@ -67,6 +73,12 @@ class Chart(SphinxDirective):
         self.set_source_info(node)
         self.add_name(node)
         return [node]
+
+    def _needs(self, asset: str) -> None:
+        """Stop where a file is missing, and read the page again when it changes."""
+        if not (_STATIC / asset).is_file():
+            raise self.error(f"chart: _static/{asset} does not exist; run make -C docs data")
+        self.env.note_dependency(f"_static/{asset}")
 
 
 def format_cell(value: Any, digits: int | None = None) -> str:
@@ -78,14 +90,16 @@ def format_cell(value: Any, digits: int | None = None) -> str:
     return (f"{value:,}" if digits is None else f"{value:,.{digits}f}").replace("-", "−")
 
 
-def _table(table: dict[str, Any]) -> str:
+def _table(data: dict[str, Any]) -> str:
+    table = data["table"]
     head = "".join(f'<th scope="col">{html.escape(column)}</th>' for column in table["columns"])
     digits = table.get("digits") or [None] * len(table["columns"])
     rows = "".join(
         "<tr>"
         + "".join(f"<td>{html.escape(format_cell(*cell))}</td>" for cell in zip(row, digits, strict=True))
         + "</tr>"
-        for row in table["rows"]
+        for part in ([data] if "rows" in table else map(_load, data["maps"]))
+        for row in part["table"]["rows"]
     )
     title = html.escape(table.get("title", "Values in this chart"))
     return (
@@ -95,7 +109,7 @@ def _table(table: dict[str, Any]) -> str:
 
 
 def _visit_chart(self: Any, node: chart) -> None:
-    asset = _DATA.format(node["data"])
+    asset, data = _DATA.format(node["data"]), _load(node["data"])
     source = (_STATIC / asset).read_bytes()
     page = self.builder.get_target_uri(self.builder.current_docname)
     address = f"{relative_uri(page, f'_static/{asset}')}?v={hashlib.sha256(source).hexdigest()[:8]}"
@@ -108,8 +122,7 @@ def _visit_chart(self: Any, node: chart) -> None:
     }
     self.body.append(self.starttag(node, "figure", "", **attributes))
     self.body.append('<div class="tc-view"></div>')
-    table = json.loads(source).get("table")
-    self.body.append(_table(table) if table else "")
+    self.body.append(_table(data) if "table" in data else "")
     self.body.append("<figcaption>")
 
 

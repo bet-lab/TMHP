@@ -51,7 +51,7 @@ BASIS_KEYS = frozenset({"Q_request [W]", "Q_unmet [W]", "request_basis"})
 MAX_SOLVES = 12
 #: The count of those solves: on a row asked on the room's net sensible heat, and on no other.
 SOLVES_KEY = "request_solves [-]"
-#: Keys ``max_capacity`` returned before this option.
+#: Keys of ``max_capacity`` that are the same in either basis.
 CEILING_KEYS = frozenset(
     {
         "Q_max [W]",
@@ -68,6 +68,8 @@ CEILING_KEYS = frozenset(
         "T_frost_coil [°C]",
         "T_ref_evap_sat [°C]",
         "SHR_iu [-]",
+        "RH_room [-]",
+        "RH_room_source",
     }
 )
 
@@ -147,7 +149,9 @@ def test_the_number_of_solves_is_on_a_room_sensible_row_and_on_no_other(hp: AirS
     off = _solve(hp, 0.0, 35.0, 27.0, RH_room=0.5, request_basis="sensible")
     assert type(off[SOLVES_KEY]) is int
     assert off[SOLVES_KEY] == 0
-    frame = hp.analyze_steady(4000.0, 35.0, 27.0, request_basis="sensible", return_dict=False, verbose=False)
+    frame = hp.analyze_steady(
+        4000.0, 35.0, 27.0, RH_room=0.0, request_basis="sensible", return_dict=False, verbose=False
+    )
     assert isinstance(frame, pd.DataFrame)
     assert frame[SOLVES_KEY].iloc[0] == 3
 
@@ -178,7 +182,9 @@ def test_a_frame_is_returned_on_request(hp: AirSourceHeatPump) -> None:
     assert frame["request_basis"].iloc[0] == "sensible"
     # ``T_a_room`` left out: the constructor's room (27 degC).
     assert frame["T_a_room [°C]"].iloc[0] == 27.0
-    assert frame["Q_room_sensible [W]"].iloc[0] == pytest.approx(4000.0, rel=DRY_TOL)
+    # ``RH_room`` left out: the default room humidity, and a coil that condenses water.
+    assert frame["RH_room_source"].iloc[0] == "default" and frame["Q_iu_latent [W]"].iloc[0] > 0.0
+    assert frame["Q_room_sensible [W]"].iloc[0] == pytest.approx(4000.0, rel=WET_TOL)
 
 
 # ---------------------------------------------------------------------------
@@ -187,8 +193,9 @@ def test_a_frame_is_returned_on_request(hp: AirSourceHeatPump) -> None:
 
 #: (request [W], T0, T_a_room, extra arguments, what the row has to be).
 MET_CASES = {
-    "cooling, dry coil": (4000.0, 35.0, 27.0, {}, "continuous"),
+    "cooling, dry coil": (4000.0, 35.0, 27.0, {"RH_room": 0.0}, "continuous"),
     "cooling, humid room, coil above the dew point (RH 0.3)": (4000.0, 35.0, 27.0, {"RH_room": 0.3}, "continuous"),
+    "cooling, default room humidity": (4000.0, 35.0, 27.0, {}, "wet"),
     "cooling, wet coil (RH 0.5)": (4000.0, 35.0, 27.0, {"RH_room": 0.5}, "wet"),
     "cooling, wet coil (RH 0.8)": (2500.0, 35.0, 27.0, {"RH_room": 0.8}, "wet"),
     "heating, no frost": (-4000.0, 7.0, 20.0, {}, "continuous"),
@@ -277,7 +284,7 @@ def test_the_example_of_the_issue(hp: AirSourceHeatPump) -> None:
     assert room["E_tot [W]"] > 1.3 * coil["E_tot [W]"]
 
     # The dry coil: the fan's heat only.
-    dry = _solve(hp, 4000.0, 35.0, 27.0, request_basis="sensible")
+    dry = _solve(hp, 4000.0, 35.0, 27.0, RH_room=0.0, request_basis="sensible")
     assert dry["Q_room_sensible [W]"] == pytest.approx(4000.0, rel=DRY_TOL)
     assert dry["Q_ref_iu [W]"] == pytest.approx(4000.0 + dry["E_iu_fan [W]"], rel=1e-6)
     assert dry["Q_ref_iu [W]"] == pytest.approx(4023.13, abs=0.01)
@@ -331,7 +338,8 @@ def test_a_coil_request_for_the_duty_found_gives_the_same_row(hp: AirSourceHeatP
 
 #: (request [W], T0, T_a_room, extra arguments of ``analyze_steady``, the same for ``max_capacity``).
 CEILING_CASES = {
-    "cooling, dry coil": (9000.0, 35.0, 27.0, {}, {}),
+    "cooling, dry coil": (9000.0, 35.0, 27.0, {"RH_room": 0.0}, {"RH_room": 0.0}),
+    "cooling, default room humidity": (9000.0, 35.0, 27.0, {}, {}),
     "cooling, wet coil (RH 0.5)": (9000.0, 35.0, 27.0, {"RH_room": 0.5}, {"RH_room": 0.5}),
     # More sensible cooling than the wet coil has, less than its total heat.
     "cooling, wet coil, under the coil's total heat": (5500.0, 35.0, 27.0, {"RH_room": 0.5}, {"RH_room": 0.5}),

@@ -230,9 +230,9 @@ def test_a_default_split_unit_delivers_its_nameplate_at_both_rating_points(capac
 
 
 def test_the_earlier_search_bound_cut_the_rated_capacity_of_a_large_default_unit():
-    """What the 30 K default guards against: at 20 K the bound itself is the limit at the rating point."""
+    """What the 30 K default guards against: at 20 K the bound itself is the dry coil's limit at the rating point."""
     boxed = AirSourceHeatPump(hp_capacity=15000.0, dT_approach_bounds=(1.0, 20.0))
-    out = boxed.analyze_steady(Q_r_iu=15000.0, T0=35.0, T_a_room=27.0, verbose=False, postprocess=False)
+    out = boxed.analyze_steady(Q_r_iu=15000.0, T0=35.0, T_a_room=27.0, RH_room=0.0, verbose=False, postprocess=False)
     assert out["capacity_clamped"] == "max" and out["capacity_binding"] == "cycle"
     assert out["Q_ref_iu [W]"] == pytest.approx(0.892 * 15000.0, rel=5e-3)
 

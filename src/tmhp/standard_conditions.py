@@ -62,7 +62,11 @@ Which model input a standard temperature is
   (``sink_offset_K=0`` solves the tank water at the named temperature -- a
   stricter point, since the water then leaves hotter than the standard's).
   The table prints both temperatures.
-- **Indoor air** is ``T_a_room`` (ASHP, GSHP).
+- **Indoor air** is ``T_a_room`` (ASHP, GSHP). A cooling condition of the
+  ASHP is solved at the model's default room humidity,
+  :data:`RH_ROOM_COOLING_DEFAULT`, which is the indoor wet bulb of the
+  standard rating condition; the GSHP's indoor coil is dry and takes no room
+  humidity.
 - ``T0`` of GSHP, GSHPB and WSHPB is the dead state of the exergy columns
   only; the table gives it the source-side temperature.
 
@@ -97,6 +101,7 @@ __all__ = [
     "BRINE_TO_WATER",
     "COLUMNS",
     "EN14511_WATER_RISE_K",
+    "RH_ROOM_COOLING_DEFAULT",
     "StandardCondition",
     "WATER_TO_WATER",
     "en14511_condenser_water",
@@ -110,6 +115,17 @@ EN14511_WATER_RISE_K: tuple[tuple[float, float], ...] = ((45.0, 5.0), (55.0, 8.0
 The low-, medium-, high- and very-high-temperature applications: 30/35 and
 40/45 °C (5 K), 47/55 °C (8 K) and 55/65 °C (10 K); :func:`en14511_water_rise`
 interpolates linearly between them and holds the ends.
+"""
+
+
+RH_ROOM_COOLING_DEFAULT = 0.47
+"""Relative humidity of the room air :class:`tmhp.AirSourceHeatPump` cools where none is given [-].
+
+The indoor air of the standard rating condition for air-to-air cooling,
+27 °C dry bulb and 19 °C wet bulb (EN 14511-2:2022, Table 4), at 101325 Pa:
+47.0 %. The relative humidity is what is held: at another room temperature
+the humidity ratio is that of 47 % there (10.5 g/kg at 27 °C, 8.8 g/kg at
+24 °C).
 """
 
 
@@ -259,8 +275,8 @@ AIR_TO_AIR: tuple[StandardCondition, ...] = (
         35.0,
         27.0,
         None,
-        basis=f"{_EN14511}, cooling: outdoor 35 °C (24 °C wet bulb), indoor 27 °C (19 °C wet bulb); "
-        "the model is sensible-only, so the wet bulbs are not inputs",
+        basis=f"{_EN14511}, cooling: outdoor 35 °C (24 °C wet bulb), indoor 27 °C (19 °C wet bulb: the default "
+        "room humidity, 47 %); the outdoor wet bulb is not an input",
     ),
 )
 """Air-to-air conditions (ASHP): outdoor dry bulb / indoor dry bulb."""
@@ -301,6 +317,7 @@ COLUMNS: tuple[str, ...] = (
     "T_load_side [°C]",
     "T_tank_w [°C]",
     "RH_out [-]",
+    "RH_room [-]",
     "inputs",
     "runs",
     "meets_request",
@@ -466,6 +483,7 @@ def _solve(model: Any, family: _Family, condition: StandardCondition, sink_offse
         "T_load_side [°C]": condition.load_side_C,
         "T_tank_w [°C]": kwargs["T_tank_w"] if family.boiler else math.nan,
         "RH_out [-]": kwargs.get("RH_out", math.nan),
+        "RH_room [-]": _number(row, "RH_room [-]"),
         "inputs": kwargs,
         "runs": runs,
         "meets_request": meets,
@@ -524,6 +542,8 @@ def operating_range(
           water entering its condenser (``T_load_side`` less the EN 14511 rise
           or ``sink_offset_K``, see the module notes; NaN for a space heat pump).
         - ``RH_out [-]``: the outdoor humidity passed (NaN: the model default).
+        - ``RH_room [-]``: the room humidity an ASHP cooling condition was
+          solved with, the model's default (NaN: the condition has none).
         - ``inputs``: the keyword arguments given to ``analyze_steady``
           (on a shallow copy of the model; GSHP: with ``T_bhe_f_out`` at
           ``T_source_side``).

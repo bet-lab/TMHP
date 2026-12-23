@@ -189,7 +189,7 @@ def test_a_floor_candidate_above_the_request_ranks_after_every_operating_point()
 
 
 def test_a_request_with_an_operating_point_runs_where_the_most_efficient_floor_delivers_more():
-    """Default 4 kW air-to-air unit, cooling 10/27 degC, 1.2 kW.
+    """Default 4 kW air-to-air unit, cooling 10/27 degC, 1.2 kW, the dry indoor coil.
 
     The compressor on its speed floor delivers about 1.47 kW at its most
     efficient approaches; at others it runs above that speed for 1.2 kW. That
@@ -197,13 +197,13 @@ def test_a_request_with_an_operating_point_runs_where_the_most_efficient_floor_d
     was removed) gave: 162.701 W, COP 7.361.
     """
     model = _quiet(AirSourceHeatPump)
-    row = _quiet(model.analyze_steady, 1200.0, T0=10.0, T_a_room=27.0)
+    row = _quiet(model.analyze_steady, 1200.0, T0=10.0, T_a_room=27.0, RH_room=0.0)
     assert row["hp_is_on"] and row["failure_reason"] == "none" and row["capacity_clamped"] is None
     assert row["Q_ref_iu [W]"] == pytest.approx(1200.0, rel=1e-6)
     assert row["E_tot [W]"] == pytest.approx(162.701, rel=1e-4)
     assert row["cop_sys [-]"] == pytest.approx(7.361, rel=1e-4)
     # Smaller requests of the same condition still find no operating point.
-    off = _quiet(model.analyze_steady, 1000.0, T0=10.0, T_a_room=27.0)
+    off = _quiet(model.analyze_steady, 1000.0, T0=10.0, T_a_room=27.0, RH_room=0.0)
     assert off["failure_reason"] == BELOW_MIN_CAPACITY and 1000.0 < off[MIN_CAPACITY_KEY] < 1200.0
 
 

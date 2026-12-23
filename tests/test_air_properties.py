@@ -82,7 +82,8 @@ def test_the_rating_point_reproduces_the_rated_speed():
     assert isinstance(hp.rated_condition.source, AirCoilSide)
     assert hp.rated_condition.source.density == pytest.approx(air_density(35.0))
     assert hp.rated_condition.load.density == pytest.approx(air_density(27.0))
-    row = hp.analyze_steady(Q_r_iu=hp.hp_capacity, T0=35.0, T_a_room=27.0, verbose=False)
+    # The dry indoor coil, as the reference state is solved.
+    row = hp.analyze_steady(Q_r_iu=hp.hp_capacity, T0=35.0, T_a_room=27.0, RH_room=0.0, verbose=False)
     assert row["cmp_rpm [rpm]"] / 60.0 == pytest.approx(hp.rps_rated, rel=1e-3)
     assert row["m_dot_ref [kg/s]"] == pytest.approx(hp.m_dot_ref_rated, rel=1e-3)
 

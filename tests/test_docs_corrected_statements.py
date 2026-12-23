@@ -744,7 +744,7 @@ def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
         ),
         (tmhp.GroundSourceHeatPump, lambda m: _quiet(m.analyze_steady, 10000.0, 35.0, 27.0)),
     ):
-        model = _quiet(cls, dV_iu_fan_a_rated=0.15, dV_iu_fan_a_min=0.15, dV_iu_fan_a_max=0.15)
+        model = _quiet(cls, dV_iu_fan_a_rated=0.10, dV_iu_fan_a_min=0.10, dV_iu_fan_a_max=0.10)
         row = row_of(model)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max", cls.__name__
         assert row["capacity_binding"] == "cycle" and 0.0 < row["Q_ref_iu [W]"] < 10000.0, cls.__name__
@@ -774,19 +774,21 @@ def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
 
 def test_the_air_to_air_ceiling_is_the_indoor_coils_limit_or_a_search_below_it() -> None:
     (ceiling_tol,) = sentence(_page("concepts", "models", "ashp.rst"), ASHP_CEILING)
-    # A constant 0.15 m³/s indoor fan: flat out is beyond the coil, and the coil's own limit runs.
-    fixed = _quiet(tmhp.AirSourceHeatPump, dV_iu_fan_a_rated=0.15, dV_iu_fan_a_min=0.15, dV_iu_fan_a_max=0.15)
+    # A constant 0.10 m³/s indoor fan: flat out is beyond the coil, and the coil's own limit runs.
+    fixed = _quiet(tmhp.AirSourceHeatPump, dV_iu_fan_a_rated=0.10, dV_iu_fan_a_min=0.10, dV_iu_fan_a_max=0.10)
     ceiling = _quiet(fixed.max_capacity, 35.0, 27.0, mode="cooling")
-    assert ceiling["Q_max [W]"] == pytest.approx(fixed._indoor_coil_limit(27.0), rel=1e-9)
+    with fixed._solving_with_room_humidity(None, 27.0, cooling=True):
+        assert ceiling["Q_max [W]"] == pytest.approx(fixed._indoor_coil_limit(27.0), rel=1e-9)
     assert ceiling["binding"] == "cycle"
-    # R32 at 50 °C outdoor: the coil's limit does not run, and the ladder finds the duty below it.
+    # R32 at 50 °C outdoor with the dry coil (the wet one is tried further, below): the coil's limit does not run,
+    # and the ladder finds the duty below it.
     unit = _quiet(tmhp.AirSourceHeatPump, ref="R32", defrost=None)
-    ceiling = _quiet(unit.max_capacity, 50.0, 27.0, mode="cooling")
+    ceiling = _quiet(unit.max_capacity, 50.0, 27.0, mode="cooling", RH_room=0.0)
     assert 0.0 < ceiling["Q_max [W]"] < unit._indoor_coil_limit(27.0)
     assert ceiling["binding"] == "condensing_temperature"
     without = _quiet(tmhp.AirSourceHeatPump, ref="R32", defrost=None)
     without._CEILING_LADDER = ()
-    assert _quiet(without.max_capacity, 50.0, 27.0, mode="cooling")["Q_max [W]"] == 0.0
+    assert _quiet(without.max_capacity, 50.0, 27.0, mode="cooling", RH_room=0.0)["Q_max [W]"] == 0.0
     assert value(ceiling_tol) / 100.0 == inspect.signature(unit.max_capacity).parameters["rel_tol"].default
     # To 0.1 %: a request 0.1 % above the ceiling does not run as asked.
     above = _quiet(
@@ -794,6 +796,7 @@ def test_the_air_to_air_ceiling_is_the_indoor_coils_limit_or_a_search_below_it()
         ceiling["Q_max [W]"] * (1.0 + value(ceiling_tol) / 100.0),
         50.0,
         27.0,
+        RH_room=0.0,
         verbose=False,
         postprocess=False,
     )

@@ -29,6 +29,7 @@ from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import sentence as _sentence
 from tests._docs_figures import table as _table
 from tests._docs_figures import value as _value
+from tmhp import AirSourceHeatPump
 from tmhp.defrost import DefrostModel, frost_point, humidity_ratio
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
@@ -101,6 +102,84 @@ def test_committed_season_reproduces_in_its_coldest_class() -> None:
         "scop_system",
     ):
         assert committed[key] == pytest.approx(fresh[key], rel=1e-6), key
+
+
+def _one_bin(T_out: float, RH: float, hours: int = 10) -> pd.DataFrame:
+    return pd.DataFrame([{"T_out_C": T_out, "RH": RH, "hours": hours}])
+
+
+@pytest.mark.parametrize(
+    "site, T_out, RH, frosts",
+    [("denver", 10.0, 0.50, False), ("fairbanks", 4.0, 0.85, True)],
+)
+def test_a_load_below_the_floor_is_met_by_cycling_at_the_floor(
+    site: str, T_out: float, RH: float, frosts: bool
+) -> None:
+    """No backup, and ``CR * E_floor / PLF`` of the operating point solved here from ``Q_min [W]`` (#379)."""
+    hours = 10
+    unit = AirSourceHeatPump(defrost=study._model(None))
+    load = unit.hp_capacity * (study.T_BALANCE - T_out) / (study.T_BALANCE - study.SITES[site]["T_design"])
+    condition = {"T0": T_out, "T_a_room": study.T_ROOM, "RH_out": RH}
+    refused = unit.analyze_steady(Q_r_iu=-load, **condition)
+    assert not refused["hp_is_on"] and refused["failure_reason"] == "compressor_min_speed"
+    floor = unit.analyze_steady(Q_r_iu=-1.001 * refused["Q_min [W]"], **condition)
+    assert floor["hp_is_on"] and floor["failure_reason"] == "none"
+    assert floor["cmp_rpm [rpm]"] == pytest.approx(60.0 * unit.rps_min, rel=1e-6)
+    assert (floor["frost_capacity_factor [-]"] < 1.0) == frosts
+    heat, power = abs(floor["Q_ref_iu [W]"]), floor["E_tot [W]"]
+    ratio = load / heat
+    assert 0.0 < ratio < 1.0
+
+    rows = study.bin_results(_one_bin(T_out, RH, hours), site, "none").set_index("C_d")
+    assert tuple(rows.index) == study.C_D == (0.25, 0.0)
+    for C_d, row in rows.iterrows():
+        assert row.backup_kWh == 0.0
+        assert row.hp_heat_kWh == row.load_kWh == row.cycling_load_kWh == pytest.approx(load * hours / 1000.0)
+        assert row.cycling_hours == row.hours == hours
+        assert row.frosting_hours == pytest.approx(ratio * hours if frosts else 0.0, rel=1e-6)
+        mean_power = ratio * power / (1.0 - C_d * (1.0 - ratio))
+        assert row.hp_electricity_kWh == pytest.approx(mean_power * hours / 1000.0, rel=1e-6)
+    # Without a loss at the starts the hour has the COP of the floor.
+    assert rows.loc[0.0].hp_electricity_kWh == pytest.approx(load / (heat / power) * hours / 1000.0, rel=1e-6)
+
+
+@pytest.mark.parametrize("C_d", study.C_D)
+def test_cycling_joins_continuous_operation_at_the_floor(C_d: float) -> None:
+    assert study.cycling_power(1000.0, 1000.0, 300.0, C_d) == (1.0, 300.0)
+    loads = np.linspace(1000.0, 1.0, 50)
+    ratios, powers = zip(*(study.cycling_power(load, 1000.0, 300.0, C_d) for load in loads), strict=True)
+    assert ratios == pytest.approx(loads / 1000.0)
+    assert (np.diff(powers) < 0.0).all()  # less power for less load
+    cop = loads / np.array(powers)
+    assert (np.diff(cop) <= 1e-12).all()  # and never a better COP than at the floor
+    assert cop[-1] / cop[0] == pytest.approx(1.0 - C_d * (1.0 - ratios[-1]))
+
+
+def test_only_the_floor_is_met_by_cycling(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A unit that is off for another reason, or runs short of the load, is made up by resistance heat."""
+    row = {"frost_capacity_factor [-]": 1.0, "Q_min [W]": np.nan}
+    off = row | {"hp_is_on": False, "failure_reason": "discharge_temp_above_max", "Q_ref_iu [W]": 0.0, "E_tot [W]": 0.0}
+    short = row | {"hp_is_on": True, "failure_reason": "none", "Q_ref_iu [W]": -500.0, "E_tot [W]": 250.0}
+    answers = {-10.0: off, 0.0: short}
+
+    class Unit:
+        hp_capacity = 4000.0
+
+        def __init__(self, **_: object) -> None: ...
+
+        def analyze_steady(self, Q_r_iu: float, T0: float, **_: object) -> dict:
+            return answers[T0] | {"Q_request [W]": Q_r_iu}
+
+    monkeypatch.setattr(study, "AirSourceHeatPump", Unit)
+    weather = pd.concat([_one_bin(-10.0, 0.8, 1), _one_bin(0.0, 0.8, 1)])
+    rows = study.bin_results(weather, "denver", "none")
+    assert (rows.cycling_hours == 0).all() and (rows.cycling_load_kWh == 0.0).all()
+    for T_out, answer in answers.items():
+        load = 4.0 * (study.T_BALANCE - T_out) / (study.T_BALANCE - study.SITES["denver"]["T_design"])
+        found = rows[np.isclose(rows.load_kWh, load)]
+        assert len(found) == len(study.C_D)
+        assert found.hp_electricity_kWh.tolist() == [answer["E_tot [W]"] / 1000.0] * 2
+        assert found.backup_kWh.to_numpy() == pytest.approx(load + answer["Q_ref_iu [W]"] / 1000.0)
 
 
 def test_weather_bins_cover_the_same_hours_under_both_readings() -> None:

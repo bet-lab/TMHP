@@ -90,6 +90,13 @@
     return { state: "off", span, why: off.find(([first, last]) => asked >= first && asked <= last)[2] };
   }
 
+  /** Where the line through the last two points reaches the height `top`, no further than `at`. */
+  function exit(points, at, top) {
+    const [[x0, y0], [x1, y1]] = [points.at(-2) ?? points[0], points.at(-1)];
+    const x = x1 + (top - y1) * (x1 - x0) / (y1 - y0);
+    return [x > x1 && x < at ? x : at, top];
+  }
+
   /** Neighbouring columns whose largest duty is held by the same limit, as the points of that edge. */
   function edges(columns) {
     const found = [];
@@ -100,6 +107,8 @@
       if (last?.open && last.limit === limit) last.points.push([at, top]);
       else {
         const start = last?.open ? [last.points.at(-1)] : [];
+        // A column that meets every request has no limit: the edge leaves the axis on the way to it.
+        if (last?.open && !limit) last.points.push(exit(last.points, at, top));
         if (last) last.open = false;
         found.push({ limit, points: [...start, [at, top]], open: true });
       }
@@ -257,9 +266,12 @@
         const left = strips[i];
         const pairs = left.runs.slice(0, right.runs.length).map((run, j) => [run, right.runs[j]]);
         for (const { limit, parts } of bands) parts.push(...pairs.map(pair => shade(...pair, limit)));
-        if (!pairs.length || !left.held || !right.held) return;
+        if (!pairs.length || !(left.held || right.held)) return;
         // A request far above the edge can leave the machine off instead of being reduced.
-        const [from, to] = [left, right].map(({ x, runs, held }) => [[x, runs.at(-1).at(-1)[1]], [x, plot.y(held.steps[1] * machine.step)]]);
+        const [from, to] = [left, right].map(({ x, runs, held }) => {
+          const edge = runs.at(-1).at(-1)[1];
+          return [[x, edge], [x, held ? plot.y(held.steps[1] * machine.step) : edge]];
+        });
         heldAbove.push(outline([from[0], to[0], to[1], from[1]]));
       });
       plot.plot.append(svg("path", { class: "om-held", d: heldAbove.join("") }),

@@ -309,6 +309,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Deprecated
 
+- 196 names that `tmhp` also answers at the top level, such as `tmhp.K2C`,
+  `tmhp.c_w` and `tmhp.SolarThermalCollector`, raise `DeprecationWarning`
+  ([#302](https://github.com/bet-lab/TMHP/issues/302), merged 2026-12-23).
+  They return the same objects as before and are removed in the release after
+  0.1.0. The warning names the module path to use instead, for example
+  `tmhp.calc_util.K2C`. The public names are the 23 in `tmhp.__all__` and the
+  module paths `tmhp.<module>` and `tmhp.<module>.<name>`; `dir(tmhp)` no
+  longer lists the 196. `from tmhp import *` gives the same names as before.
 - The constructor arguments that no calculation uses raise
   `DeprecationWarning` when given
   ([#353](https://github.com/bet-lab/TMHP/pull/353), merged

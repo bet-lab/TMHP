@@ -127,6 +127,8 @@ ignore = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# The repository itself does not use the deprecated top-level names (#302).
+filterwarnings = ['error:tmhp\.\w+ is deprecated at the top level:DeprecationWarning']
 
 [tool.mypy]
 # The interpreter the lint job runs on. NumPy 2.5, which it installs, requires Python 3.12 and its

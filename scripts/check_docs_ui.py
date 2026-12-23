@@ -1320,18 +1320,18 @@ def explore(page: Page) -> None:
     expect(page.locator("#day-time")).to_have_text("00:00")
 
 
-#: The words of a chart that leave their drawing or lie on each other, for every option of its switches. A switch draws
-#: at once.
+#: The words of a chart or a line drawing that leave it or lie on each other, for every option of a chart's switches. A
+#: switch draws at once.
 ILLEGIBLE = """figures => figures.flatMap(figure => {
-    const found = () => [...figure.querySelectorAll(".tc-view svg")].flatMap(svg => {
+    const found = () => [...figure.querySelectorAll(".tc-view svg, .dw-drawing")].flatMap(svg => {
         const edge = svg.getBoundingClientRect();
         const words = [...svg.querySelectorAll("text")].map(text => ({ text: text.textContent, box: text.getBoundingClientRect() }))
             .filter(word => word.box.width);
         const cut = words.filter(({ box }) => box.left < edge.left - 1 || box.right > edge.right + 1).map(word => word.text);
         const on = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
         const pairs = words.flatMap((word, i) => words.slice(i + 1).filter(other => on(word.box, other.box)).map(other => word.text + " | " + other.text));
-        // A bold line or a point under a word: its middle, along its length.
-        const marks = [...svg.querySelectorAll(".om-edge, .om-point")].flatMap(mark => {
+        // A bold line or a point of a map, or any line of a drawing, under a word: its middle, along its length.
+        const marks = [...svg.querySelectorAll(".om-edge, .om-point, .dw-line, .dw-flow, .dw-box")].flatMap(mark => {
             const [length, matrix] = [mark.getTotalLength(), mark.getScreenCTM()];
             return Array.from({ length: Math.ceil(length / 2) + 1 }, (_, i) => mark.getPointAtLength(Math.min(length, 2 * i)).matrixTransform(matrix));
         });
@@ -1443,6 +1443,22 @@ def charts(page: Page, root: Path, mobile: bool) -> None:
             assert len(slider.evaluate(HEIGHTS)) == 1, (path, stops)
     assert drawn >= 40 and pointed >= 10, (drawn, pointed)
     page.set_viewport_size(usual)
+
+
+def drawings(page: Page, root: Path) -> None:
+    """The words of every line drawing stand inside it, clear of each other and of its lines."""
+    seen = 0
+    for file in sorted(root.rglob("*.html")):
+        if 'class="tmhp-drawing' not in file.read_text(encoding="utf-8"):
+            continue
+        path = file.relative_to(root).as_posix()
+        page.goto(BASE + path)
+        page.evaluate("document.querySelectorAll('details:has(.tmhp-drawing)').forEach(fold => { fold.open = true; })")
+        figures = page.locator(".tmhp-drawing")
+        seen += figures.count()
+        illegible = figures.evaluate_all(ILLEGIBLE)
+        assert not illegible, (path, illegible)
+    assert seen >= 10, seen
 
 
 #: A drag of the scroll bar: it moves the page frame by frame, and no other event tells of it.
@@ -2098,6 +2114,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         result_keys(page)
         explore(page)
         charts(page, root, mobile)
+        drawings(page, root)
         late_charts(page)
         operating_map(page, root)
         failure_reasons(page)

@@ -119,13 +119,13 @@ What you can describe
       - 0.153
       - 0.164
     * -
-        .. drawing:: pipe-double-u-parallel
+        .. drawing:: pipe-double-u
            :alt: Four pipes around the axis of the borehole.
       - ``double_u_parallel``: two U-tubes DN32 in parallel, legs 40 mm off the axis
       - 0.083
       - 0.101
     * -
-        .. drawing:: pipe-double-u-series
+        .. drawing:: pipe-double-u
            :alt: Four pipes around the axis of the borehole.
       - ``double_u_series``: the same two in series
       - 0.082

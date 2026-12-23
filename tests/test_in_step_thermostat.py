@@ -34,10 +34,10 @@ from tmhp.dynamic_context import (
     simulate_thermostat_step,
 )
 
-from ._expected_warnings import DHW_DEMAND_UNMET
+from ._expected_warnings import DHW_DEMAND_UNMET, DYNAMIC_BELOW_DUTY
 from .invariants._checks import tank_energy_residual
 
-pytestmark = pytest.mark.filterwarnings(DHW_DEMAND_UNMET)
+pytestmark = pytest.mark.filterwarnings(DHW_DEMAND_UNMET, DYNAMIC_BELOW_DUTY)
 
 T_SUP = 15.0
 

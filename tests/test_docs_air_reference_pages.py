@@ -21,6 +21,7 @@ import warnings
 from pathlib import Path
 
 import pytest
+from CoolProp.CoolProp import PropsSI
 
 import tmhp
 import tmhp.compressor_efficiency as compressor_efficiency
@@ -196,6 +197,46 @@ def test_the_compressor_paragraph_names_the_scale_and_the_calibration(reference_
     # The calibration fits that scale: it builds the machine from one.
     make_model = inspect.signature(getattr(tmhp, calibration)).parameters["make_model"]
     assert f"[{scale_class.__name__}]" in str(make_model.annotation)
+
+
+#: Where the heating of the suction gas inside the shell sits (#171), with the density it would take off again.
+SHELL_HEATING = (
+    "State 1 is the gas at the compressor inlet, with the superheat it has at the evaporator outlet "
+    "(``dT_superheat``): no heat is taken up in the suction line. In a compressor whose suction gas cools the motor, "
+    "the gas warms further inside the shell before it reaches the compression chamber. The maps already contain that "
+    "heating. ``rho_1``, ``h_1`` and ``h_2s`` of each fitted point are those at the measured suction temperature, so "
+    "the flow lost because the gas in the chamber is thinner is part of ``eta_v``, and the extra work is part of "
+    "``eta_ov``. Adding the heating to ``dT_superheat`` would count it twice: for {w} evaporating at {} °C, {} K of "
+    "superheat instead of {} K lowers the density by {} %, and ``eta_v`` already has the flow lost that way."
+)
+
+
+def test_the_shell_heating_is_in_the_maps_and_not_in_the_superheat(reference_page: str) -> None:
+    ref, evaporating, warmer, colder, drop = _read(reference_page, SHELL_HEATING)
+
+    def density(superheat: str) -> float:
+        T_evap_K = _value(evaporating) + 273.15
+        pressure = PropsSI("P", "T", T_evap_K, "Q", 1, ref)
+        return PropsSI("D", "P", pressure, "T", T_evap_K + _value(superheat), ref)
+
+    _quotes(drop, 100.0 * (1.0 - density(warmer) / density(colder)), "shared/compressor.rst, density lost to 20 K")
+    # Each fitted point reads its inlet state at the measured suction temperature, not at the evaporator's.
+    compressor = json.loads((ARCHIVE / "coefficients.json").read_text())["compressor"]
+    displacement = float(compressor.split(" cm3/rev")[0])
+    with (ARCHIVE / "ossorio_thesis_r290_134.csv").open() as rows:
+        measured = {row["point_id"]: row for row in csv.DictReader(rows)}
+    with (ARCHIVE / "points.csv").open() as rows:
+        fitted = {row["point_id"]: float(row["eta_v"]) for row in csv.DictReader(rows)}
+    assert set(fitted) == set(measured)
+    for name, row in measured.items():
+        pressure = PropsSI("P", "T", float(row["Tevap_C"]) + 273.15, "Q", 1, "R290")
+        rho_1 = PropsSI("D", "P", pressure, "T", float(row["Tsuc_C"]) + 273.15, "R290")
+        swept = rho_1 * displacement * 1e-6 * float(row["speed_rps"])
+        assert fitted[name] == pytest.approx(float(row["mdot_g_s"]) * 1e-3 / swept, rel=1e-6), name
+    # The cycle's inlet state has the superheat of the evaporator outlet.
+    model = tmhp.AirSourceHeatPumpBoiler()
+    row = model.analyze_steady(T_tank_w=50.0, T0=7.0, Q_ref_tank=model.hp_capacity, return_dict=True)
+    assert row["T_ref_cmp_in [°C]"] - row["T_ref_evap_sat [°C]"] == pytest.approx(row["dT_ref_superheat [K]"], abs=1e-6)
 
 
 #: What an explicit rated speed leaves the reference solve, with the default boiler's figures.

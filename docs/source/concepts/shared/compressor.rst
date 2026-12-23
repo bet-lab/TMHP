@@ -285,6 +285,18 @@ compressor input is ``compressor_scale``, a
 its range -- ``eta_v > 0``, ``0 < eta_ov <= 1``, ``0 <= f_loss < 1``
 -- makes the operating point infeasible; nothing is clipped.
 
+State 1 is the gas at the compressor inlet, with the superheat it has at the
+evaporator outlet (``dT_superheat``): no heat is taken up in the suction line.
+In a compressor whose suction gas cools the motor, the gas warms further inside
+the shell before it reaches the compression chamber. The maps already contain
+that heating. ``rho_1``, ``h_1`` and ``h_2s`` of each fitted point are those at
+the measured suction temperature, so the flow lost because the gas in the
+chamber is thinner is part of ``eta_v``, and the extra work is part of
+``eta_ov``. Adding the heating to ``dT_superheat`` would count it twice: for R32
+evaporating at 0 °C, 25 K of superheat instead of 5 K lowers the density by
+10.6 %, and ``eta_v`` already has the flow lost that way. The shell heating of
+a particular compressor belongs in its ``compressor_scale``.
+
 The maps take the shaft speed ``rps`` [rev/s] as an absolute speed; nothing is
 read relative to ``rps_rated``. When omitted, the reference state solves the
 speed delivering ``hp_capacity`` and its ``m_dot_ref_rated`` at the family's

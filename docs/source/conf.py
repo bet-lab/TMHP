@@ -360,6 +360,7 @@ moved_sections = {
 # too. Each old id, mapped to the id of the renamed heading, stays on the heading as a second id
 # (``_keep_renamed_ids``), so a bookmark of the heading still opens it.
 renamed_sections = {
+    "concepts/models/gshp": {"cop-boundary": "what-the-cop-includes"},
     "concepts/models/gshpb": {
         "stc-preheat": "the-solar-preheat-circuit",
         "stc-tank-loop": "the-solar-tank-loop",

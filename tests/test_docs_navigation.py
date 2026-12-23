@@ -201,6 +201,7 @@ MOVED_SECTIONS = {
 
 #: Renamed headings that keep their old id as a second id: (page, old id) and the id of the renamed heading.
 RENAMED_SECTIONS = {
+    ("concepts/models/gshp", "cop-boundary"): "what-the-cop-includes",
     ("concepts/models/gshpb", "stc-preheat"): "the-solar-preheat-circuit",
     ("concepts/models/gshpb", "stc-tank-loop"): "the-solar-tank-loop",
     ("concepts/models/gshpb", "pv-ess"): "solar-power-and-a-battery",
@@ -327,7 +328,11 @@ def test_each_moved_section_left_a_page_that_still_links_its_new_page(source: st
     names = {f"/{page}"}  # a link from the docs root, or one relative to a page in the same folder
     if posixpath.dirname(page) == posixpath.dirname(source):
         names.add(posixpath.basename(page))
-    assert any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
+    # A link to a label of the new page names it as well: the label moved with its text.
+    target = (DOCS / f"{page}.rst").read_text(encoding="utf-8")
+    labels = "|".join(map(re.escape, re.findall(r"^\.\. _([\w-]+):$", target, re.M))) or "(?!)"
+    by_label = re.search(rf":ref:`(?:(?:{labels})`|[^`]*<(?:{labels})>`)", text)
+    assert by_label or any(f":doc:`{name}`" in text or f"<{name}>`" in text for name in names), (source, page)
 
 
 def test_the_moved_sections_follow_their_anchors_in_the_browser() -> None:

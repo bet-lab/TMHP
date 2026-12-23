@@ -334,17 +334,23 @@ def test_g_function_lag_time_does_not_depend_on_the_constructor_step(gshpb_page:
 # ---------------------------------------------------------------------------
 
 
-def test_gshp_heating_example_comment(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
-    leaves, cop = _comment_figures(gshp_page, "gshp.analyze_steady(Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0)")
+def test_gshp_heating_at_nameplate(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
+    cop, leaves = _sentence(
+        gshp_page,
+        "The default 4 kW machine has a system COP of {} at nameplate from a 0 °C borehole wall, and its liquid leaves "
+        "at {} °C.",
+    )
     row = gshp.analyze_steady(Q_r_iu=-4000.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
-    _quotes(leaves, row["T_bhe_f_in [°C]"], "gshp.rst, liquid leaving at 4 kW")
+    _quotes(leaves.replace("−", "-"), row["T_bhe_f_in [°C]"], "gshp.rst, liquid leaving at 4 kW")
     _quotes(cop, row["cop_sys [-]"], "gshp.rst, system COP at 4 kW")
-    (nameplate,) = _sentence(gshp_page, "has a system COP of {} at nameplate.")
-    _quotes(nameplate, row["cop_sys [-]"], "gshp.rst, system COP at nameplate")
+    water = GroundSourceHeatPump(source_fluid="water").analyze_steady(
+        Q_r_iu=-4000.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0
+    )
+    assert water["failure_reason"] == "source_fluid_freezing"
 
 
 def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
-    rows = _table(gshp_page, "4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall")
+    rows = _table(gshp_page, ".. dropdown:: Four requests at the bottom of the range")
     keys = {
         "Q_ref_iu": "Q_ref_iu [W]",
         "E_tot": "E_tot [W]",
@@ -372,7 +378,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     (floor,) = _sentence(gshp_page, "The least the speed floor delivers is about {} kW in heating from a 0 °C")
     off = gshp.analyze_steady(Q_r_iu=-200.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
     _quotes(floor, off["Q_min [W]"] / 1000.0, "gshp.rst, least delivery of the speed floor")
-    # The sentence under the table repeats two of its cells.
+    # The sentence above the table repeats two of its cells.
     lowest, higher, at = _sentence(gshp_page, "and the COP falls ({} against {} at {} kW).")
     assert at == "2"
     assert (lowest, higher) == (rows["1 065 W (just above ``Q_min``)"][2], rows["2 000 W"][2])

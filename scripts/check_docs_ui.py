@@ -273,7 +273,7 @@ def model_bookmarks(page: Page) -> None:
         ("ashp", 8, "Electricity of a heating season", frost),
         ("ashpb", 2, "Outdoor unit", "models/ashpb"),
         ("ashpb", 3, "The default 15 kW unit delivering 8 kW", frost),
-        ("ashpb", 4, "pv_ess_energy_balance.svg", "shared/subsystems"),
+        ("ashpb", 4, "State of charge", "shared/subsystems"),
         ("gshp", 1, "4 kW R32 unit, heating at 20 °C", "models/gshp"),
         ("gshpb", 2, "g_function_curve.svg", "models/gshpb"),
     ):
@@ -293,6 +293,7 @@ def model_bookmarks(page: Page) -> None:
 #: A heading whose text changed: its page, the old id it keeps (conf.py ``renamed_sections`` or an explicit
 #: label) and its new text.
 RENAMED_HEADINGS = (
+    ("concepts/models/gshp.html", "cop-boundary", "What the COP includes"),
     (
         "concepts/refrigerant-and-coolprop.html",
         "subcritical-operation-r32-r290-r410a-r134a",

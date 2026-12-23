@@ -521,6 +521,17 @@ def test_the_certified_chart_holds_the_trajectory_and_the_band(
     assert f"rises from {trajectory.cop['A']:.2f} at A to {trajectory.cop['D']:.2f} at D" in text, HINT
 
 
+def test_the_page_counts_the_certified_records_as_the_data_does(page: str) -> None:
+    """The units behind the grey area of the chart are those of one application, not of the whole source."""
+    records = pd.read_csv(KEYMARK).groupby("application").n.agg(["min", "max"])
+    assert (records["min"] == records["max"]).all(), "the four points of an application are read from the same records"
+    low, medium = records.at["low", "max"], records.at["medium", "max"]
+    text = _flat(page)
+    assert f"against {low:,} certified units" in text
+    assert f"The chart reads the {low:,} records of the low-temperature application" in text
+    assert f"the source holds {low + medium:,} records" in text
+
+
 def test_delivered_callout_quotes_the_trajectory(page: str, trajectory: pd.DataFrame) -> None:
     text = _flat(page)
     d, b = trajectory.loc["D"], trajectory.loc["B"]

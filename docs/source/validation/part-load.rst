@@ -173,16 +173,16 @@ Against certified units
 EN 14825 rates a unit at four points, A to D, and lowers the flow temperature
 with the load: 34, 30, 27 and 24 °C for underfloor heating. The load and the
 temperature lift fall together, so COP climbs all the way to the lightest point.
-**97.3 %** of the certified models declare a higher COP at D than at C.
+**97.3 %** of the certified units declare a higher COP at D than at C.
 
 .. chart:: xy-chart
     :data: part-load-certified
     :name: part-load-certified-chart
     :alt: Upper plot, COP at the four points of EN 14825. The model rises from 2.99 at A to 7.47 at D, inside the middle 80 % of the certified units. Lower plot, the heat the unit delivers against the heat the point asks for. At D it delivers 3.31 kW where 0.90 kW is required.
 
-    The 9 kW R32 ASHPB sized for a design load of 6 kW, against 9,162 certified
-    air-to-water models. The grey area spans the 10th to the 90th percentile.
-    Average climate, low-temperature application.
+    The 9 kW R32 ASHPB sized for a design load of 6 kW, against 9,062 certified
+    units. The grey area spans the 10th to the 90th percentile. Average climate,
+    low-temperature application.
 
 The modelled trajectory rises monotonically A → D and sits inside the certified
 band at all four points. The model sits between the 25th percentile and the
@@ -191,17 +191,20 @@ data were not used to fit the compressor maps or to choose their form.
 
 At C and D the unit cannot modulate down to the load of the test point and
 delivers more, 3.31 kW where 0.90 kW is required at D. Certified units do the
-same: 55 % of the records declare a *higher* heat output at D than at C, which
-is the sign of a unit at its speed floor.
+same: 55 % of the certified records, over the low- and the medium-temperature
+application, declare a *higher* heat output at D than at C, which is the sign of
+a unit at its speed floor.
 
 .. dropdown:: The certified records and their source
 
     Heat Pump Keymark is European third-party certification: an accredited
     laboratory measures to the standard and the declared values are published.
-    The percentiles are read from 18,106 certified records for 9,162 air-to-water
-    models of 169 manufacturers, and 96.9 % of the models rise at every single
-    step from A to D. "W35" and "W55" name an *application* and not a fixed flow
-    temperature.
+    The chart reads the 9,062 records of the low-temperature application, one for
+    each unit, and the COP of 96.9 % of them rises at every single step from A to
+    D. With the medium-temperature application the source holds 18,106 records of
+    9,162 models from 169 manufacturers. 94 % of the records are of units that
+    take their heat from air, and the others take it from brine or water. "W35"
+    and "W55" name an *application* and not a fixed flow temperature.
 
     The percentiles are ``validation/data/keymark_en14825_summary.csv``.
     Rebuilding them with

@@ -1,4 +1,4 @@
-"""The four part-load points of EN 14825: the model against the certified air-to-water units, and the heat it delivers."""
+"""The four part-load points of EN 14825: the model against the certified units, and the heat it delivers."""
 
 from __future__ import annotations
 

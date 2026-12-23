@@ -72,14 +72,14 @@ The cycles, side by side
 ========================
 
 Read the upper horizontal segment of each cycle against the common
-logarithmic pressure scale. The condensing pressures are **3.88 MPa
-for R32**, **2.09 MPa for R290**, **3.79 MPa for R410A** and **1.66 MPa
+logarithmic pressure scale. The condensing pressures are **3.89 MPa
+for R32**, **2.10 MPa for R290**, **3.81 MPa for R410A** and **1.66 MPa
 for R134a**. R290 runs at just over half the R32 pressure. R134a
 has the lowest pressure on both sides of this cycle.
 
 .. figure:: ../_static/refrigerant_compare_ph.svg
-    :alt: Four pressure–enthalpy cycles. System COP is 2.41 for R32,
-        2.48 for R290, 2.31 for R410A and 2.46 for R134a.
+    :alt: Four pressure–enthalpy cycles. System COP is 2.33 for R32,
+        2.41 for R290, 2.23 for R410A and 2.38 for R134a.
     :align: center
     :width: 100%
 

@@ -46,7 +46,7 @@ def test_first_run_output_matches_both_the_plot_and_the_transcript(capsys):
     assert row["capacity_clamped"] is None
     assert row["T_tank_w [°C]"] == 55 and row["T0 [°C]"] == 5
     assert row["Q_ref_tank [W]"] == pytest.approx(8000)
-    assert row["cop_sys [-]"] == pytest.approx(2.49, abs=0.005)
+    assert row["cop_sys [-]"] == pytest.approx(2.41, abs=0.005)
     assert row["cop_ref [-]"] == pytest.approx(row["Q_ref_tank [W]"] / row["E_cmp [W]"])
     assert row["defrost_fraction [-]"] > 0
     output = capsys.readouterr().out.strip()

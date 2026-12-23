@@ -2282,7 +2282,7 @@ def test_a_boiling_stop_of_a_model_is_not_flagged_as_withheld():
 # ---- a limit between the three points of the check ----
 
 #: The final review's case: the default R290 water-source unit with a discharge limit of 97 degC and a
-#: compressor whose efficiency dips around 35 rev/s. At the knee (49.1 rev/s), the middle (31.2 rev/s)
+#: compressor whose efficiency dips around 35 rev/s. At the knee (49.5 rev/s), the middle (31.2 rev/s)
 #: and the stop (15.0 rev/s) of the stretch at 16 degC source water the cycle delivers the condensing limit's duty;
 #: between the knee and the middle (seen from 69.35 to 70.26 degC) the discharge limit holds it below that.
 #: The dip is on eta_ov with the map's f_loss: eta_ov = (0.8 - 0.4 exp(-((N - 35) / 3)^2)) (1 - f_loss), the

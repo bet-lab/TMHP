@@ -26,6 +26,35 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- The suction superheat is `dT_superheat` at every operating point of every
+  model ([#373](https://github.com/bet-lab/TMHP/issues/373)). It was lowered
+  where the evaporator approach was below `dT_superheat + dT_hx_min` (5.5 K by
+  default), which happens at part load. Such a duty now runs at that smallest
+  approach, with a lower evaporating temperature, and the unit does not stop
+  for it. The heating COP at part load is lower: the default air-to-air unit
+  at 7/20 °C and 1600 W has 5.53, 2.8 % less than 5.69. Full load moves little,
+  and air-to-air cooling hardly at all. Air-source units reach their discharge
+  or pressure-ratio limit sooner in cold air: a 15 kW R32 boiler is off against
+  a 55 °C tank below −3 °C outdoor, where it ran down to −9 °C, and the default
+  air-to-air unit (R32) heating a 20 °C room is off below −28 °C, where it ran
+  down to −34 °C. GSHPB, WSHPB and GSHP run some small duties that were off. A
+  smaller `dT_superheat` comes closer to the former results; no setting
+  reproduces them exactly. The subcooling is still lowered where the condenser
+  approach does not admit it. The catalogue errors hardly move (air-to-air
+  heating bias −8.0 to −8.3 %, air-to-water +1.1 % as before), but the EN 14825
+  comparison is further off: at point B the 9 kW R32 boiler has a COP of 3.93,
+  where it had 4.14, and none of the 30 runs passes the check on the level of
+  the four COPs, where 20 did.
+- **Breaking:** `failure_detail` no longer takes the value
+  `"outdoor_coil_excess_at_min_airflow"`
+  ([#373](https://github.com/bet-lab/TMHP/issues/373)): an ASHPB outdoor coil
+  that could take more heat than the cycle at its smallest airflow runs with
+  area to spare. In the same state `source_hx_residual [W]` is negative,
+  `Q_HX_available [W]` exceeds `Q_ref_required [W]` with `hx_feasible` true,
+  `ground_balance` is `"slack_bound"` in heating, and `UA_ou [W/K]`,
+  `NTU_ou [-]` and `epsilon_ou [-]` are those of the area in use. A
+  `dT_superheat + dT_hx_min` that leaves no evaporator approach below the
+  largest one the models try raises `ValueError`.
 - **Breaking:** the suction is dry at the set superheat by default in every
   model ([#357](https://github.com/bet-lab/TMHP/issues/357)). `x_suction_min`,
   which was 0.9 and let the superheat fall and the suction turn wet to hold the
@@ -33,11 +62,11 @@ behind a change are in its issue or pull request, not here.
   `"auto"` and `None` leave the suction dry. A point whose discharge is above
   `T_dis_max` then runs at a smaller duty
   (`capacity_binding="discharge_temperature"`) or is off with
-  `failure_reason="discharge_temp_above_max"`. R32 boilers move most: a 15 kW
-  unit asked for 15 kW against a 55 °C tank at −7 °C outdoor delivers 7.4 kW.
-  R410A boilers deliver less at the coldest hot-water points (11.5 kW against
-  that tank at −15 °C), and R717 boilers are off at points where they ran (a
-  45 °C tank at 0 °C). `x_suction_min=0.9` restores the former control.
+  `failure_reason="discharge_temp_above_max"`. R717 and R32 boilers lose most:
+  asked for 15 kW, a 15 kW R717 unit is off against a 45 °C tank at 0 °C
+  outdoor and an R32 unit against a 55 °C tank at −7 °C, where both ran. R410A
+  boilers deliver less at the coldest hot-water points (8.5 kW against a 55 °C
+  tank at −15 °C). `x_suction_min=0.9` restores the former control.
   `x_suction_min=1` used to lower the superheat only; it now switches the
   control off.
 - **Breaking:** the result key `x_ref_cmp_in [-]`, the vapour quality at the

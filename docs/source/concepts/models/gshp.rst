@@ -210,30 +210,30 @@ diagnostic (NaN on every other row).
      - NaN
      - 0 W
      - 200 W
-   * - 1 000 W
+   * - 900 W
      - 0 W (off)
      - 0 W
      - NaN
      - 0 W
-     - 1 000 W
-   * - 1 065 W (just above ``Q_min``)
-     - 1 065 W
-     - 356 W
-     - 3.00
-     - 755 W
+     - 900 W
+   * - 960 W (just above ``Q_min``)
+     - 960 W
+     - 343 W
+     - 2.81
+     - 661 W
      - 0 W
    * - 2 000 W
      - 2 000 W
-     - 511 W
-     - 3.96
-     - 1 565 W
+     - 534 W
+     - 3.79
+     - 1 546 W
      - 0 W
 
-The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
+The least the speed floor delivers is about 0.96 kW in heating from a 0 °C
 borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-room) — 27 % and 28 % of the nameplate. Just above it the only operating
+room) — 24 % and 28 % of the nameplate. Just above it the only operating
 points turn the indoor fan down to its smallest airflow, and the COP falls
-(3.00 at 1 065 W against 3.96 at 2 kW).
+(2.81 at 960 W against 3.79 at 2 kW).
 
 **In a dynamic run** a step without an operating point is an off step:
 it adds no load to the ground history, and the borehole recovers through it as

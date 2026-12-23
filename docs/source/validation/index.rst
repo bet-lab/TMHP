@@ -5,7 +5,7 @@ Validation
 Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue
 operating points. 489 points are scored. 244 more, from two catalogues
 rated to another standard, are shown but not scored. 24 points are not
-evaluated: on 17 the model falls short of the published capacity and on 7 it
+evaluated: on 13 the model falls short of the published capacity and on 11 it
 does not run, so they have no comparable COP.
 
 .. container:: next-steps
@@ -230,13 +230,13 @@ parity pages with three properties of those maps:
         cycle represents
     * - ASHPB, injection, 4 units
       - 5.8 %
-      - −1.3 %
+      - −1.4 %
       - 51 / 60
       - Scroll compressors with vapour or flash injection, which the
         single-stage cycle does not represent; reported, not corrected
     * - ASHP, Daikin, 5 units
       - 12.3 %
-      - −11.8 %
+      - −11.9 %
       - 360 / 360
       - EN 14511; low in cooling and in heating
     * - Daikin cooling
@@ -246,12 +246,12 @@ parity pages with three properties of those maps:
       - Low at every outdoor temperature, least at 40 °C
     * - Daikin heating
       - 9.0 %
-      - −8.0 %
+      - −8.3 %
       - 180 / 180
       - Low at every outdoor temperature but −15 °C, frosting or not
     * - Daikin heating at or below −7 °C
-      - 7.3 %
-      - −4.2 %
+      - 7.0 %
+      - −5.0 %
       - 60 / 60
       - Low at −10 °C, optimistic at −15 °C
     * - ASHP, Fujitsu, 2 units

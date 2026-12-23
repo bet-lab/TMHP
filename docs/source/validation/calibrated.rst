@@ -37,28 +37,28 @@ shape factors are free; ``k_v`` and ``k_f`` are unidentified on every unit.
       - 10/15
       - default
       - --
-      - 4.62 → 4.62
-      - +1.43 → +1.43
+      - 4.60 → 4.60
+      - +1.41 → +1.41
       - 0.054 → 0.054
     * - WH-MXC16J9E8
       - 10/15
       - default
       - --
-      - 12.53 → 12.53
-      - +12.53 → +12.53
+      - 12.51 → 12.51
+      - +12.51 → +12.51
       - 0.128 → 0.128
     * - WH-UQ09HE8
       - 15/15
       - L0
       - ``k_ov`` 0.888
-      - 3.86 → 3.44
-      - −2.86 → +0.04
+      - 3.88 → 3.45
+      - −2.88 → +0.04
       - 0.051 → 0.046
     * - WH-UQ12HE8
       - 15/15
       - default
       - --
-      - 4.52 → 4.52
+      - 4.51 → 4.51
       - +1.40 → +1.40
       - 0.052 → 0.052
     * - WH-UQ16HE8
@@ -72,23 +72,23 @@ shape factors are free; ``k_v`` and ``k_f`` are unidentified on every unit.
       - 15/15
       - default
       - --
-      - 9.37 → 9.37
-      - −5.50 → −5.50
-      - 0.107 → 0.107
+      - 9.46 → 9.46
+      - −5.65 → −5.65
+      - 0.108 → 0.108
     * - WH-WXG12ME8
       - 15/15
       - default
       - --
-      - 4.13 → 4.13
-      - −1.93 → −1.93
-      - 0.053 → 0.053
+      - 4.25 → 4.25
+      - −2.08 → −2.08
+      - 0.055 → 0.055
     * - WH-WXG16ME8
       - 12/15
       - M1
-      - ``k_ov`` 1.029, ``delta_N`` +33.2 rev/s
-      - 5.06 → 2.70
-      - +4.94 → +0.09
-      - 0.072 → 0.041
+      - ``k_ov`` 1.030, ``delta_N`` +33.1 rev/s
+      - 5.03 → 2.67
+      - +4.92 → +0.07
+      - 0.072 → 0.040
     * - Samsung EHS Mono HT Quiet R32 14 kW
       - 9/15
       - default
@@ -97,24 +97,24 @@ shape factors are free; ``k_v`` and ``k_f`` are unidentified on every unit.
       - −1.50 → −1.50
       - 0.046 → 0.046
 
-Pooled over the 129 fitted rows, MAPE falls from 6.32 to 6.05 % and the bias
-goes from +1.11 to +1.00 %; the cross-validated ln-RMSE from 0.081 to 0.079.
+Pooled over the 129 fitted rows, MAPE falls from 6.34 to 6.07 % and the bias
+goes from +1.07 to +0.96 %; the cross-validated ln-RMSE from 0.081 to 0.079.
 The MAPE and bias are of the fit to all rows of a unit; the cross-validated
 value is the one that judges a stage. One unit adopts the level ``k_ov``
 alone (WH-UQ09HE8); WH-WXG16ME8 adopts a shift of the peak speed as well;
 the other eight keep the default maps (cross-validated gain below 10 %, or no
 factor identified). WH-MXC16J9E8, the outlier at +12.5 %, is among them. A
-level ``k_ov`` of 1.18 fits its rows to 7.7 % MAPE, but its cross-validated
+level ``k_ov`` of 1.17 fits its rows to 7.7 % MAPE, but its cross-validated
 ln-RMSE is above the default maps' (0.175 against 0.128). One of the five
 folds holds out the A2/W60 row with one other; the factor fitted on the
 remaining eight rows is 1.37, and with it the model falls short of the
 published duty on that row (``capacity_short``). The failed row takes the
 fixed residual of 0.5, which on its own gives a cross-validated ln-RMSE of
-0.158, above the default maps' 0.128; the other nine rows score 0.079
+0.158, above the default maps' 0.128; the other nine rows score 0.078
 without it. A larger ``k_ov`` leaves the cold rows short of their duty on
-WH-UQ16HE8 as well (A−15/W50 and A−15/W55 from about 1.1): with the suction
-dry at its superheat the compressor flat out has little capacity to spare
-there, so the fit of its level stays near 1 and is refused. Shift stages
+WH-UQ16HE8 as well (A−15/W55 from about 1.05, A−15/W50 from about 1.2): with
+the suction dry at its superheat the compressor flat out has little capacity to
+spare there, so the fit of its level stays near 1 and is refused. Shift stages
 are mostly refused because ``delta_N`` runs to its bound or gains little: a
 heating table of 15 rows at a few duties locates the level of ``eta_ov``
 well but says little about its shape. The ASHP (air-to-air) catalogues are

@@ -347,7 +347,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     }
     header = [cell.strip("`") for cell in rows["Request"]]
     assert header == list(keys)
-    requests = {"200 W": 200.0, "1 000 W": 1000.0, "1 065 W (just above ``Q_min``)": 1065.0, "2 000 W": 2000.0}
+    requests = {"200 W": 200.0, "900 W": 900.0, "960 W (just above ``Q_min``)": 960.0, "2 000 W": 2000.0}
     assert list(rows)[1:] == list(requests)
     for label, request in requests.items():
         row = gshp.analyze_steady(Q_r_iu=-request, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
@@ -360,7 +360,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
                 _quotes(re.sub(r"[ W]|\(off\)", "", cell), number, f"gshp.rst, off row, {label}, {name}")
             else:
                 _quotes(re.sub(r"[ W]", "", cell), number, f"gshp.rst, speed-floor table, {label}, {name}")
-        if request < 1065.0:
+        if request < 960.0:
             assert row["failure_reason"] == "compressor_min_speed" and row["Q_unmet [W]"] == request
     (floor,) = _sentence(gshp_page, "The least the speed floor delivers is about {} kW in heating from a 0 °C")
     off = gshp.analyze_steady(Q_r_iu=-200.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)

@@ -4,8 +4,8 @@ Simulate a day of hot water use
 
 Run an ASHPB (air-to-water) for one day. The tank
 starts at 55 °C and supplies 100 L of domestic hot water (DHW) in
-two draws. The compressor starts four times. Why does it sometimes
-reduce its output even though every draw is met?
+two draws. The compressor starts 14 times, 12 of them in the cold morning.
+Why does it reduce its output and stop there, even though every draw is met?
 
 Follow the tank through the day
 ===============================
@@ -15,8 +15,9 @@ Follow the tank through the day
 
 .. figure:: ../_static/dynamic_24h_timeseries.svg
     :figclass: day-static
-    :alt: Two draw peaks at 07:00 and 19:00, four bursts of heating
-        between 53 and 58 °C, and cumulative system COP ending at 2.43.
+    :alt: Two draw peaks at 07:00 and 19:00, a morning heating run broken
+        into short pieces and two evening runs between 53 and 58 °C, and
+        cumulative system COP ending at 2.40.
     :align: center
     :width: 100%
 
@@ -25,11 +26,14 @@ Follow the tank through the day
     COP divides heat delivered to the tank by total electricity since
     midnight.
 
-At **06:15** the condensing temperature limit reduces the heat rate.
-The boiler still delivers 14.92 kW and the tank continues to warm.
-At **07:00** the morning draw peaks, but the tank can supply it with
-the compressor off. The first evening start is at **18:11**. The warmer
-outdoor air lets the boiler deliver similar heat with less electricity.
+At **06:12** the boiler starts in outdoor air of −2.6 °C. R32 reaches its
+150 °C discharge limit there, so the boiler heats at a reduced duty: 13.3 kW
+in the first full minute, 8.2 kW at 06:15. With the tank at 56.1 °C no duty
+keeps the discharge below the limit, and the unit stops short of the upper
+bound. Until **07:29** it runs a minute at a time, whenever the tank has
+cooled or the air has warmed enough. The morning draw peaks at **07:00**, and
+the tank supplies it. The first evening start is at **18:03**. In the warmer
+outdoor air the boiler delivers its full 15 kW with less electricity.
 
 The default thermostat requests 60–65 °C. For R32 the 65 °C condensing
 limit and the 7.01 K heat exchanger approach shift the effective tank
@@ -118,18 +122,22 @@ Inspecting the run
    print(limits["limited_steps [-]"], limits["limited_bindings"])
    print(limits["Q_dhw_unmet [kWh]"])
 
-The 100 L day delivers **3.66 kWh** to the tank and uses **1.51 kWh**
-of electricity for a **system COP of 2.43**. Each heat and power value
+The 100 L day delivers **3.58 kWh** to the tank and uses **1.49 kWh**
+of electricity for a **system COP of 2.40**. Each heat and power value
 already includes the fraction of the minute the compressor ran. Multiply
 the sum by the step duration once. A row's ``cop_sys [-]`` is defined
 only while the compressor runs. The cumulative ratio stays constant
 while the unit is off and is undefined before the first start.
 
-All 1,440 rows report ``failure_reason="none"``. During ten minutes of
-the cold morning the compressor runs at reduced duty because its
-discharge temperature reaches ``T_dis_max``
-(``capacity_binding="discharge_temperature"``). The tank still meets the entire hot-water request,
-so unmet DHW heat is 0 kWh. Compare :ref:`hot-water-service` and
+In 15 minutes of the cold morning the compressor runs at reduced duty because
+its discharge temperature reaches ``T_dis_max``
+(``capacity_binding="discharge_temperature"``). In 63 others the thermostat
+calls for heat and no duty stays below the limit: the unit is off with
+``failure_reason="discharge_temp_above_max"``, and the next step tries again.
+The other 1,377 rows report ``"none"``. The tank still meets the entire
+hot-water request, so unmet DHW heat is 0 kWh. With the default refrigerant,
+R290 (leave out ``ref="R32"``), the same code runs the day in five starts
+without reaching a limit, and the thermostat keeps its 60–65 °C. Compare :ref:`hot-water-service` and
 :doc:`/results/failure-reasons` for these two diagnostics.
 
 Where to go next

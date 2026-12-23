@@ -53,6 +53,7 @@ extensions = [
     "result_keys",
     "failure_reasons",
     "system_diagram",
+    "api_folds",
 ]
 
 autosummary_generate = True
@@ -619,7 +620,8 @@ def _current_signature(
     """Sign a model with its current arguments; the older ones get their own table.
 
     The arguments after the first older one are marked keyword-only: the signature as shown no longer gives
-    their positions.
+    their positions. The entry of the constructor stands below the one of its class and tables the same arguments,
+    so it does not list them again.
     """
     model = _documented_model(what, name, obj)
     if model is None:
@@ -628,6 +630,8 @@ def _current_signature(
 
     import tmhp
 
+    if what == "method" and _tables_its_constructor("class", getattr(tmhp, model)):
+        return "(…)", None
     older = _older_arguments(model)
     parameters: list[inspect.Parameter] = []
     keyword_only = False
@@ -720,6 +724,20 @@ def _constructor_tables(_app: Sphinx, what: str, name: str, _obj: object, _optio
         ]
 
 
+#: Stands for the colon of an attribute's first line while napoleon reads it.
+_COLON = "\ue000"
+
+
+def _hide_colon(_app: Sphinx, what: str, _name: str, _obj: object, _options: object, lines: list[str]) -> None:
+    """Keep napoleon from reading "Failure reason: the cycle has no solution." as a type and its description."""
+    if what in {"attribute", "data", "property"} and lines:
+        lines[0] = lines[0].replace(":", _COLON)
+
+
+def _show_colon(_app: Sphinx, _what: str, _name: str, _obj: object, _options: object, lines: list[str]) -> None:
+    lines[:] = [line.replace(_COLON, ":") for line in lines]
+
+
 def _tables_its_constructor(what: str, obj: object) -> bool:
     """Whether a documented class is a model whose constructor docstring groups its arguments."""
     if what != "class" or getattr(obj, "__name__", "") not in _DEPRECATED_SCOPES:
@@ -777,6 +795,8 @@ def setup(app: Sphinx) -> None:
     # Before napoleon and sphinx-autodoc-typehints (500), and after them.
     app.connect("autodoc-process-docstring", _constructor_tables, priority=400)
     app.connect("autodoc-process-docstring", _drop_type_fields, priority=600)
+    app.connect("autodoc-process-docstring", _hide_colon, priority=400)
+    app.connect("autodoc-process-docstring", _show_colon, priority=600)
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
     app.connect("doctree-read", _keep_renamed_ids)

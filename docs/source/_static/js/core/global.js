@@ -140,13 +140,18 @@
     (link || image).after(controls);
   }
 
-  /** Open the folds around the place an address points to and bring it into view; not every browser does. */
+  /**
+   * Open the folds around the place an address points to and bring it into view; not every browser does.
+   * An entry of the API reference with one fold of its own shows that too.
+   */
   function revealTarget() {
     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     const folds = [];
     for (let fold = target?.closest("details"); fold; fold = fold.parentElement.closest("details")) {
       if (!fold.open) folds.push(fold);
     }
+    const own = target?.closest("dt.sig")?.parentElement.querySelectorAll(":scope > dd > .api-fold") ?? [];
+    if (own.length === 1 && !own[0].open) folds.push(own[0]);
     if (!folds.length) return;
     folds.forEach(fold => { fold.open = true; });
     target.scrollIntoView();

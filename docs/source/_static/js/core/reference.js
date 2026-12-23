@@ -86,6 +86,26 @@
     }
   }
 
+  /** Give a page of the API reference one button for all its folds, to read it through or to search it. */
+  function openAllFolds() {
+    const folds = [...document.querySelectorAll(".api-fold")];
+    const first = document.querySelector(".yue section > section");
+    if (folds.length < 4 || !first) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "open-folds";
+    /** The button opens the folds as long as one of them is closed. */
+    const label = () => { button.textContent = folds.every(fold => fold.open) ? "Close all details" : "Open all details"; };
+    button.addEventListener("click", () => {
+      const open = !folds.every(fold => fold.open);
+      folds.forEach(fold => { fold.open = open; });
+    });
+    folds.forEach(fold => fold.addEventListener("toggle", label));
+    label();
+    first.before(button);
+  }
+
   document.querySelectorAll(".reason-lookup").forEach(enableReasons);
   labelTables();
+  openAllFolds();
 })();

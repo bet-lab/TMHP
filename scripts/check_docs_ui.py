@@ -80,7 +80,7 @@ MODEL_PAGES = (
 
 
 def deprecated_arguments(page: Page) -> None:
-    """Each model is signed with its current arguments, and its older ones have their own table."""
+    """Each model is signed once with its current arguments, and its older ones have their own table."""
     for family, model in MODEL_PAGES:
         page.goto(BASE + f"api/models/{family}.html")
         found = page.evaluate(
@@ -98,7 +98,8 @@ def deprecated_arguments(page: Page) -> None:
             model,
         )
         signature, older = set(found["signature"]), found["older"]
-        assert signature and set(found["init"]) == signature, (family, found["init"])
+        # The constructor's entry tables the same arguments, so its line does not list them again.
+        assert signature and found["init"] == ["…"], (family, found["init"])
         assert older and len(set(older)) == len(older), (family, older)
         assert not signature.intersection(older), (family, signature.intersection(older))
         assert set(found["use"]) <= signature, (family, set(found["use"]) - signature)
@@ -106,7 +107,10 @@ def deprecated_arguments(page: Page) -> None:
 
 
 def constructor_parameters(page: Page, mobile: bool) -> None:
-    """Each constructor tables every current argument once, with an anchor, and stacks the tables on a phone."""
+    """Each constructor tables every current argument once, with an anchor, and stacks the tables on a phone.
+
+    A group of arguments is folded, and its line names them.
+    """
     for family, model in MODEL_PAGES:
         page.goto(BASE + f"api/models/{family}.html")
         page.evaluate("document.fonts.ready")
@@ -114,12 +118,17 @@ def constructor_parameters(page: Page, mobile: bool) -> None:
             r"""model => {
                 const entry = id => document.querySelector(`dt[id$="${id}"]`);
                 const init = entry(`.${model}.__init__`);
+                const folds = [...init.nextElementSibling.querySelectorAll(".api-fold")];
+                const open = folds.filter(fold => fold.open).length;
+                folds.forEach(fold => { fold.open = true; });
                 const tables = [...init.nextElementSibling.querySelectorAll("table.constructor-parameters")];
                 const rows = tables.flatMap(table => [...table.tBodies[0].rows]);
-                const fieldLists = entry => [...entry.nextElementSibling.children].filter(node =>
-                    node.matches("dl.field-list")).length;
+                const fieldLists = entry => entry.nextElementSibling.querySelectorAll(
+                    ":scope > dl.field-list, :scope > .api-fold > dl.field-list").length;
                 return {
-                    init: [...init.querySelectorAll(".sig-param > .n")].map(node => node.textContent),
+                    signature: [...entry(`.${model}`).querySelectorAll(".sig-param > .n")].map(node => node.textContent),
+                    open,
+                    named: folds.flatMap(fold => [...fold.querySelectorAll("summary code")].map(code => code.textContent)),
                     arguments: rows.map(row => row.cells[0].textContent.trim()),
                     ids: rows.map(row => row.id),
                     headers: tables.map(table => [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim())),
@@ -139,8 +148,9 @@ def constructor_parameters(page: Page, mobile: bool) -> None:
             model,
         )
         listed = found["arguments"]
-        assert listed and sorted(listed) == sorted(found["init"]), (family, set(listed) ^ set(found["init"]))
+        assert listed and sorted(listed) == sorted(found["signature"]), (family, set(listed) ^ set(found["signature"]))
         assert len(set(listed)) == len(listed), family
+        assert found["open"] == 0 and found["named"] == listed, (family, found["open"], found["named"])
         assert all(header == ["Argument", "Default", "Unit", "Meaning"] for header in found["headers"]), family
         assert len(set(found["ids"])) == len(found["ids"]), family
         assert all(anchor.startswith("argument-") for anchor in found["ids"]), family
@@ -153,6 +163,40 @@ def constructor_parameters(page: Page, mobile: bool) -> None:
                 assert table["content"] <= table["width"], (family, i, table)
             else:
                 assert table["display"] == "table", (family, i, table)
+
+
+def api_folds(page: Page) -> None:
+    """An API page opens as the list of its entries; an address opens what it points to, and one button the rest."""
+    from playwright.sync_api import expect
+
+    support, model = "api/support/heat-transfer.html", "api/models/ashpb.html"
+    opened = page.locator(".api-fold[open]")
+    for path in (support, model):
+        page.goto(BASE + path)
+        folds = page.locator(".api-fold").count()
+        assert folds >= 20, (path, folds)
+        expect(opened).to_have_count(0)
+        page.get_by_role("button", name="Open all details").click()
+        expect(opened).to_have_count(folds)
+        page.get_by_role("button", name="Close all details").click()
+        expect(opened).to_have_count(0)
+
+    ashpb = "tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler"
+    for path, target, folds in (
+        (support, "tmhp.air_properties.air_density", 1),
+        # The members of a class stand in its fold, without folds of their own.
+        (support, "tmhp.g_function.GFunction.step_mean", 1),
+        # A constructor that repeats its class stands at the class.
+        (support, "tmhp.g_function.GFunction.__init__", 1),
+        (model, "argument-AirSourceHeatPumpBoiler-V_cmp_ref", 1),
+        (model, f"{ashpb}.n_ou", 1),
+        # The constructor has a fold for each group of arguments, and none of them is meant.
+        (model, f"{ashpb}.__init__", 0),
+    ):
+        page.goto("about:blank")
+        page.goto(f"{BASE}{path}#{target}")
+        expect(opened).to_have_count(folds)
+        expect(page.locator(":target")).to_be_in_viewport()
 
 
 def touch_search(page: Page) -> None:
@@ -673,9 +717,11 @@ def model_tables(page: Page, mobile: bool) -> None:
         tables = page.locator(".yue table:not(figure table)").evaluate_all(r"""tables => tables.map(table => {
             const box = table.closest(".table-wrapper");
             const headers = [...table.tHead.rows[0].cells].map(cell => cell.textContent.trim());
+            // The name of a row heads it without a label, and so does the one value that explains it.
+            const headed = (row, i) => table.classList.contains("stack-term") && (i === 0 || row.cells.length === 2);
             const labelled = [...table.tBodies[0].rows].every(row => [...row.cells].every((cell, i) =>
                 cell.dataset.column === headers[i] && !headers[i].includes("\\(") &&
-                getComputedStyle(cell, "::before").content !== "none"));
+                (getComputedStyle(cell, "::before").content !== "none") !== headed(row, i)));
             return {display: getComputedStyle(table).display, labelled,
                     width: box.clientWidth, content: box.scrollWidth};
         })""")
@@ -1703,6 +1749,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         model_tables(page, mobile)
         deprecated_arguments(page)
         constructor_parameters(page, mobile)
+        api_folds(page)
         models(page)
         system_diagrams(page, mobile)
         figure_zoom(page)

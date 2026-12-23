@@ -324,6 +324,10 @@ html[data-color-mode="dark"] {
     --rx-gray-a12:  rgba(255, 255, 255, 0.929);
 }
 
+/* A link within a page jumps. The theme scrolls there smoothly, but it also moves its table of contents on the
+ * way, and that ends the scroll half way to a target in a fold. */
+html { scroll-behavior: auto; }
+
 /* Shibuya's tree uses a vertical rule for the nesting level. Keep the
  * active link in the text column, including wrapped chapter names. */
 .globaltoc li.toctree-l2.current { border-color: transparent; }
@@ -546,6 +550,8 @@ pre.literal-block {
         margin: 0;
     }
     .yue dl.py .sig .pre { white-space: normal; overflow-wrap: anywhere; }
+    .yue dl.py > dt.sig { padding-inline-start: 2rem; text-indent: -1.5rem; }
+    .yue dl.py > dt.sig + dd { margin-inline-start: 1.1rem; }
     .yue .table-wrapper th, .yue .table-wrapper td { padding: .5rem .55rem; }
 }
 
@@ -971,6 +977,76 @@ details.sd-dropdown[open] .sd-summary-content {
     opacity: 0.85;
 }
 
+/* The link to the source ends the signature instead of taking a line of its own, and the anchor link takes no room.
+ * A long signature may break after its bracket, before a break inside a name. */
+.yue dl.py > dt.sig > a.internal::before { content: none; }
+.yue dl.py > dt.sig > a.internal { margin-inline-start: .5rem; }
+.yue dl.py > dt.sig > a.headerlink { position: absolute; }
+.yue dl.py > dt.sig > .sig-name + .sig-paren::after { content: "\200b"; }
+
+/* An entry shows its signature and its first paragraph; the rest is folded (_ext/api_folds.py). */
+.yue .api-module { margin-block: -.35rem .5rem; font-size: .9rem; }
+.yue .api-module code.literal, .yue .api-module code .pre { padding: 0; background: none; color: var(--rx-ink-muted); }
+.yue .api-fold { margin-block: 0; }
+.yue dl.py > dd > p:has(+ .api-fold), .yue section > p:has(+ .api-fold) { margin-bottom: 0; }
+.yue .api-fold + .api-fold { margin-top: .1rem; }
+.yue .api-fold > summary {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding: .3rem .4rem .3rem 1.15rem;
+    border-radius: var(--rx-radius-2);
+    color: var(--rx-ink-muted);
+    font-size: .85rem;
+    line-height: 1.5;
+    list-style: none;
+    cursor: pointer;
+}
+.yue .api-fold > summary::-webkit-details-marker { display: none; }
+.yue .api-fold > summary::before {
+    content: "";
+    position: absolute;
+    inset: .8em auto auto .25rem;
+    width: .4rem;
+    height: .4rem;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+}
+.yue .api-fold[open] > summary::before { transform: translateY(-.1rem) rotate(45deg); }
+.yue .api-fold > summary:hover { color: var(--rx-ink); background: var(--sy-c-surface); }
+.yue .api-fold > summary strong { color: var(--rx-ink); font-weight: var(--rx-fw-semibold); }
+.yue .api-fold > summary code {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: .95em;
+    font-weight: var(--rx-fw-regular);
+    margin-inline-start: .35rem;
+}
+.yue .api-fold > dl.field-list > dt { text-transform: uppercase; font-size: .76rem; }
+.yue .api-fold > dl.py:has(> dd:empty) { margin-block: 0; }
+.yue .open-folds {
+    min-height: 2.25rem;
+    padding: .3rem .8rem;
+    border: 1px solid var(--rx-hairline);
+    border-radius: var(--rx-radius-3);
+    background: transparent;
+    color: var(--rx-ink);
+    font-size: .85rem;
+    cursor: pointer;
+}
+.yue .open-folds:hover { background: var(--sy-c-surface); }
+@media (pointer: coarse) {
+    .yue .api-fold > summary { padding-block: .6rem; }
+    .yue .api-fold > summary::before { top: 1.1em; }
+    .yue .open-folds { min-height: 2.75rem; }
+}
+@media print {
+    .yue .open-folds { display: none; }
+    .yue .api-fold::details-content { content-visibility: visible; height: auto; }
+}
+
 /* ---------------------------------------------------------------------------
  * API field-list (Parameters / Returns / Raises)
  *
@@ -1355,9 +1431,9 @@ nav.toc a.is-active,
 .yue .host-matrix .level-blocked { font-weight: 600; color: var(--rx-amber-11); }
 
 /* Respond to the article column, which can narrow when a sidebar appears. */
-/* Constructor tables: an argument's name, default and unit are never broken inside, so
+/* Tables of arguments: a name, a default and a unit are never broken inside, so
  * the automatic layout gives the meaning the rest of the width. */
-.yue table.constructor-parameters td:not(:last-child) :is(code, code .pre) {
+.yue table:is(.constructor-parameters, .deprecated-arguments) td:not(:last-child) :is(code, code .pre) {
     overflow-wrap: normal;
     white-space: nowrap;
 }
@@ -1421,7 +1497,21 @@ nav.toc a.is-active,
     .yue .stackable-table td:first-child > p:first-child { display: inline; }
     .yue .stackable-table:not(.key-index, .former-index) td:first-child { font-weight: 600; }
     .stackable-table:is(.stack-term, .constructor-parameters) td:first-child::before,
-    .stack-term.stackable-table td:nth-child(2):last-child::before { content: none; }
+    .stack-term.stackable-table td:nth-child(2):last-child::before,
+    .constructor-parameters.stackable-table td:last-child::before { content: none; }
+
+    /* The default and the unit of an argument share a line above its meaning. */
+    .yue .table-wrapper .constructor-parameters.stackable-table td:is(:nth-child(2), :nth-child(3)) {
+        display: inline-block;
+        margin-inline-end: 1.2rem;
+    }
+    .yue .table-wrapper .constructor-parameters.stackable-table td:empty { display: none; }
+    .constructor-parameters.stackable-table td:is(:nth-child(2), :nth-child(3))::before {
+        display: inline;
+        margin-inline-end: .4em;
+        font-weight: 400;
+    }
+    .yue .constructor-parameters.stackable-table td:is(:nth-child(2), :nth-child(3)) > p { display: inline; }
 
     /* The host, its path and the date take a line each; the five levels share one. */
     .yue .table-wrapper .host-matrix.stackable-table tbody tr {

@@ -30,7 +30,10 @@ import tmhp
 import tmhp.air_source_heat_pump_boiler as ashpb
 from tmhp.compressor_envelope import (
     BINDING_CONDENSING,
+    BINDING_DISCHARGE,
+    BINDING_PRESSURE_RATIO,
     DISCHARGE_TEMP_ABOVE_MAX,
+    PR_ABOVE_MAX,
     WITHHELD_NO_SMALLER_DUTY,
     condensing_stretch,
     condensing_tank_cutout,
@@ -395,6 +398,51 @@ def test_the_line_is_put_off_to_the_steps_that_need_it_and_the_rows_are_the_same
     assert on_limit.any()
     # The steps that need it, and hardly any others; without the bound, all of them.
     assert on_limit.sum() <= steps_put_off < 0.6 * len(put_off) and len(set(asked)) == len(put_off)
+
+
+@pytest.mark.parametrize(
+    "ref, T0, limit",
+    [
+        ("R32", -1.0, BINDING_DISCHARGE),
+        ("R32", -4.0, DISCHARGE_TEMP_ABOVE_MAX),
+        ("R290", -15.0, BINDING_PRESSURE_RATIO),
+        ("R290", -20.0, PR_ABOVE_MAX),
+    ],
+)
+def test_a_limit_that_a_hotter_tank_tightens_withholds_the_stretch_before_the_knee_is_known(
+    units, ref, T0, limit, monkeypatch
+):
+    """The discharge and the pressure-ratio limit: held at the coldest the knee can be, held at the knee.
+
+    Neither the frost at the knee nor the three cycles of the stretch are solved for, and the row
+    and the limit it names are those of the full search.
+    """
+    solved = []
+    inner = tmhp.AirSourceHeatPumpBoiler._solve_cycle_at
+
+    def counted(self, ctx, T_C, *duty):
+        solved.append(T_C)
+        return inner(self, ctx, T_C, *duty)
+
+    monkeypatch.setattr(tmhp.AirSourceHeatPumpBoiler, "_solve_cycle_at", counted)
+
+    def stretch(model, ctx):
+        model._frost_terms_cache = model._charge_stretch_cache = None
+        solved.clear()
+        return _quiet(model._charge_stretch, ctx), list(solved)
+
+    model, row, ctx = _step_at(units, ref, T0, 0.84)
+    verdict, cycles = stretch(model, ctx)
+    assert verdict == (None, limit)
+    assert cycles == [model._coldest_knee(ctx)]
+    # Named on the row where the cut-out then acted: not where no cycle runs there at all.
+    assert row["reduced_duty_withheld"] == (limit if row["hp_is_on"] else None)
+    assert row["hp_is_on"] == (limit in (BINDING_DISCHARGE, BINDING_PRESSURE_RATIO))
+    monkeypatch.setattr(ashpb, "_TIGHTER_AT_A_HOTTER_TANK", frozenset())
+    assert stretch(model, ctx)[0] == verdict and len(solved) >= 2
+    model._frost_terms_cache = model._charge_stretch_cache = None
+    _, searched, _ = _step_at(units, ref, T0, 0.84)
+    assert [column for column in row.index if not _same_cell(row[column], searched[column])] == []
 
 
 # ---------------------------------------------------------------------------

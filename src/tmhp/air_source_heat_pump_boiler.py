@@ -94,12 +94,16 @@ from .compressor_efficiency import (
 )
 from .compressor_envelope import (
     BINDING_CYCLE,
+    BINDING_DISCHARGE,
+    BINDING_PRESSURE_RATIO,
     CONDENSING_TEMP_ABOVE_MAX,
     CONTROL_REDUCE_DUTY,
     CYCLE_KEY,
     DISCHARGE_TEMP_ABOVE_MAX,
+    PR_ABOVE_MAX,
     PR_CYCLE_MAX_SINGLE_STAGE,
     RATED_SPEED_SEARCH_MAX,
+    _other_limit,
     check_pr_envelope,
     condensing_stretch,
     condensing_tank_cutout,
@@ -223,6 +227,12 @@ _KNEE_ITERATIONS = 8
 #: (:data:`tmhp.compressor_envelope.CONDENSING_TOL_K`). The next move would be
 #: about a hundredth of the last one, the ratio of successive moves.
 _KNEE_CLOSE_K = 1e-3
+#: The limits (as ``capacity_binding`` or ``failure_reason``) that a hotter tank only tightens. At the same duty and
+#: evaporating temperature it raises the condensing pressure, and with it the pressure ratio and the discharge
+#: temperature. (Not the outdoor coil's: at the same duty a hotter tank leaves the coil less heat to absorb.)
+_TIGHTER_AT_A_HOTTER_TANK = frozenset(
+    {BINDING_DISCHARGE, DISCHARGE_TEMP_ABOVE_MAX, BINDING_PRESSURE_RATIO, PR_ABOVE_MAX}
+)
 #: How far below the knee of the coldest possible coil the lower bound of the
 #: knee is taken [K] (:meth:`AirSourceHeatPumpBoiler._coldest_knee`): the step
 #: of the saturation humidity at the triple point moves a knee by 1e-4 K.
@@ -1021,8 +1031,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.outdoor_wet_coil: bool = outdoor_wet_coil
         #: Outdoor relative humidity of the step being solved (None: the frost model's default).
         self._RH_out_step: float | None = None
-        #: Frost terms ``(m, Q_defrost)`` of the duty line at the step's outdoor state (:meth:`_frost_mean_terms`).
-        self._frost_terms_cache: tuple[tuple[float, float | None], tuple[float, float]] | None = None
+        #: Frost terms ``(m, Q_defrost)`` of the duty line at the step's outdoor state, and the limit that made them
+        #: unnecessary (:meth:`_frost_mean_terms`).
+        self._frost_terms_cache: tuple[tuple[float, float | None], tuple[float, float], str | None] | None = None
         if dV_fan_a_ref is not None:
             dV_fan_a_rated = dV_fan_a_ref
         # Resolve deprecated mapping
@@ -2876,6 +2887,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         stretch's own cycles do, as they are solved with
         :meth:`_solve_cycle_at`). ``(1, 0)`` without frost, and where no cycle
         runs at the knee. Kept per outdoor state.
+
+        The frost is not needed where one of these cycles is held by a limit
+        that a hotter tank only tightens
+        (:data:`_TIGHTER_AT_A_HOTTER_TANK`): the knee is at a hotter tank, so
+        that limit withholds the stretch whatever its frost. The search ends
+        there, the terms are ``(1, 0)``, and the limit is kept with them for
+        :meth:`_charge_stretch`.
         """
         condition = self._step_frost_condition(ctx)
         T_reach = condensing_tank_reach(self)
@@ -2886,9 +2904,14 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         if cached is not None and cached[0] == key:
             return cached[1]
         terms = (1.0, 0.0)
+        withheld = None
         T_knee = self._coldest_knee(ctx)
         for _ in range(_KNEE_ITERATIONS):
             row = self._solve_cycle_at(ctx, min(T_knee, T_WATER_BOIL_C))
+            limit = _other_limit(row, self.hp_capacity)
+            if limit in _TIGHTER_AT_A_HOTTER_TANK:
+                terms, withheld = (1.0, 0.0), limit
+                break
             running = bool(row.get("hp_is_on", False)) and row.get("failure_reason", "none") == "none"
             multiplier = float(row.get("frost_capacity_factor [-]", math.nan))
             q_defrost = float(row.get("Q_defrost [W]", math.nan))
@@ -2898,7 +2921,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             T_from, T_knee = T_knee, self._knee_at(T_reach, *terms)
             if abs(T_knee - T_from) <= _KNEE_CLOSE_K:
                 break
-        self._frost_terms_cache = (key, terms)
+        self._frost_terms_cache = (key, terms, withheld)
         return terms
 
     def _duty_line(self, ctx: StepContext) -> tuple[float, float] | None:
@@ -2931,7 +2954,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         from the nameplate duty down to it (:func:`condensing_stretch`,
         three cycles of this step's outdoor state, as the mean over frosting
         and defrost like the step's own). Otherwise reduced-duty charging is
-        withheld: ``None`` and what withholds it. Both depend on the outdoor
+        withheld: ``None`` and what withholds it. Where the search for the
+        line's frost has already met a limit that withholds it, that limit is
+        the answer and none of the three is solved. Both depend on the outdoor
         state only, and are kept for it.
         """
         key = (float(ctx.T0), self._RH_out_step)
@@ -2939,6 +2964,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         if cached is None or cached[0] != key:
             line = self._duty_line(ctx)
             assert line is not None
+            frost = self._frost_terms_cache
+            if frost is not None and frost[0] == key and frost[2] is not None:
+                self._charge_stretch_cache = (key, None, frost[2])
+                return None, frost[2]
 
             def delivered_floor() -> float | None:
                 # The stretch ends where the line meets what the floor machine

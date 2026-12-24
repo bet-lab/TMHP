@@ -35,7 +35,8 @@ follows from its approach, inside the fan's flow limits. The search stops
 within 0.1 W of that input. Where no point carries the duty it ranks by the
 shortfall instead, or, at the minimum speed, by the heat delivered beyond it.
 A duty met at the minimum speed is met along a line of approach pairs, and the
-search solves for the least input along that line.
+search solves for the least input along that line, to 0.02 K of the condenser
+approach: less than 0.03 % of the input is left there.
 A real unit runs the indoor fan at the step its user
 selects and the outdoor fan on its controller's map, so the result is close
 to the best the fans can do in this model, not a prediction of a

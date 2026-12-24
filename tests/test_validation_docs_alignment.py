@@ -1092,7 +1092,7 @@ def test_defaults_figures_draw_the_packaged_archives() -> None:
 
     flat = _flat(DEFAULTS_PAGE)
 
-    # The leaving approach: the percentiles are those of the packaged archive, and the tick is the default.
+    # The leaving approach: the percentiles are those of the packaged archive, and the tick is the median.
     data = _figure("hx-approach")
     assert len(data["rows"]) == len(HX_STRATA_ROWS)
     bars = [(row["segments"][0]["from"], row["marks"][0]["at"], row["segments"][0]["to"]) for row in data["rows"]]

@@ -52,7 +52,7 @@ def build() -> dict[str, Any]:
         "right": 64,
         "keys": [
             {"mark": "fill", "role": "ink", "label": "Middle 80 % of the points"},
-            {"mark": "tick", "role": "ink", "label": "Median, the default"},
+            {"mark": "tick", "role": "ink", "label": "Median"},
         ],
         "rows": rows,
         "table": {

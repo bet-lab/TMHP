@@ -466,9 +466,14 @@ def test_the_lower_end_is_told_from_the_wetter_state_below_it(kind):
     assert state[compressor_envelope.SUPERHEAT_KEY] == pytest.approx(1.81, abs=0.02)
 
 
-def test_a_search_that_finds_no_drier_state_does_not_settle_the_lower_end():
-    """The air-to-air search can find none inside the interval either: that counts in the second look only."""
-    assert _rule_in_closed_form("wetter", _no_drier_state=True)["approach"] == pytest.approx(2.31, abs=0.01)
+@pytest.mark.parametrize("kind", ["wetter", "like the interval"])
+def test_a_search_that_finds_no_drier_state_does_not_settle_the_lower_end(kind):
+    """The air-to-air search can find none inside the interval either.
+
+    The first look leaves such states in. Where it finds no lower end, a look without them finds none, and one without
+    those whose heat the lowest speed sets finds it.
+    """
+    assert _rule_in_closed_form(kind, _no_drier_state=True)["approach"] == pytest.approx(2.31, abs=0.01)
 
 
 @pytest.mark.parametrize(("largest_floor_ends_at", "drier"), [(5.5, 2.31), (6.0, 6.0)])

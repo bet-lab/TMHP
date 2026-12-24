@@ -1611,8 +1611,12 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     the interval, and it condenses hardly hotter. Taken for a state of the
     interval, it leads the bisection past the lower end. Where no lower end is
     found, the bisection is therefore repeated above the first state that can
-    have been a wetter one. What that finds is the result only where it takes
-    less input, or where nothing else runs.
+    have been a wetter one, without the states that can. Those are the ones
+    beside which the air-to-air search found no drier one; such a state can lie
+    inside the interval too, a little above the lowest speed. Where this finds
+    no lower end either, and with the other searches, only those are left out
+    whose heat the lowest speed sets. What the repetition finds is the result
+    only where it takes less input, or where nothing else runs.
 
     ``read(self, result)`` gives the running state in a result of the search and
     its evaporator approach [K], or ``None`` for a result that does not run.
@@ -1675,15 +1679,13 @@ def _solve_with_control(
             or state[_CONDENSING_KEY] > inside[_CONDENSING_KEY] + _WETTER_CONDENSING_K
         )
 
-    def doubtful(state: Mapping[str, Any]) -> bool:
-        """Whether a controlled ``state`` can be the wetter one although :func:`beyond_the_end` does not tell.
+    def without_a_drier_one(state: Mapping[str, Any]) -> bool:
+        """Whether the search looked for a drier state beside this one and found none; only the air-to-air one looks."""
+        return bool(getattr(model, "_no_drier_state", False))
 
-        The air-to-air search looks for the drier one itself. The others do not, so every state the speed limit sets
-        can be.
-        """
-        if hasattr(model, "_no_drier_state"):
-            return bool(model._no_drier_state)
-        return at_lowest_speed(model, state, _LOWEST_SPEED_BINDS)
+    def set_by_the_lowest_speed(state: Mapping[str, Any]) -> bool:
+        """Whether the lowest speed sets the heat of a ``state``, and the search has not found it to be the drier one."""
+        return at_lowest_speed(model, state, _LOWEST_SPEED_BINDS) and bool(getattr(model, "_no_drier_state", True))
 
     bound = superheat_approach(model.dT_superheat, model.dT_hx_min)
     # The state of the smallest approach known to lie inside the interval.
@@ -1712,14 +1714,17 @@ def _solve_with_control(
     # The answer unless the control stops acting below the lower end: the wetter
     # operating point, or the row of a request the compressor does not deliver.
     otherwise = None if on_the_dry_side else take
-    # The bracket above the first doubtful state, searched where no lower end is found below it.
-    doubt: tuple[float, float, Callable[[], Any], Mapping[str, Any] | None] | None = None
-    repeated = False
+    # The states that can be wetter ones although beyond_the_end() does not tell, by kind, and the bracket above the
+    # first one of each kind. Where no lower end is found, the bisection is repeated there without the states of the kind.
+    doubts = (without_a_drier_one, set_by_the_lowest_speed)
+    brackets: dict[Callable[..., bool], tuple[float, float, Callable[[], Any], Mapping[str, Any] | None]] = {}
+    rejected: Callable[[Mapping[str, Any]], bool] | None = None
     while True:
         if above - below <= _CONTROL_APPROACH_XTOL_K:
-            if otherwise is None or doubt is None:
+            if otherwise is None or not brackets:
                 break
-            (below, above, best, inside), doubt, repeated = doubt, None, True
+            rejected = next(kind for kind in doubts if kind in brackets)
+            below, above, best, inside = brackets.pop(rejected)
             continue
         middle = 0.5 * (below + above)
         state, approach, take = solved(middle)
@@ -1734,11 +1739,13 @@ def _solve_with_control(
                     otherwise = take
         elif not controlled(state):
             below, otherwise = max(middle, approach), None
-        elif otherwise is not None and (beyond_the_end(state, approach) or (repeated and doubtful(state))):
+        elif otherwise is not None and (beyond_the_end(state, approach) or (rejected is not None and rejected(state))):
             below = middle
         else:
-            if doubt is None and otherwise is not None and doubtful(state):
-                doubt = middle, above, best, inside
+            if rejected is None and otherwise is not None:
+                for kind in doubts:
+                    if kind(state):
+                        brackets.setdefault(kind, (middle, above, best, inside))
             above, best, inside = middle, take, state
     return of_less_input(best) if otherwise is None else otherwise()
 

@@ -1393,10 +1393,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: airflows refuse from below (the unit off, ``"hx_not_converged"``): a
     #: larger duty may run. Read by :meth:`_solve_room_sensible`.
     _refused_from_below: bool = False
-    #: Whether the last search ended, with evaporator area to spare, at the
-    #: lowest speed in a state of the control and no drier one runs at that
-    #: evaporator approach (:meth:`_LowestSpeedSearch.drier`). Read by
-    #: :func:`~tmhp.compressor_envelope.superheat_rule`.
+    #: Whether the last search ended, with evaporator area to spare, in a state
+    #: of the control at the lowest speed or up to 10 % above it, and no drier
+    #: one runs at that evaporator approach (:meth:`_LowestSpeedSearch.drier`).
+    #: Read by :func:`~tmhp.compressor_envelope.superheat_rule`.
     _no_drier_state: bool = False
 
     @contextlib.contextmanager

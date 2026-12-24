@@ -36,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A capacity and a refrigerant are enough to build a machine. The constructor takes the displacement a compressor of that capacity usually has and finds the speed at which it delivers the capacity at..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-24T00:15:32+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -495,6 +495,21 @@ and 3.00, the smallest one with the highest.
 they are weak.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">The heating of the suction gas inside the shell</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">State 1 is the gas at the compressor inlet, with the superheat it has at the
+evaporator outlet (<code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code>): no heat is taken up in the suction line.
+In a compressor whose suction gas cools the motor, the gas warms further inside
+the shell before it reaches the compression chamber. The maps already contain
+that heating. <code class="docutils literal notranslate"><span class="pre">rho_1</span></code>, <code class="docutils literal notranslate"><span class="pre">h_1</span></code> and <code class="docutils literal notranslate"><span class="pre">h_2s</span></code> of each fitted point are those at
+the measured suction temperature, so the flow lost because the gas in the
+chamber is thinner is part of <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, and the extra work is part of
+<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>. Adding the heating to <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code> would count it twice: for R32
+evaporating at 0 °C, 25 K of superheat instead of 5 K lowers the density by
+10.6 %, and <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> already has the flow lost that way. The shell heating of
+a particular compressor belongs in its <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Outside the measured points</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The maps carry the domain of their data (a
 <a class="reference internal" href="../../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.MapDomain" title="tmhp.compressor_efficiency.MapDomain"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>compressor_<wbr class="in-text"/>efficiency.<wbr class="in-text"/>Map<wbr class="in-text"/>Domain</span></code></a>: the speeds 30–⁠110 rev/⁠s and the
@@ -606,7 +621,7 @@ with the smallest or the largest duty sampled.</p>
 </section>
 <div class="moved-sections" hidden><a href="discharge-limit.html" tabindex="-1"><span class="moved-anchor" id="discharge-control" data-hash="discharge-control"></span><span class="moved-anchor" id="discharge-temperature-control" data-hash="discharge-temperature-control"></span><span class="moved-anchor" id="discharge-control-against-catalogues" data-hash="discharge-control-against-catalogues"></span><span class="moved-anchor" id="the-control-against-the-catalogues" data-hash="the-control-against-the-catalogues"></span><span class="moved-anchor" id="operating-point-search" data-hash="operating-point-search"></span><span class="moved-anchor" id="answering-a-point-outside-the-envelope" data-hash="answering-a-point-outside-the-envelope"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 24, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

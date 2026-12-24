@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="The default compressor efficiencies are three maps of one compressor, version ossorio-r290-2026-11-30( tmhp.compressor_efficiency): a 46 cm³/rev R290 scroll, measured at 134 operating points. The s..." />
 
-    <meta property="article:modified_time" content="2026-12-20T10:07:18+00:00" />
+    <meta property="article:modified_time" content="2026-12-24T00:15:32+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -295,7 +295,11 @@ f_{loss} = 1 - \frac{\dot m\,(h_2 - h_1)}{W}\]</div>
 <p>with <span class="math notranslate nohighlight">\(h_2\)</span> from the measured discharge temperature. <span class="math notranslate nohighlight">\(\eta_v\)</span> is
 the delivered fraction of the swept volume, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> the overall
 efficiency, and <span class="math notranslate nohighlight">\(f_{loss}\)</span> the share of the electrical input that leaves
-the compressor as heat instead of reaching the gas. A model uses the three
+the compressor as heat instead of reaching the gas. State 1 is the gas at the
+measured suction temperature. The heating of the gas inside the shell, before
+it is compressed, is therefore part of <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and
+is not added to the suction superheat of a model
+(<a class="reference internal" href="../concepts/shared/compressor.html"><span class="doc">Compressor</span></a>). A model uses the three
 maps as they are: <span class="math notranslate nohighlight">\(\eta_v\)</span> sets the mass flow, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> the
 electrical input and <span class="math notranslate nohighlight">\(f_{loss}\)</span> the heat that leaves the shell:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">ṁ      = ρ_1 V N η_v
@@ -645,7 +649,7 @@ with the study’s own functions on models built with <code class="docutils lite
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 24, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

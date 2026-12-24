@@ -323,7 +323,11 @@ def test_denominator_paragraph_quotes_the_nameplate_share(page: str, sweep: pd.D
 
 
 def test_the_capacity_that_other_curves_divide_by_follows_the_outdoor_temperature(page: str) -> None:
-    """The first chart's largest heat, leaving water of one temperature, in warm and in cold air."""
+    """The largest heat of the first chart's machine, leaving water of one temperature, in warm and in cold air.
+
+    Neither condition is in the committed sweeps, so the model is asked, and the chart's table has its answers."""
+    from scripts.validation.part_load_figure import sweep_fixed_temperatures
+
     quoted = re.search(
         r"with water leaving at (\d+) °C, the machine of the first chart has ([\d.]+) times the capacity at (\d+) °C "
         r"that it has at (-?\d+) °C\.",
@@ -335,8 +339,12 @@ def test_the_capacity_that_other_curves_divide_by_follows_the_outdoor_temperatur
     largest = {
         (row[0], row[1].replace("−", "-")): row[table["columns"].index("Most heat [kW]")] for row in table["rows"]
     }
-    capacity = [largest[f"Leaving {water} °C", f"{air} °C"] for air in (warm, cold)]
+    capacity = [
+        sweep_fixed_temperatures(((float(air), float(water)),), (1.0,))[0]["q_max_W"] / 1e3 for air in (warm, cold)
+    ]
     assert f"{capacity[0] / capacity[1]:.1f}" == ratio
+    drawn = [largest[f"Leaving {water} °C", f"{air} °C"] for air in (warm, cold)]
+    assert drawn == pytest.approx(capacity, abs=0.06)
 
 
 def test_entering_water_paragraph_quotes_its_sweep(page: str, sweep: pd.DataFrame) -> None:

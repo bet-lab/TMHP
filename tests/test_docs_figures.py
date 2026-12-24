@@ -19,6 +19,9 @@ from typing import Any
 import pytest
 from scripts.data import _common, figures
 
+from tests import _chart_figures as chart_figures
+from tests._chart_figures import Drawn
+
 DOCS = Path(__file__).resolve().parents[1] / "docs/source"
 FILES = {path.stem: path for path in sorted((DOCS / "_static/data/figures").glob("*.json"))}
 #: The colours ``chart.css`` defines, by the quantity they stand for.
@@ -59,53 +62,68 @@ def test_every_chart_has_its_script_its_data_and_a_description(page: str, kind: 
     assert options["alt"].endswith("."), "the description is a sentence"
 
 
-#: Figures of a description that its data do not hold: what the run was asked for, and what is known elsewhere.
+#: Figures of a description that its chart does not show: what the run was asked for, and what is known elsewhere.
 GIVEN = {
-    "charge-over-time": {"4.7"},  # the smallest continuous duty; the last step runs at it for a part of its time
-    "condensing-limits": {"7"},  # K between the limit and the cut-out
-    "loop-liquid-limit": {"50"},  # °C of the tank
-    "operating-map": {"50"},
-    "part-load-certified": {"14825", "80"},  # the standard; from the 10th to the 90th percentile
-    "request-and-delivery": {"55"},
+    "charge-over-time": {"4.7 kW"},  # the smallest continuous duty; the last step runs at it for a part of its time
+    "condensing-limits": {"7 K"},  # between the limit and the cut-out
+    "frost-band": {"−20 °C"},  # where the curves part, by eye
+    "ground-fields": {"4", "9", "25"},  # boreholes of the fields that the chart names 2 × 2, 3 × 3 and 5 × 5
+    "ground-flow-power": {"25 L/min"},  # where the curve flattens, by eye
+    "loop-liquid-limit": {"50 °C"},  # the tank
+    "loop-liquids": {"3 K"},  # between the limit and the freezing point
+    "part-load-certified": {"14825", "80 %"},  # the standard; from the 10th to the 90th percentile
+    "pv-battery-day": {"10 m²", "10:00"},  # the array; the hour before which the battery is full
+    "request-and-delivery": {"55 °C", "−12 °C"},  # the tank and the outdoor air
 }
-FIGURE = re.compile(r"(?<![\w.])(?:(?P<hour>\d\d?):(?P<minute>\d\d)|[+−-]?(?P<number>\d[\d,]*(?:\.\d+)?))(?![\d.]*\w)")
 
 
-def _numbers(node: Any) -> set[float]:
-    """Every number of a data file without its sign, those in its texts too."""
-    if isinstance(node, dict):
-        return set().union(*(_numbers(value) for key, value in node.items() if key != "inputs"))
-    if isinstance(node, list):
-        return set().union(*map(_numbers, node))
-    if isinstance(node, str):
-        return {float(match["number"].replace(",", "")) for match in FIGURE.finditer(node) if match["number"]}
-    return {abs(float(node))} if isinstance(node, int | float) and not isinstance(node, bool) else set()
+def _drawn(name: str) -> Drawn:
+    return Drawn([_payload(name), *map(_payload, _payload(name).get("maps", []))])
 
 
 @pytest.mark.parametrize(
     ("page", "kind", "options"), _charts(), ids=lambda value: value.get("data", "") if isinstance(value, dict) else ""
 )
-def test_the_figures_of_a_description_are_in_the_data(page: str, kind: str, options: dict[str, str]) -> None:
-    """The text a screen reader reads follows the data when a default moves: a figure of it that no number of the
-    file rounds to is an old one. A small whole number may match by chance, so this does not prove the others."""
+def test_the_figures_of_a_description_are_in_the_chart(page: str, kind: str, options: dict[str, str]) -> None:
+    """The text a screen reader reads follows the data when a default moves."""
     name = options["data"]
-    held = _numbers([_payload(name), *map(_payload, _payload(name).get("maps", []))])
-    old = []
-    for match in FIGURE.finditer(options["alt"]):
-        if match["hour"]:
-            value, half = int(match["hour"]) + int(match["minute"]) / 60, 0.05
-        else:
-            value = float(match["number"].replace(",", ""))
-            half = 0.5 * 10.0 ** -len(match["number"].partition(".")[2])
-        # A duty stands in W or in kW, a share as a part or in per cent, a time in seconds, minutes or hours.
-        near = (
-            abs(number * scale - value) <= half * 1.000001
-            for number in held
-            for scale in (1, 1e3, 1e-3, 1e2, 60, 1 / 60)
-        )
-        if not any(near) and match.group().lstrip("+−-") not in GIVEN.get(name, set()):
-            old.append(match.group())
-    assert not old, f"{page}: the description of {name} says {old}, and the data do not"
+    absent = set(_drawn(name).absent(options["alt"]))
+    assert absent == GIVEN.get(name, set()), f"{page}: the description of {name} says this, and the chart does not"
+
+
+@pytest.mark.parametrize(
+    ("name", "said", "wrong"),
+    [
+        ("operating-map-ashp", "7.6 kW at 10 °C", "6.7 kW at 10 °C"),
+        ("operating-map-ashp", "4.5 kW at −15 °C", "5.4 kW at −15 °C"),
+        ("parity-ashpb", "−3.2 % at −15 °C", "+3.2 % at −15 °C"),
+        ("parity-groups", "Daikin −9.3", "Daikin +9.3"),
+        ("ground-fields", "2, 4, 9 and 25", "3, 7, 11 and 17"),
+    ],
+)
+def test_a_figure_the_chart_does_not_have_is_found(name: str, said: str, wrong: str) -> None:
+    (description,) = (options["alt"] for *_, options in _charts() if options["data"] == name)
+    assert description.count(said) == 1
+    assert set(_drawn(name).absent(description.replace(said, wrong))) - GIVEN.get(name, set())
+
+
+def test_most_wrong_figures_are_found() -> None:
+    """A figure can meet another number of its quantity by chance, a whole one above all. Of the figures of all
+    descriptions, each moved by a tenth up and down, four in five are found."""
+    found = moved = 0
+    for *_, options in _charts():
+        drawn, text, given = _drawn(options["data"]), options["alt"], GIVEN.get(options["data"], set())
+        for figure in chart_figures.figures(text):
+            shown = re.search(r"\d[\d,]*(?:\.\d+)?", figure.text)
+            if shown is None or ":" in figure.text:
+                continue
+            digits = len(shown[0].partition(".")[2])
+            size = float(shown[0].replace(",", ""))
+            for wrong in (size + max(0.1 * size, 10.0**-digits), size - max(0.1 * size, 10.0**-digits)):
+                changed = figure.text.replace(shown[0], f"{abs(wrong):.{digits}f}")
+                moved += 1
+                found += bool(set(drawn.absent(text[: figure.start] + changed + text[figure.end :])) - given)
+    assert moved > 700 and found / moved > 0.8
 
 
 def test_no_two_charts_share_a_name() -> None:

@@ -211,11 +211,12 @@ No standby power is added while the unit is off.
    the deliveries at ``rps_min`` that this search met; it is a diagnostic, and NaN on
    every other row.
 
-   **Largest, at the highest speed.** The delivered heat then hardly depends on
-   the indoor airflow: it varies by less than one percent across the approaches the fan
-   can serve, while the electrical input varies several times as much. Heat within 0.5 %
-   of the largest therefore counts as the same ceiling. Among those candidates the one
-   of least total input is reported, normally with the fan at its largest airflow.
+   **Largest, at the highest speed.** Heat within 0.5 % of the largest counts as the
+   same ceiling, and among those candidates the one of least total input is reported,
+   normally with the fan at or near its largest airflow. The tolerance matters in
+   heating, where the delivered heat varies by one percent or less across the approaches
+   the fan can serve while the electrical input varies several times as much. In cooling
+   the heat varies more than the input, by up to about 6 %.
 
    **Largest, at another limit.** The ceiling is found by bisection on the duty and
    solved as that duty, so its row is the operating point of least input too.

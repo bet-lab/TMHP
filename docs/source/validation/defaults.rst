@@ -606,14 +606,14 @@ the smallest water-to-air unit.
 
 .. dropdown:: How far the refrigerant stands from the room air at the default indoor airflow
 
-    The larger a wall-mounted unit, the less air the default law gives it per
-    kilowatt of nameplate: 209 m³/h at 4 kW, 157 at 9 kW and 123 at 50 kW for
-    units rated in cooling. A floor-standing one has 153 at any size. TMHP's
-    coils are dry, so the whole nameplate is sensible heat. The less air there
-    is to carry it, the farther the refrigerant stands from the room air at
-    nameplate capacity: 16 K at 4 kW, 20 K at 9 kW and 25 K at 50 kW, and 20 to
-    21 K for the floor-standing units (a wall-mounted 15 kW unit condenses at
-    42 °C in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).
+    Among units rated in cooling, the larger a wall-mounted one, the less air the
+    default law gives it per kilowatt of nameplate: 209 m³/h at 4 kW, 157 at 9 kW
+    and 123 at 50 kW. A floor-standing one has 153 at any size. TMHP's coils are
+    dry, so the whole nameplate is sensible heat. The less air there is to carry
+    it, the farther the refrigerant stands from the room air at nameplate
+    capacity: 16 K at 4 kW, 20 K at 9 kW and 25 K at 50 kW, and 20 to 21 K for
+    the floor-standing units (a wall-mounted 15 kW unit condenses at 42 °C in a
+    20 °C room and evaporates at 4.6 °C in a 27 °C one).
 
     That is why the approach-temperature search box of ``AirSourceHeatPump``
     (``dT_approach_bounds``) is 1 to 30 K, the box the catalogue parity runs

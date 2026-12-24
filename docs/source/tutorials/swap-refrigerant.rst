@@ -199,7 +199,7 @@ affected.
     * - Evaporating pressure [MPa]
       - 0.84
       - 0.49
-      - 0.82
+      - 0.83
       - 0.30
     * - Condensing pressure [MPa]
       - 3.88
@@ -215,7 +215,7 @@ affected.
       - 2.42
       - 2.49
       - 2.32
-      - 2.46
+      - 2.47
 
 .. _the-cycles-side-by-side:
 .. _compare-two-cycle-diagrams:
@@ -241,8 +241,8 @@ If a row has a ``failure_reason`` other than ``none``,
 .. dropdown:: The four cycles on P–h diagrams
 
    .. figure:: ../_static/refrigerant_compare_ph.svg
-       :alt: Four pressure–enthalpy cycles. System COP is 2.41 for R32,
-           2.48 for R290, 2.31 for R410A and 2.46 for R134a.
+       :alt: Four pressure–enthalpy cycles. System COP is 2.42 for R32,
+           2.49 for R290, 2.32 for R410A and 2.47 for R134a.
        :name: refrigerant-cycles
        :align: center
        :width: 100%

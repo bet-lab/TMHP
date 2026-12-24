@@ -174,9 +174,9 @@ widest approach the search admits (``dT_approach_bounds``).
 
    In mild weather the indoor coil sets the largest heating duty of a default
    unit, at its largest airflow and the widest approach (30 K,
-   ``dT_approach_bounds``): at 7/20 °C, 189 % of the nameplate at 4 kW, 155 % at
-   8 kW and 137 % at 15 kW, with ``capacity_binding == "cycle"``. At nameplate
-   capacity the indoor coil of a default unit runs 12 to 24 K from the room air
+   ``dT_approach_bounds``): at 7/20 °C, 187 % of the nameplate at 4 kW, 154 % at
+   8 kW and 136 % at 15 kW, with ``capacity_binding == "cycle"``. At nameplate
+   capacity the indoor coil of a default unit runs 13 to 24 K from the room air
    (2 to 30 kW), clear of that bound.
 
    The ceiling is not the largest heat any pair of approach temperatures
@@ -197,7 +197,7 @@ coil in cooling and the outdoor coil in heating follow the same relation.
 .. chart:: xy-chart
    :data: coil-humid-air
    :name: ashp-coil-humid-air
-   :alt: A psychrometric chart with the saturation curve and the line of the air through the coil. At 50 % room humidity the air enters at 27 °C with 11.2 g/kg of water, meets a coil at 13.9 °C and leaves at 15.2 °C with 10.1 g/kg; 3,241 W are sensible and 759 W latent. At 30 % the line is level: no water condenses.
+   :alt: A psychrometric chart with the saturation curve and the line of the air through the coil. At 50 % room humidity the air enters at 27 °C with 11.2 g/kg of water, meets a coil at 13.8 °C and leaves at 15.2 °C with 10.0 g/kg; 3,224 W are sensible and 776 W latent. At 30 % the line is level: no water condenses.
 
    The air through the evaporating coil of the default unit at 4 kW: cooling a
    27 °C room at 35 °C outdoors, or heating a 20 °C room at 7 °C outdoors. It
@@ -294,12 +294,12 @@ moisture. ``RH_room`` lets it condense water:
    row = ashp.analyze_steady(Q_r_iu=4000, T0=35.0, T_a_room=27.0, RH_room=0.5)
 
    row["Q_ref_iu [W]"]                # 4000: what the refrigerant takes up
-   row["Q_iu_sensible [W]"]           # 3241
-   row["Q_iu_latent [W]"]             # 759
+   row["Q_iu_sensible [W]"]           # 3224
+   row["Q_iu_latent [W]"]             # 776
    row["SHR_iu [-]"]                  # 0.81
-   row["m_dot_iu_condensate [kg/s]"]  # 3.08e-4 (1.1 kg/h)
-   row["Q_room_sensible [W]"]         # 3218: sensible, less the indoor fan's 23 W
-   row["w_iu_a_out [kg/kg]"]          # 0.01007 (room air: 0.01120)
+   row["m_dot_iu_condensate [kg/s]"]  # 3.14e-4 (1.1 kg/h)
+   row["Q_room_sensible [W]"]         # 3201: sensible, less the indoor fan's 23 W
+   row["w_iu_a_out [kg/kg]"]          # 0.01004 (room air: 0.01120)
 
 ``RH_room`` is a fraction (0–1) at ``T_a_room``.
 :meth:`~tmhp.AirSourceHeatPump.max_capacity` takes it too, and
@@ -309,8 +309,8 @@ with a ``ValueError`` that names the step.
 
 At the same 4 kW, more humid air is cooled with less electricity, because the
 coil is warmer, and less of the 4 kW is sensible cooling: ``E_tot`` falls from
-997 W with a dry coil to 760 W at 80 % room humidity, and the sensible part from
-4,000 to 1,807 W.
+1,019 W with a dry coil to 775 W at 80 % room humidity, and the sensible part from
+4,000 to 1,801 W.
 
 .. dropdown:: The same 4 kW over the room humidity
 
@@ -330,52 +330,52 @@ coil is warmer, and less of the 4 kW is sensible cooling: ``E_tot`` falls from
          - ``cop_sys``
        * - none, 0.3
          - – / 8.0
-         - 10.8
+         - 10.7
          - 4000 / 0
          - 1.00
          - 0
-         - 997
-         - 3.99
+         - 1019
+         - 3.90
        * - 0.4
          - 12.3
-         - 11.7
-         - 3790 / 210
-         - 0.95
-         - 0.31
-         - 972
-         - 4.09
+         - 11.6
+         - 3769 / 231
+         - 0.94
+         - 0.34
+         - 990
+         - 4.02
        * - 0.5
          - 15.7
-         - 13.9
-         - 3241 / 759
+         - 13.8
+         - 3224 / 776
          - 0.81
-         - 1.11
-         - 909
-         - 4.37
+         - 1.13
+         - 926
+         - 4.29
        * - 0.6
          - 18.6
-         - 16.0
-         - 2730 / 1270
+         - 15.9
+         - 2717 / 1283
          - 0.68
-         - 1.86
-         - 854
-         - 4.66
+         - 1.88
+         - 870
+         - 4.57
        * - 0.7
          - 21.1
-         - 17.9
-         - 2253 / 1747
+         - 17.8
+         - 2244 / 1756
          - 0.56
-         - 2.56
-         - 805
-         - 4.94
+         - 2.57
+         - 820
+         - 4.85
        * - 0.8
          - 23.3
-         - 19.7
-         - 1807 / 2193
+         - 19.6
+         - 1801 / 2199
          - 0.45
-         - 3.22
-         - 760
-         - 5.23
+         - 3.23
+         - 775
+         - 5.13
 
 By default (``request_basis="total"``) the request is the total heat of the coil.
 For a room that needs a certain sensible cooling, pass that load with
@@ -462,7 +462,7 @@ In heating the outdoor coil is the evaporator, and at most outdoor states it is
 below the dew point or the frost point of the air. It is wet by default. The
 latent heat it takes from the outdoor air raises the evaporating temperature,
 the COP and the largest heat. At 4 kW between −7 and 7 °C outdoors, the wet coil
-evaporates 1.6 to 2.9 K warmer than a dry one, and the COP is 5 to 14 % higher.
+evaporates 1.5 to 2.9 K warmer than a dry one, and the COP is 6 to 13 % higher.
 ``outdoor_wet_coil=False`` solves the coil dry.
 
 .. dropdown:: Dry and wet outdoor coil at 7, 2 and −7 °C
@@ -544,7 +544,7 @@ Fan flows: the point of least power
 .. chart:: xy-chart
    :data: fan-flow-power
    :name: ashp-fan-flow-power
-   :alt: Electricity over the airflow of one fan. Cooling at 2 kW, the total falls from 443 W at 30 % of the largest outdoor airflow to 374 W at 70 %, which the model chooses, and rises to 396 W at 100 %. At 4 kW, and for the indoor fan, it falls up to the largest airflow.
+   :alt: Electricity over the airflow of one fan. Cooling at 2 kW, the total falls from 452 W at 30 % of the largest outdoor airflow to 379 W at 71 %, which the model chooses, and rises to 400 W at 100 %. At 4 kW, and for the indoor fan, it falls up to the largest airflow.
 
    The default 4 kW unit cooling a 27 °C room at 35 °C outdoors, with one fan
    held at the airflow on the axis and the other left to the model. The filled
@@ -747,7 +747,7 @@ the latent heat. ``request_basis="sensible"`` asks for the load of the room.
 .. chart:: range-chart
    :data: ashp-two-requests
    :name: ashp-two-requests
-   :alt: Two requests of 4,000 W in cooling. As coil heat the coil takes 3,241 W sensible and 759 W latent, and 3,218 W reach the room air. As sensible heat of the room the coil takes 4,023 W sensible and 1,914 W latent, and the room air loses 4,000 W.
+   :alt: Two requests of 4,000 W in cooling. As coil heat the coil takes 3,224 W sensible and 776 W latent, and 3,201 W reach the room air. As sensible heat of the room the coil takes 4,023 W sensible and 1,949 W latent, and the room air loses 4,000 W.
 
    The same 4 kW asked for on each basis, cooling a 27 °C room at 50 % humidity
    and 35 °C outdoors: the heat the coil takes up and the heat the room air loses.
@@ -789,11 +789,11 @@ hold, with the unmet load on the basis of the room:
       coil = ashp.analyze_steady(Q_r_iu=4000, **zone)   # request_basis="total", the default
       room = ashp.analyze_steady(Q_r_iu=4000, **zone, request_basis="sensible")
 
-      coil["Q_room_sensible [W]"]   # 3218
+      coil["Q_room_sensible [W]"]   # 3201
       room["Q_room_sensible [W]"]   # 4000
-      room["Q_ref_iu [W]"]          # about 5.94 kW of coil heat
-      room["Q_iu_latent [W]"]       # 1914
-      room["E_tot [W]"]             # 1647 (909 W for a coil heat of 4000 W)
+      room["Q_ref_iu [W]"]          # about 5.97 kW of coil heat
+      room["Q_iu_latent [W]"]       # 1949
+      room["E_tot [W]"]             # 1718 (926 W for a coil heat of 4000 W)
       room["Q_request [W]"]         # 4000, on the basis the row names:
       room["request_basis"]         # "sensible"
 

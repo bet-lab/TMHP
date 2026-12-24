@@ -163,7 +163,7 @@ No standby power is added while the unit is off.
 
    The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
    borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-   room): 27 % and 28 % of the nameplate. Just above it the indoor fan turns at its
+   room): 27 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
    smallest airflow, and the COP falls (3.00 against 3.96 at 2 kW).
 
    .. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
@@ -233,7 +233,7 @@ The borehole is that of the :doc:`GSHPB <gshpb>`: a g-function for the ground an
 dynamic model of fluid, pipe and grout (:doc:`/concepts/shared/ground-response`).
 The dynamics matter for a machine that cycles:
 with 10 min on / 20 min off the fluid entering the heat pump is 3.1 K warmer in
-heating and 4.3 K cooler in cooling than the steady borehole gives
+heating and 4.4 K cooler in cooling than the steady borehole gives
 (``borehole_dynamics=False``).
 
 The loop liquid is 25 % ethylene glycol by default and is never colder than −8.0 °C, its

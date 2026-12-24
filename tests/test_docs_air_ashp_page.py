@@ -1,8 +1,9 @@
 """The ASHP theory page quotes the default air-to-air units: these tests keep the figures the model's.
 
 ``docs/source/concepts/models/ashp.rst`` tables the wet outdoor coil in
-heating and quotes, in sentences, the low-load operating points, the ceiling
-state a request may be answered with, and rows of the room-sensible request.
+heating and the wet indoor coil in cooling, and quotes, in sentences and in the
+comments of its code, the low-load operating points, the ceiling state a request
+may be answered with, and rows of the room-sensible request.
 Each figure is read off the page and compared with what the model returns
 (:mod:`tests._docs_figures`).
 """
@@ -15,6 +16,7 @@ import warnings
 from pathlib import Path
 
 import pytest
+from CoolProp.HumidAirProp import HAPropsSI
 
 from tests._compressor_double import CompressorDouble, build
 from tests._docs_figures import NUMBER
@@ -23,10 +25,12 @@ from tests._docs_figures import quotes as _quotes
 from tests._docs_figures import table as _table
 from tests._docs_figures import value as _value
 from tests.test_ashp_envelope_ceiling import _mid_speed_dip
+from tests.test_docs_examples import _find_block, _rst_python_blocks
 from tmhp import AirSourceHeatPump, air_properties, heat_exchanger
 from tmhp.compressor_envelope import BINDING_DISCHARGE
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
+PAGE = DOCS / "concepts" / "models" / "ashp.rst"
 #: The coil a column names.
 COILS = {"dry": False, "wet": True}
 
@@ -69,7 +73,7 @@ def _unit(**kwargs) -> AirSourceHeatPump:
 
 @pytest.fixture(scope="module")
 def page() -> str:
-    return (DOCS / "concepts" / "models" / "ashp.rst").read_text()
+    return PAGE.read_text()
 
 
 WET_TABLE = "The default {} kW unit heating a {} °C room at {} kW, {} % outdoor humidity, frost and defrost included:"
@@ -114,13 +118,25 @@ def test_the_wet_outdoor_coil_table(page: str) -> None:
 
 
 def test_what_a_wet_coil_is_worth(page: str) -> None:
-    """The two sentences that stand for the folded tables, against those tables."""
-    outdoor = _table(page, "The default 4 kW unit heating a 20 °C room at 4 kW, 84 % outdoor")
-    evaporating, cop = ([_value(cell) for cell in outdoor[key]] for key in (WET_TABLE_ROWS[0], WET_TABLE_ROWS[3]))
-    warmer = [wet - dry for dry, wet in zip(evaporating[::2], evaporating[1::2], strict=True)]
-    higher = [100.0 * (wet / dry - 1.0) for dry, wet in zip(cop[::2], cop[1::2], strict=True)]
-    *kelvin, low, high = _read(page, "evaporates {} to {} K warmer than a dry one, and the COP is {} to {} % higher.")
-    for cell, figure in zip((*kelvin, low, high), (min(warmer), max(warmer), min(higher), max(higher)), strict=True):
+    """The two sentences that stand for the folded tables: the outdoor cases solved, the indoor ones read."""
+    request, coldest, mildest, *figures = _read(
+        page,
+        "At {} kW between {} and {} °C outdoors, the wet coil evaporates {} to {} K warmer than a dry one, "
+        "and the COP is {} to {} % higher.",
+    )
+    columns = _table(page, "The default 4 kW unit heating a 20 °C room at 4 kW, 84 % outdoor")["Outdoor"]
+    temperatures = sorted({_value(_cell(column, "{} °C {w}")[0]) for column in columns})
+    assert [_value(coldest), _value(mildest)] == [temperatures[0], temperatures[-1]]
+    units = [_unit(outdoor_wet_coil=wet) for wet in (False, True)]
+    warmer, higher = [], []
+    for T0 in temperatures:
+        dry, wet = (
+            unit.analyze_steady(Q_r_iu=-1000.0 * _value(request), T0=T0, T_a_room=20.0, RH_out=0.84, return_dict=True)
+            for unit in units
+        )
+        warmer.append(wet["T_ref_evap_sat [°C]"] - dry["T_ref_evap_sat [°C]"])
+        higher.append(100.0 * (wet["cop_sys [-]"] / dry["cop_sys [-]"] - 1.0))
+    for cell, figure in zip(figures, (min(warmer), max(warmer), min(higher), max(higher)), strict=True):
         _quotes(cell, figure, "ashp.rst, what the wet outdoor coil is worth")
     indoor = _table(page, "Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat")
     dry, humid, humidity, sensible_dry, sensible_humid = _read(
@@ -130,6 +146,59 @@ def test_what_a_wet_coil_is_worth(page: str) -> None:
     first, last = indoor["none, 0.3"], indoor[f"{_value(humidity) / 100:.1f}"]
     assert [_value(dry), _value(humid)] == [_value(first[-2]), _value(last[-2])]
     assert [_value(sensible_dry), _value(sensible_humid)] == [_value(row[2].split(" / ")[0]) for row in (first, last)]
+
+
+def test_the_wet_indoor_coil_table(page: str) -> None:
+    """The cooling table over the room humidity, each row solved; its first row holds for a dry coil and for 0.3."""
+    given = _read(page, "Default {} kW unit, {} °C outdoor, {} °C room, {} kW coil heat")
+    capacity, T0, T_room, request = (_value(figure) for figure in given)
+    unit = _unit()
+    assert unit.hp_capacity == 1000.0 * capacity
+    rows = _table(page, "Default 4 kW unit, 35 °C outdoor, 27 °C room, 4 kW coil heat")
+    assert list(rows) == ["Room humidity", "none, 0.3", "0.4", "0.5", "0.6", "0.7", "0.8"]
+    for label, (dew_points, evaporating, heats, *rest) in list(rows.items())[1:]:
+        for humidity, dew_point in zip(
+            label.split(", "), dew_points.split(" / ")[-len(label.split(", ")) :], strict=True
+        ):
+            RH_room = None if humidity == "none" else float(humidity)
+            row = unit.analyze_steady(
+                Q_r_iu=1000.0 * request, T0=T0, T_a_room=T_room, RH_room=RH_room, return_dict=True
+            )
+            assert row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0, humidity
+            if RH_room is not None:
+                dew = HAPropsSI("D", "T", T_room + 273.15, "R", RH_room, "P", 101325.0) - 273.15
+                _quotes(dew_point, dew, f"ashp.rst, wet indoor coil table, dew point, {humidity}")
+            figures = (
+                row["T_ref_evap_sat [°C]"],
+                row["Q_iu_sensible [W]"],
+                row["Q_iu_latent [W]"],
+                row["SHR_iu [-]"],
+                row["m_dot_iu_condensate [kg/s]"] * 3600.0,
+                row["E_tot [W]"],
+                row["cop_sys [-]"],
+            )
+            for cell, number in zip((evaporating, *heats.split(" / "), *rest), figures, strict=True):
+                _quotes(cell, number, f"ashp.rst, wet indoor coil table, {humidity}")
+
+
+@pytest.mark.parametrize(
+    ("marker", "values"),
+    [
+        ("row = ashp.analyze_steady(Q_r_iu=4000, T0=35.0, T_a_room=27.0, RH_room=0.5)", 7),
+        ("zone = dict(T0=35.0, T_a_room=27.0, RH_room=0.5)", 6),
+    ],
+)
+def test_the_rows_of_the_code_hold_what_their_comments_say(marker: str, values: int) -> None:
+    """``row["key"]  # figure``: the figure a comment starts with (in W or kW) is the value before it."""
+    code = _find_block(_rst_python_blocks(PAGE), marker)
+    namespace: dict = {}
+    exec(compile(code, str(PAGE), "exec"), namespace)
+    stated = re.findall(r'^(\w+\["[^"]+"\]) +# (?:about )?([\d.]+(?:e-\d+)?)( kW)?', code, flags=re.MULTILINE)
+    assert len(stated) == values, stated
+    for expression, figure, kilowatt in stated:
+        number = eval(expression, namespace) / (1000.0 if kilowatt else 1.0)
+        mantissa, _, exponent = figure.partition("e")
+        _quotes(mantissa, number / 10.0 ** int(exponent or 0), f"ashp.rst, {expression}")
 
 
 def test_what_the_density_of_the_inlet_air_is_worth(page: str, monkeypatch: pytest.MonkeyPatch) -> None:

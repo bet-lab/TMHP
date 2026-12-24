@@ -325,7 +325,7 @@ ASHP: heating a room under frost
    A 0.5 kW request has no operating point at any of the four temperatures, so
    the unit is off for it (:mod:`tmhp.min_capacity`). The least heat the search
    finds the compressor to deliver at its speed floor, as the mean over its own
-   frost (``Q_min [W]``), is 0.82, 0.78, 0.67 and 0.55 kW at 2, 0, −7 and
+   frost (``Q_min [W]``), is 0.82, 0.78, 0.66 and 0.54 kW at 2, 0, −7 and
    −15 °C.
 
    A unit running at its capacity ceiling frosts, whatever was asked, at the
@@ -378,7 +378,7 @@ ASHPB: charging a tank under frost
          - −15 °C
        * - System COP, frost-free
          - 3.65
-         - 3.40
+         - 3.41
          - 3.25
          - 3.11
          - 2.65

@@ -65,7 +65,7 @@ given.
       - The compressor speed that delivers the nameplate at :doc:`B0/W55 </concepts/shared/compressor>`,
         with water at 50 °C entering the condenser and at 55 °C leaving it.
 
-At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.04: the
+At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.03: the
 condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.7 °C.
 
 The default refrigerant is R290, because the machine then charges its tank to the default upper set

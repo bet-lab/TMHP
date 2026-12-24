@@ -161,7 +161,7 @@ borehole has caught up. While the compressor is off, the curves are the fluid of
 keeps circulating; the model does not use them.
 
 With 10 min on and 20 min off, the fluid entering the running heat pump is on average 2.5 K
-warmer for hot water, 3.1 K warmer in heating and 4.3 K cooler in cooling, and the COP is 5,
+warmer for hot water, 3.1 K warmer in heating and 4.4 K cooler in cooling, and the COP is 5,
 7 and 15 % higher. With 1 h on and 2 h off the COP is 3, 5 and 10 % higher. A day of the
 default boiler and its 101 L tank, with 4 L/min drawn from 6 to 9 h and from 17 to 22 h, gains
 1.3 K and 2 %. Cooling gains the most because the ground then takes up the load and the heat of

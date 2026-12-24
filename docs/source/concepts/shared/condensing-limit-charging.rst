@@ -213,7 +213,7 @@ While the call for heat stands at the charging limit, the compressor does one of
 .. dropdown:: Holding, resting and settling at the charging limit, measured
 
    The figures of this fold are for the dry outdoor coil (``outdoor_wet_coil=False``),
-   whose charging limit at 35 °C outdoor is 62.28 °C.
+   whose charging limit at 35 °C outdoor is 62.27 °C.
 
    Without a minimum rest time (``min_off_time_s = 0``, the default) the compressor holds the tank
    at the stop, the tank thermostat switching it at ``Q_min`` against the tank's losses. That hold
@@ -230,7 +230,7 @@ While the call for heat stands at the charging limit, the compressor does one of
    Run time, starts and timers then describe the same compressor (R32, 35 °C outdoor, set points
    62–65 °C, kept as 62.0–63.3 °C, both minimum times 1800 s, three 1200 s steps from 61.0 °C with
    a draw of 0.6 L/min of 40 °C mixed water: 133 s to the stop at 62.27 °C, 1800 s of rest, a
-   second run of 259 s; without minimum times the same case holds the tank at the stop, 782 s of
+   second run of 258 s; without minimum times the same case holds the tank at the stop, 782 s of
    run time from one start).
 
    If the tank loses more at the stop than ``Q_min`` (a draw), the compressor is not held to that
@@ -312,7 +312,7 @@ same effect.
 .. chart:: range-chart
    :data: charge-verdicts
    :name: charge-verdicts-chart
-   :alt: Source temperatures from −30 to 20 °C at which six boilers charge on at reduced duty. The default ASHPB does from 6 °C up and from −13 to 2 °C with R290, or −14 to 0 °C with R32; the frost correction withholds it in between, other limits in colder air. With the dry coil that gap is wider. The WSHPB does from 6 °C source water up, the GSHPB at every ground temperature from 3 °C.
+   :alt: Source temperatures from −30 to 20 °C at which six boilers charge on at reduced duty. The default ASHPB does from 5 °C up and from −13 to 0 °C with R290, or from 6 °C up and from −14 to 0 °C with R32; the frost correction withholds it in between, other limits in colder air. With the dry coil that gap is wider. The WSHPB does from 6 °C source water up, the GSHPB at every ground temperature from 3 °C.
 
    Whether a charge goes on past the cut-out, at each whole degree of the source: the outdoor air of the
    15 kW ASHPB, the source water of the 8 kW WSHPB, the undisturbed ground of the 8 kW GSHPB. In outdoor
@@ -575,13 +575,13 @@ changes.
    efficiency dips around 35 rev/s: ``eta_ov = (0.8 - 0.4 exp(-((rps - 35) / 3) ** 2)) (1 -
    f_loss)`` with the map's ``f_loss`` (``tests/test_reduced_duty_charge.py``); set points 72–73
    °C, kept as 72.00–72.85 °C; source water 16 °C, no draw, one hour from 68.95 °C): at the knee
-   (67.99 °C, 49.5 rev/s), the middle (70.42 °C, 30.9 rev/s) and the stop (72.86 °C, 15.0 rev/s)
-   the cycle delivers the condensing limit's 8,000, 5,224 and 2,447 W, and the stretch qualifies.
+   (67.99 °C, 49.5 rev/s), the middle (70.42 °C, 30.9 rev/s) and the stop (72.85 °C, 15.0 rev/s)
+   the cycle delivers the condensing limit's 8,000, 5,226 and 2,453 W, and the stretch qualifies.
 
    Between the knee and the middle, where the compressor would run at about 33 rev/s, the cycle is
    held below that duty (seen at the points the steps solved, 69.24 to 69.41 °C; ``capacity_binding
    == "source_heat_exchanger"``). With 60 s steps the first step's stretch on the limit has its
-   mean at 69.41 °C, is asked for 6,376 W and delivers 6,217 W, and the step is withheld
+   mean at 69.41 °C, is asked for 6,377 W and delivers 6,218 W, and the step is withheld
    (``reduced_duty_withheld == "cycle"``, the row of ``"stop"`` with the same band: the compressor
    stays off above the nameplate cut-out). The tank cools a little in each such step, and after 34
    of them the step's cycle is clear of the limit and the charge runs. Steps of 600 s and 3600 s
@@ -598,18 +598,18 @@ changes.
         - rows withheld
       * - 60 s
         - 72.73 °C
-        - 0.4835 kWh
-        - 0.2039 kWh
+        - 0.4830 kWh
+        - 0.2023 kWh
         - 34 of 60
       * - 600 s
-        - 72.52 °C
-        - 0.4605 kWh
-        - 0.1873 kWh
+        - 72.51 °C
+        - 0.4600 kWh
+        - 0.1860 kWh
         - 0 of 6
       * - 3600 s
-        - 72.52 °C
-        - 0.4605 kWh
-        - 0.1873 kWh
+        - 72.51 °C
+        - 0.4600 kWh
+        - 0.1860 kWh
         - 0 of 1
 
    That is 0.21 K, 4.8 % of the heat and 8.1 % of the electricity between 60 s steps and the longer
@@ -753,7 +753,7 @@ that loses a large part of the compressor's heat: with either option it needs sh
         - ``"reduce_duty"``
       * - 1.15 W/K, the default (153 h)
         - 0.003 K, 0.01 % of heat
-        - 0.006 K, 0.004 %
+        - 0.006 K, 0.003 %
       * - 4.6 W/K (38 h)
         - 0.010 K, 0.01 %
         - 0.023 K, 0.02 %

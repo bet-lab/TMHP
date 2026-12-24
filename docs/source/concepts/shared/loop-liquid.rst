@@ -124,7 +124,7 @@ counts the reduced and the refused steps (:ref:`operating-limit-warning`).
 
    Only the leaving liquid is checked. Where the approach is larger, the refrigerant can be colder than
    the freezing point: with a 35 °C tank, a −5.1 °C source and 8 kW, the default liquid leaves at
-   −7.9 °C, 3.0 K above its freezing point of −11.0 °C, and the refrigerant evaporates at −11.3 °C.
+   −7.9 °C, 3.1 K above its freezing point of −11.0 °C, and the refrigerant evaporates at −11.3 °C.
 
    Installation rules of manufacturers ask for a freezing point 10–15 °F below the lowest *entering*
    temperature of the loop, which is 2.6–5.3 K below the leaving liquid at a loop difference of 3 K,

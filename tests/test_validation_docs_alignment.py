@@ -951,6 +951,35 @@ def _assert_conductance_rows_state_the_shipped_defaults(table: str, a2a, a2w) ->
     for label, cells in rows.items():
         assert _defaults_cells(lmtds, label) == list(cells), label
 
+    # Where the values come from, as the estimates record it: the earlier default conductance over the checked
+    # nameplates, rounded, and the wall coil's fixed ratio.
+    record = a2a.default_input_estimates["LMTD_ou_cond_rated"]
+    low, high = (edge / 1000 for edge in record.capacity_range_W)
+    rounding = re.search(r"rounded to (\S+ K)", record.assumptions[-1]).group(1)
+    wall_note = a2a.default_input_estimates["LMTD_iu_rated"].assumptions[-1]
+    ratio = re.search(r"UA = (\S+ W/K per watt of nameplate)", wall_note).group(1)
+    flat = re.sub(r"\s+", " ", text)
+    for sentence in (
+        f"(for an LMTD, outside {low:g} to {high:g} kW)",
+        f"The default conductance of earlier releases at {low:g} to {high:g} kW, as ``hp_capacity / UA`` rounded to "
+        f"{rounding}.",
+        f"Each is the default conductance of earlier releases for {low:g} to {high:g} kW, written as "
+        f"``hp_capacity / UA`` and rounded to {rounding}.",
+        f"so ``LMTD_iu_rated`` is the fixed ratio of earlier releases, {ratio}, as an LMTD.",
+    ):
+        assert sentence in flat, sentence
+
+
+def test_defaults_page_states_the_bias_of_the_comparison(points: pd.DataFrame) -> None:
+    """The COP bias the page gives for each family, beside that of the earlier conductances, is the comparison's."""
+    ashp, ashpb = (_signed(_stats(points[select(points)])[1]).replace("-", "−") for select in (_daikin, _ashpb))
+    flat = re.sub(r"\s+", " ", _read(DEFAULTS_PAGE))
+    assert re.search(
+        rf"a COP bias of {re.escape(ashp)} % where it was −\d\.\d %, and the ASHPB bias moves from \+\d\.\d % to "
+        rf"{re.escape(ashpb)} %\.",
+        flat,
+    ), (ashp, ashpb)
+
 
 def test_defaults_conductance_strata_and_holdout_tables_match_the_archive() -> None:
     """The strata table quotes the packaged archive; the hold-out table quotes the archive's regression.json."""

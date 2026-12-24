@@ -49,6 +49,7 @@ def search_marks(page: Page) -> None:
     page.goto(BASE + f"search.html?q={name}")
     page.locator("#search-results a").first.click()
     expect(page).to_have_url(re.compile(r"/api/support/heat-transfer\.html"))
+    page.wait_for_load_state()  # the address changes before the page is read
     article = page.locator("article")
     written = (article.text_content() or "").count(name)
     assert written

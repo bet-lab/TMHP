@@ -15,7 +15,7 @@ When to let the model choose
 - **Little to gain** at the default rated flow (:ref:`gshp-defaults`), 28.7 L/min for the same
   machine: 0.5 % at 4 kW and 1.4 % at 8 kW. The choice there is the upper search limit, 1.2 times the
   rated flow, and a larger constant flow does the same.
-- **Slower.** Each operating point is solved for 16 to 18 flows instead of one.
+- **Slower.** Each operating point is solved for about 20 flows instead of one.
 - **Not available** for a field attached from :doc:`bore-fields`, whose resistance holds for one
   flow.
 

@@ -78,6 +78,14 @@ def test_the_gain_of_the_dynamic_borehole_is_the_charts(page: str) -> None:
         quotes(cell, row[4], "COP gain, 10 min on")
     for cell, row in zip(sentence(page, "2 h off the COP is {}, {} and {} % higher."), long, strict=True):
         quotes(cell, row[4], "COP gain, 1 h on")
+    on, off, steady, dynamic = sentence(
+        page,
+        "In heating with {} minutes on and {} minutes off the steady model drops the fluid to about {} °C at every start; "
+        "the dynamic model keeps it near {} °C.",
+    )
+    assert f"{on} min on, {off} min off" == ground_cycling.RUN_NAMES[0]
+    quotes(steady, short[1][0], "fluid in heating, steady borehole")
+    quotes(dynamic, short[1][1], "fluid in heating, dynamic borehole")
     kelvin_day, gain_day = sentence(page, "from 17 to 22 h, gains {} K and {} %.")
     quotes(kelvin_day, rows[ground_cycling.DAY][1] - rows[ground_cycling.DAY][0], "fluid, day with draws")
     quotes(gain_day, rows[ground_cycling.DAY][4], "COP gain, day with draws")

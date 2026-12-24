@@ -239,9 +239,11 @@ def test_a_cold_hour_breaks_the_r290_charge(page: str) -> None:
 
 def test_the_electricity_of_one_long_step(page: str) -> None:
     """Charges from 50 degC that run on the limit, in one step of an hour against 60 s steps."""
-    start, long, most, short = _read(
+    start, long, least, most, short, more, hot, lower, upper = _read(
         page,
-        "Over a charge from {} °C that runs on the limit, {} s steps give up to {} % less electricity than {} s steps.",
+        "In the four charges from {} °C measured below, {} s steps give {} to {} % less electricity than {} s steps. "
+        "The difference is larger in hot air with the dry coil: {} % for the R32 unit at {} °C outdoor with set points "
+        "of {} and {} °C.",
     )
     r32 = dict(ref="R32", T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0, outdoor_wet_coil=False)
     r290 = dict(T_tank_w_lower_bound=70.0, T_tank_w_upper_bound=72.0)
@@ -250,8 +252,11 @@ def test_the_electricity_of_one_long_step(page: str) -> None:
         (tmhp.AirSourceHeatPumpBoiler, r290, 0.0),
         (tmhp.GroundSourceHeatPumpBoiler, r290, 7.0),
         (tmhp.WaterSourceHeatPumpBoiler, r290, 7.0),
-        # The largest difference of the R32 and the R290 unit, either coil, between −10 and 35 °C outdoor.
-        (tmhp.AirSourceHeatPumpBoiler, r32, 35.0),
+        (
+            tmhp.AirSourceHeatPumpBoiler,
+            r32 | dict(T_tank_w_lower_bound=_value(lower), T_tank_w_upper_bound=_value(upper)),
+            _value(hot),
+        ),
     ]
     less = []
     for boiler_class, options, T0 in cases:
@@ -263,15 +268,18 @@ def test_the_electricity_of_one_long_step(page: str) -> None:
             assert hour["limit_s"] > 0.0, (boiler_class, T0, dt)
             spent[dt] = hour["electricity_kWh"]
         less.append(100.0 * (1.0 - spent[_value(long)] / spent[_value(short)]))
-    assert min(less) > 0.0
-    _quotes(most, max(less), "largest difference")
-    # Four of them, one by one, in the fold.
+    *four, in_hot_air = less
+    _quotes(least, min(four), "smallest difference")
+    _quotes(most, max(four), "largest difference")
+    assert in_hot_air > max(four)
+    _quotes(more, in_hot_air, "difference in hot air")
+    # The four, one by one, in the fold.
     fold = _read(
         page,
         "{} % (ASHPB R32 at 15 °C outdoor), {} % (ASHPB R290 with a frosting coil at 0 °C), {} % (GSHPB R290), {} % "
         "(WSHPB R290)",
     )
-    for cell, number in zip(fold, less[:-1], strict=True):
+    for cell, number in zip(fold, four, strict=True):
         _quotes(cell, -number, "difference of one charge")
 
 
@@ -366,6 +374,43 @@ def test_the_theory_page_names_the_air_that_withholds_reduced_duty() -> None:
         hour = _hour(boiler, 60.0, cutout - 2.0, outdoor)
         assert hour["T_max"] <= cutout + 0.01
         assert (hour["T_max"] >= cutout - 0.02, bool(hour["withheld"])) == (gets_there, gets_there), outdoor
+
+
+def test_the_chart_of_source_temperatures_is_described_with_its_ranges(page: str) -> None:
+    chart = _figure("charge-verdicts")
+    rows = chart["table"]["rows"]
+    applied: dict[str, list[tuple[int, int]]] = {}
+    for name, low, high, reason in rows:
+        applied.setdefault(name, []).extend([(low, high)] if reason == "applied" else [])
+    lowest, highest, count, *said = _read(
+        page,
+        "Source temperatures from {} to {} °C at which {w} boilers charge on at reduced duty. The default ASHPB does from "
+        "{} °C up and from {} to {} °C with R290, and from {} °C up with R32. The frost correction withholds it between "
+        "the two R290 ranges and at {} and {} °C with R32, other limits in colder air. With the dry coil the R290 gap is "
+        "wider, and R32 charges on from {} °C up. The WSHPB does from {} °C source water up, the GSHPB at every ground "
+        "temperature from {} °C.",
+    )
+    assert _whole(lowest) == min(row[1] for row in rows) and _whole(highest) == max(row[2] for row in rows)
+    assert {"six": 6}[count] == len(applied)
+    up, cold, mild, up_r32, *frosted, up_dry, water, ground = map(_whole, said)
+    end = _whole(highest)
+    assert applied["ASHPB, R290"] == [(cold, mild), (up, end)]
+    assert applied["ASHPB, R32"] == [(up_r32, end)] and applied["ASHPB, R32, dry coil"] == [(up_dry, end)]
+    assert applied["WSHPB, R290"] == [(water, end)] and applied["GSHPB, R290"] == [(ground, end)]
+    assert min(low for name, low, _, _ in rows if name == "GSHPB, R290") == ground
+    gap, dry = (upper[0] - lower[1] for lower, upper in (applied[f"ASHPB, R290{of}"] for of in ("", ", dry coil")))
+    assert dry > gap > 1
+    # The bars drawn as withheld by the frost correction: the same machine without one charges on there.
+    withheld = {
+        row["name"]: [
+            degree
+            for bar in row["segments"]
+            if bar["role"] == "water"
+            for degree in range(round(bar["from"] + 0.44), round(bar["to"] - 0.44) + 1)
+        ]
+        for row in chart["rows"]
+    }
+    assert withheld["ASHPB, R290"] == list(range(mild + 1, up)) and withheld["ASHPB, R32"] == frosted
 
 
 # ---------------------------------------------------------------------------

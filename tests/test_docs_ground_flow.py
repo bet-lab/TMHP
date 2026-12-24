@@ -87,9 +87,15 @@ def test_what_the_example_says_and_what_the_search_costs() -> None:
     ratio, cop = re.search(r"# ([\d.]+) of the rated flow\n.*# ([\d.]+)", PAGE).groups()  # type: ignore[union-attr]
     quotes(ratio, row["ground_flow_ratio"], "example, flow ratio")
     quotes(cop, row["cop_sys [-]"], "example, system COP")
-    least, most = sentence(PAGE, "Each operating point is solved for {} to {} flows instead of one.")
-    counts = [row["flow_optimizer_nfev"], ground_flow_power.run(model, 4000)["flow_optimizer_nfev"]]
-    assert all(int(least) <= count <= int(most) for count in counts)
+    (about,) = sentence(PAGE, "Each operating point is solved for about {} flows instead of one.")
+    # Over loads of 1.5 to 9 kW in both modes, the search took the fewest and the most flows at these cooling loads.
+    generous, default = model, ground_flow_power.default_loop()
+    cooling = [(generous, 9000, 16.0), (generous, 3000, 22.0), (default, 3200, 22.0)]
+    solved = [row, *(ground_flow_power.run(one, 4000) for one in (generous, default))]
+    solved += [one.analyze_steady(Q_r_iu=load, T0=35, T_a_room=27, T_bhe_wall=wall) for one, load, wall in cooling]
+    counts = [one["flow_optimizer_nfev"] for one in solved]
+    assert all(one["failure_reason"] == "none" for one in solved)
+    assert max(abs(count - float(about)) for count in counts) <= 5 and max(counts) > min(counts), counts
     # The fan of the total, and the pump power of the two controls.
     low, high = (ground_flow_power.run(model, 4000, flow) for flow in (16.0, 96.0))
     assert abs(high["E_iu_fan [W]"] - low["E_iu_fan [W]"]) < 1.0

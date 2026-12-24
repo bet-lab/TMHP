@@ -45,13 +45,15 @@ Adding two hot-water draws
 
 The guide :doc:`Simulate a day of hot water use <../tutorials/realistic-dynamic-simulation>`
 starts the tank at 55 °C, varies the outdoor temperature from −3 to
-13 °C and requests 100 L of hot water. Follow the four compressor
-starts in the plot. Heat enters the tank in short bursts even though
-the demand rises and falls gradually.
+13 °C and requests 100 L of hot water. Follow the compressor starts in
+the plot. Heat enters the tank in short bursts even though the demand
+rises and falls gradually. In the cold morning the discharge temperature
+limit of R32 breaks the heating into pieces.
 
 .. figure:: ../_static/dynamic_24h_timeseries.svg
-    :alt: The draw peaks at 07:00 and 19:00. Four heating bursts lift
-        the tank from about 53 to 58 °C. Cumulative system COP ends at 2.38.
+    :alt: The draw peaks at 07:00 and 19:00. A broken morning run and two
+        evening runs lift the tank from about 53 to 58 °C. Cumulative
+        system COP ends at 2.40.
     :align: center
     :width: 100%
 

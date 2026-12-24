@@ -160,11 +160,11 @@ def test_a_floating_point_error_at_one_water_source_candidate_rejects_only_that_
     """With floating-point errors raised, SciPy's bounded speed search fails at some candidates.
 
     Each is a rejected approach, as at bb4ebe30, and the search still delivers
-    the reduced duty it delivered then.
+    a reduced duty.
     """
     model = _quiet(WaterSourceHeatPumpBoiler, hp_capacity=8e3, rps_max=360.0)
     with np.errstate(invalid="raise"):
         row = _quiet(model.analyze_steady, T_tank_w=T_TANK, T_source=T_SOURCE, Q_ref_tank=Q_TANK, T0=T0)
     assert row["failure_reason"] == "none" and row["hp_is_on"]
-    # 2563.92 before the rating-point LMTD defaults (#311); 6 kW in full without the raised errors
-    assert row["Q_ref_tank [W]"] == pytest.approx(2561.97, abs=0.01)
+    # 6 kW in full without the raised errors
+    assert row["Q_ref_tank [W]"] == pytest.approx(2345.15, abs=0.01)

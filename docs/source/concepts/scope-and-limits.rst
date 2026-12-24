@@ -74,7 +74,7 @@ named in ``capacity_binding``.
         reduced (``capacity_binding``), or the point runs and reports the
         single-stage COP: the injection machines of the validation set run
         up to 16 % below their catalogues at A−7/W55 and A−7/W65, the 9 and
-        12 kW units below and the 16 kW one up to 1.1 % above
+        12 kW units below and the 16 kW one up to 1.0 % above
         (:ref:`high-lift-deficit`)
       - :doc:`/results/operating-limits`
     * - Operation beyond the compressor envelope
@@ -156,16 +156,23 @@ The refrigerant cycle
         suction and without evaluating whether the compressor tolerates it.
         Liquid and vapour injection are not modelled
       - The limit binds on 17 of the 153 air-to-water catalogue points of the
-        scored units, all R32: 10 are delivered short and 7 are off. None of
+        scored units, all R32: 6 are delivered short and 11 are off. None of
         them is scored (:ref:`the limit against the catalogues
         <discharge-limit-against-catalogues>`). Rows the option acted on have
         ``discharge_control == True``
     * - No pressure drop
       - Heat exchangers and lines are isobaric and the expansion is
-        isenthalpic; superheat and subcooling are set values, not the result
-        of a valve or charge model
+        isenthalpic
       - Not flagged. ``P_ref_cmp_out [Pa]`` equals the condensing pressure in
         every row
+    * - Superheat and subcooling as set values
+      - The suction superheat is ``dT_superheat`` at every operating point:
+        an expansion valve that always holds its set point. The subcooling is
+        ``dT_subcool``, or what the condenser approach admits; the refrigerant
+        charge that sets it in a unit is not modelled (:ref:`fixed-superheat`)
+      - Not flagged. ``dT_ref_superheat [K]`` is the superheat the cycle ran
+        at; the subcooling is ``T_ref_cond_sat_l [°C]`` less
+        ``T_ref_exp_in [°C]``
     * - One conductance per heat exchanger
       - Each coil is a single ε-NTU exchanger against the refrigerant's
         saturation temperature, with a ``UA`` that follows the flow.
@@ -244,7 +251,7 @@ Air side
         points of :ref:`ashp-fan-control` the default 4 kW air-to-air unit
         runs its indoor fan at its largest flow (in heating at 2 kW, to the
         tolerance of the search); with the indoor flow held at half of that,
-        the COP is 12 to 16 % lower at half load and 25 to 33 % lower at
+        the COP is 13 to 16 % lower at half load and 25 to 33 % lower at
         nameplate load, which the unit then falls 1 to 3 % short of
       - Not flagged. ``dV_iu_a [m3/s]`` and ``dV_ou_a [m3/s]`` are the flows
         the search chose. Equal limits hold a fan at one flow:
@@ -388,9 +395,9 @@ three points are within it:
       - At the solved point
     * - WH-UQ09HE8 (R410A, 9 kW)
       - 2.02
-      - 1.885
+      - 1.884
       - −6.7 %
-      - pressure ratio 7.0, 65 rev/s, overall efficiency 0.577
+      - pressure ratio 7.0, 65 rev/s, overall efficiency 0.576
     * - WH-UQ12HE8 (R410A, 12 kW)
       - 1.92
       - 1.896
@@ -420,16 +427,16 @@ injection, the six rotaries of the parity set, the 12 points evaluated at
 units (WH-WXG09/12/16, R290) are sold with an injection scroll; a
 single-stage cycle (`Refused: outside the models`_) cannot hold their
 efficiency or their discharge temperature at these pressure ratios. Their
-A−7/W55 and A−7/W65 points (−15.7 and −11.7 % at 9 kW, −7.4 and −5.0 % at
-12 kW, +0.6 and +1.1 % at 16 kW) are therefore reported beside the gate, not
+A−7/W55 and A−7/W65 points (−15.7 and −12.2 % at 9 kW, −7.4 and −5.7 % at
+12 kW, +0.6 and +1.0 % at 16 kW) are therefore reported beside the gate, not
 part of it. They stay in the parity results of :doc:`/validation/index`,
 where the four injection machines (with the Samsung flash-injection unit) run
-−1.3 % on average and the six without injection +2.7 %.
+−1.4 % on average and the six without injection +2.7 %.
 
 For a result: at outdoor temperatures below about 2 °C and leaving water at
 55 °C or more, the three single-stage machines of the gate run 1 to 7 %
 below their catalogues, and a machine with injection runs from 16 % below
-its catalogue (9 kW) to 1.1 % above it (16 kW) at these points.
+its catalogue (9 kW) to 1.0 % above it (16 kW) at these points.
 
 A short checklist for any result
 ================================

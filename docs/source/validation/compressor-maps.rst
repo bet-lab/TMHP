@@ -20,7 +20,7 @@ The authority for every statement is the archive,
       compressor of the machine (`Limits`_).
     * Uncalibrated, the defaults run **low** against the ASHP catalogues and
       come close to the ASHPB ones on average: a COP bias of +1.1 % for the
-      ASHPB units and −11.8 % for the ASHP units (:doc:`index`). The ASHPB
+      ASHPB units and −11.9 % for the ASHP units (:doc:`index`). The ASHPB
       mean is close because two errors offset: the COP runs low where the
       outdoor coil frosts and high in warm, humid air.
 
@@ -215,7 +215,7 @@ compressors are not modelled.
 
 **Uncalibrated, the defaults run low against the ASHP catalogues.**
 Applied unchanged, the defaults give a COP bias of +1.1 % for the ten
-ASHPB units and −11.8 % for the five ASHP units, low in cooling
+ASHPB units and −11.9 % for the five ASHP units, low in cooling
 and in heating (:doc:`index`). The ASHPB mean is a balance, not a
 match: those units run low where the coil frosts and high in warm air, where
 the wet outdoor coil takes latent heat from air at the default relative
@@ -237,10 +237,10 @@ terms, a quadratic in :math:`n`, are followed as they are, and
 :math:`T_e` = 0 °C the map's :math:`\eta_{ov}` is 0.649 at 70 rev/s, 0.616 at
 30 and 0.582 at 15 rev/s, and 0.598 at 110 and 0.572 at 120 rev/s. In a
 machine, with frost left out, the default 9 kW R32 ASHPB at −7 °C
-outdoor air and 45 °C leaving water has a COP of 2.72 at full load, 2.75 at
-75 % load and 2.62 at its lowest step (22 % of the nameplate); at +7 °C and
-35 °C it has 4.66, 4.74 and 4.76 (33 %), with the wet outdoor coil at 84 %
-outdoor humidity (2.64, 2.69 and 2.60; 4.35, 4.48 and 4.64 with the dry coil).
+outdoor air and 45 °C leaving water has a COP of 2.72 at full load, 2.74 at
+75 % load and 2.42 at its lowest step (20 % of the nameplate); at +7 °C and
+35 °C it has 4.66, 4.74 and 4.56 (31 %), with the wet outdoor coil at 84 %
+outdoor humidity (2.64, 2.69 and 2.41; 4.35, 4.48 and 4.56 with the dry coil).
 The lowest step is the most efficient operating point at the speed floor
 (:func:`validation.floor.at_lowest_step`).
 
@@ -305,7 +305,7 @@ with the defaults. The row includes the ASHPB frost and defrost adjustment
 (:ref:`ashpb-frost`).
 
 **The compressor description carries most of the model.** The default maps
-come to 6.32 % with a +1.11 % bias. The case for these maps is the
+come to 6.34 % with a +1.07 % bias. The case for these maps is the
 compressor-level evidence of the previous subsections; this table neither
 adds to it nor takes from it.
 
@@ -314,30 +314,31 @@ and sizing ratio the modelled COP rises at every step A → D in all fifteen
 runs of each application (96.9 % of the 9,062 certified low-temperature
 records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
 A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
-2.50 modelled against 2.63 certified for the low-temperature application and
-2.95 against 2.86 for the medium-temperature one. Frost lowers point A and so
-steepens both; without it the two medians are 2.19 and 2.61. The gradient
+2.45 modelled against 2.63 certified for the low-temperature application and
+2.92 against 2.86 for the medium-temperature one. Frost lowers point A and so
+steepens both; without it the two medians are 2.13 and 2.57. The gradient
 criterion is not a sharp one: a compressor description with no speed
 dependence at all, its efficiencies frozen at their rated point, met it in
 every run, so a pass does not show that the compressor's dependence on speed
 is right.
 
-**The level passes in twenty of the thirty runs.** Twenty runs have all
-four points inside the certified p10–p90. In the other ten, seven of the
-low-temperature application and three of the medium-temperature one, point B
-is below the 10th percentile; no other point of any run is outside the band.
-The R410A runs miss in both applications, all six of them, and the R290 runs
-in neither; the R32 runs miss in four of the nine low-temperature runs and
-in none of the medium-temperature ones. Point B, at +2 °C outdoor, is where
-the frost correction weighs most (see the frost paragraph below). Read as
-percentiles of the certified population, the R32 9 kW low-temperature
-trajectory (design load two thirds of the nameplate) sits at the
-50 / 10 / 28 / 36th percentile at points A / B / C / D, and the
-medium-temperature one at 47 / 18 / 70 / 65. Nothing was adjusted to improve
+**The level passes in none of the thirty runs.** In every run point B is
+below the certified 10th percentile, by 0.11 to 0.32 in COP for the
+low-temperature application and by 0.02 to 0.26 for the medium-temperature
+one; no other point of any run is outside the band. Two things lower point B,
+at +2 °C outdoor. The frost correction weighs most there (see the frost
+paragraph below). And the outdoor coil is at the smallest approach the
+superheat of the suction admits, 5.5 K (:ref:`fixed-superheat`): the
+evaporating temperature does not rise further as the duty falls, although
+part of the coil area is then unused. The coil is at that approach at all four
+points of every run. Read as percentiles of the certified population, the R32
+9 kW low-temperature trajectory (design load two thirds of the nameplate) sits
+at the 46 / 5 / 18 / 27th percentile at points A / B / C / D, and the
+medium-temperature one at 39 / 4 / 42 / 52. Nothing was adjusted to improve
 this count.
 
 The part-load points are the ones the compressor runs slowly at. At A it
-turns at 40 to 59 rev/s; at B at 18 to 27, below the 30 rev/s where the data
+turns at 42 to 61 rev/s; at B at 20 to 29, below the 30 rev/s where the data
 of the maps start, in all 30 runs; at C and D at 15 to 16, the speed floor
 (the unit at its lowest step: both points ask for less than it delivers there). The
 level at B, C and D therefore rests on the maps followed below their data
@@ -345,18 +346,18 @@ level at B, C and D therefore rests on the maps followed below their data
 
 Certified COP is measured with defrost, and what the model does about frost
 decides this criterion as much as the compressor does. Without any adjustment
-the same R32 trajectories sit at 92 / 71 / 28 / 36 and 87 / 87 / 70 / 65,
-and fifteen of the 15 low-temperature runs and two of the 15
-medium-temperature runs are above the 90th percentile at point A (both
-also at point B); the other 13 runs pass. With
+the same R32 trajectories sit at 92 / 53 / 18 / 27 and 86 / 70 / 42 / 52,
+and eleven of the 15 low-temperature runs and one of the 15
+medium-temperature runs are above the 90th percentile at point A, the only
+point outside the band; the other 18 runs pass. With
 the EnergyPlus adjustment at its estimated coil temperature
 (``coil_temperature="correlation"``: from the outdoor air alone, whatever
 the load) point B is below the 10th percentile in all 30 runs, no
 run passing. The adjustment is evaluated at the evaporating temperature of
 the operating point (:ref:`the coil temperature <ashp-frost-coil>`; no
-constant added): point A keeps 0.77 to 0.88 of the correlation's correction
-and point B 0.56 to 0.65 of it, and point B is below the 10th percentile in
-10 of the 30 runs.
+constant added): point A keeps 0.89 of the correlation's correction and point
+B 0.75 to 0.76 of it, and point B is below the 10th percentile in all 30
+runs too.
 
 Reproduce both halves with::
 

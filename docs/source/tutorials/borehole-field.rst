@@ -259,7 +259,7 @@ Rounded, the summary reads:
     * - Coldest loop fluid [°C]
       - 7.7
       - 1.8
-      - −5.1
+      - −5.0
     * - Heat to the tank [kWh]
       - 1,588
       - 1,588
@@ -267,7 +267,7 @@ Rounded, the summary reads:
     * - Electricity [kWh]
       - 586
       - 642
-      - 713
+      - 715
     * - COP [-]
       - 2.71
       - 2.47
@@ -277,7 +277,7 @@ What to read in it:
 
 - **Heat to the tank is the same on every field.** The thermostat charges the
   tank at ``hp_capacity`` whatever the ground gives, so the field changes the
-  electricity: 9.5 % more on 100 m and 21.7 % more on 60 m than on 200 m.
+  electricity: 9.5 % more on 100 m and 21.9 % more on 60 m than on 200 m.
 - ``T_bhe [°C]`` **is the borehole wall temperature.** It starts at ``Ts``
   (16 °C) and falls as the ground around the borehole gives up heat, fast at
   first and then more slowly. On a field half as long, each metre carries

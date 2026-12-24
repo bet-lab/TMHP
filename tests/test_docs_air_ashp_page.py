@@ -302,8 +302,8 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
     smaller duty runs.
 
     The compressor of the case is least efficient at mid speed (``_mid_speed_dip``), with the outdoor fan held at
-    its largest airflow, at -25 degC outdoor and a 24 degC room: 3 kW runs as asked, a 2 kW request runs at a
-    smaller duty (1.06 kW, held by the discharge limit), and a 1.4 kW request is off although 1.05 kW runs.
+    its largest airflow, at -25 degC outdoor and a 24.5 degC room: 3 kW runs as asked, a 1.7 kW request runs at a
+    smaller duty (0.83 kW, held by the discharge limit), and a 1.4 kW request is off although 0.81 kW runs.
     """
     text = _flat(page)
     assert (
@@ -322,18 +322,18 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
     )
 
     def solve(duty: float) -> dict:
-        return unit.analyze_steady(-duty, -25.0, 24.0, return_dict=True, postprocess=False)
+        return unit.analyze_steady(-duty, -25.0, 24.5, return_dict=True, postprocess=False)
 
-    assert unit.max_capacity(-25.0, 24.0, mode="heating")["Q_max [W]"] > 3000.0
+    assert unit.max_capacity(-25.0, 24.5, mode="heating")["Q_max [W]"] > 3000.0
     larger = solve(3000.0)
     assert larger["failure_reason"] == "none" and larger["capacity_clamped"] is None
     # A refused request below it runs at a smaller duty, short of the request.
-    reduced = solve(2000.0)
+    reduced = solve(1700.0)
     assert reduced["failure_reason"] == "none" and reduced["capacity_clamped"] == "max"
     assert reduced["capacity_binding"] == BINDING_DISCHARGE and f'``"{BINDING_DISCHARGE}"``' in text
     assert abs(reduced["Q_ref_iu [W]"]) < 1400.0
     # A request between them can be off although a smaller duty runs.
-    smaller, off = solve(1050.0), solve(1400.0)
+    smaller, off = solve(810.0), solve(1400.0)
     assert smaller["failure_reason"] == "none" and smaller["capacity_clamped"] is None
     assert not off["hp_is_on"] and off["failure_reason"] != "none"
 

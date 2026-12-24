@@ -20,10 +20,9 @@ and does not.
 
 On those maps the isentropic efficiency falls towards low speed by only a
 few per cent (#222), so with the protection limits (135 degC, R32 150 degC)
-the band is narrow: R134a discharges at 115 degC at most before the
-pressure-ratio limit, and the source boilers' discharge rises with the duty.
-The boiler scenarios therefore take the envelope of a unit controller that
-stops the compressor at a discharge temperature of 99-102 degC
+the band is narrow: R134a meets the pressure-ratio limit before it. The
+boiler scenarios therefore take the envelope of a unit controller that
+stops the compressor at a discharge temperature of 99-104 degC
 (:data:`CONTROLLER_ENVELOPE`). The air-to-air unit has no such band on these
 maps with a dry suction at its 5 K superheat (#357): where the discharge
 limit refuses its small duties it refuses its larger ones too (with R717 at
@@ -62,16 +61,10 @@ pytestmark = [
 ]  # scenarios pinned on the earlier default machine: tests/conftest.py
 
 #: A unit controller's discharge limit: the compressor stops at 99 degC.
-#: (100 degC until #274: on the default maps the cold floor then sat 0.8 rev/s above the speed floor,
-#: which this scenario needs well above it.)
 CONTROLLER_ENVELOPE = dict(T_dis_max=99.0)
 #: R134a air-source boiler with that envelope: the discharge limit refuses the
-#: small duties, and continuous operation begins at 1.7 kW (18 rev/s, the speed floor 15 rev/s).
-COLD = dict(T_tank_w=60.0, T0=-12.0)
-#: The same unit where its floor frosts the coil: 3.5 kW (35 rev/s). The frost model loads the coil by the
-#: duty that runs, and the 1.7 kW floor of ``COLD`` (an eighth of the nameplate) leaves it above the frost
-#: point of the air.
-FROSTY = dict(T_tank_w=65.0, T0=-10.0)
+#: small duties, and continuous operation begins at 3.6 kW (42 rev/s, the speed floor 15 rev/s).
+COLD = dict(T_tank_w=55.0, T0=-12.0)
 
 
 def solve(model, Q_ref_tank, **point):
@@ -132,39 +125,42 @@ def test_a_larger_duty_runs_inside_the_envelope_above_the_speed_floor(unit):
 
 def test_default_unit_with_frost_is_off_for_the_discharge_temperature_too():
     boiler = AirSourceHeatPumpBoiler(ref="R134a", **CONTROLLER_ENVELOPE)
-    frosted = solve(boiler, 750.0, **FROSTY)
+    frosted = solve(boiler, 750.0, **COLD)
     assert frosted["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and frosted["capacity_clamped"] is None
     assert frosted["Q_ref_tank [W]"] == 0.0 and math.isnan(frosted[MIN_CAPACITY_KEY])
+    # Its coil frosts here: a larger duty runs, with a defrost.
+    running = solve(boiler, 4000.0, **COLD)
+    assert running["failure_reason"] == "none" and running["defrost_fraction [-]"] > 0.0
 
 
 def test_speed_floor_is_unchanged():
     """Where the minimum speed is inside the envelope it is still the lower end."""
     mild = AirSourceHeatPumpBoiler(ref="R32", defrost=False)
-    row = solve(mild, 750.0, T_tank_w=40.0, T0=-15.0)
+    row = solve(mild, 750.0, T_tank_w=40.0, T0=-7.0)
     assert row["capacity_clamped"] == "min" and row["capacity_binding"] == "compressor"
-    floor = solve_request_only(mild, 750.0, T_tank_w=40.0, T0=-15.0)
+    floor = solve_request_only(mild, 750.0, T_tank_w=40.0, T0=-7.0)
     assert floor["cmp_rpm [rpm]"] / 60.0 == pytest.approx(mild.rps_min)
 
 
 @pytest.mark.parametrize(
     ("cls", "ctor", "point"),
     [
-        (GroundSourceHeatPumpBoiler, dict(ref="R134a"), dict(T_tank_w=70.0, T_source=-5.0, T0=10.0)),
+        (GroundSourceHeatPumpBoiler, dict(T_dis_max=100.0), dict(T_tank_w=65.0, T_source=-5.0, T0=10.0)),
         # Source water at -5 degC needs an antifreeze mixture: that of the ground loop.
         (
             WaterSourceHeatPumpBoiler,
-            dict(ref="R134a", source_fluid="MEG-25%"),
-            dict(T_tank_w=70.0, T_source=-5.0, T0=10.0),
+            dict(T_dis_max=104.0, source_fluid="MEG-25%"),
+            dict(T_tank_w=65.0, T_source=-5.0, T0=10.0),
         ),
     ],
     ids=["GSHPB", "WSHPB"],
 )
 def test_source_boilers_share_the_rule(cls, ctor, point):
+    # The limits lie between the discharge temperature of the speed floor and the lowest one of a larger duty:
+    # 103 and 98 degC for GSHPB (3 K superheat here), 108 and 102 degC for WSHPB (5 K).
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        # The source boilers' scenario takes a 102 degC limit: at 100 degC no duty runs with the 5 K superheat
-        # and the dry suction (#357), and at 104 degC the request itself runs.
-        model = cls(**ctor, **{**CONTROLLER_ENVELOPE, "T_dis_max": 102.0})
+        model = cls(ref="R134a", **ctor)
     assert solve_request_only(model, 400.0, **point)["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
     row = solve(model, 400.0, **point)
     assert row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and row["capacity_clamped"] is None
@@ -181,8 +177,6 @@ def test_a_condition_at_which_no_duty_runs_stays_off_with_its_reason():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         hot = AirSourceHeatPumpBoiler(ref="R134a", defrost=False, **{**CONTROLLER_ENVELOPE, "T_dis_max": 60.0})
-    # Up to the 8.4 kW the unit delivers at this condition with its 100 degC limit: above it the outdoor
-    # coil refuses the request first.
     for request in (750.0, 4000.0, 8000.0):
         refused = solve(hot, request, **COLD)
         assert not refused["hp_is_on"] and refused["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX

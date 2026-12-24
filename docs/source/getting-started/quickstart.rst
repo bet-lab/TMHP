@@ -32,12 +32,12 @@ Temperatures are in °C and heat rates in watts.
 .. code-block:: text
 
    Suction 4.50 °C
-   Discharge 78.82 °C
-   System COP 2.49
+   Discharge 81.14 °C
+   System COP 2.41
    Heat to tank 8.00 kW
 
 R290 leaves the compressor hot enough to heat the tank. The compressor
-and outdoor fan draw **3.21 kW** together (``result["E_tot [W]"]`` in watts).
+and outdoor fan draw **3.32 kW** together (``result["E_tot [W]"]`` in watts).
 System COP is the heat delivered to the tank divided by that electrical
 input. Both rates include the effects of frost and defrost by default.
 For compressor power alone, read ``result["E_cmp [W]"]``.
@@ -67,18 +67,18 @@ enthalpy **h** (kJ/kg) and specific entropy **s** (kJ/(kg·K)).
    :class: cycle-state-output
 
    Point          T     P      h     s
-   Suction     4.50 0.488 582.12 2.394
-   Discharge  78.82 2.092 677.02 2.468
-   Cond. vap  59.42 2.092 627.09 2.322
-   Cond. liq  59.42 2.092 366.27 1.537
-   Valve in   55.50 2.092 353.51 1.499
-   Valve out   0.95 0.488 353.51 1.560
-   Evap. vap   0.95 0.488 575.91 2.371
+   Suction     4.50 0.467 583.00 2.404
+   Discharge  81.14 2.097 682.45 2.483
+   Cond. vap  59.55 2.097 627.15 2.322
+   Cond. liq  59.55 2.097 366.69 1.539
+   Valve in   55.50 2.097 353.50 1.499
+   Valve out  -0.50 0.467 353.50 1.563
+   Evap. vap  -0.50 0.467 574.31 2.373
 
 The condenser rows mark saturated vapour and saturated liquid. The last
 row marks saturated vapour in the evaporator. Across the expansion valve,
-pressure falls from **2.092 to 0.488 MPa** while enthalpy stays at
-**353.51 kJ/kg**. This is isenthalpic expansion.
+pressure falls from **2.097 to 0.467 MPa** while enthalpy stays at
+**353.50 kJ/kg**. This is isenthalpic expansion.
 
 .. dropdown:: Print all seven states from the same result
 
@@ -151,8 +151,8 @@ request with just this change.
    print(f"System COP {trial_cop:.2f}")
 
 At lower conductance the exchanger needs a larger temperature difference
-to deliver the same heat. Discharge temperature rises to **79.49 °C**
-and system COP falls to **2.47**.
+to deliver the same heat. Discharge temperature rises to **81.86 °C**
+and system COP falls to **2.39**.
 
 Swapping the refrigerant
 ========================

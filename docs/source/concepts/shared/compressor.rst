@@ -229,7 +229,7 @@ when
   displacement that does not match the capacity, e.g. a low-pressure fluid
   such as R600a on the displacement of the R32 machine
   (``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
-  9,395 W of its 15 kW at the speeds the search samples from ``rps_min``,
+  9,226 W of its 15 kW at the speeds the search samples from ``rps_min``,
   15 rev/s, to 150 rev/s; with ``rps_max=250`` it reaches 15 kW at
   205.2 rev/s and builds; the default displacement follows the refrigerant,
   203 cm³/rev for R600a, and builds);
@@ -321,13 +321,60 @@ approaches therefore cannot change the refrigerant liquid state at identical
 projected conditions. Coupled optimization explicitly includes the ground-HX
 duty-equality boundary at the PR floor.
 
+.. _fixed-superheat:
+
+Superheat and subcooling
+========================
+
+**The suction superheat is fixed.** The vapour leaves the evaporator
+``dT_superheat`` above the evaporating temperature (5 K by default) at every
+operating point of all five families. This is a unit with an electronic
+expansion valve. With a smaller load the valve closes and passes less
+refrigerant instead of letting the superheat fall: at part load it can "keep
+the superheat stable on the calculated value, for example 5 K" (Bruderer &
+Hohl, 2008, section 2.2.2). With a thermostatic valve the superheat follows the
+load; the example in the same section is 5.5 K at the smallest load and 11 K at
+full load.
+
+The vapour cannot leave hotter than the fluid that heats it, less the smallest
+temperature difference of the exchanger, ``dT_hx_min`` (0.5 K). So the
+evaporator approach -- the temperature of the entering air, water or
+brine minus the evaporating temperature -- has a smallest value,
+``dT_superheat + dT_hx_min``: 5.5 K by default.
+
+An exchanger sized for the nameplate duty could carry a small one at a smaller
+approach. The unit does not stop there. The valve closes until the superheat
+is back, which leaves less liquid in the evaporator; the evaporating
+temperature falls, and the area the boiling no longer uses superheats the
+vapour. The model runs such a duty at the smallest approach. The compressor
+works across a larger lift than the exchanger alone would require, so the COP
+at part load is lower than with an evaporator that is fully wetted.
+
+At the smallest approach the exchanger has area to spare. Its balance is then
+that it can carry *at least* the duty; everywhere else it carries exactly the
+duty. The heat transferred is always the cycle's. :doc:`/results/result-keys`
+says how the exchanger's columns read there.
+
+**The liquid subcooling is not controlled.** A valve that holds the superheat
+does not hold the subcooling, which is what the refrigerant charge leaves in
+the condenser. TMHP has no charge balance; a model with one can hold the
+superheat and find the subcooling from the fixed charge (Oak Ridge National
+Laboratory, n.d.). Here ``dT_subcool`` is the subcooling wherever the
+condenser approach admits it, and less where it does not: the liquid leaves no
+colder than the entering water or air plus ``dT_hx_min``. A small condenser
+approach therefore reduces the subcooling, not the evaporating temperature.
+
+One ``dT_superheat`` applies at every load. For a unit whose superheat falls
+with the load (a thermostatic valve, or a controller that lowers its set
+point), give the value at the load that matters most. The one case in which the
+model itself lowers the superheat is ``x_suction_min`` below 1, to hold the
+discharge temperature (:ref:`suction-cooling-option`).
+
 Suction state and the discharge-temperature limit
 =================================================
 
-By default the suction is dry in every family. The evaporator outlet is
-superheated by ``dT_superheat`` (5 K by default in all five families), capped
-at the evaporator approach less ``dT_hx_min`` so that the superheated vapour
-stays below the source it is heated by (:func:`tmhp.refrigerant.calc_ref_state`).
+By default the suction is dry in every family, at the superheat of the
+previous section (:func:`tmhp.refrigerant.calc_ref_state`).
 The default efficiency maps were fitted to dry-suction data
 (:doc:`/validation/compressor-maps`), so the suction stays where they were
 measured. Running results report the superheat as ``dT_ref_superheat [K]`` and
@@ -363,7 +410,9 @@ to hold the discharge temperature, as some R32 rotary units do. A state above
 2. if that is not enough, the suction becomes two-phase, down to a quality of
    ``x_suction_min``.
 
-The control stops at the driest suction that meets the limit. A state still
+The control stops at the driest suction that meets the limit. Where it lowers
+the superheat, the smallest evaporator approach (:ref:`fixed-superheat`) falls
+with it, to that superheat plus ``dT_hx_min``. A state still
 above the limit at ``x_suction_min`` is outside the envelope and is answered as
 it is by default. A state below the limit is not touched, so the option changes
 only the points the limit binds on. A row the control acted on carries
@@ -381,8 +430,11 @@ gives:
    * - Outdoor
      - Default (dry suction)
      - ``x_suction_min=0.9``
+   * - −3 °C
+     - 10.1 kW, COP 2.01, superheat 5.0 K
+     - 15.0 kW, COP 1.93, quality 0.999
    * - −7 °C
-     - 7.4 kW, COP 1.92, superheat 2.8 K
+     - off, ``"discharge_temp_above_max"``
      - 15.0 kW, COP 1.82, quality 0.973
    * - −15 °C
      - off, ``"discharge_temp_above_max"``
@@ -391,7 +443,7 @@ gives:
      - off, ``"discharge_temp_above_max"``
      - 8.6 kW, COP 1.60, quality 0.932
 
-The two COPs at −7 °C are at different duties. At −20 °C the pressure-ratio
+The two COPs at −3 °C are at different duties. At −20 °C the pressure-ratio
 ceiling holds the duty in place of the discharge temperature.
 
 What the option does not evaluate:
@@ -422,6 +474,20 @@ What the option does not evaluate:
   test; units also hold a discharge or discharge-superheat target
   with the expansion valve, and compressor makers bound liquid return by the oil
   or shell superheat rather than by the suction quality.
+* **The least input of an air conditioner.** Where the control lowers the
+  superheat, the evaporating temperature rises until the evaporator admits just
+  that superheat, which depends on the condensing temperature. The model takes
+  this state at the condenser airflow of least input for one evaporator
+  approach; it does not compare the states of all airflows. The unit can run in
+  the state it gives, but less condenser airflow, with a higher condensing
+  temperature and a lower superheat, can take less input. For air-to-air units
+  the input was compared with the least over all pairs of approaches. At the
+  default ``T_dis_max`` the two agreed within 0.1 %. With ``T_dis_max`` lowered to
+  80--120 °C the input was up to 3 % higher in heating at 30 % of the nameplate
+  duty and below, and at most 0.4 % higher elsewhere. With ``T_dis_max`` within
+  12 K of the discharge temperature of the smallest duty it was up to 7 % higher
+  in heating at the default superheat, and 10 % with ``dT_superheat=8``; in
+  cooling the difference stayed below 1 %.
 
 A wet suction is a homogeneous two-phase state at the evaporating pressure
 (:func:`tmhp.refrigerant.calc_ref_state`, ``x_suction``): the evaporator outlet
@@ -449,13 +515,14 @@ The limit against the catalogues
 --------------------------------
 
 The discharge-temperature limit binds on 17 of the 153 catalogue points of
-the scored ASHPB units, all of them R32. 10 points are delivered short of
+the scored ASHPB units, all of them R32. 6 points are delivered short of
 their published duty with ``capacity_binding`` ``"discharge_temperature"``,
-and 7 are off with ``failure_reason`` ``"discharge_temp_above_max"``: the
+and 11 are off with ``failure_reason`` ``"discharge_temp_above_max"``: the
 three Panasonic R32 units at −15 °C outdoors against 55 and 60 °C leaving
-water, and the Samsung 14 kW unit at −10 °C against 65 °C. None of these
-points is scored; the 129 scored points average +1.1 % COP bias against the
-catalogues. For example, Panasonic lists 8.7 kW at −15 °C outdoors and 60 °C
+water and at −7 °C against 60 °C, the smallest of them (WH-MXC09J3E8) also at
+−15 °C against 45 °C, and the Samsung 14 kW unit at −10 °C against 65 °C. None
+of these points is scored; the 129 scored points average +1.1 % COP bias
+against the catalogues. For example, Panasonic lists 8.7 kW at −15 °C outdoors and 60 °C
 leaving water for its nominal 12 kW WH-MXC12J9E8, and the model leaves that
 point off. See :doc:`/validation/ashpb-parity` (*Capacity*) for the capacity by
 unit.
@@ -522,15 +589,15 @@ How each family answers a point outside the envelope:
   the nameplate from the bottom, the boundary bisected to 0.5 %) serves only
   the boilers' tank control, which needs the smallest duty that runs. The
   range that runs can be narrow: the 15 kW R290 boiler at A−20 against a
-  65 °C tank runs from about 1.6 kW, where its speed floor sets the least
-  duty, to 5.72 kW, where the pressure-ratio ceiling holds it.
+  60 °C tank runs from about 1.5 kW, where its speed floor sets the least
+  duty, to 3.19 kW, where the pressure-ratio ceiling holds it.
   The limits are not monotone in the duty together: above the duties
   that run the pressure ratio or the heat exchanger refuses, below them the
   discharge temperature does (at low speed the efficiency falls). So when no
   rung runs, two neighbouring rungs refused for different reasons are
   bisected by reason, which finds a running range narrower than the ladder
-  spacing (R1234yf at A−15 against a 65 °C tank: a 15 kW request runs at
-  3.61 kW, below the 25 % rung, held by the pressure ratio). Three short
+  spacing (R1234yf at A−12 against a 63 °C tank: a 15 kW request runs at
+  3.47 kW, below the 25 % rung, held by the pressure ratio). Three short
   cuts keep "no duty runs" cheap: a request refused by the pressure ratio,
   or by a coil short at full airflow, has its 10 % rung solved first, and if
   that is refused the same way nothing in between is tried (those limits
@@ -546,3 +613,15 @@ How each family answers a point outside the envelope:
   off step with the reason. The start-temperature retry of that function applies the same
   reduction. A step that needs the reduction costs one cycle solve per
   ladder rung and bisection point.
+
+
+References
+==========
+
+Bruderer, H., & Hohl, H. (2008). Effects of electronic expansion valves on
+heat pump performance. *9th International IEA Heat Pump Conference*, Zürich,
+20-22 May 2008. https://etkhpcorderapi.extweb.sp.se/api/file/908
+
+Oak Ridge National Laboratory. (n.d.). *Notes on Predicting Off-Design
+Performance*. DOE/ORNL Heat Pump Design Model.
+https://web.ornl.gov/~wlj/hpdm/Predicting_Off_Design.html

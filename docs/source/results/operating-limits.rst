@@ -30,9 +30,8 @@ that did not run at all reports a ``failure_reason`` instead; look it up in
       - What to change
     * - ``"discharge_temperature"``
       - The compressor discharge temperature reached ``T_dis_max``, at the
-        set superheat ``dT_superheat`` capped at the evaporator approach minus
-        ``dT_hx_min`` and never below 0 K. By default the suction stays dry:
-        the superheat is not lowered and the suction is not wetted to hold the
+        set superheat ``dT_superheat``. By default the suction stays dry: the
+        superheat is not lowered and the suction is not wetted to hold the
         limit.
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
@@ -195,10 +194,11 @@ duty when its search finds one that runs (``capacity_clamped == "max"``).
 ASHPB runs at the duty its search of smaller duties finds the coil to carry
 (``capacity_binding == "outdoor_coil"``); ASHP and GSHP whose indoor fan is
 the constant one run at the duty the indoor coil carries (``capacity_binding
-== "cycle"``). A request below the least the coil carries at its one airflow
-has no operating point, and a smaller duty does not help: the unit is off with
-``failure_reason == "hx_not_converged"`` (ASHPB: ``failure_detail ==
-"outdoor_coil_excess_at_min_airflow"``).
+== "cycle"``). A coil that evaporates carries any smaller request: at the
+smallest approach the superheat admits it has area to spare
+(:ref:`fixed-superheat`). A coil that condenses does not, and a request below
+the least it carries at its one airflow has no operating point: the unit is
+off with ``failure_reason == "hx_not_converged"``.
 
 A constant-speed fan sits at both limits, so both ``ou_fan_flow_min_limit`` and
 ``ou_fan_flow_max_limit`` (``iu_*`` for an indoor fan) are true; the direction in which a
@@ -319,15 +319,15 @@ of it.
       - Single-stage scroll hardware limit. Higher ratios are two-stage or
         injection machines. It binds at high lift inside the discharge
         limit: the default 15 kW ASHPB with R290, asked for 15 kW
-        at −20 °C outdoor against a 65 °C tank, is held at 5.72 kW by it.
+        at −20 °C outdoor against a 60 °C tank, is held at 3.19 kW by it.
     * - ``rps_max``
       - ``None``: ``max(120, 1.5 × rps_rated)``.
       - The rated speed is solved first over ``[rps_min, 150]``. 120 rev/s is
         the top of variable-speed scroll and rotary ranges and a property of
         the compressor, not of the nameplate
         (:func:`tmhp.compressor_envelope.default_rps_max`); the scored
-        catalogues run at up to 2.12 × their rated speed (WH-WXG09ME8 at
-        −15 °C outdoor and 65 °C leaving water, 74.5 rev/s). A machine rated
+        catalogues run at up to 2.16 × their rated speed (WH-WXG09ME8 at
+        −15 °C outdoor and 65 °C leaving water, 76.1 rev/s). A machine rated
         above 80 rev/s keeps 1.5 × its rated speed, the catalogue
         maximum-to-rated capacity ratio. No default machine is rated that
         high: the fastest is the GSHPB, rated at B0/W55 at
@@ -509,10 +509,9 @@ derives that line and says where it applies).
 Suction state at the discharge limit
 ------------------------------------
 
-By default the suction is dry at the set superheat ``dT_superheat`` (5 K),
-capped at the evaporator approach minus ``dT_hx_min``, and nothing moves it to
-hold ``T_dis_max``: a candidate operating point whose discharge is above the
-limit is outside the envelope, and each family answers it as
+By default the suction is dry at the set superheat ``dT_superheat`` (5 K;
+:ref:`fixed-superheat`), and nothing moves it to hold ``T_dis_max``: a candidate
+operating point whose discharge is above the limit is outside the envelope, and each family answers it as
 :doc:`/concepts/shared/compressor` describes (*Answering a point outside the
 envelope*): a smaller duty, or the unit off with
 ``failure_reason == "discharge_temp_above_max"``.
@@ -529,8 +528,8 @@ it with an example. Liquid and vapour injection are not modelled.
 A dynamic step solves its cycle once, at one tank temperature, so the
 discharge limit is not followed inside the step, and a long step can heat a
 tank past the temperature at which the limit refuses every duty. Charged for
-one hour from 40 °C at −15 °C outdoor, the default 15 kW R32 boiler reaches
-57.8 °C in one 3600 s step and 47.3 °C in 60 s steps.
+one hour from 40 °C at −10 °C outdoor, the default 15 kW R32 boiler reaches
+57.8 °C in one 3600 s step and 47.0 °C in 60 s steps.
 
 Efficiency outside the map data
 -------------------------------

@@ -19,16 +19,16 @@ Heating water with outdoor air
 
 With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
 delivers 8 kW of heat. R290 enters the compressor at **4.50 °C** and
-leaves at **78.82 °C**.
+leaves at **81.14 °C**.
 
 .. raw:: html
 
    <div class="power-comparison" role="figure" aria-label="Steady-state result. Both bars use the same scale in kilowatts.">
      <div class="power-bars">
        <div><span>Heat to tank 8.00 kW</span><div class="power-bar"></div></div>
-       <div><span>Electricity in 3.21 kW</span><div class="power-bar power-input" style="width:40.2%"></div></div>
+       <div><span>Electricity in 3.32 kW</span><div class="power-bar power-input" style="width:41.5%"></div></div>
      </div>
-     <div class="power-cop">System COP <strong>2.49</strong></div>
+     <div class="power-cop">System COP <strong>2.41</strong></div>
    </div>
 
 .. include:: getting-started/first-point.inc

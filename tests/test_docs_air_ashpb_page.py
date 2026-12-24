@@ -341,9 +341,7 @@ VERDICT_ROWS = {
     'withheld, ``"condensing_temperature"``': ("withheld", "condensing_temperature"),
     'withheld, ``"condensing_temp_above_max"``': ("withheld", "condensing_temp_above_max"),
     'withheld, ``"discharge_temperature"``': ("withheld", "discharge_temperature"),
-    'withheld, ``"discharge_temp_above_max"``': ("withheld", "discharge_temp_above_max"),
     'withheld, ``"pressure_ratio"``': ("withheld", "pressure_ratio"),
-    'withheld, ``"outdoor_coil"``': ("withheld", "outdoor_coil"),
     'no run (``"discharge_temp_above_max"``)': ("no run", "discharge_temp_above_max"),
     'no run (``"pr_above_max"``)': ("no run", "pr_above_max"),
 }
@@ -402,7 +400,7 @@ def _verdict(model, T0: float, df=None) -> tuple[str, str | None]:
         assert not withheld and not failures, T0
         return ("qualifies", None)
     if withheld:
-        # A step that runs to the stop and is withheld, then off for the same reason above it (R32 at -7 degC).
+        # A step that runs to the stop and is withheld may be followed by steps that are off for the same reason.
         assert len(withheld) == 1 and failures <= withheld, T0
         return ("withheld", withheld.pop())
     assert len(failures) == 1 and df["Q_ref_tank [W]"].sum() == 0.0 and df["reduced_duty_withheld"].isna().all(), T0
@@ -460,12 +458,7 @@ def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
     assert min(qualifies) == dry_from
     held = [T for run in _degrees(rows['withheld, ``"discharge_temperature"``'][column[suction_dry]]) for T in run]
     assert (min(held), max(held)) == (_whole(discharge_lo), _whole(discharge_hi))
-    refused = [
-        T
-        for label in ('no run (``"discharge_temp_above_max"``)', 'withheld, ``"discharge_temp_above_max"``')
-        for run in _degrees(rows[label][column[suction_dry]])
-        for T in run
-    ]
+    refused = [T for run in _degrees(rows['no run (``"discharge_temp_above_max"``)'][column[suction_dry]]) for T in run]
     assert (min(refused), max(refused)) == (_whole(refused_lo), _whole(refused_hi))
     model = _boiler(**units[column[suction_dry]], defrost=False)
     assert _verdict(model, float(dry_from)) == ("qualifies", None)
@@ -512,13 +505,13 @@ def test_a_lower_speed_ceiling_withholds_with_the_compressor(page: str) -> None:
 
 
 def test_a_low_discharge_limit_withholds_the_charging(page: str) -> None:
-    """The R290 unit qualifies at -10 degC (the table) but not with a discharge limit of 110 degC."""
+    """The R290 unit qualifies at -8 degC (the table) but not with a discharge limit of 110 degC."""
     label, *_ = _read(page, LOWER_LIMITS)
     rows, units, _ = _verdict_table(page)
     (unit,) = [unit for unit in units if unit["ref"] == "R290"]
     qualifies = [T for run in _degrees(rows["qualifies"][units.index(unit)]) for T in run]
-    assert -10 in qualifies
-    assert _verdict(_boiler(**unit, T_dis_max=110.0), -10.0) == ("withheld", label)
+    assert -8 in qualifies
+    assert _verdict(_boiler(**unit, T_dis_max=110.0), -8.0) == ("withheld", label)
 
 
 WITHHELD_HOUR = (
@@ -530,7 +523,7 @@ WITHHELD_HOUR = (
 
 
 @pytest.mark.parametrize("step", range(3))
-def test_the_withheld_hour_of_the_r32_unit_at_minus_3(page: str, step: int) -> None:
+def test_the_withheld_hour_of_the_r32_unit_at_minus_1(page: str, step: int) -> None:
     ref, capacity, T0, lower, upper, start, T_max, heat, electricity, *steps, withheld = _read(page, WITHHELD_HOUR)
     _is_unit(R32_CHARGE, ref, capacity, lower, upper)
     assert [_value(dt) for dt in steps] == [60.0, 600.0, 3600.0]
@@ -607,8 +600,8 @@ LOW_END = (
 FRS_W55 = (
     "With the default maps the default {} kW {w} boiler does not deliver its nameplate duty in the A−7/W55 and "
     "A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water entering at {} °C and leaving at {} °C "
-    "at the nameplate duty): the limit holds it at {} and {} kW, and without the limit (``T_dis_max=None``) it "
-    "discharges at {} and {} °C there."
+    "at the nameplate duty): the limit holds it at {} kW in the first and turns it off in the second, and without the "
+    "limit (``T_dis_max=None``) it discharges at {} and {} °C there."
 )
 FRS_LOW_END = (
     "The same boiler against a {} °C tank runs at {} °C from its speed floor ({} kW) to about {} kW, and at {} °C no "
@@ -617,8 +610,9 @@ FRS_LOW_END = (
 ASHPB_W55 = (
     "With {w} the default {} kW unit does not deliver its nameplate duty in the A−7/W55 and A−15/W55 rows of "
     "``operating_range()`` (the EN 14511 water boundary: water entering at {} °C and leaving at {} °C at the nameplate "
-    "duty): the discharge limit ``T_dis_max`` ({} °C) holds it at {} and {} kW, at pressure ratios {} and {}. Without "
-    "the limit (``T_dis_max=None``) it delivers the {} kW and discharges at {} and {} °C there."
+    "duty): the discharge limit ``T_dis_max`` ({} °C) holds it at {} kW in the first, at a pressure ratio of {}, and "
+    "turns it off in the second. Without the limit (``T_dis_max=None``) it delivers the {} kW and discharges at {} and "
+    "{} °C there."
 )
 #: The requests tried where no duty runs [W].
 COLD_REQUESTS = (500.0, 1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0, 9000.0, 15000.0)
@@ -658,31 +652,26 @@ def test_the_discharge_limit_at_the_w55_rating_rows(page: str, reasons_page: str
     conditions = [c for c in AIR_TO_WATER if c.name in ("A-7/W55", "A-15/W55")]
     table = model.operating_range(conditions)
     assert list(table["condition"]) == ["A-7/W55", "A-15/W55"]
-    held, uncontrolled = [], []
-    for _, row in table.iterrows():
-        assert row["runs"] and not row["meets_request"]
-        held.append(model.analyze_steady(**row["inputs"]))
-        uncontrolled.append(free.analyze_steady(**row["inputs"]))
-    for r in held:
-        assert r["capacity_clamped"] == "max" and r["capacity_binding"] == "discharge_temperature"
-        assert r["T_ref_cmp_out [°C]"] <= model.T_dis_max + 0.01
+    held, off = (model.analyze_steady(**row["inputs"]) for _, row in table.iterrows())
+    uncontrolled = [free.analyze_steady(**row["inputs"]) for _, row in table.iterrows()]
+    assert table["runs"].tolist() == [True, False] and not table["meets_request"].any()
+    assert held["capacity_clamped"] == "max" and held["capacity_binding"] == "discharge_temperature"
+    assert held["T_ref_cmp_out [°C]"] <= model.T_dis_max + 0.01
+    assert off["Q_ref_tank [W]"] == 0.0 and off["failure_reason"] == "discharge_temp_above_max"
     for r in uncontrolled:
         assert r["Q_ref_tank [W]"] == pytest.approx(model.hp_capacity, rel=1e-9)
-    water_in, water_out, limit, *ashpb_rest = ashpb
-    q_a, q_b, pr_a, pr_b, full, dis_a, dis_b = ashpb_rest
+    water_in, water_out, limit, duty, pr, full, *ashpb_dis = ashpb
     assert _value(limit) == model.T_dis_max and _value(full) * 1000.0 == model.hp_capacity
-    frs_in, frs_out, frs_q_a, frs_q_b, frs_dis_a, frs_dis_b = reasons
-    for where, (w_in, w_out, qs, dis) in {
-        "ashpb.rst": (water_in, water_out, (q_a, q_b), (dis_a, dis_b)),
-        "failure-reasons.rst": (frs_in, frs_out, (frs_q_a, frs_q_b), (frs_dis_a, frs_dis_b)),
-    }.items():
+    frs_in, frs_out, frs_duty, *frs_dis = reasons
+    for where, w_in, w_out, q, dis in (
+        ("ashpb.rst", water_in, water_out, duty, ashpb_dis),
+        ("failure-reasons.rst", frs_in, frs_out, frs_duty, frs_dis),
+    ):
+        _quotes(q, held["Q_ref_tank [W]"] / 1000.0, f"{where}, duty held by the limit, A-7/W55")
         for i, (_, row) in enumerate(table.iterrows()):
-            condition = row["condition"]
             assert (_value(w_in), _value(w_out)) == (row["T_tank_w [°C]"], row["T_load_side [°C]"])
-            _quotes(qs[i], held[i]["Q_ref_tank [W]"] / 1000.0, f"{where}, duty held by the limit, {condition}")
-            _quotes(dis[i], uncontrolled[i]["T_ref_cmp_out [°C]"], f"{where}, without the limit, {condition}")
-    for i, pr in enumerate((pr_a, pr_b)):
-        _quotes(pr, held[i]["pr_cmp [-]"], f"ashpb.rst, pressure ratio of {table['condition'].iat[i]}")
+            _quotes(dis[i], uncontrolled[i]["T_ref_cmp_out [°C]"], f"{where}, without the limit, {row['condition']}")
+    _quotes(pr, held["pr_cmp [-]"], "ashpb.rst, pressure ratio of A-7/W55")
 
 
 # ---------------------------------------------------------------------------

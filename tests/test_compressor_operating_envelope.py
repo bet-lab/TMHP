@@ -306,16 +306,17 @@ def test_gshp_reports_the_discharge_limit():
 def test_low_speed_high_pressure_ratio_corner_is_outside_the_envelope():
     """A large lift towards the 15 rev/s floor: the efficiency falls and the discharge runs hot.
 
-    B-5/W75 R134a: on the 2026-11-21 maps eta_is at PR 10 is 0.56 at 15 rev/s
-    and 0.63 at 45 rev/s, so the corner (109.9 degC dry at 17 rev/s) runs
-    about 3 K hotter than the duties above it (106.7 degC at 51 rev/s), all far
+    B-5/W72 R134a: on the 2026-11-21 maps eta_is at PR 10 is 0.56 at 15 rev/s
+    and 0.63 at 45 rev/s, so the corner (111.9 degC at 18 rev/s) runs
+    about 5 K hotter than the duties above it (106.6 degC at 53 rev/s), all far
     below the R134a default of 135 degC. The scenario therefore takes a 108 degC
-    limit, which the corner is above. The request has no operating point and is the unit off for that limit; no
+    limit, which the corner is above. (Into a 75 degC tank, the point of before
+    the fixed superheat, #373, no duty is within PR 11.) The request has no operating point and is the unit off for that limit; no
     larger duty is run in its place (tmhp.min_capacity, #278). A larger duty,
     well above the speed floor, runs inside the envelope (the smallest one is
     what the boilers' tank control searches for).
     """
-    case = dict(T_tank_w=75.0, T_source=-5.0, Q_ref_tank=1000.0, T0=10.0)
+    case = dict(T_tank_w=72.0, T_source=-5.0, Q_ref_tank=1000.0, T0=10.0)
     hp = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R134a", hp_capacity=8000.0, T_dis_max=108.0)
     refused = _quiet(hp.analyze_steady.__wrapped__, hp, **case)  # the request's own solve
     assert refused["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
@@ -504,8 +505,8 @@ def test_control_arguments_on_every_family(cls):
 def test_steady_results_report_the_suction_state():
     hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0)
     dry = _quiet(hp.analyze_steady, T_tank_w=35.0, T0=7.0, Q_ref_tank=15000.0)
-    # Superheat as solved: the set value capped by the outdoor approach.
-    assert 0.0 <= dry["dT_ref_superheat [K]"] <= hp.dT_superheat + 1e-9
+    # Superheat as solved: the set value.
+    assert dry["dT_ref_superheat [K]"] == hp.dT_superheat
     assert dry["discharge_control"] is False and dry["quality_ref_cmp_in [-]"] == 1.0
     off = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0, T_dis_max=None)
     r = _quiet(off.analyze_steady, T_tank_w=35.0, T0=7.0, Q_ref_tank=15000.0)
@@ -514,11 +515,11 @@ def test_steady_results_report_the_suction_state():
 
 
 def test_air_to_air_above_the_limit_runs_at_a_smaller_duty_with_a_closed_balance():
-    hp = _quiet(tmhp.AirSourceHeatPump, ref="R32", hp_capacity=4000.0, T_dis_max=80.0)
+    hp = _quiet(tmhp.AirSourceHeatPump, ref="R32", hp_capacity=4000.0, T_dis_max=85.0)
     r = _quiet(hp.analyze_steady, Q_r_iu=-3000.0, T0=-7.0, T_a_room=20.0, verbose=False)
     assert _running(r)
     assert r["capacity_clamped"] == "max" and r["capacity_binding"] == BINDING_DISCHARGE
-    assert r["T_ref_cmp_out [°C]"] <= 80.0 + DISCHARGE_TOL_K
+    assert r["T_ref_cmp_out [°C]"] <= 85.0 + DISCHARGE_TOL_K
     assert _balance(r, "Q_ref_iu [W]", "Q_ref_ou [W]") < 1e-9
 
 
@@ -708,9 +709,9 @@ def test_dynamic_step_holds_the_discharge_limit_by_the_control_only_when_it_is_o
         assert row["capacity_binding"] == BINDING_DISCHARGE
 
 
-@pytest.mark.parametrize(("T0", "options"), [(-3.0, {}), (-9.0, _NARROW_CONTROL)])
+@pytest.mark.parametrize(("T0", "options"), [(1.0, {}), (-9.0, _NARROW_CONTROL)])
 def test_dynamic_step_runs_at_the_largest_duty_inside_the_limit(T0, options):
-    """The request does not fit at A-3, nor at A-9 with a control that runs out at x 0.97;
+    """The request does not fit at A1, nor at A-9 with a control that runs out at x 0.97;
     the step runs at the duty analyze_steady returns for the step-start state, and its
     step-average heat is that duty times the run time."""
     hp, df = _one_call(T0, **options)
@@ -760,36 +761,44 @@ def r134a_15kw():
     return _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R134a", hp_capacity=15000.0, defrost=False)
 
 
-def test_request_the_outdoor_coil_cannot_carry_runs_at_the_duty_it_can(r134a_15kw):
-    """A-12/W58 R134a 15 kW: 8 kW ran, 15 kW used to be off (``hx_not_converged``).
+def test_request_the_outdoor_coil_cannot_carry_runs_at_the_duty_it_can():
+    """A-12/W52 R134a 15 kW: 8 kW ran, 15 kW used to be off (``hx_not_converged``).
 
-    The failed result had no ``hp_is_on`` key at all (#96 A-2). The coil needs
-    a larger approach than the pressure-ratio ceiling leaves it: the point
-    returned sits on the ceiling, and one percent of the request above it the
-    coil is short at full airflow at every approach the cycle reaches.
+    The failed result had no ``hp_is_on`` key at all (#96 A-2). The coil,
+    half the marker's, needs a larger approach than the pressure-ratio ceiling
+    leaves it: the point returned sits on the ceiling, and one percent of the
+    request above it the coil is short at full airflow at every approach the
+    cycle reaches.
     """
-    r = _steady_ashpb(r134a_15kw, 58.0, -12.0, 15000.0)
+    hp = _quiet(
+        tmhp.AirSourceHeatPumpBoiler, ref="R134a", hp_capacity=15000.0, defrost=False, LMTD_ou_rated=15.0
+    )  # 1000 W/K
+    r = _steady_ashpb(hp, 52.0, -12.0, 15000.0)
     _reduced(r, 15000.0, BINDING_PRESSURE_RATIO)
     assert r["Q_ref_tank [W]"] > 8000.0
-    assert r["T_ref_cmp_out [°C]"] <= r134a_15kw.T_dis_max + DISCHARGE_TOL_K
-    assert r["pr_cmp [-]"] == pytest.approx(r134a_15kw.PR_cycle_max, rel=1e-3)
+    assert r["T_ref_cmp_out [°C]"] <= hp.T_dis_max + DISCHARGE_TOL_K
+    assert r["pr_cmp [-]"] == pytest.approx(hp.PR_cycle_max, rel=1e-3)
     # The undecorated solve is what the duty reduction tries: it reports the
     # refusal in its row and does not warn (tmhp.operating_limits).
     with warnings.catch_warnings():
         warnings.simplefilter("error", tmhp.OperatingLimitWarning)
         above = tmhp.AirSourceHeatPumpBoiler.analyze_steady.__wrapped__(
-            r134a_15kw, T_tank_w=58.0, T0=-12.0, Q_ref_tank=r["Q_ref_tank [W]"] + 0.0101 * 15000.0
+            hp, T_tank_w=52.0, T0=-12.0, Q_ref_tank=r["Q_ref_tank [W]"] + 0.0101 * 15000.0
         )
     _off(above, "hx_not_converged")
     assert above["failure_detail"] == "outdoor_coil_short_at_max_airflow"
 
 
 def test_request_above_the_pressure_ratio_ceiling_runs_on_the_ceiling(r134a_15kw):
-    """A-25/W40 R134a: 12 kW has no approach inside PR 11; the unit runs where the ratio is 11."""
-    r = _steady_ashpb(r134a_15kw, 40.0, -25.0, 12000.0)
+    """A-25/W35 R134a: 12 kW has no approach inside PR 11; the unit runs where the ratio is 11.
+
+    At the 5.5 K approach the superheat needs (#373) that is 2.2 kW; into a 40 degC tank no duty runs.
+    """
+    r = _steady_ashpb(r134a_15kw, 35.0, -25.0, 12000.0)
     _reduced(r, 12000.0, BINDING_PRESSURE_RATIO)
     assert r["pr_cmp [-]"] == pytest.approx(r134a_15kw.PR_cycle_max, rel=1e-3)
     assert r["pr_cmp [-]"] <= r134a_15kw.PR_cycle_max * (1 + 1e-9)
+    _off(_steady_ashpb(r134a_15kw, 40.0, -25.0, 12000.0), "pr_above_max")
 
 
 def test_pressure_ratio_above_the_ceiling_at_every_duty_is_decided_in_two_solves(r134a_15kw, monkeypatch):
@@ -816,12 +825,21 @@ def test_condensing_above_the_critical_point_is_not_reduced_onto_it():
     _off(_steady_ashpb(hp, 75.0, 15.0, 15000.0), "cycle_invalid")
 
 
-def test_coil_that_absorbs_too_much_at_minimum_airflow_is_not_reduced():
-    """A smaller duty makes this worse: no trial solves."""
-    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", dV_fan_a_rated=10.0, dV_fan_a_min=9.0, UA_ou_rated=3.0e4)
-    r = _steady_ashpb(hp, 30.0, 15.0, 3000.0)
-    _off(r, "hx_not_converged")
-    assert r["failure_detail"] == "outdoor_coil_excess_at_min_airflow"
+def _oversized_coil():
+    """R32 15 kW whose outdoor fan does not turn below 9 m3/s: there the coil carries several times any duty."""
+    return _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", dV_fan_a_rated=10.0, dV_fan_a_min=9.0, LMTD_ou_rated=0.5)
+
+
+def test_coil_with_area_to_spare_at_minimum_airflow_runs():
+    """#373: it was ``hx_not_converged`` at every duty. The coil runs at the 5.5 K approach the superheat needs."""
+    hp = _oversized_coil()
+    below = _steady_ashpb(hp, 30.0, 15.0, 3000.0)
+    _off(below, "compressor_min_speed")
+    r = _steady_ashpb(hp, 30.0, 15.0, 1.02 * below["Q_min [W]"])
+    assert _running(r) and r["capacity_clamped"] is None
+    assert 15.0 - r["T_ref_evap_sat [°C]"] == pytest.approx(5.5, abs=1e-9)
+    assert r["dV_ou_a [m3/s]"] == pytest.approx(9.0) and r["dT_ref_superheat [K]"] == hp.dT_superheat
+    assert _balance(r, "Q_ref_tank [W]", "Q_ref_ou [W]") < 1e-9
 
 
 @pytest.mark.parametrize(
@@ -860,8 +878,24 @@ def test_the_off_reason_is_the_limit_that_refuses_the_smallest_duty(T_tank_w, T0
         assert r["E_tot [W]"] == 0.0 and r["Q_request [W]"] == request
 
 
+@pytest.mark.current_defaults
+@pytest.mark.parametrize("request_W", [700.0, 1600.0, 4000.0, 5600.0])
+def test_a_ground_source_unit_the_discharge_limit_keeps_off_names_the_limit(request_W):
+    """R290 with a limit of 50 degC: at the small indoor approaches the coil is short of the duty, and at the larger
+    ones the discharge is too hot. Lifting the limit gives the request another answer, so the reason is the limit."""
+    machine = dict(ref="R290", hp_capacity=4000.0, N_1=2, N_2=1, H_b=100.0)
+    point = dict(Q_r_iu=-request_W, T0=-10.0, T_a_room=28.0, T_bhe_wall=3.0, return_dict=True)
+    hp = _quiet(tmhp.GroundSourceHeatPump, T_dis_max=50.0, **machine)
+    r = _quiet(hp.analyze_steady, **point)
+    assert r["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and not r["hp_is_on"]
+    assert r["Q_ref_iu [W]"] == 0.0 and r["E_tot [W]"] == 0.0
+    assert hp.T_dis_max == 50.0
+    unlimited = _quiet(tmhp.GroundSourceHeatPump, T_dis_max=None, **machine)
+    assert _quiet(unlimited.analyze_steady, **point)["failure_reason"] != DISCHARGE_TEMP_ABOVE_MAX
+
+
 def test_dynamic_step_reduces_like_the_steady_solve_for_another_limit(r134a_15kw, monkeypatch):
-    """A-12, tank at 58 degC: the step's cycle is the one analyze_steady returns for the
+    """A-10, tank at 58 degC: the step's cycle is the one analyze_steady returns for the
     tank temperature the step solves at -- the same reduced duty and the same binding."""
     solved_at: list[float] = []
     solve = r134a_15kw._solve_cycle_at
@@ -871,32 +905,27 @@ def test_dynamic_step_reduces_like_the_steady_solve_for_another_limit(r134a_15kw
         return solve(ctx, T_tank_w)
 
     monkeypatch.setattr(r134a_15kw, "_solve_cycle_at", recorded)
-    df = _quiet(r134a_15kw.analyze_dynamic, 60, 60, 58.0, np.zeros(1), np.full(1, -12.0))
+    df = _quiet(r134a_15kw.analyze_dynamic, 60, 60, 58.0, np.zeros(1), np.full(1, -10.0))
     row = df.iloc[0]
-    steady = _steady_ashpb(r134a_15kw, solved_at[-1], -12.0, 15000.0)
+    steady = _steady_ashpb(r134a_15kw, solved_at[-1], -10.0, 15000.0)
     assert bool(row["hp_is_on"]) and row["failure_reason"] == "none"
     assert row["capacity_binding"] == steady["capacity_binding"] == BINDING_PRESSURE_RATIO
     assert row["Q_request [W]"] == 15000.0
     assert row["Q_max [W]"] == pytest.approx(steady["Q_ref_tank [W]"], rel=1e-6)
 
 
-def test_called_step_reads_the_failure_detail_like_the_steady_solve(monkeypatch):
-    """A step whose coil absorbs too much at minimum airflow is off after one solve: the
-    step's cycle carries the detail analyze_steady reports, and that detail says a smaller
-    duty cannot help (without it the step would try the whole ladder)."""
-    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", dV_fan_a_rated=10.0, dV_fan_a_min=9.0, UA_ou_rated=3.0e4)
-    hp.hp_capacity = 3000.0  # the request of a called step
-    cycles: list[dict] = []
-    searches: list[float] = []
-    solve, search = hp._solve_cycle_at, hp._optimize_operation
-    monkeypatch.setattr(hp, "_solve_cycle_at", lambda ctx, T: cycles.append(solve(ctx, T)) or cycles[-1])
-    monkeypatch.setattr(hp, "_optimize_operation", lambda *a, **k: searches.append(a[1]) or search(*a, **k))
+def test_called_step_runs_a_coil_with_area_to_spare_like_the_steady_solve(monkeypatch):
+    """A step whose coil could carry more than the duty at minimum airflow runs, at the steady solve's cycle."""
+    hp = _oversized_coil()
+    solved_at: list[float] = []
+    solve = hp._solve_cycle_at
+    monkeypatch.setattr(hp, "_solve_cycle_at", lambda ctx, T: solved_at.append(T) or solve(ctx, T))
     df = _quiet(hp.analyze_dynamic, 60, 60, 30.0, np.zeros(1), np.full(1, 15.0))
     row = df.iloc[0]
-    assert not bool(row["hp_is_on"]) and row["Q_ref_tank [W]"] == 0.0
-    assert row["failure_reason"] == "hx_not_converged"
-    assert cycles and all(c["failure_detail"] == "outdoor_coil_excess_at_min_airflow" for c in cycles)
-    assert len(searches) == len(cycles)
+    steady = _steady_ashpb(hp, solved_at[-1], 15.0, hp.hp_capacity)
+    assert bool(row["hp_is_on"]) and row["failure_reason"] == "none" and row["runtime_fraction [-]"] == 1.0
+    assert row["Q_ref_tank [W]"] == pytest.approx(steady["Q_ref_tank [W]"], rel=1e-6)
+    assert row["T_ref_evap_sat [°C]"] == steady["T_ref_evap_sat [°C]"] == pytest.approx(9.5, abs=1e-9)
 
 
 def test_ground_source_boiler_reduces_onto_its_source_heat_exchanger():

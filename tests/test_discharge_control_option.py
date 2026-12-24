@@ -107,7 +107,7 @@ def _dynamic(key: str, **options: Any) -> Any:
         model = tmhp.GroundSourceHeatPumpBoiler(ref="R32", t_max_s=86_400.0, T_dis_max=100.0, **options)
         return model.analyze_dynamic(n * dt, dt, 50.0, draw, np.full(n, 0.0))
     if key == "WSHPB":
-        model = tmhp.WaterSourceHeatPumpBoiler(ref="R32", T_dis_max=100.0, **options)
+        model = tmhp.WaterSourceHeatPumpBoiler(ref="R32", T_dis_max=114.0, **options)
         return model.analyze_dynamic(n * dt, dt, 50.0, draw, np.full(n, 0.0), T_source_w_schedule=np.full(n, 10.0))
     if key == "ASHP":
         model = tmhp.AirSourceHeatPump(ref="R32", **options)

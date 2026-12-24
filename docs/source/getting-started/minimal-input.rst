@@ -327,7 +327,9 @@ the default size.
         single U-tube in a 160 mm borehole
       - GSHP, GSHPB
     * - Superheat and subcooling
-      - 5 K / 3 K (ASHP, GSHPB), 5 K / 5 K (GSHP, ASHPB, WSHPB)
+      - 5 K / 3 K (ASHP, GSHPB), 5 K / 5 K (GSHP, ASHPB, WSHPB). The superheat
+        holds at every operating point (:ref:`fixed-superheat`), the subcooling
+        where the condenser approach admits it
       - all
     * - Room temperature when none is given
       - 27 °C (the cooling rating condition) — pass ``T_a_room`` for heating

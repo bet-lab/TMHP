@@ -105,21 +105,26 @@ def indoor_held(default):
 
 
 def test_a_wet_request_a_held_indoor_fan_cannot_carry_is_off(indoor_held):
-    dry = indoor_held.analyze_steady(2250.0, **MILD, verbose=False)
+    dry = indoor_held.analyze_steady(2100.0, **MILD, verbose=False)
     assert dry["failure_reason"] == "none" and dry["capacity_clamped"] is None
-    assert dry["Q_ref_iu [W]"] == pytest.approx(2250.0, rel=1e-9)
+    assert dry["Q_ref_iu [W]"] == pytest.approx(2100.0, rel=1e-9)
 
-    # The coil at its one flow carries more than 2,250 W wet at every approach on the
-    # pressure-ratio floor: no operating point, the unit off for the coil. Duties from about
-    # 2,275 W run (2,300 W was refused too before the rating-point LMTD defaults of #311).
-    row = indoor_held.analyze_steady(2250.0, **MILD, RH_room=1.0, verbose=False)
+    # The wet coil at its one flow evaporates warm, and at the pressure-ratio floor above it the outdoor coil
+    # rejects more than the cycle hands it even at its smallest airflow: no operating point, the unit off for
+    # the coils.
+    row = indoor_held.analyze_steady(2100.0, **MILD, RH_room=1.0, verbose=False)
     assert row["failure_reason"] == "hx_not_converged" and row["capacity_clamped"] is None
-    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(2250.0, rel=1e-12)
+    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(2100.0, rel=1e-12)
     assert math.isnan(row["Q_min [W]"])
 
-    above = indoor_held.analyze_steady(2500.0, **MILD, RH_room=1.0, verbose=False)
-    assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
-    assert above["Q_ref_iu [W]"] == pytest.approx(2500.0, rel=1e-9) and math.isnan(above["Q_min [W]"])
+    # From about 2,200 W the outdoor coil closes. The indoor coil could carry more than these duties at the
+    # approach its superheat needs (3.5 K here) and runs there with area to spare (#373): 2,250 W was refused.
+    for load in (2250.0, 2500.0):
+        above = indoor_held.analyze_steady(load, **MILD, RH_room=1.0, verbose=False)
+        assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
+        assert above["Q_ref_iu [W]"] == pytest.approx(load, rel=1e-9) and math.isnan(above["Q_min [W]"])
+        assert MILD["T_a_room"] - above["T_ref_evap_sat [°C]"] == pytest.approx(SUPERHEAT_K + 0.5, abs=1e-9)
+        assert above["dT_ref_superheat [K]"] == SUPERHEAT_K
 
 
 @pytest.mark.parametrize("load", [200.0, 1200.0])

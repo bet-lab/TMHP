@@ -2065,12 +2065,14 @@ class CycleSolveOutcome:
     ``failure_reason`` says why (``cycle_invalid``, ``pr_above_max``,
     ``hx_not_converged`` or ``optimizer_failed``); ``detail`` refines
     ``cycle_invalid`` when the cycle existed but was not an operating point.
+    ``state`` is the solved cycle state at ``x`` of a successful search.
     """
 
     success: bool
     x: float
     failure_reason: str
     detail: str | None = None
+    state: Mapping[str, Any] | None = field(default=None, compare=False, repr=False)
 
 
 def _finite_number(value: object) -> bool:

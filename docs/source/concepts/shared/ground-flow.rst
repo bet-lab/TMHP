@@ -179,7 +179,10 @@ Feasibility and reporting
 The coupled solver requires ground HX duty equality (absolute tolerance 0.01 W
 or relative tolerance 1e-5), source temperature closure (1e-5 K), valid cycle
 states, compressor speed/pressure limits and delivery of the requested load.
-The ground approach is searched over the existing 1–20 K interval. Valid
+The ground approach is searched between 1 and 20 K in cooling and, in heating,
+between the smallest approach the suction superheat admits (5.5 K by default)
+and 20 K; at that smallest approach the exchanger may have area to spare
+(:ref:`fixed-superheat`). Valid
 neighbouring samples bracket a root; invalid cycle points are never treated
 as valid residuals. Flow selection compares a coarse grid, the bounds, rated
 flow if in range, and a bounded scalar refinement. This numerical search is

@@ -464,8 +464,8 @@ def test_ashpb_table_by_outdoor_temperature(frost_page: str, boilers) -> None:
 
 #: The light load and the ceiling under frost, two sentences and the one after.
 LIGHT_LOAD = (
-    "At {} kW the unit frosts less ({} at {} °C, evaporating at {} °C, against {} frost-free), and the fixed losses "
-    "stay (:ref:`part load <ashp-frost-load>`). Frost also lowers what the unit can deliver: at A2 against a {} °C "
+    "At {} kW the coil evaporates at the same {} °C at {} °C and frosts as much: the COP is {} with frost and {} "
+    "frost-free (:ref:`part load <ashp-frost-load>`). Frost also lowers what the unit can deliver: at A2 against a {} °C "
     "tank the default unit reaches its speed ceiling at a frost-free {} kW, a mean of {} kW -- what a {} kW request "
     "receives."
 )
@@ -473,15 +473,18 @@ LIGHT_LOAD = (
 
 def test_ashpb_light_load_and_the_ceiling_under_frost(frost_page: str, boilers) -> None:
     tank, eight = _eight_kw(frost_page, boilers)
-    light, frosted, T0, coil, frost_free, ceiling_tank, ceiling, mean, request = _sentence(frost_page, LIGHT_LOAD)
+    light, coil, T0, frosted, frost_free, ceiling_tank, ceiling, mean, request = _sentence(frost_page, LIGHT_LOAD)
     point = {"T_tank_w": tank, "T0": _value(T0), "Q_ref_tank": 1000.0 * _value(light)}
     row, reference = boilers["default"].analyze_steady(**point), boilers["frost_free"].analyze_steady(**point)
     _quotes(frosted, row["cop_sys [-]"], "frost.rst, ASHPB light load")
     _quotes(coil, row["T_frost_coil [°C]"], "frost.rst, ASHPB light load, coil")
     _quotes(frost_free, reference["cop_sys [-]"], "frost.rst, ASHPB light load, frost-free")
     heavier = boilers["default"].analyze_steady(**{**point, "Q_ref_tank": eight})
-    assert 0.0 < row["defrost_fraction [-]"] < heavier["defrost_fraction [-]"]  # "frosts less" than the 8 kW table
-    # "and the fixed losses stay": the light load keeps the whole fixed loss on top of its lighter deposition.
+    # "evaporates at the same temperature and frosts as much" as in the 8 kW table: both sit at the smallest approach.
+    assert row["T_frost_coil [°C]"] == heavier["T_frost_coil [°C]"]
+    assert row["defrost_fraction [-]"] == pytest.approx(heavier["defrost_fraction [-]"], rel=1e-9)
+    assert row["defrost_fraction [-]"] > 0.0
+    # The light load keeps the whole fixed loss on top of its deposition.
     fixed = DEFAULT.frost_state(2.0, 0.84, T_coil_C=2.0)  # a coil above the frost point: the fixed losses alone
     assert row["frost_capacity_factor [-]"] < fixed.capacity_multiplier
     assert row["frost_power_factor [-]"] < fixed.power_multiplier
@@ -500,8 +503,10 @@ def test_ashpb_light_load_and_the_ceiling_under_frost(frost_page: str, boilers) 
 
 #: The paragraph before the wet-coil table, and the table's header and rows in their order.
 WET_COIL = (
-    "The default {} kW unit, {} kW to a {} °C tank at {} °C and {} %, with frost and defrost (each coil frosts at its "
-    "own evaporating temperature, so the multipliers differ: capacity {} dry and {} wet, power {} and {}):"
+    "The default {} kW unit, {} kW to a {} °C tank at {} °C and {} %, with frost and defrost. At this load both coils "
+    "run at the smallest approach the superheat admits (:ref:`fixed-superheat`), so the latent heat saves outdoor air "
+    "and does not raise the evaporating temperature. The multipliers of the two are the same, {} for the capacity and "
+    "{} for the power:"
 )
 WET_COIL_ROWS = {
     "``T_ref_evap_sat [°C]``": "T_ref_evap_sat [°C]",
@@ -515,7 +520,7 @@ WET_COIL_WATER = "``w_ou_a_in`` → ``w_ou_a_out [g/kg]``"
 
 
 def test_ashpb_wet_coil_table_frosts_each_coil_at_its_own_evaporating_temperature(ashpb_page: str) -> None:
-    capacity, request, tank, T0, RH, capacity_dry, capacity_wet, power_dry, power_wet = _sentence(ashpb_page, WET_COIL)
+    capacity, request, tank, T0, RH, capacity_factor, power_factor = _sentence(ashpb_page, WET_COIL)
     point = {"T_tank_w": _value(tank), "T0": _value(T0), "Q_ref_tank": 1000.0 * _value(request)}
     models = {wet: _build(AirSourceHeatPumpBoiler, outdoor_wet_coil=wet) for wet in (False, True)}
     for model in models.values():  # the default unit, with frost and defrost, at the default humidity
@@ -523,10 +528,13 @@ def test_ashpb_wet_coil_table_frosts_each_coil_at_its_own_evaporating_temperatur
         assert _value(RH) / 100.0 == model.defrost.RH_out
     assert _build(AirSourceHeatPumpBoiler).outdoor_wet_coil  # the wet coil is the default
     rows = {wet: model.analyze_steady(**point) for wet, model in models.items()}
-    _quotes(capacity_dry, rows[False]["frost_capacity_factor [-]"], "ashpb.rst, wet-coil table, dry capacity")
-    _quotes(capacity_wet, rows[True]["frost_capacity_factor [-]"], "ashpb.rst, wet-coil table, wet capacity")
-    _quotes(power_dry, rows[False]["frost_power_factor [-]"], "ashpb.rst, wet-coil table, dry power")
-    _quotes(power_wet, rows[True]["frost_power_factor [-]"], "ashpb.rst, wet-coil table, wet power")
+    for wet, row in rows.items():
+        assert row["T_frost_coil [°C]"] == row["T_ref_evap_sat [°C]"]
+        # "both coils run at the smallest approach the superheat admits"
+        model = models[wet]
+        assert _value(T0) - row["T_ref_evap_sat [°C]"] == pytest.approx(model.dT_superheat + model.dT_hx_min, abs=1e-9)
+        _quotes(capacity_factor, row["frost_capacity_factor [-]"], f"ashpb.rst, wet-coil table, wet={wet}, capacity")
+        _quotes(power_factor, row["frost_power_factor [-]"], f"ashpb.rst, wet-coil table, wet={wet}, power")
     table = _table(
         ashpb_page, f"The default {capacity} kW unit, {request} kW to a {tank} °C tank at {T0} °C and {RH} %"
     )
@@ -605,27 +613,30 @@ def _correlation_coil(T0: float) -> float:
 
 #: The ASHP's answer to the coil-temperature caveats.
 ASHP_COIL = (
-    "At {} °C the default unit, delivering {} to {} kW to a {} °C room, evaporates {} to {} K warmer than the "
-    "estimated coil temperature."
+    "At {} °C the default unit, delivering {} to {} kW to a {} °C room, evaporates at {} °C, {} K warmer than the "
+    "estimated coil temperature: at each of these loads its coil runs at the smallest approach the superheat admits "
+    "(:ref:`fixed-superheat`), so the frost is the same."
 )
 
 
 def test_ashp_evaporates_warmer_than_the_estimated_coil_temperature(frost_page: str, ashp: AirSourceHeatPump) -> None:
-    T0, least, most, room, low, high = (_value(figure) for figure in _sentence(frost_page, ASHP_COIL))
+    *cells, evaporating, warmer = _sentence(frost_page, ASHP_COIL)
+    T0, least, most, room = (_value(figure) for figure in cells)
     coil = _correlation_coil(T0)
     assert coil == pytest.approx(0.82 * T0 - 8.589)
-    gaps = [
-        _ashp_row(ashp, 1000.0 * request, T0, room)["T_ref_evap_sat [°C]"] - coil
-        for request in np.arange(least, most + 0.5, 0.5)
-    ]
-    assert low <= min(gaps) and max(gaps) <= high, gaps
-    assert math.floor(min(gaps)) == low and math.ceil(max(gaps)) == high, gaps  # the range is not wider than needed
+    rows = [_ashp_row(ashp, 1000.0 * request, T0, room) for request in np.arange(least, most + 0.5, 0.5)]
+    for row in rows:
+        assert T0 - row["T_ref_evap_sat [°C]"] == pytest.approx(ashp.dT_superheat + ashp.dT_hx_min, abs=1e-9)
+        assert row["defrost_fraction [-]"] == pytest.approx(rows[0]["defrost_fraction [-]"], rel=1e-9)
+        _quotes(evaporating, row["T_ref_evap_sat [°C]"], "frost.rst, ASHP evaporating temperature at part load")
+        _quotes(warmer, row["T_ref_evap_sat [°C]"] - coil, "frost.rst, ASHP, warmer than the estimated coil")
 
 
 #: The ASHPB paragraph after the 8 kW table, from its first sentence to the comparison at −15 °C.
 ASHPB_FROST_FREE_DUTY = (
-    "With frost the unit runs a frost-free duty of about {} kW to deliver the mean {} kW, yet evaporates no colder "
-    "than the frost-free {} kW cycle near freezing: the search buys a lighter frost with more outdoor air. The "
+    "With frost the unit runs a frost-free duty of about {} kW to deliver the mean {} kW, and moves more outdoor air "
+    "than the frost-free {} kW cycle. Both evaporate {} K below the outdoor air, the smallest approach the superheat "
+    "admits (:ref:`fixed-superheat`). The "
     "estimated coil temperature is {} to {} K colder than the evaporating temperature between {} and {} °C, and a "
     "coil that cold collects much more frost; at {} °C the two are within {} K."
 )
@@ -633,7 +644,7 @@ ASHPB_FROST_FREE_DUTY = (
 
 def test_ashpb_frost_free_duty_near_freezing(frost_page: str, boilers) -> None:
     tank, request = _eight_kw(frost_page, boilers)
-    duty, mean, frost_free_request, low, high, coldest, warmest, cold, within = _sentence(
+    duty, mean, frost_free_request, approach, low, high, coldest, warmest, cold, within = _sentence(
         frost_page, ASHPB_FROST_FREE_DUTY
     )
     assert 1000.0 * _value(mean) == 1000.0 * _value(frost_free_request) == request
@@ -643,11 +654,13 @@ def test_ashpb_frost_free_duty_near_freezing(frost_page: str, boilers) -> None:
         row, reference = boilers["default"].analyze_steady(**point), boilers["frost_free"].analyze_steady(**point)
         correlation = boilers["correlation"].analyze_steady(**point)
         _quotes(duty, row["Q_ref_tank_frost_free [W]"] / 1000.0, f"frost.rst, ASHPB frost-free duty at {T0} °C [kW]")
-        assert row["T_ref_evap_sat [°C]"] >= reference["T_ref_evap_sat [°C]"] - 1e-9, T0  # no colder
+        for solved in (row, reference):
+            _quotes(approach, T0 - solved["T_ref_evap_sat [°C]"], f"frost.rst, ASHPB outdoor approach at {T0} °C")
         assert row["dV_ou_a [m3/s]"] > reference["dV_ou_a [m3/s]"], T0  # more outdoor air
         assert correlation["defrost_fraction [-]"] > row["defrost_fraction [-]"], T0  # much more frost
         gaps.append(row["T_ref_evap_sat [°C]"] - _correlation_coil(T0))
-    assert _value(low) <= min(gaps) and max(gaps) <= _value(high), gaps
+    _quotes(low, min(gaps), "frost.rst, ASHPB, colder than the evaporating temperature, least")
+    _quotes(high, max(gaps), "frost.rst, ASHPB, colder than the evaporating temperature, most")
     point = {"T_tank_w": tank, "T0": _value(cold), "Q_ref_tank": request}
     row = boilers["default"].analyze_steady(**point)
     assert abs(row["T_ref_evap_sat [°C]"] - _correlation_coil(_value(cold))) <= _value(within)

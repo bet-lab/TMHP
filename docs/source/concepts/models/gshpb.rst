@@ -129,7 +129,7 @@ down to the smallest continuous duty; the set points are capped where that
 duty meets the limit, evaluated with the fluid from the ground at ``Ts``, and
 each step applies the stop of the ground as it finds it. The tank's approach
 to the limit is solved inside the step: one hour from 50 °C with set points
-70–72 °C ends within 0.03 K, 0.05 % of heat and 0.6 % of electricity with
+70–72 °C ends within 0.03 K, 0.01 % of heat and 0.6 % of electricity with
 60 s, 600 s and 3600 s steps (see
 :ref:`Charging at the condensing limit <reduced-duty-charging>` for where that
 stops holding, a tank that loses much heat; rows carry
@@ -167,11 +167,10 @@ Cycle closures
 Two relations hold in every running result (``analyze_steady`` and each
 ``analyze_dynamic`` row).
 
-- **Suction superheat.** The gas leaves the evaporator no hotter than the
-  entering ground fluid: the superheat is ``dT_superheat`` or the evaporator
-  approach less ``dT_hx_min``, whichever is smaller (the same cap as ASHPB).
-  With ``x_suction_min`` below 1 the discharge limit can lower it further
-  (:ref:`suction-cooling-option`).
+- **Suction superheat.** It is ``dT_superheat`` at every operating point, so
+  the evaporating temperature is at least ``dT_superheat + dT_hx_min`` below
+  the entering ground fluid (:ref:`fixed-superheat`). With ``x_suction_min``
+  below 1 the discharge limit can lower it (:ref:`suction-cooling-option`).
 - **Tank heat exchanger on a speed bound.** When the request is below what the
   compressor delivers at ``rps_min`` (``capacity_clamped == "min"``) or above
   its ``rps_max`` duty (``"max"``), the condensing temperature is solved from
@@ -181,9 +180,10 @@ Two relations hold in every running result (``analyze_steady`` and each
   could not be bracketed, as on the pressure-ratio floor). On the speed floor
   the running machine does not depend on the request.
 
-The evaporator approach is searched between 1 and 20 K and, when the heat
-exchanger already carries the duty at 1 K (a compressor at low speed against
-an evaporator sized for the full capacity), down to 0.05 K.
+The evaporator approach is solved between that smallest value, 5.5 K by
+default, and 20 K. Where the heat exchanger could carry more than the duty at
+the smallest one (a compressor at low speed against an evaporator sized for
+the full capacity), the cycle runs there, with area to spare.
 
 .. _source-fluid:
 
@@ -278,7 +278,7 @@ refrigerant evaporates 3.2 K below the leaving liquid at the B0/W55 rating
 evaporator approach is larger the evaporating refrigerant can sit below the
 freezing point (at ``T_tank_w=35``, ``T_source=-5.1`` and 8 kW the liquid leaves
 at -7.9 °C, 3.0 K above the freezing point of -10.97 °C, and the refrigerant
-evaporates at -11.2 °C). The limit is also inside the range of manufacturers' installation
+evaporates at -11.3 °C). The limit is also inside the range of manufacturers' installation
 rules, which ask for a freezing point 10-15 °F below the lowest *entering*
 loop temperature (2.6-5.3 K below the leaving liquid at a 3 K loop
 difference) and for antifreeze whenever the loop may enter below 40-45 °F.
@@ -309,7 +309,7 @@ steps the ``failure_reason``, and the warning at the end of the run counts both
 
    gshpb = GroundSourceHeatPumpBoiler()                        # 8 kW, 25 % ethylene glycol
    gshpb.analyze_steady(T_tank_w=35, T_source=0, Q_ref_tank=8000)    # 8.0 kW, leaves at -2.9 °C
-   gshpb.analyze_steady(T_tank_w=35, T_source=-6, Q_ref_tank=8000)   # 5.5 kW, leaves at -7.9 °C
+   gshpb.analyze_steady(T_tank_w=35, T_source=-6, Q_ref_tank=8000)   # 5.6 kW, leaves at -8.0 °C
    gshpb.analyze_steady(T_tank_w=35, T_source=-10, Q_ref_tank=8000)  # off: source_fluid_freezing
 
    water = GroundSourceHeatPumpBoiler(source_fluid="water")
@@ -403,7 +403,7 @@ request against a ``Q_ref_tank [W]`` of zero, and the heat of that
 minimum-speed point in ``Q_min [W]``, a diagnostic (NaN on every other row).
 
 The default machine (8 kW, R290) at a 0 °C source and a 35 °C tank delivers
-2.12 kW at its minimum speed: a 400 W or a 1 kW request is not run.
+1.90 kW at its minimum speed: a 400 W or a 1 kW request is not run.
 
 A dynamic run uses the tank thermostat: it switches the compressor, which
 runs at ``hp_capacity`` — not at its minimum speed — for ``runtime_fraction

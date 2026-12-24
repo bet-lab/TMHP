@@ -17,7 +17,7 @@ import pytest
 from tests._min_capacity import solve_running
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp._opt_utils import margin_feasible_interval
-from tmhp.air_source_heat_pump_boiler import OUTDOOR_COIL_EXCESS, OUTDOOR_COIL_SHORT
+from tmhp.air_source_heat_pump_boiler import OUTDOOR_COIL_SHORT
 from tmhp.dynamic_context import unphysical_cycle_detail
 
 _FLOW_STATE = {
@@ -69,12 +69,12 @@ def test_cold_hot_water_point_inside_a_narrow_band_is_solved(request_W):
 
 
 def test_search_is_not_beaten_by_a_dense_scan():
-    """The band search returns at least as good a point as a 0.1 K scan of the range."""
+    """The band search returns at least as good a point as a 0.1 K scan of the approaches the superheat admits."""
     model = AirSourceHeatPumpBoiler(ref="R32", T_dis_max=None)  # 155 degC: above the limit otherwise
     point = {"T_tank_w": 55.0, "Q_ref_tank": 7500.0, "T0": -7.0}
     opt = model._optimize_operation(point["T_tank_w"], point["Q_ref_tank"], point["T0"], flow_state=_FLOW_STATE)
     best_scan = math.inf
-    for x in np.arange(1.0, 20.0 + 1e-9, 0.1):
+    for x in np.arange(model.dT_superheat + model.dT_hx_min, 20.0 + 1e-9, 0.1):
         perf = model._calc_state(float(x), point["T_tank_w"], point["Q_ref_tank"], point["T0"], flow_state=_FLOW_STATE)
         if perf is None or not perf.get("converged", False) or unphysical_cycle_detail(perf, model.hp_capacity):
             continue
@@ -130,14 +130,24 @@ def test_coil_short_at_every_approach_is_named():
     assert result["ou_fan_flow_max_limit"]
 
 
-def test_coil_excess_at_every_approach_is_named():
-    # The fan cannot turn down below 9 m3/s, and at that flow the coil
-    # absorbs more than the cycle hands it even at a 1 K approach.
-    model = AirSourceHeatPumpBoiler(ref="R32", dV_fan_a_rated=10.0, dV_fan_a_min=9.0, UA_ou_rated=3.0e4)
-    result = _steady(model, T_tank_w=30.0, T0=15.0, Q_ref_tank=3000.0)
-    assert result["failure_reason"] == "hx_not_converged"
-    assert result["failure_detail"] == OUTDOOR_COIL_EXCESS
-    assert result["converged"] is False
+def test_a_coil_with_area_to_spare_at_the_smallest_airflow_runs():
+    """#373: a coil that carries more than the duty at every approach runs at the smallest one its superheat admits.
+
+    The fan cannot turn down below 9 m3/s, and at that flow the coil could
+    carry several times the evaporator duty even at 5.5 K (superheat 5 K plus
+    ``dT_hx_min`` 0.5 K). The evaporating temperature falls no further than
+    that approach, the coil transfers what the cycle takes, and the
+    effectiveness and conductance reported are those of the area in use.
+    """
+    model = AirSourceHeatPumpBoiler(ref="R32", dV_fan_a_rated=10.0, dV_fan_a_min=9.0, UA_ou_rated=3.0e4, defrost=False)
+    result = solve_running(model, T_tank_w=45.0, T0=5.0, Q_ref_tank=8000.0)
+    _assert_running(model, result)
+    assert result["T0 [°C]"] - result["T_ref_evap_sat [°C]"] == pytest.approx(5.5, abs=1e-9)
+    assert result["dT_ref_superheat [K]"] == model.dT_superheat
+    assert result["dV_ou_a [m3/s]"] == pytest.approx(9.0, rel=1e-12)
+    assert result["Q_ref_ou [W]"] == pytest.approx(
+        result["Q_ref_tank [W]"] + result["Q_cmp_loss [W]"] - result["E_cmp [W]"], rel=1e-9
+    )
 
 
 def test_samples_narrow_the_bracket_without_moving_the_roots():

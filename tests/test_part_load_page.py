@@ -252,15 +252,35 @@ def _shape(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
     }
 
 
-def test_panel_a_shape_prose_quotes_the_sweep(page: str, sweep: pd.DataFrame) -> None:
+def _smallest_approach_pct(figure, t_outdoor: float, lwt: float, fractions: tuple[float, ...]) -> tuple[float, float]:
+    """The largest of the sweep's shares of the maximum at which the outdoor coil runs at the smallest approach the
+    superheat admits [%], and that approach [K]; every smaller share given runs there too."""
+    model = figure._model()
+    least = model.dT_superheat + model.dT_hx_min
+    q_max = figure.maximum_capacity(model, t_outdoor, lwt)
+    held = {}
+    for fraction in fractions:
+        result, _ = figure.solve_at_leaving_water(model, t_outdoor, lwt, fraction * q_max, figure.WATER_FLOW_KG_S)
+        assert result["failure_reason"] == "none", (fraction, result["failure_reason"])
+        approach = result["T_ou_a_in [°C]"] - result["T_ref_evap_sat [°C]"]
+        assert approach > least - 1e-6 and result["dT_ref_superheat [K]"] == model.dT_superheat, (fraction, approach)
+        held[fraction] = approach < least + 1e-6
+    share = max(fraction for fraction, at_least in held.items() if at_least)
+    assert not all(held.values()) and all(at_least for fraction, at_least in held.items() if fraction <= share), held
+    return share * 100.0, least
+
+
+def test_panel_a_shape_prose_quotes_the_sweep(page: str, figure, sweep: pd.DataFrame) -> None:
     """'Every curve peaks above its floor, falls from there to the end of the curve, and below that the unit is
-    off. At +7 °C the COP peaks ...', the one small step down on the way up, the last step onto the floor, and the
-    split of the change at the nameplate duty.
+    off. At +7 °C the COP peaks ...', the one small step down on the way up, the load at which the coil reaches the
+    smallest approach its superheat admits, the last step onto the floor, and the split of the change at the
+    nameplate duty.
 
     Until the wet outdoor coil (#279) every curve rose at every step to the floor. The coil adds most at the top
     speed, where it is coldest and condenses the most water, so at +7 °C the curves peak above the floor; since
     the frost correction at the evaporating temperature (#280) the -7/45 °C curve does as well. Since #278 the
-    curves end at the least the speed floor delivers, with the outdoor fan turned down, and fall onto it.
+    curves end at the least the speed floor delivers, with the outdoor fan turned down, and fall onto it. Since #373
+    the superheat is held, so the coil's approach stops at 5.5 K and the peaks lie at or below the load of that.
     """
     w35, w45, cold = (_curve(sweep, t, lwt) for t, lwt in CONDITIONS)
     s35, s45, s_cold = (_shape(sweep, t, lwt) for t, lwt in CONDITIONS)
@@ -286,14 +306,26 @@ def test_panel_a_shape_prose_quotes_the_sweep(page: str, sweep: pd.DataFrame) ->
         "Up to its peak each curve rises at every step of the sweep but one step down of less than 0.1 % at 7/45 °C "
         f"(at {s45['dips'][0][0]:.0f} % of the maximum)"
     ) in text, HINT
-    # The last step, onto the floor row (the turned-down coil), is most of the fall from the peak.
-    last = [(1.0 - c["floor"] / c["running"][-1]) * 100.0 for c in (w35, w45, cold)]
-    for c, step in zip((w35, w45, cold), last, strict=True):
-        assert step > 0.5 * (1.0 - c["floor"] / c["peak"]) * 100.0
+    # The load from which the coil holds its smallest approach, on the sweep's grid of shares around it.
+    grid = tuple(k / 100.0 for k in (20, 30, 32, 34, 36, 38, 40, 54, 62, 64, 66))
+    held = [_smallest_approach_pct(figure, t, lwt, grid) for t, lwt in CONDITIONS]
+    assert all(s["peak_pct"] <= pct + 1e-6 for s, (pct, _) in zip((s35, s45, s_cold), held, strict=True))
     assert (
-        f"Most of the fall is the last step, onto the floor: {last[0]:.1f} %, {last[1]:.1f} % and {last[2]:.1f} % of "
-        "the COP"
+        "The peak lies at or below the load at which the outdoor coil has come down to the smallest approach its "
+        f"superheat admits, {held[0][1]:.1f} K (:ref:`fixed-superheat`), which it holds from {held[0][0]:.0f} %, "
+        f"{held[1][0]:.0f} % and {held[2][0]:.0f} % of the maximum down"
+    ) in text, (held, HINT)
+    # The last step, onto the floor row: the compressor at its speed floor, the fan at its smallest airflow.
+    last = [(1.0 - c["floor"] / c["running"][-1]) * 100.0 for c in (w35, w45, cold)]
+    assert (
+        f"The last step, onto the floor, takes {last[0]:.1f} %, {last[1]:.1f} % and {last[2]:.1f} % of the COP: the "
+        "compressor is on its speed floor there and the outdoor fan at its smallest airflow"
     ) in text, HINT
+    for (t, lwt), c in zip(CONDITIONS, (w35, w45, cold), strict=True):
+        model = figure._model()
+        end, _ = figure.solve_at_leaving_water(model, t, lwt, c["q_floor_request"], figure.WATER_FLOW_KG_S)
+        assert end["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=2e-3)
+        assert end["dV_ou_a [m3/s]"] <= model.dV_fan_a_min * 1.01
     # "At +7 °C the rise lies above the nameplate".
     assert w35["top_to_nameplate_pct"] > 0 > w35["gain_pct"] and w45["top_to_nameplate_pct"] > 0 > w45["gain_pct"]
 
@@ -309,26 +341,29 @@ def test_panel_a_shape_prose_quotes_the_sweep(page: str, sweep: pd.DataFrame) ->
     assert _flat(expected) in text, f"{expected!r}. {HINT}."
 
 
-def test_the_turn_over_at_7_45_is_the_wet_coil(page: str, figure, monkeypatch: pytest.MonkeyPatch) -> None:
-    """'With a dry coil (outdoor_wet_coil=False) the same curve rises at every step down to the speed floor, from
-    COP 2.84 to a peak of 3.67 at 16 rev/s, before its own turned-down end; the wet coil adds 8.8 % at the top
-    speed and 3.3 % at the peak.'"""
+def test_the_turn_over_at_7_45_with_a_dry_coil(page: str, figure, monkeypatch: pytest.MonkeyPatch) -> None:
+    """'With a dry coil (outdoor_wet_coil=False) the +7/45 °C curve comes to the smallest approach at 28 % of its
+    maximum instead of 38 % and rises at every step down to 26 % of it, from COP 2.85 to a peak of 3.65 at 26 rev/s;
+    the wet coil adds 8.8 % at the top speed and 4.1 % at the peak.'"""
     wet = _curve(pd.read_csv(DATA / "sweep.csv"), 7.0, 45.0)
+    grid = tuple(k / 100.0 for k in (20, 26, 28, 30, 36, 38, 40))
+    wet_pct, _ = _smallest_approach_pct(figure, 7.0, 45.0, grid)
     monkeypatch.setattr(figure, "MODEL_SETTINGS", {**figure.MODEL_SETTINGS, "outdoor_wet_coil": False})
+    dry_pct, _ = _smallest_approach_pct(figure, 7.0, 45.0, grid)
     dry_rows = pd.DataFrame(figure.sweep_fixed_temperatures(conditions=((7.0, 45.0),)))
     assert dry_rows.failure_reason.isin(["none", "compressor_min_speed"]).all()
     dry = _shape(dry_rows, 7.0, 45.0)
-    # Up at every step to a peak at the speed floor, then the turned-down end (#278).
+    # Up at every step to a peak below the wet coil's, at the smallest approach, and down from there (#373).
     assert not dry["peak_is_floor"] and not dry["dips"] and dry["falls_after_peak"]
-    assert dry["peak_rps"] == pytest.approx(15.0, rel=0.1)
+    assert dry["peak_pct"] <= dry_pct + 1e-6
     dry_curve = _curve(dry_rows, 7.0, 45.0)
     assert (
-        f"the same curve rises at every step down to the speed floor, from COP {dry_curve['top']:.2f} to a peak of "
-        f"{dry_curve['peak']:.2f} at {dry['peak_rps']:.0f} rev/s, before its own turned-down end; the wet coil adds "
+        f"the +7/45 °C curve comes to the smallest approach at {dry_pct:.0f} % of its maximum instead of "
+        f"{wet_pct:.0f} % and rises at every step down to {dry['peak_pct']:.0f} % of it, from COP "
+        f"{dry_curve['top']:.2f} to a peak of {dry_curve['peak']:.2f} at {dry['peak_rps']:.0f} rev/s; the wet coil adds "
         f"{(wet['top'] / dry_curve['top'] - 1) * 100:.1f} % at the top speed and "
         f"{(wet['peak'] / dry_curve['peak'] - 1) * 100:.1f} % at the peak"
     ) in _flat(page), HINT
-    assert "What turns the +7/45 °C curve over at" in _flat(page)
 
 
 def test_panel_a_nameplate_axis_sentence(page: str, sweep: pd.DataFrame) -> None:
@@ -592,30 +627,36 @@ def test_delivered_callout_quotes_the_trajectory(page: str, trajectory: pd.DataF
     assert f"At B the {b.q_delivered_W / 1000:.2f} kW is the mean over frosting and defrost" in text, HINT
 
 
-def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.DataFrame) -> None:
+def test_trajectory_claims_hold(page: str, figure, trajectory: pd.DataFrame, band: pd.DataFrame) -> None:
     """Where in the certified band each point of the R32 9 kW trajectory sits, as the page states it.
 
-    'rises monotonically A -> D and sits inside the certified band at all four points', and the sentence
-    under the table. With the semi-empirical model of before #217 C was just under the 10th percentile, and
-    with the dry outdoor coil of before #279 B, C and D sat between the 10th and the 25th; if a point moves to
-    another band position or leaves the band, this fails.
+    'rises monotonically A -> D. It sits inside the certified band at A, C and D and below it at B', and the
+    sentences under the table. With the superheat capped at the evaporator approach (before #373) B sat just above
+    the 10th percentile; if a point moves to another band position, or enters or leaves the band, this fails.
     """
     cop = trajectory.cop
     assert list(cop.index) == ["A", "B", "C", "D"]
     assert cop.is_monotonic_increasing, cop.to_dict()
-    for point in "ABCD":
-        assert band.at[point, "cop_p10"] <= cop[point] <= band.at[point, "cop_p90"], point
     text = _flat(page)
-    assert "rises monotonically A → D and sits inside the certified band at all four points" in text
-    # Since the rating-point LMTD defaults (#311) A rounds to the certified median; before, it sat under it.
-    assert f"{cop['A']:.2f}" == f"{band.at['A', 'cop_median']:.2f}", cop["A"]
-    for point in "CD":
+    assert "rises monotonically A → D. It sits inside the certified band at A, C and D and below it at B." in text
+    for point in "AD":
         assert band.at[point, "cop_p25"] < cop[point] < band.at[point, "cop_median"], point
-    # Since the frost correction at the evaporating temperature (#280) B sits just above the 10th percentile.
-    assert band.at["B", "cop_p10"] <= cop["B"] < band.at["B", "cop_p10"] + 0.01 < band.at["B", "cop_p25"]
+    assert band.at["C", "cop_p10"] < cop["C"] < band.at["C", "cop_p25"]
+    short = band.at["B", "cop_p10"] - cop["B"]
+    assert short > 0.0
     assert (
-        "The model sits between the 25th percentile and the median at C and D, at the median at A, and just above "
-        "the 10th percentile at B"
+        "The model sits between the 25th percentile and the median at A and D, between the 10th and the 25th "
+        f"percentile at C, and {short:.2f} below the 10th percentile at B"
+    ) in text
+    model = figure._model()
+    least = model.dT_superheat + model.dT_hx_min
+    for point, row in trajectory.iterrows():
+        result, _ = figure.solve_at_leaving_water(
+            model, row.t_outdoor_C, row.lwt_C, row.q_delivered_W, figure.WATER_FLOW_KG_S
+        )
+        assert result["T_ou_a_in [°C]"] - result["T_ref_evap_sat [°C]"] == pytest.approx(least, abs=1e-6), point
+    assert (
+        f"At all four points the outdoor coil runs at the smallest approach its superheat admits, {least:.1f} K"
     ) in text
     # C and D deliver more than the point asks for; A and B modulate to it.
     assert not trajectory.loc[["A", "B"], "clamped"].any()
@@ -623,7 +664,7 @@ def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.Da
 
 
 def test_trajectory_check_counts_quote_the_study(page: str) -> None:
-    """'the defaults pass that shape check in 30 and the level check ... in 20', as the committed verdict has it."""
+    """'the defaults pass that shape check in 30 and the level check ... in none', as the committed verdict has it."""
     verdict = pd.read_csv(REPO_ROOT / "validation" / "data" / "en14825_trend_verdict.csv")
     defaults = verdict[verdict.variant == "defaults"]
     text = _flat(page)
@@ -631,18 +672,15 @@ def test_trajectory_check_counts_quote_the_study(page: str) -> None:
     assert f"runs this trajectory for {len(defaults)} cases" in text
     assert (
         f"On the study's {len(defaults)} cases the defaults pass that shape check in "
-        f"{int(defaults.C3_gradient.sum())} and the level check (every point inside its p10–p90) in "
-        f"{int(defaults.C2_level.sum())}"
+        f"{int(defaults.C3_gradient.sum())} and the level check (every point inside its p10–p90) in none"
     ) in text
     # The shape check of the page is the study's D/A criterion, and the level check every point inside.
     assert (defaults.C2_level == (defaults.points_inside == 4)).all()
-    # "in each of the other ten, point B is below its 10th percentile" (#280; eleven before #311).
-    missed = defaults[~defaults.C2_level]
-    assert len(missed) == 10 and (missed.points_inside == 3).all() and (missed.pct_B < 10.0).all()
-    assert ((missed[["pct_A", "pct_C", "pct_D"]] >= 10.0) & (missed[["pct_A", "pct_C", "pct_D"]] <= 90.0)).all(
-        axis=None
-    )
-    assert "in each of the other ten, point B is below its 10th percentile" in text
+    # "in each of them point B is below its 10th percentile" (#373; in ten of the 30 before).
+    assert not defaults.C2_level.any() and (defaults.points_inside == 3).all() and (defaults.pct_B < 10.0).all()
+    inside = defaults[["pct_A", "pct_C", "pct_D"]]
+    assert ((inside >= 10.0) & (inside <= 90.0)).all(axis=None)
+    assert "in each of them point B is below its 10th percentile and the other three points are inside" in text
 
 
 # ---------------------------------------------------------------------------
@@ -695,12 +733,11 @@ def test_the_cold_rise_is_the_defrost_adjustment(
     page: str, figure, sweep: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """'that easing is what makes the curve rise below the nameplate duty. Without it (defrost=False) the same
-    curve reads COP 2.71 at the nameplate duty (74 rev/s), 2.75 at 75 % of it and 2.41 at the speed floor (19 % of
-    the nameplate): within 2 % of its nameplate-duty value down to 34 % of the nameplate, and 11 % under it at the
-    end of the curve, where the outdoor fan is turned down. With the adjustment the curve rises 5.0 % ... against
-    1.2 % without, and ends at the floor 8.6 % under ..., against 11.0 % under it without.' (#278: the turned-down
-    coil runs; #280: the frost at the evaporating temperature) and the floor point it names (15 rev/s, its
-    pressure ratio and efficiencies)."""
+    curve reads COP 2.72 at the nameplate duty (73 rev/s), 2.74 at 75 % of it and 2.41 at the speed floor (19 % of
+    the nameplate): within 2 % of its nameplate-duty value down to 53 % of the nameplate, and 11 % under it at the
+    end of the curve. With the adjustment the curve rises 4.6 % ... against 0.8 % without, and ends at the floor
+    9.3 % under ..., against 11.4 % under it without.' (#280: the frost at the evaporating temperature) and the
+    floor point it names (15 rev/s, its pressure ratio and efficiencies)."""
     frosted = _curve(sweep, -7.0, 45.0)
     monkeypatch.setattr(figure, "MODEL_SETTINGS", {**figure.MODEL_SETTINGS, "defrost": False})
     model = figure._model()
@@ -732,7 +769,7 @@ def test_the_cold_rise_is_the_defrost_adjustment(
         f"the same curve reads COP {cop[0]:.2f} at the nameplate duty ({rows.rps.iloc[0]:.0f} rev/s), {cop[1]:.2f} at "
         f"75 % of it and {cop[2]:.2f} at the speed floor ({frost_free_floor_pct:.0f} % of the "
         f"nameplate): within 2 % of its nameplate-duty value down to {held_down_to:.0f} % of the nameplate, and "
-        f"{end_under:.0f} % under it at the end of the curve, where the outdoor fan is turned down"
+        f"{end_under:.0f} % under it at the end of the curve"
     ) in text, f"frost-free -7/45 °C: {cop}, held to {held_down_to:.1f} %, {end_under:.1f} % under. {HINT}."
     # The frosted curve's rise below the nameplate duty is the adjustment easing: it rises more than the
     # frost-free curve to 75 % of the nameplate, and ends less far under its nameplate-duty value at the floor.

@@ -21,13 +21,14 @@ from __future__ import annotations
 
 import math
 import warnings
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from scipy.optimize import minimize
 
 import tmhp
-from tmhp import air_source_heat_pump, reference_state
+from tmhp import air_source_heat_pump, compressor_envelope, reference_state
 from tmhp._superheat import (
     ANY_APPROACH,
     EVAPORATOR_APPROACH_MAX_K,
@@ -219,6 +220,24 @@ def test_the_air_source_search_does_not_stall_beside_the_smallest_approach(monke
 
 
 @pytest.mark.parametrize(
+    ("ref", "capacity", "duty", "T0"),
+    [("R32", 2500.0, 750.0, 22.0), ("R290", 7000.0, 1750.0, 32.0), ("R410A", 7000.0, 1610.0, 34.0)],
+)
+def test_the_air_source_search_does_not_stall_at_the_lowest_speed(ref, capacity, duty, T0):
+    """A cooling request the lowest speed delivers takes the input its neighbours take, 1 % below and above it.
+
+    The approaches at which the lowest speed delivers it exactly form a slanted line. The simplex contracted against the
+    side where the compressor delivers more, 16 to 18 % above the least input along the line.
+    """
+    model = _quiet(tmhp.AirSourceHeatPump, ref=ref, hp_capacity=capacity)
+    rows = [_quiet(model.analyze_steady, scale * duty, T0, 27.0) for scale in (0.99, 1.0, 1.01)]
+    for row in rows:
+        assert row["hp_is_on"] and row["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=1e-3)
+    below, here, above = (row["E_tot [W]"] for row in rows)
+    assert here < 1.002 * max(below, above)
+
+
+@pytest.mark.parametrize(
     ("T0", "T_room", "duties", "too_small"),
     [(-30.0, 20.0, (352.5, 355.0, 360.0, 371.0, 400.0), 351.0), (-25.0, 25.0, (394.5, 400.0, 420.0, 440.0), 393.5)],
 )
@@ -271,6 +290,66 @@ def test_the_control_takes_the_dry_state_of_the_lowest_speed_where_there_is_one(
     assert wet["quality_ref_cmp_in [-]"] < 0.96 and wet["E_tot [W]"] == pytest.approx(346.8, abs=1.0)
     # No area to spare: the exchanger carries exactly what the cycle takes.
     assert abs(wet["source_hx_residual [W]"]) < 1.0
+
+
+@pytest.mark.parametrize(
+    ("options", "duty", "T0", "T_room", "step"),
+    [
+        (dict(ref="R290", T_dis_max=75.0), -237.5, -29.0, 23.0, 0.5),
+        (dict(ref="R410A", T_dis_max=99.0, rps_min=20.0), 618.0, 51.0, 20.0, 2.0),
+    ],
+)
+def test_the_control_takes_the_lower_condensing_temperature_of_the_lowest_speed(options, duty, T0, T_room, step):
+    """The input follows the request where the compressor delivers it at its lowest speed.
+
+    At one approach the lowest speed delivers these requests at two condensing temperatures. The control acts on the
+    higher one, which takes more input. Taken for the lower one, it left the heating unit off, and the cooling unit
+    with 19 % more input than for 2 W less or more.
+    """
+    model = _quiet(tmhp.AirSourceHeatPump, hp_capacity=2500.0, x_suction_min=0.9, **options)
+    rows = [_quiet(model.analyze_steady, duty + change, T0, T_room) for change in (-step, 0.0, step)]
+    assert [row["failure_reason"] for row in rows] == ["none"] * 3
+    before, here, after = (row["E_tot [W]"] for row in rows)
+    assert here == pytest.approx(0.5 * (before + after), rel=5e-3)
+
+
+#: ``(approach the wetter state begins below, its suction)``: superheat [K], or 200 K times the quality minus one.
+_WETTER_STATES = {
+    "wetter": (1.5, lambda approach: -8.0),
+    "as dry": (1.5, lambda approach: -3.0),
+    "drier": (1.5, lambda approach: -2.0),
+    "beside the end": (2.28, lambda approach: 1.78 - 6.0 * (2.28 - approach)),
+}
+
+
+@pytest.mark.parametrize("kind", _WETTER_STATES)
+def test_the_lower_end_is_told_from_the_wetter_state_below_it(kind):
+    """The search in closed form: a compressor at its lowest speed, the suction 1.5 K drier per kelvin of approach.
+
+    At the approach of the full superheat, 5.5 K, the suction has the quality 0.985. The control acts down to 2.31 K,
+    where the suction has the 1.81 K of superheat that approach admits. Below, the lowest speed delivers the request at
+    a higher condensing temperature. That suction can be as dry as the one at 5.5 K, or drier: its condensing
+    temperature tells it. Just below the end neither differs yet: the superheat its approach admits does.
+    """
+    begins, suction = _WETTER_STATES[kind]
+    model = SimpleNamespace(dT_superheat=5.0, dT_hx_min=0.5, rps_min=15.0, _evaporator_floor=None)
+
+    def solve() -> dict[str, Any]:
+        approach = max(model._evaporator_floor, 0.6)
+        wetter = approach < begins
+        superheat = suction(approach) if wetter else min(1.5 * (5.5 - approach) - 2.975, approach - 0.5)
+        return {
+            "approach": approach,
+            "cmp_rpm [rpm]": 900.0,
+            "T_ref_cond_sat_v [°C]": 40.0 + (6.0 * (begins - approach) if wetter else 0.0),
+            compressor_envelope.CONTROL_KEY: superheat != approach - 0.5,
+            compressor_envelope.SUPERHEAT_KEY: max(superheat, 0.0),
+            compressor_envelope.QUALITY_KEY: 1.0 + min(superheat, 0.0) / 200.0,
+        }
+
+    state = compressor_envelope._solve_with_control(model, solve, lambda _, result: (result, result["approach"]))
+    assert state["approach"] == pytest.approx(2.31, abs=0.01)
+    assert state[compressor_envelope.SUPERHEAT_KEY] == pytest.approx(1.81, abs=0.02)
 
 
 class _Limits:

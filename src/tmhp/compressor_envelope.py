@@ -1638,8 +1638,13 @@ _CONTROL_APPROACH_XTOL_K = 5e-3
 #: A suction the control holds is a wetter one where its superheat is lower by more than this [K] ...
 _WETTER_SUPERHEAT_K = 0.1
 #: ... or its quality is [-]. Above what a search scatters by, far below what tells the two states of
-#: :func:`superheat_rule` apart (some K of superheat, a few percent of quality).
+#: :func:`superheat_rule` apart (some K of superheat, a few percent of quality) ...
 _WETTER_QUALITY = 1e-3
+#: ... or it condenses hotter by more than this [K], which tells the two apart far below the interval, where the suction
+#: is as dry again. In random units, each with a limit just below what it discharges at, the condensing temperature rose
+#: by less than 0.6 K inside the interval and by 1 K or more there.
+_WETTER_CONDENSING_K = 0.7
+_CONDENSING_KEY = "T_ref_cond_sat_v [°C]"
 #: The compressor is at its lowest speed within this factor (a search ends beside the limit, not on it).
 _LOWEST_SPEED_MARGIN = 1.01
 #: What a solve leaves on its model besides its result; kept with the solve that is returned.
@@ -1688,12 +1693,18 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     its lowest speed the compressor can deliver one heat in two states at one
     approach: at a low condensing temperature, and at a higher one that the
     control holds at the limit with a wetter suction and more input. The second
-    kind exists below the interval too, so a result at the lowest speed with a
-    wetter suction than that of a larger approach lies below the interval.
+    kind goes on below the interval. While the control has acted on every
+    result, one at the lowest speed is therefore below the interval where its
+    suction is wetter than that of a larger approach, or where it condenses
+    hotter (:data:`_WETTER_CONDENSING_K`): the smaller the approach, the drier
+    that suction is again.
     Where step 2 ends in one, the drier operating point takes less input and is
     the result: the one with the bound, if its evaporator has no area to spare,
     else the lower end. Without a lower end, where the control acts at every
     approach, the wetter one is the only operating point.
+    Where only a few hundredths of a kelvin separate the lower end from the
+    approaches of the wetter state, the bisection can miss it and end in that
+    state.
 
     ``read(self, result)`` gives the running state in a result of the search and
     its evaporator approach [K], or ``None`` for a result that does not run.
@@ -1712,9 +1723,9 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     return decorate
 
 
-def at_lowest_speed(model: Any, state: Mapping[str, Any]) -> bool:
-    """Whether the compressor of a running ``state`` turns at ``model.rps_min``."""
-    return bool(float(state["cmp_rpm [rpm]"]) / 60.0 <= _LOWEST_SPEED_MARGIN * model.rps_min)
+def at_lowest_speed(model: Any, state: Mapping[str, Any], margin: float = _LOWEST_SPEED_MARGIN) -> bool:
+    """Whether the compressor of a running ``state`` turns at ``model.rps_min``, within the factor ``margin``."""
+    return bool(float(state["cmp_rpm [rpm]"]) / 60.0 <= margin * model.rps_min)
 
 
 def _solve_with_control(
@@ -1744,23 +1755,27 @@ def _solve_with_control(
     def controlled(state: Mapping[str, Any] | None) -> bool:
         return state is not None and bool(state.get(CONTROL_KEY))
 
-    def beyond_the_end(state: Mapping[str, Any]) -> bool:
+    def beyond_the_end(state: Mapping[str, Any], approach: float) -> bool:
         """Whether a controlled ``state`` is the wetter one of the lowest speed, below the interval."""
-        if driest is None or not at_lowest_speed(model, state):
+        if inside is None or not at_lowest_speed(model, state):
             return False
         return bool(
-            state[SUPERHEAT_KEY] < driest[SUPERHEAT_KEY] - _WETTER_SUPERHEAT_K
-            or state[QUALITY_KEY] < driest[QUALITY_KEY] - _WETTER_QUALITY
+            # The dry state here has a superheat this approach does not admit, so the control does not act on it.
+            inside[SUPERHEAT_KEY] > approach - model.dT_hx_min
+            or state[SUPERHEAT_KEY] < inside[SUPERHEAT_KEY] - _WETTER_SUPERHEAT_K
+            or state[QUALITY_KEY] < inside[QUALITY_KEY] - _WETTER_QUALITY
+            or state[_CONDENSING_KEY] > inside[_CONDENSING_KEY] + _WETTER_CONDENSING_K
         )
 
     bound = superheat_approach(model.dT_superheat, model.dT_hx_min)
-    driest, bounded, take_bounded = solved(bound)
-    if driest is not None and not controlled(driest):
+    # The state of the smallest approach known to lie inside the interval.
+    inside, bounded, take_bounded = solved(bound)
+    if inside is not None and not controlled(inside):
         return take_bounded()
     state, approach, take = solved(ANY_APPROACH)
-    if state is None and driest is None:
+    if state is None and inside is None:
         return take_bounded()
-    wetter = state is not None and controlled(state) and beyond_the_end(state)
+    wetter = state is not None and controlled(state) and beyond_the_end(state, approach)
     on_the_dry_side = state is not None and not wetter
     if on_the_dry_side and (controlled(state) or approach >= bound):
         return take()
@@ -1785,10 +1800,10 @@ def _solve_with_control(
                     otherwise = take
         elif not controlled(state):
             below, otherwise = max(middle, approach), None
-        elif beyond_the_end(state):
+        elif otherwise is not None and beyond_the_end(state, approach):
             below = middle
         else:
-            above, best, driest = middle, take, state
+            above, best, inside = middle, take, state
     return best() if otherwise is None else otherwise()
 
 

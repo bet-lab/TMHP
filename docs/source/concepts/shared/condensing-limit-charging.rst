@@ -770,7 +770,7 @@ Electricity
 
 A step that spends time on the limit solves one more cycle, at the mean tank temperature of that
 stretch and the duty the limit leaves there, and takes its power for the whole stretch. Over a charge
-from 50 °C, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.
+from 50 °C that runs on the limit, 3600 s steps give up to 0.7 % less electricity than 60 s steps.
 
 .. dropdown:: Where that difference comes from, and what the solves cost
 

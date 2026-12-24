@@ -143,8 +143,10 @@ None of those numbers is typed by hand.
 
   The description of a chart for a screen reader (``:alt:``) is typed by
   hand. Write its figures with their units: ``tests/test_docs_figures.py``
-  fails for one that the chart does not show. A figure from elsewhere,
-  such as a setting of the run, goes into the table ``GIVEN`` there.
+  fails for one that the chart does not have. It does not know which curve
+  a sentence means, so a wrong figure that is another number of the chart
+  passes. A figure from elsewhere, such as a setting of the run, goes into
+  the table ``GIVEN`` there.
 
 - **A line drawing** (``.. drawing::``) is an SVG file in
   ``docs/source/_drawings``, without colours or fonts of its own: the page

@@ -7,12 +7,15 @@ sign, only one of that sign. The numbers it can meet are
 
 * those a reader finds as a number: in the table and the labels, and the limits, marks and bands;
 * the ends, the lowest and the highest point of a line, as a height and as a place, and every bar;
-* the height of a line at a place that a mark or a band names, or the same sentence. "4.5 kW at −15 °C" meets only
+* the height of a line at a place that a mark or a band names, or the figure next to it. "4.5 kW at −15 °C" meets only
   this one where the chart has a line of that kind;
+* the place of such a pair, where the line has the height there and no longer a tenth of the place to either side. A
+  level line has its height at every place and says nothing of one;
 * the energy under a power over time.
 
 The other points of a line do not count, nor what the drawing is made of (tick marks, axis ends) or what a point
-tells the pointer: with every point of a dense chart, any figure finds a number near it.
+tells the pointer: with every point of a dense chart, any figure finds a number near it. A wrong figure passes where it
+is another number of the chart. :meth:`Drawn.absent` does not read which panel, curve or switch the sentence means.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ UNITS = {
     "s": ("h", 1 / 3600), "min": ("h", 1 / 60), "minutes": ("h", 1 / 60), "minute": ("h", 1 / 60), "h": ("h", 1.0), "hours": ("h", 1.0),
     "day": ("h", 24.0), "days": ("h", 24.0), "years": ("h", 8760.0), "g/kg": ("g/kg", 1.0), "g/s": ("g/s", 1.0),
     "L": ("L", 1.0), "L/min": ("L/min", 1.0), "W/K": ("W/K", 1.0), "W/m": ("W/m", 1.0), "m·K/W": ("m·K/W", 1.0),
-    "rev/s": ("rev/s", 1.0), "cm³": ("cm³", 1.0), "cm³/rev": ("cm³", 1.0), "m³/s": ("m³/s", 1.0), "m²": ("m²", 1.0),
+    "W/(m·K)": ("W/(m·K)", 1.0), "mPa·s": ("mPa·s", 1.0), "rev/s": ("rev/s", 1.0), "cm³": ("cm³", 1.0), "cm³/rev": ("cm³", 1.0), "m³/s": ("m³/s", 1.0), "m²": ("m²", 1.0),
     "m": ("m", 1.0),
 }  # fmt: skip
 Unit = tuple[str, float]
@@ -79,10 +82,16 @@ class Line(NamedTuple):
                     there.append(low + (high - low) * (place - left) / (right - left))
         return there
 
+    def has(self, height: Figure, place: Figure, move: float = 0.0) -> bool:
+        """Whether the line has the height at the place, or ``move`` from it."""
+        at = (place.number + move) * place.unit[1] / self.x[1]
+        return any(height.meets(one, self.y) for one in self.heights(at))
 
-def _unit(written: str | None) -> Unit:
-    """The unit of an axis or a column: "% of largest" is a share like "%"."""
+
+def unit_of(written: str | None) -> Unit:
+    """The unit of an axis or a column: "% of largest" is a share like "%", "× the default" a number without a unit."""
     written = (written or "").strip()
+    written = "" if written.startswith("×") else written
     return UNITS.get(written) or UNITS.get(written.split(" ")[0]) or (written, 1.0)
 
 
@@ -96,7 +105,7 @@ def figures(text: str) -> list[Figure]:
             continue
         number = float(match["number"].replace(",", "")) * (-1.0 if match["sign"] in ("−", "-") else 1.0)
         half = 0.5 * 10.0 ** -len(match["number"].partition(".")[2])
-        unit = _unit(match["unit"])
+        unit = unit_of(match["unit"])
         found.append(Figure(match.group(), number, half, bool(match["sign"]), unit, match.start(), match.end()))
         for index in range(len(found) - 2, -1, -1):
             between = text[found[index].end : found[index + 1].start]
@@ -108,10 +117,10 @@ def figures(text: str) -> list[Figure]:
 
 def _x_unit(data: dict[str, Any]) -> Unit:
     if "time" in data:
-        return _unit(data["time"].get("unit", "h"))
+        return unit_of(data["time"].get("unit", "h"))
     axis = data.get("x", {})
     axis = axis[0] if isinstance(axis, list) else axis
-    return _unit("s" if axis.get("duration") else axis.get("unit"))
+    return unit_of("s" if axis.get("duration") else axis.get("unit"))
 
 
 def lines(data: dict[str, Any]) -> list[Line]:
@@ -127,12 +136,12 @@ def lines(data: dict[str, Any]) -> list[Line]:
     for one in data.get("series", []):
         if "x" in one and one.get("draw") != "dots":
             for key in ("y", "base"):
-                add(one["x"], one.get(key, []), x, _unit(data["panels"][one.get("panel", 0)].get("unit")))
+                add(one["x"], one.get(key, []), x, unit_of(data["panels"][one.get("panel", 0)].get("unit")))
     if time := data.get("time"):
         places = [time.get("start", 0) + time["step"] * index for index in range(time["count"] + 1)]
         for panel in data["panels"]:
             for one in panel["series"]:
-                add(places, one["values"], x, _unit(panel.get("unit")), 0.0 if one.get("ends") else time["step"])
+                add(places, one["values"], x, unit_of(panel.get("unit")), 0.0 if one.get("ends") else time["step"])
     for machine in data.get("machines", []):
         for case in machine["cases"]:
             runs = [(column["at"], column["runs"]) for column in case.get("columns", []) if column["runs"]]
@@ -175,14 +184,14 @@ def _numbers(data: dict[str, Any]) -> list[tuple[float, Unit]]:
         if (line.x[0], line.y[0]) == ("h", "W"):
             add([sum(height for _, height in line.points) * line.step * line.x[1] * line.y[1] / 1e3], UNITS["kWh"])
     if "y" in data:
-        add([value for one in data["series"] for value in one["values"]], _unit(data["y"].get("unit")))
+        add([value for one in data["series"] for value in one["values"]], unit_of(data["y"].get("unit")))
     for panel in data.get("panels", []):
-        add([limit["value"] for limit in panel.get("limits", [])], _unit(panel.get("unit")))
+        add([limit["value"] for limit in panel.get("limits", [])], unit_of(panel.get("unit")))
     add([machine.get("nameplate") for machine in data.get("machines", [])], UNITS["kW"])
     table = data.get("table", {})
     for row in table.get("rows", []):
         for column, cell in zip(table["columns"], row, strict=True):
-            unit = _unit("".join(re.findall(r"\[([^\]]+)\]$", column) or re.findall(r"\[([^\]]+)\]$", str(row[0]))))
+            unit = unit_of("".join(re.findall(r"\[([^\]]+)\]$", column) or re.findall(r"\[([^\]]+)\]$", str(row[0]))))
             add([one.number for one in figures(cell)] if isinstance(cell, str) else [cell], unit)
     found.extend((one.number, one.unit) for text in _texts(data) for one in figures(text))
     return found
@@ -204,9 +213,11 @@ class Drawn:
         for sentence in re.split(r"(?<=\.) (?=[A-Z])", description):
             said = figures(sentence)
             met = {one for one in said if self._has(one)}
-            for place in said:
-                there = {one for one in said if one is not place and self._at(one, place)}
-                met |= {place, *there} if there else set()
+            known = set(met)
+            for pair in pairwise(said):
+                for height, place in (pair, pair[::-1]):
+                    if self._at(height, place) and (place in known or self._only_at(height, place)):
+                        met |= {height, place}
             for one, place in pairwise(said):
                 if sentence[one.end : place.start] == " at " and self._at(one, place) is False:
                     met.discard(one)
@@ -216,12 +227,20 @@ class Drawn:
                     missing.append(one.text)
         return missing
 
+    def _over(self, height: Figure, place: Figure) -> list[Line]:
+        """The lines of such heights over such places."""
+        return [line for line in self.lines if (line.x[0], line.y[0]) == (place.unit[0], height.unit[0])]
+
     def _at(self, height: Figure, place: Figure) -> bool | None:
         """Whether a line has the height at the place; ``None`` without a line of such heights over such places."""
-        of_kind = [line for line in self.lines if (line.x[0], line.y[0]) == (place.unit[0], height.unit[0])]
-        met = (
-            height.meets(one, line.y)
-            for line in of_kind
-            for one in line.heights(place.number * place.unit[1] / line.x[1])
+        of_kind = self._over(height, place)
+        return any(line.has(height, place) for line in of_kind) if of_kind else None
+
+    def _only_at(self, height: Figure, place: Figure) -> bool:
+        """Whether a line has the height at the place, and not a tenth of the place (one of its last digit, where that
+        is more) to either side."""
+        move = max(0.1 * abs(place.number), 2 * place.half)
+        return any(
+            line.has(height, place) and not line.has(height, place, -move) and not line.has(height, place, move)
+            for line in self._over(height, place)
         )
-        return any(met) if of_kind else None

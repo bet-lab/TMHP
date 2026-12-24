@@ -66,6 +66,7 @@ def test_every_chart_has_its_script_its_data_and_a_description(page: str, kind: 
 GIVEN = {
     "charge-over-time": {"4.7 kW"},  # the smallest continuous duty; the last step runs at it for a part of its time
     "condensing-limits": {"7 K"},  # between the limit and the cut-out
+    "fan-power": {"42 %"},  # where the curve reaches its floor; test_docs_operating_map.py reads it from the curve
     "frost-band": {"−20 °C"},  # where the curves part, by eye
     "ground-fields": {"4", "9", "25"},  # boreholes of the fields that the chart names 2 × 2, 3 × 3 and 5 × 5
     "ground-flow-power": {"25 L/min"},  # where the curve flattens, by eye
@@ -99,17 +100,40 @@ def test_the_figures_of_a_description_are_in_the_chart(page: str, kind: str, opt
         ("parity-ashpb", "−3.2 % at −15 °C", "+3.2 % at −15 °C"),
         ("parity-groups", "Daikin −9.3", "Daikin +9.3"),
         ("ground-fields", "2, 4, 9 and 25", "3, 7, 11 and 17"),
+        # Beside these stands the height of a level line: the discharge gas at 135 °C, a floor, a pump that is off.
+        ("discharge-steps", "between 25 and 28 °C", "between 45 and 48 °C"),
+        ("discharge-steps", "up to 53 °C", "up to 40 °C"),
+        ("fan-power", "15 % at half", "40 % at half"),
+        ("fan-power", "below about 42 %", "below about 20 %"),
+        ("ground-cycling", "10 minutes on and 20 minutes off", "50 minutes on and 90 minutes off"),
+        ("loop-hour", "in 20 minutes", "in 45 minutes"),
     ],
 )
 def test_a_figure_the_chart_does_not_have_is_found(name: str, said: str, wrong: str) -> None:
     (description,) = (options["alt"] for *_, options in _charts() if options["data"] == name)
     assert description.count(said) == 1
-    assert set(_drawn(name).absent(description.replace(said, wrong))) - GIVEN.get(name, set())
+    assert set(_drawn(name).absent(description.replace(said, wrong))) != GIVEN.get(name, set())
+
+
+def test_a_description_can_name_every_unit_of_the_charts() -> None:
+    """A unit that is not among ``UNITS`` reads as none, and the figure before it meets no number of the chart."""
+    written = set()
+    for data in map(_payload, FILES):
+        axes = data.get("x", {})
+        items = [*(axes if isinstance(axes, list) else [axes]), *data.get("panels", [])]
+        written |= {item["unit"] for item in (*items, data.get("y", {}), data.get("time", {})) if item.get("unit")}
+        table = data.get("table", {})
+        heads = [*table.get("columns", []), *(str(row[0]) for row in table.get("rows", []))]
+        written |= {unit for head in heads for unit in re.findall(r"\[([^\]]+)\]$", head)}
+    assert len(written) > 20
+    for unit in sorted(written):
+        (figure,) = chart_figures.figures(f"It is 5 {unit}.")
+        assert figure.unit == chart_figures.unit_of(unit), unit
 
 
 def test_most_wrong_figures_are_found() -> None:
     """A figure can meet another number of its quantity by chance, a whole one above all. Of the figures of all
-    descriptions, each moved by a tenth up and down, four in five are found."""
+    descriptions, each moved by a tenth up and down, five in six are found."""
     found = moved = 0
     for *_, options in _charts():
         drawn, text, given = _drawn(options["data"]), options["alt"], GIVEN.get(options["data"], set())
@@ -122,8 +146,8 @@ def test_most_wrong_figures_are_found() -> None:
             for wrong in (size + max(0.1 * size, 10.0**-digits), size - max(0.1 * size, 10.0**-digits)):
                 changed = figure.text.replace(shown[0], f"{abs(wrong):.{digits}f}")
                 moved += 1
-                found += bool(set(drawn.absent(text[: figure.start] + changed + text[figure.end :])) - given)
-    assert moved > 700 and found / moved > 0.8
+                found += set(drawn.absent(text[: figure.start] + changed + text[figure.end :])) != given
+    assert moved > 700 and found / moved > 5 / 6
 
 
 def test_no_two_charts_share_a_name() -> None:

@@ -619,9 +619,9 @@ the smallest water-to-air unit.
     (``dT_approach_bounds``) is 1 to 30 K, the box the catalogue parity runs
     use. With it every default unit from 1.5 to 50 kW, of either indoor class
     and either rated duty, delivers its nameplate at both rating points. In
-    mild weather the ceiling of the default 4 kW unit is 189 % of the
-    nameplate at 7/20 °C, where a coil is at the edge of the search, and
-    165 % at 35/27 °C, where the compressor sets it.
+    mild weather the ceiling of the default 4 kW unit is 7.55 kW at
+    7/20 °C, where a coil is at the edge of the search, and 6.62 kW at
+    35/27 °C, where the compressor sets it.
 
 Provenance
 ==========

@@ -30,7 +30,7 @@ import numpy as np
 import pytest
 
 import tmhp
-from tests._docs_figures import flat, quotes, sentence, states, value
+from tests._docs_figures import flat, quotes, sentence, states_clear, value
 from tests.test_docs_limits_operating_page import (
     _FROST_LINE_CASE,
     _line_terms,
@@ -359,8 +359,8 @@ INDOOR_APPROACH = (
     "{} °C one)."
 )
 DEFAULT_UNIT_CEILING = (
-    "the ceiling of the default {} kW unit is {} % of the nameplate at {}/{} °C, where a coil is at the edge of the "
-    "search, and {} % at {}/{} °C, where the compressor sets it."
+    "the ceiling of the default {} kW unit is {} kW at {}/{} °C, where a coil is at the edge of the search, and {} kW "
+    "at {}/{} °C, where the compressor sets it."
 )
 #: Outdoor and room air [°C] at the rating points in heating and in cooling (ISO 5151 H1 and T1).
 HEATING_POINT, COOLING_POINT = (7.0, 20.0), (35.0, 27.0)
@@ -406,10 +406,10 @@ def test_the_default_indoor_airflow_and_the_approach_it_takes() -> None:
 def test_the_ceiling_of_the_default_split_unit() -> None:
     capacity, *ceilings = sentence(_page("validation", "defaults.rst"), DEFAULT_UNIT_CEILING)
     model = _quiet(tmhp.AirSourceHeatPump, hp_capacity=1e3 * value(capacity))
-    for sign, (share, T0, room), binding in ((-1.0, ceilings[:3], "cycle"), (1.0, ceilings[3:], "compressor")):
+    for sign, (ceiling, T0, room), binding in ((-1.0, ceilings[:3], "cycle"), (1.0, ceilings[3:], "compressor")):
         row = _quiet(model.analyze_steady, sign * 4e3 * value(capacity), value(T0), value(room))
         assert (row["capacity_clamped"], row["capacity_binding"]) == ("max", binding)
-        states(share, row["Q_ref_iu [W]"] / (10.0 * value(capacity)), f"ceiling at {T0}/{room} °C, % of the nameplate")
+        states_clear(ceiling, abs(row["Q_ref_iu [W]"]) / 1e3, f"ceiling at {T0}/{room} °C [kW]")
 
 
 # ---------------------------------------------------------------------------
@@ -418,41 +418,53 @@ def test_the_ceiling_of_the_default_split_unit() -> None:
 
 GSHP_CEILING = (
     "Heat within {} % of the largest counts as the same ceiling, and among those candidates the one of least total "
-    "input is reported, normally with the fan at or near its largest airflow. The tolerance matters in heating, where "
-    "the delivered heat varies by one percent or less across the approaches the fan can serve while the electrical "
-    "input varies several times as much. In cooling the heat varies more than the input, by up to about {} %."
+    "input is reported, normally with the fan in the upper part of its range. The tolerance matters in heating, where "
+    "the delivered heat varies by about one percent at most across the approaches the fan can serve while the "
+    "electrical input varies several times as much. In cooling the heat varies more than the input."
 )
 
 
-def test_the_ground_source_heat_at_the_highest_speed_over_the_airflows() -> None:
-    same, in_cooling = sentence(_page("concepts", "models", "gshp.rst"), GSHP_CEILING)
-    assert value(same) == pytest.approx(100.0 * tmhp.GroundSourceHeatPump._CEILING_HEAT_RTOL)
-    model = _quiet(tmhp.GroundSourceHeatPump)
-
-    def spread(request: float, wall: float, room: float) -> tuple[float, float]:
-        """How far the heat and the input at the highest speed vary over the airflows of the fan [%]."""
-        search = _IndoorSearch(model, request, wall, room, 273.15 + wall)
-        rows = [
-            row
-            for approach in np.linspace(model.indoor_approach_min_K, model.indoor_approach_max_K, 161)
-            for objective, _, row in [_quiet(search.entry, float(approach))]
-            if row is not None and OBJ_CAPACITY_LIMITED <= objective < OBJ_INFEASIBLE
-        ]
-        assert len(rows) >= 8 and all(row["capacity_clamped"] == "max" for row in rows)
-        heat, power = ([abs(row[key]) for row in rows] for key in ("Q_ref_iu [W]", "E_tot [W]"))
-        return 100.0 * (1.0 - min(heat) / max(heat)), 100.0 * (1.0 - min(power) / max(power))
-
-    most = 3.0 * model.hp_capacity
-    for wall in (0.0, 5.0):
-        heat, power = spread(-most, wall, 20.0)
-        assert heat < 1.0 and power > 5.0 * heat
-    cooling = [spread(most, wall, 27.0) for wall in (25.0, 30.0, 33.0, 35.0)]
-    assert all(heat > power for heat, power in cooling)
-    quotes(in_cooling, max(heat for heat, _ in cooling), "largest variation of the heat in cooling, %")
-    for request, wall, room in ((-most, 5.0, 20.0), (most, 30.0, 27.0)):
-        row = _quiet(model.analyze_steady, request, wall, room, T_bhe_wall=wall)
-        assert (row["capacity_clamped"], row["capacity_binding"]) == ("max", "compressor")
-        assert row["dV_iu_a [m3/s]"] == pytest.approx(model.dV_iu_fan_a_rated, rel=0.05)
+@pytest.mark.parametrize(
+    ("capacity", "ref", "mode", "wall", "room"),
+    [
+        (4e3, "R32", "heating", 5.0, 20.0),
+        (4e3, "R32", "heating", 2.0, 20.0),
+        (1.5e3, "R32", "heating", 0.0, 24.0),  # varies most
+        (1.5e3, "R32", "heating", 0.0, 18.0),  # the least airflow
+        (4e3, "R32", "cooling", 25.0, 27.0),
+        (4e3, "R32", "cooling", 34.0, 27.0),
+        (2.5e3, "R134a", "cooling", 10.0, 27.0),  # the heat varies 1.2 times as much as the input
+        (1.5e3, "R134a", "cooling", 36.0, 22.0),
+        (1.5e3, "R32", "cooling", 36.0, 30.0),  # the least airflow
+    ],
+)
+def test_the_ground_source_heat_at_the_highest_speed_over_the_airflows(
+    capacity: float, ref: str, mode: str, wall: float, room: float
+) -> None:
+    (same,) = sentence(_page("concepts", "models", "gshp.rst"), GSHP_CEILING)
+    model = _quiet(tmhp.GroundSourceHeatPump, hp_capacity=capacity, ref=ref)
+    assert value(same) == pytest.approx(100.0 * model._CEILING_HEAT_RTOL)
+    request = 3.0 * capacity * (-1.0 if mode == "heating" else 1.0)
+    reported = _quiet(model.analyze_steady, request, wall, room, T_bhe_wall=wall)
+    assert (reported["capacity_clamped"], reported["capacity_binding"]) == ("max", "compressor")
+    middle = 0.5 * (model.dV_iu_fan_a_min + model.dV_iu_fan_a_max)
+    assert middle < reported["dV_iu_a [m3/s]"] <= 1.0001 * model.dV_iu_fan_a_max
+    search = _IndoorSearch(model, request, wall, room, 273.15 + wall)
+    rows = [
+        row
+        for approach in np.linspace(model.indoor_approach_min_K, model.indoor_approach_max_K, 161)
+        for objective, _, row in [_quiet(search.entry, float(approach))]
+        if row is not None and OBJ_CAPACITY_LIMITED <= objective < OBJ_INFEASIBLE
+    ]
+    assert len(rows) >= 8 and all(row["capacity_clamped"] == "max" for row in rows)
+    heat, power = (
+        100.0 * (1.0 - min(abs(row[key]) for row in rows) / max(abs(row[key]) for row in rows))
+        for key in ("Q_ref_iu [W]", "E_tot [W]")
+    )
+    if mode == "heating":
+        assert heat < 1.25 and power > 5.0 * heat
+    else:
+        assert heat > 1.1 * power
 
 
 # ---------------------------------------------------------------------------

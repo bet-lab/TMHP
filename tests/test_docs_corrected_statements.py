@@ -8,6 +8,9 @@ Each test reads its sentence off the page (:mod:`tests._docs_figures`) and check
 * the outdoor humidity a call without one uses (``concepts/shared/frost.rst``);
 * the constant ground-loop flow and where the loop pump's heat goes (``concepts/shared/ground-flow.rst``);
 * the rise of the boilers' tank circulation at the rating point (``validation/defaults.rst``);
+* the default indoor airflow, how far the refrigerant stands from the room air at it, and the ceiling of the default
+  ASHP (``validation/defaults.rst``);
+* the heat and the input of the GSHP across the indoor approaches at the highest speed (``gshp.rst``);
 * where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
 * the reduced-duty line and stop on a frosting outdoor coil (``condensing-limit-charging.rst``, ``frost.rst``);
 * the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
@@ -35,6 +38,7 @@ from tests.test_docs_limits_operating_page import (
     _stop_of,
     _stretch_cycles,
 )
+from tmhp._opt_utils import OBJ_CAPACITY_LIMITED, OBJ_INFEASIBLE
 from tmhp.compressor_envelope import (
     _REDUCTION_LADDER,
     _REDUCTION_REL_TOL,
@@ -44,6 +48,7 @@ from tmhp.compressor_envelope import (
 )
 from tmhp.constants import c_w
 from tmhp.defrost import RH_OUT_DEFAULT, humidity_ratio
+from tmhp.ground_source_heat_pump import _IndoorSearch
 from tmhp.hx_fan import calc_fan_power_from_dV_fan
 from tmhp.source_fluid import GROUND_LOOP_FLUID_DEFAULT
 from tmhp.standard_conditions import en14511_water_rise
@@ -338,6 +343,139 @@ def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
     assert model.m_dot_w_rated == pytest.approx(model.hp_capacity / (c_w * value(rise)), rel=1e-12)
     # The rating point's water enters at the leaving 55 °C less 5 K, not less the standard's 8 K.
     assert rated.load.T_in_C == pytest.approx(55.0 - value(rise))
+
+
+# ---------------------------------------------------------------------------
+# ASHP: the default indoor airflow, the approach it takes and the ceiling
+# ---------------------------------------------------------------------------
+
+INDOOR_AIR = (
+    "Among units rated in cooling, the larger a wall-mounted one, the less air the default law gives it per kilowatt "
+    "of nameplate: {} m³/h at {} kW, {} at {} kW and {} at {} kW. A floor-standing one has {} at any size."
+)
+INDOOR_APPROACH = (
+    "from the room air at nameplate capacity: {} K at {} kW, {} K at {} kW and {} K at {} kW, and {} to {} K for the "
+    "floor-standing units (a wall-mounted {} kW unit condenses at {} °C in a {} °C room and evaporates at {} °C in a "
+    "{} °C one). An ASHP of that size evaporates at {} °C there at the default room humidity, where part of the duty is "
+    "latent."
+)
+DEFAULT_UNIT_CEILING = (
+    "the ceiling of the default {} kW unit is {} kW at {}/{} °C, where a coil is at the edge of the search, and {} kW "
+    "at {}/{} °C ({} kW with the coil dry), where the compressor sets it."
+)
+#: Outdoor and room air [°C] at the rating points in heating and in cooling (ISO 5151 H1 and T1).
+HEATING_POINT, COOLING_POINT = (7.0, 20.0), (35.0, 27.0)
+
+
+def _nameplate_state(capacity_kW: float, RH_room: float | None = 0.0, **kwargs) -> tuple[float, float, float]:
+    """Airflow [m³/h per kW] of a default ASHP, and its condensing and evaporating temperatures at nameplate, the
+    latter with the dry coil the rated state is solved with, unless ``RH_room`` says otherwise."""
+    model = _quiet(tmhp.AirSourceHeatPump, hp_capacity=1e3 * capacity_kW, **kwargs)
+    heating, cooling = (
+        _quiet(model.analyze_steady, sign * 1e3 * capacity_kW, T0, room, RH_room=RH_room)
+        for sign, (T0, room) in ((-1.0, HEATING_POINT), (1.0, COOLING_POINT))
+    )
+    assert heating["failure_reason"] == cooling["failure_reason"] == "none"
+    airflow = 3600.0 * model.dV_iu_fan_a_rated / capacity_kW
+    return airflow, heating["T_ref_cond_sat_v [°C]"], cooling["T_ref_evap_sat [°C]"]
+
+
+def test_the_default_indoor_airflow_and_the_approach_it_takes() -> None:
+    page = _page("validation", "defaults.rst")
+    *wall_air, floor_air = sentence(page, INDOOR_AIR)
+    *wall, floor_low, floor_high, size, condensing, warm, evaporating, cool, humid = sentence(page, INDOOR_APPROACH)
+    assert (value(warm), value(cool)) == (HEATING_POINT[1], COOLING_POINT[1])
+    for airflow, at_air, approach, at_approach in zip(
+        wall_air[::2], wall_air[1::2], wall[::2], wall[1::2], strict=True
+    ):
+        assert at_air == at_approach
+        per_kW, T_cond, T_evap = _nameplate_state(value(at_air))
+        quotes(airflow, per_kW, f"m³/h per kW, wall-mounted, {at_air} kW")
+        quotes(approach, T_cond - value(warm), f"condensing above the room air, {at_air} kW")
+        quotes(approach, value(cool) - T_evap, f"evaporating below the room air, {at_air} kW")
+    floor = []
+    for capacity in (1.5, 9.0, 50.0):
+        per_kW, T_cond, T_evap = _nameplate_state(capacity, indoor_unit_type="floor_standing")
+        quotes(floor_air, per_kW, f"m³/h per kW, floor-standing, {capacity} kW")
+        floor += [T_cond - value(warm), value(cool) - T_evap]
+    quotes(floor_low, min(floor), "nearest, floor-standing")
+    quotes(floor_high, max(floor), "farthest, floor-standing")
+    _, T_cond, T_evap = _nameplate_state(value(size))
+    quotes(condensing, T_cond, f"condensing temperature, {size} kW")
+    quotes(evaporating, T_evap, f"evaporating temperature, {size} kW")
+    quotes(humid, _nameplate_state(value(size), RH_room=None)[2], f"evaporating at the default humidity, {size} kW")
+
+
+def test_the_ceiling_of_the_default_split_unit() -> None:
+    capacity, heating, *warm, cooling, hot, room, dry = sentence(
+        _page("validation", "defaults.rst"), DEFAULT_UNIT_CEILING
+    )
+    model = _quiet(tmhp.AirSourceHeatPump, hp_capacity=1e3 * value(capacity))
+    for sign, ceiling, point, RH_room, binding in (
+        (-1.0, heating, warm, None, "cycle"),
+        (1.0, cooling, (hot, room), None, "compressor"),
+        (1.0, dry, (hot, room), 0.0, "compressor"),
+    ):
+        row = _quiet(model.analyze_steady, sign * 4e3 * value(capacity), *map(value, point), RH_room=RH_room)
+        assert (row["capacity_clamped"], row["capacity_binding"]) == ("max", binding)
+        quotes(ceiling, abs(row["Q_ref_iu [W]"]) / 1e3, f"ceiling at {'/'.join(point)} °C, RH_room={RH_room} [kW]")
+
+
+# ---------------------------------------------------------------------------
+# GSHP: the heat at the highest speed across the indoor approaches
+# ---------------------------------------------------------------------------
+
+GSHP_CEILING = (
+    "Heat within {} % of the largest counts as the same ceiling, and among those candidates the one of least total "
+    "input is reported, normally with the fan in the upper part of its range. The tolerance matters in heating, where "
+    "the delivered heat varies by about two percent at most across the approaches the fan can serve while the "
+    "electrical input varies several times as much. In cooling the heat varies more than the input."
+)
+
+
+@pytest.mark.parametrize(
+    ("capacity", "ref", "mode", "wall", "room"),
+    [
+        (4e3, "R32", "heating", 5.0, 20.0),
+        (4e3, "R32", "heating", 2.0, 20.0),
+        (1.5e3, "R32", "heating", 0.0, 24.0),
+        (1.5e3, "R32", "heating", 0.0, 18.0),  # with R32, the least airflow
+        (1e3, "R1234yf", "heating", 0.0, 24.0),  # of eleven refrigerants and units of 1 to 30 kW, varies most
+        (4e3, "R32", "cooling", 25.0, 27.0),
+        (4e3, "R32", "cooling", 34.0, 27.0),
+        (2.5e3, "R134a", "cooling", 10.0, 27.0),  # the heat varies 1.2 times as much as the input
+        (1.5e3, "R134a", "cooling", 36.0, 22.0),
+        (1.5e3, "R32", "cooling", 36.0, 30.0),  # the least airflow
+    ],
+)
+def test_the_ground_source_heat_at_the_highest_speed_over_the_airflows(
+    capacity: float, ref: str, mode: str, wall: float, room: float
+) -> None:
+    (same,) = sentence(_page("concepts", "models", "gshp.rst"), GSHP_CEILING)
+    model = _quiet(tmhp.GroundSourceHeatPump, hp_capacity=capacity, ref=ref)
+    assert value(same) == pytest.approx(100.0 * model._CEILING_HEAT_RTOL)
+    request = 3.0 * capacity * (-1.0 if mode == "heating" else 1.0)
+    reported = _quiet(model.analyze_steady, request, wall, room, T_bhe_wall=wall)
+    assert (reported["capacity_clamped"], reported["capacity_binding"]) == ("max", "compressor")
+    middle = 0.5 * (model.dV_iu_fan_a_min + model.dV_iu_fan_a_max)
+    assert middle < reported["dV_iu_a [m3/s]"] <= 1.0001 * model.dV_iu_fan_a_max
+    search = _IndoorSearch(model, request, wall, room, 273.15 + wall)
+    rows = [
+        row
+        for approach in np.linspace(model.indoor_approach_min_K, model.indoor_approach_max_K, 161)
+        for objective, _, row in [_quiet(search.entry, float(approach))]
+        if row is not None and OBJ_CAPACITY_LIMITED <= objective < OBJ_INFEASIBLE
+    ]
+    assert len(rows) >= 2 and all(row["capacity_clamped"] == "max" for row in rows)
+    heat, power = (
+        100.0 * (1.0 - min(abs(row[key]) for row in rows) / max(abs(row[key]) for row in rows))
+        for key in ("Q_ref_iu [W]", "E_tot [W]")
+    )
+    if mode == "heating":
+        assert heat < 2.5 and power > 5.0 * heat
+        assert ref != "R1234yf" or heat > 1.5  # "about two percent"
+    else:
+        assert heat > 1.1 * power
 
 
 # ---------------------------------------------------------------------------

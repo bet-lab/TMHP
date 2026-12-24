@@ -607,22 +607,24 @@ the smallest water-to-air unit.
 
 .. dropdown:: How far the refrigerant stands from the room air at the default indoor airflow
 
-    The indoor laws give 150 to 160 m³/h per kW for wall-mounted units of
-    9 kW and above and for floor-standing units of any size. The rated state is
-    solved with a dry coil, so the whole nameplate is sensible heat, and at that
-    airflow the room air has to change by about 20 K: the refrigerant then stands
-    20 to 25 K from the room air at nameplate capacity (a 15 kW unit condenses at
-    42 °C in a 20 °C room and evaporates at 4.6 °C in a 27 °C one). An ASHP cooling
-    point at the default room humidity, where part of the duty is latent,
-    evaporates at 10.7 °C.
+    Among units rated in cooling, the larger a wall-mounted one, the less air the
+    default law gives it per kilowatt of nameplate: 209 m³/h at 4 kW, 157 at 9 kW
+    and 123 at 50 kW. A floor-standing one has 153 at any size. The rated state is
+    solved with a dry coil, so the whole nameplate is sensible heat. The less air
+    there is to carry it, the farther the refrigerant stands from the room air at
+    nameplate capacity: 16 K at 4 kW, 20 K at 9 kW and 25 K at 50 kW, and 20 to
+    21 K for the floor-standing units (a wall-mounted 15 kW unit condenses at
+    42 °C in a 20 °C room and evaporates at 4.6 °C in a 27 °C one). An ASHP of that
+    size evaporates at 10.7 °C there at the default room humidity, where part of
+    the duty is latent.
 
     That is why the approach-temperature search box of ``AirSourceHeatPump``
     (``dT_approach_bounds``) is 1 to 30 K, the box the catalogue parity runs
     use. With it every default unit from 1.5 to 50 kW, of either indoor class
     and either rated duty, delivers its nameplate at both rating points. In
-    mild weather the ceiling of the default 4 kW unit is 189 % of the
-    nameplate at 7/20 °C, where a coil is at the edge of the search, and
-    198 % at 35/27 °C (165 % with the coil dry), where the compressor sets it.
+    mild weather the ceiling of the default 4 kW unit is 7.55 kW at
+    7/20 °C, where a coil is at the edge of the search, and 7.90 kW at
+    35/27 °C (6.62 kW with the coil dry), where the compressor sets it.
 
 Provenance
 ==========

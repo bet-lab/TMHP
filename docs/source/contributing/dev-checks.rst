@@ -141,6 +141,15 @@ None of those numbers is typed by hand.
 
      uv run python -m scripts.data.figures
 
+  The description of a chart for a screen reader (``:alt:``) is typed by
+  hand. Write its figures with their units, and a value of a curve next
+  to its place, as in "4.5 kW at −15 °C": ``tests/test_docs_figures.py``
+  fails for a figure that the chart does not have, and reads two
+  neighbouring figures without a comma between them as a point of a curve.
+  It does not know which curve a sentence means, so a wrong figure that is
+  another number of the chart passes. A figure from elsewhere, such as a
+  setting of the run, goes into the table ``GIVEN`` there.
+
 - **A line drawing** (``.. drawing::``) is an SVG file in
   ``docs/source/_drawings``, without colours or fonts of its own: the page
   gives it both. The cycle on the :doc:`quick start

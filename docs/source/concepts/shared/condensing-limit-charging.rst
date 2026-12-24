@@ -312,8 +312,8 @@ same effect.
    :alt: Source temperatures from −30 to 20 °C at which six boilers charge on at reduced duty. The default ASHPB does from 5 °C up and from −13 to 0 °C with R290, and from 6 °C up with R32. The frost correction withholds it between the two R290 ranges and at 4 and 5 °C with R32, other limits in colder air. With the dry coil the R290 gap is wider, and R32 charges on from 7 °C up. The WSHPB does from 6 °C source water up, the GSHPB at every ground temperature from 3 °C.
 
    Whether a charge goes on past the cut-out, at each whole degree of the source: the outdoor air of the
-   15 kW ASHPB, the source water of the 8 kW WSHPB, the undisturbed ground of the 8 kW GSHPB. In outdoor
-   air from 20 to 45 °C it does with either refrigerant and either coil.
+   15 kW ASHPB, at the default humidity, the source water of the 8 kW WSHPB, the undisturbed ground of
+   the 8 kW GSHPB. In outdoor air from 20 to 45 °C it does with either refrigerant and either coil.
 
 For each source state the model solves three cycles along the way: at the cut-out (the *knee* of the
 path), in the middle and at the charging limit (the *stop*). If one of them does not run, misses its
@@ -475,11 +475,11 @@ changes.
    binds the frost-free cycle, and with ``defrost=False`` it qualifies at every whole degree from
    −3 to 7 °C.
 
-   The R32 unit qualifies from 7 °C up, with the frost correction or without (``defrost=False``),
-   and not below: with the suction dry at its set superheat, its discharge limit holds the cycle
-   below the nameplate duty from −6 to 4 °C, and no duty runs against it from −23 to −7 °C
-   (``"discharge_temp_above_max"``). Where the smallest duty condenses above the limit no stop of
-   the stretch runs (``"condensing_temp_above_max"``).
+   The R32 unit qualifies at every whole degree from 7 °C up, with the frost correction or without
+   (``defrost=False``), and at none below: with the suction dry at its set superheat, its discharge
+   limit holds the cycle below the nameplate duty from −6 to 4 °C, and no duty runs against it from
+   −23 to −7 °C (``"discharge_temp_above_max"``). Where the smallest duty condenses above the limit
+   no stop of the stretch runs (``"condensing_temp_above_max"``).
 
    Colder still, no cycle runs at the envelope stop. A tank just below the stop then has rows with
    ``failure_reason == "pr_above_max"`` and no ``reduced_duty_withheld``; a tank above it, where

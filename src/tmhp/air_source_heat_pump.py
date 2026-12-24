@@ -3450,18 +3450,18 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             what a request made with ``request_basis="sensible"``
             gets when the search arrives at the ceiling
             (:meth:`analyze_steady`). It is the net sensible heat at the
-            largest coil duty, not a maximum over the coil duties: the two
-            are the same wherever the net sensible heat rises with the coil
-            duty up to the ceiling, which it did at 359 of 360 conditions of
-            default units of 2.5 to 10 kW (dry and wet cooling, heating). At
-            the other one the evaporating temperature reaches 0.01 degC just
-            below the ceiling, where the condensate freezes and the latent
-            share steps up. A unit with a fan held at one flow can also take
-            more sensible heat at a smaller coil duty (4 kW unit, outdoor
-            fan held, 15 degC outdoor, saturated 35 degC room: 2,518 W at
-            the 12.9 kW ceiling, 2,601 W at 12.2 kW; three of 432 conditions
-            of six such units). So it is not to be read as the largest
-            sensible load a unit can meet.
+            largest coil duty, not a maximum over the coil duties. The two
+            are the same where the net sensible heat rises with the coil duty
+            up to the ceiling, as it usually does. It does not where the
+            evaporating temperature reaches 0.01 degC just below the ceiling:
+            the condensate freezes from there on and the latent share steps
+            up (10 kW unit, 15 degC outdoor, 27 degC room at 40 %: 12,431 W
+            at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A unit with a fan
+            held at one flow, too, can take more sensible heat at a smaller
+            coil duty (4 kW unit, outdoor fan held, 15 degC outdoor,
+            saturated 35 degC room: 2,518 W at the 12.9 kW ceiling, 2,601 W
+            at 12.2 kW). So it is not to be read as the largest sensible load
+            a unit can meet.
 
         Notes
         -----

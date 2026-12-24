@@ -566,7 +566,7 @@ def test_a_request_no_duty_has_is_answered_from_below_with_the_rest_unmet() -> N
         again = _solve(held, row["Q_ref_iu [W]"], **conditions)
         assert again["Q_room_sensible [W]"] == pytest.approx(sensible, rel=WET_TOL)
         # No duty there has the request: one per cent more coil heat, and the
-        # room loses far more than was asked (measured: 1,670 W, then 2,490 W).
+        # room loses far more than was asked (the step the docstring gives, below).
         above = _solve(held, 1.01 * row["Q_ref_iu [W]"], **conditions)
         assert above["Q_room_sensible [W]"] > 2000.0 + 100.0 * (2000.0 - sensible) * WET_TOL
         assert above["Q_room_sensible [W]"] - sensible > 0.1 * 2000.0
@@ -585,7 +585,9 @@ def test_the_ceilings_net_sensible_heat_is_that_of_the_largest_coil_duty_not_a_m
     assert at_ceiling == pytest.approx(flat_out["Q_room_sensible [W]"], rel=1e-5)
     # The docstring gives this unit for its example.
     said, top, more, duty = _docs_figures.sentence(
-        AirSourceHeatPump.max_capacity.__doc__ or "", "35 degC room: {} W at the {} kW ceiling, {} W at {} kW;"
+        AirSourceHeatPump.max_capacity.__doc__ or "",
+        "A unit with a fan held at one flow, too, can take more sensible heat at a smaller coil duty (4 kW unit, outdoor "
+        "fan held, 15 degC outdoor, saturated 35 degC room: {} W at the {} kW ceiling, {} W at {} kW).",
     )
     _docs_figures.quotes(said, at_ceiling, "sensible heat at the ceiling")
     _docs_figures.quotes(top, ceiling["Q_max [W]"] / 1e3, "the ceiling")
@@ -607,15 +609,49 @@ def test_the_ceilings_net_sensible_heat_is_that_of_the_largest_coil_duty_not_a_m
         assert row["Q_unmet [W]"] == pytest.approx(request - row["Q_room_sensible [W]"], rel=1e-12)
 
 
+def test_the_ceiling_can_lie_past_the_duty_at_which_the_condensate_freezes() -> None:
+    """A default unit: from an evaporating temperature of 0.01 degC on the condensate freezes, with more latent heat."""
+    freezing, *figures, said, top, more, duty = _docs_figures.sentence(
+        AirSourceHeatPump.max_capacity.__doc__ or "",
+        "It does not where the evaporating temperature reaches {} degC just below the ceiling: the condensate freezes "
+        "from there on and the latent share steps up ({} kW unit, {} degC outdoor, {} degC room at {} %: {} W at the {} "
+        "kW ceiling, {} W at {} kW).",
+    )
+    capacity, outdoor, room, humidity = map(_docs_figures.value, figures)
+    unit = AirSourceHeatPump(hp_capacity=1e3 * capacity)
+    conditions = dict(T0=outdoor, T_a_room=room, RH_room=humidity / 100.0)
+    ceiling = unit.max_capacity(outdoor, room, mode="cooling", RH_room=humidity / 100.0)
+    at_ceiling = _solve(unit, ceiling["Q_max [W]"], **conditions)
+    smaller = _solve(unit, 1e3 * _docs_figures.value(duty), **conditions)
+    _docs_figures.quotes(said, ceiling["Q_room_sensible_at_Q_max [W]"], "sensible heat at the ceiling")
+    _docs_figures.quotes(top, ceiling["Q_max [W]"] / 1e3, "the ceiling")
+    _docs_figures.quotes(more, smaller["Q_room_sensible [W]"], "sensible heat at the smaller duty")
+    assert smaller["Q_room_sensible [W]"] > ceiling["Q_room_sensible_at_Q_max [W]"]
+    assert at_ceiling["T_ref_evap_sat [°C]"] <= _docs_figures.value(freezing) < smaller["T_ref_evap_sat [°C]"]
+    assert at_ceiling["SHR_iu [-]"] < smaller["SHR_iu [-]"] - 0.02
+    # The usual case, at the rating condition of the default unit: the ceiling's is the most.
+    unit = AirSourceHeatPump()
+    ceiling = unit.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.5)
+    rising = [
+        _solve(unit, share * ceiling["Q_max [W]"], 35.0, 27.0, RH_room=0.5)["Q_room_sensible [W]"]
+        for share in (0.8, 0.9, 0.98)
+    ]
+    assert rising == sorted(rising) and rising[-1] < ceiling["Q_room_sensible_at_Q_max [W]"]
+
+
 def test_the_docstring_gives_the_step_of_the_net_sensible_heat() -> None:
     """The outdoor fan held: between two neighbouring coil duties the indoor airflow changes, and the heat with it."""
     said = _docs_figures.sentence(
         AirSourceHeatPump.analyze_steady.__doc__ or "",
-        "(4 kW unit, 35 degC outdoor, room 35 degC at 60 %: {} W at a coil duty of {} W, {} W at {} W)",
+        "A unit with its outdoor fan held at one flow can pass from one indoor airflow to another between two "
+        "neighbouring coil duties, and its net sensible heat with it (4 kW unit, 35 degC outdoor, room 35 degC at 60 %: "
+        "{} W at a coil duty of {} W, {} W at {} W)",
     )
     assert said == _docs_figures.sentence(
         AirSourceHeatPump._solve_room_sensible.__doc__ or "",
-        "35 degC at 60 %: {} W of net sensible heat at a coil duty of {} W, {} W at {} W)",
+        "a unit with its outdoor fan held at one flow whose operating point passes from one indoor airflow to another "
+        "between two duties (4 kW unit, 35 degC outdoor, room 35 degC at 60 %: {} W of net sensible heat at a coil duty "
+        "of {} W, {} W at {} W)",
     )
     held = _fans_held(4000.0, indoor=False, outdoor=True)
     for sensible, duty in (said[:2], said[2:]):

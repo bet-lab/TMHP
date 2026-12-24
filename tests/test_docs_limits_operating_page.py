@@ -2272,28 +2272,29 @@ def test_what_qualifying_adds_in_warm_air(charging: str) -> None:
     _quotes(figures["warm_more"], more, "more heat, warm air")
 
 
-#: Withheld source states: the machine, its source temperature, and what the page's sentence says of it --
+#: Withheld source states: the machine, its source temperature, what the page's sentence says of it --
 #: ``"least"`` / ``"most"`` (the cut-out acted: the ends of the range of extra heat), ``"between"`` (inside it),
-#: ``"same"`` (it did not).
+#: ``"same"`` (it did not) -- and what its rows name: the ``reduced_duty_withheld`` of the steps at the cut-out, or,
+#: where the cut-out did not act, the ``failure_reason`` of the steps that are off.
 _WITHHELD = [
-    ("ASHPB R32", 3.0, "between"),  # condensing_temperature (frost)
-    ("ASHPB R32", -3.0, "between"),  # discharge_temperature
-    ("ASHPB R290", -14.0, "most"),  # outdoor_coil
-    ("ASHPB R290", -16.0, "between"),  # pressure_ratio
-    ("WSHPB R290", 5.0, "between"),  # source_fluid_freezing
-    ("WSHPB R290", 4.0, "least"),
-    ("ASHPB R32", -23.0, "same"),  # pr_above_max: stopped below the cut-out
-    ("ASHPB R290", -21.0, "same"),
-    ("ASHPB R32", -7.0, "between"),  # discharge_temp_above_max: the tank gets to the cut-out in the warmest degree
-    ("ASHPB R32", -8.0, "same"),  # and stops below it in the next
-    ("ASHPB R32", -22.0, "same"),
-    ("WSHPB R290", 3.0, "same"),  # no cycle at all
-    ("WSHPB R290", 2.0, "same"),
+    ("ASHPB R32", 3.0, "between", "condensing_temperature"),  # the frost correction
+    ("ASHPB R32", -3.0, "between", "discharge_temperature"),
+    ("ASHPB R290", -14.0, "most", "outdoor_coil"),
+    ("ASHPB R290", -16.0, "between", "pressure_ratio"),
+    ("WSHPB R290", 5.0, "between", "source_fluid_freezing"),
+    ("WSHPB R290", 4.0, "least", "source_fluid_freezing"),
+    ("ASHPB R32", -23.0, "same", "discharge_temp_above_max"),  # off below the cut-out; at the knee, pr_above_max
+    ("ASHPB R290", -21.0, "same", "pr_above_max"),
+    ("ASHPB R32", -7.0, "between", "discharge_temp_above_max"),  # the warmest degree: the tank gets to the cut-out
+    ("ASHPB R32", -8.0, "same", "discharge_temp_above_max"),  # and stops below it in the next
+    ("ASHPB R32", -22.0, "same", "discharge_temp_above_max"),
+    ("WSHPB R290", 3.0, "same", "source_fluid_freezing"),  # no cycle at all
+    ("WSHPB R290", 2.0, "same", "source_fluid_freezing"),
 ]
 
 
-@pytest.mark.parametrize(("machine", "source", "role"), _WITHHELD)
-def test_what_a_withheld_state_differs_by(charging: str, machine: str, source: float, role: str) -> None:
+@pytest.mark.parametrize(("machine", "source", "role", "reason"), _WITHHELD)
+def test_what_a_withheld_state_differs_by(charging: str, machine: str, source: float, role: str, reason: str) -> None:
     figures = _what_qualifying_adds(charging)
     assert value(figures["bound"]) == _SAME_RUN_KWH
     _, _, _, _, no_cycle_rows = _air_table(charging)
@@ -2314,11 +2315,12 @@ def test_what_a_withheld_state_differs_by(charging: str, machine: str, source: f
     heat = _kwh(red, "Q_ref_tank [W]", step) - _kwh(stop, "Q_ref_tank [W]", step)
     if role == "same":  # the cut-out did not act
         assert not withheld and "condensing_limit" not in set(red["hp_stop_reason"].dropna())
-        assert no_cycle & set(red["failure_reason"]) or not (red["Q_ref_tank [W]"] > 0).any()
+        assert set(red["failure_reason"]) - {"none"} == {reason}
+        assert reason in no_cycle or not (red["Q_ref_tank [W]"] > 0).any()
         assert abs(heat) < _SAME_RUN_KWH
         assert abs(_kwh(red, "E_tot [W]", step) - _kwh(stop, "E_tot [W]", step)) < _SAME_RUN_KWH
         return
-    assert len(withheld) == 1 and figures["no_cycle"] not in withheld, withheld
+    assert withheld == {reason} and reason != figures["no_cycle"]
     assert "condensing_limit" in set(red["hp_stop_reason"].dropna())  # the compressor got to the cut-out
     _within(figures["least"], figures["most"], heat, f"{machine} at {source:g} °C: extra heat")
     if role != "between":

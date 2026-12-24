@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from scripts.data.figures import charge_path
+from scripts.data.figures import charge_path, charge_verdicts
 
 import tmhp
 from tests._docs_figures import quotes as _quotes
@@ -321,8 +321,8 @@ def test_the_chart_says_what_the_per_degree_tables_say(page: str) -> None:
 def test_the_theory_page_names_the_air_that_withholds_reduced_duty() -> None:
     cold, warm = _read(
         PAGE.parents[1].joinpath("models", "ashpb.rst").read_text(encoding="utf-8"),
-        "With the default R290 this is so in outdoor air below about {} °C and for a few degrees just above freezing, "
-        "and with R32 in all air below {} °C.",
+        "At the default outdoor humidity this is so with the default R290 in outdoor air below about {} °C and for a few "
+        "degrees just above freezing, and with R32 in all air up to {} °C.",
     )
     applied: dict[str, list[list[int]]] = {}
     for name, low, high, reason in _figure("charge-verdicts")["table"]["rows"]:
@@ -330,7 +330,11 @@ def test_the_theory_page_names_the_air_that_withholds_reduced_duty() -> None:
     (coldest, freezing), (above, _) = applied["ASHPB, R290"]
     assert _whole(cold) == coldest and freezing == 0 and 3 <= above <= 6
     ((lowest, _),) = applied["ASHPB, R32"]
-    assert _whole(warm) == lowest
+    assert _whole(warm) == lowest - 1
+    # Between the two whole degrees of the chart, the edge is at the lower one.
+    verdict = charge_verdicts.machine(tmhp.AirSourceHeatPumpBoiler, ref="R32")
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert verdict(_value(warm)) is not None and verdict(_value(warm) + 0.05) is None
 
 
 # ---------------------------------------------------------------------------
@@ -441,9 +445,10 @@ FROST_WITHHOLDS = (
     "frost-free cycle, and with ``defrost=False`` it qualifies at every whole degree from {} to {} °C."
 )
 DISCHARGE_WITHHOLDS = (
-    "The {w} unit qualifies from {} °C up, with the frost correction or without (``defrost=False``), and not below: "
-    "with the suction dry at its set superheat, its discharge limit holds the cycle below the nameplate duty from {} "
-    'to {} °C, and no duty runs against it from {} to {} °C (``"discharge_temp_above_max"``).'
+    "The {w} unit qualifies at every whole degree from {} °C up, with the frost correction or without "
+    "(``defrost=False``), and at none below: with the suction dry at its set superheat, its discharge limit holds the "
+    "cycle below the nameplate duty from {} to {} °C, and no duty runs against it from {} to {} °C "
+    '(``"discharge_temp_above_max"``).'
 )
 
 

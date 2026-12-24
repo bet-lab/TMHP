@@ -329,6 +329,22 @@ def test_every_study_has_a_provenance_record() -> None:
     assert {"mollier_cycle_R32", "mollier_ts_R32", "refrigerant_compare_ph", "source_cop_timeseries"} <= figures
 
 
+def test_low_load_study_holds_the_subcooling_of_its_second_mode() -> None:
+    """Mode B runs every case with the superheat and the subcooling it names, at the lowest speed too: the search
+    solves a request there without ``minimize``, and a floor set on ``minimize`` alone ran with 5.3 K instead of 8 K."""
+    from validation.diagnostics.low_load_fixed_power_sh_sc_once import run_point
+
+    case = {"condition": "heating_7", "duty": "heating", "T_outdoor": 7.0, "T_room": 20.0, "is_main_case": True}
+    setpoint = {"sh_sc_mode": "mode_B", "SH_set": 5.0, "SC_set": 8.0, "plr_request": 0.28}
+    row = run_point({**case, **setpoint})[0]
+    assert row["converged"] and row["capacity_clamped"] == "min"  # the lowest speed
+    assert (row["SH_actual"], row["SC_actual"]) == pytest.approx((5.0, 8.0), abs=1e-6)
+
+    manifest = json.loads((RESULTS / "low_load_fixed_power_sh_sc_once" / "run_manifest.json").read_text("utf-8"))
+    missed = ("SH_not_achieved", "SC_not_achieved", "bound_violation_evap", "bound_violation_cond")
+    assert [manifest["checks"][f"mode_B_{name}"] for name in missed] == [0, 0, 0, 0]
+
+
 def test_ashp_trend_sweep_stops_on_a_missing_ceiling(monkeypatch: pytest.MonkeyPatch) -> None:
     """An infeasible ceiling (``binding == "infeasible"``, ``Q_max`` 0) or a NaN one has no maximum to divide by:
     the sweep raises instead of dividing by zero or stepping up forever."""

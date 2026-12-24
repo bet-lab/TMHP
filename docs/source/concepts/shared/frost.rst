@@ -388,7 +388,7 @@ first reading and 7 % under the second.
      - 6 K
    * - Denver, CO (5B, cool and dry)
      - 5,509 (117)
-     - 2.72 / 2.74
+     - 2.74 / 2.75
      - +2.7 % / +3.2 %
      - +0.7 % / +0.7 %
      - −1.0 % / −1.1 %
@@ -409,7 +409,7 @@ Within a site and a reading, a band of 0 or 6 K moves a season's electricity
 by −2.3 to +1.1 % against 3 K, and dropping the band (the fixed losses
 in any air below 5 °C, the default) by 0.2 to 3.2 %: the default is
 the most pessimistic of the four settings at every site and reading. The
-reading of the weather file's humidity moves it by as much: 0.9 % (Denver),
+reading of the weather file's humidity moves it by as much: 0.7 % (Denver),
 0.8 % (Helena) and 1.5 % (Fairbanks) with 3 K.
 
 What the literature says about it. No measurement of capacity or COP against

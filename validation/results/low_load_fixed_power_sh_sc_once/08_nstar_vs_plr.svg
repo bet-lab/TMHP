@@ -264,7 +264,7 @@ L 129.948396 86.56338
 L 134.426043 83.588118 
 L 138.903691 80.473959 
 L 143.381339 77.303876 
-L 147.858986 74.085468 
+L 147.858986 74.135601 
 " clip-path="url(#p07777c62b0)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #343a40"/>
    </g>
    <g id="line2d_24">
@@ -322,7 +322,7 @@ L 129.948396 86.587056
 L 134.426043 83.644369 
 L 138.903691 80.499313 
 L 143.381339 77.354816 
-L 147.858986 74.128752 
+L 147.858986 74.192423 
 " clip-path="url(#p07777c62b0)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #339af0"/>
    </g>
    <g id="line2d_28">
@@ -351,7 +351,7 @@ L 129.948396 86.270284
 L 134.426043 83.261472 
 L 138.903691 80.103389 
 L 143.381339 76.941353 
-L 147.858986 73.754992 
+L 147.858986 73.759223 
 " clip-path="url(#p07777c62b0)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #12b886"/>
    </g>
    <g id="line2d_30">
@@ -380,7 +380,7 @@ L 129.948396 84.870583
 L 134.426043 81.992033 
 L 138.903691 79.109651 
 L 143.381339 76.22304 
-L 147.858986 73.331463 
+L 147.858986 73.331698 
 " clip-path="url(#p07777c62b0)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #4c6ef5"/>
    </g>
    <g id="line2d_32">
@@ -439,7 +439,7 @@ L 129.948396 80.874088
 L 134.426043 77.821361 
 L 138.903691 74.766017 
 L 143.381339 71.707568 
-L 147.858986 68.64548 
+L 147.858986 68.645261 
 " clip-path="url(#p07777c62b0)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #e64980"/>
    </g>
    <g id="line2d_36">
@@ -1401,7 +1401,7 @@ L 288.904887 97.198727
 L 293.382534 93.895081 
 L 297.860182 90.476029 
 L 302.33783 86.859862 
-L 306.815477 83.057987 
+L 306.815477 83.061146 
 " clip-path="url(#pa494bbe672)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #343a40"/>
    </g>
    <g id="line2d_81">
@@ -1459,7 +1459,7 @@ L 288.904887 97.188431
 L 293.382534 93.887649 
 L 297.860182 90.470648 
 L 302.33783 86.854935 
-L 306.815477 83.060814 
+L 306.815477 83.060355 
 " clip-path="url(#pa494bbe672)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #339af0"/>
    </g>
    <g id="line2d_85">
@@ -1488,7 +1488,7 @@ L 288.904887 97.146564
 L 293.382534 93.845492 
 L 297.860182 90.428425 
 L 302.33783 86.846116 
-L 306.815477 83.060979 
+L 306.815477 83.061115 
 " clip-path="url(#pa494bbe672)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #12b886"/>
    </g>
    <g id="line2d_87">
@@ -1517,7 +1517,7 @@ L 288.904887 97.129743
 L 293.382534 93.835118 
 L 297.860182 90.422681 
 L 302.33783 86.797598 
-L 306.815477 83.059682 
+L 306.815477 83.060815 
 " clip-path="url(#pa494bbe672)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #4c6ef5"/>
    </g>
    <g id="line2d_89">
@@ -1547,7 +1547,7 @@ L 288.904887 97.124134
 L 293.382534 93.828401 
 L 297.860182 90.417718 
 L 302.33783 86.797432 
-L 306.815477 83.061019 
+L 306.815477 83.059894 
 " clip-path="url(#pa494bbe672)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #845ef7"/>
    </g>
    <g id="line2d_91">
@@ -1576,7 +1576,7 @@ L 288.904887 97.071596
 L 293.382534 93.775712 
 L 297.860182 90.365053 
 L 302.33783 86.824811 
-L 306.815477 83.06051 
+L 306.815477 83.060621 
 " clip-path="url(#pa494bbe672)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #e64980"/>
    </g>
    <g id="line2d_93">
@@ -2181,7 +2181,7 @@ L 447.861378 77.091826
 L 452.339026 73.605244 
 L 456.816673 70.100538 
 L 461.294321 66.604211 
-L 465.771969 63.094016 
+L 465.771969 63.096445 
 " clip-path="url(#pb5824823c9)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #343a40"/>
    </g>
    <g id="line2d_133">
@@ -2239,7 +2239,7 @@ L 447.861378 77.169728
 L 452.339026 73.686739 
 L 456.816673 70.197922 
 L 461.294321 66.705128 
-L 465.771969 63.200356 
+L 465.771969 63.20114 
 " clip-path="url(#pb5824823c9)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #339af0"/>
    </g>
    <g id="line2d_137">
@@ -2268,7 +2268,7 @@ L 447.861378 76.683585
 L 452.339026 73.178119 
 L 456.816673 69.661362 
 L 461.294321 66.142116 
-L 465.771969 62.615529 
+L 465.771969 62.616906 
 " clip-path="url(#pb5824823c9)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #12b886"/>
    </g>
    <g id="line2d_139">
@@ -2356,7 +2356,7 @@ L 447.861378 67.784658
 L 452.339026 64.195433 
 L 456.816673 60.610582 
 L 461.294321 57.030176 
-L 465.771969 53.454442 
+L 465.771969 53.454366 
 " clip-path="url(#pb5824823c9)" style="fill: none; stroke-dasharray: 3,1.5; stroke-dashoffset: 0; stroke: #e64980"/>
    </g>
    <g id="line2d_145">

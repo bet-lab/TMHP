@@ -9,8 +9,8 @@
    "rating_standard": "EN 14511",
    "units": 5,
    "points": 360,
-   "cop_MAPE_pct": 12.285462418337293,
-   "cop_bias_pct": -11.942434369963728,
+   "cop_MAPE_pct": 12.285139331790424,
+   "cop_bias_pct": -11.94211128341686,
    "meets_target": false
   },
   {

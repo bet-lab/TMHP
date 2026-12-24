@@ -1647,6 +1647,8 @@ _WETTER_CONDENSING_K = 0.7
 _CONDENSING_KEY = "T_ref_cond_sat_v [°C]"
 #: The compressor is at its lowest speed within this factor (a search ends beside the limit, not on it).
 _LOWEST_SPEED_MARGIN = 1.01
+#: The same where the speed limit sets the heat delivered (a search ends on the limit).
+_LOWEST_SPEED_BINDS = 1.0001
 #: What a solve leaves on its model besides its result; kept with the solve that is returned.
 _SOLVE_RECORDS = (
     "_last_pr_event",
@@ -1692,19 +1694,27 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     Inside the interval the suction is the drier the smaller the approach. At
     its lowest speed the compressor can deliver one heat in two states at one
     approach: at a low condensing temperature, and at a higher one that the
-    control holds at the limit with a wetter suction and more input. The second
-    kind goes on below the interval. While the control has acted on every
-    result, one at the lowest speed is therefore below the interval where its
-    suction is wetter than that of a larger approach, or where it condenses
+    control holds at the limit with a wetter suction and, mostly, more input.
+    The second kind goes on below the interval. While the control has acted on
+    every result, one at the lowest speed is therefore below the interval where
+    its suction is wetter than that of a larger approach, or where it condenses
     hotter (:data:`_WETTER_CONDENSING_K`): the smaller the approach, the drier
     that suction is again.
-    Where step 2 ends in one, the drier operating point takes less input and is
-    the result: the one with the bound, if its evaporator has no area to spare,
-    else the lower end. Without a lower end, where the control acts at every
-    approach, the wetter one is the only operating point.
-    Where only a few hundredths of a kelvin separate the lower end from the
-    approaches of the wetter state, the bisection can miss it and end in that
-    state.
+    Where step 2 ends in one, a drier operating point is looked for as well:
+    the one with the bound, if its evaporator has no area to spare, else the
+    lower end. The result is the one of the two that takes less input. Without
+    a lower end, where the control acts at every approach, the wetter one is
+    the only operating point.
+    Beside the lower end the suction of the wetter state is about as dry as in
+    the interval, and it condenses hardly hotter. Taken for a state of the
+    interval, it leads the bisection past the lower end. Where no lower end is
+    found, the bisection is therefore repeated above the first state that can
+    have been a wetter one, without the states that can. Those are the ones
+    beside which the air-to-air search found no drier one; such a state can lie
+    inside the interval too, a little above the lowest speed. Where this finds
+    no lower end either, and with the other searches, only those are left out
+    whose heat the lowest speed sets. What the repetition finds is the result
+    only where it takes less input, or where nothing else runs.
 
     ``read(self, result)`` gives the running state in a result of the search and
     its evaporator approach [K], or ``None`` for a result that does not run.
@@ -1767,6 +1777,14 @@ def _solve_with_control(
             or state[_CONDENSING_KEY] > inside[_CONDENSING_KEY] + _WETTER_CONDENSING_K
         )
 
+    def without_a_drier_one(state: Mapping[str, Any]) -> bool:
+        """Whether the search looked for a drier state beside this one and found none; only the air-to-air one looks."""
+        return bool(getattr(model, "_no_drier_state", False))
+
+    def set_by_the_lowest_speed(state: Mapping[str, Any]) -> bool:
+        """Whether the lowest speed sets the heat of a ``state``, and the search has not found it to be the drier one."""
+        return at_lowest_speed(model, state, _LOWEST_SPEED_BINDS) and bool(getattr(model, "_no_drier_state", True))
+
     bound = superheat_approach(model.dT_superheat, model.dT_hx_min)
     # The state of the smallest approach known to lie inside the interval.
     inside, bounded, take_bounded = solved(bound)
@@ -1775,18 +1793,37 @@ def _solve_with_control(
     state, approach, take = solved(ANY_APPROACH)
     if state is None and inside is None:
         return take_bounded()
-    wetter = state is not None and controlled(state) and beyond_the_end(state, approach)
-    on_the_dry_side = state is not None and not wetter
+    wetter = state if state is not None and controlled(state) and beyond_the_end(state, approach) else None
+    on_the_dry_side = state is not None and wetter is None
     if on_the_dry_side and (controlled(state) or approach >= bound):
         return take()
+    take_wetter = take
+
+    def of_less_input(take_drier: Callable[[], Any]) -> Any:
+        """The drier operating point, whose state is ``inside``, or the wetter one if that takes less input."""
+        if wetter is not None and inside is not None and wetter["E_tot [W]"] < inside["E_tot [W]"]:
+            return take_wetter()
+        return take_drier()
+
     if not on_the_dry_side and bounded > bound + _CONTROL_APPROACH_XTOL_K:
         # Its evaporator has no area to spare: an operating point by itself.
-        return take_bounded()
+        return of_less_input(take_bounded)
     below, above, best = (approach if on_the_dry_side else 0.0), bound, take_bounded
     # The answer unless the control stops acting below the lower end: the wetter
     # operating point, or the row of a request the compressor does not deliver.
     otherwise = None if on_the_dry_side else take
-    while above - below > _CONTROL_APPROACH_XTOL_K:
+    # The states that can be wetter ones although beyond_the_end() does not tell, by kind, and the bracket above the
+    # first one of each kind. Where no lower end is found, the bisection is repeated there without the states of the kind.
+    doubts = (without_a_drier_one, set_by_the_lowest_speed)
+    brackets: dict[Callable[..., bool], tuple[float, float, Callable[[], Any], Mapping[str, Any] | None]] = {}
+    rejected: Callable[[Mapping[str, Any]], bool] | None = None
+    while True:
+        if above - below <= _CONTROL_APPROACH_XTOL_K:
+            if otherwise is None or not brackets:
+                break
+            rejected = next(kind for kind in doubts if kind in brackets)
+            below, above, best, inside = brackets.pop(rejected)
+            continue
         middle = 0.5 * (below + above)
         state, approach, take = solved(middle)
         if state is None:
@@ -1796,15 +1833,19 @@ def _solve_with_control(
             else:
                 # The compressor's lowest speed delivers more than the request.
                 below = middle
-                if not wetter:
+                if wetter is None:
                     otherwise = take
         elif not controlled(state):
             below, otherwise = max(middle, approach), None
-        elif otherwise is not None and beyond_the_end(state, approach):
+        elif otherwise is not None and (beyond_the_end(state, approach) or (rejected is not None and rejected(state))):
             below = middle
         else:
+            if rejected is None and otherwise is not None:
+                for kind in doubts:
+                    if kind(state):
+                        brackets.setdefault(kind, (middle, above, best, inside))
             above, best, inside = middle, take, state
-    return best() if otherwise is None else otherwise()
+    return of_less_input(best) if otherwise is None else otherwise()
 
 
 # ---------------------------------------------------------------------------

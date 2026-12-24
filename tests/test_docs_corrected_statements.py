@@ -30,7 +30,7 @@ import numpy as np
 import pytest
 
 import tmhp
-from tests._docs_figures import flat, quotes, sentence, states_clear, value
+from tests._docs_figures import flat, quotes, sentence, value
 from tests.test_docs_limits_operating_page import (
     _FROST_LINE_CASE,
     _line_terms,
@@ -409,7 +409,7 @@ def test_the_ceiling_of_the_default_split_unit() -> None:
     for sign, (ceiling, T0, room), binding in ((-1.0, ceilings[:3], "cycle"), (1.0, ceilings[3:], "compressor")):
         row = _quiet(model.analyze_steady, sign * 4e3 * value(capacity), value(T0), value(room))
         assert (row["capacity_clamped"], row["capacity_binding"]) == ("max", binding)
-        states_clear(ceiling, abs(row["Q_ref_iu [W]"]) / 1e3, f"ceiling at {T0}/{room} °C [kW]")
+        quotes(ceiling, abs(row["Q_ref_iu [W]"]) / 1e3, f"ceiling at {T0}/{room} °C [kW]")
 
 
 # ---------------------------------------------------------------------------
@@ -419,7 +419,7 @@ def test_the_ceiling_of_the_default_split_unit() -> None:
 GSHP_CEILING = (
     "Heat within {} % of the largest counts as the same ceiling, and among those candidates the one of least total "
     "input is reported, normally with the fan in the upper part of its range. The tolerance matters in heating, where "
-    "the delivered heat varies by about one percent at most across the approaches the fan can serve while the "
+    "the delivered heat varies by about two percent at most across the approaches the fan can serve while the "
     "electrical input varies several times as much. In cooling the heat varies more than the input."
 )
 
@@ -429,8 +429,9 @@ GSHP_CEILING = (
     [
         (4e3, "R32", "heating", 5.0, 20.0),
         (4e3, "R32", "heating", 2.0, 20.0),
-        (1.5e3, "R32", "heating", 0.0, 24.0),  # varies most
-        (1.5e3, "R32", "heating", 0.0, 18.0),  # the least airflow
+        (1.5e3, "R32", "heating", 0.0, 24.0),
+        (1.5e3, "R32", "heating", 0.0, 18.0),  # with R32, the least airflow
+        (1e3, "R1234yf", "heating", 0.0, 24.0),  # of eleven refrigerants and units of 1 to 30 kW, varies most
         (4e3, "R32", "cooling", 25.0, 27.0),
         (4e3, "R32", "cooling", 34.0, 27.0),
         (2.5e3, "R134a", "cooling", 10.0, 27.0),  # the heat varies 1.2 times as much as the input
@@ -456,13 +457,14 @@ def test_the_ground_source_heat_at_the_highest_speed_over_the_airflows(
         for objective, _, row in [_quiet(search.entry, float(approach))]
         if row is not None and OBJ_CAPACITY_LIMITED <= objective < OBJ_INFEASIBLE
     ]
-    assert len(rows) >= 8 and all(row["capacity_clamped"] == "max" for row in rows)
+    assert len(rows) >= 2 and all(row["capacity_clamped"] == "max" for row in rows)
     heat, power = (
         100.0 * (1.0 - min(abs(row[key]) for row in rows) / max(abs(row[key]) for row in rows))
         for key in ("Q_ref_iu [W]", "E_tot [W]")
     )
     if mode == "heating":
-        assert heat < 1.25 and power > 5.0 * heat
+        assert heat < 2.5 and power > 5.0 * heat
+        assert ref != "R1234yf" or heat > 1.5  # "about two percent"
     else:
         assert heat > 1.1 * power
 

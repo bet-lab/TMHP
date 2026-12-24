@@ -239,9 +239,11 @@ def test_a_cold_hour_breaks_the_r290_charge(page: str) -> None:
 
 def test_the_electricity_of_one_long_step(page: str) -> None:
     """Charges from 50 degC that run on the limit, in one step of an hour against 60 s steps."""
-    start, long, most, short = _read(
+    start, long, least, most, short, more, hot, lower, upper = _read(
         page,
-        "Over a charge from {} °C that runs on the limit, {} s steps give up to {} % less electricity than {} s steps.",
+        "In the four charges from {} °C measured below, {} s steps give {} to {} % less electricity than {} s steps. "
+        "The difference is larger in hot air with the dry coil: {} % for the R32 unit at {} °C outdoor with set points "
+        "of {} and {} °C.",
     )
     r32 = dict(ref="R32", T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0, outdoor_wet_coil=False)
     r290 = dict(T_tank_w_lower_bound=70.0, T_tank_w_upper_bound=72.0)
@@ -250,8 +252,11 @@ def test_the_electricity_of_one_long_step(page: str) -> None:
         (tmhp.AirSourceHeatPumpBoiler, r32 | dict(outdoor_wet_coil=True), 0.0),
         (tmhp.GroundSourceHeatPumpBoiler, r290, 7.0),
         (tmhp.WaterSourceHeatPumpBoiler, r290, 7.0),
-        # The largest difference of the R32 and the R290 unit, either coil, between −10 and 35 °C outdoor.
-        (tmhp.AirSourceHeatPumpBoiler, r32, 35.0),
+        (
+            tmhp.AirSourceHeatPumpBoiler,
+            r32 | dict(T_tank_w_lower_bound=_value(lower), T_tank_w_upper_bound=_value(upper)),
+            _value(hot),
+        ),
     ]
     less = []
     for boiler_class, options, T0 in cases:
@@ -263,15 +268,18 @@ def test_the_electricity_of_one_long_step(page: str) -> None:
             assert hour["limit_s"] > 0.0, (boiler_class, T0, dt)
             spent[dt] = hour["electricity_kWh"]
         less.append(100.0 * (1.0 - spent[_value(long)] / spent[_value(short)]))
-    assert min(less) > 0.0
-    _quotes(most, max(less), "largest difference")
-    # Four of them, one by one, in the fold.
+    *four, in_hot_air = less
+    _quotes(least, min(four), "smallest difference")
+    _quotes(most, max(four), "largest difference")
+    assert in_hot_air > max(four)
+    _quotes(more, in_hot_air, "difference in hot air")
+    # The four, one by one, in the fold.
     fold = _read(
         page,
         "{} % (ASHPB R32 at 15 °C outdoor), {} % (the same with a frosting coil at 0 °C), {} % (GSHPB R290), {} % "
         "(WSHPB R290)",
     )
-    for cell, number in zip(fold, less[:-1], strict=True):
+    for cell, number in zip(fold, four, strict=True):
         _quotes(cell, -number, "difference of one charge")
 
 

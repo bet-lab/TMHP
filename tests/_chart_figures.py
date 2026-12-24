@@ -7,8 +7,8 @@ sign, only one of that sign. The numbers it can meet are
 
 * those a reader finds as a number: in the table and the labels, and the limits, marks and bands;
 * the ends, the lowest and the highest point of a line, as a height and as a place, and every bar;
-* the height of a line at a place that a mark or a band names, or the figure next to it. "4.5 kW at −15 °C" meets only
-  this one where the chart has a line of that kind;
+* the height of a line at a place that a mark or a band names, or the figure next to it in the same clause (no comma
+  between them). "4.5 kW at −15 °C" meets only this one where the chart has a line of that kind;
 * the place of such a pair, where the line has the height there and no longer a tenth of the place to either side. A
   level line has its height at every place and says nothing of one;
 * the energy under a power over time.
@@ -28,8 +28,9 @@ from typing import Any, NamedTuple
 #: Unit as written -> the quantity and the size of one of it.
 UNITS = {
     "W": ("W", 1.0), "kW": ("W", 1e3), "kWh": ("kWh", 1.0), "°C": ("°C", 1.0), "K": ("K", 1.0), "%": ("%", 1.0),
-    "s": ("h", 1 / 3600), "min": ("h", 1 / 60), "minutes": ("h", 1 / 60), "minute": ("h", 1 / 60), "h": ("h", 1.0), "hours": ("h", 1.0),
-    "day": ("h", 24.0), "days": ("h", 24.0), "years": ("h", 8760.0), "g/kg": ("g/kg", 1.0), "g/s": ("g/s", 1.0),
+    "s": ("h", 1 / 3600), "second": ("h", 1 / 3600), "seconds": ("h", 1 / 3600), "min": ("h", 1 / 60), "minute": ("h", 1 / 60), "minutes": ("h", 1 / 60),
+    "h": ("h", 1.0), "hour": ("h", 1.0), "hours": ("h", 1.0), "day": ("h", 24.0), "days": ("h", 24.0), "week": ("h", 168.0), "weeks": ("h", 168.0),
+    "year": ("h", 8760.0), "years": ("h", 8760.0), "g/kg": ("g/kg", 1.0), "g/s": ("g/s", 1.0),
     "L": ("L", 1.0), "L/min": ("L/min", 1.0), "W/K": ("W/K", 1.0), "W/m": ("W/m", 1.0), "m·K/W": ("m·K/W", 1.0),
     "W/(m·K)": ("W/(m·K)", 1.0), "mPa·s": ("mPa·s", 1.0), "rev/s": ("rev/s", 1.0), "cm³": ("cm³", 1.0), "cm³/rev": ("cm³", 1.0), "m³/s": ("m³/s", 1.0), "m²": ("m²", 1.0),
     "m": ("m", 1.0),
@@ -43,6 +44,8 @@ _FIGURE = re.compile(
 )
 #: Between the figures of a list or a range, which take the unit of the last one: "40, 45 and 57 L/min".
 _LIST = re.compile(r",? (?:and|to|or|against) |, ")
+#: Between two figures of different clauses: "from 50 to 58 °C at once, the second starts at 21:42".
+_APART = re.compile(r"[,;:]")
 _HOVER = ("text", "says", "section", "words", "inputs", "role", "kind", "mark")
 
 
@@ -215,6 +218,8 @@ class Drawn:
             met = {one for one in said if self._has(one)}
             known = set(met)
             for pair in pairwise(said):
+                if _APART.search(sentence[pair[0].end : pair[1].start]):
+                    continue
                 for height, place in (pair, pair[::-1]):
                     if self._at(height, place) and (place in known or self._only_at(height, place)):
                         met |= {height, place}

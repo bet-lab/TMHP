@@ -214,7 +214,7 @@ No standby power is added while the unit is off.
    **Largest, at the highest speed.** Heat within 0.5 % of the largest counts as the
    same ceiling, and among those candidates the one of least total input is reported,
    normally with the fan in the upper part of its range. The tolerance matters in
-   heating, where the delivered heat varies by about one percent at most across the
+   heating, where the delivered heat varies by about two percent at most across the
    approaches the fan can serve while the electrical input varies several times as much.
    In cooling the heat varies more than the input.
 

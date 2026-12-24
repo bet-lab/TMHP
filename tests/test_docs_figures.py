@@ -95,24 +95,28 @@ def test_the_figures_of_a_description_are_in_the_chart(page: str, kind: str, opt
 @pytest.mark.parametrize(
     ("name", "said", "wrong"),
     [
-        ("operating-map-ashp", "7.6 kW at 10 °C", "6.7 kW at 10 °C"),
-        ("operating-map-ashp", "4.5 kW at −15 °C", "5.4 kW at −15 °C"),
-        ("parity-ashpb", "−3.2 % at −15 °C", "+3.2 % at −15 °C"),
-        ("parity-groups", "Daikin −9.3", "Daikin +9.3"),
-        ("ground-fields", "2, 4, 9 and 25", "3, 7, 11 and 17"),
-        # Beside these stands the height of a level line: the discharge gas at 135 °C, a floor, a pump that is off.
-        ("discharge-steps", "between 25 and 28 °C", "between 45 and 48 °C"),
-        ("discharge-steps", "up to 53 °C", "up to 40 °C"),
-        ("fan-power", "15 % at half", "40 % at half"),
-        ("fan-power", "below about 42 %", "below about 20 %"),
-        ("ground-cycling", "10 minutes on and 20 minutes off", "50 minutes on and 90 minutes off"),
-        ("loop-hour", "in 20 minutes", "in 45 minutes"),
+        ("operating-map-ashp", r"\S+ kW at 10 °C", "6.7 kW at 10 °C"),
+        ("operating-map-ashp", r"\S+ kW at −15 °C", "5.4 kW at −15 °C"),
+        ("parity-ashpb", r"\S+ % at −15 °C", "+3.2 % at −15 °C"),
+        ("parity-groups", r"Daikin \S+", "Daikin +9.3"),
+        ("ground-fields", r"2, 4, 9 and 25", "3, 7, 11 and 17"),
+        # Beside these stands the height of a level line: the discharge gas at its limit, a floor, a pump that is off.
+        ("discharge-steps", r"between \d+ and \d+ °C", "between 45 and 48 °C"),
+        ("discharge-steps", r"up to \d+ °C", "up to 40 °C"),
+        ("fan-power", r"to \d+ % at half", "to 40 % at half"),
+        ("fan-power", r"below about \d+ %", "below about 20 %"),
+        ("ground-cycling", r"\d+ minutes on and \d+ minutes off", "50 minutes on and 90 minutes off"),
+        ("loop-hour", r"in \d+ minutes", "in 45 minutes"),
+        # The tank is at the temperature of the clause before, "to 58 °C at once, the second starts at".
+        ("first-day", r"starts at \d+:\d+", "starts at 22:42"),
     ],
 )
 def test_a_figure_the_chart_does_not_have_is_found(name: str, said: str, wrong: str) -> None:
+    """``said`` is a pattern: the figures of the descriptions move with the defaults."""
     (description,) = (options["alt"] for *_, options in _charts() if options["data"] == name)
-    assert description.count(said) == 1
-    assert set(_drawn(name).absent(description.replace(said, wrong))) != GIVEN.get(name, set())
+    changed, count = re.subn(said, wrong, description)
+    assert count == 1 and changed != description
+    assert set(_drawn(name).absent(changed)) != GIVEN.get(name, set())
 
 
 def test_a_description_can_name_every_unit_of_the_charts() -> None:
@@ -129,6 +133,9 @@ def test_a_description_can_name_every_unit_of_the_charts() -> None:
     for unit in sorted(written):
         (figure,) = chart_figures.figures(f"It is 5 {unit}.")
         assert figure.unit == chart_figures.unit_of(unit), unit
+    for time in ("second", "minute", "hour", "day", "week", "year"):
+        one, several = chart_figures.figures(f"It takes 1 {time} or 5 {time}s.")
+        assert one.unit == several.unit and one.unit[0] == "h", time
 
 
 def test_most_wrong_figures_are_found() -> None:

@@ -474,6 +474,20 @@ What the option does not evaluate:
   test; units also hold a discharge or discharge-superheat target
   with the expansion valve, and compressor makers bound liquid return by the oil
   or shell superheat rather than by the suction quality.
+* **The least input of an air conditioner.** Where the control lowers the
+  superheat, the evaporating temperature rises until the evaporator admits just
+  that superheat, which depends on the condensing temperature. The model takes
+  this state at the condenser airflow of least input for one evaporator
+  approach; it does not compare the states of all airflows. The unit can run in
+  the state it gives, but less condenser airflow, with a higher condensing
+  temperature and a lower superheat, can take less input. For air-to-air units
+  the input was compared with the least over all pairs of approaches. At the
+  default ``T_dis_max`` the two agreed within 0.1 %. With ``T_dis_max`` lowered to
+  80--120 °C the input was up to 3 % higher in heating at 30 % of the nameplate
+  duty and below, and at most 0.4 % higher elsewhere. With ``T_dis_max`` within
+  12 K of the discharge temperature of the smallest duty it was up to 7 % higher
+  in heating at the default superheat, and 10 % with ``dT_superheat=8``; in
+  cooling the difference stayed below 1 %.
 
 A wet suction is a homogeneous two-phase state at the evaporating pressure
 (:func:`tmhp.refrigerant.calc_ref_state`, ``x_suction``): the evaporator outlet

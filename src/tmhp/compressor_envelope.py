@@ -1691,6 +1691,11 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
        Where the compressor does that at the lower end as well, the unit is
        off.
 
+    The lower end is the one at the condensing temperature of least input for a
+    fixed approach. Where the search chooses the condensing temperature as well
+    (the air conditioners), every condensing temperature has a lower end of its
+    own, and a hotter one can take less input; those are not compared.
+
     Inside the interval the suction is the drier the smaller the approach. At
     its lowest speed the compressor can deliver one heat in two states at one
     approach: at a low condensing temperature, and at a higher one that the

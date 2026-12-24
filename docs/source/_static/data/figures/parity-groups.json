@@ -1,0 +1,10 @@
+{
+"inputs": "479f4b3e1da9a55a",
+"x": {"name":"COP error","unit":"%","domain":[-15,30],"ticks":[-10,0,10,20,30]},
+"marks": [{"at":0}],
+"left": 140,
+"right": 122,
+"keys": [{"mark":"fill","role":"ink","label":"Bias"},{"mark":"open","role":"ink","label":"Mean absolute error"},{"mark":"fill","role":"context","label":"Not scored"}],
+"rows": [{"name":"ASHPB","text":"+1.2 %, 6.4 %","segments":[{"from":0,"to":1.16,"role":"ink"}],"marks":[{"at":6.36,"kind":"open","role":"ink"}]},{"name":"No injection","text":"+2.4 %, 6.9 %","segments":[{"from":0,"to":2.44,"role":"ink"}],"marks":[{"at":6.87,"kind":"open","role":"ink"}]},{"name":"Injection","text":"−1.1 %, 5.4 %","segments":[{"from":-1.13,"to":0,"role":"ink"}],"marks":[{"at":5.44,"kind":"open","role":"ink"}]},{"name":"ASHP, Daikin","text":"−4.5 %, 8.5 %","segments":[{"from":-4.47,"to":0,"role":"ink"}],"marks":[{"at":8.49,"kind":"open","role":"ink"}]},{"name":"Daikin, cooling","text":"−3.1 %, 9.6 %","segments":[{"from":-3.1,"to":0,"role":"ink"}],"marks":[{"at":9.59,"kind":"open","role":"ink"}]},{"name":"Daikin, heating","text":"−5.9 %, 7.4 %","segments":[{"from":-5.85,"to":0,"role":"ink"}],"marks":[{"at":7.39,"kind":"open","role":"ink"}]},{"name":"ASHP, Fujitsu","text":"+19.5 %, 26.0 %","segments":[{"from":0,"to":19.52,"role":"context"}],"marks":[{"at":26.03,"kind":"open","role":"context"}]}],
+"table": {"title":"Bias, mean and largest absolute error","columns":["Group","Units","Points","Bias [%]","Mean absolute error [%]","Largest error [%]"],"digits":[0,0,0,1,1,1],"rows":[["ASHPB",10,145,1.158,6.356,23.3],["No injection",6,93,2.435,6.87,23.3],["Injection",4,52,-1.127,5.439,19.2],["ASHP, Daikin",5,360,-4.475,8.49,28.8],["Daikin, cooling",5,180,-3.099,9.589,28.8],["Daikin, heating",5,180,-5.85,7.391,25.0],["ASHP, Fujitsu",2,244,19.523,26.029,92.2]]}
+}

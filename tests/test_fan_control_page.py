@@ -74,7 +74,7 @@ def _flat(text: str) -> str:
 def test_the_table_is_what_the_model_gives(cop) -> None:
     page = (DOCS / "concepts" / "models" / "ashp.rst").read_text()
     header = "".join(f"     - {label}\n" for label, *_ in CASES)
-    assert "   * - Fan flows\n" + header in page
+    assert "   * - Fan flows\n" + header in page.replace("\u00a0", " ")
     (delivered,) = cop.pop(DELIVERED)
     for name, values in cop.items():
         row = f"   * - {name}\n" + "".join(f"     - {value:.2f}\n" for value in values)

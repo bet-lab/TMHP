@@ -19,6 +19,7 @@ from __future__ import annotations
 import io
 import re
 import subprocess
+import textwrap
 from collections.abc import Callable
 from pathlib import Path
 
@@ -120,11 +121,12 @@ def _signed(value: float) -> str:
 
 def _list_table_row(text: str, label: str) -> str:
     """The cells of the list-table row that starts with ``* - <label>``."""
-    match = re.search(rf"^(\s*)\* - {re.escape(label)}\s*$", text, flags=re.MULTILINE)
+    match = re.search(rf"^( *)\* - {re.escape(label)}\s*$", text, flags=re.MULTILINE)
     assert match, f"row {label!r} missing"
     indent = match.group(1)
     rest = text[match.end() :]
-    end = re.search(rf"^{re.escape(indent)}\* - |^\S", rest, flags=re.MULTILINE)
+    # The next row, or the text after the table, which stands further left also where the table is in a fold.
+    end = re.search(rf"^{indent}\* - |^(?!{indent} ) *\S", rest, flags=re.MULTILINE)
     return rest[: end.start() if end else len(rest)]
 
 
@@ -281,7 +283,7 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
     at_minus_seven = _stats(ashpb[ashpb.t_source_C == -7.0])[1]
     below = _stats(ashpb[ashpb.t_source_C < -7.0])[1]
     expected = (
-        f"the bias is {_signed(frost_free[1])} % over the {frost_free[2]} points at +7 °C outdoor and above, "
+        f"The bias is {_signed(frost_free[1])} % over the {frost_free[2]} points at +7 °C outdoor and above, "
         f"where the coil does not frost, {_signed(at_two)} % at +2 °C, {_signed(at_minus_seven)} % at -7 °C "
         f"and {_signed(below)} % below -7 °C"
     )
@@ -319,14 +321,14 @@ def test_index_prose_figures_match_the_harness(points: pd.DataFrame) -> None:
         f"and the {words[len(others)]} R-32 and R-290 units at {min(others):.1f} to {max(others):.1f} %"
     ) in ashp
     assert "not* a refrigerant effect" not in ashp
-    # The paragraph whole, from its lead to the closing link, and the note after it: observations only, so a
+    # The paragraph whole, from its lead to the closing link, and the heading after it: observations only, so a
     # conclusion about refrigerant cannot come back in other words, appended to a sentence, between two or after.
     paragraphs = [re.sub(r"\s+", " ", p).strip() for p in re.split(r"\n[ \t]*\n", _read(ASHP_PAGE))]
     (at,) = (
         i for i, p in enumerate(paragraphs) if p.startswith("**Both ASHP refrigerants are present for a reason.**")
     )
     paragraph = paragraphs[at]
-    assert paragraphs[at + 1] == ".. note::", "ashp-parity.rst: the refrigerant paragraph is followed by its note"
+    assert paragraphs[at + 1].startswith("What the indoor coil changes ==="), "the refrigerant paragraph ends its fold"
     assert paragraph == (
         "**Both ASHP refrigerants are present for a reason.** Daikin's pair-application range is entirely R-32. "
         "Without the Fujitsu R-410A units that panel would say nothing about whether the physics carries across "
@@ -364,7 +366,7 @@ def test_index_product_line_cop_gap_matches_the_catalogues(points: pd.DataFrame)
     quotes(high, gap.max(), "largest gap")
     (mean,) = sentence(raw, "the largest is {} % worse on average over the fifteen conditions")
     quotes(mean, gap.mean(), "mean gap")
-    rows = table(raw, "machine's from the same product line")
+    rows = table(raw, "The published COP of the three sizes")
     for label, cells in rows.items():
         if label == "Condition":
             continue
@@ -390,12 +392,12 @@ def test_index_air_to_water_unit_table_matches_the_harness(points: pd.DataFrame)
         ]
         mape, bias, evaluated, attempted = _stats(unit)
         assert cells == [
-            first.refrigerant,
-            first.compressor_type,
-            first.injection,
             f"{mape:.1f} %",
             f"{_signed(bias)} %",
             f"{evaluated} / {attempted}",
+            first.refrigerant,
+            first.compressor_type,
+            first.injection,
         ], (first.unit, cells)
     # Every unit runs on the one set of default maps: the harness passes no compressor kind to the model.
     from tmhp.compressor_efficiency import COEFFICIENT_VERSION
@@ -502,12 +504,8 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     row = re.sub(r"\s+", " ", _list_table_row(raw, "ASHP, Fujitsu, 2 units"))
     assert f"{_signed(cool)} % in cooling, {_signed(heat)} % in heating" in row
 
-    # The paragraph's figures are the Daikin units' and says so; the Fujitsu units run high in both modes.
+    # "The two Fujitsu units run high": in both modes.
     assert cool > 0.0 and heat > 0.0
-    assert (
-        "The figures in the rest of this paragraph are those of the five Daikin units; the Fujitsu units run high in "
-        "both modes"
-    ) in " ".join(ashp.split())
     daikin = points[_daikin(points)]
     assert daikin.unit.nunique() == 5
     cooling = daikin[daikin["mode"] == "cooling"]
@@ -527,11 +525,120 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         f"latent load (below 0.75, {len(wet)} rows) {_signed(wet.mean())} %"
     ) in ashp
     heating = daikin[daikin["mode"] == "heating"]
-    temps = {t: _signed(_stats(heating[heating.t_source_C == t])[1]) for t in sorted(heating.t_source_C.unique())}
+    by_t_heat = {t: _stats(heating[heating.t_source_C == t])[1] for t in sorted(heating.t_source_C.unique())}
+    assert by_t_heat.pop(-15.0) > 0.0 > max(by_t_heat.values())  # "low at every outdoor temperature but the coldest"
+
+
+def _bias_lines(name: str) -> dict[tuple[str, int], dict[float, float]]:
+    """The mean lines of a bias chart: (series name, option of its switch) -> outdoor temperature -> bias [%]."""
+    return {
+        (line["name"], line.get("when", [0])[0]): dict(zip(line["x"], line["y"], strict=True))
+        for line in _figure(name)["series"]
+        if line.get("draw") != "dots"
+    }
+
+
+def _alt(page: str, chart: str) -> str:
+    """The alternative text of a chart of a page, with ASCII minus."""
+    match = re.search(rf"^    :name: {chart}\n    :alt: (.*)$", _read(page), flags=re.MULTILINE)
+    assert match, f"{page} has no chart {chart}"
+    return match.group(1).replace("−", "-")
+
+
+def test_ashp_bias_chart_draws_the_results(points: pd.DataFrame) -> None:
+    """The dots and means of the air-to-air chart are the committed points; its alternative text and prose quote it."""
+    daikin = points[_daikin(points)]
+    lines = _bias_lines("parity-ashp")
+    for mode, name in (("heating", "Heating"), ("cooling", "Cooling")):
+        rows = daikin[daikin["mode"] == mode]
+        (cloud,) = (s for s in _figure("parity-ashp")["series"] if s["name"] == f"{name} point")
+        assert len(cloud["x"]) == len(rows)
+        means = {t: _stats(rows[rows.t_source_C == t])[1] for t in rows.t_source_C.unique()}
+        assert lines[f"{name} mean", 0] == pytest.approx(means, abs=1e-3)
+    heat, bare = lines["Heating mean", 0], lines["Heating mean, no frost", 0]
+    # "acts at 0 °C and below. Without it the same rows run high."
+    assert set(bare) == {t for t in heat if t <= 0.0} and min(bare.values()) > 0.0
+    # "At 0 °C the two smallest units run 19 to 25 % low and the three larger ones 2 to 5 % low": by rated size.
+    at_zero = daikin[(daikin["mode"] == "heating") & (daikin.t_source_C == 0.0)]
+    low = -((at_zero.cop_pred / at_zero.cop_target - 1.0) * 100.0)
+    small = at_zero.nominal_kW.isin(sorted(at_zero.nominal_kW.unique())[:2])
     assert (
-        f"the bias is {temps[0.0]} % at 0 °C, {temps[-5.0]} % at -5 °C, {temps[-10.0]} % at -10 °C and "
-        f"{temps[-15.0]} % at -15 °C outdoor, against {temps[6.0]} % and {temps[10.0]} % at 6 and 10 °C"
-    ).replace("+", "") in ashp.replace("+", "")
+        f"At 0 °C the two smallest units run {low[small].min():.0f} to {low[small].max():.0f} % low and the three "
+        f"larger ones {low[~small].min():.0f} to {low[~small].max():.0f} % low"
+    ) in _flat(ASHP_PAGE)
+    alt = _alt(ASHP_PAGE, "parity-ashp-chart")
+    assert (
+        f"In heating the mean is {_signed(heat[-15.0])} % at -15 °C, {_signed(heat[-10.0])} % at -10 °C, "
+        f"{_signed(heat[0.0])} % at 0 °C and {_signed(heat[6.0])} % at 6 °C, and without the frost adjustment it is "
+        f"{_signed(bare[-15.0])} % at -15 °C and {_signed(bare[0.0])} % at 0 °C."
+    ) in alt
+    cool = lines["Cooling mean", 0]
+    assert f"between {_signed(min(cool.values()))} and {_signed(max(cool.values()))} % from 20 to 40 °C" in alt
+    mape, bias, *_ = _stats(daikin)
+    cool_bias = _stats(daikin[daikin["mode"] == "cooling"])[1]
+    flat = _flat(ASHP_PAGE)
+    assert f"the COP of the five Daikin units runs {-bias:.1f} % below their catalogues on average" in flat
+    assert f"% to {_signed(cool_bias)} %, and the units spread further apart" in flat
+
+
+def test_ashpb_bias_chart_draws_the_results(points: pd.DataFrame) -> None:
+    """The means of the air-to-water chart, for each option of its switch, and what the page says about them."""
+    ashpb = points[_ashpb(points)]
+    groups = (ashpb, ashpb[~_injected(ashpb)], ashpb[_injected(ashpb)])
+    assert _figure("parity-ashpb")["choices"][0]["options"] == ["All units", "No injection", "Injection"]
+    lines = _bias_lines("parity-ashpb")
+    for option, rows in enumerate(groups):
+        for t, bias in lines["Mean", option].items():
+            assert bias == pytest.approx(_stats(rows[rows.t_source_C == t])[1], abs=1e-3), (option, t)
+        # "Without the adjustment the same rows run high."
+        assert min(lines["Mean, no frost", option].values()) > 0.0
+    mean, bare = lines["Mean", 0], lines["Mean, no frost", 0]
+    # "low where the coil frosts, high in warm air"
+    assert max(mean[t] for t in (-15.0, -7.0, 2.0)) < 0.0 < min(mean[t] for t in (7.0, 25.0))
+    assert (
+        f"For all units the mean is {_signed(mean[-15.0])} % at -15 °C, {_signed(mean[-7.0])} % at -7 °C, "
+        f"{_signed(mean[2.0])} % at 2 °C, {_signed(mean[7.0])} % at 7 °C and {_signed(mean[25.0])} % at 25 °C. "
+        f"Without the frost adjustment it is {_signed(bare[2.0])} % at 2 °C."
+    ) in _alt(ASHPB_PAGE, "parity-ashpb-chart")
+    single, injected = lines["Mean", 1], lines["Mean", 2]
+    assert all(injected[t] < single[t] for t in (-15.0, -7.0, 2.0))
+    mape, bias, *_ = _stats(ashpb)
+    flat = _flat(ASHPB_PAGE)
+    assert f"{_signed(injected[-15.0])} % against {_signed(single[-15.0])} % at -15 °C" in flat
+    assert (
+        f"the COP of the ten ASHPB (air-to-water) units lies {bias:.1f} % above their catalogues on average, with a "
+        f"mean absolute error of {mape:.1f} %"
+    ) in flat
+    at_25, at_16 = ashpb[ashpb.t_source_C == 25.0], ashpb[ashpb.t_source_C == 16.0]
+    assert (
+        f"The frost-free figure is {_signed(mean[7.0])} % at +7 °C but {_signed(_stats(at_25)[1])} % over the "
+        f"{len(at_25)} points at +25 °C and {_signed(_stats(at_16)[1])} % over the three at +16 °C"
+    ) in flat
+    assert len(at_16) == 3
+
+
+def test_group_chart_draws_the_groups_of_the_table(points: pd.DataFrame) -> None:
+    """Each bar and circle of the group chart is the bias and MAPE of its group, and the alternative text says so."""
+    names = {
+        "ASHPB": "ASHPB, 10 units",
+        "No injection": "ASHPB, no injection, 6 units",
+        "Injection": "ASHPB, injection, 4 units",
+        "ASHP, Daikin": "ASHP, Daikin, 5 units",
+        "Daikin, cooling": "Daikin cooling",
+        "Daikin, heating": "Daikin heating",
+        "ASHP, Fujitsu": "ASHP, Fujitsu, 2 units",
+    }
+    rows = _figure("parity-groups")["rows"]
+    assert [row["name"] for row in rows] == list(names)
+    labels = list(names.values())
+    stats = [_stats(points[INDEX_ROWS[label](points)]) for label in labels]
+    for row, label, (mape, bias, *_) in zip(rows, labels, stats, strict=True):
+        assert row["text"].replace("−", "-") == f"{_signed(bias)} %, {mape:.1f} %", label
+        (bar,), (circle,) = row["segments"], row["marks"]
+        assert bar["from"] + bar["to"] == pytest.approx(bias, abs=0.01) and circle["at"] == pytest.approx(
+            mape, abs=0.01
+        )
+        assert f"{_signed(bias)} and {mape:.1f} %" in _alt("docs/source/validation/index.rst", "parity-groups-chart")
 
 
 #: The row label of each model class in the capacity tables of the parity pages.
@@ -544,6 +651,7 @@ def _capacity_rows(page: str) -> list[list[str]]:
     """The body rows of the capacity list-table of a parity page, each as its cells."""
     section = _read(page).split("\nCapacity\n========\n", 1)[1]
     table = section.split(".. list-table::", 1)[1].split("\n\n", 2)[1]  # past the options, up to the blank line
+    table = textwrap.indent(textwrap.dedent(table), "    ")  # the table is folded
     header, *rows = (
         [cell.strip() for cell in row.split("\n      - ")] for row in ("\n" + table).split("\n    * - ")[1:]
     )
@@ -599,7 +707,15 @@ def test_parity_capacity_tables_print_the_manifest(page: str, model_class: str) 
         assert f"the condensing temperature limit binds {_COUNT_WORDS[counts['condensing_temperature']]}." in flat
         # The probe asks for the multiplier of the published duty, the lower bound's headroom.
         assert f"the probe requests {multiplier:g} times the published duty" in flat
+        assert (
+            f"the units deliver {100.0 * scores['adopted']['capacity_ratio_mean']:.2f} % of the published duty" in flat
+        )
     else:
+        headroom = sorted(100.0 * score["capacity_ceiling_headroom_mean"] for score in scores.values())
+        assert (
+            "Every ASHP point delivers its published duty, and on average the units could deliver "
+            f"{headroom[0]:.0f} to {headroom[1]:.0f} % of it."
+        ) in _flat(page)
         assert all(not score["capacity_binding_counts"] for score in scores.values())
 
 
@@ -615,7 +731,7 @@ def test_parity_pages_quote_the_discharge_control_strata() -> None:
     (only,) = by_class["ASHP"].values()
     assert only["stratum"] == "no_control"
     assert (
-        f"All {only['points_usable']} scored ASHP points ran without discharge control "
+        f"All {only['points_usable']} scored ASHP points run without discharge control "
         f"({only['cop_MAPE_pct']:.1f} % MAPE and {_signed(only['cop_bias_pct'])} % bias)."
     ) in _flat(ASHP_PAGE)
     # ASHPB: one figure pair per stratum, in the order the page names them.
@@ -627,7 +743,7 @@ def test_parity_pages_quote_the_discharge_control_strata() -> None:
         return f"{row['cop_MAPE_pct']:.1f} % and {_signed(row['cop_bias_pct'])} %"
 
     assert (
-        f"COP MAPE and bias were {pair('no_control')} without discharge control "
+        f"COP MAPE and bias are {pair('no_control')} without discharge control "
         f"({ashpb['no_control']['points_usable']} points), {pair('reduced_superheat')} with reduced superheat "
         f"({ashpb['reduced_superheat']['points_usable']} points), and {pair('wet_suction')} with wet suction "
         f"({ashpb['wet_suction']['points_usable']} points)."
@@ -717,6 +833,13 @@ def test_index_names_the_shipped_coefficients() -> None:
     assert f"``{COEFFICIENT_VERSION}``" in text
 
 
+def _figure(name: str) -> dict:
+    """The data file of a figure of the documentation."""
+    import json
+
+    return json.loads((REPO_ROOT / f"docs/source/_static/data/figures/{name}.json").read_text(encoding="utf-8"))
+
+
 def _summary_table(text: str) -> str:
     start = text.index("Summary\n=======")
     return text[start : text.index("\n\n\n", start)]
@@ -750,13 +873,17 @@ def _size(stratum: str) -> tuple[int, int, int]:
     return entry["n"], entry["n_holdout_groups"], len(entry["manufacturers"])
 
 
-def _assert_conductance_rows_state_the_shipped_defaults(table: str, a2a, a2w) -> None:
-    """The five conductance rows of the Summary state the laws the constructors use, from the packaged archive."""
-    from tmhp import GroundSourceHeatPump, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
-    from tmhp.constants import c_w
+def _hold_out_K(stratum: str) -> str:
+    """The error of the fixed leaving approach for a product line held out of the fit."""
+    import json
 
-    def row(label: str) -> str:
-        return re.sub(r"\s+", " ", _list_table_row(table, label))
+    regression = json.loads((REPO_ROOT / "validation/default_inputs/hx_approach/regression.json").read_text())
+    return f"{regression['fits'][stratum]['candidates']['leaving_approach']['group_holdout']['RMSE_K']:.1f} K"
+
+
+def _assert_conductance_rows_state_the_shipped_defaults(table: str, a2a, a2w) -> None:
+    """The conductance rows of the Summary state the rules the constructors use, from the packaged archive."""
+    from tmhp import GroundSourceHeatPump, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
 
     def uses(model, name: str, stratum: str) -> None:
         estimate = model.default_input_estimates[name]
@@ -764,49 +891,42 @@ def _assert_conductance_rows_state_the_shipped_defaults(table: str, a2a, a2w) ->
         assert estimate.assumptions[0].startswith(f"leaving-end approach {_approach(stratum)}"), name
 
     cond, evap = "outdoor_coil|fin_tube|condensing", "outdoor_coil|fin_tube|evaporating"
+    water_to_air = "indoor_coil|water_to_air|fin_tube|condensing"
+    liquid_c = "liquid_source_hx|water_to_air|coaxial|condensing"
+    liquid_e = "liquid_source_hx|water_to_air|coaxial|evaporating"
+    plate = "water_condenser|bphe|condensing"
+    gshp = GroundSourceHeatPump()
     uses(a2a, "UA_ou_rated", cond)
     uses(a2a, "UA_ou_evap_rated", evap)
     uses(a2w, "UA_ou_rated", evap)
-    outdoor = row("Outdoor coil conductance (per role)")
-    assert f"Leaving-end approach {_approach(cond)} as a condenser" in outdoor
-    assert f"{_approach(evap)} as an evaporator" in outdoor
-    (n_c, g_c, m_c), (n_e, g_e, m_e) = _size(cond), _size(evap)
-    assert f"{n_c} / {n_e} operating points ({g_c} / {g_e} product lines, {m_c} / {m_e} manufacturers)" in outdoor
-
-    indoor = row("Indoor coil conductance, ASHP (air-to-air)")
-    assert a2a.default_input_estimates["UA_iu_rated"].status == "provisional"
-    assert f"``UA_iu_rated = {a2a.UA_iu_rated / a2a.hp_capacity:.2f} × hp_capacity``, not derived from data" in indoor
-
-    water_to_air = "indoor_coil|water_to_air|fin_tube|condensing"
-    gshp = GroundSourceHeatPump()
     uses(gshp, "UA_iu_rated", water_to_air)
-    n, g, m = _size(water_to_air)
-    water_air_row = row("Indoor coil conductance, GSHP (water-to-air)")
-    assert f"Leaving-end approach {_approach(water_to_air)} at the rated indoor airflow" in water_air_row
-    assert f"{n} operating points of water-to-air units ({g} product lines, {m} manufacturers)" in water_air_row
-
-    liquid_c = "liquid_source_hx|water_to_air|coaxial|condensing"
-    liquid_e = "liquid_source_hx|water_to_air|coaxial|evaporating"
     uses(gshp, "UA_ground_rated", liquid_c)
     uses(gshp, "UA_ground_evap_rated", liquid_e)
     uses(GroundSourceHeatPumpBoiler(), "UA_ground", liquid_e)
     uses(WaterSourceHeatPumpBoiler(), "UA_water", liquid_e)
-    liquid = row("Liquid–refrigerant exchanger conductance")
-    assert f"Leaving-end approach {_approach(liquid_c)} as a condenser and {_approach(liquid_e)} as an evaporator" in (
-        liquid
-    )
-    (n_c, g_c, m_c), (n_e, g_e, m_e) = _size(liquid_c), _size(liquid_e)
-    assert (g_c, m_c) == (g_e, m_e)
-    assert f"{n_c} / {n_e} operating points" in liquid and f"({g_c} product lines, {m_c} manufacturers)" in liquid
-
-    plate = "water_condenser|bphe|condensing"
     uses(a2w, "UA_tank_hx", plate)
-    assert a2w.m_dot_w_rated == pytest.approx(a2w.hp_capacity / (c_w * a2w.dT_w_rated))
-    tank = row("Plate condenser of the boilers (``UA_tank_hx``)")
-    assert f"Leaving-end approach {_approach(plate)} with circulating water" in tank
-    assert f"``dT_w_rated`` {a2w.dT_w_rated:g} K" in tank
-    n, g, m = _size(plate)
-    assert f"{n} operating points of the plate condensers of air-to-water units ({g} product lines, {m}" in tank
+
+    def both(first: str, second: str) -> list[str]:
+        return [
+            f"Leaving approach {_approach(first)} as a condenser, {_approach(second)} as an evaporator",
+            f"{_hold_out_K(first)} and {_hold_out_K(second)} in the saturation temperature",
+        ]
+
+    assert _defaults_cells(table, "Outdoor coil conductance") == both(cond, evap)
+    assert _defaults_cells(table, "Source or loop exchanger conductance") == both(liquid_c, liquid_e)
+    assert _defaults_cells(table, "Indoor coil conductance, GSHP") == [
+        f"Leaving approach {_approach(water_to_air)}",
+        f"{_hold_out_K(water_to_air)} in the saturation temperature",
+    ]
+    assert _defaults_cells(table, "Plate condenser conductance of a boiler") == [
+        f"Leaving approach {_approach(plate)} at a water rise of {a2w.dT_w_rated:g} K",
+        f"{_hold_out_K(plate)} in the saturation temperature",
+    ]
+    assert a2a.default_input_estimates["UA_iu_rated"].status == "provisional"
+    assert _defaults_cells(table, "Indoor coil conductance, ASHP") == [
+        f"``UA_iu_rated = {a2a.UA_iu_rated / a2a.hp_capacity:.2f} × hp_capacity``",
+        "Unknown: the ratio is not derived from data",
+    ]
 
 
 def test_defaults_conductance_strata_and_holdout_tables_match_the_archive() -> None:
@@ -829,7 +949,7 @@ def test_defaults_conductance_strata_and_holdout_tables_match_the_archive() -> N
 
     regression = json.loads((REPO_ROOT / "validation/default_inputs/hx_approach/regression.json").read_text())
     start = text.index(".. list-table:: Product-line hold-out error")
-    holdout = text[start : text.index("The leaving-end approach wins", start)]
+    holdout = text[start : text.index("The leaving approach wins", start)]
     holdout_rows = {
         "Outdoor coil, condensing": "outdoor_coil|fin_tube|condensing",
         "Outdoor coil, evaporating": "outdoor_coil|fin_tube|evaporating",
@@ -851,8 +971,8 @@ def test_defaults_conductance_strata_and_holdout_tables_match_the_archive() -> N
     assert _artifact("hx_approach_regression.json")["data_sha256"] == regression["data_sha256"]
 
 
-def test_defaults_conductance_table_matches_the_constructors() -> None:
-    """Every cell of the default-conductance table is what the constructor gives."""
+def test_defaults_example_table_matches_the_constructors() -> None:
+    """Every cell of the table for one machine is what the constructor of that column gives."""
     from tmhp import (
         AirSourceHeatPump,
         AirSourceHeatPumpBoiler,
@@ -860,79 +980,187 @@ def test_defaults_conductance_table_matches_the_constructors() -> None:
         GroundSourceHeatPumpBoiler,
         WaterSourceHeatPumpBoiler,
     )
+    from tmhp.compressor_efficiency import DOMAIN
+    from tmhp.compressor_envelope import default_rps_max
+    from tmhp.default_inputs import estimate_displacement
 
-    text = _read("docs/source/validation/defaults.rst")
-    start = text.index(".. list-table:: Default conductance [W/K] (``Q`` = ``hp_capacity``)")
-    table = text[start : text.index("An outdoor coil as an evaporator has about four fifths", start)]
+    text = _read(DEFAULTS_PAGE)
+    start = text.index(".. list-table:: The sizes these rules give a machine of 8 kW with R32")
+    table = text[start : text.index("``model.default_input_estimates`` holds the same record", start)]
+    ashp, ashpb, gshp, gshpb, wshpb = (
+        cls(hp_capacity=8000.0, ref="R32")
+        for cls in (
+            AirSourceHeatPump,
+            AirSourceHeatPumpBoiler,
+            GroundSourceHeatPump,
+            GroundSourceHeatPumpBoiler,
+            WaterSourceHeatPumpBoiler,
+        )
+    )
+    assert gshpb.UA_ground == wshpb.UA_water and gshpb.UA_tank_hx == wshpb.UA_tank_hx
     rows = {
-        "``AirSourceHeatPump`` ``UA_ou_rated`` (condensing)": ([AirSourceHeatPump], "UA_ou_rated"),
-        "``AirSourceHeatPump`` ``UA_ou_evap_rated`` (evaporating)": ([AirSourceHeatPump], "UA_ou_evap_rated"),
-        "``AirSourceHeatPump`` ``UA_iu_rated``": ([AirSourceHeatPump], "UA_iu_rated"),
-        "``AirSourceHeatPumpBoiler`` ``UA_ou_rated``": ([AirSourceHeatPumpBoiler], "UA_ou_rated"),
-        "``UA_tank_hx`` of the three boilers": (
-            [AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler],
-            "UA_tank_hx",
+        "Outdoor coil, condensing [W/K]": (".0f", ashp.UA_ou_rated, None, None, None),
+        "Outdoor coil, evaporating [W/K]": (".0f", ashp.UA_ou_evap_rated, ashpb.UA_ou_rated, None, None),
+        "Indoor coil [W/K]": (".0f", ashp.UA_iu_rated, None, gshp.UA_iu_rated, None),
+        "Source or loop exchanger, condensing [W/K]": (".0f", None, None, gshp.UA_ground_rated, None),
+        "Source or loop exchanger, evaporating [W/K]": (
+            ".0f",
+            None,
+            None,
+            gshp.UA_ground_evap_rated,
+            gshpb.UA_ground,
         ),
-        "``GroundSourceHeatPump`` ``UA_ground_rated`` (condensing)": ([GroundSourceHeatPump], "UA_ground_rated"),
-        "``GroundSourceHeatPump`` ``UA_ground_evap_rated`` (evaporating)": (
-            [GroundSourceHeatPump],
-            "UA_ground_evap_rated",
-        ),
-        "``GroundSourceHeatPump`` ``UA_iu_rated``": ([GroundSourceHeatPump], "UA_iu_rated"),
+        "Plate condenser [W/K]": (".0f", None, ashpb.UA_tank_hx, None, gshpb.UA_tank_hx),
+        "Displacement [cm³/rev]": (".2f", *(1e6 * m.V_cmp_ref for m in (ashp, ashpb, gshp, gshpb))),
+        "Outdoor airflow [m³/s]": (".3f", ashp.dV_ou_fan_a_rated, ashpb.dV_fan_a_rated, None, None),
+        "Indoor airflow [m³/s]": (".3f", ashp.dV_iu_fan_a_rated, None, gshp.dV_iu_fan_a_rated, None),
     }
-    for label, (classes, name) in rows.items():
-        cells = [c.strip() for c in re.sub(r"\s+", " ", _list_table_row(table, label)).split(" - ")[1:]]
-        for cls in classes:
-            expected = [f"{getattr(cls(hp_capacity=q, ref='R32'), name):.0f}" for q in (3500.0, 8000.0, 15000.0)]
-            assert cells == expected, (label, cls.__name__, cells)
-    source = [
-        c.strip()
-        for c in re.sub(
-            r"\s+", " ", _list_table_row(table, "``UA_ground`` / ``UA_water`` of the liquid-source boilers")
-        ).split(" - ")[1:]
+    for label, (digits, *values) in rows.items():
+        expected = ["–" if value is None else format(value, digits) for value in values]
+        assert _defaults_cells(table, label) == expected, label
+    assert _defaults_cells(table, "Rated compressor speed [rev/s]") == [
+        *(f"{m.rps_rated:.1f}" for m in (ashp, ashpb, gshp)),
+        f"{gshpb.rps_rated:.1f}, {wshpb.rps_rated:.1f}",
     ]
-    for cls, name in ((GroundSourceHeatPumpBoiler, "UA_ground"), (WaterSourceHeatPumpBoiler, "UA_water")):
-        expected = [f"{getattr(cls(hp_capacity=q, ref='R32'), name):.0f}" for q in (3500.0, 8000.0, 15000.0)]
-        assert source == expected, (cls.__name__, source)
+    for model in (ashp, ashpb, gshp, gshpb, wshpb):
+        assert model.V_cmp_ref == estimate_displacement(8000.0, "R32").value
+        assert DOMAIN.rps_range[0] <= model.rps_rated <= DOMAIN.rps_range[1]
+        assert model.rps_max == default_rps_max(model.rps_rated)
+
+    # A GSHPB is rated fast, and fastest with R134a.
+    warm = GroundSourceHeatPumpBoiler(hp_capacity=8000.0, ref="R134a").rps_rated
+    flat = _flat(DEFAULTS_PAGE)
+    assert f"{gshpb.rps_rated:.1f} rev/s in the table above and {warm:.1f} with R134a" in flat
+
+    # The case that explains the leaving approach: an 8 kW ASHP cooling at its rating point.
+    import math
+
+    from tmhp.constants import c_a
+    from tmhp.default_inputs import hx_duty_per_nameplate
+
+    stratum = "outdoor_coil|fin_tube|condensing"
+    capacity_rate = c_a * 101_325 / (287.05 * 308.15) * ashp.dV_ou_fan_a_rated
+    duty = 8000.0 * hx_duty_per_nameplate(stratum, "cooling")
+    approach = _hx_entry(stratum)["law"]["dT_out_K"]
+    assert ashp.UA_ou_rated == pytest.approx(capacity_rate * math.log(1 + duty / capacity_rate / approach), rel=2e-3)
+    leaving = 35.0 + duty / capacity_rate
+    assert (
+        f"air enters the outdoor coil at 35 °C and leaves it at {leaving:.0f} °C; with an approach of "
+        f"{approach:.2f} K the refrigerant condenses at {leaving + approach:.0f} °C"
+    ) in flat
+
+
+def test_defaults_figures_draw_the_packaged_archives() -> None:
+    """The three figures of the page hold the laws the constructors use and the units those laws rest on."""
+    from tmhp.default_inputs import (
+        DEFAULT_DISPLACEMENT_BASIS,
+        _artifact,
+        estimate_displacement,
+        estimate_max_airflow,
+    )
+
+    flat = _flat(DEFAULTS_PAGE)
+
+    # The leaving approach: the percentiles are those of the packaged archive, and the tick is the default.
+    data = _figure("hx-approach")
+    assert len(data["rows"]) == len(HX_STRATA_ROWS)
+    bars = [(row["segments"][0]["from"], row["marks"][0]["at"], row["segments"][0]["to"]) for row in data["rows"]]
+    archive = [
+        tuple(round(value, 3) for value in _hx_entry(stratum)["band_p10_p50_p90"]["leave_K"])
+        for stratum in HX_STRATA_ROWS.values()
+    ]
+    assert sorted(bars) == sorted(archive)
+    assert sorted(row["text"] for row in data["rows"]) == sorted(map(_approach, HX_STRATA_ROWS.values()))
+    # How the median is taken: each product line once, against the plain median of the same points.
+    outdoor = "outdoor_coil|fin_tube|condensing"
+    points = pd.read_csv(REPO_ROOT / "validation/default_inputs/hx_approach/measurements.csv")
+    plain = points[points.eligible & (points.stratum == outdoor)].leave_K
+    assert (
+        f"Over all {len(plain)} points of condensing outdoor coils the plain median is {plain.median():.2f} K" in flat
+    )
+    assert f"with each line counted once it is {_approach(outdoor)}, and that is the default" in flat
+    low, _, high = _hx_entry(outdoor)["band_p10_p50_p90"]["leave_K"]
+    assert f"condense about {high - low:.0f} K apart" in flat
+
+    # The displacement: the default for each refrigerant and the compressors of the fit.
+    basis = _artifact("compressor_displacement_regression.json")["bases"][DEFAULT_DISPLACEMENT_BASIS]
+    data = _figure("displacement-per-kw")
+    per_kw = {row["name"]: row["marks"][0]["at"] for row in data["rows"]}
+    for refrigerant, value in per_kw.items():
+        assert value == pytest.approx(estimate_displacement(8000.0, refrigerant).value * 1e6 / 8, abs=5e-4)
+    assert sum(row[2] for row in data["table"]["rows"]) == basis["n"]
+    assert f"the {basis['n']} catalogue compressors behind it" in flat
+    summary = _defaults_cells(_summary_table(_read(DEFAULTS_PAGE)), "Compressor displacement")
+    assert summary == [
+        f"{per_kw['R32']:.2f} cm³/rev per kilowatt with R32, {per_kw['R290']:.2f} with R290",
+        f"{basis['nested_family_cv']['MAPE_pct']:.1f} % for a compressor of another family",
+    ]
+    by = [basis[f"nested_{group}_cv"]["MAPE_pct"] for group in ("family", "manufacturer", "refrigerant")]
+    assert f"printed displacement is missed by {by[0]:.1f}, {by[1]:.1f} and {by[2]:.1f} %" in flat
+    condition = basis["reference_condition"]
+    assert f"{condition['T_evap_C']:g} / {condition['T_cond_C']:g} °C" in flat
+    assert f"the catalogues agree on it: {basis['eta_vol_rps']:.1f} rev/s" in flat
+    rows = pd.read_csv(REPO_ROOT / "validation/default_inputs/compressor_displacement/measurements.csv")
+    usable = rows[rows.eligible]
+    others = usable[usable.basis != DEFAULT_DISPLACEMENT_BASIS]
+    assert len(usable) - len(others) == basis["n"] and set(others.basis) == {"rotary_single_fixed_50Hz"}
+    assert f"The archive holds {len(usable)} usable rows; the other {len(others)} are fixed-speed" in flat
+
+    # The airflows: the line is the law the constructor calls, and every eligible unit is a point.
+    data = _figure("fan-airflow")
+    kinds = [("cooling", "outdoor", "single_split"), ("cooling", "indoor", "wall_mounted")]
+    kinds += [("cooling", "indoor", "water_to_air"), ("heating", "outdoor", "air_to_water")]
+    assert data["choices"][0]["options"] == [row[0] for row in data["table"]["rows"]]
+    strata = _artifact("fan_airflow_regression.json")["strata"]
+    for option, (mode, side, kind) in enumerate(kinds):
+        units, line = (item for item in data["series"] if item["when"] == [option])
+        assert len(units["x"]) == strata[f"airflow|{mode}|{side}|{kind}"]["n"]
+        for x, y in zip(line["x"], line["y"], strict=True):
+            assert y == pytest.approx(
+                estimate_max_airflow(1000 * x, side=side, product=kind, mode=mode).value, abs=2e-4
+            )
+    errors = [entry["nested_family_cv"]["MAPE_pct"] for entry in strata.values() if "nested_family_cv" in entry]
+    assert f"A product of another family lies {min(errors):.0f} to {max(errors):.0f} % from the line" in flat
+    by_maker = strata["airflow|heating|outdoor|air_to_water"]["manufacturer_holdout_bias_pct"].values()
+    assert f"is missed by -{abs(min(by_maker)):.0f} % to +{max(by_maker):.0f} %" in flat
+    summary = _summary_table(_read(DEFAULTS_PAGE))
+    for label, (first, second) in {
+        "Rated outdoor airflow": ("cooling|outdoor|single_split", "heating|outdoor|air_to_water"),
+        "Rated indoor airflow": ("cooling|indoor|wall_mounted", "cooling|indoor|water_to_air"),
+    }.items():
+        rule, error = _defaults_cells(summary, label)
+        pair = [strata[f"airflow|{key}"] for key in (first, second)]
+        for entry in pair:
+            law = entry["selected_law"]
+            assert law["kind"] == "linear" and f"``{law['a']:.4f}·Q + {law['b']:.4f}`` m³/s" in rule
+        missed = [f"{entry['nested_family_cv']['MAPE_pct']:.1f} %" for entry in pair]
+        assert error == f"{missed[0]} and {missed[1]} for a product of another family"
 
 
 def test_defaults_summary_states_the_shipped_rules() -> None:
-    """The Summary table -- not some historical sentence elsewhere -- states each shipped value."""
+    """The Summary and the source table under it state each shipped value."""
     import json
 
     from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler
-    from tmhp.compressor_efficiency import COEFFICIENT_VERSION, DOMAIN, MAP_DOMAIN
+    from tmhp.compressor_efficiency import COEFFICIENT_VERSION
+    from tmhp.compressor_envelope import default_rps_max
     from tmhp.default_inputs import DEFAULT_DISPLACEMENT_BASIS, _artifact
 
-    table = _summary_table(_read("docs/source/validation/defaults.rst"))
+    text = _read(DEFAULTS_PAGE)
+    table = _summary_table(text)
+    start = text.index(".. dropdown:: Source and archive of each rule")
+    sources = text[start : text.index("An archive named", start)]
     a2a = AirSourceHeatPump(hp_capacity=5000.0, ref="R32")
     a2w = AirSourceHeatPumpBoiler(hp_capacity=9000.0, ref="R32")
 
     _assert_conductance_rows_state_the_shipped_defaults(table, a2a, a2w)
 
-    displacement = re.sub(r"\s+", " ", _list_table_row(table, "Compressor displacement"))
     basis = _artifact("compressor_displacement_regression.json")["bases"][DEFAULT_DISPLACEMENT_BASIS]
-    assert f"``η_vol·n`` = {basis['eta_vol_rps']:.1f} rev/s" in displacement
+    displacement = _defaults_cells(sources, "Displacement")[0]
     assert f"{basis['n']} catalogue rows" in displacement and f"{basis['n_families']} families" in displacement
-    condition = basis["reference_condition"]
-    assert f"({condition['T_evap_C']:g} / {condition['T_cond_C']:g} °C)" in displacement
-    # Every family takes it: no constructor is left on the refrigerant-independent constant.
-    assert "every family" in displacement and "cm³/rev per 9 kW" not in displacement
-    from tmhp import GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
-    from tmhp.default_inputs import estimate_displacement
 
-    for cls in (GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler):
-        assert cls(hp_capacity=9000.0, ref="R32").V_cmp_ref == estimate_displacement(9000.0, "R32").value
-
-    efficiency = re.sub(
-        r"\s+", " ", _list_table_row(table, "Compressor (volumetric efficiency, overall efficiency, heat-loss share)")
-    )
+    efficiency = " ".join(_defaults_cells(sources, "Compressor efficiency"))
     archive = json.loads((DEFAULTS_ARCHIVE / "coefficients.json").read_text())
-    assert f"``{COEFFICIENT_VERSION}``" in efficiency
-    assert "the speed ``N`` in rev/s" in efficiency and "temperature ``T_e`` in °C, both as they are" in efficiency
-    assert "The same maps for every refrigerant and every compressor" in efficiency
-    assert "the electrical input is the inverter input" in efficiency
-    # The data and the scores are the archive's.
     assert archive["compressor"].startswith("46 cm3/rev R290 scroll")
     low, high = archive["domain"]["N_rps"]
     assert f"{archive['points']} measured points of a 46 cm³/rev R290 scroll at {low:g} to {high:g} rev/s" in (
@@ -946,29 +1174,22 @@ def test_defaults_summary_states_the_shipped_rules() -> None:
     assert "power of compressor and inverter together" in efficiency
     assert archive["power_basis"].startswith("compressor + inverter")
     assert f"``validation/coefficients/{COEFFICIENT_VERSION}/``" in efficiency
+    assert _defaults_cells(table, "Compressor efficiency")[1] == (
+        f"{cv['eta_ov']:.3f} in the overall efficiency, for the compressor measured"
+    )
 
-    guards = re.sub(r"\s+", " ", _list_table_row(table, "Efficiency guards"))
-    # The data domain of the maps: what ``efficiency_extrapolated`` reports against.
-    assert tuple(DOMAIN.rps_range) == (low, high)
-    hull = MAP_DOMAIN["hull_PR_Te"]
-    prs, temps = [pr for pr, _ in hull], [t for _, t in hull]
-    assert f"data domain of the maps {low:g}–{high:g} rev/s" in guards
-    expected = f"spans PR {min(prs):.2f}–{max(prs):.2f} and T_e {min(temps):.1f} to {max(temps):.1f} °C"
-    assert expected in guards.replace("−", "-"), guards
-    # Outside the domain the maps are followed; the flag is the only consequence.
-    assert "nothing is held or clamped" in guards and "``efficiency_extrapolated``" in guards
-
-    from tmhp.compressor_envelope import default_rps_max
-
-    speed = re.sub(r"\s+", " ", _list_table_row(table, "Compressor speed range"))
-    assert f"``rps_min`` {a2w.rps_min:g} rev/s; ``rps_max = max(120, 1.5 × rps_rated)``" in speed
     assert a2a.rps_min == a2w.rps_min
     assert [default_rps_max(rated) for rated in (40.0, 80.0, 100.0)] == [120.0, 120.0, 150.0]
-    assert f"the efficiency data, {low:g} to {high:g} rev/s" in speed
+    assert _defaults_cells(table, "Compressor speed range")[0] == (
+        f"{a2w.rps_min:g} to {default_rps_max(a2w.rps_rated):g} rev/s; the ceiling is 1.5 times the rated speed "
+        "where that is higher"
+    )
+    assert f"lie outside the efficiency data, {low:g} to {high:g} rev/s" in " ".join(
+        _defaults_cells(sources, "Compressor speed range")
+    )
     assert a2w.rps_min < low and default_rps_max(a2w.rps_rated) > high
-
-    limit = re.sub(r"\s+", " ", _list_table_row(table, "Pressure-ratio limit"))
-    assert f"``PR_cycle_max`` {a2a.PR_cycle_max:g} for ASHP, {a2w.PR_cycle_max:g} for ASHPB (air-to-water)" in limit
+    assert a2a.PR_cycle_max == a2w.PR_cycle_max
+    assert _defaults_cells(table, "Pressure ratio")[0] == f"At most {a2a.PR_cycle_max:g}"
 
     # The page names the default version where it says how to regenerate it; neither it nor the maps' page links
     # anything private or names a removed model.
@@ -990,40 +1211,20 @@ def test_defaults_summary_states_the_shipped_rules() -> None:
         assert removed not in page, removed
 
 
-def test_defaults_displacement_table_matches_the_decision_module() -> None:
-    """Every cell of the default-displacement table is what the constructors use."""
-    from tmhp.default_inputs import estimate_displacement
+def test_scope_page_gives_the_error_of_each_air_source_family(points: pd.DataFrame) -> None:
+    """The table at the head of *What has been compared with data*: the units, the bias and the mean absolute error."""
+    from tmhp.compressor_efficiency import MAP_DOMAIN
 
-    text = _read("docs/source/validation/defaults.rst")
-    start = text.index(".. list-table:: Default displacement [cm³/rev]")
-    table = text[start : text.index(".. list-table:: Rated speed of a default machine", start)]
-    for capacity_kW in (3.5, 8.0, 15.0):
-        row = re.sub(r"\s+", " ", _list_table_row(table, f"{capacity_kW:g} kW"))
-        cells = [cell.strip() for cell in row.split(" - ")[1:]]
-        expected = [
-            estimate_displacement(capacity_kW * 1000.0, ref).value * 1e6 for ref in ("R32", "R410A", "R290", "R134a")
-        ]
-        assert cells == [f"{value:.2f}" for value in expected], f"{capacity_kW:g} kW: {cells}"
-
-
-def test_defaults_airflow_table_matches_the_constructors() -> None:
-    """Every cell of the default-airflow table is what the constructors give."""
-    from tmhp import AirSourceHeatPump, AirSourceHeatPumpBoiler, GroundSourceHeatPump
-
-    text = _read("docs/source/validation/defaults.rst")
-    start = text.index(".. list-table:: Default rated (= maximum) airflow [m³/s]")
-    table = text[start : text.index(".. admonition:: Where the catalogue airflow meets the dry rated state", start)]
-    rows = {
-        "``AirSourceHeatPump`` ``dV_ou_fan_a_rated``": (AirSourceHeatPump, "dV_ou_fan_a_rated"),
-        "``AirSourceHeatPump`` ``dV_iu_fan_a_rated``": (AirSourceHeatPump, "dV_iu_fan_a_rated"),
-        "``GroundSourceHeatPump`` ``dV_iu_fan_a_rated``": (GroundSourceHeatPump, "dV_iu_fan_a_rated"),
-        "``AirSourceHeatPumpBoiler`` ``dV_fan_a_rated``": (AirSourceHeatPumpBoiler, "dV_fan_a_rated"),
-    }
-    for label, (cls, name) in rows.items():
-        row = re.sub(r"\s+", " ", _list_table_row(table, label))
-        cells = [cell.strip() for cell in row.split(" - ")[1:]]
-        expected = [f"{getattr(cls(hp_capacity=capacity), name):.3f}" for capacity in (3500.0, 8000.0, 15000.0)]
-        assert cells == expected, f"{label}: {cells}"
+    text = _read("docs/source/concepts/scope-and-limits.rst")
+    slowest, fastest = MAP_DOMAIN["N_rps"]
+    assert f"Every speed below {slowest:g} or above {fastest:g} rev/s lies outside the data" in re.sub(
+        r"\s+", " ", text
+    )
+    for label, select in (("ASHPB (air-to-water)", _ashpb), ("ASHP (air-to-air)", _daikin)):
+        rows = points[select(points)]
+        mape, bias, *_ = _stats(rows)
+        cells = [cell.strip() for cell in re.sub(r"\s+", " ", _list_table_row(text, label)).split(" - ")[1:]]
+        assert cells == [str(rows.slug.nunique()), f"{_signed(bias)} %".replace("-", "−"), f"{mape:.1f} %"], label
 
 
 def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.DataFrame) -> None:
@@ -1040,7 +1241,7 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
     text = _read("docs/source/concepts/scope-and-limits.rst")
     start = text.index("High lift: hot water in cold weather")
     assert text[:start].rstrip().endswith(".. _high-lift-deficit:")  # other pages link to the label
-    section = text[start : text.index("A short checklist for any result", start)]
+    section = text[start : text.index("Simplified: computed, but approximately", start)]
     flat = re.sub(r"\s+", " ", section)
     gate = load_gate()
     tolerance = gate["gate"]["tolerance_rel"]
@@ -1078,7 +1279,10 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
     top_pr, top_t = max(MAP_DOMAIN["hull_PR_Te"])
     assert f"reach a pressure ratio of {top_pr:.2f} at an evaporating temperature of −{abs(top_t):.0f} °C" in flat
     below = sorted(-100 * d for d in differences)
-    assert f"the three single-stage machines of the gate run {below[0]:.0f} to {below[-1]:.0f} % below" in flat
+    assert (
+        f"gives three machines with a single-stage compressor a COP {below[0]:.0f} to {below[-1]:.0f} % below their "
+        "catalogues"
+    ) in flat
 
     injection = gate["reported"]["vapour_injection"]["catalogue_points"]
     by_unit: dict[str, list[str]] = {}
@@ -1100,7 +1304,7 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
         f"a machine with injection runs from {deepest:.0f} % below its catalogue (9 kW) to within 1 % of it "
         "(16 kW) at these points"
     ) in flat
-    refused = re.sub(r"\s+", " ", text[: text.index("Simplified: computed, but approximately")])
+    refused = re.sub(r"\s+", " ", text[text.index("Refused: outside the models") :])
     assert (
         f"run up to {deepest:.0f} % below their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below "
         "and the 16 kW one within 1 %"
@@ -1130,7 +1334,7 @@ def test_defaults_air_to_water_airflow_law_matches_the_packaged_stratum() -> Non
     text = _read("docs/source/validation/defaults.rst")
     start = text.index(".. list-table:: Catalogue airflow laws the constructors use")
     table = text[start : text.index("The duty is the one the nameplate names", start)]
-    row = re.sub(r"\s+", " ", _list_table_row(table, "``AirSourceHeatPumpBoiler`` outdoor, heating-rated"))
+    row = re.sub(r"\s+", " ", _list_table_row(table, "ASHPB outdoor, heating-rated"))
     cells = [cell.strip() for cell in row.split(" - ")[1:]]
     assert cells == [
         formula,
@@ -1138,10 +1342,9 @@ def test_defaults_air_to_water_airflow_law_matches_the_packaged_stratum() -> Non
         f"{low:.1f}–{high:.1f}",
         f"{entry['nested_family_cv']['MAPE_pct']:.1f} %",
     ], cells
-    summary = re.sub(r"\s+", " ", _list_table_row(_summary_table(text), "Rated outdoor air flow"))
-    assert f"ASHPB: {formula} m³/s (heating-rated)" in summary
-    assert f"{entry['n']} air-to-water outdoor units" in summary
-    assert f"({entry['n_families']} families, {len(entry['manufacturers'])} manufacturers" in summary
+    rule, error = _defaults_cells(_summary_table(text), "Rated outdoor airflow")
+    assert f"ASHPB: {formula} m³/s" in rule
+    assert f"and {entry['nested_family_cv']['MAPE_pct']:.1f} % for a product of another family" in error
     assert entry.get("status", "shipped") == "shipped"
     # The scatter the section states is the packaged hold-out error, by family and by manufacturer.
     section = re.sub(r"\s+", " ", text[text.index("The air-to-water outdoor stratum is the weakest") :])
@@ -1525,52 +1728,6 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     assert value > 1.0 and f"({value:.3f} at a pressure ratio of 1.5, :math:`T_e` = 20 °C and 70 rev/s)" in flat
 
 
-def test_defaults_rated_speed_table_matches_the_constructors() -> None:
-    """Rated speeds with the catalogue displacement, as the constructors give them."""
-    from tmhp import (
-        AirSourceHeatPump,
-        AirSourceHeatPumpBoiler,
-        GroundSourceHeatPump,
-        GroundSourceHeatPumpBoiler,
-        WaterSourceHeatPumpBoiler,
-    )
-    from tmhp.compressor_efficiency import DOMAIN
-    from tmhp.compressor_envelope import default_rps_max
-    from tmhp.default_inputs import estimate_displacement
-
-    section = _defaults_section("Compressor displacement", "=")
-    start = section.index(".. list-table:: Rated speed of a default machine [rev/s]")
-    table = section[start : section.index("Every machine of the table is rated inside", start)]
-    rows = {
-        "``AirSourceHeatPump``, 4 kW, R32": (AirSourceHeatPump, 4000.0, "R32"),
-        "``AirSourceHeatPumpBoiler``, 15 kW, R290": (AirSourceHeatPumpBoiler, 15000.0, "R290"),
-        "``GroundSourceHeatPump``, 4 kW, R32": (GroundSourceHeatPump, 4000.0, "R32"),
-        "``GroundSourceHeatPumpBoiler``, 8 kW, R290": (GroundSourceHeatPumpBoiler, 8000.0, "R290"),
-        "``GroundSourceHeatPumpBoiler``, 8 kW, R134a": (GroundSourceHeatPumpBoiler, 8000.0, "R134a"),
-        "``WaterSourceHeatPumpBoiler``, 8 kW, R290": (WaterSourceHeatPumpBoiler, 8000.0, "R290"),
-    }
-    n_low, n_high = DOMAIN.rps_range
-    for label, (cls, capacity, ref) in rows.items():
-        model = cls(hp_capacity=capacity, ref=ref)
-        assert model.V_cmp_ref == estimate_displacement(capacity, ref).value, label
-        assert n_low <= model.rps_rated <= n_high, label
-        assert _defaults_cells(table, label) == [f"{model.rps_rated:.1f}"], label
-    flat = re.sub(r"\s+", " ", section)
-    assert f"speed range of the efficiency data, {n_low:g} to {n_high:g} rev/s" in flat
-    # The default liquid-source boilers.
-    for cls in (GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler):
-        assert (cls().hp_capacity, cls().ref) == (8000.0, "R290")
-    ground = {ref: GroundSourceHeatPumpBoiler(hp_capacity=8000.0, ref=ref) for ref in ("R32", "R410A", "R290", "R134a")}
-    assert (
-        f"at 8 kW, {ground['R32'].rps_rated:.1f} rev/s with R32, {ground['R410A'].rps_rated:.1f} with R410A, "
-        f"{ground['R290'].rps_rated:.1f} with R290 and {ground['R134a'].rps_rated:.1f} with R134a, above the 60 rev/s "
-        "the catalogue rows are published at"
-    ) in flat
-    for machine in ground.values():
-        assert 60.0 < machine.rps_rated <= 80.0 and machine.rps_max == default_rps_max(machine.rps_rated) == 120.0
-    assert f"Its speed ceiling, 120 rev/s, lies above the {n_high:g} rev/s the efficiency data reach" in flat
-
-
 def test_an_explicit_displacement_is_rated_as_given() -> None:
     """A ``V_cmp_ref`` passed to the constructor is the displacement the machine is rated with.
 
@@ -1792,11 +1949,9 @@ def test_defaults_figures_measured_on_a_model_are_what_the_library_returns() -> 
         result = unit.analyze_steady(Q_r_iu=-capacity, T0=-15.0, T_a_room=20.0, return_dict=True, verbose=False)
         assert result["failure_reason"] == "none" and result["capacity_clamped"] is None
         ratios.append(result["P_ref_cmp_out [Pa]"] / result["P_ref_cmp_in [Pa]"])
-    summary = re.sub(r"\s+", " ", _list_table_row(_summary_table(_read(DEFAULTS_PAGE)), "Pressure-ratio limit"))
     assert (
-        f"delivering its nameplate heating from −15 °C outdoor air reaches {min(ratios):.1f} to {max(ratios):.1f}"
-        in (summary)
-    )
+        f"delivering its nameplate heating from -15 °C outdoor air reaches {min(ratios):.1f} to {max(ratios):.1f}"
+    ) in _flat(DEFAULTS_PAGE)
 
 
 _TREND_KEY = ["application", "capacity_kW", "refrigerant", "oversizing"]

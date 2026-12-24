@@ -29,7 +29,6 @@
       .aux-box { fill: #271b46 !important; stroke: #b69bf3 !important; }
       .aux-title { fill: #cbb6fb !important; }
       .aux-sub { fill: #e7ddff !important; }
-      .edge-label { fill: #aab4c6 !important; stroke: #0b1020 !important; }
     }
     text {
       font-family: "Inter", -apple-system, BlinkMacSystemFont,
@@ -48,10 +47,6 @@
     .core-title { font-size: 17px; font-weight: 700; fill: #4f46e5; }
     .core-sub { font-size: 12px; font-weight: 500; fill: #3730a3;
                 opacity: 0.92; }
-    .edge-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em;
-                  fill: #5b6878; paint-order: stroke;
-                  stroke: #ffffff; stroke-width: 4px;
-                  stroke-linejoin: round; }
     .source-box { fill: #fff8ef; stroke: #f0a73c; stroke-width: 1.5; }
     .source-title { fill: #c2620e; }
     .source-sub { fill: #9a3412; }
@@ -131,10 +126,6 @@
   <path class="flow flow-snk" d="M640 282 C 684 282 704 246 738 246"/>
   <path class="flow flow-snk" d="M640 324 C 684 324 704 360 738 360"/>
   <path class="flow flow-aux" d="M500 448 L500 405"/>
-
-  <!-- labels of the two edges of the core, on the source flow -->
-  <text class="edge-label" x="320" y="307" text-anchor="middle">source medium</text>
-  <text class="edge-label" x="681" y="307" text-anchor="middle">demand served</text>
 
   <!-- source family cards -->
   <g class="source">

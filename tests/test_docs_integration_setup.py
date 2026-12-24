@@ -18,11 +18,12 @@ import subprocess
 import sys
 import sysconfig
 import warnings
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 import pytest
 
-from tests._docs_figures import flat, quotes, sentence
+from tests._docs_figures import flat, quotes, sentence, states, table
 from tests.energyplus import run_smoke
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.calc_util import C2K
@@ -204,9 +205,12 @@ def test_fmu_platforms_in_the_table_are_the_archives() -> None:
         "The FMI 3.0 archive, yes: it carries macOS x86-64 and arm64 binaries. The FMI 2.0 archive carries "
         "Linux and Windows x86-64 only."
     )
-    assert "macOS (x86-64 and arm64); the FMI 2.0 archive carries Linux and Windows only" in _page(
-        "integrations/fmu.rst"
-    )
+    versions = table(_raw("integrations/fmu.rst"), ".. _fmu-two-versions:")
+    assert versions["Difference"] == ["FMI 2.0", "FMI 3.0"]
+    assert versions["Binaries"] == [
+        "Linux and Windows (x86-64)",
+        "Linux and Windows (x86-64), macOS (x86-64 and arm64)",
+    ]
 
 
 def test_matlab_needs_the_integrations_extra() -> None:
@@ -307,6 +311,57 @@ def test_the_included_idf_excerpts_are_the_intended_objects() -> None:
     assert "``@SITE_PACKAGES@`` is the CI's placeholder" in _page("integrations/energyplus-python.rst")
 
 
+def test_the_sample_is_started_as_the_ci_starts_it() -> None:
+    """The command of the page has the flags of ``run_smoke.run``, and the two lines the CI fills in are named."""
+    tree = ast.parse((REPO_ROOT / "tests" / "energyplus" / "run_smoke.py").read_text(encoding="utf-8"))
+    (call,) = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and ast.unparse(node.func) == "subprocess.run"
+        and "TMHP_PLUGIN_LOG" in ast.unparse(node)
+    ]
+    assert ast.unparse(call.args[0]) == "[energyplus, '-D', '-d', output, model]"
+    section = _section("integrations/energyplus-python.rst", "The sample plant")
+    assert 'TMHP_PLUGIN_LOG="$PWD/plugin.log" energyplus -D -d out plant.idf' in section
+    filled = run_smoke.model_text("25.2", site_packages="/env/site-packages").splitlines()
+    changed = [
+        line for line, sample in zip(filled, SAMPLE.read_text("utf-8").splitlines(), strict=True) if line != sample
+    ]
+    assert changed == ["Version, 25.2;", "PythonPlugin:SearchPaths, TMHP paths, No, No, No, /env/site-packages;"]
+    assert "For a later release, change the ``Version`` line too." in section
+
+
+@pytest.mark.parametrize("name", ["energyplus-wiring", "energyplus-wiring-narrow"])
+def test_the_wiring_drawing_shows_the_objects_of_the_sample(name: str) -> None:
+    """Each object of the drawing is in the sample with the names, the classes and the kind the drawing gives it."""
+    root = ElementTree.parse(DOCS / "_drawings" / f"{name}.svg").getroot()
+    svg = "{http://www.w3.org/2000/svg}"
+    objects: list[list[str]] = []
+    for text in root.iter(f"{svg}text"):
+        classes = text.attrib["class"].split()
+        if "dw-code" not in classes:
+            continue
+        if "dw-strong" in classes:
+            objects.append([])
+        objects[-1].append(text.text or "")
+    meters = [entry.pop() for entry in objects if entry[-1] == "Electricity:Facility"]
+    assert meters == ["Electricity:Facility"]
+    assert sorted(entry[0] for entry in objects) == [
+        "PlantComponent:UserDefined",
+        "PythonPlugin:Instance",
+        "PythonPlugin:Instance",
+        "PythonPlugin:OutputVariable",
+        "PythonPlugin:SearchPaths",
+        "PythonPlugin:Variables",
+    ]
+    sample = SAMPLE.read_text(encoding="utf-8").replace("@SITE_PACKAGES@", "site-packages")
+    lines = [[field.strip(" ;") for field in line.split(",")] for line in sample.splitlines()]
+    for kind, *fields in objects:
+        assert any(line[0] == kind and set(fields) <= set(line) for line in lines), (kind, fields)
+    assert f"Output:Meter, {meters[0]}, Hourly;" in sample
+
+
 def test_the_meters_section_is_what_the_sample_declares_and_the_ci_checks() -> None:
     idf = SAMPLE.read_text(encoding="utf-8")
     (fields,) = re.findall(r"^PythonPlugin:OutputVariable, [^,]+, tmhp_E_cmp_J, Metered, (.*);$", idf, re.M)
@@ -328,6 +383,86 @@ def test_the_meters_section_is_what_the_sample_declares_and_the_ci_checks() -> N
     assert key == "PUMP"
     assert f"(``{subcategory}`` in the sample) is optional" in section
     assert re.findall(r"^Output:Meter, ([^,]+), Hourly;$", idf, re.M) == meters
+
+
+# --- EnergyPlus: inputs, outputs and the stored solves ---------------------------------------------------
+
+
+def test_the_input_table_is_what_the_plugin_reads_and_passes_on() -> None:
+    from tests.test_energyplus_plugin import CP_WATER, _FakeApi, _surrogate_handles
+
+    page = _raw("integrations/energyplus-python.rst")
+    (header, columns), *inputs = table(page, ".. list-table:: What the plugin reads").items()
+    assert [header, *columns] == ["EnergyPlus value", "Argument", "Meaning"]
+    arguments = {name: cells[0].strip("`") for name, cells in inputs}
+    source = inspect.getsource(plugin.TmhpPlantSurrogate._get_handles)
+    internal = re.findall(r'"([\w ]+) for Plant Connection 1"', source)
+    assert list(arguments) == [*internal, *plugin._WEATHER_VARIABLES.values()]
+    calls = []
+
+    class _Recorder:
+        def analyze_steady(self, **kwargs):
+            calls.append(kwargs)
+            return {"converged": True, "failure_reason": "none", "Q_ref_tank [W]": 8000.0, "E_tot [W]": 2000.0}
+
+    def call(**values: float) -> _FakeApi:
+        """One plant call; the values are those behind the handles of ``_surrogate_handles``."""
+        surrogate = plugin.TmhpPlantSurrogate()
+        surrogate._requested, surrogate._need, surrogate.h = True, False, _surrogate_handles()
+        surrogate.hp = _Recorder()
+        read = {"t_in": 50.0, "mdot": 1.0, "cp": CP_WATER, "load": 8000.0, "t0": 7.0, "rh_out": 60.0, **values}
+        surrogate.api = _FakeApi({surrogate.h[field]: value for field, value in read.items()})
+        assert surrogate.on_user_defined_component_model(object()) == 0
+        return surrogate.api
+
+    call()
+    behind = dict(zip(arguments, (50.0, 1.0, CP_WATER, 8000.0, 7.0, 0.6), strict=True))
+    assert calls.pop() == {argument: behind[name] for name, argument in arguments.items() if argument != "None"}
+    # The two rules of the table: no loop flow yet, and a load request the component does not take.
+    (floor, off) = sentence(page, "At {} kg/s or less the plugin takes the design flow.") + sentence(
+        page, "Below {} W the component is off."
+    )
+    assert float(floor) == plugin.MDOT_FLOOR
+    api = call(mdot=float(floor))
+    assert calls.pop()["m_dot_w"] == plugin.LOOP_DESIGN_VDOT * plugin.RHO_WATER == api.exchange.actuators[6]
+    assert call(load=0.99 * float(off)).exchange.actuators[6] == 0.0 and not calls
+    call(load=float(off))
+    call(load=2.0 * plugin.HP_CAPACITY)
+    assert [entry["Q_ref_tank"] for entry in calls] == [float(off), plugin.HP_CAPACITY]
+    # And what it sets: the actuators of the connection, and the globals.
+    (header, columns), *outputs = table(page, ".. list-table:: What the plugin sets").items()
+    assert [header, *columns] == ["Actuator or global", "Unit", "Meaning"]
+    assert {name.strip("`"): cells[0] for name, cells in outputs} == {
+        **dict(zip(re.findall(r'"Plant Connection 1", "([\w ]+)"', source), ("°C", "kg/s"), strict=True)),
+        plugin.ECMP_ENERGY_GLOBAL: "J",
+        plugin.ECMP_POWER_GLOBAL: "W",
+    }
+
+
+def test_a_stored_answer_serves_the_inputs_the_page_calls_equal(monkeypatch) -> None:
+    section = _section("integrations/energyplus-python.rst", "How one plant call works")
+    temperature, request, flow, humidity = sentence(
+        section,
+        "the two temperatures to {} °C, the request to {} W, the flow to {} kg/s and the humidity to {} percentage point",
+    )
+    surrogate = plugin.TmhpPlantSurrogate()
+    solves = []
+    monkeypatch.setattr(surrogate.hp, "analyze_steady", lambda **kwargs: solves.append(kwargs) or {})
+    point = {"t_in": 50.0, "t0": 7.0, "q_target": 8000.0, "m_dot": 1.0, "rh_out": 0.6}
+    steps = {
+        "t_in": float(temperature),
+        "t0": float(temperature),
+        "q_target": float(request),
+        "m_dot": float(flow),
+        "rh_out": float(humidity) / 100.0,
+    }
+    surrogate._solve(**point)
+    for name, step in steps.items():
+        solves.clear()
+        surrogate._solve(**{**point, name: point[name] + 0.4 * step})
+        assert not solves, name
+        surrogate._solve(**{**point, name: point[name] + 0.6 * step})
+        assert len(solves) == 1, name
 
 
 # --- EnergyPlus: configuration and the condenser guard ----------------------------------------------------
@@ -364,24 +499,25 @@ def _numeric_environment_reads() -> set[str]:
 
 
 def test_the_configuration_table_lists_every_variable_the_plugin_reads() -> None:
-    table = _raw("integrations/energyplus-python.rst").split("Configuration\n=============")[1]
-    table = table.split(".. _ep-metered-power:")[0]
-    rows = dict(
-        (name, flat(cell))
-        for name, cell in re.findall(r"\* - ``(TMHP_\w+)``\n\s+- (.+?)(?=\n\s*\* - |\n\n)", table, re.S)
-    )
+    configuration = _section("integrations/energyplus-python.rst", "Configuration")
+    (header, columns), *settings = table(_raw("integrations/energyplus-python.rst"), "Configuration\n====").items()
+    assert [header, *columns] == ["Variable", "Default", "Meaning"]
+    rows = {name.strip("`"): cells for name, cells in settings}
     reads = _environment_reads()
     assert set(rows) == set(reads)
     for name, default in reads.items():
-        if default not in (None, "", "0"):
-            assert f"Default ``{default}``" in rows[name], name
+        # "0" only marks a size that was not given: the plugin refuses it with a preset.
+        shown = {None: "Unset", "0": "Unset", "": "Empty"}.get(default, f"``{default}``")
+        assert rows[name][0] == shown, name
+    assert "Empty: the model's own defaults." in configuration
     numbers = _numeric_environment_reads()
-    for name in ("TMHP_ASHPB_VDISP_CC", "TMHP_ASHPB_FAN_M3S"):
+    sizes = ("TMHP_ASHPB_VDISP_CC", "TMHP_ASHPB_FAN_M3S")
+    assert (
+        "When ``TMHP_ASHPB_PRESET`` is set, ``{}`` and ``{}`` are required, finite and positive. Otherwise they are "
+        "not used, but the plugin still reads them as numbers when it loads, so leave them unset rather than empty."
+    ).format(*sizes) in configuration
+    for name in sizes:
         assert name in numbers, name
-        assert (
-            "Required, finite and positive, when ``TMHP_ASHPB_PRESET`` is set; not used otherwise, but read as a "
-            "number when the plugin loads, so leave it unset rather than empty." in rows[name]
-        )
         loaded = subprocess.run(
             [sys.executable, "-c", "import tmhp.integrations.energyplus_plugin"],
             env={**os.environ, name: "", "TMHP_ASHPB_PRESET": ""},
@@ -389,7 +525,6 @@ def test_the_configuration_table_lists_every_variable_the_plugin_reads() -> None
             text=True,
         )
         assert loaded.returncode != 0 and "could not convert string to float" in loaded.stderr, name
-    assert reads["TMHP_ASHPB_PRESET"] == "" and "Default empty: the model's own defaults." in rows["TMHP_ASHPB_PRESET"]
     with pytest.raises(ValueError, match="V_cmp_disp_cc must be finite and > 0"):
         plugin._ashpb_model_kwargs(ref="R290", hp_capacity=15000.0, preset="validated_rule_set")
     assert plugin._ashpb_model_kwargs(ref="R290", hp_capacity=15000.0, V_cmp_disp_cc=-1.0) == {
@@ -398,6 +533,50 @@ def test_the_configuration_table_lists_every_variable_the_plugin_reads() -> None
     }
     wiring = _page("integrations/energyplus-python.rst").split("IDF wiring")[1]
     assert f"only the older global ``{plugin.ECMP_LEGACY_GLOBAL}`` still gets the timestep energy" in wiring
+
+
+def test_the_log_section_names_the_lines_the_plugin_writes(monkeypatch, capsys) -> None:
+    """The four kinds of line, and how often each appears, over a design day's worth of calls."""
+    from tests.test_energyplus_plugin import CP_WATER, _FakeApi, _surrogate_handles
+
+    page = _raw("integrations/energyplus-python.rst")
+    (header, columns), *lines = table(page, ".. dropdown:: What the plugin logs").items()
+    assert [header, *columns] == ["Line", "When", "Content"]
+    assert [line.strip("`") for line, _ in lines] == ["[call …]", "[tally …]", "[outdoor RH final]", "[replay]"]
+    when = {line.strip("`"): " ".join(cells[0].split()) for line, cells in lines}
+    (calls,) = re.fullmatch(r"The first (\d+) heating calls", when["[call …]"]).groups()
+    (tally,) = re.fullmatch(r"Every ([\d,]+) heating calls", when["[tally …]"]).groups()
+    (hours,) = sentence(page, "The first heating call of each simulated hour, for the first {} such hours")
+    assert int(hours) == plugin.REPLAY_LOG_LIMIT
+
+    surrogate = plugin.TmhpPlantSurrogate()
+    assert surrogate._tally_every == int(tally.replace(",", ""))
+    surrogate._requested, surrogate._need, surrogate.h = True, False, _surrogate_handles()
+    row = {
+        "converged": True,
+        "failure_reason": "none",
+        "Q_ref_tank [W]": 8000.0,
+        "E_tot [W]": 3000.0,
+        "RH_out [-]": 0.84,
+    }
+    monkeypatch.setattr(surrogate, "_solve", lambda *args, rh_out: dict(row))
+    surrogate._solve_args = {"T_tank_w": 50.0}
+    surrogate.api = _FakeApi({1: 50.0, 2: 1.0, 3: CP_WATER, 4: 8000.0, 7: 7.0})
+    clock = surrogate.api.exchange
+    capsys.readouterr()
+    for hour in range(30):
+        clock.hour_value = hour
+        for _ in range(2):
+            assert surrogate.on_user_defined_component_model(object()) == 0
+    surrogate._log_humidity_summary()
+    written = capsys.readouterr().out.splitlines()
+    assert sum(line.startswith("[call ") for line in written) == int(calls)
+    assert sum(line.startswith("[replay] ") for line in written) == int(hours)
+    assert sum(line.startswith("[outdoor RH final] run ") for line in written) == 1
+    counts = "weather=30 clipped_to_100=0 default=0"
+    assert any(line.startswith("[outdoor RH final]") and line.endswith(counts) for line in written)
+    for name in re.findall(r"(\w+)=", counts):
+        assert f"(``{name}``)" in flat(page)
 
 
 def _guard_call(monkeypatch, result: dict, *, calls: int = 1):
@@ -572,15 +751,78 @@ def _plugin_default(variable: str) -> str:
 
 
 def test_the_tables_give_the_adapters_default_refrigerant() -> None:
-    (fmu,) = re.findall(
-        r"\* - Parameter\s+- ``ref``\s+- Refrigerant name\. Default ``(\w+)``\.", _raw("integrations/fmu.rst")
-    )
+    (fmu,) = re.findall(r"\* - ``ref``\s+- ``(\w+)``\s+- Refrigerant name\.", _raw("integrations/fmu.rst"))
     assert {_fmu_default_ref(module) for module in ("fmu", "fmu3")} == {fmu}
     (energyplus,) = re.findall(
-        r"\* - ``TMHP_ASHPB_REF``\s+- Refrigerant name\. Default ``(\w+)``\.",
+        r"\* - ``TMHP_ASHPB_REF``\s+- ``(\w+)``\s+- Refrigerant name\.",
         _raw("integrations/energyplus-python.rst"),
     )
     assert _plugin_default("TMHP_ASHPB_REF") == energyplus
+
+
+@pytest.mark.parametrize(("adapter", "slave"), [("fmu", "TmhpAshpbSlave"), ("fmu3", "TmhpAshpbFmi3Slave")])
+def test_the_fmu_tables_list_the_variables_the_archives_declare(adapter: str, slave: str) -> None:
+    """Parameters, inputs and outputs of the page: the names, start values, units and types of the archive."""
+    pytest.importorskip({"fmu": "pythonfmu", "fmu3": "pythonfmu3"}[adapter])
+    module = importlib.import_module(f"tmhp.integrations.{adapter}")
+    declared: dict[str, dict[str, tuple[str, str | None, str | None]]] = {"parameter": {}, "input": {}, "output": {}}
+    for variable in getattr(module, slave)(instance_name="page").to_xml().find("ModelVariables"):
+        if variable.get("causality") == "independent":  # the time of FMI 3.0
+            continue
+        fmi2 = variable.tag == "ScalarVariable"
+        kind = variable[0].tag if fmi2 else variable.tag
+        start = (variable[0] if fmi2 else variable).get("start")
+        if start is None and variable.find("Start") is not None:
+            start = variable.find("Start").get("value")
+        unit = (variable[0] if fmi2 else variable).get("unit")
+        declared[variable.get("causality")][variable.get("name")] = (kind, start, unit)
+    page = _raw("integrations/fmu.rst")
+    assert (
+        "the master can set seven parameters that stay fixed for the run. At each communication step it can update "
+        "four inputs and read eight outputs."
+    ) in flat(page)
+    assert [len(variables) for variables in declared.values()] == [7, 4, 8]
+    units = {"W": "W", "degC": "°C", "m3/s": "m³/s", "cm3": "cm³", "1": "1"}
+    for causality, title in (("parameter", "Parameters"), ("input", "Inputs")):
+        header, *rows = table(page, f".. list-table:: {title}").items()
+        assert header[1] == [{"parameter": "Default", "input": "Start value"}[causality], "Meaning"]
+        assert {name.strip("`") for name, _ in rows} == set(declared[causality])
+        for name, (cell, _) in rows:
+            kind, start, unit = declared[causality][name.strip("`")]
+            if kind == "String":
+                assert cell == (f"``{start}``" if start else "empty"), name
+            else:
+                figure, _, shown_unit = cell.strip("`").partition(" ")
+                states(figure, float(start), name)
+                assert shown_unit == ("" if unit == "1" else units[unit]), name
+    _, *rows = table(page, ".. list-table:: Outputs").items()
+    assert {name.strip("`") for name, _ in rows} == set(declared["output"])
+    for name, (cell, _) in rows:
+        kind, _, unit = declared["output"][name.strip("`")]
+        assert cell == (kind if unit is None else units[unit]), name
+
+
+def test_the_fmu_page_lists_what_each_version_can_do() -> None:
+    """Co-Simulation only, no saved FMU state, scalars only: the flags and variables of the two model descriptions."""
+    pytest.importorskip("pythonfmu")
+    pytest.importorskip("pythonfmu3")
+    from tmhp.integrations import fmu, fmu3
+
+    section = _section("integrations/fmu.rst", "FMI 2.0 or FMI 3.0")
+    assert (
+        "Both are for Co-Simulation only. They give no state derivatives for Model Exchange, and an importer cannot "
+        "save the FMU's state and roll back to it. The FMI 3.0 archive uses scalars only: no clocks, Scheduled "
+        "Execution or arrays."
+    ) in section
+    for root, flag in (
+        (fmu.TmhpAshpbSlave(instance_name="page").to_xml(), "canGetAndSetFMUstate"),
+        (fmu3.TmhpAshpbFmi3Slave(instance_name="page").to_xml(), "canGetAndSetFMUState"),
+    ):
+        interfaces = {"ModelExchange", "CoSimulation", "ScheduledExecution"} & {child.tag for child in root}
+        assert interfaces == {"CoSimulation"}
+        assert root.find("CoSimulation").get(flag, "false") == "false"
+        variables = root.find("ModelVariables")
+        assert variables.find(".//Dimension") is None and variables.find("Clock") is None
 
 
 def test_the_fmu_crash_figures_are_the_ones_measured() -> None:
@@ -598,6 +840,8 @@ def test_the_fmu_crash_figures_are_the_ones_measured() -> None:
     record = _page("contributing/host-tests.rst")  # the OMSimulator job's account of its runs
     assert f"With that default {default} of 1500 runs aborted" in record
     assert f"with the variable set in the environment instead, {environment} of 1500" in record
+    fmpy = sentence(contract, "in FMPy, {} of about {} CI jobs of four runs each")
+    assert sentence(record, "as under OMSimulator (see :ref:`compat-omsimulator`): {} of about {} CI jobs") == fmpy
 
 
 def test_the_blas_thread_default_reaches_the_programs_the_host_starts() -> None:

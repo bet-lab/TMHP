@@ -17,6 +17,8 @@ from sphinx.util.docutils import SphinxDirective
 # Add the src directory to sys.path so autodoc can find the TMHP package.
 src_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
 sys.path.insert(0, src_path)
+# The directives of this documentation: the charts and the line drawings.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "_ext"))
 
 # -- Project information -------------------------------------------------------
 
@@ -46,6 +48,12 @@ extensions = [
     "sphinx_sitemap",
     "sphinx_last_updated_by_git",
     "sphinx_reredirects",
+    "charts",
+    "drawings",
+    "result_keys",
+    "failure_reasons",
+    "api_folds",
+    "line_breaks",
 ]
 
 autosummary_generate = True
@@ -256,21 +264,68 @@ moved_sections = {
         "ashpb-pv-ess-balance": "concepts/shared/subsystems#ashpb-pv-ess-balance",
         "ashpb-compressor-calibration": "tutorials/calibrate-compressor#ashpb-compressor-calibration",
         "calibrating-the-compressor-to-a-catalogue": "tutorials/calibrate-compressor",
+        # The table that left has a name of its own now; this was its numbered id.
+        "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-dry-coil",
+    },
+    "concepts/models/gshpb": {
+        "gshpb-tank-backends": "concepts/shared/tank#gshpb-tank-backends",
+        "tank-backends": "concepts/shared/tank#gshpb-tank-backends",
+        "source-fluid": "concepts/shared/loop-liquid#source-fluid",
+        "ground-loop-liquid-and-its-freezing-limit": "concepts/shared/loop-liquid",
+        "stc-preheat": "concepts/shared/subsystems#stc-preheat",
+        "the-solar-preheat-circuit": "concepts/shared/subsystems#the-solar-preheat-circuit",
+        "stc-tank-loop": "concepts/shared/subsystems#stc-tank-loop",
+        "the-solar-tank-loop": "concepts/shared/subsystems#the-solar-tank-loop",
+        "pv-ess": "concepts/shared/subsystems#pv-ess",
+        "solar-power-and-a-battery": "concepts/shared/subsystems#solar-power-and-a-battery",
+        "gshpb-g-function-figure": "concepts/shared/bore-fields#ground-fields-chart",
+    },
+    "concepts/shared/compressor": {
+        "discharge-control": "concepts/shared/discharge-limit#discharge-control",
+        "discharge-temperature-control": "concepts/shared/discharge-limit#discharge-temperature-control",
+        "discharge-control-against-catalogues": "concepts/shared/discharge-limit#discharge-control-against-catalogues",
+        "the-control-against-the-catalogues": "concepts/shared/discharge-limit#the-control-against-the-catalogues",
+        "operating-point-search": "concepts/shared/discharge-limit#operating-point-search",
+        "answering-a-point-outside-the-envelope": "concepts/shared/discharge-limit#answering-a-point-outside-the-envelope",
+    },
+    "concepts/shared/ground-response": {
+        "checks": "validation/ground-response",
+        "bore-fields-and-pipe-configurations": "concepts/shared/bore-fields",
+        # The numbered ids of the tables that left, and the chart or the named table that has their content now.
+        "id4": "validation/ground-response#ground-response-part-step-error",
+        "id5": "validation/ground-response#ground-response-checks-chart",
+        "id6": "validation/ground-response#ground-response-checks-chart",
+        "id7": "validation/ground-response#ground-response-checks-chart",
+        "id13": "concepts/shared/bore-fields#borehole-resistance-by-pipe",
+        "id14": "concepts/shared/bore-fields#ground-fields-chart",
+        # The entry of the bore fields in the page's old list of contents, which their heading linked to.
+        "id17": "concepts/shared/bore-fields",
     },
     "validation/index": {
         "capacity": "validation/ashpb-parity#capacity",
-        "cooling-and-latent-load": "validation/ashp-parity#cooling-and-latent-load",
-        "indoor-coil-conductance": "validation/ashp-parity#indoor-coil-conductance",
+        "cooling-and-latent-load": "validation/indoor-coil#cooling-and-latent-load",
+        "indoor-coil-conductance": "validation/indoor-coil#indoor-coil-conductance",
         "calibrated-parity": "validation/calibrated",
         "validation-calibrated-parity": "validation/calibrated",
         # The figure and tables that left have their own names now; these were their numbered ids.
         "id3": "validation/ashp-parity#validation-residual-figure",
-        "id4": "validation/ashp-parity#validation-daikin-wet-coil",
-        "id5": "validation/ashp-parity#validation-fujitsu-wet-coil",
-        "id6": "validation/ashp-parity#validation-implied-indoor-conductance",
+        "id4": "validation/indoor-coil#validation-daikin-wet-coil",
+        "id5": "validation/indoor-coil#validation-fujitsu-wet-coil",
+        "id6": "validation/indoor-coil#validation-implied-indoor-conductance",
         "id7": "validation/calibrated#validation-calibrated-cop",
     },
+    "validation/ashp-parity": {
+        "cooling-and-latent-load": "validation/indoor-coil#cooling-and-latent-load",
+        "indoor-coil-conductance": "validation/indoor-coil#indoor-coil-conductance",
+        "validation-daikin-wet-coil": "validation/indoor-coil#validation-daikin-wet-coil",
+        "validation-fujitsu-wet-coil": "validation/indoor-coil#validation-fujitsu-wet-coil",
+        "validation-implied-indoor-conductance": "validation/indoor-coil#validation-implied-indoor-conductance",
+    },
     "integrations/compatibility": {
+        "scenarios": "contributing/host-protocol#scenarios",
+        "oracle-and-tolerances": "contributing/host-protocol#oracle-and-tolerances",
+        "receipts": "contributing/host-protocol#receipts",
+        "references": "contributing/host-protocol#references",
         "running-the-tests": "contributing/host-tests#running-the-tests",
         "running-fmusim": "contributing/host-tests#running-fmusim",
         "compat-fmusim": "contributing/host-tests#compat-fmusim",
@@ -282,6 +337,11 @@ moved_sections = {
         "compat-simulink": "contributing/host-tests#compat-simulink",
         "manual-hosts": "contributing/host-tests#manual-hosts",
     },
+    "getting-started/first-dynamic-simulation": {
+        "adding-two-hot-water-draws": "tutorials/realistic-dynamic-simulation",
+        "time-step-and-the-thermostat": "concepts/shared/thermostat",
+        "time-step-and-thermostat": "concepts/shared/thermostat#time-step-and-thermostat",
+    },
     "getting-started/installation": {
         "running-the-dev-checks": "contributing/dev-checks#lint-types-and-tests",
         "building-the-docs-locally": "contributing/dev-checks#build-the-docs",
@@ -292,11 +352,26 @@ moved_sections = {
         # The two verdict tables have their own names now; these were their numbered ids.
         "id1": "concepts/shared/condensing-limit-charging#charging-verdicts-ashpb",
         "id2": "concepts/shared/condensing-limit-charging#charging-verdicts-wshpb-gshpb",
-        "discharge-control-against-catalogues": "concepts/shared/compressor#discharge-control-against-catalogues",
+        "discharge-control-against-catalogues": "concepts/shared/discharge-limit#discharge-control-against-catalogues",
+        "ground-loop-api-and-migration": "concepts/shared/ground-flow#loop-flow-inputs",
+        "fan-api-and-migration": "concepts/shared/fans#fan-inputs",
+        "constant-speed-fans": "concepts/shared/fans#constant-speed-fans",
+    },
+    "results/result-keys": {
+        "checking-a-result-in-code": "results/failure-reasons#how-to-branch-on-it",
     },
     "results/failure-reasons": {
         "operating-range": "tutorials/standard-conditions#operating-range",
         "checking-the-standard-conditions-first-operating-range": "tutorials/standard-conditions",
+    },
+    "integrations/energyplus-python": {
+        "what-energyplus-python-plugins-are": "integrations/index#integration-vocabulary",
+        "api-reference": "api/support/integrations",
+    },
+    "integrations/fmu": {
+        "fmi-and-fmu-in-one-minute": "integrations/index#integration-vocabulary",
+        "compatible-host-examples": "integrations/index#fmu-hosts",
+        "api-reference": "api/support/integrations",
     },
     "validation/defaults": {
         "compressor-efficiency": "validation/compressor-maps",
@@ -319,13 +394,51 @@ moved_sections = {
 # too. Each old id, mapped to the id of the renamed heading, stays on the heading as a second id
 # (``_keep_renamed_ids``), so a bookmark of the heading still opens it.
 renamed_sections = {
-    "concepts/models/gshpb": {
-        "stc-preheat": "the-solar-preheat-circuit",
-        "stc-tank-loop": "the-solar-tank-loop",
-        "pv-ess": "solar-power-and-a-battery",
+    "concepts/models/gshp": {"cop-boundary": "what-the-cop-includes"},
+    "concepts/models/ashp": {
+        "cop-boundary": "what-the-power-and-the-cop-include",
+        "source-side-mechanics": "fans-and-air",
+        "sink-side-mechanics": "fans-and-air",
+        "frost-and-defrost": "wet-outdoor-coil-heating",
+        "references": "coils-in-humid-air",
     },
     "integrations/energyplus-python": {"input-output-boundary": "inputs-and-outputs"},
     "integrations/fmu": {"input-output-boundary": "inputs-and-outputs"},
+}
+
+# Figures and tables whose only address was the number Sphinx gives a caption without a name (id1, id2, …), and
+# headings that linked to such a number in the page's list of contents. A number passes to another caption as soon as
+# one is added, taken out or named. Each published number stays, as a second id, on the figure, table or section that
+# shows its content now (``_keep_renamed_ids``); those whose content left the page are in ``moved_sections``. The
+# build refuses a number that a caption of the page has again: give that caption a ``:name:``.
+renumbered_captions = {
+    "concepts/shared/ground-response": {
+        "id2": "ground-step-response-chart",
+        "id3": "ground-step-response-chart",
+        "id8": "ground-step-response-chart",
+        "id9": "ground-step-response-chart",
+        "id10": "ground-cycling-chart",
+        "id11": "ground-cycling-chart",
+        "id12": "ground-cycling-chart",
+        "id15": "the-steady-model",
+        "id16": "dynamic-borehole-model",
+        "id18": "references",
+        "id19": "api",
+    },
+    "getting-started/first-dynamic-simulation": {"id1": "first-day-run"},
+    "models/index": {"id1": "source-sink-matrix"},
+    "tutorials/borehole-field": {"id1": "borehole-field-arguments", "id2": "borehole-fields-result"},
+    "tutorials/swap-refrigerant": {"id1": "refrigerant-cycles"},
+    "tutorials/visualize-the-cycle": {"id1": "solved-cycle-diagrams", "id2": "solved-cycle-diagrams"},
+    "validation/defaults": {
+        "id3": "defaults-example",
+        "id4": "defaults-displacement",
+        "id5": "defaults-example",
+        "id6": "defaults-airflow-laws",
+        "id7": "defaults-fan-airflow",
+    },
+    "validation/index": {"id2": "catalogue-coverage"},
+    "validation/part-load": {"id1": "part-load-chart", "id2": "part-load-air-chart"},
 }
 
 # -- 404 page -----------------------------------------------------------------
@@ -442,7 +555,7 @@ def _keep_moved_sections(app: Sphinx, doctree: nodes.document, docname: str) -> 
     for anchor, target in moved.items():
         if anchor in doctree.ids:
             if re.fullmatch(r"id\d+", anchor):
-                continue  # a numbered id the page gave something else since: that element keeps it
+                raise ValueError(f"{docname}#{anchor} was a caption that left; name the one that has its number now")
             raise ValueError(f"{docname}#{anchor} is still on the page; drop it from moved_sections")
         page, _, fragment = target.partition("#")
         pages.setdefault(page, []).append((anchor, fragment))
@@ -456,7 +569,7 @@ def _keep_moved_sections(app: Sphinx, doctree: nodes.document, docname: str) -> 
 
 
 def _keep_renamed_ids(app: Sphinx, doctree: nodes.document) -> None:
-    """Give each renamed heading of ``renamed_sections`` its old id as a second id."""
+    """Keep each old id of ``renamed_sections`` and ``renumbered_captions`` as a second id of what it names now."""
     docname = app.env.docname
     for old, new in renamed_sections.get(docname, {}).items():
         section = doctree.ids.get(new)
@@ -466,6 +579,30 @@ def _keep_renamed_ids(app: Sphinx, doctree: nodes.document) -> None:
             raise ValueError(f"{docname}#{old} is still on the page; drop it from renamed_sections")
         section["ids"].append(old)
         doctree.ids[old] = section
+    for old, new in renumbered_captions.get(docname, {}).items():
+        shown = doctree.ids.get(new)
+        if shown is None:
+            raise ValueError(f"{docname}#{new} is not on the page; fix renumbered_captions")
+        if old in doctree.ids:
+            raise ValueError(f"{docname}#{old} is on the page again; name the caption that has this number now")
+        shown["ids"].append(old)
+        doctree.ids[old] = shown
+
+
+#: Marks a heading of a docstring until the page is read.
+_DOCSTRING_HEADING = "docstring-heading"
+
+
+def _address_docstring_headings(_app: Sphinx, doctree: nodes.document) -> None:
+    """Give each heading that ``_head_with_rubrics`` set the id of a section of its name, unless the page has it."""
+    for rubric in doctree.findall(nodes.rubric):
+        if _DOCSTRING_HEADING not in rubric["classes"]:
+            continue
+        rubric["classes"].remove(_DOCSTRING_HEADING)
+        anchor = nodes.make_id(rubric.astext())
+        if anchor and anchor not in doctree.ids:
+            rubric["ids"].append(anchor)
+            doctree.ids[anchor] = rubric
 
 
 def _viewcode_definitions(_app: Sphinx, module: str, _fullname: str) -> str | None:
@@ -553,7 +690,8 @@ def _current_signature(
     """Sign a model with its current arguments; the older ones get their own table.
 
     The arguments after the first older one are marked keyword-only: the signature as shown no longer gives
-    their positions.
+    their positions. The entry of the constructor stands below the one of its class and tables the same arguments,
+    so it does not list them again.
     """
     model = _documented_model(what, name, obj)
     if model is None:
@@ -562,6 +700,8 @@ def _current_signature(
 
     import tmhp
 
+    if what == "method" and _tables_its_constructor("class", getattr(tmhp, model)):
+        return "(…)", None
     older = _older_arguments(model)
     parameters: list[inspect.Parameter] = []
     keyword_only = False
@@ -654,6 +794,34 @@ def _constructor_tables(_app: Sphinx, what: str, name: str, _obj: object, _optio
         ]
 
 
+#: Stands for the colon of an attribute's first line while napoleon reads it.
+_COLON = "\ue000"
+
+
+def _hide_colon(_app: Sphinx, what: str, _name: str, _obj: object, _options: object, lines: list[str]) -> None:
+    """Keep napoleon from reading "Failure reason: the cycle has no solution." as a type and its description."""
+    if what in {"attribute", "data", "property"} and lines:
+        lines[0] = lines[0].replace(":", _COLON)
+
+
+def _show_colon(_app: Sphinx, _what: str, _name: str, _obj: object, _options: object, lines: list[str]) -> None:
+    lines[:] = [line.replace(_COLON, ":") for line in lines]
+
+
+def _head_with_rubrics(_app: Sphinx, what: str, _name: str, _obj: object, _options: object, lines: list[str]) -> None:
+    """Set the underlined headings of a class or a function as rubrics: no section can stand inside an entry.
+
+    Napoleon has replaced the headings it knows ("Parameters", "Notes") by then.
+    """
+    if what == "module":
+        return
+    for i in range(len(lines) - 1, 0, -1):
+        heading = lines[i - 1]
+        alone = i == 1 or not lines[i - 2].strip()
+        if alone and heading[:1].strip() and re.fullmatch(r"([-=~])\1{2,}", lines[i].rstrip()):
+            lines[i - 1 : i + 1] = [f".. rubric:: {heading.strip()}", f"   :class: {_DOCSTRING_HEADING}", ""]
+
+
 def _tables_its_constructor(what: str, obj: object) -> bool:
     """Whether a documented class is a model whose constructor docstring groups its arguments."""
     if what != "class" or getattr(obj, "__name__", "") not in _DEPRECATED_SCOPES:
@@ -691,25 +859,6 @@ def _check_public_api(app: Sphinx, env: BuildEnvironment) -> None:
         logging.getLogger(__name__).warning("Missing public TMHP references: %s", ", ".join(missing))
 
 
-def _index_result_keys(app: Sphinx, doctree: nodes.document) -> None:
-    """Give the result dictionary static row anchors and searchable, unit-bearing names."""
-    if app.env.docname != "results/result-keys":
-        return
-    standard = app.env.get_domain("std")
-    for table in doctree.findall(nodes.table):
-        if not {"key-index", "state-index"}.intersection(table["classes"]):
-            continue
-        for row in next(table.findall(nodes.tbody)).findall(nodes.row):
-            # State-point rows list all four properties. Other rows list keys in column one.
-            source = row if "state-index" in table["classes"] else row[0]
-            for key in source.findall(nodes.literal):
-                name = key.astext()
-                if not row["ids"]:
-                    # Match reference.js so existing links into the dictionary still work.
-                    row["ids"].append("key-" + re.sub(r"[^a-zA-Z0-9_]+", "-", name).rstrip("-"))
-                standard.note_object("result-key", name, row["ids"][0])
-
-
 def _add_page_assets(app: Sphinx, pagename: str, _template: str, _context: dict, _doctree: object) -> None:
     """Let Sphinx version each asset and load dependencies before their widgets."""
     assets = _PAGE_ASSETS.get(pagename)
@@ -722,19 +871,24 @@ def _add_page_assets(app: Sphinx, pagename: str, _template: str, _context: dict,
 
 def setup(app: Sphinx) -> None:
     """Keep navigation, search and page assets in sync with the published documents."""
-    app.add_object_type("result-key", "result-key", objname="Result key")
     app.add_object_type("model-parameter", "model-parameter", objname="Model parameter")
     app.add_directive("deprecated-arguments", _DeprecatedArguments)
+    # The pages are read again when one of these tables changes.
+    for table in ("moved_sections", "renamed_sections", "renumbered_captions"):
+        app.add_config_value(table, {}, "env", dict)
     # Before sphinx-autodoc-typehints (500) for the signature, after it for the fields it adds.
     app.connect("autodoc-process-signature", _current_signature, priority=400)
     app.connect("autodoc-process-docstring", _drop_older_argument_fields, priority=600)
     # Before napoleon and sphinx-autodoc-typehints (500), and after them.
     app.connect("autodoc-process-docstring", _constructor_tables, priority=400)
     app.connect("autodoc-process-docstring", _drop_type_fields, priority=600)
+    app.connect("autodoc-process-docstring", _hide_colon, priority=400)
+    app.connect("autodoc-process-docstring", _show_colon, priority=600)
+    app.connect("autodoc-process-docstring", _head_with_rubrics, priority=600)
     app.connect("viewcode-follow-imported", _viewcode_definitions)
     app.connect("doctree-read", _index_api)
-    app.connect("doctree-read", _index_result_keys)
     app.connect("doctree-read", _keep_renamed_ids)
+    app.connect("doctree-read", _address_docstring_headings)
     app.connect("env-updated", _check_public_api)
     app.connect("doctree-resolved", _keep_model_bookmarks)
     app.connect("doctree-resolved", _keep_moved_sections)

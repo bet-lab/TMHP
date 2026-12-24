@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <circle class="dw-box" cx="36" cy="36" r="32"/>
+  <circle class="dw-wash is-context" cx="36" cy="36" r="32"/>
+  <circle class="dw-box" cx="26" cy="36" r="6.4"/>
+  <circle class="dw-wash is-water" cx="26" cy="36" r="5.2"/>
+  <circle class="dw-line" cx="26" cy="36" r="5.8"/>
+  <circle class="dw-box" cx="46" cy="36" r="6.4"/>
+  <circle class="dw-wash is-water" cx="46" cy="36" r="5.2"/>
+  <circle class="dw-line" cx="46" cy="36" r="5.8"/>
+</svg>

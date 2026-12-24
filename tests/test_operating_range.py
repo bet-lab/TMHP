@@ -15,6 +15,7 @@ import contextlib
 import copy
 import io
 import math
+import re
 import warnings
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -375,14 +376,19 @@ def test_default_tables_name_their_basis():
     assert "A-7/W55" in [c.name for c in AIR_TO_WATER]
 
 
-def test_the_documentation_examples_run():
+def test_the_documentation_examples_print_what_the_page_shows():
     from tests.test_docs_examples import REPO_ROOT, _rst_python_blocks
 
-    page = REPO_ROOT / "docs/source/tutorials/standard-conditions.rst"
-    blocks = [block for block in _rst_python_blocks(page) if "operating_range(" in block]
-    assert len(blocks) == 3
-    for block in blocks:
-        _quiet(exec, compile(block, str(page), "exec"), {})
+    path = REPO_ROOT / "docs/source/tutorials/standard-conditions.rst"
+    blocks = [block for block in _rst_python_blocks(path) if "operating_range(" in block]
+    shown = re.findall(r"\.\. code-block:: text\n\n((?:   .*\n)+)", path.read_text(encoding="utf-8") + "\n")
+    assert len(blocks) == len(shown) == 2
+    for block, output in zip(blocks, shown, strict=True):
+        printed = io.StringIO()
+        with warnings.catch_warnings(), contextlib.redirect_stdout(printed):
+            warnings.simplefilter("ignore")
+            exec(compile(block, str(path), "exec"), {})
+        assert printed.getvalue().split() == output.split()
 
 
 def _plain_attributes(model: Any) -> dict:

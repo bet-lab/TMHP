@@ -307,8 +307,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     the same off row.
 
     **Defaults that follow the capacity.** With only ``hp_capacity`` (and
-    ``ref``) given, the ground side and the indoor airflow are sized from it,
-    so the rating-point COP is the same at every capacity:
+    ``ref``) given, the ground side and the indoor airflow are sized from it.
+    The airflow grows more slowly than the capacity, so a larger machine has
+    a lower COP at its rating point. The defaults:
 
     - loop flow ``ground_flow_ref_lpm``:
       ``0.75 * hp_capacity / (rho c * 3 K)``

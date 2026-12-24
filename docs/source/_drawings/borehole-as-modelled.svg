@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 306">
+  <text class="dw-text dw-strong" x="112" y="16" text-anchor="middle">Cross-section</text>
+  <text class="dw-text dw-strong" x="362" y="16" text-anchor="middle">Equivalent cylinder</text>
+  <text class="dw-text dw-strong" x="640" y="16" text-anchor="middle">U-tube</text>
+  <circle class="dw-wash is-ground" cx="112" cy="150" r="102.48"/>
+  <circle class="dw-box" cx="112" cy="150" r="84"/>
+  <circle class="dw-wash is-context" cx="112" cy="150" r="84"/>
+  <circle class="dw-box" cx="85.75" cy="150" r="16.8"/>
+  <circle class="dw-wash is-water" cx="85.75" cy="150" r="13.65"/>
+  <circle class="dw-line" cx="85.75" cy="150" r="13.65"/>
+  <circle class="dw-box" cx="138.25" cy="150" r="16.8"/>
+  <circle class="dw-wash is-water" cx="138.25" cy="150" r="13.65"/>
+  <circle class="dw-line" cx="138.25" cy="150" r="13.65"/>
+  <path class="dw-line" d="M112 175.2V189.9M138.25 175.2V189.9M112 184.65H138.25"/>
+  <text class="dw-code" x="125.125" y="199.65" text-anchor="middle">D_s</text>
+  <path class="dw-line" d="M112 150L52.6036 90.6036"/>
+  <circle class="dw-fill is-context" cx="112" cy="150" r="2"/>
+  <text class="dw-code" x="83.1742" y="109.174">r_b</text>
+  <text class="dw-small" x="112" y="276.48" text-anchor="middle">grout and two pipes in the ground</text>
+  <circle class="dw-wash is-ground" cx="340" cy="150" r="102.48"/>
+  <circle class="dw-box" cx="340" cy="150" r="84"/>
+  <circle class="dw-wash is-context" cx="340" cy="150" r="84"/>
+  <circle class="dw-box" cx="340" cy="150" r="23.7615"/>
+  <circle class="dw-wash is-water" cx="340" cy="150" r="23.7615"/>
+  <circle class="dw-line" cx="340" cy="150" r="23.7615"/>
+  <path class="dw-line" d="M340 150H472"/>
+  <path class="dw-line dw-dash" d="M472 150h22"/>
+  <circle class="dw-fill is-water" cx="340" cy="150" r="4.5"/>
+  <circle class="dw-fill is-ink" cx="363.762" cy="150" r="4.5"/>
+  <circle class="dw-fill is-ink" cx="385.447" cy="150" r="4.5"/>
+  <circle class="dw-fill is-ink" cx="405.928" cy="150" r="4.5"/>
+  <circle class="dw-box" cx="424" cy="150" r="4.5"/>
+  <circle class="dw-fill is-ground" cx="446" cy="150" r="4.5"/>
+  <circle class="dw-fill is-ground" cx="472" cy="150" r="4.5"/>
+  <path class="dw-line" d="M340 158V180M363.762 158V196M395.688 158V180"/>
+  <text class="dw-small" x="340" y="193" text-anchor="middle">fluid</text>
+  <text class="dw-small" x="363.762" y="209" text-anchor="middle">pipes</text>
+  <text class="dw-small" x="395.688" y="193" text-anchor="middle">grout</text>
+  <path class="dw-line" d="M424 142V80H438"/>
+  <text class="dw-code" x="442" y="84">T_bhe</text>
+  <text class="dw-small" x="442" y="100">wall</text>
+  <text class="dw-small" x="476" y="174" text-anchor="middle">ground</text>
+  <path class="dw-line" d="M340 150L302 112"/>
+  <text class="dw-code" x="301" y="108" text-anchor="middle">r_eq</text>
+  <text class="dw-small" x="362" y="276.48" text-anchor="middle">a filled dot stores heat</text>
+  <rect class="dw-wash is-ground" x="552" y="64" width="176" height="194"/>
+  <path class="dw-line" d="M552 64H728"/>
+  <rect class="dw-box" x="614" y="64" width="52" height="176"/>
+  <rect class="dw-wash is-context" x="614" y="64" width="52" height="176"/>
+  <path class="dw-flow is-water" d="M627 34V213a13 13 0 0 0 26 0V34"/>
+  <path class="dw-head is-water" d="M627 108.2L622.6 100.2L631.4 100.2Z"/>
+  <path class="dw-head is-water" d="M653 96.2L657.4 104.2L648.6 104.2Z"/>
+  <path class="dw-line" d="M594 121.2H611"/>
+  <path class="dw-head is-context" d="M613 121.2L606 125.05L606 117.35Z"/>
+  <path class="dw-line" d="M686 121.2H669"/>
+  <path class="dw-head is-context" d="M667 121.2L674 117.35L674 125.05Z"/>
+  <path class="dw-head is-water" d="M627 157.48L622.6 149.48L631.4 149.48Z"/>
+  <path class="dw-head is-water" d="M653 145.48L657.4 153.48L648.6 153.48Z"/>
+  <path class="dw-line" d="M594 170.48H611"/>
+  <path class="dw-head is-context" d="M613 170.48L606 174.33L606 166.63Z"/>
+  <path class="dw-line" d="M686 170.48H669"/>
+  <path class="dw-head is-context" d="M667 170.48L674 166.63L674 174.33Z"/>
+  <path class="dw-head is-water" d="M627 206.76L622.6 198.76L631.4 198.76Z"/>
+  <path class="dw-head is-water" d="M653 194.76L657.4 202.76L648.6 202.76Z"/>
+  <path class="dw-line" d="M594 219.76H611"/>
+  <path class="dw-head is-context" d="M613 219.76L606 223.61L606 215.91Z"/>
+  <path class="dw-line" d="M686 219.76H669"/>
+  <path class="dw-head is-context" d="M667 219.76L674 215.91L674 223.61Z"/>
+  <text class="dw-code" x="618" y="44" text-anchor="end">T_bhe_f_in</text>
+  <text class="dw-code" x="662" y="44">T_bhe_f_out</text>
+  <text class="dw-small" x="640" y="284.48" text-anchor="middle">fluid takes up heat at every depth</text>
+</svg>

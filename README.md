@@ -126,7 +126,7 @@ Runtime dependencies pulled in automatically:
 
 - [CoolProp](http://www.coolprop.org) · [NumPy](https://numpy.org) · [SciPy](https://scipy.org) · [pandas](https://pandas.pydata.org) · [Matplotlib](https://matplotlib.org)
 - [pvlib](https://pvlib-python.readthedocs.io) (PV / solar thermal subsystems) · [pygfunction](https://github.com/MassimoCimmino/pygfunction) (g-function borehole) · [tqdm](https://tqdm.github.io) (progress bars)
-- [dartwork-mpl](https://github.com/dartworklabs/dartwork-mpl) 0.7.1 to <0.8 for compressor plots and Mollier diagrams.
+- [dartwork-mpl](https://github.com/dartworklabs/dartwork-mpl) (compressor plots and Mollier diagrams)
 
 Optional dev / docs tooling lives behind [PEP 735](https://peps.python.org/pep-0735/) dependency groups, so the runtime install stays lean:
 

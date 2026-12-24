@@ -7,7 +7,7 @@ BUILDDIR      = build
 REPOROOT      = $(abspath $(CURDIR)/..)
 DOCS_DATA_PROFILE ?= full
 
-.PHONY: help Makefile html clean data
+.PHONY: help Makefile html clean data figures
 
 help:
 	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
@@ -32,7 +32,8 @@ DATA_TARGETS = \
 DATA_SCRIPT_SOURCES = $(wildcard $(REPOROOT)/scripts/data/*.py)
 TMHP_SOURCES = $(wildcard $(REPOROOT)/src/tmhp/*.py $(REPOROOT)/src/tmhp/data/*.json)
 CYCLE_SOURCES = $(REPOROOT)/scripts/data/gen_refrigerant_data.py $(REPOROOT)/src/tmhp/calc_util.py \
-                $(REPOROOT)/src/tmhp/mollier_diagram.py $(REPOROOT)/src/tmhp/refrigerant.py
+                $(REPOROOT)/src/tmhp/compressor_efficiency.py $(REPOROOT)/src/tmhp/mollier_diagram.py \
+                $(REPOROOT)/src/tmhp/refrigerant.py
 BUILD_INPUTS = $(REPOROOT)/uv.lock $(REPOROOT)/pyproject.toml
 # The site's validation data is now derived from the parity harness output
 # rather than recomputed here, so it depends on the results CSVs. Rerun
@@ -60,8 +61,14 @@ endif
 
 # Only the solver output is cached. Regenerate the browser files after any
 # cache restore, including when a previous build used another profile.
-data: $(DATA_TARGETS)
+data: $(DATA_TARGETS) figures
 	cd "$(REPOROOT)" && $(PYTHON) -m scripts.data.split_cycle_data "$(CYCLE_DATA_JSON)"
+
+# The command computes the figures whose sources, the library included, changed since docs/build/figures.json
+# was written, and leaves the others alone. A data file changes only where a number of it moved, so neither
+# checkout times nor an edit to the text can publish numbers of another version.
+figures:
+	cd "$(REPOROOT)" && $(PYTHON) -m scripts.data.figures
 
 # Prevent the generic Sphinx builder pattern below from treating Python source
 # prerequisites as make targets when those files are older than this Makefile.

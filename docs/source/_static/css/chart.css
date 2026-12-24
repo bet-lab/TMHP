@@ -1,0 +1,152 @@
+/* The documentation's charts. A colour names a quantity and keeps it on every page.
+ *
+ * Checked for contrast and for colour-blind readers, in both themes, in the groups that may share a plot: heat +
+ * power + water, water + ground, ink with heat, water or ground, and context with any of them. Two pairs may not:
+ * heat and ground are one colour to red-green colour-blind readers, ink and power nearly so to everybody. */
+.tmhp-chart, .tmhp-drawing {
+    --tc-heat: #c2410c;
+    --tc-power: #7443b8;
+    --tc-water: #007fa3;
+    --tc-ground: #5d7c0f;
+    --tc-ink: #4540ad;
+    --tc-context: #949494;
+    --tc-text: var(--sy-c-text, #1c2024);
+    --tc-muted: var(--gray-11, #505968);
+    --tc-line: var(--gray-5, #e0e1e6);
+    --tc-edge: var(--gray-7, #cdced6);
+    --tc-bg: var(--sy-c-background, white);
+    --tc-wash: #eef0ff;
+    /* Five curves that follow one quantity from low to high, such as the outdoor temperature. */
+    --tc-step-1: #8f89e2;
+    --tc-step-2: #7169d0;
+    --tc-step-3: #554dba;
+    --tc-step-4: #3c3494;
+    --tc-step-5: #221c5e;
+    /* One hue from little to much, for a value shown as a filled area. */
+    --tc-ramp-1: #e9eaff;
+    --tc-ramp-2: #cccdfa;
+    --tc-ramp-3: #abaaf0;
+    --tc-ramp-4: #8983de;
+    --tc-ramp-5: #675fc8;
+    --tc-ramp-6: #4540ad;
+}
+.tmhp-chart {
+    container-type: inline-size;
+    margin: 1.75rem 0;
+    color: var(--tc-text);
+    font-size: 14px;
+    line-height: 1.5;
+}
+html.dark :is(.tmhp-chart, .tmhp-drawing) {
+    --tc-heat: #e8743b;
+    --tc-power: #9b72ea;
+    --tc-water: #1ab0b5;
+    --tc-ground: #8fa336;
+    --tc-ink: #8f88f0;
+    --tc-context: #767676;
+    --tc-wash: #262548;
+    --tc-step-1: #6660b4;
+    --tc-step-2: #837cd6;
+    --tc-step-3: #a29cf0;
+    --tc-step-4: #c3bffa;
+    --tc-step-5: #e6e4ff;
+    --tc-ramp-1: #232145;
+    --tc-ramp-2: #343062;
+    --tc-ramp-3: #4a4588;
+    --tc-ramp-4: #645eb2;
+    --tc-ramp-5: #857ed8;
+    --tc-ramp-6: #aca6f5;
+}
+.tmhp-chart, .tmhp-chart * { box-sizing: border-box; }
+.tc-view { position: relative; font-variant-numeric: tabular-nums; }
+.tc-view:not(:has(svg)) { min-height: 280px; }
+.has-failed .tc-view { min-height: 0; color: var(--tc-muted); }
+
+.tc-plot { display: block; max-width: 100%; overflow: visible; }
+.tc-plot text { fill: var(--tc-muted); font-size: 12px; }
+.tc-plot .tc-name { font-size: 13px; }
+.tc-plot .tc-note { fill: var(--tc-text); font-size: 12.5px; }
+.tc-plot .tc-note-back { stroke: var(--tc-bg); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+.tc-grid line { stroke: var(--tc-line); }
+.tc-axis, .tc-tick line { stroke: var(--tc-edge); }
+.tc-series { fill: none; stroke: var(--tc); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.tc-dash { stroke-dasharray: 6 4; }
+.tc-area { fill: var(--tc); opacity: .18; stroke: none; }
+.tc-point { fill: var(--tc); fill-opacity: .7; stroke: var(--tc-bg); stroke-width: .75; }
+.tc-ring { fill: none; stroke: var(--tc-text); stroke-width: 1.5; }
+.tc-bar { fill: var(--tc); }
+.tc-rail { stroke: var(--tc-line); }
+.tc-tick-mark { stroke: var(--tc-text); stroke-width: 2; }
+.tc-open { fill: var(--tc-bg); stroke: var(--tc); stroke-width: 2; }
+.tc-plot .tc-row { fill: var(--tc-text); font-size: 13.5px; font-weight: 600; }
+.tc-plot .tc-in-bar { fill: var(--tc-bg); font-size: 12px; font-weight: 600; }
+.tc-limit { stroke: var(--tc-muted); stroke-dasharray: 4 4; }
+.tc-mark { stroke: var(--tc-muted); stroke-dasharray: 2 3; }
+.tc-band { fill: var(--tc-ink); opacity: .09; }
+.tc-cursor { fill: var(--tc-text); }
+.tc-cursor-step { fill: var(--tc-ink); opacity: .16; }
+.tc-dot { fill: var(--tc); stroke: var(--tc-bg); stroke-width: 2; }
+
+.tc-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 14px; }
+.tc-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
+.tc-choice legend { padding: 0; margin-bottom: 4px; font-size: 13px; color: var(--tc-muted); }
+.tc-choice > div { display: flex; flex-wrap: wrap; width: fit-content; border: 1px solid var(--tc-edge); border-radius: 7px; overflow: hidden; }
+/* The choices fill each line they run over, and the frame hides the outer half of their rules. */
+.tc-choice label { position: relative; display: block; flex: 1 1 auto; margin: -1px 0 0 -1px; border: solid var(--tc-edge); border-width: 1px 0 0 1px; cursor: pointer; }
+.tc-choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.tc-choice span { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 13px; font-size: 14px; }
+.tc-choice input:hover + span { background: var(--gray-3, #f2f3f5); }
+.tc-choice input:checked + span { background: var(--tc-wash); color: var(--tc-ink); font-weight: 600; }
+html.dark .tc-choice input:checked + span { color: #c0baff; }
+.tc-choice input:focus-visible + span { outline: 2px solid var(--tc-ink); outline-offset: -2px; }
+
+.yue .tc-legend, .tc-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; }
+.yue .tc-legend li, .tc-legend li { display: flex; align-items: center; gap: 7px; margin: 0; padding: 0; }
+.tc-legend li::before { content: none; }
+.tc-key { flex: none; width: 16px; height: 0; border-top: 3px solid var(--tc); border-radius: 2px; }
+.tc-key-dash { border-top: 2px dashed var(--tc); border-radius: 0; }
+.tc-key-fill { height: 12px; width: 12px; border: 0; background: var(--tc); border-radius: 3px; }
+.tc-key-tick { width: 0; height: 14px; border: 0; border-inline-start: 2px solid var(--tc-text); border-radius: 0; }
+.tc-key-open { height: 10px; width: 10px; border: 2px solid var(--tc); border-radius: 50%; }
+.tc-key-dot { height: 10px; width: 10px; border: 0; background: var(--tc); border-radius: 50%; }
+
+/* The readings stand above each plot, and one slider under the last of them moves the cursor. Its script sets its ends. */
+.yue .tc-now-line, .tc-now-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 0 0 6px; font-size: 14px; color: var(--tc-muted); }
+.tc-now { font-size: 18px; font-weight: 600; color: var(--tc-text); }
+.yue .tc-head, .tc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 18px; margin: 0; font-size: 13.5px; line-height: 1.6; }
+.tc-head-name { font-weight: 600; }
+.tc-reading { display: inline-flex; align-items: baseline; gap: 7px; white-space: pre; color: var(--tc-muted); }
+.tc-reading .tc-key { align-self: center; }
+.tc-reading .tc-room { color: var(--tc-text); font-weight: 600; }
+/* A text that changes with the cursor lies on the longest one it can be, which is not seen and keeps the room. */
+.tc-room { display: inline-grid; }
+.tc-room > *, .tc-room::before { grid-area: 1 / 1; font: inherit; }
+.tc-room::before { content: attr(data-longest); visibility: hidden; }
+.tc-panel + .tc-panel { margin-top: 6px; }
+.tc-plots { display: grid; gap: 6px 24px; }
+.tc-plots > .tc-panel + .tc-panel { margin-top: 0; }
+.tc-holder { cursor: crosshair; user-select: none; }
+.tc-slider input { display: block; width: 100%; height: 40px; margin: 0; accent-color: var(--tc-ink); cursor: ew-resize; }
+.tc-slider input:focus-visible { outline: 2px solid var(--tc-ink); outline-offset: -2px; border-radius: 4px; }
+
+.tc-table { margin-top: 8px; font-size: 13px; }
+.tc-table summary { width: fit-content; padding: 6px 0; color: var(--tc-muted); cursor: pointer; }
+.tc-table summary:hover { color: var(--tc-text); }
+.tc-table summary:focus-visible, .tc-scroll:focus-visible { outline: 2px solid var(--tc-ink); outline-offset: 2px; }
+.tc-scroll { max-height: 340px; overflow: auto; border: 1px solid var(--tc-line); border-radius: 6px; }
+.tc-scroll table { width: 100%; margin: 0; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tc-scroll :is(th, td) { padding: 6px 12px; text-align: right; white-space: nowrap; border: 0; border-bottom: 1px solid var(--tc-line); }
+.tc-scroll :is(th, td):first-child { text-align: left; }
+.tc-scroll th { position: sticky; top: 0; background: var(--tc-bg); font-weight: 600; white-space: normal; vertical-align: bottom; }
+
+.yue .tmhp-chart figcaption, .tmhp-chart figcaption { margin-top: 10px; font-size: 14px; line-height: 1.6; text-align: left; color: var(--tc-muted); }
+.tmhp-chart figcaption > p { margin: 0; }
+.tmhp-chart figcaption > p + p { margin-top: 6px; }
+
+@container (max-width: 480px) {
+    .tc-controls { gap: 10px; }
+    .tc-choice span { padding: 0 11px; }
+}
+@media print {
+    .tc-controls, .tc-slider, .tc-table { display: none; }
+}

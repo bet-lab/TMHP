@@ -42,7 +42,11 @@ with CoolProp (propane):
 with :math:`h_2` from the measured discharge temperature. :math:`\eta_v` is
 the delivered fraction of the swept volume, :math:`\eta_{ov}` the overall
 efficiency, and :math:`f_{loss}` the share of the electrical input that leaves
-the compressor as heat instead of reaching the gas. A model uses the three
+the compressor as heat instead of reaching the gas. State 1 is the gas at the
+measured suction temperature. The heating of the gas inside the shell, before
+it is compressed, is therefore part of :math:`\eta_v` and :math:`\eta_{ov}` and
+is not added to the suction superheat of a model
+(:doc:`/concepts/shared/compressor`). A model uses the three
 maps as they are: :math:`\eta_v` sets the mass flow, :math:`\eta_{ov}` the
 electrical input and :math:`f_{loss}` the heat that leaves the shell::
 

@@ -6,8 +6,10 @@ the subsystems are pure physics):
 1. PV generation  → ``pv.calc_performance()`` (array output ``E_pv_out``, then the
    charge controller: ``E_ctrl_out = eta_ctrl · E_pv_out``)
 2. DC routing of ``E_ctrl_out``:
-   - PV surplus   → ``ess.charge()``; leftover → dump
-   - PV deficit   → ``ess.discharge()``; leftover →  grid import
+
+   - PV surplus → ``ess.charge()``; leftover → dump
+   - PV deficit → ``ess.discharge()``; leftover → grid import
+
 3. Inverter conversion loss applied to the DC supply (PV direct + battery discharge)
 4. Grid import covers any remaining AC shortfall
 
@@ -60,9 +62,9 @@ class GSHPB_PV_ESS(GroundSourceHeatPumpBoiler):
     Parameters
     ----------
     pv : PhotovoltaicSystem
-        Pure-physics PV + charge-controller model.
-    ess : EnergyStorageSystem
-        Pure-physics battery model with ``charge()`` / ``discharge()``.
+        PV array and charge controller, site and clock.
+    ess : EnergyStorageSystem, optional
+        Battery: capacity, limits and efficiencies. The default battery when left out.
     eta_inv : float
         Inverter DC→AC efficiency [–], ``0 < eta_inv <= 1``.
     T_inv_K : float

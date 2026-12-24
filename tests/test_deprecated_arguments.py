@@ -22,12 +22,11 @@ from tmhp import (
     GSHPB_STC_preheat,
     GSHPB_STC_routed,
     GSHPB_STC_tank,
-    PhotovoltaicSystem,
-    SolarThermalCollector,
     WaterSourceHeatPumpBoiler,
 )
 from tmhp._deprecated_arguments import DEPRECATED_ARGUMENTS, deprecation_message
 from tmhp.hx_fan import SINGLE_ZONE_VAV_COEFFICIENTS
+from tmhp.subsystems import PhotovoltaicSystem, SolarThermalCollector
 
 from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
 
@@ -112,6 +111,23 @@ def test_an_older_argument_warns_once_and_reaches_its_current_one(scope, argumen
     assert deprecations[0].filename == __file__
     if len(argument.use) == 1 and not argument.note:
         assert getattr(model, argument.use[0]) == value
+
+
+@pytest.mark.parametrize(
+    ("cls", "name", "condensing"),
+    [
+        (AirSourceHeatPump, "UA_ou_evap_rated", "UA_ou_rated"),
+        (GroundSourceHeatPump, "UA_ground_evap_rated", "UA_ground_rated"),
+    ],
+    ids=["ASHP", "GSHP"],
+)
+def test_an_evaporator_conductance_says_it_serves_both_roles(cls, name: str, condensing: str) -> None:
+    """Given alone, an evaporator conductance also sets the condenser's, and its warning says so."""
+    model, deprecations = _build(cls, hp_capacity=8000.0, **{name: 500.0})
+    assert (getattr(model, name), getattr(model, condensing)) == (500.0, 500.0)
+    assert len(deprecations) == 1
+    assert "A value for one role of the" in str(deprecations[0].message)
+    assert str(deprecations[0].message).endswith("serves both roles.")
 
 
 #: The older names of a fan's rated airflow and the argument each one stands for.

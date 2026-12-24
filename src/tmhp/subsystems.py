@@ -122,6 +122,15 @@ def _construction_loss_coefficient(h_o: float, h_r: float, k_ins: float, x_air: 
     return 1.0 / R1 + 1.0 / R2
 
 
+def _radiation_entropy(G_beam: float, G_diffuse: float) -> float:
+    """Entropy flux [W/(m²·K)] of beam and diffuse irradiance [W/m²] on a surface: ``k·G^0.9`` each.
+
+    Below 1 W/m² each part keeps the entropy per watt it has at 1 W/m² (``k·G``). ``G^0.9`` falls more slowly
+    than ``G``, so the correlation carried on to darkness gives dawn light an exergy ``G - s·T0`` below zero.
+    """
+    return float(k_D * min(G_beam, G_beam**0.9) + k_d * min(G_diffuse, G_diffuse**0.9))
+
+
 class _SunFacingSurface:
     """Site, clock and plane-of-array transposition shared by collector and PV array.
 
@@ -583,7 +592,7 @@ class SolarThermalCollector(_SunFacingSurface):
         Q_sol_stc = A * S
         # Radiation entropy of the incident beam and diffuse parts, carried in
         # proportion to the absorbed share (as the PV array does with alp_pv).
-        s_in = k_D * p["beam"] ** 0.9 + k_d * (p["sky"] + p["ground"]) ** 0.9
+        s_in = _radiation_entropy(p["beam"], p["sky"] + p["ground"])
         S_sol_stc = Q_sol_stc * s_in / G_T if G_T > 0 else 0.0
         X_sol_stc = Q_sol_stc - S_sol_stc * T0_K
 
@@ -655,6 +664,12 @@ class PhotovoltaicSystem(_SunFacingSurface):
     of the step (:meth:`plane_irradiance`; site and clock as for
     :class:`SolarThermalCollector`), less the reflection at the module glass
     (ASHRAE incidence-angle modifier ``b0_pv``, 0.05 as pvlib's default).
+
+    The cell turns the share ``eta_pv·(1 - beta_pv·(T_pv - T_ref_pv_K))`` of
+    that irradiance into electricity and gives the rest of what it absorbs
+    (``alp_pv``) to the outdoor air through both faces, ``h_o`` each. The two
+    are solved together: the reported ``eta_pv`` is the efficiency at the
+    reported ``T_pv_K``, held between 0 and ``alp_pv``.
 
     The public API:
 
@@ -743,16 +758,26 @@ class PhotovoltaicSystem(_SunFacingSurface):
         I_sol = G_b + G_d
 
         # ── PV Cell ──────────────────────────────────────────────
-        T_pv_K_approx = T0 + (I_sol * (self.alp_pv - self.eta_pv)) / (2.0 * self.h_o)
+        # One cell state satisfies the heat balance, 2·h_o·(T_pv - T0) = I_sol·(alp_pv - eta), and the
+        # efficiency law, eta = eta_pv·(1 - beta_pv·(T_pv - T_ref_pv)): both are linear, so eta is
+        # eta_dark (all absorbed irradiance turned to heat) raised by the cooling the output itself brings.
+        # The limits, 0 and alp_pv, are settled first, so the last branch always divides by a positive number.
+        dT_per_eta = I_sol / (2.0 * self.h_o)
+        eta_dark = self.eta_pv * (1.0 - self.beta_pv * (T0 + self.alp_pv * dT_per_eta - self.T_ref_pv_K))
+        uncooled = 1.0 - self.eta_pv * self.beta_pv * dT_per_eta
+        if eta_dark <= 0.0:
+            eta_pv_actual = 0.0
+        elif eta_dark >= self.alp_pv * uncooled:
+            eta_pv_actual = self.alp_pv
+        else:
+            eta_pv_actual = eta_dark / uncooled
 
-        eta_pv_actual = self.eta_pv * (1.0 - self.beta_pv * (T_pv_K_approx - self.T_ref_pv_K))
-        eta_pv_actual = max(0.0, min(self.alp_pv, eta_pv_actual))
-
-        T_pv_K = T0 + (I_sol * (self.alp_pv - eta_pv_actual)) / (2.0 * self.h_o)
+        q_l_pv = I_sol * (self.alp_pv - eta_pv_actual)  # heat to the air through both faces [W/m²]
+        T_pv_K = T0 + q_l_pv / (2.0 * self.h_o)
         E_pv_out = self.A_pv * eta_pv_actual * I_sol
-        Q_l_pv = 2.0 * self.A_pv * self.h_o * (T_pv_K - T0)
+        Q_l_pv = self.A_pv * q_l_pv
 
-        s_sol = k_D * (G_b**0.9) + k_d * (G_d**0.9)
+        s_sol = _radiation_entropy(G_b, G_d)
         S_sol = self.A_pv * self.alp_pv * s_sol
         S_l_pv = (1.0 / T_pv_K) * Q_l_pv if T_pv_K > 0 else 0.0
         S_g_pv = S_l_pv - S_sol  # S_pv_out = 0 (electricity)

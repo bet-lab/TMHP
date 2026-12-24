@@ -32,8 +32,8 @@ depend on the style (#258): every linear axis, the colour bars included, has
 an explicit ``(min, max, interval)`` with ticks at both ends; tick labels carry only the decimals the
 interval needs; percent is written ``(%)`` and physical units ``[unit]``;
 titles name quantities in words; a colour bar stands upright to the right of
-its panel, placed from the panel's final position, and shows its two end
-values only, with no triangular ends.
+its panel, moves with it, and shows its two end values only, with no
+triangular ends.
 """
 
 from __future__ import annotations
@@ -58,9 +58,11 @@ if TYPE_CHECKING:
     import pandas as pd
     from matplotlib.axes import Axes
     from matplotlib.cm import ScalarMappable
+    from matplotlib.contour import QuadContourSet
     from matplotlib.figure import Figure
     from matplotlib.text import Text
     from matplotlib.ticker import Formatter
+    from matplotlib.transforms import Bbox
 
 __all__ = [
     "DEFAULT_T_EVAP_C",
@@ -96,6 +98,8 @@ _PEAK_SIZE = 22.0
 _POINT_SIZE = 4.5
 #: Every how many pressure-ratio ticks carries a number (a tick at every whole number either way).
 _PR_LABEL_EVERY = 2
+#: Least gap [em] between two contour labels; closer than this, two numbers read as one.
+_LINE_LABEL_GAP_EM = 0.35
 #: Symbols with a rendered subscript. ``\mathregular`` draws them in the text's own font and
 #: weight: plain mathtext would take its fonts from the rcParams at draw time, after the
 #: preset is gone (DejaVu Sans, heavier than the preset's light Roboto).
@@ -130,6 +134,10 @@ _COLOURBAR_STYLE = "full-height-top"
 #: Gap between a panel and its colour bar, and between the bar and its end values and label [pt].
 _COLOURBAR_GAP_PT = 6.0
 _COLOURBAR_PAD_PT = 3.0
+#: Space between the two rows of the map, as a share of a panel's height, and between a row's heading and
+#: the panel title below it [pt].
+_MAP_ROW_SPACE = 0.52
+_HEADING_GAP_PT = 4.0
 
 
 @dataclass(frozen=True)
@@ -400,16 +408,14 @@ def _pin_tick_style(fig: Figure) -> None:
                 )
 
 
-def _finish(fig: Figure, *, right_pt: float = 0.0) -> None:
-    """Pin the tick style, then fit the layout (dartwork-mpl ``simple_layout``) with a small margin.
-
-    ``right_pt`` more is kept free at the right edge (room for colour bars placed after the layout).
-    """
+def _finish(fig: Figure) -> None:
+    """Pin the tick style, then fit the layout (dartwork-mpl ``simple_layout``) with a small margin."""
     dm = _dm()
+    margin = dm.pt(_MARGIN_PT)
     _pin_tick_style(fig)
-    dm.simple_layout(fig, margin=dm.pt(_MARGIN_PT), mr=dm.pt(_MARGIN_PT + right_pt))
+    dm.simple_layout(fig, margin=margin)
     if _separate_corner_ticks(fig):
-        dm.simple_layout(fig, margin=dm.pt(_MARGIN_PT), mr=dm.pt(_MARGIN_PT + right_pt))
+        dm.simple_layout(fig, margin=margin)
 
 
 def _separate_corner_ticks(fig: Figure, max_extra_pt: float = 8.0) -> bool:
@@ -436,55 +442,33 @@ def _separate_corner_ticks(fig: Figure, max_extra_pt: float = 8.0) -> bool:
     return changed
 
 
-def _text_width_pt(fig: Figure, text: str, fontsize: float) -> float:
-    """Width [pt] ``text`` takes when drawn at ``fontsize`` in ``fig``."""
-    t = fig.text(0.0, 0.0, text, fontsize=fontsize)
-    width = t.get_window_extent().width * 72.0 / fig.dpi
-    t.remove()
-    return float(width)
-
-
-def _colourbar_room_pt(fig: Figure, panel_width_pt: float, spec: AxisSpec) -> float:
-    """Room [pt] right of a panel that a :func:`_add_colourbar` bar, its end values and its upright label take."""
-    fontsize = float(_plt().rcParams["ytick.labelsize"])
-    _, width_ratio, _ = _COLOURBAR_STYLES[_COLOURBAR_STYLE]
-    fmt = _percent_formatter(spec[2], spec[0])
-    values = max(_text_width_pt(fig, fmt(v), fontsize) for v in spec[:2])
-    bar = width_ratio * panel_width_pt
-    slack = 1.0
-    # the label stands upright beside the end values: one line height wide
-    label_height = 1.2 * fontsize
-    return _COLOURBAR_GAP_PT + bar + _COLOURBAR_PAD_PT + values + _COLOURBAR_PAD_PT + label_height + slack
-
-
-def _add_colourbar(fig: Figure, ax: Axes, mappable: ScalarMappable, spec: AxisSpec, label: str) -> Axes:
+def _add_colourbar(ax: Axes, mappable: ScalarMappable, spec: AxisSpec, label: str) -> Axes:
     """An upright colour bar right of ``ax`` in the :data:`_COLOURBAR_STYLE` style; returns its axes.
 
-    Placed from the final position of ``ax`` (call it after the layout). It
-    shows the two end values of ``spec`` = ``(min, max, max - min)``, which must
+    The bar is an inset of ``ax``: it keeps its place beside the panel when
+    the layout moves the panel, and the layout counts it as part of the panel.
+    It shows the two end values of ``spec`` = ``(min, max, max - min)``, which must
     be the colour range of ``mappable``, in percent, with no tick lines, and
     ``label`` as one upright line centred on the bar, right of the end values.
     The bar has no triangular ends.
     """
-    plt = _plt()
+    from matplotlib.transforms import ScaledTranslation
+
     lo, hi, step = spec
     vmin, vmax = cast("tuple[float, float]", (mappable.norm.vmin, mappable.norm.vmax))
     if not (math.isclose(step, hi - lo) and np.allclose([vmin, vmax], [lo, hi])):
         raise ValueError(f"colour bar spec {spec} is not (min, max, max - min) of the colour range")
-    height_ratio, width_ratio, anchor = _COLOURBAR_STYLES[_COLOURBAR_STYLE]
-    fig.canvas.draw()
-    box = ax.get_window_extent()
-    height, width = box.height * height_ratio, box.width * width_ratio
-    y0 = box.y1 - height if anchor == "top" else box.y0
-    x0 = box.x1 + _COLOURBAR_GAP_PT * fig.dpi / 72.0
-    (fx0, fy0), (fx1, fy1) = fig.transFigure.inverted().transform([(x0, y0), (x0 + width, y0 + height)])
-    cax = fig.add_axes((fx0, fy0, fx1 - fx0, fy1 - fy0))
+    height, width, anchor = _COLOURBAR_STYLES[_COLOURBAR_STYLE]
+    fig = cast("Figure", ax.get_figure(root=True))
+    gap = ScaledTranslation(_COLOURBAR_GAP_PT / 72.0, 0.0, fig.dpi_scale_trans)
+    bottom = 1.0 - height if anchor == "top" else 0.0
+    cax = ax.inset_axes((1.0, bottom, width, height), transform=ax.transAxes + gap)
     bar = fig.colorbar(mappable, cax=cax, orientation="vertical", extend="neither")
     bar.set_ticks(_spec_ticks(spec))
     cax.yaxis.set_major_formatter(_percent_formatter(step, lo))
     cax.set_ylim(lo, hi)
     cax.minorticks_off()
-    rc = plt.rcParams
+    rc = _plt().rcParams
     colour = rc["ytick.labelcolor"] if rc["ytick.labelcolor"] != "inherit" else rc["ytick.color"]
     cax.tick_params(
         axis="y", which="both", length=0, pad=_COLOURBAR_PAD_PT, labelsize=rc["ytick.labelsize"], labelcolor=colour
@@ -492,7 +476,57 @@ def _add_colourbar(fig: Figure, ax: Axes, mappable: ScalarMappable, spec: AxisSp
     # one line, turned upright and centred on the bar, right of the end values
     cax.set_ylabel(label, rotation=90, fontsize=rc["ytick.labelsize"], color=colour, labelpad=_COLOURBAR_PAD_PT)
     cax.yaxis.set_label_position("right")
-    return cast("Axes", cax)
+    return cax
+
+
+def _label_lines(
+    ax: Axes, lines: QuadContourSet, filled: QuadContourSet, levels: np.ndarray, fmt: Callable[[float], str] | Formatter
+) -> None:
+    """Number the contour ``lines`` at ``levels``, each number in a gap of its line, readable on the ``filled`` colour.
+
+    Call it once the layout is final: where a number fits depends on the size of
+    the panel. A number that the panel edge would cut, or that would stand too
+    close to one already kept (the lines crowd at low pressure ratio), is left
+    out, and its line runs on.
+    """
+    dm = _dm()
+    label = functools.partial(ax.clabel, lines, levels=levels, fontsize=dm.fs(-1.5), fmt=fmt)
+    panel = ax.get_window_extent()
+    kept: list[Bbox] = []
+    places: list[tuple[float, float]] = []
+    for text in label(inline=False):
+        box = text.get_window_extent()
+        room = box.padded(_LINE_LABEL_GAP_EM * float(text.get_fontsize()) * ax.figure.dpi / 72.0)
+        inside = panel.contains(box.x0, box.y0) and panel.contains(box.x1, box.y1)
+        if inside and not any(room.overlaps(k) for k in kept):
+            kept.append(box)
+            places.append(text.get_position())
+        text.remove()
+    # ``Text.remove`` leaves both lists of the contour set as they were
+    lines.labelTexts.clear()
+    lines.labelCValues.clear()
+    for text in label(manual=places):
+        text.set_color(dm.readable_text_color(filled.to_rgba(np.asarray(float(text.get_text()) / 100.0))))
+
+
+def _add_row_heading(ax: Axes, label: str, panel_title: Text) -> None:
+    """Head the row that starts with ``ax``: ``label`` over ``panel_title``, from the left edge of the y label.
+
+    Larger and bolder than the panel titles, which it outranks.
+    """
+    dm = _dm()
+    ax.annotate(
+        label,
+        xy=(0.0, 1.0),
+        xycoords=(ax.yaxis.label, panel_title),
+        xytext=(0.0, _HEADING_GAP_PT),
+        textcoords="offset points",
+        ha="left",
+        va="bottom",
+        fontsize=dm.fs(2),
+        fontweight=dm.fw(3),
+        gid="row-heading",
+    )
 
 
 def _in_figure_style[**P, R](draw: Callable[P, R]) -> Callable[P, R]:
@@ -624,17 +658,12 @@ def plot_compressor_map(
 
     ncol = len(temps)
     fig = plt.figure(figsize=dm.figsize(_WIDTH, dm.cm(2 * _MAP_ROW_HEIGHT_CM + 1.6)))
-    row_boxes = fig.subfigures(2, 1, hspace=0.0)
-    last_panels: list[tuple[Axes, ScalarMappable]] = []
-    line_labels: list[tuple[Axes, Text]] = []
+    panels = fig.subplots(2, ncol, squeeze=False, gridspec_kw={"wspace": 0.3, "hspace": _MAP_ROW_SPACE})
+    contours: list[tuple[Axes, QuadContourSet, QuadContourSet]] = []
     has_range = False
-    for r, (eff, row_box) in enumerate(zip(rows, row_boxes, strict=True)):
-        # the row heading outranks the panel titles: larger and bolder
-        row_box.suptitle(labels[r], x=0.0, ha="left", fontsize=dm.fs(2), fontweight=dm.fw(3))
-        row_axes = row_box.subplots(1, ncol, squeeze=False, gridspec_kw={"wspace": 0.3})[0]
+    for r, (eff, row_axes) in enumerate(zip(rows, panels, strict=True)):
         colour = GREY if r == 0 else VIOLET
         for c, (ax, T_e) in enumerate(zip(row_axes, temps, strict=True)):
-            # scale and limits first: the contour labels are placed in the panel as it will be shown
             _apply_spec(ax, "x", pr_spec)
             if _PR_LABEL_EVERY > 1:
                 _label_every(ax.xaxis, _PR_LABEL_EVERY, pr_spec)
@@ -643,15 +672,12 @@ def plot_compressor_map(
             # values beyond the fixed levels are filled in the end colours, not left blank
             filled = ax.contourf(prs, ns, np.clip(Z, levels[0], levels[-1]), levels=levels, cmap="Blues")
             lines = ax.contour(prs, ns, Z, levels=levels[::2], colors="white", linewidths=0.5)
-            for text in ax.clabel(lines, levels=levels[::4], fontsize=dm.fs(-1.5), fmt=line_label):
-                fill = filled.cmap(filled.norm(float(text.get_text()) / 100.0))
-                text.set_color(dm.readable_text_color(fill))
-                line_labels.append((ax, text))
+            contours.append((ax, lines, filled))
             inside = np.array([[_data_range(eff, quantity, pr, n, T_e) for pr in prs] for n in ns], dtype=float)
             if 0.0 < inside.mean() < 1.0:
                 ax.contour(prs, ns, inside, levels=[0.5], colors=ORANGE, linewidths=1.1)
                 has_range = True
-            ax.set_title(
+            panel_title = ax.set_title(
                 f"Evaporating {_tick_formatter(1.0, T_e)(T_e)} °C", loc="left", fontsize=dm.fs(0), fontweight=dm.fw(2)
             )
             peak = _peak(prs, ns, Z)
@@ -667,7 +693,7 @@ def plot_compressor_map(
                     zorder=5,
                     gid="peak",
                 )
-                ax.set_title(
+                panel_title = ax.set_title(
                     f"peak {peak[0] * 100.0:.1f} %\n{_R_P} {peak[1]:.2f}, {_N} {peak[2]:.0f}",
                     loc="right",
                     fontsize=dm.fs(-1),
@@ -687,27 +713,17 @@ def plot_compressor_map(
                     gid="operating-points",
                 )
             ax.set_xlabel(f"Pressure ratio ({_R_P})")
-        row_axes[0].set_ylabel(f"Speed ({_N}) [rev/s]")
-        last_panels.append((row_axes[-1], filled))
+            if c == 0:
+                ax.set_ylabel(f"Speed ({_N}) [rev/s]")
+                _add_row_heading(ax, labels[r], panel_title)
+        # one bar per row, so each row reads on its own
+        _add_colourbar(row_axes[-1], filled, bar_spec, spec.bar_label)
     if title:
         fig.suptitle(title)
     _map_legend(fig, has_range=has_range, has_points=pts is not None)
-    panel_width_pt = fig.get_figwidth() * 72.0 / ncol
-    _finish(fig, right_pt=_colourbar_room_pt(fig, panel_width_pt, bar_spec))
-    # a contour label that the panel edge would cut, or that would cover one already kept
-    # (where the lines crowd at low pressure ratio), is left out rather than shown in part
-    fig.canvas.draw()
-    kept: dict[int, list[Any]] = {}
-    for ax, text in line_labels:
-        panel, box = ax.get_window_extent(), text.get_window_extent()
-        inside = panel.contains(box.x0, box.y0) and panel.contains(box.x1, box.y1)
-        if not inside or any(box.overlaps(k) for k in kept.get(id(ax), [])):
-            text.remove()
-        else:
-            kept.setdefault(id(ax), []).append(box)
-    # one bar per row, each from its last panel's final place, so each row reads on its own
-    for ax, filled in last_panels:
-        _add_colourbar(fig, ax, filled, bar_spec, spec.bar_label)
+    _finish(fig)
+    for ax, lines, filled in contours:
+        _label_lines(ax, lines, filled, levels[::4], line_label)
     return cast("Figure", fig)
 
 
@@ -812,8 +828,6 @@ def _stage_panel(ax: Axes, stages: Sequence[StageScore], fit: str, cv: str, ylab
     # from zero to just above the largest value, so no marker sits on the frame
     _apply_spec(ax, "y", _axis_spec(0.0, 1.05 * max(values)))
     ax.set_ylabel(ylabel)
-    # every stage keeps its name; the names turn only where they would collide
-    _dm().avoid_tick_overlap(ax, "x", max_visible=len(stages))
 
 
 @_in_figure_style

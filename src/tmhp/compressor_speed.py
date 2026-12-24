@@ -21,8 +21,28 @@ interval*, which is a statement about the machine, not about the solver.
 :func:`solve_compressor_speed` separates the two cases. Out-of-band requests are
 **clamped** onto the nearest speed bound and reported as converged, tagged with
 :data:`CAPACITY_CLAMPED_MIN` / :data:`CAPACITY_CLAMPED_MAX` so callers can tell
-that the delivered duty differs from the requested one. Only a genuine solver
-breakdown inside a valid bracket is reported as non-converged.
+that the delivered duty differs from the requested one. With a residual valid at
+every speed, only a genuine solver breakdown inside a valid bracket is reported
+as non-converged.
+
+The efficiencies may have no value at some speeds (a
+:class:`~tmhp.compressor_efficiency.CompressorMapScale` that takes one to zero
+at low speed, or a fit of the caller's outside its domain). When the search has
+met such a speed and not the request, it samples the range at
+:data:`_SPEED_SAMPLES` + 1 speeds and searches each stretch of valid speeds on
+its own. Just above a speed at which the overall efficiency reaches zero, the
+compressor's own heat makes the heating duty very large and falling with speed;
+in such a stretch the solution taken is the one on the rising branch that
+follows. A stretch that falls up to its last speed has no such branch, as with
+an ``rps_max`` below the speed of the least duty; there the solution on the
+falling branch is taken, at a low efficiency. A valid ``rps_min`` that already
+delivers more than the request is still the answer
+(:data:`CAPACITY_CLAMPED_MIN`), whatever its efficiency. A stretch, a gap
+between two, or a dip of the residual below zero that is narrower than the
+sampling step can be missed, and a solution the first search finds is kept
+without looking for a slower one in another stretch. A request between the
+duties on the two sides of a gap, or below the least duty when ``rps_min``
+itself is invalid, is reported as non-converged.
 
 This mirrors the floor/ceiling split already used for the pressure-ratio
 envelope in :mod:`tmhp.compressor_envelope`, and is shared by every heat-pump
@@ -36,6 +56,7 @@ from collections.abc import Callable
 from typing import NamedTuple
 
 import CoolProp.CoolProp as CP
+import numpy as np
 from scipy.optimize import brentq, minimize_scalar
 
 from .compressor_efficiency import CompressorMapScale, discharge_enthalpy, resolve_scale
@@ -54,6 +75,11 @@ __all__ = [
 CAPACITY_CLAMPED_MIN = "min"
 #: Clamp code: request above the duty deliverable at ``rps_max``.
 CAPACITY_CLAMPED_MAX = "max"
+
+#: Intervals the speed range is divided into when the residual has no value at some speeds.
+_SPEED_SAMPLES = 64
+#: How closely the edge between a valid and an invalid speed is located [rev/s].
+_EDGE_TOL_RPS = 1e-6
 
 
 class RatedPoint(NamedTuple):
@@ -239,6 +265,109 @@ def refrigerant_aware_displacement(
     return float(mass_flow / (rho_suction * volumetric * rated_point.rps))
 
 
+def _largest_residual(value: Callable[[float], float], low: float, high: float) -> tuple[float, float, bool]:
+    """The speed of the largest residual between two, that residual, and whether an invalid speed was met.
+
+    After an invalid speed SciPy's parabolic step is not a number, and SciPy takes a golden-section step
+    instead. Its warning about that says nothing; one that the residual itself raises still reaches the caller,
+    and so does an error where the caller has NumPy raise one.
+    """
+    callers_errstate = np.geterr()
+    met_invalid = False
+
+    def objective(rps: float) -> float:
+        nonlocal met_invalid
+        if not met_invalid:
+            result = value(rps)
+        else:
+            with np.errstate(**callers_errstate):
+                result = value(rps)
+        if not math.isfinite(result):
+            met_invalid = True
+            if callers_errstate["invalid"] != "raise":
+                np.seterr(invalid="ignore")
+        return -result
+
+    with np.errstate():  # puts the caller's settings back
+        peak = minimize_scalar(objective, bounds=(low, high), method="bounded")
+    # ``peak.fun`` is the objective at ``peak.x`` -- minus the residual there --
+    # so the residual at the peak is already known.
+    return float(peak.x), -float(peak.fun), met_invalid
+
+
+def _search_valid_speeds(
+    value: Callable[[float], float], rps_min: float, rps_max: float
+) -> tuple[float | None, float, float]:
+    """Search the valid speeds of a residual that has no value at some others.
+
+    ``value`` answers ``-inf`` at an invalid speed. The range is sampled, the
+    edges of each stretch of valid samples are located by bisection, and the
+    stretches are searched from the lowest speed up. A stretch that starts above
+    zero and falls before it rises is searched from the turn on, one that
+    only falls as a whole. Returns the first root (``None`` if there is none) and the speed with the largest
+    residual among those searched, with that residual.
+    """
+
+    def strict(rps: float) -> float:
+        result = value(rps)
+        if not math.isfinite(result):
+            raise ValueError(f"no residual at {rps:g} rev/s")
+        return result
+
+    def root(left: tuple[float, float], right: tuple[float, float]) -> float | None:
+        """A root between two valid speeds whose residuals differ in sign, unless the solver meets an invalid one."""
+        for rps, residual_there in (left, right):
+            if residual_there == 0:
+                return rps
+        if (left[1] < 0) == (right[1] < 0):
+            return None
+        try:
+            return float(brentq(strict, left[0], right[0]))
+        except ValueError:
+            return None
+
+    def edge(valid: tuple[float, float], invalid: float) -> tuple[float, float]:
+        """The last valid speed on the way from ``valid`` to ``invalid``, with its residual."""
+        while abs(invalid - valid[0]) > _EDGE_TOL_RPS:
+            middle = 0.5 * (valid[0] + invalid)
+            residual_there = value(middle)
+            if math.isfinite(residual_there):
+                valid = (middle, residual_there)
+            else:
+                invalid = middle
+        return valid
+
+    speeds = [float(rps) for rps in np.linspace(rps_min, rps_max, _SPEED_SAMPLES + 1)]
+    samples = [(rps, value(rps)) for rps in speeds]
+    stretches: list[list[tuple[float, float]]] = []
+    for k, sample in enumerate(samples):
+        if not math.isfinite(sample[1]):
+            continue
+        if k == 0 or not math.isfinite(samples[k - 1][1]):
+            stretches.append([edge(sample, speeds[k - 1])] if k else [])
+        stretches[-1].append(sample)
+        if k < _SPEED_SAMPLES and not math.isfinite(samples[k + 1][1]):
+            stretches[-1].append(edge(sample, speeds[k + 1]))
+
+    best = (rps_min, -math.inf)
+    for points in stretches:
+        if points[0][1] > 0:  # near zero efficiency the duty is the compressor's own heat, and falls with speed
+            turn = next((i for i in range(len(points) - 1) if points[i + 1][1] > points[i][1]), 0)
+            points = points[turn:]
+        for left, right in zip(points, points[1:], strict=False):
+            if (found := root(left, right)) is not None:
+                return found, found, 0.0
+        # The residual may reach zero between two samples: sharpen the largest one.
+        k = max(range(len(points)), key=lambda i: points[i][1])
+        top, low, high = points[k], points[max(k - 1, 0)], points[min(k + 1, len(points) - 1)]
+        if low[0] < high[0]:
+            top = max(top, _largest_residual(value, low[0], high[0])[:2], key=lambda point: point[1])
+            if (found := root(low, top)) is not None:
+                return found, found, 0.0
+        best = max(best, top, key=lambda point: point[1])
+    return None, *best
+
+
 def solve_compressor_speed(
     residual: Callable[[float], float],
     rps_min: float,
@@ -250,7 +379,9 @@ def solve_compressor_speed(
     ----------
     residual
         ``residual(rps) = Q_delivered(rps) - Q_request`` [W]. Must be
-        increasing on its lower-speed branch; polynomials may turn down.
+        increasing on its lower-speed branch, except just above an invalid
+        speed; polynomials may turn down. A speed at which it raises
+        ``ValueError`` or is not finite is one the machine cannot run at.
     rps_min, rps_max
         Compressor speed search bounds [rev/s].
 
@@ -262,10 +393,12 @@ def solve_compressor_speed(
         ``capacity_clamped`` is :data:`CAPACITY_CLAMPED_MIN` when the request
         was below the duty available at ``rps_min`` (the machine delivers more
         than asked), :data:`CAPACITY_CLAMPED_MAX` when it was above the duty
-        available at ``rps_max`` (the machine delivers less than asked), and
-        ``None`` when the request was met exactly. ``converged`` is ``False``
-        only when the request lies inside the deliverable band yet the root
-        find still failed, which indicates a numerical problem.
+        available at ``rps_max``, or at any valid speed (the machine delivers
+        less than asked), and ``None`` when the request was met exactly.
+        ``converged`` is ``False`` when no speed was found and the request is
+        not outside the band as above: a numerical problem, or speeds at which
+        the residual has no value (every speed, a gap the request falls in, or
+        ``rps_min`` with a request below the least duty of the valid speeds).
     """
 
     def value(rps: float) -> float:
@@ -289,13 +422,21 @@ def solve_compressor_speed(
                 return f_left
             if rps == right:
                 return f_right
-            return residual(rps)
+            result = residual(rps)
+            if not math.isfinite(result):  # -inf would pass for a sign change at the edge of a gap
+                raise ValueError(f"no residual at {rps:g} rev/s")
+            return result
 
         return known
 
     low = value(rps_min)
     if not math.isfinite(low):
-        return rps_min, False, None
+        found, n_best, f_best = _search_valid_speeds(value, rps_min, rps_max)
+        if found is not None:
+            return found, True, None
+        if math.isfinite(f_best) and f_best < 0:
+            return n_best, True, CAPACITY_CLAMPED_MAX
+        return rps_min, False, None  # no valid speed, or more than the request at the lowest one
     if low > 0:
         return rps_min, True, CAPACITY_CLAMPED_MIN
     if low == 0:
@@ -305,20 +446,31 @@ def solve_compressor_speed(
         try:
             return brentq(bracketed(rps_min, low, rps_max, high), rps_min, rps_max), True, None
         except ValueError:
+            found, _, _ = _search_valid_speeds(value, rps_min, rps_max)
+            if found is not None:
+                return found, True, None
             bound = rps_min if abs(low) < abs(high) else rps_max
             return bound, False, None
     # A caller's efficiency model (a polynomial fit, say) may turn the
     # delivered duty down or become invalid at high N. Locate the maximum and
     # solve its rising branch.
-    peak = minimize_scalar(lambda rps: -value(rps), bounds=(rps_min, rps_max), method="bounded")
-    # ``peak.fun`` is the objective at ``peak.x`` -- minus the residual there --
-    # so the residual at the peak is already known.
-    n_peak, f_peak = float(peak.x), -float(peak.fun)
-    if not math.isfinite(f_peak):
-        return rps_min, False, None
-    if f_peak < 0:
-        # An increasing scalar/custom model retains its exact configured bound.
-        if math.isfinite(high) and rps_max - n_peak < 1e-4 and high >= f_peak:
-            return rps_max, True, CAPACITY_CLAMPED_MAX
-        return n_peak, True, CAPACITY_CLAMPED_MAX
-    return brentq(bracketed(rps_min, low, n_peak, f_peak), rps_min, n_peak), True, None
+    n_peak, f_peak, met_invalid = _largest_residual(value, rps_min, rps_max)
+    met_invalid = met_invalid or not math.isfinite(high)
+    if f_peak >= 0:
+        try:
+            return brentq(bracketed(rps_min, low, n_peak, f_peak), rps_min, n_peak), True, None
+        except ValueError:  # an invalid speed below the peak
+            met_invalid = True
+    if met_invalid:
+        # The search above assumes one valid stretch and can stop beside a root or in an invalid one.
+        found, n_best, f_best = _search_valid_speeds(value, rps_min, rps_max)
+        if found is not None:
+            return found, True, None
+        if max(f_peak, f_best) >= 0:  # more than the request on one side of a gap, less on the other
+            return rps_min, False, None
+        if f_best > f_peak:
+            return n_best, True, CAPACITY_CLAMPED_MAX
+    # An increasing scalar/custom model retains its exact configured bound.
+    if math.isfinite(high) and rps_max - n_peak < 1e-4 and high >= f_peak:
+        return rps_max, True, CAPACITY_CLAMPED_MAX
+    return n_peak, True, CAPACITY_CLAMPED_MAX

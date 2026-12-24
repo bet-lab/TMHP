@@ -14,7 +14,7 @@ computed using the pygfunction multipole method.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -109,8 +109,8 @@ class GroundSourceHeatPumpEmpirical:
     # 6. Simulation Control
     dt_hours: int = 1
     sim_hours: int = 8760
-    # Axial boundary condition for the g-function: 'UBWT' or 'UHTR'
-    gfunc_boundary_condition: str = "UBWT"
+    # Axial boundary condition for the g-function: 'UBWT' or 'UHTR' (keyword only: Q_r_iu follows sim_hours)
+    gfunc_boundary_condition: str = field(default="UBWT", kw_only=True)
 
     # 7. Runtime Inputs (per-timestep)
     Q_r_iu: float = 0.0  # Indoor load request [W]: >0 cooling, <0 heating, 0 off

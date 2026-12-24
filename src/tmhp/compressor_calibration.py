@@ -240,12 +240,12 @@ class PointOutcome:
 
     @property
     def below_isentropic(self) -> bool:
-        """Discharge enthalpy below the isentropic one: ``f_loss > 1 - eta_ov`` (#275)."""
+        """Discharge enthalpy below the isentropic one: ``f_loss > 1 - eta_ov``."""
         return bool(self.feasible and self.f_loss > 1.0 - self.eta_ov)
 
 
 class CatalogueAdapter(Protocol):
-    """How a family of models is solved at a catalogue row (#189: boilers; #193: air-to-air)."""
+    """How a family of models, the boilers or the air-to-air units, is solved at a catalogue row."""
 
     @property
     def name(self) -> str:

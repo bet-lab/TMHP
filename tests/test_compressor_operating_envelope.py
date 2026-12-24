@@ -519,7 +519,8 @@ def test_air_to_air_above_the_limit_runs_at_a_smaller_duty_with_a_closed_balance
     assert _running(r)
     assert r["capacity_clamped"] == "max" and r["capacity_binding"] == BINDING_DISCHARGE
     assert r["T_ref_cmp_out [°C]"] <= 80.0 + DISCHARGE_TOL_K
-    assert _balance(r, "Q_ref_iu [W]", "Q_ref_ou [W]") < 1e-9
+    gas_work = r["E_cmp [W]"] - r["Q_cmp_loss [W]"]
+    assert r["Q_ref_iu [W]"] == pytest.approx(r["Q_ref_ou [W]"] + gas_work, rel=1e-9)
 
 
 # ---------------------------------------------------------------------------
@@ -641,7 +642,9 @@ def test_control_on_air_to_air_meets_the_duty_at_the_limit():
     assert _running(r) and r["discharge_control"] is True
     assert r["capacity_clamped"] is None
     assert r["T_ref_cmp_out [°C]"] <= 80.0 + DISCHARGE_TOL_K
-    assert _balance(r, "Q_ref_iu [W]", "Q_ref_ou [W]") < 1e-9
+    # The row is averaged over frost, so the state points are not its balance (#386).
+    gas_work = r["E_cmp [W]"] - r["Q_cmp_loss [W]"]
+    assert r["Q_ref_iu [W]"] == pytest.approx(r["Q_ref_ou [W]"] + gas_work, rel=1e-9)
 
 
 def test_discharge_control_does_not_narrow_the_search_to_the_uncontrolled_coil_band():

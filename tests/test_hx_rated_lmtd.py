@@ -268,6 +268,76 @@ def test_gshp_proportional_rule_is_an_lmtd_of_its_inverse() -> None:
 
 
 # ---------------------------------------------------------------------------
+# GroundSourceHeatPump: an LMTD beside an older input that would replace it
+# ---------------------------------------------------------------------------
+#: The deprecated condenser- and evaporator-role conductances of GroundSourceHeatPump [W/K].
+GSHP_ROLE_NAMES = ("UA_cond", "UA_evap", "UA_cond_design", "UA_evap_design")
+
+
+@pytest.mark.parametrize("old", GSHP_ROLE_NAMES)
+@pytest.mark.parametrize("lmtd", [lmtd for lmtd, _, _ in FAMILIES["GSHP"][2]])
+def test_gshp_refuses_an_lmtd_beside_a_cycle_role_conductance(lmtd: str, old: str) -> None:
+    """The cycle-role conductances are what the cycle would use, so an LMTD beside them is refused, not dropped."""
+    with pytest.raises(ValueError) as refused:
+        build(GroundSourceHeatPump, **{lmtd: 5.0, old: 1000.0}, **GSHP_FAST)
+    assert str(refused.value).startswith(f"Give {lmtd} [K] or the deprecated {old} [W/K], not both")
+
+
+def test_gshp_refusal_names_every_argument_given() -> None:
+    """With several of each given, the message names all of them."""
+    with pytest.raises(ValueError) as refused:
+        build(
+            GroundSourceHeatPump,
+            hp_capacity=8000.0,
+            LMTD_ground_cond_rated=5.0,
+            LMTD_iu_rated=5.0,
+            UA_cond=2000.0,
+            UA_evap=1500.0,
+            **GSHP_FAST,
+        )
+    assert str(refused.value).startswith(
+        "Give LMTD_ground_cond_rated, LMTD_iu_rated [K] or the deprecated UA_cond, UA_evap [W/K], not both"
+    )
+
+
+def test_gshp_refuses_a_condensing_lmtd_beside_the_proportional_rule() -> None:
+    """The coefficient sets the condensing role, so a condensing LMTD beside it is refused."""
+    with pytest.raises(ValueError) as refused:
+        build(GroundSourceHeatPump, LMTD_ground_cond_rated=5.0, ground_hx_ua_per_capacity=0.1, **GSHP_FAST)
+    assert str(refused.value).startswith(
+        "Give LMTD_ground_cond_rated [K] or the deprecated ground_hx_ua_per_capacity [W/K per W], not both"
+    )
+
+
+def test_gshp_evaporating_lmtd_keeps_its_value_beside_the_proportional_rule() -> None:
+    """Different roles: the condensing role takes the coefficient, the evaporating role the LMTD."""
+    model = build(
+        GroundSourceHeatPump,
+        hp_capacity=8000.0,
+        LMTD_ground_evap_rated=5.0,
+        ground_hx_ua_per_capacity=0.1,
+        **GSHP_FAST,
+    )
+    assert (model.UA_ground_rated, model.UA_ground_evap_rated) == pytest.approx((800.0, 1600.0))
+
+
+@pytest.mark.parametrize(
+    ("beside", "cooling", "heating"),
+    [
+        # The coefficient gives way to the role conductances; UA_ground_rated wins over them on the ground side.
+        ({"ground_hx_ua_per_capacity": 0.1}, (2000.0, 1600.0), (1600.0, 2000.0)),
+        ({"UA_ground_rated": 800.0}, (800.0, 1600.0), (800.0, 2000.0)),
+    ],
+    ids=["coefficient", "UA_ground_rated"],
+)
+def test_gshp_older_names_together_are_still_taken(beside: dict, cooling: tuple, heating: tuple) -> None:
+    """Older inputs given together give the cycle the (ground, indoor) conductances they gave before."""
+    model = build(GroundSourceHeatPump, hp_capacity=8000.0, UA_cond=2000.0, **beside, **GSHP_FAST)
+    assert model._rated_hx_UAs("cooling") == pytest.approx(cooling)
+    assert model._rated_hx_UAs("heating") == pytest.approx(heating)
+
+
+# ---------------------------------------------------------------------------
 # Tank coil without circulating water
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(

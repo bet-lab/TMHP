@@ -4,10 +4,13 @@ Workflows are checked as parsed YAML (steps, ``uses``, ``with``, ``if``), not as
 """
 
 import subprocess
+import sys
 from pathlib import Path
+from types import FrameType
 from typing import Any
 
 import yaml
+from scripts.data import figures, gen_refrigerant_data
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TESTS_WORKFLOW = ".github/workflows/tests.yml"
@@ -63,6 +66,7 @@ def test_github_workflows_cache_generated_docs_data() -> None:
             "docs/Makefile",
             "scripts/data/gen_refrigerant_data.py",
             "src/tmhp/calc_util.py",
+            "src/tmhp/compressor_efficiency.py",
             "src/tmhp/mollier_diagram.py",
             "src/tmhp/refrigerant.py",
         ):
@@ -73,6 +77,58 @@ def test_github_workflows_cache_generated_docs_data() -> None:
         assert refresh["if"] == "steps.docs-data-cache.outputs.cache-hit == 'true'", relative
         assert f"cycle_data.{profile}.stamp" in refresh["run"]
         assert any("DOCS_FRESH_DATA=1" in step.get("run", "") for step in steps)
+
+
+def test_the_cycle_grid_is_computed_again_when_a_file_it_runs_changes() -> None:
+    """The cache keys and the make rule name every file of the library whose code computes a state of the grid."""
+    ran = set()
+
+    def note(frame: FrameType, event: str, _: object) -> None:
+        if event == "call":
+            ran.add(Path(frame.f_code.co_filename))
+
+    before = sys.getprofile()
+    sys.setprofile(note)
+    try:
+        gen_refrigerant_data._cycle_state(273.15, 323.15, "R290", 5.0, 3.0)
+    finally:
+        sys.setprofile(before)
+    library = REPO_ROOT / "src/tmhp"
+    sources = {path.relative_to(REPO_ROOT).as_posix() for path in ran if path.is_relative_to(library)}
+    assert "src/tmhp/refrigerant.py" in sources
+    rule = _read("docs/Makefile").split("CYCLE_SOURCES = ")[1].split("BUILD_INPUTS")[0]
+    for source in sources:
+        assert f"$(REPOROOT)/{source}" in rule, source
+        for relative in (TESTS_WORKFLOW, PAGES_WORKFLOW):
+            (cache,) = [step for step in _all_steps(_workflow(relative)) if step.get("id") == "docs-data-cache"]
+            assert f"'{source}'" in cache["with"]["key"], (relative, source)
+
+
+def test_both_builds_of_the_site_keep_the_record_of_the_figures() -> None:
+    """The record saves computing every chart again; the docs job and the deployment of one push share it."""
+    record = figures.RECORD.relative_to(REPO_ROOT).as_posix()
+    caches = []
+    for relative, job in ((TESTS_WORKFLOW, "docs"), (PAGES_WORKFLOW, "build-and-deploy")):
+        steps = _workflow(relative)["jobs"][job]["steps"]
+        (cache,) = [step for step in steps if step.get("with", {}).get("path") == record]
+        (build,) = [step for step in steps if "make -C docs html" in step.get("run", "")]
+        assert cache["uses"].startswith("actions/cache@"), relative
+        assert steps.index(cache) < steps.index(build), relative
+        caches.append(cache["with"])
+    assert caches[0] == caches[1]
+    key = caches[0]["key"]
+    assert key.startswith(caches[0]["restore-keys"].strip())
+    for source in ("uv.lock", "src/tmhp/**", "scripts/data/**", "docs/source/**/*.rst", "validation/**"):
+        assert f"'{source}'" in key, source
+
+
+def test_the_docs_job_compares_the_figure_data_after_the_build() -> None:
+    """A file the build wrote again was committed with the numbers of another version."""
+    runs = [step.get("run", "") for step in _workflow(TESTS_WORKFLOW)["jobs"]["docs"]["steps"]]
+    (build,) = [index for index, run in enumerate(runs) if "make -C docs html" in run]
+    (compare,) = [index for index, run in enumerate(runs) if run.startswith("git diff --exit-code")]
+    data = (figures.DATA_DIR / "figures").relative_to(REPO_ROOT).as_posix()
+    assert build < compare and runs[compare].split()[-1] == data
 
 
 def test_fresh_checkout_regenerates_tracked_data_and_reuses_matching_grid(tmp_path: Path) -> None:

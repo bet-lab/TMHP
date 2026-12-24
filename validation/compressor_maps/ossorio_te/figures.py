@@ -115,17 +115,6 @@ def _quadratic(quantity: str, pr, rps) -> np.ndarray:
     return c[0] + c[1] * pr + c[2] * rps + c[3] * pr**2 + c[4] * rps**2 + c[5] * pr * rps
 
 
-def _label(axes_first, axes_rest) -> None:
-    """Panel letters: bold 10 pt, in reading order; panels without a y-axis label get theirs at the axes' edge."""
-    order = sorted(
-        list(axes_first) + list(axes_rest), key=lambda a: (-round(a.get_position().y1, 3), a.get_position().x0)
-    )
-    letters = {a: chr(ord("a") + k) for k, a in enumerate(order)}
-    dm.label_axes(list(axes_first), labels=[letters[a] for a in axes_first], fontsize=10, fontweight="bold")
-    if axes_rest:
-        dm.label_axes(list(axes_rest), labels=[letters[a] for a in axes_rest], fontsize=10, fontweight="bold", x=-0.09)
-
-
 def _minus(v: float) -> str:
     return f"{v:g}".replace("-", "−")
 
@@ -191,7 +180,7 @@ def map_heatmaps(points: pd.DataFrame, maps: dict) -> None:
         bar = fig.colorbar(mesh, cax=cax, extend="both")  # the maps and points run past the colour range
         bar.set_ticks(CBAR_TICKS[quantity])
         bar.set_label(SYMBOL[quantity])
-    _label(axes[0::3], [a for k, a in enumerate(axes) if k % 3])
+    dm.label_axes(axes)
     finalize(fig, FIGURES / "map_heatmaps", formats=FORMATS)
     plt.close(fig)
 
@@ -258,7 +247,7 @@ def map_slices(points: pd.DataFrame, maps: dict) -> None:
     ]
     axes[7].legend(handles=handles, loc="upper left", handlelength=1.8, fontsize=LEGEND_FS)
     _te_colorbar(fig, fig.add_subplot(gs[:, 3]))
-    _label(axes[0::3], [a for k, a in enumerate(axes) if k % 3])
+    dm.label_axes(axes)
     finalize(fig, FIGURES / "map_slices", formats=FORMATS)
     plt.close(fig)
 
@@ -301,7 +290,7 @@ def te_residuals(points: pd.DataFrame, maps: dict) -> None:
     axes[0].set_yticks(ticks(-0.10, 0.08, 0.02))
     axes[1].set_ylim(-0.04, 0.03)
     axes[1].set_yticks(ticks(-0.04, 0.03, 0.01))
-    _label(list(axes), [])
+    dm.label_axes(axes)
     finalize(fig, FIGURES / "te_residuals", formats=FORMATS)
     plt.close(fig)
 
@@ -344,7 +333,7 @@ def correlation_points_on_quadratic(points: pd.DataFrame) -> None:
     grid_pr = json.loads((COMPARISON / "pr_n_quadratic_2026_11_01.json").read_text())["domain"]["PR"]
     pr = np.linspace(1.3, 10.0, 240)
     fig = plt.figure(figsize=dm.figsize(WIDTH, H_ROW))
-    gs = fig.add_gridspec(1, 4, width_ratios=[1, 1, 1, 0.05], wspace=0.32)
+    gs = fig.add_gridspec(1, 4, width_ratios=[1, 1, 1, 0.05], wspace=0.42)
     axes = [fig.add_subplot(gs[0, k]) for k in range(3)]
     for ax, quantity in zip(axes, TE_TERM, strict=True):
         ax.axvspan(*grid_pr, color=C_BACKGROUND, alpha=0.35, lw=0, zorder=0)
@@ -398,8 +387,8 @@ def correlation_points_on_quadratic(points: pd.DataFrame) -> None:
     ]
     fig.legend(handles=handles, loc="lower center", ncol=3, handlelength=1.6, fontsize=LEGEND_FS, frameon=False)
     _te_colorbar(fig, fig.add_subplot(gs[0, 3]))
-    _label(axes, [])
-    finalize(fig, FIGURES / "correlation_points_on_quadratic", formats=FORMATS, mb="19%")
+    dm.label_axes(axes)
+    finalize(fig, FIGURES / "correlation_points_on_quadratic", formats=FORMATS)
     plt.close(fig)
 
 
@@ -459,8 +448,8 @@ def catalogue_fit() -> None:
     resid.set_ylabel("model − catalogue COP")
     resid.set_title(r"after $\lambda_{ov}$ + peak shift", loc="left")
     resid.legend(loc="lower left", fontsize=LEGEND_FS)
-    _label([bars, resid], [])
-    finalize(fig, FIGURES / "catalogue_fit", formats=FORMATS, mt="12%")
+    dm.label_axes([bars, resid])
+    finalize(fig, FIGURES / "catalogue_fit", formats=FORMATS)
     plt.close(fig)
 
 

@@ -15,7 +15,7 @@ units, and the two held Fujitsu units in files of their own. Checked here:
   committed rows;
 - what a run writes: its files and no others in the record, ``null`` for a
   statistic with no row behind it, nothing when the code changed meanwhile;
-- the figures ``docs/source/validation/ashp-parity.rst`` quotes from it.
+- the figures ``docs/source/validation/indoor-coil.rst`` quotes from it.
 """
 
 from __future__ import annotations
@@ -552,7 +552,7 @@ def test_run_writes_nothing_when_the_code_changed_while_it_ran(monkeypatch, tmp_
 
 
 # ---------------------------------------------------------------------------
-# docs/source/validation/ashp-parity.rst, "Cooling and latent load"
+# docs/source/validation/indoor-coil.rst, "Cooling and latent load"
 # ---------------------------------------------------------------------------
 
 
@@ -561,9 +561,9 @@ def _signed(value: float, digits: int = 1) -> str:
 
 
 def _section() -> str:
-    text = (REPO_ROOT / "docs" / "source" / "validation" / "ashp-parity.rst").read_text(encoding="utf-8")
+    text = (REPO_ROOT / "docs" / "source" / "validation" / "indoor-coil.rst").read_text(encoding="utf-8")
     match = re.search(r"^Cooling and latent load\n=+\n(.*?)(?=^[^\n]+\n=+\n)", text, flags=re.M | re.S)
-    assert match, "ashp-parity.rst has no 'Cooling and latent load' section"
+    assert match, "indoor-coil.rst has no 'Cooling and latent load' section"
     return match.group(1)
 
 
@@ -640,7 +640,7 @@ def test_docs_prose_quotes_the_study(committed, held):
     assert below_minimum and inside_step
     gain = bands.cop_bias_pct_wet - bands.cop_bias_pct_dry
     low_band = bands.loc["0.95 and above"]
-    # "18 to 20 % low with either coil" (15 to 17 % before the rating-point LMTD defaults, #311)
+    # "19 to 20 % low with either coil" (15 to 17 % before the rating-point LMTD defaults, #311)
     assert -20.5 < low_band.cop_bias_pct_dry < low_band.cop_bias_pct_wet < -18.0
     for sentence in (
         f"gives {numbers['shr_model_net_mean']:.2f} against the published {numbers['shr_catalog_mean']:.2f} on average, "
@@ -697,7 +697,7 @@ def test_docs_prose_quotes_the_study(committed, held):
         f"the triple point",
         f"(mean absolute error {held_numbers['cop_MAPE_pct_dry']:.1f} % dry, {held_numbers['cop_MAPE_pct_wet']:.1f} % wet)",
     ):
-        assert sentence in flat, f"ashp-parity.rst lacks {sentence!r}"
+        assert sentence in flat, f"indoor-coil.rst lacks {sentence!r}"
     assert numbers["scored_dry_net"] == numbers["scored_wet_net"] == len(committed)
     # The same figure where the residuals are read.
     page = " ".join(

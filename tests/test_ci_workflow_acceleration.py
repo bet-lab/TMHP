@@ -150,7 +150,7 @@ COMPAT_PATHS = {
 
 
 def test_compat_workflow_triggers_and_pins() -> None:
-    """The host compatibility jobs run on integration changes, weekly and by hand, with pinned actions.
+    """The host compatibility jobs run on integration changes, monthly and by hand, with pinned actions.
 
     They are informational: no job may hide a failure with ``continue-on-error``, and every action is
     pinned to a full commit SHA like the other workflows.
@@ -161,7 +161,7 @@ def test_compat_workflow_triggers_and_pins() -> None:
     assert set(triggers["pull_request"]["paths"]) == COMPAT_PATHS
     assert set(triggers["push"]["paths"]) == COMPAT_PATHS
     assert triggers["push"]["branches"] == ["main"]
-    assert triggers["schedule"] == [{"cron": "17 3 * * 1"}]
+    assert triggers["schedule"] == [{"cron": "17 3 1 * *"}]
     assert "workflow_dispatch" in triggers
     for name, job in loaded["jobs"].items():
         assert "continue-on-error" not in job, name

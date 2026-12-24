@@ -636,32 +636,3 @@ html.dark .tid-column { border-color: color-mix(in srgb, var(--bar) 70%, white);
     .tid-msg[data-direction="self"] .tid-name { grid-column: 2; padding: 0 8px; }
     .tid-msg[data-direction="self"] .tid-no { margin-bottom: 30px; }
 }
-
-/* The FMI variable names must stay intact, even beside the navigation sidebar. */
-#fmu-export #inputs-and-outputs > .table-wrapper { container-type: inline-size; }
-#fmu-export #inputs-and-outputs td code { font-size: 13px; }
-#fmu-export #inputs-and-outputs td:nth-child(2) .pre { white-space: nowrap; }
-@container (max-width: 40rem) {
-    #fmu-export #inputs-and-outputs {
-        & table, & tbody { display: block; }
-        & colgroup { display: none; }
-        & thead {
-            position: absolute;
-            clip-path: inset(50%);
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-        }
-        & tbody tr {
-            display: grid;
-            grid-template-columns: 6rem 1fr;
-            align-items: baseline;
-            gap: 4px;
-            padding: 10px 12px;
-        }
-        & td { padding: 0; border: 0; }
-        & td:first-child { font-weight: 600; }
-        & td:last-child { grid-column: 1 / -1; }
-        & td p { margin: 0; line-height: 1.5; }
-    }
-}

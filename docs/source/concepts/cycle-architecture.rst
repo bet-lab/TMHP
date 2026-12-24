@@ -78,7 +78,8 @@ running cycle before averaging over frost and defrost.
        <div data-panel="evaporator" hidden>
          <strong>Evaporator · 4 → 1</strong>
          <div>In <code>_calc_state</code>, the outdoor coil supplies sensible and latent heat
-           within the fan’s airflow limits.</div>
+           within the fan’s airflow limits. A row averaged over frost reports less than the
+           first equation gives.</div>
          <div class="cy-equations">
            <code>Q_ref_ou [W] = m_dot_ref × (h₁ − h₄)</code>
            <code>Q_ref_ou [W] = Q_ou_sensible + Q_ou_latent</code>
@@ -86,6 +87,7 @@ running cycle before averaging over frost and defrost.
          <div class="cy-links">
            <a class="cy-source" href="../_modules/tmhp/heat_exchanger.html#calc_HX_perf_for_target_heat">Source · calc_HX_perf_for_target_heat</a>
            <a class="cy-api" href="../api/support/simulation.html#tmhp.enex_functions.calc_HX_perf_for_target_heat">API · Coil performance</a>
+           <a href="shared/frost.html#the-averaged-row">Averaged row</a>
          </div>
        </div>
        <div data-panel="source" hidden>
@@ -112,7 +114,7 @@ running cycle before averaging over frost and defrost.
          <div class="cy-links">
            <a class="cy-source" href="../_modules/tmhp/dynamic_context.html#tank_mass_energy_residual">Source · tank_mass_energy_residual</a>
            <a class="cy-api" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.step">API · Boiler step</a>
-           <a href="../models/ashpb.html#sink-side-mechanics">Tank balance</a>
+           <a href="shared/tank.html">Tank balance</a>
          </div>
        </div>
        <div data-panel="solver" hidden>

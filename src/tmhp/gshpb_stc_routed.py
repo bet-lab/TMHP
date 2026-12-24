@@ -79,7 +79,28 @@ def default_solar_router(*, T_tank_w: float, T_tank_lower: float, **_: Any) -> s
 
 
 class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoiler):
-    """GSHPB + SolarThermalCollector with a per-timestep ground/tank router."""
+    """GSHPB + SolarThermalCollector with a per-timestep ground/tank router.
+
+    Parameters
+    ----------
+    stc : SolarThermalCollector
+        Collector, loop pump and controller settings, site and clock.
+    solar_router : callable, optional
+        Function that picks where the collected heat goes in each step. It receives
+        ``hour_of_day``, ``T_tank_w``, ``T_tank_lower``, ``T_bhe`` and ``T0``
+        (temperatures in °C) as keywords and returns ``"tank"``, ``"ground"`` or
+        ``"off"``. The default is :func:`default_solar_router`.
+    **kwargs
+        Forwarded to :class:`~tmhp.GroundSourceHeatPumpBoiler`.
+
+    Raises
+    ------
+    TypeError
+        If *stc* is not a :class:`SolarThermalCollector` instance, or if a UV lamp is
+        given (``uv=``): this variant does not simulate one.
+    ValueError
+        During a run, if the router returns anything else.
+    """
 
     def __init__(
         self,

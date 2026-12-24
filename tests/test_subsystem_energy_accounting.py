@@ -495,9 +495,8 @@ def test_collector_absorbed_heat_equals_carried_plus_lost(runs, name):
         assert not col(df, "Q_solar_tank [W]").any()
     shared = " ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split())
     assert (
-        "``Q_stc_w_out − Q_stc_w_in = Q_solar_tank + Q_solar_ground``, a sink a variant does not report counting "
-        "as 0: the tank loops and the preheat circuits deliver the heat to the tank, the GSHPB ground variant to "
-        "the ground loop, and the routed variant to the one sink it chooses on the step."
+        "Q_sol_stc = (Q_stc_w_out − Q_stc_w_in) + Q_l_stc Q_stc_w_out − Q_stc_w_in = Q_solar_tank + Q_solar_ground "
+        "A sink that a variant does not report counts as 0."
     ) in shared
 
 
@@ -529,7 +528,7 @@ def test_routed_collector_heat_goes_to_exactly_the_routed_sink(routed_run):
     assert (to_tank[inactive] == 0).all() and (to_ground[inactive] == 0).all()
     # The shared page states the same split of the carried heat.
     shared = " ".join((THEORY_PAGES / "shared" / "subsystems.rst").read_text(encoding="utf-8").split())
-    assert "the routed variant to the one sink it chooses on the step." in shared
+    assert "The routed variant delivers to the one sink it chooses at the step." in shared
 
 
 def test_routed_tank_route_reports_the_collector_at_the_solved_tank_temperature(routed_run):

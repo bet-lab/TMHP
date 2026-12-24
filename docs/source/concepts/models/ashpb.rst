@@ -141,7 +141,7 @@ default, ``"stop"``.
 Where another limit or the frost correction holds the compressor first, the reduced duty is *withheld*:
 the charge ends at the cut-out, and ``reduced_duty_withheld`` names the reason. With the default R290
 this is so in outdoor air below about −13 °C and for a few degrees just above freezing, and with R32 in
-all air below 7 °C.
+all air below 6 °C.
 :ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge, the temperatures at
 which it is withheld, and what to weigh before choosing the option.
 
@@ -184,7 +184,7 @@ The row of such a request says so:
    the least floor delivery the only operating points are such turned-down coils, and the COP
    falls. The default 15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a 45
    °C tank: the least floor delivery is 3.95 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
-   fan at 0.26 m³/s, against 3.68 at 4.4 kW with the fan at 0.78 m³/s.
+   fan at 0.26 m³/s, against 3.69 at 4.4 kW with the fan at 0.78 m³/s.
 
 .. dropdown:: Hot water in cold air with R32: the discharge temperature ends the range
 

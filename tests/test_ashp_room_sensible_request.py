@@ -37,6 +37,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from tests import _docs_figures
 from tmhp import AirSourceHeatPump
 from tmhp.operating_limits import OperatingLimitWarning
 
@@ -582,9 +583,17 @@ def test_the_ceilings_net_sensible_heat_is_that_of_the_largest_coil_duty_not_a_m
     assert flat_out["capacity_clamped"] == "max"
     assert flat_out["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-9)
     assert at_ceiling == pytest.approx(flat_out["Q_room_sensible [W]"], rel=1e-5)
+    # The docstring gives this unit for its example.
+    said, top, more, duty = _docs_figures.sentence(
+        AirSourceHeatPump.max_capacity.__doc__ or "", "35 degC room: {} W at the {} kW ceiling, {} W at {} kW;"
+    )
+    _docs_figures.quotes(said, at_ceiling, "sensible heat at the ceiling")
+    _docs_figures.quotes(top, ceiling["Q_max [W]"] / 1e3, "the ceiling")
+    smaller = _solve(held, 1e3 * _docs_figures.value(duty), **conditions)
+    _docs_figures.quotes(more, smaller["Q_room_sensible [W]"], "sensible heat at the smaller duty")
+    assert smaller["Q_ref_iu [W]"] < ceiling["Q_max [W]"] and smaller["Q_room_sensible [W]"] > at_ceiling
 
-    # A request a little above it: met at a smaller coil duty where one has it
-    # (measured: 2,739 W at 12.8 kW, under the 13.7 kW ceiling's 2,705 W),
+    # A request a little above it: met at a smaller coil duty where one has it,
     # and the ceiling's row with the rest unmet otherwise.
     request = 1.0125 * at_ceiling
     row = _solve(held, request, request_basis="sensible", **conditions)
@@ -596,6 +605,39 @@ def test_the_ceilings_net_sensible_heat_is_that_of_the_largest_coil_duty_not_a_m
         assert row["capacity_clamped"] == "max"
         assert row["Q_room_sensible [W]"] == pytest.approx(at_ceiling, rel=1e-5)
         assert row["Q_unmet [W]"] == pytest.approx(request - row["Q_room_sensible [W]"], rel=1e-12)
+
+
+def test_the_docstring_gives_the_step_of_the_net_sensible_heat() -> None:
+    """The outdoor fan held: between two neighbouring coil duties the indoor airflow changes, and the heat with it."""
+    said = _docs_figures.sentence(
+        AirSourceHeatPump.analyze_steady.__doc__ or "",
+        "(4 kW unit, 35 degC outdoor, room 35 degC at 60 %: {} W at a coil duty of {} W, {} W at {} W)",
+    )
+    assert said == _docs_figures.sentence(
+        AirSourceHeatPump._solve_room_sensible.__doc__ or "",
+        "35 degC at 60 %: {} W of net sensible heat at a coil duty of {} W, {} W at {} W)",
+    )
+    held = _fans_held(4000.0, indoor=False, outdoor=True)
+    for sensible, duty in (said[:2], said[2:]):
+        row = _solve(held, _docs_figures.value(duty), 35.0, 35.0, RH_room=0.6)
+        _docs_figures.quotes(sensible, row["Q_room_sensible [W]"], f"net sensible heat at a coil duty of {duty} W")
+
+
+def test_the_docstring_gives_the_two_operating_points_of_one_duty() -> None:
+    """The indoor fan held: which of the two the search ends on turns on the last digit of the duty."""
+    outdoor, room, duty, *points = map(
+        _docs_figures.value,
+        _docs_figures.sentence(
+            AirSourceHeatPump.analyze_steady.__doc__ or "",
+            "(4 kW unit with the indoor fan held, {}/{} degC, {} W: {} W of input with {} W at the outdoor fan, or {} W "
+            "with {} W)",
+        ),
+    )
+    held = _fans_held(4000.0, indoor=True, outdoor=False)
+    for near in (duty, math.nextafter(duty, 0.0), math.nextafter(duty, math.inf)):
+        row = _solve(held, near, outdoor, room)
+        found = (row["E_tot [W]"], row["E_ou_fan [W]"])
+        assert any(found == pytest.approx(point, abs=0.1) for point in (points[:2], points[2:])), found
 
 
 # ---------------------------------------------------------------------------

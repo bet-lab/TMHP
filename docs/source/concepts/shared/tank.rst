@@ -131,7 +131,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
 
 .. dropdown:: The heat each layer takes, and the temperature the cycle condenses at
 
-   ``K_tank_hx`` is the conductance of the tank heat exchanger at the circulation flow (1,141 W/K
+   ``K_tank_hx`` is the conductance of the tank heat exchanger at the circulation flow (1,142 W/K
    for the default machine); it equals ``UA_tank_hx`` (2,000 W/K) only for a coil without
    circulating water (``m_dot_w_rated=0``).
 
@@ -201,7 +201,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
    Results of a multi-node tank agree between 60 s and 600 s steps within about 2 % of heat and 5 %
    of electricity, the lumped tank's own margin (``tank_model="stratified"`` with a top coil, R290,
    mixed water drawn at 6 L/min for an hour: the tank gives 206 and 210 L of it and is refilled
-   with as much as it gives; 5.85 and 5.98 kWh of heat, 2.06 and 2.13 kWh of electricity).
+   with as much as it gives; 5.85 and 5.98 kWh of heat, 2.05 and 2.13 kWh of electricity).
 
    What remains is the node model's time resolution: the cold front of a draw smears faster in long
    steps (``docs/tank_backends/tank_backends.md``). The trial steps that read the coil's level draw

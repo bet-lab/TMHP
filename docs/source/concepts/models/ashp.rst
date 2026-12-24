@@ -131,7 +131,7 @@ widest approach the search admits (``dT_approach_bounds``).
    fan's smallest airflow, and their COP is lower: the default unit at 7/20 °C
    heating runs 1.2 kW at a COP of 5.48 with the outdoor fan at 0.118 m³/s, near
    its smallest airflow of 0.092 m³/s, against 5.78 at 1.4 kW; at 35/27 °C
-   cooling it runs 1.0 kW at 3.46 with the indoor fan at 0.036 m³/s, near its
+   cooling it runs 1.0 kW at 3.45 with the indoor fan at 0.036 m³/s, near its
    smallest airflow of 0.035 m³/s, against 4.76 at 1.4 kW.
 
    ``Q_min [W]`` of an off row is the least heat the search found at the minimum
@@ -499,7 +499,7 @@ evaporates 1.5 to 2.9 K warmer than a dry one, and the COP is 6 to 13 % higher.
          - 0
          - 929
          - 0
-         - 548
+         - 547
        * - Water taken out [kg/h]
          - 0
          - 1.55

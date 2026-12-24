@@ -225,7 +225,7 @@ fields for four weeks: the default 200 m borehole, one of 100 m and one of
       - 1 × 100 m
       - 1 × 60 m
     * - Into the heat pump, running [°C]
-      - 11.9
+      - 11.8
       - 7.1
       - 1.3
     * - Heat to the tank [kWh]

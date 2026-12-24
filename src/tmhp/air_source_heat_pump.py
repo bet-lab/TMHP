@@ -3418,7 +3418,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"compressor"`` (the speed range), ``"pressure_ratio"``,
             ``"discharge_temperature"`` or ``"condensing_temperature"`` (the
             compressor envelope: the next larger duty exceeds ``PR_cycle_max``,
-            ``T_dis_max`` under its control, or ``T_cond_max``),
+            ``T_dis_max`` or ``T_cond_max``),
             ``"cycle"`` (a coil at its largest airflow and the widest
             approach the search admits), ``"cycle_invalid"`` (the next larger
             duty has no cycle the model can represent -- a condensing
@@ -3452,14 +3452,16 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             (:meth:`analyze_steady`). It is the net sensible heat at the
             largest coil duty, not a maximum over the coil duties: the two
             are the same wherever the net sensible heat rises with the coil
-            duty up to the ceiling, which it did at every one of 444
-            conditions of default units of 2.5 to 10 kW (dry and wet
-            cooling, heating). A unit with a fan held at one flow can take
+            duty up to the ceiling, which it did at 359 of 360 conditions of
+            default units of 2.5 to 10 kW (dry and wet cooling, heating). At
+            the other one the evaporating temperature reaches 0.01 degC just
+            below the ceiling, where the condensate freezes and the latent
+            share steps up. A unit with a fan held at one flow can also take
             more sensible heat at a smaller coil duty (4 kW unit, outdoor
-            fan held, 15 degC outdoor, saturated 35 degC room: 2,705 W at
-            the 13.7 kW ceiling, 2,773 W at 13.0 kW; one of 312 conditions
-            of six fan-constrained units), so it is not to be read as the
-            largest sensible load such a unit can meet.
+            fan held, 15 degC outdoor, saturated 35 degC room: 2,518 W at
+            the 12.9 kW ceiling, 2,601 W at 12.2 kW; three of 432 conditions
+            of six such units). So it is not to be read as the largest
+            sensible load a unit can meet.
 
         Notes
         -----
@@ -4268,8 +4270,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rows included). A unit with a fan held at one flow repeats it to the
         scatter of its own rows: its search can end on either of two
         operating points for duties one rounding apart (4 kW unit with the
-        indoor fan held, 25/35 degC, 4,023.127 W: 568.58 W of input with
-        60.9 W at the outdoor fan, or 568.14 W with 54.6 W).
+        indoor fan held, 30/30 degC, 2,250.127 W: 339.1 W of input with
+        24.8 W at the outdoor fan, or 340.2 W with 31.9 W).
 
         The search ends without a match on
 
@@ -4299,8 +4301,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
           ``Q_unmet [W]``. A unit with its outdoor fan held at one flow can
           pass from one indoor airflow to another between two neighbouring
           coil duties, and its net sensible heat with it (4 kW unit, 35 degC
-          outdoor, room 35 degC at 60 %: 1,665 W at a coil duty of 3,571 W,
-          2,490 W at 3,586 W); a request between the two is answered with
+          outdoor, room 35 degC at 60 %: 1,573 W at a coil duty of 3,374 W,
+          2,394 W at 3,375 W); a request between the two is answered with
           the lower row.
         """
         validate_steady(locals())
@@ -4539,8 +4541,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         neighbouring duties are not neighbours themselves -- a unit with its
         outdoor fan held at one flow whose operating point passes from one
         indoor airflow to another between two duties (4 kW unit, 35 degC
-        outdoor, room 35 degC at 60 %: 1,665 W of net sensible heat at a
-        coil duty of 3,571 W, 2,490 W at 3,586 W) has no duty for a request
+        outdoor, room 35 degC at 60 %: 1,573 W of net sensible heat at a
+        coil duty of 3,374 W, 2,394 W at 3,375 W) has no duty for a request
         between the two.
 
         The trials of a wet cooling condition share what its searches find

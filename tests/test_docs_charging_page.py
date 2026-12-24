@@ -318,6 +318,21 @@ def test_the_chart_says_what_the_per_degree_tables_say(page: str) -> None:
     assert set(drawn) == {*tables, "WSHPB, R290", "GSHPB, R290"}
 
 
+def test_the_theory_page_names_the_air_that_withholds_reduced_duty() -> None:
+    cold, warm = _read(
+        PAGE.parents[1].joinpath("models", "ashpb.rst").read_text(encoding="utf-8"),
+        "With the default R290 this is so in outdoor air below about {} °C and for a few degrees just above freezing, "
+        "and with R32 in all air below {} °C.",
+    )
+    applied: dict[str, list[list[int]]] = {}
+    for name, low, high, reason in _figure("charge-verdicts")["table"]["rows"]:
+        applied.setdefault(name, []).extend([[low, high]] if reason == "applied" else [])
+    (coldest, freezing), (above, _) = applied["ASHPB, R290"]
+    assert _whole(cold) == coldest and freezing == 0 and 3 <= above <= 6
+    ((lowest, _),) = applied["ASHPB, R32"]
+    assert _whole(warm) == lowest
+
+
 # ---------------------------------------------------------------------------
 # The dry outdoor coil, degree by degree
 # ---------------------------------------------------------------------------

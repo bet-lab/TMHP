@@ -423,11 +423,11 @@ changes.
    (12.2 kW at −15 °C).
 
    Where no cycle runs at the knee the verdict is that cycle's ``failure_reason``. Below the
-   cut-out the pressure ratio then stops the compressor or keeps it off, and whether the tank gets
-   to the cut-out first depends on the step. The R290 unit at −22 °C, set points 70–72 °C, one hour
-   from 60 °C without a draw, stops at 65.07 °C in 60 s steps, and its rows carry the
-   ``failure_reason`` ``"pr_above_max"`` and no ``reduced_duty_withheld``; in 900 s steps it
-   reaches the cut-out of 67.99 °C, and the rows on which the cut-out acted have
+   cut-out the pressure ratio or the discharge limit then stops the compressor or keeps it off, and
+   whether the tank gets to the cut-out first depends on the step. The R290 unit at −22 °C, set
+   points 70–72 °C, one hour from 60 °C without a draw, stops at 65.07 °C in 60 s steps, and its
+   rows carry the ``failure_reason`` ``"pr_above_max"`` and no ``reduced_duty_withheld``; in 900 s
+   steps it reaches the cut-out of 67.99 °C, and the rows on which the cut-out acted have
    ``reduced_duty_withheld == "pr_above_max"``. So has a tank above the cut-out, where the
    compressor stays off while the call stands.
 
@@ -530,8 +530,9 @@ changes.
    and ends the hour 3.2 K warmer with 0.56 kWh more. Where it is withheld the run differs from
    that ``"stop"`` model only by the band it keeps. Where the compressor gets to the cut-out the
    call stands, and the compressor holds the tank there instead of letting it cool: 0.01 to 0.04
-   kWh more. Where it does not (``"pr_above_max"``, and source water at 3 °C), the two runs differ
-   by less than 0.0001 kWh in heat and in electricity.
+   kWh more. Where it does not (``"pr_above_max"``, ``"discharge_temp_above_max"`` at −8 °C and
+   colder, and source water at 3 °C and colder), the two runs differ by less than 0.0001 kWh in
+   heat and in electricity.
 
    Measured without a draw of hot water (``dhw_usage_schedule`` zero throughout). The ASHPB cases
    are the 15 kW R32 and R290 boilers with the default wet outdoor coil, one hour from 57.5 °C; the WSHPB

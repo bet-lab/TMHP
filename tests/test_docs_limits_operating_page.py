@@ -1967,9 +1967,10 @@ _FROST_PARAGRAPH = (
     r"cycle runs at its knee\. In colder air the outdoor coil at its largest airflow holds the R290 knee cycle "
     rf"below the nameplate duty \({_N} kW at {_N} °C\), and colder still the pressure ratio at its ceiling does "
     rf"\({_N} kW at {_N} °C\)\. Where no cycle runs at the knee the verdict is that cycle's ``failure_reason``\. "
-    r"Below the cut-out the pressure ratio then stops the compressor or keeps it off, and whether the tank gets "
-    rf"to the cut-out first depends on the step\. The R290 unit at {_N} °C, set points {_N}–{_N} °C, one hour "
-    rf"from {_N} °C without a draw, stops at {_N} °C in {_N} s steps, and its rows carry the ``failure_reason`` "
+    r"Below the cut-out the pressure ratio or the discharge limit then stops the compressor or keeps it off, and "
+    rf"whether the tank gets to the cut-out first depends on the step\. The R290 unit at {_N} °C, set points "
+    rf"{_N}–{_N} °C, one hour from {_N} °C without a draw, stops at {_N} °C in {_N} s steps, and its rows carry the "
+    r"``failure_reason`` "
     rf"``\"(\w+)\"`` and no ``reduced_duty_withheld``; in {_N} s steps it reaches the cut-out of {_N} °C, and the "
     r"rows on which the cut-out acted have ``reduced_duty_withheld == \"(\w+)\"``\. So has a tank above the "
     r"cut-out, where the compressor stays off while the call stands\."
@@ -2173,8 +2174,9 @@ _WHAT_QUALIFYING_ADDS = (
     rf"R32 unit at {_N} °C outdoor stops at the end of the stretch, {_N} °C, and ends the hour {_N} K warmer with "
     rf"{_N} kWh more\. Where it is withheld the run differs from that ``\"stop\"`` model only by the band it keeps\. "
     r"Where the compressor gets to the cut-out the call stands, and the compressor holds the tank there instead of "
-    rf"letting it cool: {_N} to {_N} kWh more\. Where it does not \(``\"(\w+)\"``, and source water at {_N} °C\), "
-    rf"the two runs differ by less than {_N} kWh in heat and in electricity\."
+    rf"letting it cool: {_N} to {_N} kWh more\. Where it does not \(``\"(\w+)\"``, ``\"(\w+)\"`` at {_N} °C and "
+    rf"colder, and source water at {_N} °C and colder\), the two runs differ by less than {_N} kWh in heat and in "
+    r"electricity\."
 )
 _ADDS_NAMES = (
     "start",
@@ -2196,6 +2198,8 @@ _ADDS_NAMES = (
     "least",
     "most",
     "no_cycle",
+    "no_cycle_discharge",
+    "colder_air",
     "colder_water",
     "bound",
 )
@@ -2280,22 +2284,29 @@ _WITHHELD = [
     ("WSHPB R290", 4.0, "least"),
     ("ASHPB R32", -23.0, "same"),  # pr_above_max: stopped below the cut-out
     ("ASHPB R290", -21.0, "same"),
-    ("WSHPB R290", None, "same"),  # the source water the page names: no cycle at all
+    ("ASHPB R32", -7.0, "between"),  # discharge_temp_above_max: the tank gets to the cut-out in the warmest degree
+    ("ASHPB R32", -8.0, "same"),  # and stops below it in the next
+    ("ASHPB R32", -22.0, "same"),
+    ("WSHPB R290", 3.0, "same"),  # no cycle at all
+    ("WSHPB R290", 2.0, "same"),
 ]
 
 
 @pytest.mark.parametrize(("machine", "source", "role"), _WITHHELD)
-def test_what_a_withheld_state_differs_by(charging: str, machine: str, source: float | None, role: str) -> None:
+def test_what_a_withheld_state_differs_by(charging: str, machine: str, source: float, role: str) -> None:
     figures = _what_qualifying_adds(charging)
     assert value(figures["bound"]) == _SAME_RUN_KWH
     _, _, _, _, no_cycle_rows = _air_table(charging)
-    assert figures["no_cycle"] in no_cycle_rows
+    no_cycle = {figures["no_cycle"], figures["no_cycle_discharge"]}
+    assert no_cycle == no_cycle_rows
     cls, extra = _QUALIFYING[machine]
-    if source is None:
-        source = value(figures["colder_water"])
-        # The source water of the table's "no cycle" degree.
+    if machine == "WSHPB R290":
+        # The source water of the table's "no cycle" degree, and colder water.
         _, (_, water, _) = _cells(charging, ".. list-table:: The 8 kW")
         assert water[2].endswith(f"no cycle at {figures['colder_water']} °C)")
+        assert (role == "same") == (source <= value(figures["colder_water"]))
+    elif _verdict(extra["ref"], source)[0] == figures["no_cycle_discharge"]:
+        assert (role == "same") == (source <= value(figures["colder_air"]))
     step = value(figures["dt"])
     _, red, stop = _against_stop(cls, *_band(figures, _build(cls, **extra).ref), source, step, **extra)
     assert (red["reduced_duty_fraction [-]"] == 0).all()
@@ -2303,7 +2314,7 @@ def test_what_a_withheld_state_differs_by(charging: str, machine: str, source: f
     heat = _kwh(red, "Q_ref_tank [W]", step) - _kwh(stop, "Q_ref_tank [W]", step)
     if role == "same":  # the cut-out did not act
         assert not withheld and "condensing_limit" not in set(red["hp_stop_reason"].dropna())
-        assert figures["no_cycle"] in set(red["failure_reason"]) or not (red["Q_ref_tank [W]"] > 0).any()
+        assert no_cycle & set(red["failure_reason"]) or not (red["Q_ref_tank [W]"] > 0).any()
         assert abs(heat) < _SAME_RUN_KWH
         assert abs(_kwh(red, "E_tot [W]", step) - _kwh(stop, "E_tot [W]", step)) < _SAME_RUN_KWH
         return

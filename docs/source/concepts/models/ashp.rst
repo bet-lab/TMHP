@@ -770,7 +770,10 @@ hold, with the unmet load on the basis of the room:
   ``Q_unmet [W]`` is what the room is short of. Asked for 5.5 kW of sensible
   cooling in the room above, the unit delivers 4,887 W with 613 W unmet, at a
   coil heat of 7,926 W. ``max_capacity`` gives this sensible heat as
-  ``Q_room_sensible_at_Q_max [W]``.
+  ``Q_room_sensible_at_Q_max [W]``. It belongs to the largest coil duty. With a
+  wet coil a slightly smaller one can take a few percent more out of the room: at
+  the largest duty the condensate may already freeze, and freezing raises the
+  latent share.
 - **Below the smallest** the unit is off and the whole request is unmet (300 W at
   30/26 °C on the default unit). The indoor fan is off with the compressor. For a
   zone whose fan runs all the time, add the heat of that fan to the load.

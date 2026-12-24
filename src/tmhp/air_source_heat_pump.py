@@ -3447,16 +3447,16 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             (:meth:`analyze_steady`). It is the net sensible heat at the
             largest coil duty, not a maximum over the coil duties. The two
             are the same where the net sensible heat rises with the coil duty
-            up to the ceiling, as it usually does. It does not where the
-            evaporating temperature reaches 0.01 degC just below the ceiling:
-            the condensate freezes from there on and the latent share steps
-            up (10 kW unit, 15 degC outdoor, 27 degC room at 40 %: 12,472 W
-            at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A unit with a fan
-            held at one flow, too, can take more sensible heat at a smaller
-            coil duty (4 kW unit, outdoor fan held, 15 degC outdoor,
-            saturated 35 degC room: 2,523 W at the 12.9 kW ceiling, 2,601 W
-            at 12.2 kW). So it is not to be read as the largest sensible load
-            a unit can meet.
+            up to the ceiling, as it usually does. With a wet coil it can
+            drop just below the ceiling, where the evaporating temperature
+            reaches 0.01 degC: the condensate freezes from there on and the
+            latent share steps up (10 kW unit, 15 degC outdoor, 27 degC room
+            at 40 %: 12,472 W at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A
+            unit with a fan held at one flow, too, can take more sensible
+            heat at a smaller coil duty (4 kW unit, outdoor fan held, 15 degC
+            outdoor, saturated 35 degC room: 2,523 W at the 12.9 kW ceiling,
+            2,601 W at 12.2 kW). So it is not to be read as the largest
+            sensible load a unit can meet.
 
         Notes
         -----

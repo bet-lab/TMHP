@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import math
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -39,8 +40,10 @@ import pytest
 
 from tests import _docs_figures
 from tmhp import AirSourceHeatPump
+from tmhp.heat_exchanger import T_TRIPLE_WATER_K
 from tmhp.operating_limits import OperatingLimitWarning
 
+PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models" / "ashp.rst"
 #: Match of ``Q_room_sensible [W]`` with the request, relative: a dry coil and heating.
 DRY_TOL = 1e-6
 #: The same on a row whose coil condenses water.
@@ -612,10 +615,11 @@ def test_the_ceiling_can_lie_past_the_duty_at_which_the_condensate_freezes() -> 
     """A default unit: from an evaporating temperature of 0.01 degC on the condensate freezes, with more latent heat."""
     freezing, *figures, said, top, more, duty = _docs_figures.sentence(
         AirSourceHeatPump.max_capacity.__doc__ or "",
-        "It does not where the evaporating temperature reaches {} degC just below the ceiling: the condensate freezes "
-        "from there on and the latent share steps up ({} kW unit, {} degC outdoor, {} degC room at {} %: {} W at the {} "
-        "kW ceiling, {} W at {} kW).",
+        "With a wet coil it can drop just below the ceiling, where the evaporating temperature reaches {} degC: the "
+        "condensate freezes from there on and the latent share steps up ({} kW unit, {} degC outdoor, {} degC room at {} "
+        "%: {} W at the {} kW ceiling, {} W at {} kW).",
     )
+    assert _docs_figures.value(freezing) == pytest.approx(T_TRIPLE_WATER_K - 273.15, abs=1e-9)
     capacity, outdoor, room, humidity = map(_docs_figures.value, figures)
     unit = AirSourceHeatPump(hp_capacity=1e3 * capacity)
     conditions = dict(T0=outdoor, T_a_room=room, RH_room=humidity / 100.0)
@@ -628,6 +632,21 @@ def test_the_ceiling_can_lie_past_the_duty_at_which_the_condensate_freezes() -> 
     assert smaller["Q_room_sensible [W]"] > ceiling["Q_room_sensible_at_Q_max [W]"]
     assert at_ceiling["T_ref_evap_sat [°C]"] <= _docs_figures.value(freezing) < smaller["T_ref_evap_sat [°C]"]
     assert at_ceiling["SHR_iu [-]"] < smaller["SHR_iu [-]"] - 0.02
+    # The page has it in words.
+    _docs_figures.sentence(
+        PAGE.read_text(encoding="utf-8"),
+        "It belongs to the largest coil duty. With a wet coil a slightly smaller one can take a few percent more out of "
+        "the room: at the largest duty the condensate may already freeze, and freezing raises the latent share.",
+    )
+    assert 0.95 < smaller["Q_ref_iu [W]"] / ceiling["Q_max [W]"] < 1.0
+    assert 0.02 < smaller["Q_room_sensible [W]"] / ceiling["Q_room_sensible_at_Q_max [W]"] - 1.0 < 0.06
+    # It need not drop: with less moisture in the room air the ceiling's is still the most.
+    conditions = dict(T0=25.0, T_a_room=30.0, RH_room=0.15)
+    ceiling = unit.max_capacity(25.0, 30.0, mode="cooling", RH_room=0.15)
+    assert _solve(unit, ceiling["Q_max [W]"], **conditions)["T_ref_evap_sat [°C]"] <= _docs_figures.value(freezing)
+    for share in (0.97, 0.98, 0.99, 0.996):
+        smaller = _solve(unit, share * ceiling["Q_max [W]"], **conditions)
+        assert smaller["Q_room_sensible [W]"] < ceiling["Q_room_sensible_at_Q_max [W]"], share
     # The usual case, at the rating condition of the default unit: the ceiling's is the most.
     unit = AirSourceHeatPump()
     ceiling = unit.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.5)

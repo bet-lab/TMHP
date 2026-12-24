@@ -168,9 +168,10 @@ FREEZE_TOL_K = 0.01
 #: A reduced duty is accepted once the coldest liquid is within this of the limit [K]
 #: (1 % of the 3 K loop temperature difference, i.e. about 1 % of the duty).
 _BAND_K = 0.03
-#: Smallest share of the request tried (the lowest rung of the envelope's reduction).
+#: Smallest duty tried, as a share of the request or, for a larger request, of the nameplate
+#: (the lowest rung of the envelope's reduction).
 _MIN_FRACTION = 0.1
-#: A reduction also stops once the duty is bracketed this closely, relative to the request.
+#: A reduction also stops once the duty is bracketed this closely, relative to the same duty.
 _REL_TOL = 0.01
 _MAX_TRIALS = 12
 #: Result keys: the liquid leaving the heat pump (entering the ground) and entering it.
@@ -485,7 +486,9 @@ def limit_duty_to_source_freeze(
     limit refuses bounds the search from below). The largest duty found is
     returned with
     ``capacity_clamped = "max"``, ``capacity_binding = "source_fluid_freezing"``,
-    ``Q_max [W]`` and ``Q_request [W]``. A duty below the smallest
+    ``Q_max [W]`` and ``Q_request [W]``. A request above ``model.hp_capacity``
+    is searched on the scale of ``hp_capacity``, so the duty returned does not
+    depend on how large it is. A duty below the smallest
     continuous one does not run, and bounds the search from below like a
     duty another limit refuses. When no duty runs -- the liquid enters
     below the limit while it gives heat up (:data:`DETAIL_INLET`), it leaves
@@ -537,8 +540,13 @@ def limit_duty_to_source_freeze(
         return value if math.isfinite(value) and value > 0 else fallback
 
     target = limit + 0.5 * _BAND_K
-    floor = _MIN_FRACTION * magnitude
-    step = 0.5 * _REL_TOL * magnitude
+    # Above the nameplate the search is scaled by the machine: the largest duty
+    # on the limit does not depend on how much more was asked for.
+    rated = float(getattr(model, "hp_capacity", 0.0) or 0.0)
+    scale = min(magnitude, rated) if rated > 0 else magnitude
+    floor = _MIN_FRACTION * scale
+    tolerance = _REL_TOL * scale
+    step = 0.5 * tolerance
     # The duty is bracketed between the refused point (q_hi: the liquid leaves
     # at T_hi, having entered at in_hi) and either the best running point
     # (q_lo, T_lo) or, before one is found, q_dead: the largest duty another
@@ -550,7 +558,7 @@ def limit_duty_to_source_freeze(
     earlier: tuple[float, float] | None = None  # the refused point before (q_hi, T_hi)
     best: dict | None = None
     for _ in range(_MAX_TRIALS):
-        if best is None and q_hi - q_dead <= _REL_TOL * magnitude:
+        if best is None and q_hi - q_dead <= tolerance:
             break  # refused for freezing just above a duty another limit refuses
         if best is not None:
             # False position between a running and a refused point.
@@ -570,7 +578,11 @@ def limit_duty_to_source_freeze(
             q = 0.5 * (q_dead + q_hi)  # the estimate lies where nothing runs: bisect
         q = max(q, floor)
         if not q < q_hi - 0.5 * step:
-            break
+            # The estimate lies on the refused duty. That ends the search only
+            # when the running point is as close, or nothing smaller is left to try.
+            if q_hi - step < floor or (best is not None and q_hi - q_lo <= tolerance):
+                break
+            q = q_hi - step
         row = quiet(q)
         if not _running(row):
             if best is not None:
@@ -580,7 +592,7 @@ def limit_duty_to_source_freeze(
         q_row, T_row, in_row = delivered(row, q), _number(row, LEAVING_KEY), _number(row, ENTERING_KEY)
         if freeze_violation(row, fluid) is None:
             best, q_lo, T_lo = row, q_row, T_row
-            if T_row <= limit + _BAND_K or q_hi - q_row <= _REL_TOL * magnitude:
+            if T_row <= limit + _BAND_K or q_hi - q_row <= tolerance:
                 break
         else:
             # Nothing to search for when the duty did not come down, or when

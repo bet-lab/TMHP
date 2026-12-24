@@ -1543,8 +1543,8 @@ _WETTER_SUPERHEAT_K = 0.1
 #: :func:`superheat_rule` apart (some K of superheat, a few percent of quality) ...
 _WETTER_QUALITY = 1e-3
 #: ... or it condenses hotter by more than this [K], which tells the two apart far below the interval, where the suction
-#: is as dry again. Inside the interval the condensing temperature rose by 0.5 K at most, there by 1 K or more (240
-#: random units, each with a limit just below what it discharges at).
+#: is as dry again. In random units, each with a limit just below what it discharges at, the condensing temperature rose
+#: by less than 0.6 K inside the interval and by 1 K or more there.
 _WETTER_CONDENSING_K = 0.7
 _CONDENSING_KEY = "T_ref_cond_sat_v [°C]"
 #: The compressor is at its lowest speed within this factor (a search ends beside the limit, not on it).

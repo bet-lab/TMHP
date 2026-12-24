@@ -313,33 +313,43 @@ def test_the_control_takes_the_lower_condensing_temperature_of_the_lowest_speed(
     assert here == pytest.approx(0.5 * (before + after), rel=5e-3)
 
 
-@pytest.mark.parametrize("quality", [0.96, 0.985, 0.99])
-def test_the_wetter_state_of_the_lowest_speed_is_told_by_its_condensing_temperature(quality):
+#: ``(approach the wetter state begins below, its suction)``: superheat [K], or 200 K times the quality minus one.
+_WETTER_STATES = {
+    "wetter": (1.5, lambda approach: -8.0),
+    "as dry": (1.5, lambda approach: -3.0),
+    "drier": (1.5, lambda approach: -2.0),
+    "beside the end": (2.28, lambda approach: 1.78 - 6.0 * (2.28 - approach)),
+}
+
+
+@pytest.mark.parametrize("kind", _WETTER_STATES)
+def test_the_lower_end_is_told_from_the_wetter_state_below_it(kind):
     """The search in closed form: a compressor at its lowest speed, the suction 1.5 K drier per kelvin of approach.
 
-    At the approach of the full superheat, 5.5 K, the suction has the quality 0.985. The control acts down to 2.3 K,
-    where the suction has the 1.8 K of superheat that approach admits. Below 1.5 K the dry state delivers more than the
-    request, and the search finds the wetter one, 2 K hotter in the condenser. Its suction can be as dry as the one at
-    5.5 K, or drier: told by the suction, it passed for the drier state of a smaller approach.
+    At the approach of the full superheat, 5.5 K, the suction has the quality 0.985. The control acts down to 2.31 K,
+    where the suction has the 1.81 K of superheat that approach admits. Below, the lowest speed delivers the request at
+    a higher condensing temperature. That suction can be as dry as the one at 5.5 K, or drier: its condensing
+    temperature tells it. Just below the end neither differs yet: the superheat its approach admits does.
     """
+    begins, suction = _WETTER_STATES[kind]
     model = SimpleNamespace(dT_superheat=5.0, dT_hx_min=0.5, rps_min=15.0, _evaporator_floor=None)
 
     def solve() -> dict[str, Any]:
-        approach = max(model._evaporator_floor, 0.3)
-        admitted, held = approach - 0.5, 1.5 * (5.5 - approach) - 3.0  # superheat [K], negative for a wet suction
-        superheat = -200.0 * (1.0 - quality) if approach < 1.5 else min(held, admitted)
+        approach = max(model._evaporator_floor, 0.6)
+        wetter = approach < begins
+        superheat = suction(approach) if wetter else min(1.5 * (5.5 - approach) - 2.975, approach - 0.5)
         return {
             "approach": approach,
             "cmp_rpm [rpm]": 900.0,
-            "T_ref_cond_sat_v [°C]": 42.0 if approach < 1.5 else 40.0,
-            compressor_envelope.CONTROL_KEY: superheat != admitted,
+            "T_ref_cond_sat_v [°C]": 40.0 + (6.0 * (begins - approach) if wetter else 0.0),
+            compressor_envelope.CONTROL_KEY: superheat != approach - 0.5,
             compressor_envelope.SUPERHEAT_KEY: max(superheat, 0.0),
             compressor_envelope.QUALITY_KEY: 1.0 + min(superheat, 0.0) / 200.0,
         }
 
     state = compressor_envelope._solve_with_control(model, solve, lambda _, result: (result, result["approach"]))
-    assert state["approach"] == pytest.approx(2.3, abs=0.01)
-    assert state[compressor_envelope.SUPERHEAT_KEY] == pytest.approx(1.8, abs=0.02)
+    assert state["approach"] == pytest.approx(2.31, abs=0.01)
+    assert state[compressor_envelope.SUPERHEAT_KEY] == pytest.approx(1.81, abs=0.02)
 
 
 class _Limits:

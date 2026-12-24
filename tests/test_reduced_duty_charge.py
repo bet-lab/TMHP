@@ -16,8 +16,10 @@ later parts of this file cover that rule, the valid tank range of the search for
 duty, the stop that acted, the rest after a stop, and how far the step-size statement holds in a
 tank that loses heat.
 
-The default (``"stop"``) is the behaviour of ``tests/test_step_envelope_stop.py`` and its
-neighbours, which run unchanged.
+The other control (``"stop"``) is the behaviour of ``tests/test_step_envelope_stop.py`` and its
+neighbours. Which of the two each boiler takes by default, and what the default needed
+(#227: the duty line asked for only where a step gets to it, the knee under frost, the stop where
+the discharge limit acts), is ``tests/test_reduced_duty_default.py``.
 """
 
 from __future__ import annotations
@@ -416,7 +418,7 @@ def test_a_minimum_run_time_runs_on_along_the_limit():
 
 
 def test_a_floor_at_or_above_the_running_duty_stops_at_the_knee():
-    """No duty between the floor and the running duty: the stop of the default model."""
+    """No duty between the floor and the running duty: the stop of the model that stops."""
     floor_above = DutyLimit(65.0, 2_000.0, Q_min=12_000.0)
     run = _sim(T_upper=64.5, duty_limit=floor_above)
     assert run.reduced_fraction == 0.0 and run.limit_stop
@@ -1204,13 +1206,12 @@ def test_the_documented_start_and_end_of_the_stretch():
 
 
 def test_the_issue_band_is_kept_with_reduced_duty_charging():
-    """60-62 degC, R32 15 kW: capped to 55.99-57.99 degC by default, kept when the duty is reduced.
+    """60-62 degC, R32 15 kW: capped to 55.99-57.99 degC with ``"stop"``, kept when the duty is reduced.
 
     (55.991-57.991 degC before the rating-point LMTD defaults, #311.)
     """
     with pytest.warns(OperatingLimitWarning, match="at the nameplate duty"):
-        stop = tmhp.AirSourceHeatPumpBoiler(**ISSUE)
-    assert stop.condensing_limit_control == "stop"
+        stop = tmhp.AirSourceHeatPumpBoiler(**ISSUE, condensing_limit_control="stop")
     assert (stop.T_tank_w_lower_bound, stop.T_tank_w_upper_bound) == pytest.approx((55.992, 57.992), abs=1e-3)
     with warnings.catch_warnings():
         warnings.simplefilter("error", OperatingLimitWarning)
@@ -1333,13 +1334,14 @@ def test_reduced_steps_run_at_the_duty_of_the_steady_solve(charge):
             assert row["E_tot [W]"] == pytest.approx(steady["E_tot [W]"], rel=0.02)
 
 
-def test_rows_before_the_cut_out_are_those_of_the_default(charge):
+def test_rows_before_the_cut_out_are_those_of_the_stop(charge):
     """Up to the nameplate cut-out the two controls are the same machine: identical rows."""
     family, runs = charge
     m, df = runs[60.0]
     cutout = condensing_tank_cutout(m)
-    stop = _model(family, T_tank_w_lower_bound=cutout - 2.0, T_tank_w_upper_bound=cutout)
-    assert stop.condensing_limit_control == "stop"
+    stop = _model(
+        family, T_tank_w_lower_bound=cutout - 2.0, T_tank_w_upper_bound=cutout, condensing_limit_control="stop"
+    )
     base = _run(family, stop, 60.0, horizon=240.0)
     assert (base["runtime_fraction [-]"] == 1.0).all() and "reduced_duty_fraction [-]" not in base.columns
     for key in ("T_tank_w [°C]", "Q_ref_tank [W]", "E_tot [W]", "cmp_rpm [rpm]", "T_ref_cond_sat_l [°C]"):
@@ -1571,7 +1573,7 @@ def test_the_search_for_the_smallest_duty_stays_below_the_boiling_point():
 def test_a_limit_met_above_the_boiling_point_constructs_and_keeps_the_band(family):
     """Review, blocker 2: R600a with ``T_cond_max=104``, set points 97-100 degC.
 
-    The default option caps the band at the nameplate cut-out (96.99 degC; 96.991 before the rating-point
+    ``"stop"`` caps the band at the nameplate cut-out (96.99 degC; 96.991 before the rating-point
     LMTD defaults, #311, 96.992 with them). With reduced duty the
     smallest duty meets the limit above 100 degC (the search handed ``analyze_steady`` a tank of
     103 degC and raised): the boiling point is the limit, and the band asked for is kept.
@@ -1587,7 +1589,7 @@ def test_a_limit_met_above_the_boiling_point_constructs_and_keeps_the_band(famil
         "T_tank_w_lower_bound": 97.0,
         "T_tank_w_upper_bound": 100.0,
     }
-    stop = _quiet(cls, **kwargs)
+    stop = _quiet(cls, **kwargs, condensing_limit_control="stop")
     assert stop.T_tank_w_upper_bound == pytest.approx(96.992, abs=1e-3)
     with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
         warnings.simplefilter("error", OperatingLimitWarning)
@@ -2068,8 +2070,8 @@ def _stop_model_with_the_band_of(cls, kwargs, model):
     ``reduce_duty`` model is written over it afterwards. No reduced-duty argument reaches the
     kernel from this model: it is the reference a withheld step has to reproduce.
     """
-    stop = _quiet(cls, **kwargs)
-    assert stop.condensing_limit_control == "stop" and stop.T_tank_w_upper_bound <= condensing_tank_cutout(stop)
+    stop = _quiet(cls, **kwargs, condensing_limit_control="stop")
+    assert stop.T_tank_w_upper_bound <= condensing_tank_cutout(stop)
     stop.T_tank_w_lower_bound, stop.T_tank_w_upper_bound = model.T_tank_w_lower_bound, model.T_tank_w_upper_bound
     return stop
 
@@ -2262,7 +2264,7 @@ def test_a_boiling_stop_of_a_model_is_not_flagged_as_withheld():
         T_tank_w_upper_bound=100.0,
     )
     m = _quiet(tmhp.WaterSourceHeatPumpBoiler, **kwargs, condensing_limit_control="reduce_duty")
-    stop = _quiet(tmhp.WaterSourceHeatPumpBoiler, **kwargs)
+    stop = _quiet(tmhp.WaterSourceHeatPumpBoiler, **kwargs, condensing_limit_control="stop")
     assert condensing_tank_cutout(m) > T_WATER_BOIL_C
     assert (stop.T_tank_w_lower_bound, stop.T_tank_w_upper_bound) == (m.T_tank_w_lower_bound, m.T_tank_w_upper_bound)
     asked = []

@@ -79,20 +79,37 @@ def _comment_figures(page: str, call: str) -> list[str]:
 
 
 def test_envelope_stop_temperatures_by_refrigerant(gshpb_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:
-    (approach,) = _sentence(gshpb_page, "``hp_capacity / K_tank_hx`` ({} K for the default machine): ")
+    approach, *cut_outs = _sentence(
+        gshpb_page,
+        '``hp_capacity / K_tank_hx`` ({} K for the default machine): {} °C, {} °C and {} °C, where ``"stop"`` caps '
+        "the set points.",
+    )
     _quotes(approach, boiler.hp_capacity / boiler.K_tank_hx, "gshpb.rst, tank heat-exchanger approach")
+    for ref, cut_out in zip(("R410A", "R32", "R407C"), cut_outs, strict=True):
+        stopping = GroundSourceHeatPumpBoiler(ref=ref, condensing_limit_control="stop")
+        _quotes(cut_out, stopping.T_tank_w_upper_bound, f"gshpb.rst, {ref} cut-out at the nameplate duty")
     r410a, r32, r407c, lower = _sentence(
-        gshpb_page, "{} °C for R410A, {} °C for R32 and {} °C for R407C, whose lower bound then moves from 55 to {} °C"
+        gshpb_page,
+        "the default machine is capped at {} °C for R410A, {} °C for R32 and {} °C for R407C; the lower set point "
+        "stays at {} °C.",
     )
     built = {ref: GroundSourceHeatPumpBoiler(ref=ref) for ref in ("R410A", "R32", "R407C")}
     _quotes(r410a, built["R410A"].T_tank_w_upper_bound, "gshpb.rst, R410A stop temperature")
     _quotes(r32, built["R32"].T_tank_w_upper_bound, "gshpb.rst, R32 stop temperature")
     _quotes(r407c, built["R407C"].T_tank_w_upper_bound, "gshpb.rst, R407C stop temperature")
-    _quotes(lower, built["R407C"].T_tank_w_lower_bound, "gshpb.rst, R407C lower bound")
-    for ref in ("R410A", "R32"):
-        assert built[ref].T_tank_w_lower_bound == 55.0
-    (capped,) = _sentence(gshpb_page, "(R32: 65 to {} °C)")
-    _quotes(capped, built["R32"].T_tank_w_upper_bound, "gshpb.rst, R32 set point cap")
+    for ref, model in built.items():
+        _quotes(lower, model.T_tank_w_lower_bound, f"gshpb.rst, {ref} lower set point")
+    (capped,) = _sentence(gshpb_page, "(R32: 65 to {} °C)")  # of the multi-node tanks, which stop at the cut-out
+    nodal = GroundSourceHeatPumpBoiler(ref="R32", tank_model="stratified")
+    _quotes(capped, nodal.T_tank_w_upper_bound, "gshpb.rst, R32 set point cap of a multi-node tank")
+
+
+def test_where_the_charge_at_reduced_duty_depends_on_the_step(gshpb_page: str) -> None:
+    """The page names the ground of the charging page, where that hold is measured
+    (``tests/test_docs_limits_operating_page.py``)."""
+    named = _sentence(gshpb_page, "a tank that loses much heat, and the R32 unit on undisturbed ground at {} to {} °C;")
+    charging = _read(CONCEPTS.parent / "shared" / "condensing-limit-charging.rst")
+    assert named == _sentence(charging, "the 8 kW R32 unit on undisturbed ground at {} to {} °C, where its stop lies")
 
 
 def test_default_machine_condenses_inside_the_limit_at_the_default_set_point(
@@ -109,7 +126,7 @@ def test_default_machine_condenses_inside_the_limit_at_the_default_set_point(
 def test_r410a_advice_does_not_trigger_the_cut(gshpb_page: str) -> None:
     advised, cut = _sentence(
         gshpb_page,
-        'With ``ref="R410A"`` give ``T_tank_w_upper_bound={}`` or lower; 60 is cut back to {} °C with an',
+        'With ``ref="R410A"`` give ``T_tank_w_upper_bound={}`` or lower; the default 65 is cut back to {} °C.',
     )
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -117,9 +134,10 @@ def test_r410a_advice_does_not_trigger_the_cut(gshpb_page: str) -> None:
     assert kept.T_tank_w_upper_bound == _value(advised)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        asked = GroundSourceHeatPumpBoiler(ref="R410A", T_tank_w_upper_bound=60.0)
+        asked = GroundSourceHeatPumpBoiler(ref="R410A")
+    assert asked.T_tank_w_setpoints_requested[1] == 65.0
     assert any(issubclass(w.category, OperatingLimitWarning) for w in caught)
-    _quotes(cut, asked.T_tank_w_upper_bound, "gshpb.rst, R410A set point cut back from 60 °C")
+    _quotes(cut, asked.T_tank_w_upper_bound, "gshpb.rst, R410A set point cut back from 65 °C")
 
 
 def test_tank_coil_conductance_of_the_multinode_tanks(gshpb_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:

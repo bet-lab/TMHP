@@ -446,65 +446,66 @@ like the other limits a smaller duty cures:
 The thermostat band at the cut-out
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The thermostat band is capped at the envelope's cut-out. A boiler whose
-upper set point lies above what its compressor reaches does not charge the
-tank to it; a real controller stops at the unit's maximum. A dynamic step
-stops the compressor at the cut-out inside the step whatever the band. The
-row says what stopped the compressor in its step: ``hp_stop_reason ==
-"condensing_limit"`` where the cut-out stopped it while the thermostat would
-still have run it (its call stands, or a minimum run time has not passed),
-``None`` where the thermostat ended the run itself, as at an upper set point
-capped at the cut-out. With an upper set point above the
-cut-out the call would still stand there, and the compressor would hold the
-tank at the cut-out against its losses instead of ending the call and letting
-the tank cool to the lower set point. The thermostat therefore has to know
-that temperature, and at construction
-(:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_envelope`):
+The *cut-out* is the tank temperature at which the nameplate duty condenses on
+the limit, ``T_cond_max`` (as the cycle's bubble point) less
+``hp_capacity / K_tank_hx`` (``K_tank_hx``: the heat the tank heat exchanger
+carries per kelvin of condensing temperature above the tank water). With the
+default tank heat exchanger it is 57.9 °C for R410A, 58.0 °C for R32 and
+68.0 °C for R290, the same at every capacity and in all three boiler families.
+``condensing_limit_control`` says what a dynamic run does there: charge on at a
+reduced duty (``"reduce_duty"``, the default; next section) or end the charge
+(``"stop"``). Either way the run ends inside the step, at the tank temperature
+where the charge ends.
 
-* the cut-out is the tank temperature at which the nameplate duty condenses
-  on the limit, ``T_cond_max`` (as the cycle's bubble point) less
-  ``hp_capacity / K_tank_hx`` (``K_tank_hx``: the heat the tank heat
-  exchanger carries per kelvin of condensing temperature above the tank
-  water) -- with the default tank heat exchanger 57.9 °C for R410A, 58.0 °C
-  for R32 and 68.0 °C for R290, the same at every capacity and in all three
-  boiler families;
-* a ``T_tank_w_upper_bound`` above it is replaced by it, and a
-  ``T_tank_w_lower_bound`` that is not below it is moved down to keep the
-  width of the band (the ASHPB's 60–65 °C becomes 52.9–57.9 °C with R410A);
+With an upper set point above that temperature the call would still stand
+there, and the compressor would hold the tank against its losses instead of
+ending the call and letting the tank cool to the lower set point. The
+constructor therefore caps the thermostat band:
+
+* with ``"reduce_duty"`` at the tank temperature at which the smallest duty the
+  compressor runs at condenses on the limit, evaluated at the rating point's
+  source (:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`;
+  the ASHPB's 60–65 °C becomes 60–63.2 °C with R410A), or at the cut-out where
+  another limit withholds the reduced duty at that source (such as the freezing
+  limit of the WSHPB's water loop with ``Ts`` at 5 °C or colder);
+* with ``"stop"`` at the cut-out
+  (:func:`tmhp.compressor_envelope.limit_tank_setpoints_to_envelope`; the
+  ASHPB's 60–65 °C becomes 52.9–57.9 °C with R410A);
+* a ``T_tank_w_lower_bound`` that is not below the cap is moved down to keep the
+  width of the band;
 * a ``UserWarning`` says what was changed, and
   ``T_tank_w_setpoints_requested`` keeps the values asked for.
 
-Up to the cut-out the machine runs at its nameplate duty and the thermostat
-ends the run inside the step, as at any set point: the 8 kW R410A ASHPB
-with its default 151 L tank, one hour from 50 °C at 10 °C outdoor
-without a draw, delivers 1.40 kWh of heat and stops at 57.9 °C with 60 s and
-with 600 s steps alike. Its upper set point is the capped one, so the
-thermostat ends those runs and no row has a ``hp_stop_reason``. A set point
-inside the envelope is untouched and nothing warns -- 65 °C with R290 or
-R134a, which is why ASHPB, GSHPB and WSHPB default to R290. A step whose run
-would pass the cut-out -- an upper set point moved above it after
-construction, or a minimum run time -- stops at the cut-out in the same way,
-with no duty reduction, and the cut-out stops it in every step while the call
-stands: the same boiler with its upper set point moved to 65 °C after
-construction holds the tank at 57.9 °C, running for a small part of each step,
-and every row from the one in which it gets there has
-``hp_stop_reason == "condensing_limit"``, with 60 s and with 600 s steps.
-The duty reduction above serves
-``analyze_steady`` and a stratified tank whose coil-side water is hotter than
-the sensor.
+A set point inside the envelope is untouched and nothing warns -- 65 °C with
+R290 or R134a, which is why ASHPB, GSHPB and WSHPB default to R290.
+
+The row says what stopped the compressor in its step: ``hp_stop_reason ==
+"condensing_limit"`` where the end of the charge stopped it while the
+thermostat would still have run it (its call stands, or a minimum run time has
+not passed), ``None`` where the thermostat ended the run itself, as at an upper
+set point capped at the cut-out.
+
+With ``"stop"`` the machine runs at its nameplate duty up to the cut-out: the
+8 kW R410A ASHPB with its default 151 L tank, one hour from 50 °C at 10 °C
+outdoor without a draw, delivers 1.40 kWh of heat and stops at 57.9 °C with
+60 s and with 600 s steps alike. Its upper set point is the capped one, so the
+thermostat ends those runs and no row has a ``hp_stop_reason``. With its upper
+set point moved to 65 °C after construction the same boiler holds the tank at
+57.9 °C, running for a small part of each step, and every row from the one in
+which it gets there has ``hp_stop_reason == "condensing_limit"``, with 60 s and
+with 600 s steps.
 
 Charging past the cut-out at reduced duty
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The option is ``condensing_limit_control="reduce_duty"`` on ASHPB, GSHPB and
-WSHPB; the default ``"stop"`` is everything above. The cut-out is where the
-*nameplate* duty meets the limit. A fixed-speed unit stops there. An inverter unit lowers
-its frequency and keeps charging at a smaller duty; ending the charge at the
-nameplate cut-out understates the temperature such a unit reaches on the heat
-pump alone (R32, 15 kW: 58.0 against about 63 °C). With ``"reduce_duty"`` a
-dynamic run charges on past the cut-out at a duty that falls along a straight
-line in the tank temperature (:doc:`/concepts/shared/condensing-limit-charging`
-derives that line and says where it applies).
+At the cut-out an inverter unit lowers its frequency and keeps charging at a
+smaller duty; a fixed-speed unit stops. ASHPB, WSHPB and GSHPB with the lumped
+tank model the first by default. The stratified and hybrid tanks of GSHPB take
+only ``"stop"``. A dynamic run charges on past the cut-out at a duty that falls
+along a straight line in the tank temperature
+(:doc:`/concepts/shared/condensing-limit-charging` derives that line and says
+where it applies). At the rating point's outdoor air the 15 kW R32 ASHPB charges
+its tank to 63.2 °C, against 58.0 °C with ``"stop"``.
 
 Suction state at the discharge limit
 ------------------------------------
@@ -529,7 +530,7 @@ A dynamic step solves its cycle once, at one tank temperature, so the
 discharge limit is not followed inside the step, and a long step can heat a
 tank past the temperature at which the limit refuses every duty. Charged for
 one hour from 40 °C at −10 °C outdoor, the default 15 kW R32 boiler reaches
-57.8 °C in one 3600 s step and 47.0 °C in 60 s steps.
+58.0 °C in one 3600 s step and 47.0 °C in 60 s steps.
 
 Efficiency outside the map data
 -------------------------------

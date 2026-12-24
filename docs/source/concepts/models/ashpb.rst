@@ -56,9 +56,9 @@ The upper set point has to lie inside the compressor envelope of the
 refrigerant: the cycle condenses at the tank temperature plus the condenser
 approach, and the envelope ends at ``T_cond_max`` (R134a 80 °C, R290 75 °C;
 R410A, R32 and R407C 65 °C, see :doc:`/results/operating-limits`).
-With the default ``condensing_limit_control="stop"``, the constructor lowers
-a band above the limit and issues a ``tmhp.OperatingLimitWarning``.
-For R32 and R410A, the requested 60–65 °C becomes approximately 53–58 °C.
+The constructor lowers an upper set point above the end of the charge at the
+reduced duty (below) and issues a ``tmhp.OperatingLimitWarning``: for R32 and
+R410A, the requested 60–65 °C becomes 60–63.2 °C.
 ``analyze_steady`` against a hotter tank returns a reduced duty
 (``capacity_binding == "condensing_temperature"``) or the off state with
 ``failure_reason == "condensing_temp_above_max"``.
@@ -66,15 +66,16 @@ For R32 and R410A, the requested 60–65 °C becomes approximately 53–58 °C.
 The *envelope stop* is the saturation temperature at the condensing-limit
 pressure (the bubble point for a blend) less ``hp_capacity / K_tank_hx``
 (``K_tank_hx``: the heat the tank heat exchanger carries per kelvin of
-condensing temperature above the tank water, :ref:`ashpb-tank-hx`).
-The in-step thermostat stops the
-compressor there whatever ``min_on_time_s`` says, as in :doc:`gshpb` and
-:doc:`wshpb`: a protection stop outranks the minimum run time. The step is a
-normal one (``failure_reason == "none"``) with ``hp_stop_reason ==
-"condensing_limit"``; ``hp_stop_reason`` is on every dynamic row and ``None``
-elsewhere. With R32 and ``min_on_time_s=1800``, the tank stops heating
-near 57.99 °C with both 60 s and 600 s steps in the
-:doc:`two-hour example </getting-started/first-dynamic-simulation>`.
+condensing temperature above the tank water, :ref:`ashpb-tank-hx`). There the
+compressor reduces its duty and charges on, or with
+``condensing_limit_control="stop"`` ends the charge. The in-step thermostat
+stops the compressor at the end of the charge whatever ``min_on_time_s`` says,
+as in :doc:`gshpb` and :doc:`wshpb`: a protection stop outranks the minimum run
+time. The step is a normal one (``failure_reason == "none"``) with
+``hp_stop_reason == "condensing_limit"``; ``hp_stop_reason`` is on every
+dynamic row and ``None`` elsewhere. The
+:doc:`two-hour example </getting-started/first-dynamic-simulation>` gives the
+tank temperatures with either option.
 ``ASHPB_PV_ESS``,
 ``ASHPB_STC_preheat`` and ``ASHPB_STC_tank`` inherit the step and behave the
 same (a collector may still heat the tank beyond the stop, up to its own
@@ -85,10 +86,9 @@ storage limit).
 Charging past the cut-out at reduced duty
 -----------------------------------------
 
-Stopping where the *nameplate* duty meets the condensing limit is the
-behaviour of a fixed-speed unit, or of one whose controller ends the charge on
-its high-pressure protection. An inverter unit slows its compressor there and
-keeps charging. ``analyze_steady`` reports that reduced duty against a hotter
+Where the *nameplate* duty meets the condensing limit an inverter unit slows
+its compressor and keeps charging. A fixed-speed unit, or one whose controller
+ends the charge on its high-pressure protection, stops. ``analyze_steady`` reports that reduced duty against a hotter
 tank; on a frosting outdoor coil a dynamic run holds one frost correction over
 the whole stretch, so with the default frost correction its duty can lie below
 the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`).
@@ -105,10 +105,10 @@ the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`)
 
    * - value
      - a dynamic run
-   * - ``"stop"`` (default)
+   * - ``"stop"``
      - ends the charge at the envelope stop above; the set points are capped
        there.
-   * - ``"reduce_duty"``
+   * - ``"reduce_duty"`` (default)
      - runs on past the envelope stop at a duty that falls along a straight
        line in the tank temperature, down to the smallest duty the compressor
        runs at continuously. Without frost on the outdoor coil the line is the
@@ -118,10 +118,12 @@ the steady one (:ref:`Charging at the condensing limit <reduced-duty-charging>`)
        correction ``m`` and one defrost heat ``Q_defrost`` held over the
        stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``; the stretch's
        cycles, solved with their own frost, condense at the limit or below
-       it. The charge ends where the
-       smallest duty meets the line: ``T_reach − Q_min / K_tank_hx`` without
+       it. The charge ends at the hottest tank at which the compressor runs at
+       the line's duty: ``T_reach − Q_min / K_tank_hx`` without
        frost, ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting
-       coil. The set points are capped at the first, evaluated at the rating
+       coil, where ``Q_min`` is the duty at the speed floor, or the larger one
+       at which the discharge reaches ``T_dis_max`` first. The set points are
+       capped at the first, evaluated at the rating
        point's outdoor air (``charge_limit_reference_C``).
 
 Past the envelope stop the tank approaches ``T_reach`` as a first-order lag
@@ -197,9 +199,12 @@ the heat delivered is its mean over frosting and defrost.
 
 All of this covers the outdoor states in which the condensing limit is the
 limit that governs the stretch from the envelope stop to the charging limit.
-Each outdoor state is checked for it once, with three cycles: at the envelope
-stop, at the middle of the stretch and at its end, each asked for the duty
-the condensing limit leaves there. If one of them does not run, delivers
+Each outdoor state is checked for it once, with three cycles: at the start of
+the stretch (the envelope stop, or a colder tank on a frosting coil), at its
+middle and at its end, each asked for the duty the line gives there. (On a
+frosting coil the check finds that start from a colder tank, and ends there if
+the discharge limit or the pressure-ratio ceiling, which a hotter tank only
+tightens, already holds the cycle.) If one of them does not run, delivers
 another duty (by more than 0.1 %) or names another limit, reduced-duty
 charging is **withheld** in that outdoor state: the step is solved exactly as
 ``"stop"`` solves it, ending the charge at the envelope stop, with
@@ -218,8 +223,7 @@ the charge: in the constructed case of
 the heat of 600 s steps. None of the default machines' charges measured does
 this.
 
-Reduced-duty charging is withheld where another limit leaves less than the
-nameplate duty at the envelope stop. The table gives the verdict of each whole
+The table gives the verdict of each whole
 degree from −30 to 45 °C outdoor for two 15 kW units with the dry coil
 (frost and defrost on, as by default); temperatures outside that range are
 not covered.
@@ -232,14 +236,8 @@ not covered.
       - R290, set points 70–72 °C
       - R32, set points 60–62 °C
     * - qualifies
-      - 6 to 45 °C, −12 to −1 °C
-      - 7 to 45 °C
-    * - withheld, ``"condensing_temperature"``
-      - 0 to 5 °C
-      - 5 °C
-    * - withheld, ``"condensing_temp_above_max"``
-      - none
-      - 6 °C
+      - −12 to 45 °C
+      - 5 to 45 °C
     * - withheld, ``"discharge_temperature"``
       - none
       - −1 to 4 °C
@@ -253,20 +251,19 @@ not covered.
       - −30 to −17 °C
       - −30 to −19 °C
 
-Between 0 and 5 °C it is the frost correction that withholds the R290 unit:
-the condensing limit binds the frost-free cycle, and with ``defrost=False``
-it qualifies at every whole degree from −3 to 7 °C. The R32 unit qualifies
-from 7 °C up, with the frost correction or without (``defrost=False``), and
-not below: with the suction dry at its set superheat, its discharge limit
-holds the cycle below the nameplate duty from −1 to 4 °C, and no duty runs
-against it from −18 to −2 °C (``"discharge_temp_above_max"``). Where the
-smallest duty condenses above the limit no stop of the stretch runs
-(``"condensing_temp_above_max"``). In colder air the pressure-ratio ceiling
-leaves the R290 unit less than the nameplate duty (``"pressure_ratio"``).
+The R32 unit's discharge limit holds the cycle below the nameplate duty from
+−1 to 4 °C, and no duty runs against it from −18 to −2 °C
+(``"discharge_temp_above_max"``). The frost correction, which raises the duty
+of the running cycle, moves that edge: with ``defrost=False`` the unit
+qualifies from 3 °C up. The pressure-ratio ceiling leaves the R290 unit less
+than the nameplate duty from −16 to −13 °C (``"pressure_ratio"``).
 Colder still, no cycle runs at the envelope stop. A tank just below the stop
 then has rows with ``failure_reason == "pr_above_max"`` and no
 ``reduced_duty_withheld``; a tank above it, where the compressor stays off
-while the call stands, has ``reduced_duty_withheld == "pr_above_max"``. A low discharge-temperature limit withholds the
+while the call stands, has ``reduced_duty_withheld == "pr_above_max"``. (For
+the R32 unit at −19 °C it is ``"discharge_temp_above_max"``: the check starts
+at a tank colder than the stop, where that limit refuses the cycle first.)
+A low discharge-temperature limit withholds the
 charging too (``"discharge_temperature"``), and so does the compressor's
 speed ceiling where that is lower than the default 120 rev/s (the R290 unit
 with ``rps_max=100``: ``"compressor"`` from −13 to −6 °C).
@@ -281,7 +278,7 @@ states and the other cases).
 the least duty the speed floor delivers, the ``Q_min [W]`` ``analyze_steady``
 reports on the off row of a smaller request.
 
-**Which control each option stands for, and the default.** The two
+**Which control each option stands for.** The two
 options are two kinds of control found in manufacturers' manuals:
 
 - ``"reduce_duty"`` is an inverter compressor's high-pressure limiting. Above
@@ -290,12 +287,11 @@ options are two kinds of control found in manufacturers' manuals:
   manual: above 3.04 MPa; Mitsubishi City Multi: the frequency is lowered
   every 30 s while the high pressure is above its limit). The option follows
   that as a continuous duty. It starts where the nameplate duty condenses on
-  ``T_cond_max`` (57.99 °C for the R32 unit above, whatever the outdoor
-  air), lowers the duty by ``K_tank_hx`` (2.14 kW) per kelvin of tank, and
+  ``T_cond_max`` (57.99 °C for the R32 unit above without frost, a colder
+  tank with it), lowers the duty by ``K_tank_hx`` (2.14 kW) per kelvin of tank, and
   ends where the least duty the compressor's speed floor delivers condenses
   on the limit (63.30 / 63.03 / 62.27 °C at 7 / 15 / 35 °C outdoor) or at
-  the set point. Below 7 °C outdoor the R32 unit's discharge limit
-  withholds it (the table below).
+  the set point.
 - ``"stop"`` is a fixed-speed unit, which its high-pressure switch stops, or
   a domestic-hot-water controller whose highest heat-pump tank temperature
   (the "HP MAX" setting of Daikin Altherma controllers, for one) is the
@@ -311,19 +307,27 @@ of its high-pressure switch. The end is the duty at the speed floor; it has
 not been compared with the manufacturers' published envelopes (the highest
 leaving water temperature by outdoor temperature).
 
-The default is ``"stop"``. Before choosing ``"reduce_duty"``, weigh:
+To model a unit that stops, give ``condensing_limit_control="stop"``. With the
+default ``"reduce_duty"``:
 
 1. An outdoor state that withholds the reduced duty breaks the charge. The
    15 kW R290 unit with the dry coil and set points of 70–72 °C, one hour
    from 60 °C, reaches
    72.00 °C with 2.114 kWh at −12 °C but stops at 67.99 °C with 1.456 kWh at
-   −13 °C (``reduced_duty_withheld == "pressure_ratio"``).
-2. The run time. A week of hourly steps of the R32 unit (set points
-   60–62 °C) takes 17.6 s against 2.7 s with ``"stop"``.
+   −13 °C (``reduced_duty_withheld == "pressure_ratio"``). The R32 unit's
+   charge ends at 57.99 °C from −1 to 4 °C outdoor, or from −1 to 1 °C with the
+   default wet coil, although its set points stay above that. In colder air the
+   discharge limit stops it at a colder tank. With the wet coil and 60 s steps
+   from 50 °C the charge ends at 56.89 °C at −2 °C and at 53.21 °C at −5 °C,
+   and the unit does not start at −10 °C.
+2. A step that meets the limit costs more cycle solves, most of all where the
+   outdoor air changes from step to step
+   (:ref:`Charging at the condensing limit <reduced-duty-charging>` has the
+   measured run times).
 3. The start and the end move with the refrigerant's limits of the compressor
    envelope (:doc:`/results/operating-limits`).
-4. ``GroundSourceHeatPumpBoiler`` with a stratified or hybrid tank refuses
-   ``"reduce_duty"``.
+4. ``GroundSourceHeatPumpBoiler`` with a stratified or hybrid tank stops at
+   the envelope stop and refuses ``"reduce_duty"``.
 
 Figures of the R32 example (the hour, the two cycles on a T-h diagram, and
 the start and end by outdoor temperature) are in

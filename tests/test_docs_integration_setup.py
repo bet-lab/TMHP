@@ -26,7 +26,7 @@ from tests._docs_figures import flat, quotes, sentence
 from tests.energyplus import run_smoke
 from tmhp import AirSourceHeatPumpBoiler
 from tmhp.calc_util import C2K
-from tmhp.compressor_envelope import condensing_tank_cutout, condensing_tank_reach
+from tmhp.compressor_envelope import condensing_tank_reach, smallest_duty_on_condensing_limit
 from tmhp.enex_functions import calc_mixing_valve_temp
 from tmhp.integrations import energyplus_plugin as plugin
 from tmhp.integrations._fmi_common import preset_kwargs
@@ -525,34 +525,38 @@ def test_the_fmu_settings_it_does_not_expose_are_the_model_defaults() -> None:
         "so the set points above hold with or without the ``validated_rule_set`` preset and building the model "
         "issues no warning." in section
     )
-    # The cap is the bubble point at the limit's pressure less the approach: the limit itself for a pure
+    # The cap is the bubble point at the limit's pressure less the approach at the smallest duty: the limit itself for a pure
     # refrigerant (R32), lower by the glide for a blend (R407C: 61.2 °C at a 65 °C limit).
     assert (
-        "caps the upper set point at the bubble point at its condensing limit's pressure less that approach, and "
-        "building the model issues a warning. For a pure refrigerant that bubble point is the condensing limit "
+        "caps the upper set point at the bubble point at its condensing limit's pressure less the approach at the "
+        "smallest duty the compressor runs at, and building the model issues a warning. For a pure refrigerant that bubble point is the condensing limit "
         "itself; for a blend it lies lower by the glide." in section
     )
+    approaches = []
     for hp in (r32, preset, blend):
-        assert hp.T_tank_w_upper_bound == pytest.approx(condensing_tank_cutout(hp), abs=1e-9), hp.ref
-        assert condensing_tank_cutout(hp) == pytest.approx(
-            condensing_tank_reach(hp) - hp.hp_capacity / hp.K_tank_hx, abs=1e-9
+        smallest = smallest_duty_on_condensing_limit(
+            hp,
+            hp._frost_free_steady_floor(hp.charge_limit_reference_C),
+            solve=hp._frost_free_steady_cycle(hp.charge_limit_reference_C),
         )
+        approaches.append(smallest / hp.K_tank_hx)
+        assert hp.T_tank_w_upper_bound == pytest.approx(condensing_tank_reach(hp) - approaches[-1], abs=1e-9), hp.ref
     assert condensing_tank_reach(r32) == pytest.approx(r32.T_cond_max, abs=1e-6)
     assert condensing_tank_reach(blend) < blend.T_cond_max - 1.0
     (limit,) = sentence(section, "The R32 condensing limit is {} °C:")
     quotes(limit, r32.T_cond_max, "R32 condensing limit")
     lower, upper, approach, preset_lower, preset_upper, preset_approach = sentence(
         section,
-        'with ``ref = "R32"`` the tank is charged from {} °C to {} °C without a preset, with a {} K approach, '
-        "and from {} °C to {} °C with the ``validated_rule_set`` preset, whose tank heat exchanger works against "
+        'with ``ref = "R32"`` the tank is charged from {} °C to {} °C without a preset, with a {} K approach '
+        "at that duty, and from {} °C to {} °C with the ``validated_rule_set`` preset, whose tank heat exchanger works against "
         "the tank temperature without circulating water and has a {} K approach.",
     )
     quotes(lower, r32.T_tank_w_lower_bound, "R32 lower set point")
     quotes(upper, r32.T_tank_w_upper_bound, "R32 upper set point")
-    quotes(approach, r32.hp_capacity / r32.K_tank_hx, "tank heat-exchanger approach")
+    quotes(approach, approaches[0], "tank heat-exchanger approach at the smallest duty")
     quotes(preset_lower, preset.T_tank_w_lower_bound, "R32 lower set point, preset")
     quotes(preset_upper, preset.T_tank_w_upper_bound, "R32 upper set point, preset")
-    quotes(preset_approach, preset.hp_capacity / preset.K_tank_hx, "tank heat-exchanger approach, preset")
+    quotes(preset_approach, approaches[1], "tank heat-exchanger approach at the smallest duty, preset")
     assert kwargs["R32"]["m_dot_w_rated"] == 0.0 and r32.m_dot_w_rated > 0.0
 
 

@@ -30,10 +30,10 @@ from tmhp.equipment_presets import resolve_preset
 from tmhp.integrations._fmi_common import VARIABLE_DESCRIPTIONS
 from tmhp.integrations.fmu import TmhpAshpbSlave, _finite
 
-from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
+from ._expected_warnings import DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT
 from ._fmu_build import build_fmu, simulation_obstacle
 
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT)
+pytestmark = pytest.mark.filterwarnings(DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT)
 
 PERIOD_S = 3 * 86400
 DT = 600

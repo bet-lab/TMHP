@@ -26,9 +26,11 @@ from tmhp.hybrid_tank import HybridStratifiedTank
 from tmhp.stratified_tank import StratifiedTank
 from tmhp.subsystems import EnergyStorageSystem, PhotovoltaicSystem, SolarThermalCollector, UVLamp
 
-from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+from ._expected_warnings import DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
 
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED)
+pytestmark = pytest.mark.filterwarnings(
+    DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF, STEADY_DUTY_CLAMPED
+)
 
 NAN = float("nan")
 INF = float("inf")

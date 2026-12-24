@@ -186,7 +186,7 @@ ashpb_r410 = AirSourceHeatPumpBoiler(ref="R410A")
 ashpb_r134a = AirSourceHeatPumpBoiler(ref="R134a")
 ```
 
-With R32 or R410A the compressor's 65 °C condensing limit leaves about 58 °C for the tank, so the boiler lowers the default thermostat range from 60–65 °C to about 53–58 °C and says so in an `OperatingLimitWarning`.
+With R32 or R410A the compressor's 65 °C condensing limit leaves about 58 °C for the tank at the rated duty. Above that the boiler reduces its duty, down to its lowest speed at about 63 °C, so it lowers the default thermostat range from 60–65 °C to about 60–63 °C and says so in an `OperatingLimitWarning`.
 
 ### Time-stepping dynamic simulation
 

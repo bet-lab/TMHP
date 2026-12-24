@@ -72,7 +72,6 @@ from .compressor_efficiency import (
 from .compressor_envelope import (
     BINDING_CYCLE,
     CONTROL_REDUCE_DUTY,
-    CONTROL_STOP,
     PR_CYCLE_MAX_SINGLE_STAGE,
     RATED_SPEED_SEARCH_MAX,
     check_pr_envelope,
@@ -91,6 +90,7 @@ from .compressor_envelope import (
     resolve_x_suction_min,
     smallest_continuous_duty,
     smallest_duty_on_condensing_limit,
+    steady_cycle,
     steady_envelope,
     steady_smallest_duty,
     superheat_rule,
@@ -233,25 +233,30 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     **Charging at the condensing limit.** ``condensing_limit_control`` says
     what a dynamic run does where the nameplate duty condenses on
     ``T_cond_max`` (the tank at ``T_cond_max`` less ``hp_capacity /
-    K_tank_hx``). ``"stop"``, the default, ends the charge there and caps the
-    set points at it: a fixed-speed unit, or a controller that stops on its
-    high-pressure protection. ``"reduce_duty"`` is an inverter unit: the
+    K_tank_hx``). ``"reduce_duty"``, the default, is an inverter unit: the
     compressor slows down and keeps charging at the largest duty inside the
     limit, ``K_tank_hx (T_reach - T)``, which is the duty ``analyze_steady``
-    reports there, down to the smallest duty it runs at continuously. The
-    tank's first-order approach to the limit is solved inside each step
-    (:func:`tmhp.dynamic_context.resolve_step_operation`, which also says how
-    far the result is independent of the step); rows carry
+    reports there, down to the smallest duty it runs at continuously.
+    ``"stop"`` ends the charge there and caps the set points at it: a
+    fixed-speed unit, or a controller that stops on its high-pressure
+    protection.
+
+    With reduced duty the tank's first-order approach to the limit is solved
+    inside each step (:func:`tmhp.dynamic_context.resolve_step_operation`,
+    which also says how far the result is independent of the step); rows carry
     ``reduced_duty_fraction [-]``. That covers the source-water temperatures
-    at which the condensing limit governs the whole stretch down to that duty,
-    checked once per temperature with three cycles
+    at which the condensing limit governs the whole stretch down to the
+    smallest duty, checked once per temperature with three cycles
     (:func:`tmhp.compressor_envelope.condensing_stretch`). Where another limit
     governs on it (the source water's freezing limit), reduced-duty charging
     is withheld: the step is solved exactly as ``"stop"`` solves it, and
-    ``reduced_duty_withheld`` names what withheld it. The set points are then capped where the
-    smallest continuous duty meets the limit, evaluated with the loop liquid entering the heat pump
-    at ``Ts`` (``charge_limit_reference_C``); each step applies the limit of its own
-    source. ``analyze_steady`` is the same with either value.
+    ``reduced_duty_withheld`` names what withheld it. The set points are
+    capped where the smallest continuous duty meets the limit, evaluated with
+    the loop liquid entering the heat pump at ``Ts``
+    (``charge_limit_reference_C``); each step applies the limit of its own
+    source. If the reduced duty is withheld with that liquid, they are capped
+    where ``"stop"`` caps them, and the unit charges as with ``"stop"`` on
+    warmer source water too. ``analyze_steady`` is the same with either value.
     """
 
     # Heat and power rates of the running cycle; a step reports them
@@ -374,9 +379,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # Liquid of the source loop (None: water)
         source_fluid: str | SourceFluid | None = None,
         # What a dynamic run does where the nameplate duty meets the condensing
-        # limit: "stop" (the charge ends there) or "reduce_duty" (an inverter:
-        # the compressor slows down and keeps charging). See the class docstring.
-        condensing_limit_control: str = CONTROL_STOP,
+        # limit: "reduce_duty" (an inverter: the compressor slows down and keeps
+        # charging) or "stop" (the charge ends there). See the class docstring.
+        condensing_limit_control: str = CONTROL_REDUCE_DUTY,
     ) -> None:
         """Set up a water-source heat pump boiler: its refrigerant cycle, source-water loop and coil, tank and controls.
 
@@ -494,11 +499,12 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         condensing_limit_control
             What a dynamic run does where ``hp_capacity`` condenses on ``T_cond_max``, which happens with the tank
             at ``T_cond_max`` (the bubble point of that pressure for a blend) less ``hp_capacity / K_tank_hx``.
-            ``"stop"``: the charge ends there, and a ``T_tank_w_upper_bound`` above that tank temperature is
-            lowered to it. ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest
-            duty inside the limit, down to its smallest continuous duty; the upper set point is lowered only where
-            that smallest duty meets the limit, or, where the search finds no continuous duty below ``hp_capacity``
-            at the tank temperature of ``"stop"``, to that temperature. A lowered set point comes with an
+            ``"reduce_duty"``: an inverter unit that slows down and keeps charging at the largest duty inside the
+            limit, down to its smallest continuous duty; a ``T_tank_w_upper_bound`` is lowered only where that
+            smallest duty meets the limit, or, where another limit withholds the reduced duty or the search finds no
+            continuous duty below ``hp_capacity`` at the tank temperature of ``"stop"``, to that temperature.
+            ``"stop"``: the charge ends where ``hp_capacity`` meets the limit, and an upper set point above that tank
+            temperature is lowered to it. A lowered set point comes with an
             :class:`~tmhp.operating_limits.OperatingLimitWarning`, and the values asked for stay in
             ``T_tank_w_setpoints_requested``. ``analyze_steady`` is the same with either value. Any other value
             raises ValueError. The ``"reduce_duty"`` cap is evaluated as ``Ts`` says
@@ -1004,6 +1010,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 "WaterSourceHeatPumpBoiler",
                 steady_smallest_duty(self, T_source=self.charge_limit_reference_C),
                 f"with the loop liquid entering the heat pump at Ts={self.charge_limit_reference_C:g} °C",
+                steady_cycle(self, T_source=self.charge_limit_reference_C),
             )
 
         # NOTE: Removed self.dV_mix_w_out, self.dV_tank_w_in, self.dV_mix_sup_w_in
@@ -1582,6 +1589,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         if cached is None or cached[0] != key:
             line = self._duty_line()
             assert line is not None
+            T_zero, K = line
             cached = (
                 key,
                 *condensing_stretch(
@@ -1591,8 +1599,12 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     lambda: smallest_duty_on_condensing_limit(
                         self,
                         lambda T_tank_w: smallest_continuous_duty(
-                            self, lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q)
+                            self,
+                            lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
+                            at_most=K * (T_zero - T_tank_w),
                         ),
+                        line,
+                        lambda T_tank_w, q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
                     ),
                 ),
             )

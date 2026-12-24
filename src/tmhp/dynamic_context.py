@@ -585,6 +585,13 @@ class InStepRun:
         stopped, or stayed off, where it would otherwise have charged on. A
         stop at the boiling point is not marked. Like
         ``limit_stop_C`` it labels the run and is not part of comparing two.
+    limit_met : bool
+        The tank was at or above the cut-out ``T_limit_C`` while the
+        compressor ran or was called, so where the cut-out is has a part in
+        this run. ``False``: every higher cut-out gives the same run, to the
+        last digit (:func:`resolve_step_operation` rests on it). Set by the
+        events without a ``duty_limit``; it labels the run and is not part of
+        comparing two.
     """
 
     runtime_fraction: float
@@ -602,6 +609,7 @@ class InStepRun:
     T_full_mean_C: float | None = None
     limit_stop_C: float | None = field(default=None, compare=False)
     reduced_withheld: bool = field(default=False, compare=False)
+    limit_met: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -888,6 +896,7 @@ def simulate_thermostat_step(
     running_start = running
     unavailable = False
     limit_stop = False
+    limit_met = False
     holding = False
     q_hold = 0.0
     tw_on_first: float | None = None
@@ -915,6 +924,7 @@ def simulate_thermostat_step(
         at_tank_cut = tw >= T_limit_C - TEMPERATURE_TOL_K and not above_cut
         at_coil_cut = on_time >= run_limit - EVENT_TIME_TOL_S
         at_limit = above_cut or at_tank_cut or at_coil_cut
+        limit_met = limit_met or ((running or want) and (above_cut or at_tank_cut))
         # The heat that holds the water where it is cut out (none above the tank cut-out).
         q_hold = 0.0 if above_cut else (q_hold_coil if at_coil_cut else q_hold_tank)
         hold = want and at_limit and q_hold > 0.0 and q_on > 0.0
@@ -1033,6 +1043,7 @@ def simulate_thermostat_step(
         heat_unavailable=unavailable,
         T_on_first_C=tw_on_first,
         limit_stop=limit_stop,
+        limit_met=limit_met,
     )
 
 
@@ -1460,7 +1471,8 @@ def resolve_step_operation(
     T_limit_C: float = T_WATER_BOIL_C,
     run_limit_s: float = math.inf,
     Q_hold: float = 0.0,
-    duty_line: tuple[float, float] | None = None,
+    duty_line: tuple[float, float] | Callable[[], tuple[float, float]] | None = None,
+    knee_min_C: float = -math.inf,
     min_duty: Callable[[], float | None] | None = None,
     solve_cycle_at_duty: Callable[[float, float, float], dict] | None = None,
     rate_keys: tuple[str, ...] = (),
@@ -1537,6 +1549,19 @@ def resolve_step_operation(
     without these arguments, with the cut-out at the limit's knee. The
     round-off confirmation below (the implicit solve of the full step) assumes
     one heat rate for the step and is not applied to a step on the limit.
+
+    ``duty_line`` may be a function that returns the line, for a boiler that
+    has to solve cycles to know it (a frosting air-source unit, whose line
+    carries the frost of the cycle at the knee). It is then called only for a
+    step that needs it, and ``knee_min_C`` [°C] says which those are: a tank
+    temperature the knee is never below, known without the line. The events
+    are first resolved with the cut-out there. While the compressor neither
+    runs nor is called with the tank at it (``InStepRun.limit_met``), nothing
+    in the step depends on where above it the cut-out is, so the run and its
+    cycle are those the line would give, to the last digit, and the line is
+    not asked for. Otherwise it is, and the events are resolved again with
+    its knee. The result does not depend on ``knee_min_C``, only the number of
+    lines asked for does. Without it the line is asked for in every step.
 
     The events take the limit's duty for the whole stretch above the knee.
     That is right where this limit is the one that governs the stretch, and
@@ -1635,21 +1660,46 @@ def resolve_step_operation(
         Q_hold=Q_hold,
     )
     reduce = duty_line is not None and min_duty is not None and solve_cycle_at_duty is not None
-    if reduce:
-        assert duty_line is not None
-        # A knee at or above the boiling point is never reached: the boiling
-        # cut-out ends the run first, and the step is resolved as without
-        # these arguments (nothing is asked about the stretch, nothing withheld).
-        reduce = DutyLimit(*duty_line).knee_C(Q_request) < T_WATER_BOIL_C
-    if reduce:
-        assert duty_line is not None and min_duty is not None and solve_cycle_at_duty is not None
-        line, floor, at_duty = duty_line, min_duty, solve_cycle_at_duty
-        # Up to the knee the compressor is the one that stops there: the step
-        # is resolved with that cut-out first, and on the limit only if it
-        # gets there.
-        T_limit_stop = T_limit_C
-        T_limit_C = min(T_limit_C, DutyLimit(*line).knee_C(Q_request))
+    # The cut-out of the compressor that stops instead of reducing its duty.
+    T_limit_stop = T_limit_C
+    line: tuple[float, float] = (math.inf, 1.0)
+    # Whether the line is still to be asked for. A knee that can be at the
+    # thermostat's lower bound saves nothing: a called tank is at it. (Four
+    # tolerances above that bound the confirmation at the end of this function
+    # takes the same bound tolerance from this cut-out as from the line's knee.)
+    line_pending = reduce and callable(duty_line) and knee_min_C > T_lower + 4.0 * TEMPERATURE_TOL_K
+
+    def set_cutout() -> None:
+        """Up to the knee the compressor is the one that stops there: the cut-out the step is resolved with first."""
+        nonlocal reduce, line, T_limit_C
+        if line_pending:
+            T_limit_C = min(T_limit_stop, knee_min_C)
+        else:
+            assert duty_line is not None
+            line = duty_line() if callable(duty_line) else duty_line
+            knee = DutyLimit(*line).knee_C(Q_request)
+            # A knee at or above the boiling point is never reached: the boiling
+            # cut-out ends the run first, and the step is resolved as without
+            # these arguments (nothing is asked about the stretch, nothing withheld).
+            reduce = knee < T_WATER_BOIL_C
+            T_limit_C = min(T_limit_stop, knee) if reduce else T_limit_stop
         kwargs["T_limit_C"] = T_limit_C
+
+    def events(Q_on: float) -> InStepRun:
+        """The thermostat's events with the heat ``Q_on``, on the limit's own knee where they depend on it."""
+        nonlocal line_pending
+        run = simulate_thermostat_step(Q_on=Q_on, **kwargs)  # type: ignore[arg-type]
+        if line_pending and run.limit_met:
+            line_pending = False
+            set_cutout()
+            run = simulate_thermostat_step(Q_on=Q_on, **kwargs)  # type: ignore[arg-type]
+        return run
+
+    if reduce:
+        set_cutout()
+    if reduce:
+        assert min_duty is not None and solve_cycle_at_duty is not None
+        floor, at_duty = min_duty, solve_cycle_at_duty
 
         def closing_heat(T_C: float) -> float:
             """Heat [J] the compressor gives in the step for its implicit tank balance to end at ``T_C``.
@@ -1699,8 +1749,9 @@ def resolve_step_operation(
             at_cutout = in_step_stop_reason(stopped, T_limit_stop, run_limit_s) == STOP_CONDENSING_LIMIT
             return dataclasses.replace(stopped, reduced_withheld=at_cutout), cycle
 
-    provisional = simulate_thermostat_step(Q_on=Q_request, **kwargs)  # type: ignore[arg-type]
+    provisional = events(Q_request)
     if reduce and provisional.limit_stop:
+        # On the limit's own knee: a run the cut-out stopped has met it.
         return to_the_limit()
     if provisional.T_on_mean_C is None:
         return provisional, None
@@ -1715,7 +1766,7 @@ def resolve_step_operation(
         retry = solve_cycle(T_first, provisional.runtime_fraction)
         if delivered_tank_heat(retry) > 0.0:
             cycle_result, q = retry, delivered_tank_heat(retry)
-    run = simulate_thermostat_step(Q_on=q, **kwargs)  # type: ignore[arg-type]
+    run = events(q)
     if reduce and run.limit_stop:
         # The cycle delivers another duty than the request and the run now
         # gets to the limit: resolve it there.

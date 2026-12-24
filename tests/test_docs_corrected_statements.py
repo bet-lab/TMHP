@@ -8,7 +8,8 @@ Each test reads its sentence off the page (:mod:`tests._docs_figures`) and check
 * the outdoor humidity a call without one uses (``concepts/shared/frost.rst``);
 * the constant ground-loop flow and where the loop pump's heat goes (``concepts/shared/ground-flow.rst``);
 * the rise of the boilers' tank circulation at the rating point (``validation/defaults.rst``);
-* where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
+* where the water-source boiler's reduced-duty cap is evaluated, and what it is where the reduced duty is withheld
+  there (``wshpb.rst``);
 * the reduced-duty line and stop on a frosting outdoor coil (``ashpb.rst``, ``concepts/shared/frost.rst``);
 * the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
   ``results/operating-limits.rst``, ``concepts/shared/compressor.rst``, ``ashp.rst``).
@@ -39,6 +40,7 @@ from tests.test_docs_limits_operating_page import (
 from tmhp.compressor_envelope import (
     _REDUCTION_LADDER,
     _REDUCTION_REL_TOL,
+    condensing_tank_cutout,
     condensing_tank_reach,
     smallest_duty_on_condensing_limit,
     steady_smallest_duty,
@@ -352,9 +354,57 @@ def test_the_circulation_rise_does_not_follow_the_rating_condition() -> None:
 # ---------------------------------------------------------------------------
 
 WSHPB_CAP = (
-    "the set points are then capped where that duty meets the limit, evaluated with the loop liquid entering the heat "
-    "pump at ``Ts``, as ``analyze_steady`` evaluates it with ``T_source=Ts``"
+    "an upper set point above the tank temperature where that duty meets the limit is capped there with an "
+    "``OperatingLimitWarning``, evaluated with the loop liquid entering the heat pump at ``Ts``, as ``analyze_steady`` evaluates it with ``T_source=Ts``"
 )
+
+
+WSHPB_COLD_CAP = (
+    "With ``Ts`` itself at {} °C or colder an upper set point above the cut-out is capped at the cut-out, as with "
+    '``"stop"``. That cap holds in the whole run, so for warmer water in ``T_source_w_schedule`` give a ``Ts`` typical '
+    "of it."
+)
+WSHPB_COIL_APPROACH = (
+    "The loop liquid of a step is colder than its source water by the coil's approach: just above that ``Ts``, up to {} "
+    "°C with R290 and {} °C with R32, the higher cap stands although steps on water at ``Ts`` are withheld, and the tank "
+    "is held at the cut-out."
+)
+#: The charging page says the same of the cap.
+WITHHELD_CAP = (
+    "Where the reduced duty is withheld at that reference (*Where it applies*), as for the WSHPB with ``Ts`` at {} °C or "
+    'colder, the cap is the nameplate cut-out, and the unit charges as with ``"stop"`` on every source, warmer ones '
+    "included."
+)
+
+
+def test_the_water_source_cap_is_the_cut_out_where_the_loop_liquid_at_Ts_withholds_the_charge() -> None:
+    (coldest,) = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COLD_CAP)
+    assert sentence(_page("concepts", "shared", "condensing-limit-charging.rst"), WITHHELD_CAP) == [coldest]
+    for ref, asked in (("R290", 72.0), ("R32", 65.0)):
+        for Ts, capped in ((value(coldest) - 2.0, True), (value(coldest), True), (value(coldest) + 1.0, False)):
+            model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, T_tank_w_upper_bound=asked)
+            above = model.T_tank_w_upper_bound - condensing_tank_cutout(model)
+            assert above == pytest.approx(0.0, abs=1e-9) if capped else above > 3.0, (ref, Ts)
+
+
+def test_the_water_just_above_that_Ts_on_which_steps_are_withheld_below_the_higher_cap() -> None:
+    """The figure is the warmest such water: 0.05 K below it the steps are withheld, 0.05 K above it they charge on."""
+    warmest_r290, warmest_r32 = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COIL_APPROACH)
+    for warmest, ref, asked in ((warmest_r290, "R290", 72.0), (warmest_r32, "R32", 65.0)):
+        for Ts, held in ((value(warmest) - 0.05, True), (value(warmest) + 0.05, False)):
+            band = dict(T_tank_w_lower_bound=asked - 2.0, T_tank_w_upper_bound=asked)  # called from the start
+            model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, **band)
+            cut_out = condensing_tank_cutout(model)
+            assert model.T_tank_w_upper_bound > cut_out + 3.0, (ref, Ts)
+            n = 6
+            df = _quiet(model.analyze_dynamic, n * 600.0, 600.0, cut_out - 1.0, np.zeros(n), np.full(n, 10.0))
+            withheld = df["reduced_duty_withheld"].dropna()
+            hottest = df["T_tank_w [°C]"].max()
+            if held:
+                assert set(withheld) == {"source_fluid_freezing"}, (ref, Ts)
+                assert hottest == pytest.approx(cut_out, abs=0.01), (ref, Ts)
+            else:
+                assert withheld.empty and hottest > cut_out + 1.0, (ref, Ts)
 
 
 def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
@@ -397,9 +447,10 @@ REDUCE_DUTY_ROW = (
     "condenses on the limit, ``K_tank_hx (T_reach − T)`` (``T_reach``: ``T_cond_max`` as the cycle's bubble point). "
     "On a frosting coil it is the mean over frosting and defrost, with one frost correction ``m`` and one defrost heat "
     "``Q_defrost`` held over the stretch, ``m K_tank_hx (T_reach − T) − Q_defrost``; the stretch's cycles, solved with "
-    "their own frost, condense at the limit or below it. The charge ends where "
-    "the smallest duty meets the line: ``T_reach − Q_min / K_tank_hx`` without frost, "
-    "``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil. The set points are capped at the first, "
+    "their own frost, condense at the limit or below it. The charge ends at the "
+    "hottest tank at which the compressor runs at the line's duty: ``T_reach − Q_min / K_tank_hx`` without frost, "
+    "``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting coil, where ``Q_min`` is the duty at the speed "
+    "floor, or the larger one at which the discharge reaches ``T_dis_max`` first. The set points are capped at the first, "
     "evaluated at the rating point's outdoor air (``charge_limit_reference_C``)."
 )
 FROST_STATE = (

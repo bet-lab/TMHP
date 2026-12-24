@@ -236,9 +236,12 @@ What follows the refrigerant
         70 °C; otherwise the dew point at 0.9 of the critical pressure
       - :doc:`/results/operating-limits`, *Condensing limit*
     * - Highest tank set point (boilers)
-      - ``T_cond_max`` less the tank heat-exchanger approach at the nameplate
-        duty (7.0 K): a ``T_tank_w_upper_bound`` above it is capped with a
-        ``UserWarning`` (58 °C for R410A and R32, 68 °C for R290)
+      - ``T_cond_max`` less the tank heat-exchanger approach at the smallest
+        duty the compressor runs at: a ``T_tank_w_upper_bound`` above it is
+        capped with a ``UserWarning`` (63 °C for R410A and R32, 73 °C for
+        R290). At the nameplate duty the approach is 7.0 K; the multi-node
+        tanks of GSHPB, and ``condensing_limit_control="stop"``, end there
+        (58 and 68 °C)
       - :ref:`GSHPB default sizing <gshpb-defaults>`
 
 The default refrigerants are chosen so the default machine runs inside these

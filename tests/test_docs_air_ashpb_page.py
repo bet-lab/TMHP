@@ -140,6 +140,7 @@ def _hour(model, dt: float, T_init: float, T0: float) -> dict:
         "heat_kWh": float(df["Q_ref_tank [W]"].sum() * dt / 3.6e6),
         "electricity_kWh": float(df["E_tot [W]"].sum() * dt / 3.6e6),
         "withheld": set(df["reduced_duty_withheld"].dropna()) if "reduced_duty_withheld" in df else set(),
+        "failures": set(df["failure_reason"].dropna()) - {"none"},
     }
     if "reduced_duty_fraction [-]" in df:
         out["limit_s"] = float((df["reduced_duty_fraction [-]"] * dt).sum())
@@ -338,8 +339,6 @@ VERDICT_INTRO = (
 )
 VERDICT_ROWS = {
     "qualifies": ("qualifies", None),
-    'withheld, ``"condensing_temperature"``': ("withheld", "condensing_temperature"),
-    'withheld, ``"condensing_temp_above_max"``': ("withheld", "condensing_temp_above_max"),
     'withheld, ``"discharge_temperature"``': ("withheld", "discharge_temperature"),
     'withheld, ``"pressure_ratio"``': ("withheld", "pressure_ratio"),
     'no run (``"discharge_temp_above_max"``)': ("no run", "discharge_temp_above_max"),
@@ -426,43 +425,34 @@ def test_what_withholds_reduced_duty_charging_by_outdoor_temperature(page: str, 
             assert _verdict(model, float(T0)) == VERDICT_ROWS[label], (units[column]["ref"], T0)
 
 
-FROST_WITHHOLDS = (
-    "Between {} and {} °C it is the frost correction that withholds the {w} unit: the condensing limit binds the "
-    "frost-free cycle, and with ``defrost=False`` it qualifies at every whole degree from {} to {} °C. The {w} unit "
-    "qualifies from {} °C up, with the frost correction or without (``defrost=False``), and not below: with the "
-    "suction dry at its set superheat, its discharge limit holds the cycle below the nameplate duty from {} to {} °C, "
-    'and no duty runs against it from {} to {} °C (``"discharge_temp_above_max"``)'
+WITHHOLDS = (
+    "The {w} unit's discharge limit holds the cycle below the nameplate duty from {} to {} °C, and no duty runs against "
+    'it from {} to {} °C (``"discharge_temp_above_max"``). The frost correction, which raises the duty of the running '
+    "cycle, moves that edge: with ``defrost=False`` the unit qualifies from {} °C up. The pressure-ratio ceiling leaves "
+    'the {w} unit less than the nameplate duty from {} to {} °C (``"pressure_ratio"``).'
 )
 
 
-def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
+def test_what_the_page_says_withholds_the_charging(page: str) -> None:
     rows, units, _ = _verdict_table(page)
-    lo, hi, frosting, frost_free_lo, frost_free_hi, suction_dry, dry_from, *discharge = _read(page, FROST_WITHHOLDS)
-    discharge_lo, discharge_hi, refused_lo, refused_hi = discharge
-    lo, hi, frost_free_lo, frost_free_hi, dry_from = (
-        _whole(x) for x in (lo, hi, frost_free_lo, frost_free_hi, dry_from)
-    )
+    discharge, *held, refused_lo, refused_hi, frost_free, ratio, ratio_lo, ratio_hi = _read(page, WITHHOLDS)
     column = {unit["ref"]: i for i, unit in enumerate(units)}
-    # R290: the warm withheld degrees are the frost correction's.
-    warm = [T for run in _degrees(rows['withheld, ``"condensing_temperature"``'][column[frosting]]) for T in run]
-    assert (min(warm), max(warm)) == (lo, hi)
-    assert frost_free_lo < frost_free_hi and set(warm) <= set(range(frost_free_lo, frost_free_hi + 1))
-    model = _boiler(**units[column[frosting]], defrost=False)
-    for T0 in range(frost_free_lo, frost_free_hi + 1):
-        df = _verdict_run(model, float(T0))
-        assert _verdict(model, float(T0), df) == ("qualifies", None), (frosting, T0)
-        on = df[df["reduced_duty_fraction [-]"] > 0.0]
-        assert set(on["capacity_binding"]) == {"condensing_temperature"}, (frosting, T0)
-    # R32: the coldest degree that qualifies is the same with and without frost; the discharge limit's degrees.
-    qualifies = [T for run in _degrees(rows["qualifies"][column[suction_dry]]) for T in run]
-    assert min(qualifies) == dry_from
-    held = [T for run in _degrees(rows['withheld, ``"discharge_temperature"``'][column[suction_dry]]) for T in run]
-    assert (min(held), max(held)) == (_whole(discharge_lo), _whole(discharge_hi))
-    refused = [T for run in _degrees(rows['no run (``"discharge_temp_above_max"``)'][column[suction_dry]]) for T in run]
-    assert (min(refused), max(refused)) == (_whole(refused_lo), _whole(refused_hi))
-    model = _boiler(**units[column[suction_dry]], defrost=False)
-    assert _verdict(model, float(dry_from)) == ("qualifies", None)
-    assert _verdict(model, float(dry_from - 1))[0] == "withheld"
+
+    def runs(label: str, ref: str) -> list[int]:
+        return [T for run in _degrees(rows[label][column[ref]]) for T in run]
+
+    for label, ref, lo, hi in (
+        ('withheld, ``"discharge_temperature"``', discharge, *held),
+        ('no run (``"discharge_temp_above_max"``)', discharge, refused_lo, refused_hi),
+        ('withheld, ``"pressure_ratio"``', ratio, ratio_lo, ratio_hi),
+    ):
+        degrees = runs(label, ref)
+        assert (min(degrees), max(degrees)) == (_whole(lo), _whole(hi)), label
+    model, coldest = _boiler(**units[column[discharge]], defrost=False), _whole(frost_free)
+    assert coldest < min(runs("qualifies", discharge))
+    for T0 in range(coldest, min(runs("qualifies", discharge)) + 1):
+        assert _verdict(model, float(T0)) == ("qualifies", None), T0
+    assert _verdict(model, float(coldest - 1))[0] == "withheld"
 
 
 def test_where_no_cycle_runs_the_tank_side_of_the_stop_decides_the_label(page: str) -> None:
@@ -472,17 +462,27 @@ def test_where_no_cycle_runs_the_tank_side_of_the_stop_decides_the_label(page: s
         page,
         "Colder still, no cycle runs at the envelope stop. A tank just below the stop then has rows with "
         '``failure_reason == "{w}"`` and no ``reduced_duty_withheld``; a tank above it, where the compressor stays '
-        'off while the call stands, has ``reduced_duty_withheld == "{w}"``.',
+        'off while the call stands, has ``reduced_duty_withheld == "{w}"``. (For the {w} unit at {} °C it is '
+        '``"{w}"``: the check starts at a tank colder than the stop, where that limit refuses the cycle first.)',
     )
     assert reason[0] == reason[1] == VERDICT_ROWS['no run (``"pr_above_max"``)'][1]
+    other_ref, other_T0, other_reason = reason[2], float(_whole(reason[3])), reason[4]
+    assert other_reason != reason[1]
+    met = set()
     for column, unit in enumerate(units):
-        T0 = float(_degrees(rows['no run (``"pr_above_max"``)'][column])[0][-1])  # the warmest degree with no run
+        # The warmest degree with no run, and the next.
+        warmest = float(_degrees(rows['no run (``"pr_above_max"``)'][column])[0][-1])
         model = _boiler(**unit)
-        assert _verdict(model, T0) == ("no run", reason[0]), (unit["ref"], T0)
         cutout = condensing_tank_cutout(model)
-        df = model.analyze_dynamic(180.0, 60.0, cutout + 0.5, np.zeros(3), np.full(3, T0))
-        assert df["Q_ref_tank [W]"].sum() == 0.0, (unit["ref"], T0)
-        assert set(df["reduced_duty_withheld"].dropna()) == {reason[1]}, (unit["ref"], T0)
+        for T0 in (warmest, warmest - 1.0):
+            assert _verdict(model, T0) == ("no run", reason[0]), (unit["ref"], T0)
+            df = model.analyze_dynamic(180.0, 60.0, cutout + 0.5, np.zeros(3), np.full(3, T0))
+            assert df["Q_ref_tank [W]"].sum() == 0.0, (unit["ref"], T0)
+            other = (unit["ref"], T0) == (other_ref, other_T0)
+            assert set(df["reduced_duty_withheld"].dropna()) == {other_reason if other else reason[1]}, T0
+            if other:
+                met.add(T0)
+    assert met == {other_T0}
 
 
 LOWER_LIMITS = (
@@ -543,6 +543,39 @@ BREAK = (
     "{} °C "
     'with {} kWh at {} °C but stops at {} °C with {} kWh at {} °C (``reduced_duty_withheld == "{w}"``).'
 )
+
+
+R32_END = (
+    "The {w} unit's charge ends at {} °C from {} to {} °C outdoor, or from {} to {} °C with the default wet coil, "
+    "although its set points stay above that. In colder air the discharge limit stops it at a colder tank. With the wet "
+    "coil and {} s steps from {} °C the charge ends at {} °C at {} °C and at {} °C at {} °C, and the unit does not start "
+    "at {} °C."
+)
+
+
+def test_the_outdoor_temperatures_at_which_the_r32_charge_ends_at_the_envelope_stop(page: str) -> None:
+    """At both ends of each range, and on the degree beyond them: warmer the charge goes on, colder it ends sooner."""
+    ref, stop, *dry, wet_lo, wet_hi, dt, start, end_a, T0_a, end_b, T0_b, no_start = _read(page, R32_END)
+    assert ref == R32_CHARGE["ref"] and _boiler().outdoor_wet_coil
+    dt, start = _value(dt), _value(start)
+    for wet, (coldest, warmest) in ((False, map(_whole, dry)), (True, map(_whole, (wet_lo, wet_hi)))):
+        unit = R32_CHARGE | dict(outdoor_wet_coil=wet)
+        cut_out = condensing_tank_cutout(_boiler(**unit))
+        _quotes(stop, cut_out, "ashpb.rst, the envelope stop of the R32 unit")
+        assert R32_CHARGE["T_tank_w_lower_bound"] > cut_out
+        for T0 in (coldest, warmest):
+            run = _hour(_boiler(**unit), dt, start, float(T0))
+            assert run["T_max"] == pytest.approx(cut_out, abs=0.005) and run["withheld"], (wet, T0)
+        assert _hour(_boiler(**unit), dt, start, float(warmest + 1))["T_max"] > cut_out + 2.0, wet
+        colder = _hour(_boiler(**unit), dt, start, float(coldest - 1))
+        assert colder["T_max"] < cut_out - 0.5 and colder["failures"] == {"discharge_temp_above_max"}, wet
+    wet_unit = R32_CHARGE | dict(outdoor_wet_coil=True)
+    for end, T0 in ((end_a, T0_a), (end_b, T0_b)):
+        run = _hour(_boiler(**wet_unit), dt, start, _value(T0))
+        _quotes(end, run["T_max"], f"ashpb.rst, the R32 charge at {T0} degC")
+        assert run["failures"] == {"discharge_temp_above_max"} and not run["withheld"], T0
+    run = _hour(_boiler(**wet_unit), dt, start, _value(no_start))
+    assert run["run_s"] == 0.0 == run["heat_kWh"] and run["failures"] == {"discharge_temp_above_max"}
 
 
 def test_the_break_of_the_r290_charge_between_minus_12_and_minus_13(page: str) -> None:

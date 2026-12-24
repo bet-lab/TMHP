@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="ε-NTU heat exchanger calculations, the air-side fan + heat-exchanger model used by ASHP/ASHPB, and the borehole g-function and coupling abstractions used by GSHP/GSHPB. ε-NTU heat exchanger: tmhp.h..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-24T07:05:03+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -4923,7 +4923,9 @@ warms it, the first two refused duties are extrapolated; a duty another
 limit refuses bounds the search from below). The largest duty found is
 returned with
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">=</span> <span class="pre">&quot;max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">=</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>,
-<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code>. A duty below the smallest
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code>. A request above <code class="docutils literal notranslate"><span class="pre">model.hp_capacity</span></code>
+is searched on the scale of <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code>, so the duty returned does not
+depend on how large it is. A duty below the smallest
 continuous one does not run, and bounds the search from below like a
 duty another limit refuses. When no duty runs – the liquid enters
 below the limit while it gives heat up (<code class="xref py py-data docutils literal notranslate"><span class="pre">DETAIL_INLET</span></code>), it leaves
@@ -5281,7 +5283,7 @@ parallel boreholes.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 24, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

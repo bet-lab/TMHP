@@ -437,8 +437,8 @@ behind a change are in its issue or pull request, not here.
   returned for requests of different size agree within about 2 % of the
   nameplate; where the limit leaves hardly more than the compressor's lowest
   speed delivers, the unit can still run at one request and be off at another,
-  and a boiler still fails with `cycle_invalid` at a request of about seven
-  times the nameplate ([#168](https://github.com/bet-lab/TMHP/issues/168)).
+  and a boiler still fails with `cycle_invalid` at a request of five to
+  eight times the nameplate ([#168](https://github.com/bet-lab/TMHP/issues/168)).
   A request up to the nameplate changes only where the search had stopped too
   early in the same way: the default GSHP at a wall of -6.49 °C now delivers
   0.93 instead of 0.90 kW at 4 kW. With 4 L/min of loop flow the gain is

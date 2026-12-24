@@ -2960,7 +2960,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         runs where the other found none -- both fans held at one flow on
         the pressure-ratio floor leave a window of duties a fraction of a
         percent wide (4 kW unit, outdoor 8 degC, room 35 degC saturated:
-        14.31 to 14.34 kW). That point (:meth:`_low_load_point`) is a
+        13.72 to 13.75 kW). That point (:meth:`_low_load_point`) is a
         duty that runs, so the ceiling is not below it: the duties between
         it and ``q_top`` are bisected with the ordinary search
         (:meth:`_searched_point`) to ``rel_tol``, as the dry search bisects
@@ -3476,7 +3476,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         its coil one approach temperature per duty. On the pressure-ratio
         floor, with both fans held, the duties that run in continuous
         operation can then be a window a fraction of a percent wide (4 kW
-        unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.34 kW),
+        unit, 8 degC outdoor, room 35 degC saturated: 13.72 to 13.75 kW),
         or none. The searches sample the duty -- a ladder and a
         bisection, to ``rel_tol`` here -- and can miss a window narrower
         than the spacing of their samples. The result is then
@@ -3904,9 +3904,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         run are, if any do. With a fan held at one flow on the
         pressure-ratio floor they can be a window narrower than
         :attr:`_FLOOR_REL_TOL` (4 kW unit with both fans held, outdoor 8
-        degC, room 35 degC saturated: 14.31 to 14.34 kW, 0.23 %), which the
-        bracket then closes around without a trial inside it (a 13.7 kW
-        request ended between 14,304.7 and 14,371.9 W). A wet cooling point
+        degC, room 35 degC saturated: 13.72 to 13.75 kW, 0.22 %), which the
+        bracket then closes around without a trial inside it (a 13.1 kW
+        request ended between 13,712.5 and 13,750.8 W). A wet cooling point
         whose bracket closes with nothing running is therefore bisected on
         to :attr:`_FLOOR_FINE_REL_TOL`, two or three trials more. Where a
         duty ran at the first width nothing changes, and the dry search, and
@@ -3998,7 +3998,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         point: fans with a high smallest airflow leave no continuous wet duty
         under twice the nameplate in mild weather (default 4 kW unit with
         both smallest flows at 65 % of the largest, outdoor 15 degC, room 35
-        degC saturated: 8.44 kW), and the climb ends on a duty that runs or
+        degC saturated: 8.11 kW), and the climb ends on a duty that runs or
         on one refused from above. The dry coil's climb, and heating's, ends
         where it did.
         """

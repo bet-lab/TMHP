@@ -425,7 +425,7 @@ What a row with a wet indoor coil does not contain:
    ``failure_reason == "hx_not_converged"``: about 1.53 kW is the least for the
    default unit at 10 °C outdoor and a 27 °C room at 80 %, against 1.06 kW with
    the dry coil. Fans with a high smallest airflow raise that duty: with both at
-   65 % of the largest, nothing below about 8.4 kW runs at 15 °C outdoor and a
+   65 % of the largest, nothing below about 8.1 kW runs at 15 °C outdoor and a
    saturated 35 °C room.
 
    Any room humidity switches to this treatment, also where no water condenses.
@@ -437,8 +437,8 @@ What a row with a wet indoor coil does not contain:
    :doc:`/concepts/shared/fans`) leaves its coil one approach temperature for
    each duty. With a wet indoor coil on the lowest pressure ratio, this leaves a
    narrow range of duties or none: with both fans held at their largest airflow,
-   the 4 kW unit at 8 °C outdoor and a saturated 35 °C room runs between 14.31
-   and 14.34 kW only.
+   the 4 kW unit at 8 °C outdoor and a saturated 35 °C room runs between 13.72
+   and 13.75 kW only.
 
    - **A narrow range can be missed.** The searches sample the duty, so
      ``max_capacity`` can report ``Q_max [W] == 0`` with

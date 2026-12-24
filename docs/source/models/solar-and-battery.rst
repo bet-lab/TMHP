@@ -23,6 +23,7 @@ Each variant needs a component object and, for a dynamic run, the
 irradiance schedules ``I_DN_schedule`` and ``I_dH_schedule``.
 
 .. list-table::
+   :class: stack-narrow stack-term
    :header-rows: 1
    :widths: 23 7 28 20 22
 
@@ -177,7 +178,7 @@ at noon and at 19:00. Only 0.30 kWh of the array output goes
 straight to the inverter (``E_pv_to_inv [W]``). The battery is full
 before noon and charges again in the afternoon; it covers the start of
 each draw and is empty before the draw ends. The grid supplies the remaining 3.37 kWh
-(``E_grid_import [W]``). There is no grid export, so 2.90 kWh of array
+(``E_grid_import [W]``). There is no grid export, so 2.89 kWh of array
 output is discarded (``E_dump [W]``).
 
 GSHPB with a routed collector
@@ -217,6 +218,8 @@ that receives ``hour_of_day``, ``T_tank_w``, ``T_tank_lower``, ``T_bhe``
 and ``T0`` (temperatures in °C) as keywords and returns ``"tank"``,
 ``"ground"`` or ``"off"``.
 
+.. _variant-result-keys:
+
 Read the results
 ================
 
@@ -228,6 +231,7 @@ Collector keys
 --------------
 
 .. list-table::
+   :class: key-index
    :header-rows: 1
    :widths: 36 64
 
@@ -244,39 +248,64 @@ Collector keys
    * - ``E_stc_pump [W]``
      - Collector-loop pump power, averaged over the step and included in
        ``E_tot [W]``. Zero for the preheat variants.
-   * - ``stc_active [-]``, ``stc_runtime_fraction [-]``
-     - Whether the collector ran in the step, and for what share of it.
-   * - ``stc_freeze_protected [-]``, ``stc_stagnation_lockout [-]``
-     - Whether the freeze protection or the stagnation lock-out kept the
-       collector from running.
-   * - ``Q_sol_stc [W]``, ``Q_l_stc [W]``, ``eta_stc [-]``
-     - Heat the collector absorbs, its heat loss, and its efficiency.
-   * - ``T_stc_w_in [°C]``, ``T_stc_w_out [°C]``, ``T_stc_stag [°C]``
-     - Collector inlet and outlet temperatures, and the temperature of the
-       idle collector.
+   * - ``stc_active [-]``
+     - Whether the collector ran in the step.
+   * - ``stc_runtime_fraction [-]``
+     - Share of the step the collector ran.
+   * - ``stc_freeze_protected [-]``
+     - Whether the freeze protection kept the collector from running.
+   * - ``stc_stagnation_lockout [-]``
+     - Whether the stagnation lock-out kept the collector from running.
+   * - ``Q_sol_stc [W]``
+     - Solar heat the collector absorbs.
+   * - ``Q_l_stc [W]``
+     - Heat the collector loses to the outdoor air. An idle collector loses
+       all it absorbs.
+   * - ``eta_stc [-]``
+     - Collector efficiency: heat the water gains over the irradiance on the
+       collector.
+   * - ``T_stc_w_in [°C]``
+     - Water entering the collector.
+   * - ``T_stc_w_out [°C]``
+     - Water leaving the collector.
+   * - ``T_stc_stag [°C]``
+     - Temperature of the idle collector.
 
 PV and battery keys
 -------------------
 
 .. list-table::
+   :class: key-index
    :header-rows: 1
    :widths: 36 64
 
    * - Key
      - Meaning
-   * - ``E_pv_out [W]``, ``E_ctrl_out [W]``
-     - Array output, and the output after the charge controller.
+   * - ``E_pv_out [W]``
+     - Output of the array.
+   * - ``E_ctrl_out [W]``
+     - Output of the array after the charge controller.
    * - ``E_pv_to_inv [W]``
      - Array power sent straight to the inverter.
-   * - ``E_ess_chg [W]``, ``E_ess_dis [W]``, ``SOC_ess [-]``
-     - Battery charge and discharge power, and its state of charge.
-   * - ``E_inv_out [W]``, ``E_grid_import [W]``
-     - Inverter output and grid import. Together they are ``E_tot [W]``.
+   * - ``E_ess_chg [W]``
+     - Power that charges the battery.
+   * - ``E_ess_dis [W]``
+     - Power the battery gives back.
+   * - ``SOC_ess [-]``
+     - State of charge of the battery.
+   * - ``E_inv_out [W]``
+     - Inverter output. With ``E_grid_import [W]`` it makes ``E_tot [W]``.
+   * - ``E_grid_import [W]``
+     - Power the grid supplies.
    * - ``E_dump [W]``
      - Array power that neither the boiler nor the battery can take. It is
        discarded: there is no grid export.
-   * - ``Q_l_ctrl [W]``, ``Q_l_inv [W]``, ``Q_l_ess [W]``
-     - Losses of the charge controller, the inverter and the battery.
+   * - ``Q_l_ctrl [W]``
+     - Loss of the charge controller.
+   * - ``Q_l_inv [W]``
+     - Loss of the inverter.
+   * - ``Q_l_ess [W]``
+     - Loss of the battery.
    * - ``cop_grid [-]``
      - ``Q_tank_w_out [W]`` over ``E_grid_import [W]``. NaN on a step
        without grid import.

@@ -1,0 +1,448 @@
+"""The charging page's own figures: the charge it runs, where it ends, and the verdicts of its chart and tables.
+
+``docs/source/concepts/shared/condensing-limit-charging.rst`` opens with a charge of the R32 boiler and what ends it.
+The measured cases in its folds are read by ``tests/test_docs_limits_operating_page.py``; this file reads the visible
+page: the example and its hour against ``"stop"``, the charging limit by outdoor temperature, the R290 charge a cold
+hour breaks, the chart of source temperatures, and the per-degree table of the dry outdoor coil.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scripts.data.figures import charge_path
+
+import tmhp
+from tests._docs_figures import quotes as _quotes
+from tests._docs_figures import table as _table
+from tests._docs_figures import value as _value
+from tests.test_docs_air_ashpb_page import (  # noqa: F401 (_quiet is the fixture that silences the models)
+    COILS,
+    COUNTS,
+    _boiler,
+    _boiler_warned,
+    _cell,
+    _is_unit,
+    _quiet,
+    _read,
+)
+from tests.test_docs_limits_operating_page import _air_table, _cells, unfolded
+from tests.test_docs_limits_operating_page import _degrees as _ranges
+from tmhp.compressor_envelope import condensing_tank_cutout, condensing_tank_reach
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = ROOT / "docs" / "source" / "concepts" / "shared" / "condensing-limit-charging.rst"
+FIGURES = ROOT / "docs" / "source" / "_static" / "data" / "figures"
+#: The two units of the dry-coil table.
+R32_CHARGE = dict(
+    ref="R32", hp_capacity=15000.0, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0, outdoor_wet_coil=False
+)
+R290_CHARGE = dict(
+    ref="R290", hp_capacity=15000.0, T_tank_w_lower_bound=70.0, T_tank_w_upper_bound=72.0, outdoor_wet_coil=False
+)
+
+
+@pytest.fixture(scope="module")
+def page() -> str:
+    return unfolded(PAGE.read_text(encoding="utf-8"))
+
+
+def _figure(name: str) -> dict:
+    return json.loads((FIGURES / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def _whole_steps(dt: float) -> int:
+    """The steps of ``dt`` seconds in an hour; a step that does not divide the hour is refused."""
+    steps = 3600.0 / dt
+    assert dt > 0.0 and steps == round(steps), dt
+    return round(steps)
+
+
+def _hour(model, dt: float, T_init: float, T0: float) -> dict:
+    n = _whole_steps(dt)
+    df = model.analyze_dynamic(n * dt, dt, T_init, np.zeros(n), np.full(n, T0))
+    out = {
+        "T_max": float(df["T_tank_w [°C]"].max()),
+        "T_end": float(df["T_tank_w [°C]"].iloc[-1]),
+        "run_s": float((df["runtime_fraction [-]"] * dt).sum()),
+        "heat_kWh": float(df["Q_ref_tank [W]"].sum() * dt / 3.6e6),
+        "electricity_kWh": float(df["E_tot [W]"].sum() * dt / 3.6e6),
+        "withheld": set(df["reduced_duty_withheld"].dropna()) if "reduced_duty_withheld" in df else set(),
+    }
+    if "reduced_duty_fraction [-]" in df:
+        out["limit_s"] = float((df["reduced_duty_fraction [-]"] * dt).sum())
+        on = df[df["reduced_duty_fraction [-]"] > 0.0]
+        # How the rows of the steps that ran on the limit are labelled.
+        out["on_limit"] = set(zip(on["capacity_clamped"], on["capacity_binding"], strict=True))
+    return out
+
+
+def _stop_and_floor(model, T0: float) -> tuple[float, float]:
+    """The tank temperature a charge on the limit ends at [°C] and the smallest duty there [W], as a step finds them."""
+    model._frost_terms_cache = None  # those of another outdoor state
+    model.analyze_dynamic(60.0, 60.0, condensing_tank_cutout(model) - 0.1, np.zeros(1), np.full(1, T0))
+    _, floor, reason = model._charge_stretch_cache
+    assert reason is None, T0
+    m, q_defrost = (1.0, 0.0) if model._frost_terms_cache is None else model._frost_terms_cache[1]
+    return condensing_tank_reach(model) - (floor + q_defrost) / (m * model.K_tank_hx), floor
+
+
+# ---------------------------------------------------------------------------
+# The charge of the page
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def example() -> dict:
+    """What the page's code defines and prints, and what the page shows it printing."""
+    code, rest = (
+        PAGE.read_text(encoding="utf-8").split(".. code-block:: python\n", 1)[1].split("\n.. code-block:: text", 1)
+    )
+    names: dict = {}
+    out = io.StringIO()
+    with pytest.warns(tmhp.OperatingLimitWarning) as caught, contextlib.redirect_stdout(out):
+        exec("\n".join(line[3:] for line in code.splitlines()), names)
+    names["messages"] = [str(warning.message) for warning in caught]
+    names["printed"] = [line.split() for line in out.getvalue().splitlines()]
+    names["on the page"] = [line.split() for line in rest.split("\n\n", 2)[1].splitlines()]
+    return names
+
+
+def test_the_page_prints_what_its_code_prints(page: str, example: dict) -> None:
+    assert example["printed"] == example["on the page"]
+    # One warning, at the end of the run: it is the summary the page announces.
+    (message,) = example["messages"]
+    steps, count = _read(page, "it counts {} of the {} steps as run below the request")
+    assert f"it ran below the requested duty on {steps} of {count} steps" in message
+
+
+def test_the_limit_as_a_duty(page: str) -> None:
+    reach, slope, cutout = _read(
+        page,
+        "The R32 unit of the chart has a ``T_reach`` of {} °C and gives up {} kW for each kelvin the tank warms past "
+        "{} °C.",
+    )
+    model = _boiler(ref="R32")
+    _quotes(reach, condensing_tank_reach(model), "T_reach of R32")
+    _quotes(slope, model.K_tank_hx / 1000.0, "duty per kelvin")
+    _quotes(cutout, condensing_tank_cutout(model), "cut-out of R32")
+    capacity, ref, lower, upper, start, default, default_cutout = _read(
+        page,
+        "One charge of the {} kW {w} ASHPB: set points of {} and {} °C, no draw, from {} °C. The dot is its end. R32 "
+        "because its cut-out lies inside the usual tank temperatures; that of the default {w} unit is {} °C, and lower "
+        "set points never meet the limit.",
+    )
+    assert dict(ref=ref, T_tank_w_lower_bound=_value(lower), T_tank_w_upper_bound=_value(upper)) == charge_path.BOILER
+    assert (charge_path.START_C, model.hp_capacity) == (_value(start), 1000.0 * _value(capacity))
+    plain = _boiler()
+    assert plain.ref == default
+    _quotes(default_cutout, condensing_tank_cutout(plain), "cut-out of the default unit")
+
+
+def test_the_path_of_the_charge(page: str) -> None:
+    """The ends the chart was written with, against its alt text and the table of charging limits."""
+    rows = {row[0]: row[1:] for row in _figure("charge-path")["table"]["rows"]}
+    T0, nameplate, cutout, end, floor = _read(
+        page,
+        "At {} °C outdoor the duty stays at {} kW up to the cut-out at {} °C, then falls along the condensing limit and "
+        "ends at {} °C, where it meets the smallest continuous duty of {} kW.",
+    )
+    stop, reduced, smallest = rows[_value(T0)]
+    _quotes(cutout, stop, "the end of the plain stop")
+    _quotes(end, reduced, "the end at reduced duty")
+    _quotes(floor, smallest, "the smallest duty")
+    assert _boiler(ref="R32").hp_capacity == 1000.0 * _value(nameplate)
+    # Withheld in the coldest air: the end of the plain stop. At -7 degC the set point ends the charge.
+    assert rows[-15][1] == pytest.approx(rows[-15][0], abs=1e-2) and rows[-15][2] is None
+    assert rows[-7][1] == pytest.approx(charge_path.BOILER["T_tank_w_upper_bound"], abs=0.01)
+    table = _table(page, "Charging limit of the 15 kW R32 ASHPB")
+    _quotes(table["35 °C"][1].removesuffix(" °C"), rows[35][1], "the charging limit at 35 degC")
+
+
+HOUR = {
+    "Set points": None,
+    "Warmest tank": ("{} °C", "T_max"),
+    "Heat to the tank": ("{} kWh", "heat_kWh"),
+    "Electricity": ("{} kWh", "electricity_kWh"),
+    "Heat over electricity": ("{}", "ratio"),
+}
+
+
+def test_the_hour_against_the_plain_stop(page: str, example: dict) -> None:
+    rows = _table(page, 'The hour of the run, against the same boiler with ``"stop"``')
+    header, *labels = rows
+    assert labels == list(HOUR) and rows[header] == ['``"stop"``', '``"reduce_duty"``']
+    asked = dict(ref=example["boiler"].ref, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=63.0)
+    for column, control in enumerate(("stop", "reduce_duty")):
+        model, warned = _boiler_warned(**asked, condensing_limit_control=control)
+        note = "{}–{} °C, lowered with a warning" if warned else "{}–{} °C, as asked"
+        lower, upper = _cell(rows["Set points"][column], note)
+        _quotes(lower, model.T_tank_w_lower_bound, f"lower set point, {control}")
+        _quotes(upper, model.T_tank_w_upper_bound, f"upper set point, {control}")
+        run = _hour(model, 60.0, example["start_C"], example["outdoor_C"])
+        run["ratio"] = run["heat_kWh"] / run["electricity_kWh"]
+        for label, entry in HOUR.items():
+            if entry:
+                (cell,) = _cell(rows[label][column], entry[0])
+                _quotes(cell, run[entry[1]], f"{label}, {control}")
+
+
+def test_the_charging_limit_by_outdoor_temperature(page: str) -> None:
+    rows = _table(page, "Charging limit of the 15 kW R32 ASHPB")
+    assert rows.pop("Outdoor air") == ["Smallest duty", "Charging limit", "With the dry coil"]
+    ends = []
+    for label, (duty, wet, dry) in rows.items():
+        (T0,) = _cell(label, "{} °C")
+        for coil, cell in ((True, wet), (False, dry)):
+            model = _boiler(ref="R32", outdoor_wet_coil=coil, condensing_limit_control="reduce_duty")
+            end, floor = _stop_and_floor(model, _value(T0))
+            _quotes(_cell(cell, "{} °C")[0], end, f"charging limit at {T0} degC, wet={coil}")
+            if coil:
+                _quotes(_cell(duty, "{} kW")[0], floor / 1000.0, f"smallest duty at {T0} degC")
+                ends.append((floor, end))
+    # Warmer air: more duty at the lowest speed, and the limit met at a colder tank.
+    assert ends == sorted(ends) and [end for _, end in ends] == sorted((end for _, end in ends), reverse=True)
+    reference, cap = _read(
+        page,
+        "the rating point's {} °C outdoor air for ASHPB, a source at ``Ts`` for GSHPB and WSHPB. An upper set point "
+        "above {} °C is therefore lowered for this unit, with a warning, whatever the weather.",
+    )
+    model, warned = _boiler_warned(
+        ref="R32", T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=65.0, condensing_limit_control="reduce_duty"
+    )
+    assert warned and model.charge_limit_reference_C == _value(reference)
+    _quotes(cap, model.T_tank_w_upper_bound, "the highest upper set point")
+
+
+def test_a_cold_hour_breaks_the_r290_charge(page: str) -> None:
+    capacity, ref, lower, upper, start, warm_end, warm, cold, cold_end = _read(
+        page,
+        "The default {} kW {w} unit with set points of {} and {} °C, one hour from {} °C, takes the tank to {} °C at {} "
+        "°C outdoor. At {} °C it stops at {} °C, because the outdoor coil then holds the compressor.",
+    )
+    for T0, end, reasons in ((warm, warm_end, set()), (cold, cold_end, {"outdoor_coil"})):
+        model = _boiler(
+            T_tank_w_lower_bound=_value(lower),
+            T_tank_w_upper_bound=_value(upper),
+            condensing_limit_control="reduce_duty",
+        )
+        assert (model.ref, model.hp_capacity) == (ref, 1000.0 * _value(capacity))
+        run = _hour(model, 60.0, _value(start), _value(T0))
+        assert run["withheld"] == reasons, T0
+        _quotes(end, run["T_max"], f"R290 hour at {T0} degC")
+
+
+def test_the_electricity_of_one_long_step(page: str) -> None:
+    """Four charges from 50 degC, in one step of an hour against 60 s steps."""
+    start, long, low, high, short = _read(
+        page, "Over a charge from {} °C, {} s steps give {} to {} % less electricity than {} s steps."
+    )
+    r32 = dict(ref="R32", T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0, outdoor_wet_coil=False)
+    r290 = dict(T_tank_w_lower_bound=70.0, T_tank_w_upper_bound=72.0)
+    cases = [
+        (tmhp.AirSourceHeatPumpBoiler, r32, 15.0),
+        (tmhp.AirSourceHeatPumpBoiler, r32 | dict(outdoor_wet_coil=True), 0.0),
+        (tmhp.GroundSourceHeatPumpBoiler, r290, 7.0),
+        (tmhp.WaterSourceHeatPumpBoiler, r290, 7.0),
+    ]
+    less = []
+    for boiler_class, options, T0 in cases:
+        spent = {}
+        for dt in (_value(short), _value(long)):
+            with contextlib.redirect_stdout(io.StringIO()):
+                model = boiler_class(**options, condensing_limit_control="reduce_duty")
+                spent[dt] = _hour(model, dt, _value(start), T0)["electricity_kWh"]
+        less.append(100.0 * (1.0 - spent[_value(long)] / spent[_value(short)]))
+    _quotes(low, min(less), "least difference")
+    _quotes(high, max(less), "largest difference")
+    # The same four, one by one, in the fold.
+    fold = _read(
+        page,
+        "{} % (ASHPB R32 at 15 °C outdoor), {} % (the same with a frosting coil at 0 °C), {} % (GSHPB R290), {} % "
+        "(WSHPB R290)",
+    )
+    for cell, number in zip(fold, less, strict=True):
+        _quotes(cell, -number, "difference of one charge")
+
+
+# ---------------------------------------------------------------------------
+# The chart of source temperatures, against the tables
+# ---------------------------------------------------------------------------
+
+
+def test_the_chart_says_what_the_per_degree_tables_say(page: str) -> None:
+    drawn: dict[str, dict[int, str | None]] = {}
+    for name, low, high, reason in _figure("charge-verdicts")["table"]["rows"]:
+        drawn.setdefault(name, {}).update(dict.fromkeys(range(low, high + 1), None if reason == "applied" else reason))
+    _, _, _, verdicts, _ = _air_table(page)
+    tables = {f"ASHPB, {ref}": verdicts[ref] for ref in ("R290", "R32")}
+    rows, _, _ = _verdict_table(page)
+    for column, ref in enumerate(("R290", "R32")):
+        tables[f"ASHPB, {ref}, dry coil"] = {
+            VERDICT_ROWS[label][1]: [(run[0], run[-1]) for run in _degrees(rows[label][column])]
+            for label in VERDICT_ROWS
+        }
+    _, (_, *sources) = _cells(page, "The 8 kW R290 WSHPB and GSHPB")
+    applied = {label.split()[0]: _ranges(qualifies) for label, qualifies, _ in sources}
+    for name, degrees in drawn.items():
+        for degree, reason in degrees.items():
+            if name in tables:
+                (found,) = [v for v, ranges in tables[name].items() if any(a <= degree <= b for a, b in ranges)]
+                assert reason == found, (name, degree)
+            else:
+                qualifies = any(a <= degree <= b for a, b in applied[name.split(",")[0]])
+                assert (reason is None) == qualifies, (name, degree)
+    assert set(drawn) == {*tables, "WSHPB, R290", "GSHPB, R290"}
+
+
+# ---------------------------------------------------------------------------
+# The dry outdoor coil, degree by degree
+# ---------------------------------------------------------------------------
+
+
+#: The table of reduced-duty verdicts: its caption and the paragraph before it, and the verdict each row names.
+VERDICT_CAPTION = ".. list-table:: Reduced-duty charging of the {} kW units with the {w} coil, by outdoor temperature"
+VERDICT_INTRO = (
+    "The table gives the verdict of each whole degree from {} to {} °C outdoor for {w} {} kW units with the {w} coil "
+    "(frost and defrost on, as by default); temperatures outside that range are not covered."
+)
+VERDICT_ROWS = {
+    "qualifies": ("qualifies", None),
+    'withheld, ``"condensing_temperature"``': ("withheld", "condensing_temperature"),
+    'withheld, ``"compressor"``': ("withheld", "compressor"),
+    'withheld, ``"pressure_ratio"``': ("withheld", "pressure_ratio"),
+    'withheld, ``"outdoor_coil"``': ("withheld", "outdoor_coil"),
+    'no run (``"pr_above_max"``)': ("no run", "pr_above_max"),
+}
+#: The units of the table's columns, in their order.
+VERDICT_UNITS = (R290_CHARGE, R32_CHARGE)
+
+
+def _verdict_table(page: str) -> tuple[dict, list[dict], list[int]]:
+    """The rows, the unit of each column (checked against the caption, the paragraph and the header), the range."""
+    capacity, coil = _read(page, VERDICT_CAPTION)
+    rows = _table(
+        page, f"Reduced-duty charging of the {capacity} kW units with the {coil} coil, by outdoor temperature"
+    )
+    lo, hi, count, intro_capacity, intro_coil = _read(page, VERDICT_INTRO)
+    assert (intro_capacity, intro_coil) == (capacity, coil)
+    assert list(rows) == ["Verdict", *VERDICT_ROWS], list(rows)  # the header, then the verdicts in their order
+    assert COUNTS[count] == len(rows["Verdict"]) == len(VERDICT_UNITS)
+    units = []
+    for header, unit in zip(rows["Verdict"], VERDICT_UNITS, strict=True):
+        ref, lower, upper = _cell(header, "{w}, set points {}–{} °C")
+        _is_unit(unit, ref, capacity, lower, upper, coil)
+        units.append(unit | dict(condensing_limit_control="reduce_duty"))
+    return rows, units, list(range(_whole(lo), _whole(hi) + 1))
+
+
+def _whole(cell: str) -> int:
+    """A whole degree as the page writes it; ``2.9`` is refused, not truncated."""
+    figure = _value(cell)
+    assert figure == round(figure), cell
+    return round(figure)
+
+
+def _degrees(cell: str) -> list[list[int]]:
+    """The runs of whole degrees of a cell such as ``6 to 45 °C, −12 to −1 °C`` or ``2 °C``; ``none`` has no runs."""
+    if cell == "none":
+        return []
+    runs = []
+    for part in cell.removesuffix(" °C").split(" °C, "):
+        ends = [_whole(x) for x in part.split(" to ")]
+        assert len(ends) in (1, 2) and ends == sorted(ends), cell
+        runs.append(list(range(ends[0], ends[-1] + 1)))
+    return runs
+
+
+def _verdict_run(model, T0: float):
+    """Three 60 s steps from just below the envelope stop."""
+    return model.analyze_dynamic(180.0, 60.0, condensing_tank_cutout(model) - 0.1, np.zeros(3), np.full(3, T0))
+
+
+def _verdict(model, T0: float, df=None) -> tuple[str, str | None]:
+    """What the outdoor state does to the charge, from the three steps of :func:`_verdict_run`."""
+    df = _verdict_run(model, T0) if df is None else df
+    withheld = set(df["reduced_duty_withheld"].dropna())
+    failures = set(df["failure_reason"].dropna()) - {"none"}
+    if df["reduced_duty_fraction [-]"].sum() > 0.0:
+        assert not withheld and not failures, T0
+        return ("qualifies", None)
+    if withheld:
+        assert len(withheld) == 1 and not failures, T0
+        return ("withheld", withheld.pop())
+    assert len(failures) == 1 and df["Q_ref_tank [W]"].sum() == 0.0 and df["reduced_duty_withheld"].isna().all(), T0
+    return ("no run", failures.pop())
+
+
+def test_the_verdict_table_covers_each_degree_of_its_range_once(page: str) -> None:
+    rows, units, covered = _verdict_table(page)
+    for column, unit in enumerate(units):
+        degrees = [T for label in VERDICT_ROWS for run in _degrees(rows[label][column]) for T in run]
+        assert sorted(degrees) == covered, unit["ref"]
+
+
+@pytest.mark.parametrize("label", list(VERDICT_ROWS))
+@pytest.mark.parametrize("column", range(2))
+def test_what_withholds_reduced_duty_charging_by_outdoor_temperature(page: str, column: int, label: str) -> None:
+    """Each run of degrees of a cell, at both its ends."""
+    rows, units, _ = _verdict_table(page)
+    model = _boiler(**units[column])
+    assert model.defrost is not None  # frost and defrost on, as by default
+    for run in _degrees(rows[label][column]):
+        for T0 in {run[0], run[-1]}:
+            assert _verdict(model, float(T0)) == VERDICT_ROWS[label], (units[column]["ref"], T0)
+
+
+FROST_WITHHOLDS = (
+    "Between {} and {} °C it is the frost correction that withholds it: the condensing limit binds the frost-free "
+    "cycle, and with ``defrost=False`` both units qualify at every whole degree from {} to {} °C."
+)
+
+
+def test_the_warm_withheld_degrees_are_the_frost_correction(page: str) -> None:
+    rows, units, _ = _verdict_table(page)
+    lo, hi, frost_free_lo, frost_free_hi = (_whole(x) for x in _read(page, FROST_WITHHOLDS))
+    warm = [
+        T
+        for label in ('withheld, ``"condensing_temperature"``', 'withheld, ``"compressor"``')
+        for column in range(2)
+        for run in _degrees(rows[label][column])
+        for T in run
+    ]
+    assert (min(warm), max(warm)) == (lo, hi)
+    # The frost-free range is a real range and covers every degree the frost correction withholds.
+    assert frost_free_lo < frost_free_hi and set(warm) <= set(range(frost_free_lo, frost_free_hi + 1))
+    for unit in units:
+        model = _boiler(**unit, defrost=False)
+        for T0 in range(frost_free_lo, frost_free_hi + 1):
+            df = _verdict_run(model, float(T0))
+            assert _verdict(model, float(T0), df) == ("qualifies", None), (unit["ref"], T0)
+            # The frost-free cycle charges on the condensing limit.
+            on = df[df["reduced_duty_fraction [-]"] > 0.0]
+            assert set(on["capacity_binding"]) == {"condensing_temperature"}, (unit["ref"], T0)
+
+
+def test_where_no_cycle_runs_the_tank_side_of_the_stop_decides_the_label(page: str) -> None:
+    """Below the stop the rows carry the failure only; above it the standing call is withheld for that failure."""
+    rows, units, _ = _verdict_table(page)
+    reason = _read(
+        page,
+        "Colder still, no cycle runs at the envelope stop. A tank just below the stop then has rows with "
+        '``failure_reason == "{w}"`` and no ``reduced_duty_withheld``; a tank above it, where the compressor stays '
+        'off while the call stands, has ``reduced_duty_withheld == "{w}"``.',
+    )
+    assert reason[0] == reason[1] == VERDICT_ROWS['no run (``"pr_above_max"``)'][1]
+    for column, unit in enumerate(units):
+        T0 = float(_degrees(rows['no run (``"pr_above_max"``)'][column])[0][-1])  # the warmest degree with no run
+        model = _boiler(**unit)
+        assert _verdict(model, T0) == ("no run", reason[0]), (unit["ref"], T0)
+        cutout = condensing_tank_cutout(model)
+        df = model.analyze_dynamic(180.0, 60.0, cutout + 0.5, np.zeros(3), np.full(3, T0))
+        assert df["Q_ref_tank [W]"].sum() == 0.0, (unit["ref"], T0)
+        assert set(df["reduced_duty_withheld"].dropna()) == {reason[1]}, (unit["ref"], T0)

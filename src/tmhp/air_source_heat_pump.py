@@ -462,16 +462,19 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: Heat and flow rates averaged with the delivered-heat factor under frost.
     _FROST_RATE_KEYS: tuple[str, ...] = (
         "Q_ref_iu [W]",
-        "Q_ref_ou [W]",
         "Q_a_iu_in [W]",
         "Q_a_iu_out [W]",
         "m_dot_ref [kg/s]",
         "dV_iu_a [m3/s]",
-        "dV_ou_a [m3/s]",
         "Q_iu_sensible [W]",
         "Q_iu_latent [W]",
         "m_dot_iu_condensate [kg/s]",
         "Q_room_sensible [W]",
+    )
+    #: Rates of the outdoor coil and its air, averaged so that the cycle's energy balance closes.
+    _FROST_OUTDOOR_RATE_KEYS: tuple[str, ...] = (
+        "Q_ref_ou [W]",
+        "dV_ou_a [m3/s]",
         "Q_ou_sensible [W]",
         "Q_ou_latent [W]",
         "m_dot_ou_condensate [kg/s]",
@@ -1100,7 +1103,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.defrost = resolve_defrost(defrost)
         if not isinstance(outdoor_wet_coil, bool):
             raise ValueError(f"outdoor_wet_coil must be True or False, got {outdoor_wet_coil!r}")
-        #: Whether the outdoor coil takes water out of the outdoor air in heating (the wet coil, #279).
+        #: Whether the outdoor coil takes water out of the outdoor air in heating (the wet coil).
         self.outdoor_wet_coil: bool = outdoor_wet_coil
 
         # --- 6. Compressor reference state (rated speed, rated mass flow) ---
@@ -2366,6 +2369,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             rate_keys=self._FROST_RATE_KEYS,
             outdoor_power_keys=("E_ou_fan [W]",),
             delivery_power_keys=("E_iu_fan [W]",),
+            delivered_heat_key="Q_ref_iu [W]",
+            outdoor_rate_keys=self._FROST_OUTDOOR_RATE_KEYS,
         )
         result[self._FROST_FREE_HEAT_KEY] = heat_frost_free
         result[self._FROST_FREE_POWER_KEY] = power_frost_free
@@ -2955,7 +2960,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         runs where the other found none -- both fans held at one flow on
         the pressure-ratio floor leave a window of duties a fraction of a
         percent wide (4 kW unit, outdoor 8 degC, room 35 degC saturated:
-        14.31 to 14.35 kW). That point (:meth:`_low_load_point`) is a
+        14.31 to 14.34 kW). That point (:meth:`_low_load_point`) is a
         duty that runs, so the ceiling is not below it: the duties between
         it and ``q_top`` are bisected with the ordinary search
         (:meth:`_searched_point`) to ``rel_tol``, as the dry search bisects
@@ -3456,8 +3461,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         With ``RH_room`` in cooling the ceiling is searched together with the
         other two searches of the condition, and each takes the others'
         verified operating points for candidates: where the search on the
-        duty finds none, the duty the low-load search ends on (the one
-        :meth:`analyze_steady` cycles a small request at) runs, and the
+        duty finds none, the duty the low-load search ends on (the
+        operating point it reaches from 5 % of the nameplate) runs, and the
         ceiling is searched upwards from it; and a flat-out ceiling of a
         unit with a fan held at one flow, on the pressure-ratio floor, is
         what the ordinary search delivers there. The answer is the same
@@ -3471,7 +3476,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         its coil one approach temperature per duty. On the pressure-ratio
         floor, with both fans held, the duties that run in continuous
         operation can then be a window a fraction of a percent wide (4 kW
-        unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.35 kW),
+        unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.34 kW),
         or none. The searches sample the duty -- a ladder and a
         bisection, to ``rel_tol`` here -- and can miss a window narrower
         than the spacing of their samples. The result is then
@@ -3899,7 +3904,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         run are, if any do. With a fan held at one flow on the
         pressure-ratio floor they can be a window narrower than
         :attr:`_FLOOR_REL_TOL` (4 kW unit with both fans held, outdoor 8
-        degC, room 35 degC saturated: 14.31 to 14.35 kW, 0.23 %), which the
+        degC, room 35 degC saturated: 14.31 to 14.34 kW, 0.23 %), which the
         bracket then closes around without a trial inside it (a 13.7 kW
         request ended between 14,304.7 and 14,371.9 W). A wet cooling point
         whose bracket closes with nothing running is therefore bisected on
@@ -4137,7 +4142,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``E_defrost [W]`` and ``Q_defrost [W]`` the mean power and room
             heat the defrost takes, and ``Q_ref_iu_frost_free [W]`` /
             ``E_tot_frost_free [W]`` the frost-free cycle the row was solved
-            at. Without frost those two repeat ``Q_ref_iu [W]`` and
+            at. ``Q_ref_ou [W]`` closes the energy balance with the mean heat
+            and power. Without frost those two repeat ``Q_ref_iu [W]`` and
             ``E_tot [W]``.
 
             The indoor coil's heat is split on every row:

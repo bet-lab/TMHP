@@ -10,7 +10,7 @@
   "docs/source/_static/mollier_cycle_R32.svg"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "39db34696369afb9e84f71a0f16f19ce5a2a2264",
+ "git_head": "0477e43b53b4c07d29f8764306b8431d66bee775",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -20,18 +20,18 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "371ef34a4e6f876fd249eaef09121ef6399a46cf",
+ "src_tmhp_tree": "89fe8f3f17c584a278b0db6510b042015d561e95",
  "validation_parity_tree": "92297a920b16857f30530cd8925fe3fbe880e093",
- "python": "3.13.14",
+ "python": "3.12.13",
  "coolprop": "7.2.0",
- "platform": "Linux-x86_64",
- "run_at": "2026-12-20T12:52:39+00:00",
+ "platform": "Darwin-arm64",
+ "run_at": "2026-12-22T16:29:25+00:00",
  "data": {
-  "cop_sys [-]": 2.8852283788294346,
-  "E_cmp [W]": 2721.5761875348985,
-  "Q_ref_tank [W]": 7999.999999999999,
-  "T_ref_evap_sat [°C]": 7.896310531723373,
-  "T_ref_cond_sat_v [°C]": 63.737469649314676,
-  "T_ref_cmp_out [°C]": 122.1798805924729
+  "cop_sys [-]": 2.880156091647353,
+  "E_cmp [W]": 2725.7169297898567,
+  "Q_ref_tank [W]": 8000.000000000002,
+  "T_ref_evap_sat [°C]": 7.830766166751687,
+  "T_ref_cond_sat_v [°C]": 63.73809112941137,
+  "T_ref_cmp_out [°C]": 122.375572799096
  }
 }

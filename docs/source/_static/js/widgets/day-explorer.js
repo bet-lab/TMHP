@@ -5,6 +5,8 @@
   if (!root) return;
   const url = new URL("../../data/timeseries-24h.json", document.currentScript.src);
   const find = selector => root.querySelector(selector);
+  /** A number stays on the line of its unit. */
+  const write = (selector, text) => { find(selector).textContent = text.replace(/(\d) /g, "$1\u00a0"); };
   const profile = find("#day-profile");
   const slider = find("#day-minute");
   const stack = find(".day-plot");
@@ -87,7 +89,7 @@
       const mode = r.failure ? "Called but off · " + r.failure : r.limit ? "Reduced duty · " + r.limit : r.run ? "Running" : "Off";
       find("#day-limit").textContent = mode.replaceAll("_", " ");
       find("#day-cumulative").textContent = "Cumulative COP " + (r.cop_running?.toFixed(2) ?? "—");
-      find("#day-demand").textContent = "DHW " + r.q_demand_kw.toFixed(2) + " kW requested · " + r.q_unmet_kw.toFixed(2) + " kW unmet";
+      write("#day-demand", "DHW " + r.q_demand_kw.toFixed(2) + " kW requested · " + r.q_unmet_kw.toFixed(2) + " kW unmet");
       const diagnostics = Array.from(find(".day-current").children, item => item.textContent);
       slider.setAttribute("aria-valuetext", [time, ...description, ...diagnostics].join(", "));
     }
@@ -96,12 +98,12 @@
     function changeDay() {
       day = profile.value === "heavy" ? data.heavy : data;
       const total = day.totals;
-      find("#day-settings").textContent = day.refrigerant + " · Initial tank " + day.initial_c + " °C · Limits " +
-        day.lower_c.toFixed(0) + "–" + day.upper_c.toFixed(0) + " °C";
-      find("#day-energy").textContent = total.Q_ref_tank_kWh.toFixed(2) + " kWh heat · " +
-        total.E_tot_kWh.toFixed(2) + " kWh electric · COP " + total.cop_sys_day.toFixed(2);
-      find("#day-diagnostics").textContent = day.starts + " starts · " + day.limited_steps + " min reduced · " +
-        day.off_steps + " min called but off · " + day.unmet_kwh.toFixed(2) + " kWh unmet";
+      write("#day-settings", day.refrigerant + " · Initial tank " + day.initial_c + " °C · Limits " +
+        day.lower_c.toFixed(0) + "–" + day.upper_c.toFixed(0) + " °C");
+      write("#day-energy", total.Q_ref_tank_kWh.toFixed(2) + " kWh heat · " +
+        total.E_tot_kWh.toFixed(2) + " kWh electric · COP " + total.cop_sys_day.toFixed(2));
+      write("#day-diagnostics", day.starts + " starts · " + day.limited_steps + " min reduced · " +
+        day.off_steps + " min called but off · " + day.unmet_kwh.toFixed(2) + " kWh unmet");
       stack.replaceChildren();
       readouts = tracks.map(track => trace(day, track));
       select(slider.valueAsNumber);

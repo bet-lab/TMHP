@@ -5,8 +5,8 @@ Run the host compatibility tests
 Run a host of :doc:`/integrations/compatibility` on your own machine: the
 command line that writes a scenario's inputs, the same-commit reference and
 the receipt, the job each CI host runs, and the procedure for the hosts the
-CI cannot run. The levels, scenarios, tolerances and receipt format are
-defined on that page, and its references give the sources.
+CI cannot run. :doc:`host-protocol` defines the scenarios, the tolerances and
+the receipt format, and gives the sources.
 
 Running the tests
 =================
@@ -93,13 +93,16 @@ last step, and fmusim exits with 1. The job deletes the outputs, call log and
 receipt of an earlier run before it starts, and builds the FMU again when a
 ``tmhp`` source file, the builder version or the platform changed.
 
+.. _compat-fmpy:
+
 Running FMPy
 ------------
 
-The FMPy job is ``tests/compat/hosts/fmpy/run.py``. FMPy loads the FMU into
-the driver's own Python process, so the embedded interpreter needs no
-preload. L0 is ``fmpy.validation.validate_fmu``. Each scenario then runs in a
-process of its own through ``fmpy.simulate_fmu`` in co-simulation, with the
+The FMPy job is ``tests/compat/hosts/fmpy/run.py``. For each scenario the
+driver starts a Python process of its own; FMPy loads the FMU into that
+process, so the embedded interpreter needs no preload. L0 is
+``fmpy.validation.validate_fmu``. The scenario then runs through
+``fmpy.simulate_fmu`` in co-simulation, with the
 scenario's step as output interval, its inputs as a table and its parameters
 as start values. FMPy sets each input at the start of a step, where the
 table holds the value exactly. The driver extracts the archive and creates
@@ -118,6 +121,16 @@ step after it), for FMI 2.0 also the ``fmi2Terminated`` query answered 1,
 and when every recorded output read after the refusal equals its value at
 10800 s. The
 job writes the call log next to the outputs.
+
+On Linux the process can die at its exit after a complete run, as under
+OMSimulator (see :ref:`compat-omsimulator`): 3 of about 200 CI jobs ended
+with ``corrupted double-linked list`` after every level had passed. The
+process therefore writes its receipt, prints its verdict as its last line and
+only then exits. The driver keeps that verdict when the process ends with the
+exit code it announced, or with SIGSEGV or SIGABRT after that line; the
+receipt then carries a note naming the crash. Another signal, a crash before
+the last line, any other exit code, or no exit within 20 minutes fails the
+run, and a passed L1 in a receipt already written becomes a failed one.
 
 .. _compat-omsimulator:
 
@@ -182,8 +195,8 @@ run ends within the refused step, and the rows after 10800 s repeat the
 outputs of 10800 s: the refused step left the outputs unchanged. L0 passes
 when OMSimulator loads the archive without a complaint about its
 ``modelDescription.xml``. A refused archive gives ``blocked`` receipts and
-a nonzero driver exit. CI recognizes only the exact FMI 3.0 refusal
-described in :doc:`/integrations/compatibility`.
+a nonzero driver exit. CI recognizes only this exact FMI 3.0 refusal
+(:ref:`compat-ci-runs`).
 
 Coupling with Modelica Buildings
 --------------------------------
@@ -261,7 +274,7 @@ into place, so a write that fails leaves none). A run that ended with an
 error fails L1 even in S3, because the rows cannot tell whether the error
 came in the refused step or in a later one.
 
-On the refused step Simulink R2026b Update 3 shows the FMU's message
+On the refused step Simulink R2026b Update 4 shows the FMU's message
 (``[status:fmi2Discard] doStep at t = 10800.0 s rejected: ...``). With
 FMI 2.0 it then sets ``fmi2Terminated``, says so in a line of its own
 (``... returns 'fmi2Discard' during a step started from '10800'``) and
@@ -276,29 +289,43 @@ version and 10800 s, the results end within the refused step, and every row
 after 10800 s repeats the outputs of 10800 s. L2 compares the rows up to
 10800 s, so the FMI 3.0 run fails L3 only.
 
+.. _ci-runs-and-the-status-column:
 .. _compat-ci-runs:
 
-CI runs and the status column
-=============================
+CI runs and the matrix
+======================
 
 The EnergyPlus plugin row of the compatibility matrix runs in
 ``energyplus.yml``, one job per EnergyPlus release, each leaving a receipt.
-The FMPy, fmusim, OpenModelica, Buildings and Simulink rows run in the
+The FMPy, fmusim, OMSimulator, Buildings and Simulink rows run in the
 ``Host compatibility`` workflow (``compat.yml``): on pull requests and
 ``main`` pushes that touch ``src/tmhp/integrations/``, ``tests/compat/``, the
-FMU build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and every
-Monday so a new host image or package release shows up. That workflow is
-informational, not a required check. Its OMSimulator FMI 3.0 job and its
-Simulink FMI 3.0 S3 job pass only while they show exactly the expected
-limitations listed in :doc:`/integrations/compatibility`; any red job is a
-finding to review. So that an expected limitation never hides a new failure,
-each FMI version of Simulink and the FMI 2.0 OMSimulator runs put S3 in a
-job of its own, apart from S1 and both S2 runs. The OMSimulator FMI 3.0 job
-keeps all four scenarios together, as every one of them is blocked.
+FMU build helper, the workflow, ``pyproject.toml`` or ``uv.lock``, and once
+a month so a new host image or package release shows up. That workflow is
+informational, not a required check: a red job is a finding about a host, and
+its receipts say which level failed or was blocked. CI keeps the raw receipts
+and logs.
 
-The status column of the matrix is edited by hand in a pull request, from
-the receipts. A pull request that changes what a status says checks it
-against its own run and updates the date and the link.
+Two results are expected limitations. The drivers still return failure for
+them, but their jobs pass, with the limitation in the job summary, as long as
+they show exactly this on Linux x86-64:
+
+* OMSimulator 2.1.3 (``2.1.3~9-ge3a3aeb4-linux-notlm-debug``) refuses
+  the FMI 3.0 archive in all four scenarios, blocking L0 through L3.
+* Simulink R2026b Update 4 (``26.2.0.3491903``) passes L0 through L2 in
+  S3 with FMI 3.0. It logs the refusal at 10,800 s and preserves the refused
+  step's outputs but continues to 21,600 s, failing L3.
+
+A missing receipt, a different failure, a changed build in those jobs or a
+recovery fails the check, so that a maintainer reviews the evidence and retires
+an obsolete expectation. So that an expected limitation never hides a new
+failure, each FMI version of Simulink and the FMI 2.0 OMSimulator runs put S3
+in a job of its own, apart from S1 and both S2 runs. The OMSimulator FMI 3.0
+job keeps all four scenarios together, as every one of them is blocked.
+
+The levels, versions and dates of the matrix are edited by hand in a pull
+request, from the receipts. A pull request that changes a row checks it against
+its own run and updates the date and the link.
 
 .. _manual-hosts:
 

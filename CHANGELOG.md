@@ -41,6 +41,32 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- TMHP requires dartwork-mpl 0.11.0 or later instead of 0.7.1 up to 0.8
+  ([#350](https://github.com/bet-lab/TMHP/issues/350), merged 2026-12-22).
+  The compressor figures show the same data; their margins, panel gaps and
+  legend text follow the new release. In `plot_compressor_map` both rows of
+  panels are now the same size, and a contour line runs on where its number
+  is left out. The rows are no subfigures any more, and `fig.axes` holds the
+  panels only: each colour bar is an inset of its row's last panel
+  (`ax.child_axes`), and each row heading is an annotation of its row's first
+  panel (gid `row-heading`).
+- `calc_h_vertical_plate` uses the correlation of Churchill and Chu (1975) for
+  every Rayleigh number, and takes four others by name with the new keyword
+  `correlation`: `"churchill_chu_laminar"`, `"mcadams"`, `"alamdari_hammond"`
+  and `"awbi_hatton"` ([#343](https://github.com/bet-lab/TMHP/issues/343),
+  merged 2026-12-22). The coefficient had dropped by 4.7 % at a Rayleigh
+  number of 1e9, which gave a heated plate two steady states. A plate 0.8 m
+  high at 70 °C in air at 20 °C has 5.12 instead of 4.23 W/m²K.
+  `correlation="mcadams"` keeps the former values except for Rayleigh numbers
+  of 1e9 to 1.78e9, where they rise by up to 4.9 %. `"awbi_hatton"` needs the
+  new keyword `width`. No TMHP model calls this function.
+- `gfunc_boundary_condition` of `GroundSourceHeatPumpEmpirical` is keyword
+  only ([#366](https://github.com/bet-lab/TMHP/issues/366), merged
+  2026-12-22). It had been placed between `sim_hours` and `Q_r_iu`, so a model
+  built by position sent the load into it and failed with
+  `'float' object has no attribute 'upper'`. `Q_r_iu`, `T0` and `T_a_room`
+  follow `sim_hours` again. A call that passed the boundary condition by
+  position has to name it.
 - TMHP requires pvlib 0.16.2 or later instead of 0.15.0
   ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20):
   earlier releases read `DatetimeIndex.dayofyear`, which pandas 3.1
@@ -313,6 +339,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Deprecated
 
+- 196 names that `tmhp` also answers at the top level, such as `tmhp.K2C`,
+  `tmhp.c_w` and `tmhp.SolarThermalCollector`, raise `DeprecationWarning`
+  ([#302](https://github.com/bet-lab/TMHP/issues/302), merged 2026-12-23).
+  They return the same objects as before and are removed in the release after
+  0.1.0. The warning names the module path to use instead, for example
+  `tmhp.calc_util.K2C`. The public names are the 23 in `tmhp.__all__` and the
+  module paths `tmhp.<module>` and `tmhp.<module>.<name>`; `dir(tmhp)` no
+  longer lists the 196. `from tmhp import *` gives the same names as before.
 - The constructor arguments that no calculation uses raise
   `DeprecationWarning` when given
   ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
@@ -447,6 +481,93 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- The refrigerant cycle's energy balance closes on a row averaged over frost
+  and defrost, in ASHPB and in the heating of ASHP
+  ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).
+  `Q_ref_ou [W]` is now the delivered heat less `E_cmp − Q_cmp_loss`. It had
+  been scaled with the delivered heat and was too large. At the default settings
+  and a tank up to 60 °C it falls by 2 to 14 % up to the nameplate duty, and by
+  up to 16 % at 1.3 times the nameplate; with
+  `DefrostModel(coil_temperature="correlation")` by up to 20 %. For 5 kW into a
+  50 °C tank at 0 °C and 90 % outdoor humidity it goes from 3,552 to 3,362 W.
+  `Q_ou_a [W]`, `Q_ou_sensible [W]`, `Q_ou_latent [W]`,
+  `m_dot_ou_condensate [kg/s]` and `dV_ou_a [m3/s]` change by the same factor.
+  The delivered heat, the power and the COP do not change, nor does any row
+  without frost. On a frosting row `Q_ref_ou` is no longer
+  `m_dot_ref (h_1 − h_4)`: the state points and `m_dot_ref [kg/s]` stay those of
+  the frost-free cycle, the flow scaled with the delivered heat. The work that
+  flow does not carry had been counted as destroyed in the compressor. It is now
+  in `Xc_ou_hx [W]`, which grows to 3 to 9 times its value in the days checked,
+  while `Xc_cmp [W]` falls by 17 to 42 % to the shell loss and the gas's entropy
+  gain times `T0`. `X_ref_ou [W]`, `X_a_ou_mid [W]`, `X_a_ou_out [W]`,
+  `Xc_ou_fan [W]`, `X_eff_cmp [-]`, `X_eff_ou_hx [-]`, `X_eff_ou_fan [-]` and
+  the `X_in_*` and `X_out_*` columns of these parts follow.
+- The FMU and EnergyPlus adapters of a TMHP that another package carries under
+  its own name use that copy's classes, and the models of the copy read the
+  copy's data files for their default inputs
+  ([#351](https://github.com/bet-lab/TMHP/issues/351), merged 2026-12-23). Both
+  named `tmhp` absolutely: they took the classes and data of the TMHP installed
+  beside the copy, and failed when that one was too old or when there was none.
+  An FMU built from a copy still runs the installed `tmhp`, because its script
+  is loaded outside any package.
+- Three scripts under `validation/` that stopped on a fresh clone
+  ([#398](https://github.com/bet-lab/TMHP/issues/398), merged 2026-12-23).
+  Without hplib's records, `auxiliary_power/pto_proxy.py` now stops before
+  writing and says how to get them, where it emptied its two committed input
+  tables. The LG KSSJB481A study takes its catalogue from
+  `LG_KSSJB481A_CATALOG` only and says so when it is unset; its `figures.py`
+  draws the figures from the committed results, without the catalogue.
+  `diagnostics/fan_model_sensitivity_once.py` is removed; its results stay as a
+  dated record.
+- Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
+  no negative amount of it
+  ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The
+  radiation entropy `k·G^0.9` exceeded `G/T0` for diffuse light under about
+  1e-4 W/m², so `X_sol`, `X_c_pv` and `X_sol_stc` were below zero at dawn and
+  dusk. Beam or diffuse light under 1 W/m² now keeps the entropy per watt it
+  has at 1 W/m². Stronger light gives the same results.
+- A dynamic run of GSHPB or WSHPB with `T_sup_w_schedule` reports the mains
+  water it was solved with
+  ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-22).
+  With a lumped tank, `T_tank_w_in [°C]`, `X_tank_w_in [W]`,
+  `X_mix_sup_w_in [W]`, `Xc_tank [W]` and `Xc_mix [W]` used the constructor's
+  `T_tank_w_in`, and so did `T_mix_w_out [°C]`, which differs only where the
+  schedule's or the constructor's mains water is not colder than the set
+  point. The tank temperature, the heat pump's heat and the power do not
+  change. With a subsystem of your own that returns `T_tank_w_in_override_K`,
+  the tank columns take the mains water as well, as they do in ASHPB, not the
+  inlet the subsystem gives (still open in #352).
+- The compressor-speed search finds the solution when the efficiencies have no
+  value at some speeds ([#296](https://github.com/bet-lab/TMHP/issues/296),
+  merged 2026-12-23), as with a `compressor_scale` that takes one to zero at
+  low speed, or with a residual of your own given to `solve_compressor_speed`.
+  Over a range of 15–150 rev/s, a request met at 25 rev/s by a residual valid
+  only up to 30 rev/s was reported as `converged == False`, a gap between two
+  stretches of valid speeds could raise `ValueError`, and a model whose lowest
+  speed is invalid was off at every load. Where the search meets invalid speeds
+  and no solution, the range is now sampled at 65 speeds and each stretch of
+  valid ones is searched, from the lowest speed up. ASHP with
+  `CompressorMapScale(w_N=0.5, delta_N=25)` heating 2800 W at 2 °C now runs at
+  43.9 rev/s; it was off with `cycle_invalid`. A residual that answers `-inf`
+  instead of raising can no longer have the edge of such a gap reported as its
+  solution. A request above the duty of every valid speed runs at the valid
+  speed of the largest duty, with `capacity_clamped == "max"`. Results with the
+  default efficiency maps do not change.
+- `PhotovoltaicSystem` solves the cell temperature and the efficiency
+  together ([#385](https://github.com/bet-lab/TMHP/issues/385), merged
+  2026-12-22): the reported `eta_pv` is the one at the reported `T_pv_K`. It
+  took the efficiency at the temperature a cell of the reference efficiency
+  would have. At 35 °C and 1000 W/m² the default array gives 629.2 W instead
+  of 631.9 W; a cell colder than `T_ref_pv_K` gives slightly more than
+  before.
+- `X_l_stc [W]` of the tank and preheat collectors takes the idle part of a
+  step at the stagnation temperature
+  ([#390](https://github.com/bet-lab/TMHP/issues/390), merged 2026-12-22). On a
+  step the collector ran for only a part, because the tank or its own outlet
+  reached a limit, the heat the idle collector lost was counted at the running
+  temperature `T_stc [°C]`. With 4 m² that ran 63 % of a step, the step's
+  `X_l_stc [W]` was 357 W instead of 499 W. `Xc_stc [W]` falls by the same
+  amount. Steps run in full and all other columns do not change.
 - Under pandas 3.1, `tmhp.weather.start_day_of_year`, which the solar
   subsystem calls at every step, and `tmhp.dhw.calc_cold_water_temp` no
   longer raise pandas' `Pandas4Warning` for `dayofyear`; they and

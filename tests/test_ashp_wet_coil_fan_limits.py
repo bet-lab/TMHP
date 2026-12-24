@@ -219,7 +219,7 @@ def test_ceiling_of_fans_with_a_narrow_range_is_found_where_small_requests_have_
 
 
 def test_dry_lower_end_quoted_on_the_model_page(default):
-    # docs/source/concepts/models/ashp.rst, "This is the wet coil's behaviour only". Outdoor 0 degC.
+    # docs/source/concepts/models/ashp.rst, "Any room humidity switches to this treatment". Outdoor 0 degC.
     # The dry coil runs from about 1,138 W (from between 1,150 and 1,160 W before the rating-point
     # LMTD defaults of #311, when 1,150 W was the refused request here); 1,130 W is the one the page
     # quotes.

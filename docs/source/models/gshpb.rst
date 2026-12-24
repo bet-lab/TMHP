@@ -17,6 +17,7 @@ the ASHP, and the test suite runs it at representative operating points (:doc:`/
    `Base usage`_
    `Inputs`_
    `Key results`_
+   `Operating range`_
    `Common failures`_
    :doc:`Model theory </concepts/models/gshpb>`
    :doc:`API reference </api/models/gshpb>`
@@ -66,6 +67,24 @@ to check the hot water delivered.
 
 See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
+
+Operating range
+===============
+
+.. chart:: operating-map
+   :data: operating-map-gshpb
+   :name: gshpb-operating-map
+   :alt: The duties the default 8 kW GSHPB runs at against a 50 °C tank, over the temperature of the liquid from the ground. The largest duty rises from 9.9 kW at −5 °C, where the freezing limit of the loop liquid holds it, to 13.4 kW at 0 °C and 19.1 kW at 20 °C, where the compressor is at its highest speed. The smallest rises from 1.7 to 3.3 kW. A switch gives other tank temperatures.
+
+   Steady results of the default 8 kW machine, over the temperature of the entering liquid
+   (``T_source``). The line is the largest duty, with the limit that holds it; select its name for
+   the way past it. The dotted line is the nameplate duty.
+
+A request above the line is reduced to a duty that runs, but one far above it can leave the machine off
+(:ref:`capacity-binding`). One below the coloured area is off in steady state. A dynamic run does not
+meet that case: the tank takes up what the compressor delivers, and the thermostat switches it. For a
+machine of your own, ``operating_range()`` solves the
+:doc:`standard test conditions </tutorials/standard-conditions>`.
 
 Common failures
 ===============

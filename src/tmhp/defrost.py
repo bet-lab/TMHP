@@ -195,13 +195,22 @@ How a result row is averaged
 :func:`apply_defrost` turns the frost-free row of the chosen candidate into
 the mean over frosting and defrost:
 
-* heat and flow rates are multiplied by ``heat_factor`` (delivered heat over
-  frost-free heat), so the delivered heat is the request and the refrigerant
-  cycle stays in balance with it. Power that only moves the delivered heat (an
-  indoor fan) is averaged with it;
+* the delivered heat, the refrigerant flow and the indoor rates are multiplied
+  by ``heat_factor`` (delivered heat over frost-free heat), so the delivered
+  heat is the request. Power that only moves the delivered heat (an indoor
+  fan) is averaged with it;
 * compressor power is multiplied by ``power multiplier + t_frac`` (heating,
   then defrosting) and outdoor-fan power by the power multiplier;
-* temperatures, pressures, speed and efficiencies keep the frost-free values.
+* the outdoor coil's heat is what the cycle's energy balance leaves,
+  ``Q_ref_ou = delivered heat - (E_cmp - Q_cmp_loss)``, and the other rates of
+  that coil and its air follow it in proportion (#386). EnergyPlus' correction
+  sets the delivered heat and the power only. Frost lowers the heat by more than
+  the power, so the coil takes up less than ``heat_factor`` times its
+  frost-free heat: it collects less while the unit heats, and the defrost
+  gives heat back to it;
+* temperatures, pressures, speed and efficiencies keep the frost-free values,
+  and so do the state points: on such a row ``Q_ref_ou`` is not
+  ``m_dot_ref (h_1 - h_4)``, which is larger.
 
 The row records the coil temperature the correction was evaluated at as
 ``T_frost_coil [°C]`` (:data:`FROST_COIL_TEMPERATURE_KEY`): the row's own
@@ -758,6 +767,8 @@ def apply_defrost(
     outdoor_power_keys: Iterable[str] = (),
     delivery_power_keys: Iterable[str] = (),
     total_power_key: str = "E_tot [W]",
+    delivered_heat_key: str | None = None,
+    outdoor_rate_keys: Iterable[str] = (),
 ) -> dict:
     """Average a frost-free row over frosting and defrost (in place).
 
@@ -765,7 +776,12 @@ def apply_defrost(
     is delivered, such as an indoor fan) are multiplied by ``heat_factor``; the
     compressor power by ``power multiplier + t_frac``; ``outdoor_power_keys``
     by the power multiplier. ``total_power_key`` is reduced by what those
-    powers lost. Adds the frost keys. COP columns are left to the caller.
+    powers lost. ``outdoor_rate_keys`` (the heat of the outdoor coil
+    ``Q_ref_ou [W]`` and the rates that go with it) are multiplied by one
+    factor of their own, with which ``Q_ref_ou [W]`` is the averaged
+    ``delivered_heat_key`` less the averaged compressor input, its shell loss
+    ``Q_cmp_loss [W]`` left out. Adds the frost keys. COP columns are left to
+    the caller.
     """
 
     def scale(keys: Iterable[str], factor: float) -> float:
@@ -799,4 +815,8 @@ def apply_defrost(
     result[RH_OUT_KEY] = frost.RH_out
     result[FROST_COIL_TEMPERATURE_KEY] = frost.T_coil_C
     restate_compressor_loss(result, compressor_power_key)
+    if delivered_heat_key is not None:
+        gas_work = float(result[compressor_power_key]) - float(result["Q_cmp_loss [W]"])
+        outdoor_heat = float(result[delivered_heat_key]) - gas_work
+        scale(outdoor_rate_keys, outdoor_heat / float(result["Q_ref_ou [W]"]))
     return result

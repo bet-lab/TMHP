@@ -15,6 +15,7 @@ from . import calc_util as cu
 if TYPE_CHECKING:
     import matplotlib.axes as maxes
     import matplotlib.figure as mfigure
+    from matplotlib.transforms import Transform
 
 # matplotlib and dartwork_mpl are imported inside the functions that draw, so that ``import tmhp`` does not load them.
 
@@ -29,6 +30,13 @@ def _dotted_lw() -> float:
     import matplotlib as mpl
 
     return float(mpl.rcParams["axes.linewidth"])
+
+
+def _shift_points(figure: mfigure.Figure, dx: float, dy: float) -> Transform:
+    """Shift of ``dx`` right and ``dy`` up [pt] on ``figure``, to add to the transform of a label."""
+    from matplotlib.transforms import ScaledTranslation
+
+    return ScaledTranslation(dx / 72.0, dy / 72.0, figure.dpi_scale_trans)
 
 
 def _draw_cycle_lines_and_annotations(
@@ -175,7 +183,7 @@ def _draw_cycle_lines_and_annotations(
 
         if fig is not None:
             cfig = cast("mfigure.Figure", fig)
-            offset = dm.make_offset(dx, dy, cfig)
+            offset = _shift_points(cfig, dx, dy)
             ax.text(x_val, y_val, text_str, transform=ax.transData + offset, ha=ha, va=va, fontsize=dm.fs(-2))
         else:
             ax.annotate(
@@ -325,7 +333,7 @@ def plot_th_diagram(
             dy = float(T_cond_bound.get("dy", 2.0))
             va = T_cond_bound.get("va", "bottom")
             ax.axhline(y=val, color="oc.red5", linestyle=":", linewidth=_dotted_lw())
-            offset = dm.make_offset(4, float(dy), cast("mfigure.Figure", ax.figure)) if ax.figure else None
+            offset = _shift_points(cast("mfigure.Figure", ax.figure), 4, dy) if ax.figure else None
             transform = trans + offset if offset else trans
             ax.text(
                 0.0,
@@ -346,7 +354,7 @@ def plot_th_diagram(
             dy = float(T_evap_bound.get("dy", -2.0))
             va = T_evap_bound.get("va", "top")
             ax.axhline(y=val, color="oc.orange5", linestyle=":", linewidth=_dotted_lw())
-            offset = dm.make_offset(4, float(dy), cast("mfigure.Figure", ax.figure)) if ax.figure else None
+            offset = _shift_points(cast("mfigure.Figure", ax.figure), 4, dy) if ax.figure else None
             transform = trans + offset if offset else trans
             ax.text(
                 0.0,
@@ -570,7 +578,7 @@ def plot_ts_diagram(
             dy = float(T_cond_bound.get("dy", 2.0))
             va = T_cond_bound.get("va", "bottom")
             ax.axhline(y=val, color="oc.red5", linestyle=":", linewidth=_dotted_lw())
-            offset = dm.make_offset(4, float(dy), cast("mfigure.Figure", ax.figure)) if ax.figure else None
+            offset = _shift_points(cast("mfigure.Figure", ax.figure), 4, dy) if ax.figure else None
             transform = trans + offset if offset else trans
             ax.text(
                 0.0,
@@ -591,7 +599,7 @@ def plot_ts_diagram(
             dy = float(T_evap_bound.get("dy", -2.0))
             va = T_evap_bound.get("va", "top")
             ax.axhline(y=val, color="oc.orange5", linestyle=":", linewidth=_dotted_lw())
-            offset = dm.make_offset(4, float(dy), cast("mfigure.Figure", ax.figure)) if ax.figure else None
+            offset = _shift_points(cast("mfigure.Figure", ax.figure), 4, dy) if ax.figure else None
             transform = trans + offset if offset else trans
             ax.text(
                 0.0,

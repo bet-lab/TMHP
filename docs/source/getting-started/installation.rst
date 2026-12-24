@@ -23,9 +23,9 @@ the repository:
    python -m pip install "git+https://github.com/bet-lab/TMHP.git"
    python -c "from tmhp import AirSourceHeatPumpBoiler"
 
-TMHP declares ``dartwork-mpl>=0.7.1,<0.8`` so pip selects a release that
-supports both compressor plots and Mollier diagrams. To build or run the
-FMUs, add the ``integrations`` extra:
+The compressor plots and Mollier diagrams are drawn with dartwork-mpl, which
+pip installs with TMHP. To build or run the FMUs, add the ``integrations``
+extra:
 
 .. code-block:: bash
 

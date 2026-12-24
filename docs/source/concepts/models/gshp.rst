@@ -8,316 +8,295 @@ GSHP theory
 
    <span class="glossary" data-term="gshp">GSHP</span>
 
-For a working example and the main inputs, see the :doc:`GSHP guide </models/gshp>`.
+A |gshp| moves heat between a borefield and room air. For a requested heat rate
+``Q_r_iu``, positive for cooling and negative for heating, the model finds the
+refrigerant cycle that fits the loop liquid on one side and the room on the other,
+with the least electrical input. A request smaller than what the compressor delivers at
+its lowest speed leaves the unit off. The :doc:`GSHP guide </models/gshp>` has a
+working example and the main inputs.
 
 Overview
 ========
 
-``GroundSourceHeatPump`` solves the refrigerant cycle and the response
-of the ground loop. Use ``Q_r_iu`` for the requested heat rate in watts.
-``T0`` is the reference (dead-state) temperature in °C for exergy and for the
-reported air energy flows; it does not change ``cop_sys`` or ``E_tot``. The ground temperature defaults to 16 °C.
+The liquid that enters the heat pump comes from the response of the ground, which
+remembers every load of the run (:doc:`/concepts/shared/ground-response`). The ground
+starts at 16 °C (``Ts``). On the other side a room temperature ``T_a_room`` stands for
+the building. ``T0`` is the reference (dead-state) temperature in °C for exergy and
+for the reported air energy flows; it does not change ``cop_sys`` or ``E_tot``.
 
-For quick parametric studies that do not need the full refrigerant
-cycle, :class:`tmhp.GroundSourceHeatPumpEmpirical` provides a simpler
-EnergyPlus EquationFit COP model with the same borehole-response
-backbone.
+What the COP includes
+---------------------
+
+.. math::
+
+   \begin{aligned}
+   \mathrm{COP}_{sys} &= \frac{|Q_{a,iu,out} - Q_{a,iu,in}|}{E_{tot}} \\
+   E_{tot} &= E_{cmp} + E_{fan,iu} + E_{pmp}
+   \end{aligned}
+
+* The numerator is the heat the room air receives or gives up, as for the
+  :doc:`ASHP <ashp>`. The heat of the indoor fan is in it once.
+* The denominator holds the compressor, the indoor fan and the **whole loop pump**. A
+  standard rating can draw this boundary elsewhere.
+* ``cop_ref [-]`` is the duty of the indoor coil over the compressor input alone.
+  Requests, rated capacity and part-load ratio are also duties of the coil.
+
+.. dropdown:: The COP of a season, and rows without a COP
+
+   The COP of a season is the delivered heat of all steps over their electricity,
+   for heating and cooling apart. A row that is off has no COP (NaN). So has a row in
+   which the fan heat turns the air flow around: ``indoor_heat_direction_valid`` is then
+   ``False``.
 
 .. _gshp-defaults:
 
 Defaults that follow the capacity
 =================================
 
-``GroundSourceHeatPump(hp_capacity=..., ref=...)`` is a complete machine.
-Everything on the ground side and the indoor airflow is sized from the
-capacity, so the rating-point COP is the same from 1 to 100 kW:
+``GroundSourceHeatPump(hp_capacity=...)`` is a complete machine. The loop, the
+borefield and the indoor airflow are sized from the capacity:
 
 .. list-table::
+   :class: stack-narrow stack-term
    :header-rows: 1
-   :widths: 26 44 30
+   :widths: 24 44 16 16
 
    * - Input left out
      - Default
-     - 4 kW / 30 kW
+     - 4 kW
+     - 30 kW
    * - ``ground_flow_ref_lpm``
-     - ``0.75 × hp_capacity / (ρc × 3 K)``: the rated source-side heat
-       changes the loop temperature by 3 K (about 4.8 K in cooling, where
-       the loop carries 1.2 × the capacity). Parallel boreholes share it
-       equally.
-     - 15.4 / 115.3 L/min (25 % ethylene glycol; 14.3 / 107.5 of water)
+     - The rated heat from the ground changes the loop temperature by 3 K
+     - 15.4 L/min
+     - 115.3 L/min
    * - ``E_pmp``
-     - ASHRAE pumping grade B, 75 W per ton (21.3 W per kW) of capacity.
-       Used when the hydraulic pump model is off.
-     - 85 / 640 W
-   * - ``N_1``, ``N_2``, ``H_b`` (all three)
-     - Smallest near-square field of 100 m boreholes that keeps the rated
-       source-side heat within 50 W/m.
-     - 1 × 1 / 3 × 2
+     - 21.3 W per kW of capacity
+     - 85 W
+     - 640 W
+   * - ``N_1`` × ``N_2``, ``H_b``
+     - The smallest near-square field of 100 m boreholes that stays within 50 W/m
+     - 1 × 1
+     - 3 × 2
    * - ``dV_iu_fan_a_rated``
-     - Largest blower airflow water-to-air units of that capacity publish:
-       ``0.0491 × kW + 0.1305`` m³/s (cooling-rated; both capacities here lie
-       outside the 4.7 to 21.6 kW of the catalogue rows, which
-       ``default_input_estimates`` reports as ``extrapolated``).
-     - 1 177 / 5 773 m³/h
+     - ``0.0491 × kW + 0.1305`` m³/s
+     - 1,177 m³/h
+     - 5,773 m³/h
 
-The indoor fan's rated power ``E_iu_fan_rated`` is that airflow times
-``dP_iu_fan_rated`` over ``eta_iu_fan_rated`` (60 Pa and 0.6) unless the rated
-power is given itself, from a catalogue fan power, as ``E_iu_fan_rated`` (the
-two ways together are refused). At that airflow the default fan curve draws
-0.998 of it.
+The indoor airflow grows more slowly than the capacity, so a larger machine has a lower
+COP at its rating point. In heating, with brine at 0 °C and a room at 20 °C, the COP is
+3.85 at 4 kW and 3.59 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
+is 5.64 and 5.03.
 
-The helpers are :func:`tmhp.ground_defaults.default_ground_flow_lpm`,
-:func:`tmhp.ground_defaults.default_borefield_layout` and
-:func:`tmhp.pump.default_ground_pump_power`. A value you supply replaces its
-default. Giving any one of ``N_1``, ``N_2`` or ``H_b`` fixes the borefield as
-given (the others take 1, 1 and 100 m); the flow and the pump power still
-follow the capacity unless you give them too.
+A value you give replaces its default. Giving any one of ``N_1``, ``N_2`` and ``H_b``
+fixes the borefield, with 1, 1 and 100 m for the others; flow and pump power still
+follow the capacity. The conductance of each exchanger is the capacity over a rating-point
+LMTD, the mean temperature difference that carries the nameplate duty
+(:doc:`/validation/defaults`).
 
-Two sizing slips are reported with a ``UserWarning`` at construction instead
-of being solved silently:
+The constructor warns about two sizes that do not fit the machine:
 
-* a U-tube that is **laminar** at the rated loop flow (``ground_flow_ref_lpm``;
-  ``Re < 2300``, for
-  example a flow that was not scaled with the number of parallel boreholes).
-  The borehole resistance is evaluated for laminar flow (film coefficient
-  ``Nu = 3.66``, interpolated to the turbulent correlation between
-  ``Re`` 2300 and 4000) and roughly doubles. The Reynolds number is the
-  model attribute ``Re_bhe_ref``.
-* a borefield you sized that carries more than **80 W/m** at the rated
-  source-side heat (attribute ``q_bhe_rated``).
+* **Laminar flow in the U-tube** at the rated loop flow (``Re_bhe_ref`` below 2300), for example when
+  a flow was not scaled with the number of parallel boreholes. The resistance of the borehole roughly
+  doubles.
+* **More than 80 W/m** at the rated heat from the ground (``q_bhe_rated``), in a
+  borefield you sized.
 
-The default indoor coil has a rating-point LMTD (``LMTD_iu_rated``) of 7.5 K:
-the mean temperature difference that carries the nameplate duty at this
-airflow. Its conductance is ``UA_iu_rated = hp_capacity / LMTD_iu_rated``
-(:doc:`/validation/defaults`, *Heat-exchanger conductance*). The same value
-serves cooling (the coil is dry).
-``indoor_approach_max_K`` defaults to 25 K.
+.. dropdown:: Where each default comes from
 
-The indoor coil takes the density of the room air it draws in, as the coils of
-:doc:`ashp` do (:ref:`ashp-air-density`): ``dV_iu_a [m3/s]`` and the fan's
-rated flow and limits are volumes at the coil inlet, and the coil NTU, the fan
-heat, the reported air energy flows and the air exergy all use the mass flow
-``air_density(T_a_room) * dV_iu_a``. Room air at 20 to 27 °C is 1.7 to 4.0 %
-lighter than the 15 °C standard air (1.225 kg/m³). The default 4 kW unit at
-a 0 °C borehole wall and a 20 °C room has a system COP of 3.558 at nameplate.
+   **Loop flow.** ``0.75 × hp_capacity / (ρc × 3 K)``, with ``ρc`` of the loop
+   liquid: 14.3 and 107.5 L/min for a loop of water. In cooling the loop carries 1.2 ×
+   the capacity and changes by about 4.8 K. Parallel boreholes share the flow equally
+   (:func:`tmhp.ground_defaults.default_ground_flow_lpm`).
 
-.. note::
+   **Pump power.** ASHRAE pumping grade B, 75 W per ton
+   (:func:`tmhp.pump.default_ground_pump_power`). It applies while the hydraulic pump
+   model is off (:doc:`/concepts/shared/ground-flow`).
 
-   Fan limits given as absolute flows (``dV_iu_fan_a_min/max``) are read
-   against the default rated airflow unless ``dV_iu_fan_a_rated`` is
-   given as well. The arguments that restore the fixed inputs these defaults
-   replaced are in the `changelog
-   <https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md>`__.
+   **Borefield.** :func:`tmhp.ground_defaults.default_borefield_layout`.
 
-Source-side mechanics
-=====================
+   **Laminar flow.** The film coefficient is that of ``Nu = 3.66``, interpolated to the
+   turbulent correlation between ``Re`` 2300 and 4000.
 
-Same g-function-based borehole as :doc:`gshpb`. See that page for the
-detailed mechanic and the g-function figure. As there, the borehole is
-dynamic by default (heat capacity of fluid, pipe and grout, fluid transit;
-``borehole_dynamics=False`` gives the steady borehole, see
-:doc:`/concepts/shared/ground-response`): with 20 min on / 40 min off the fluid entering the
-heat pump is 2.0 K warmer in heating and 3.4 K cooler in cooling than the
-steady borehole gives, and ``T_bhe [°C]`` is the physical borehole wall.
+   **Indoor airflow.** The largest blower airflow that water-to-air units of the
+   capacity publish, by their cooling rating. The catalogue rows cover 4.7 to 21.6 kW.
+   Both capacities of the table lie outside, which ``default_input_estimates`` reports
+   as ``extrapolated``.
 
-``source_fluid`` names the ground-loop liquid (:ref:`source-fluid`): 25 %
-ethylene glycol by default (``"MEG-25%"``, freezing at -11.0 °C), or
-``"water"``, or another mixture such as ``"MPG-30%"``. The loop liquid is
-never colder than its freezing point plus 3 K -- -8.0 °C for the default,
-3 °C for water. A heating duty that would chill it further is reduced to the
-largest one that does not (``capacity_clamped == "max"``,
-``capacity_binding == "source_fluid_freezing"``), and when none does the unit
-is off with ``failure_reason == "source_fluid_freezing"``. On the compressor's
-speed floor the running machine has no smaller state, and a duty without an
-operating point does not run: a minimum-speed machine that leaves the liquid
-below the limit is off at every request. The limit is checked only where the
-request has an operating point: a request the speed floor delivers more than
-is off for that (``"compressor_min_speed"``), whatever the liquid would do. Cooling
-warms the loop and is not affected unless the ground itself is below the
-limit. The ISO 13256-1 ground-loop heating point (liquid entering at 0 °C,
-leaving near -3 °C) and a 0 °C borehole wall are antifreeze conditions, which
-the default runs:
+   **Indoor fan power.** The indoor fan's rated power ``E_iu_fan_rated`` is that airflow times
+   ``dP_iu_fan_rated`` over ``eta_iu_fan_rated`` (60 Pa and 0.6) unless the rated
+   power is given itself, from a catalogue fan power, as ``E_iu_fan_rated`` (the
+   two ways together are refused). At that airflow the default fan curve draws
+   0.998 of it.
 
-.. code-block:: python
+   **Fan limits.** ``dV_iu_fan_a_min`` and ``dV_iu_fan_a_max`` are absolute flows. They
+   are read against the default rated airflow unless you give ``dV_iu_fan_a_rated`` too.
 
-   from tmhp import GroundSourceHeatPump
+   **Indoor coil.** The rating-point LMTD ``LMTD_iu_rated`` is 7.5 K at this airflow, and
+   the conductance ``UA_iu_rated = hp_capacity / LMTD_iu_rated``. The same value serves
+   cooling, where the coil is dry. ``indoor_approach_max_K`` defaults to 25 K.
 
-   gshp = GroundSourceHeatPump()                                        # 4 kW, 25 % ethylene glycol
-   gshp.analyze_steady(Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0)   # leaves at -6.6 °C, system COP 3.56
-   GroundSourceHeatPump(source_fluid="water").analyze_steady(
-       Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0
-   )                                                                    # off: source_fluid_freezing
-
-The default flow keeps the 3 K loop difference with the loop liquid's heat
-capacity (15.4 L/min of the default glycol for 4 kW, 14.3 of water) and the
-borehole resistance is evaluated with its viscosity at 0 °C, the liquid inlet
-of the heating rating point (0.168 m K/W against 0.163 for water at 4 kW;
-see :mod:`tmhp.source_fluid` for the design temperature of the viscosity). In the default 26 mm U-tube the default glycol is
-turbulent down to about 2.6 kW per borehole; a smaller machine, or 25-30 %
-propylene glycol below about 4 kW per borehole, is laminar: the constructor
-then warns and ``R_b`` is about half as large again, so give a larger
-``ground_flow_ref_lpm`` for such a loop. What does not follow the loop liquid
-(the hydraulic pump model, the coupled ground-flow solver, the dynamic
-borehole response) is listed in :ref:`source-fluid`.
-
-In ``analyze_dynamic`` the ground fluid is closed inside each step: the
-borehole wall of step ``n`` is the step mean of its response to every load
-so far, the step's own included, and the fluid temperature follows from it
-through ``R_b*`` and the loop flow. The cycle of a row is solved with the
-``T_bhe_f_out [°C]`` reported in that row, so a heating row always has its
-evaporating temperature below the fluid and a cooling row its condensing
-temperature above it.
-
-Sink-side mechanics
-===================
-
-A zone temperature / load proxy stands in for the building, as in
-:doc:`ashp`. The indoor-unit load ``Q_r_iu`` selects operating mode:
-positive values are cooling, negative values are heating, and zero
-values are off operation.
+   **Air density.** The coil takes the density of the room air it draws in
+   (:ref:`ashp-air-density`). Airflows are volumes at the coil inlet, and the
+   transfer units of the coil, the fan heat and the air energy flows use the mass flow.
+   Room air at 20 to 27 °C is 1.7 to 4.0 % lighter than standard air of 15 °C.
 
 Part load: the bottom of the range and unmet load
 =================================================
 
-The compressor modulates between ``rps_min`` and ``rps_max``. A request
-outside what the unit delivers over that range is still answered, and the row
-says how — the same convention as :doc:`ashp`.
+The :ref:`operating map <gshp-operating-map>` shows both ends of the range over the
+temperature of the liquid from the borefield.
 
-**A request without an operating point** is not run (:mod:`tmhp.min_capacity`).
-There is no minimum output set beforehand: each request is searched for an
-operating point that delivers it, at or above ``rps_min`` and inside the fan's
-airflow range. Where the compressor at its minimum speed delivers more at
-every point tried, the row is the off state — no heat, no power (the loop pump
-is off with the compressor), NaN COP — with ``failure_reason ==
-"compressor_min_speed"``, ``capacity_clamped == "min"``, the whole request in
-``Q_unmet [W]`` and the least of those deliveries in ``Q_min [W]``, a
-diagnostic (NaN on every other row).
+* **A request below the smallest duty is not run.** At every operating point tried, the
+  compressor at ``rps_min`` delivers more. The row is off, with no heat and no power and
+  the whole request in ``Q_unmet [W]``. Its ``failure_reason`` is
+  ``"compressor_min_speed"``, and ``Q_min [W]`` is the least the lowest speed delivers.
+  In a dynamic run the step puts no load on the ground, and the borehole recovers
+  through it.
+* **A request above the largest duty runs at the largest.** ``capacity_clamped`` is
+  ``"max"``, ``Q_max [W]`` is the duty delivered, and ``capacity_binding`` names the
+  limit.
 
-.. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
-   :name: gshp-heating-example
-   :header-rows: 1
-   :widths: 20 16 16 16 16 16
-
-   * - Request
-     - ``Q_ref_iu``
-     - ``E_tot``
-     - ``cop_sys``
-     - ``Q_bhe``
-     - ``Q_unmet``
-   * - 200 W
-     - 0 W (off)
-     - 0 W
-     - NaN
-     - 0 W
-     - 200 W
-   * - 1 000 W
-     - 0 W (off)
-     - 0 W
-     - NaN
-     - 0 W
-     - 1 000 W
-   * - 1 065 W (just above ``Q_min``)
-     - 1 065 W
-     - 356 W
-     - 3.00
-     - 755 W
-     - 0 W
-   * - 2 000 W
-     - 2 000 W
-     - 511 W
-     - 3.96
-     - 1 565 W
-     - 0 W
-
-The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
-borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-room) — 27 % and 28 % of the nameplate. Just above it the only operating
-points turn the indoor fan down to its smallest airflow, and the COP falls
-(3.00 at 1 065 W against 3.96 at 2 kW).
-
-**In a dynamic run** a step without an operating point is an off step:
-it adds no load to the ground history, and the borehole recovers through it as
-through any other off step. The fluid temperatures of every row follow from
-the load it puts on the ground.
-
-**Above the maximum capacity** the unit runs flat out
-(``capacity_clamped == "max"``): ``Q_ref_iu [W]`` is the ceiling,
-``Q_max [W]`` repeats it and ``capacity_binding`` names what set it.
-``Q_request [W]`` (signed, as asked) and ``Q_unmet [W]`` (the part of the
-request that is not delivered) are on every row.
-
-A request that is not delivered in full is also said in words:
-``analyze_steady`` issues one ``tmhp.OperatingLimitWarning`` for a point that
-runs at its ceiling or does not run at all (the request, what is delivered,
-the limit and what removes it), and ``analyze_dynamic`` one at the end of a
-run with the steps stopped or limited and the unmet energy; the totals are in
-``df.attrs["operating_limits"]`` (:ref:`operating-limit-warning`).
-
-With the compressor at ``rps_max`` the delivered heat hardly depends on the
-indoor airflow -- it varies by a tenth of a percent across the approaches the
-fan can serve, while the electrical input varies by several percent. The
-ceiling row is therefore not the candidate of largest heat: heat within 0.5 %
-of the largest counts as the same ceiling, and among those candidates the one
-of least total input is reported, normally the fan at its largest airflow
-(the least lift). A ceiling found by bisection on the duty (a coil or an
-envelope limit, ``capacity_binding`` other than ``"compressor"``) is solved
-as that duty, so its row is the least-input operating point of the duty too.
-
+An :ref:`OperatingLimitWarning <operating-limit-warning>` says the same in words.
 No standby power is added while the unit is off.
 
-The coupled ground-flow solver (:doc:`/concepts/shared/ground-flow`: a prescribed ground flow,
-or ``ground_flow_control`` other than plain constant flow) answers the same
-way: a request whose closure puts the compressor on its speed floor at every
-flow tried is the off row with ``failure_reason == "compressor_min_speed"``,
-and ``Q_min [W]`` is the least floor delivery the flows gave. A variable flow
-that runs the request continuously at some flow runs there.
+.. dropdown:: Four requests at the bottom of the range
 
-COP boundary
-============
+   The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
+   borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
+   room): 27 % and 28 % of the nameplate. Just above it the indoor fan turns at its
+   smallest airflow, and the COP falls (3.00 against 3.96 at 2 kW).
 
-The physics-based GSHP uses the same final indoor-air delivery definition as
-:doc:`ashp`: ``cop_sys [-] = abs(Q_a_iu_out - Q_a_iu_in) / E_tot``.
-The actual airflow and common outdoor reference temperature define both
-air energy flows. The final outlet includes indoor fan heat once. The
-denominator retains the compressor, indoor fan and **entire ground-loop
-pump** electricity; this boundary may differ from a standard unit rating.
-``Q_r_iu``, rated capacity, PLR and the optimisation remain coil-duty based;
-``cop_ref [-]`` remains coil duty divided by compressor electricity.
-Active zero-flow or opposite-mode air delivery is flagged by
-``indoor_heat_direction_valid = False`` and reported with NaN system COP.
-Off states have zero air energy flows and NaN COP.
+   .. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
+      :name: gshp-heating-example
+      :class: stack-narrow
+      :header-rows: 1
+      :widths: 20 16 16 16 16 16
 
-Seasonal performance uses integrated actual air delivery divided by integrated
-system electricity, separately by mode. The empirical alternative and DHW
-models keep their own COP definitions.
+      * - Request
+        - ``Q_ref_iu``
+        - ``E_tot``
+        - ``cop_sys``
+        - ``Q_bhe``
+        - ``Q_unmet``
+      * - 200 W
+        - 0 W (off)
+        - 0 W
+        - NaN
+        - 0 W
+        - 200 W
+      * - 1 000 W
+        - 0 W (off)
+        - 0 W
+        - NaN
+        - 0 W
+        - 1 000 W
+      * - 1 065 W (just above ``Q_min``)
+        - 1 065 W
+        - 356 W
+        - 3.00
+        - 755 W
+        - 0 W
+      * - 2 000 W
+        - 2 000 W
+        - 511 W
+        - 3.96
+        - 1 565 W
+        - 0 W
+
+.. dropdown:: How the smallest and the largest duty are found
+
+   **Smallest.** No minimum output is set beforehand (:mod:`tmhp.min_capacity`). Each
+   request is searched for an operating point that delivers it, at or above
+   ``rps_min`` and inside the airflow range of the fan. ``Q_min [W]`` is the least of
+   the deliveries at ``rps_min`` that this search met; it is a diagnostic, and NaN on
+   every other row.
+
+   **Largest, at the highest speed.** The delivered heat then hardly depends on
+   the indoor airflow: it varies by a tenth of a percent across the approaches the fan
+   can serve, while the electrical input varies by several percent. Heat within 0.5 %
+   of the largest therefore counts as the same ceiling. Among those candidates the one
+   of least total input is reported, normally with the fan at its largest airflow.
+
+   **Largest, at another limit.** The ceiling is found by bisection on the duty and
+   solved as that duty, so its row is the operating point of least input too.
+
+   **With a prescribed or optimised ground flow**
+   (:doc:`/concepts/shared/ground-flow`) the answer is the same. A request that puts
+   the compressor on its speed floor at every flow tried is off, and ``Q_min [W]`` is
+   the least delivery the flows gave. A variable flow that runs the request
+   continuously at some flow runs there.
+
+Source-side mechanics
+=====================
+
+The borehole is that of the :doc:`GSHPB <gshpb>`: a g-function for the ground and a
+dynamic model of fluid, pipe and grout (:doc:`/concepts/shared/ground-response`).
+The dynamics matter for a machine that cycles:
+with 10 min on / 20 min off the fluid entering the heat pump is 3.1 K warmer in
+heating and 4.3 K cooler in cooling than the steady borehole gives
+(``borehole_dynamics=False``).
+
+The loop liquid is 25 % ethylene glycol by default and is never colder than −8.0 °C, its
+freezing point plus 3 K. The default 4 kW machine has a system COP of 3.56 at nameplate
+from a 0 °C borehole wall, and its liquid leaves at −6.6 °C. A loop of water stops at
+3 °C and is off at that point (``failure_reason == "source_fluid_freezing"``).
+:doc:`/concepts/shared/loop-liquid` has the other liquids and shows how the limit
+reduces the duty.
+
+.. dropdown:: Inside a dynamic step
+
+   ``analyze_dynamic`` closes the ground fluid inside each step. The borehole wall of
+   step ``n`` is the step mean of its response to every load so far, the step's own
+   included. The fluid temperature follows from it through ``R_b*`` and the loop flow.
+   The cycle of a row is solved with the ``T_bhe_f_out [°C]`` reported in that row:
+   the evaporating temperature of a heating row is always below the fluid, and the
+   condensing temperature of a cooling row above it. ``T_bhe [°C]`` is the physical
+   wall of the borehole.
+
+Sink-side mechanics
+===================
+
+The room is a temperature and a load, as for the :doc:`ASHP <ashp>`; the model has no
+building. The sign of ``Q_r_iu`` selects the mode, and zero is off.
 
 Empirical alternative
 =====================
 
-:class:`tmhp.GroundSourceHeatPumpEmpirical` uses the ClimateMaster TCH072
-ground-loop curves of the EnergyPlus dataset ``WaterToAirHeatPumps.idf``. The
-curves give full-load capacity and power at the rated air flow and have no
-part-load term, so the COP does not change with part load (the model has no
-compressor speed, and no request is off below a minimum speed) and a
-request above the available capacity ``Q_cap`` is served at that ceiling
-with ``capacity_clamped = "max"``. Outside the fitted range — entering water
-−1.25 to 32.06 °C in heating and 9.85 to 48.72 °C in cooling, entering air
-9.85 to 26.51 °C dry-bulb in heating and 9.85 to 23.73 °C wet-bulb in
-cooling — the unit does not run for that step and ``failure_reason`` is
-``"outside_curve_domain"``. The water temperature is judged at the
-converged entering water of the step, so cold ground that the step's own
-heat rejection brings into range (or warm ground in heating) still runs. The room (entering-air) temperature is the
-``T_a_room`` input (27 / 21 °C when omitted).
+:class:`tmhp.GroundSourceHeatPumpEmpirical` replaces the refrigerant cycle with the
+capacity and power curves of one catalogue machine and keeps the borehole. It serves
+parametric studies in which part load does not matter: its COP does not change with
+the load.
 
-Its conventions differ from the refrigerant-cycle model: the borehole load
-``q_b`` is injection-positive W/m, temperatures ``T_b``, ``T_f``, ``T_f_in``
-and ``T_f_out`` are in kelvin, ``COP`` is 0 when idle, the entering-water
-temperature is the mean fluid temperature minus half the loop temperature
-change, and refrigerant temperatures for the exergy terms use fixed
-approaches (±3 K to the ground fluid, ∓15 K to the room air). The indoor
-airflow carries the served heat across a 10 K change at the density of the
-room air (``dV_a``); the design airflow of the fan curve is that change in
-15 °C standard air at the rated capacity. The borehole resistance takes water
-at the initial ground temperature ``T_g`` (1.14 mPa s at 15 °C).
+.. dropdown:: Curves, range and conventions of the empirical model
 
-Use :meth:`~tmhp.GroundSourceHeatPumpEmpirical.system_update` to advance the empirical model.
+   **Curves.** The ClimateMaster TCH072 ground-loop curves of the EnergyPlus dataset
+   ``WaterToAirHeatPumps.idf`` (EquationFit) give full-load capacity and power at the
+   rated airflow. They have no part-load term and no compressor speed, so no request is
+   too small. A request above the available capacity ``Q_cap`` is served at that ceiling
+   with ``capacity_clamped = "max"``.
+
+   **Range.** Entering water −1.25 to 32.06 °C in heating and 9.85 to 48.72 °C in
+   cooling; entering air 9.85 to 26.51 °C dry-bulb in heating and 9.85 to 23.73 °C
+   wet-bulb in cooling. Outside it the unit does not run for that step, with
+   ``failure_reason == "outside_curve_domain"``. The entering water is judged as it is
+   at the end of the step: cold ground that the heat rejection of the step
+   brings into range still runs, and so does warm ground in heating. The entering air is
+   the ``T_a_room`` input (27 °C in cooling and 21 °C in heating when omitted).
+
+   **Conventions.** They differ from the refrigerant-cycle model:
+
+   * The borehole load ``q_b`` is positive for injection, in W/m.
+   * ``T_b``, ``T_f``, ``T_f_in`` and ``T_f_out`` are in kelvin.
+   * ``COP`` is 0 when the unit is idle.
+   * The entering water is the mean fluid temperature minus half the temperature change
+     of the loop.
+   * The refrigerant temperatures of the exergy terms are 3 K from the ground fluid and
+     15 K from the room air.
+   * The indoor airflow ``dV_a`` carries the served heat across a 10 K change at the
+     density of the room air. The design airflow of the fan curve is that change in
+     15 °C standard air at the rated capacity.
+   * The borehole resistance takes water at the initial ground temperature ``T_g``
+     (1.14 mPa s at 15 °C).
+
+   :meth:`~tmhp.GroundSourceHeatPumpEmpirical.system_update` advances the model by a
+   step.

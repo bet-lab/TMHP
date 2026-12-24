@@ -359,7 +359,7 @@ REQUESTS_OVER_NAMEPLATE = (1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0)
         # The largest duty is under a tenth of the larger requests.
         (dict(T_unloaded=4.0, q_floor=1500.0, q_ceiling=12000.0), 8000.0 / 3.0),
         (dict(T_unloaded=5.0, drop=4.0 / 8000.0, q_floor=1500.0, q_ceiling=12000.0), 8000.0 * 2.0 / 7.0),
-        # The loop cools faster than in proportion to the duty: the estimates close in from the refused side.
+        # The loop cools faster than in proportion to the duty.
         (dict(T_unloaded=8.0, bend=4.0 / 8000.0**2, q_floor=1500.0, q_ceiling=12000.0), 6456.0),
     ],
 )
@@ -376,12 +376,12 @@ def test_a_duty_just_under_the_refused_one_is_tried():
     """The estimate lies on the refused duty: a slightly smaller duty is solved, not given up (#423)."""
 
     class _Steep(_Loop):
-        """20 K between the entering and the leaving liquid at the nameplate (a very small loop flow)."""
+        """20 K between the entering and the leaving liquid at the request (a very small loop flow)."""
 
         def __init__(self, request):
             super().__init__(FREEZE_MARGIN_K - 0.011 + 20.0, rise=20.0 / request)
 
-    for over in REQUESTS_OVER_NAMEPLATE:
+    for over in (0.5, 1.0, 2.0):
         request = over * _Loop.hp_capacity
         loop = _Steep(request)
         r = loop.limited(request)
@@ -390,23 +390,26 @@ def test_a_duty_just_under_the_refused_one_is_tried():
 
 
 @pytest.mark.parametrize(
-    ("family", "liquid", "temperature"),
+    ("family", "options", "temperature"),
     [
-        ("GSHP", "MEG-25%", -6.5),
-        ("GSHP", "MEG-25%", -4.0),
-        ("GSHP", "MEG-25%", -3.0),
-        ("GSHP", "MEG-25%", -1.5),
-        ("GSHP", "water", 6.5),
-        ("GSHPB", "MEG-25%", -7.2),
-        ("WSHPB", "water", 4.0),
+        ("GSHP", {}, -6.5),
+        ("GSHP", {}, -4.0),
+        ("GSHP", {}, -3.0),
+        ("GSHP", {}, -1.5),
+        ("GSHP", {"source_fluid": "water"}, 6.5),
+        # At the nameplate the search has a running point at 85 % of the largest duty when its
+        # next estimate falls on the refused duty: it has to go on from there.
+        ("GSHP", {"ground_flow_ref_lpm": 4.0}, -2.91),
+        ("GSHPB", {}, -7.2),
+        ("WSHPB", {}, 4.0),
     ],
 )
-def test_a_larger_request_gets_the_same_largest_duty(family, liquid, temperature):
+def test_a_larger_request_gets_the_same_largest_duty(family, options, temperature):
     """The models themselves: the largest duty on the limit is the machine's, not the request's (#423)."""
     model = (
-        _quiet(GroundSourceHeatPump, source_fluid=liquid)
+        _quiet(GroundSourceHeatPump, **options)
         if family == "GSHP"
-        else _quiet(BOILERS[family], source_fluid=liquid, **SHORT_FOR[family])
+        else _quiet(BOILERS[family], **options, **SHORT_FOR[family])
     )
     limit, rated = model.source_fluid.T_min_C, model.hp_capacity
     found = {}

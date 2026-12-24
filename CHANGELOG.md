@@ -426,19 +426,21 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
-- A heating request above the nameplate gets the same largest duty on the
-  loop liquid's freezing limit whatever its size, in GSHP, GSHPB and WSHPB
+- A heating request above the nameplate gets the largest duty the freezing
+  limit of the loop liquid allows, in GSHP, GSHPB and WSHPB
   ([#423](https://github.com/bet-lab/TMHP/issues/423), merged 2026-12-24). The
   search for that duty was scaled by the request, and it could stop at its
   first running trial, far below the limit. The default GSHP at a borehole
   wall of -3 °C delivers 2.98 kW; asked for 12 kW it returned 1.20 kW, and
   asked for 32 kW it was off. The default WSHPB with a 50 °C tank and 4 °C
-  water was off from a request of 32 kW on, where it delivers 2.9 kW. A
-  request up to the nameplate changes only where the search had stopped the
-  same way, which none of the default models did in the cases compared: a
-  4 kW GSHP with 4 L/min of loop flow, or with water in the loop, now
-  delivers 1 to 22 % more at such points. `operating_range()` and the dynamic
-  runs of the boilers ask for the nameplate at most.
+  water was off at a request of 32 kW, where it delivers 2.9 kW. The duties
+  returned for requests of different size agree within about 2 % of the
+  nameplate; where the limit leaves hardly more than the compressor's lowest
+  speed delivers, the unit can still run at one request and be off at another.
+  A request up to the nameplate changes only where the search had stopped too
+  early in the same way: the default GSHP at a wall of -6.49 °C now delivers
+  0.93 instead of 0.90 kW at 4 kW, and with 4 L/min of loop flow up to 23 %
+  more. A few such points that were off now run.
 - The refrigerant cycle's energy balance closes on a row averaged over frost
   and defrost, in ASHPB and in the heating of ASHP
   ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).

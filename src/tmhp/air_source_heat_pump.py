@@ -2128,7 +2128,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             if self.x_suction_min >= X_SUCTION_DRY:
                 return False  # the control is off
             perf = _state(x)
-            return perf is not None and bool(perf.get(CONTROL_KEY)) and at_lowest_speed(self, perf)
+            return perf is not None and bool(perf.get(CONTROL_KEY)) and at_lowest_speed(self, perf, margin=1.1)
 
         result = refine(best_x0)
         if seed is not None and (
@@ -2146,8 +2146,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             # delivered at two condensing temperatures, the higher one with a
             # wetter suction and more input (:func:`~tmhp.compressor_envelope.
             # superheat_rule`), with states that deliver more than the request
-            # between them. The least-lift point lies on the side of the lower
-            # one, whatever it costs itself with both fans at full airflow.
+            # between them. A refinement on the side of the higher one can end
+            # a few percent above the lowest speed. The least-lift point lies
+            # on the side of the lower one, whatever it costs itself with both
+            # fans at full airflow.
             #
             # Or it did not end at all. Towards the least-lift corner the
             # iteration count has no bound a cap can be set by (1173 for a
@@ -2180,25 +2182,24 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             again = refine([x_evap, result.x[1]])
             if float(again.fun) < float(result.fun):
                 result = again
-        if self._in_speed_floor_corner(_objective, result.x):
-            from_inside = refine([result.x[0] + self._CORNER_STEP_K, result.x[1]])
+        if self._on_speed_floor_line(_objective, result.x):
+            from_inside = refine([result.x[0] + self._FLOOR_STEP_K, result.x[1]])
             if float(from_inside.fun) < float(result.fun):
                 result = from_inside
         return result
 
-    def _in_speed_floor_corner(self, objective: Callable[[tuple[float, float]], float], x: Iterable[float]) -> bool:
-        """Whether a refinement ended where the compressor's speed floor meets the smallest evaporator approach.
+    def _on_speed_floor_line(self, objective: Callable[[tuple[float, float]], float], x: Iterable[float]) -> bool:
+        """Whether a refinement ended where the compressor delivers the request exactly at its lowest speed.
 
         ``x`` is ``(dT_ref_evap, dT_ref_cond)`` [K]. The approaches at which
-        the speed floor still delivers a small request end on a slanted line:
-        a smaller condenser approach needs a larger evaporator approach. The
-        simplex can contract into the corner between that line and the
-        smallest evaporator approach although the input falls along the line.
+        the lowest speed delivers a small request form a slanted line: a
+        smaller condenser approach needs a larger evaporator approach. On one
+        side of it the compressor delivers more than the request, and the
+        simplex can contract against that side although the input falls along
+        the line (18 % above the least for a 2.5 kW R32 unit, 750 W at 22/27 degC).
         """
         dT_ref_evap, dT_ref_cond = x
-        if not spare_evaporator_area(self, dT_ref_evap, self.dT_approach_bounds[0]):
-            return False
-        beyond = objective((dT_ref_evap, max(dT_ref_cond - self._CORNER_PROBE_K, self.dT_approach_bounds[0])))
+        beyond = objective((dT_ref_evap, max(dT_ref_cond - self._FLOOR_PROBE_K, self.dT_approach_bounds[0])))
         return OBJ_ABOVE_REQUEST <= beyond < OBJ_CAPACITY_LIMITED
 
     # =============================================================
@@ -2497,10 +2498,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: point replaces the one from the pre-scan (the refinements stop at 0.1 W,
     #: about 2e-4 of a typical input).
     _SEED_GAIN = 1e-3
-    #: Step below the condenser approach that looks for the speed floor, and step off the smallest
-    #: evaporator approach a second refinement starts with (:meth:`_in_speed_floor_corner`) [K].
-    _CORNER_PROBE_K = 0.05
-    _CORNER_STEP_K = 0.1
+    #: Step below the condenser approach that looks for the speed floor, and step to a larger evaporator
+    #: approach, off the line it delivers the request on, that a second refinement starts with
+    #: (:meth:`_on_speed_floor_line`) [K].
+    _FLOOR_PROBE_K = 0.05
+    _FLOOR_STEP_K = 0.1
     #: Iteration cap of the Nelder-Mead refinement in :meth:`_optimize_operation`.
     _REFINE_MAXITER = 1000
     #: Change in the input at which that refinement ends [W].

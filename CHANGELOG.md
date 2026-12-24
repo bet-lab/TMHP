@@ -453,6 +453,11 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- The air-source operating-point search no longer stops far above the least
+  input at some cooling requests that the compressor delivers at its lowest
+  speed ([#373](https://github.com/bet-lab/TMHP/issues/373)): 13 of 2150 such
+  requests in a sweep of air-to-air units took 7 to 18 % more. A 7 kW R410A
+  unit asked for 1610 W at 34/27 °C took 590 W; it takes 510 W.
 - Under pandas 3.1, `tmhp.weather.start_day_of_year`, which the solar
   subsystem calls at every step, and `tmhp.dhw.calc_cold_water_temp` no
   longer raise pandas' `Pandas4Warning` for `dayofyear`; they and

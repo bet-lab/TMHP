@@ -436,11 +436,14 @@ behind a change are in its issue or pull request, not here.
   water was off at a request of 32 kW, where it delivers 2.9 kW. The duties
   returned for requests of different size agree within about 2 % of the
   nameplate; where the limit leaves hardly more than the compressor's lowest
-  speed delivers, the unit can still run at one request and be off at another.
+  speed delivers, the unit can still run at one request and be off at another,
+  and a boiler still fails with `cycle_invalid` at a request of about seven
+  times the nameplate ([#168](https://github.com/bet-lab/TMHP/issues/168)).
   A request up to the nameplate changes only where the search had stopped too
   early in the same way: the default GSHP at a wall of -6.49 °C now delivers
-  0.93 instead of 0.90 kW at 4 kW, and with 4 L/min of loop flow up to 23 %
-  more. A few such points that were off now run.
+  0.93 instead of 0.90 kW at 4 kW. With 4 L/min of loop flow the gain is
+  mostly below 24 % and reaches 59 % near a wall of -2.2 °C. A few such
+  points that were off now run.
 - The refrigerant cycle's energy balance closes on a row averaged over frost
   and defrost, in ASHPB and in the heating of ASHP
   ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).

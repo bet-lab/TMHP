@@ -1393,6 +1393,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: airflows refuse from below (the unit off, ``"hx_not_converged"``): a
     #: larger duty may run. Read by :meth:`_solve_room_sensible`.
     _refused_from_below: bool = False
+    #: Whether the last search ended, with evaporator area to spare, at the
+    #: lowest speed in a state of the control and no drier one runs at that
+    #: evaporator approach (:meth:`_LowestSpeedSearch.drier`). Read by
+    #: :func:`~tmhp.compressor_envelope.superheat_rule`.
+    _no_drier_state: bool = False
 
     @contextlib.contextmanager
     def _sharing_wet_points(self) -> Iterator[None]:
@@ -2085,6 +2090,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         -------
         scipy.optimize.OptimizeResult
         """
+        self._no_drier_state = False
 
         def _state(params) -> dict | None:
             return self._calc_state(
@@ -2389,7 +2395,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 controlled_at_lowest_speed(result.x)
             ):
                 drier = line.drier(result.x)
-                if drier is not None and drier[0] < OBJ_ABOVE_REQUEST:
+                self._no_drier_state = drier is not None and drier[0] >= OBJ_ABOVE_REQUEST
+                if drier is not None and not self._no_drier_state:
                     result = OptimizeResult(x=np.array(drier[1]), fun=drier[0], success=True, nfev=len(line.values))
         return result
 

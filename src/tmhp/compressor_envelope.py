@@ -1549,6 +1549,8 @@ _WETTER_CONDENSING_K = 0.7
 _CONDENSING_KEY = "T_ref_cond_sat_v [°C]"
 #: The compressor is at its lowest speed within this factor (a search ends beside the limit, not on it).
 _LOWEST_SPEED_MARGIN = 1.01
+#: The same where the speed limit sets the heat delivered (a search ends on the limit).
+_LOWEST_SPEED_BINDS = 1.0001
 #: What a solve leaves on its model besides its result; kept with the solve that is returned.
 _SOLVE_RECORDS = (
     "_last_pr_event",
@@ -1605,10 +1607,12 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     lower end. The result is the one of the two that takes less input. Without
     a lower end, where the control acts at every approach, the wetter one is
     the only operating point.
-    A search that does not tell the two kinds apart (the air-to-air one does,
-    with area to spare) can miss the lower end where only a few hundredths of a
-    kelvin separate it from the approaches of the wetter state, and the result
-    is then that state.
+    Beside the lower end the suction of the wetter state is about as dry as in
+    the interval, and it condenses hardly hotter. Taken for a state of the
+    interval, it leads the bisection past the lower end. Where no lower end is
+    found, the bisection is therefore repeated above the first state that can
+    have been a wetter one. What that finds is the result only where it takes
+    less input, or where nothing else runs.
 
     ``read(self, result)`` gives the running state in a result of the search and
     its evaporator approach [K], or ``None`` for a result that does not run.
@@ -1671,6 +1675,16 @@ def _solve_with_control(
             or state[_CONDENSING_KEY] > inside[_CONDENSING_KEY] + _WETTER_CONDENSING_K
         )
 
+    def doubtful(state: Mapping[str, Any]) -> bool:
+        """Whether a controlled ``state`` can be the wetter one although :func:`beyond_the_end` does not tell.
+
+        The air-to-air search looks for the drier one itself. The others do not, so every state the speed limit sets
+        can be.
+        """
+        if hasattr(model, "_no_drier_state"):
+            return bool(model._no_drier_state)
+        return at_lowest_speed(model, state, _LOWEST_SPEED_BINDS)
+
     bound = superheat_approach(model.dT_superheat, model.dT_hx_min)
     # The state of the smallest approach known to lie inside the interval.
     inside, bounded, take_bounded = solved(bound)
@@ -1698,7 +1712,15 @@ def _solve_with_control(
     # The answer unless the control stops acting below the lower end: the wetter
     # operating point, or the row of a request the compressor does not deliver.
     otherwise = None if on_the_dry_side else take
-    while above - below > _CONTROL_APPROACH_XTOL_K:
+    # The bracket above the first doubtful state, searched where no lower end is found below it.
+    doubt: tuple[float, float, Callable[[], Any], Mapping[str, Any] | None] | None = None
+    repeated = False
+    while True:
+        if above - below <= _CONTROL_APPROACH_XTOL_K:
+            if otherwise is None or doubt is None:
+                break
+            (below, above, best, inside), doubt, repeated = doubt, None, True
+            continue
         middle = 0.5 * (below + above)
         state, approach, take = solved(middle)
         if state is None:
@@ -1712,9 +1734,11 @@ def _solve_with_control(
                     otherwise = take
         elif not controlled(state):
             below, otherwise = max(middle, approach), None
-        elif otherwise is not None and beyond_the_end(state, approach):
+        elif otherwise is not None and (beyond_the_end(state, approach) or (repeated and doubtful(state))):
             below = middle
         else:
+            if doubt is None and otherwise is not None and doubtful(state):
+                doubt = middle, above, best, inside
             above, best, inside = middle, take, state
     return of_less_input(best) if otherwise is None else otherwise()
 

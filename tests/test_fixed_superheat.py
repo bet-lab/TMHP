@@ -376,25 +376,66 @@ def test_the_control_finds_the_drier_state_where_the_wetter_one_takes_less_input
     assert row["dT_ref_superheat [K]"] == pytest.approx(admitted, abs=0.1) and admitted > 2.0
 
 
+@pytest.mark.parametrize(
+    ("family", "options", "where", "duty", "power"),
+    [
+        (
+            "ASHP",
+            dict(ref="R290", hp_capacity=4000.0, dT_superheat=8.0, rps_min=10.0, x_suction_min=0.93, T_dis_max=52.6),
+            dict(T0=2.3, T_a_room=25.1),
+            511.0,
+            154.4,
+        ),
+        (
+            "ASHP",
+            dict(ref="R410A", hp_capacity=7000.0, rps_min=10.0, x_suction_min=0.917, T_dis_max=59.6),
+            dict(T0=-1.8, T_a_room=21.4),
+            919.0,
+            259.2,
+        ),
+        (
+            "GSHP",
+            dict(ref="R290", hp_capacity=6000.0, dT_superheat=8.0, x_suction_min=0.87, T_dis_max=54.0),
+            dict(T0=0.0, T_a_room=30.0, T_bhe_wall=2.0),
+            1628.0,
+            518.7,
+        ),
+    ],
+)
+def test_the_control_looks_again_where_it_finds_no_lower_end(family, options, where, duty, power):
+    """Requests beside which 2 W less or more take the same input, within 0.3 %.
+
+    The wetter state passed for one of the interval, and the bisection went on below the lower end. The first unit was
+    off, the other two took 16 and 8 % more input.
+    """
+    field = dict(N_1=2, N_2=1, H_b=100.0) if family == "GSHP" else {}
+    row = _quiet(_quiet(MODELS[family], **options, **field).analyze_steady, -duty, **where)
+    assert row["failure_reason"] == "none" and row["E_tot [W]"] == pytest.approx(power, rel=3e-3)
+
+
 #: ``(approach the wetter state begins below, its suction)``: superheat [K], or 200 K times the quality minus one.
 _WETTER_STATES = {
     "wetter": (1.5, lambda approach: -8.0),
     "as dry": (1.5, lambda approach: -3.0),
     "drier": (1.5, lambda approach: -2.0),
     "beside the end": (2.28, lambda approach: 1.78 - 6.0 * (2.28 - approach)),
+    "like the interval": (2.28, lambda approach: 1.80),
 }
 
 
-def _rule_in_closed_form(kind: str, wetter_input: float = 310.0, largest_floor_ends_at: float = 5.5) -> dict[str, Any]:
+def _rule_in_closed_form(
+    kind: str, wetter_input: float = 310.0, largest_floor_ends_at: float = 5.5, **search: Any
+) -> dict[str, Any]:
     """Answer of the rule for a compressor at its lowest speed, the suction 1.5 K drier per kelvin of approach.
 
     At the approach of the full superheat, 5.5 K, the suction has the quality 0.985. The control acts down to 2.31 K,
     where the suction has the 1.81 K of superheat that approach admits. Below, the lowest speed delivers the request at
     a higher condensing temperature. The drier states take 300 W, the wetter ones ``wetter_input`` [W]. The search from
-    5.5 K up ends at ``largest_floor_ends_at`` [K]: above 5.5 K, its evaporator has no area to spare.
+    5.5 K up ends at ``largest_floor_ends_at`` [K]: above 5.5 K, its evaporator has no area to spare. ``search`` holds
+    what a search leaves on its model.
     """
     begins, suction = _WETTER_STATES[kind]
-    model = SimpleNamespace(dT_superheat=5.0, dT_hx_min=0.5, rps_min=15.0, _evaporator_floor=None)
+    model = SimpleNamespace(dT_superheat=5.0, dT_hx_min=0.5, rps_min=15.0, _evaporator_floor=None, **search)
 
     def solve() -> dict[str, Any]:
         approach = largest_floor_ends_at if model._evaporator_floor == 5.5 else max(model._evaporator_floor, 0.6)
@@ -402,7 +443,7 @@ def _rule_in_closed_form(kind: str, wetter_input: float = 310.0, largest_floor_e
         superheat = suction(approach) if wetter else min(1.5 * (5.5 - approach) - 2.975, approach - 0.5)
         return {
             "approach": approach,
-            "cmp_rpm [rpm]": 900.0,
+            "cmp_rpm [rpm]": 900.0 if wetter else 904.0,
             "E_tot [W]": wetter_input if wetter else 300.0,
             "T_ref_cond_sat_v [°C]": 40.0 + (6.0 * (begins - approach) if wetter else 0.0),
             compressor_envelope.CONTROL_KEY: superheat != approach - 0.5,
@@ -417,11 +458,17 @@ def _rule_in_closed_form(kind: str, wetter_input: float = 310.0, largest_floor_e
 def test_the_lower_end_is_told_from_the_wetter_state_below_it(kind):
     """The suction of the wetter state can be as dry as the one at 5.5 K, or drier: its condensing temperature tells it.
 
-    Just below the end neither differs yet: the superheat its approach admits does.
+    Just below the end neither differs yet: the superheat its approach admits does. Where nothing does, no lower end is
+    found below that state, and the second look above it finds it.
     """
     state = _rule_in_closed_form(kind)
     assert state["approach"] == pytest.approx(2.31, abs=0.01)
     assert state[compressor_envelope.SUPERHEAT_KEY] == pytest.approx(1.81, abs=0.02)
+
+
+def test_a_search_that_finds_no_drier_state_does_not_settle_the_lower_end():
+    """The air-to-air search can find none inside the interval either: that counts in the second look only."""
+    assert _rule_in_closed_form("wetter", _no_drier_state=True)["approach"] == pytest.approx(2.31, abs=0.01)
 
 
 @pytest.mark.parametrize(("largest_floor_ends_at", "drier"), [(5.5, 2.31), (6.0, 6.0)])

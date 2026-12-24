@@ -3,8 +3,8 @@ low-load COP rise of the air-to-air model?
 
 Two sensitivities, run once, on the shipped defaults and frozen coefficients.
 Nothing here is a production model change: no file under ``src/`` is touched and
-every deviation from the shipped behaviour is made on an instance or through a
-temporary shim inside this module.
+every deviation from the shipped behaviour is made on an instance or in a
+subclass inside this module.
 
 **A -- fixed electrical power.** Pure post-processing of one solved state:
 ``COP = Q_delivered / (E_tot + W_fixed)`` for ``W_fixed`` of 0/25/50/100 W. The
@@ -22,12 +22,12 @@ out four times, once per ``W_fixed``, with the same ``T_evap``/``T_cond``/
             much of it survives at low load is the point of this mode.
 ``mode_B``  both setpoints are made reachable: the optimiser is constrained to
             ``dT_ref_evap >= SH + dT_hx_min`` and ``dT_ref_cond >= SC +
-            dT_hx_min``. The shipped search takes no floor on the condenser
-            approach, so it needs the shim in :func:`_patched_minimize`.
-            Whether it bound is *verified* from the
-            result -- ``SH_actual``/``SC_actual`` are read back off the
-            refrigerant state (compressor-inlet minus evaporating temperature,
-            condensing minus expansion-inlet), not recomputed from the formula.
+            dT_hx_min``. The shipped search has the first of the two;
+            :class:`_SubcoolingHeld` adds the second. Whether they held is
+            *verified* from the result -- ``SH_actual``/``SC_actual`` are read
+            back off the refrigerant state (compressor-inlet minus evaporating
+            temperature, condensing minus expansion-inlet), not recomputed from
+            the formula.
 
 Boundary conditions follow ``validation/compressor_maps/final_simulate.py``:
 3.5 kW R32, heating 7/20 degC (main) and cooling 35/27 degC, plus heating
@@ -108,45 +108,24 @@ DT_HX_MIN = 0.5
 APPROACH_HI = 20.0
 APPROACH_LO = 1.0
 
+
 # ---------------------------------------------------------------------------
-# Mode B: per-variable approach bounds
+# Mode B: a floor on the condenser approach too
 # ---------------------------------------------------------------------------
-# ``AirSourceHeatPump._optimize_operation`` hands ``scipy.optimize.minimize``
-# a floor for the superheat on the evaporator approach and none for the
-# subcooling on the condenser approach, so the constraint of mode B cannot be
-# expressed through the public constructor. The shim below rewrites the ``bounds`` keyword on the way in and
-# clips ``x0`` into the rewritten box (SciPy only warns and clips silently,
-# which would move the start point without saying so).
-#
-# ``_BOUNDS_OVERRIDE`` is module state, set for the duration of one solve. That
-# is safe here because a worker process solves one point at a time, and it is
-# reset in a ``finally``.
-_BOUNDS_OVERRIDE: list[tuple[float, float]] | None = None
-_SCIPY_MINIMIZE = ashp_mod.minimize
+class _SubcoolingHeld(AirSourceHeatPump):
+    """The shipped model with ``dT_ref_cond >= dT_subcool + dT_hx_min`` (``mode_B``).
 
-
-def _patched_minimize(fun, x0, *args, **kwargs):
-    if _BOUNDS_OVERRIDE is not None and "bounds" in kwargs:
-        kwargs["bounds"] = list(_BOUNDS_OVERRIDE)
-        x0 = [min(max(float(v), lo), hi) for v, (lo, hi) in zip(x0, _BOUNDS_OVERRIDE, strict=True)]
-    return _SCIPY_MINIMIZE(fun, x0, *args, **kwargs)
-
-
-ashp_mod.minimize = _patched_minimize
-
-
-def _mode_b_bounds(sh: float, sc: float) -> list[tuple[float, float]]:
-    """``[(evap_lo, hi), (cond_lo, hi)]`` for a setpoint pair.
-
-    The floor is ``max(APPROACH_LO, setpoint + dT_hx_min)``: never below the
-    shipped lower bound, so mode B only ever *narrows* the domain relative to
-    the shipped model and a difference between the two modes cannot come from
-    mode B having been handed extra room.
+    ``_approach_range`` is where every search for a request's operating point
+    reads the approaches it may try. Its evaporator range starts at the
+    approach the superheat needs; its condenser range has no such start for the
+    subcooling. The floor is never below the shipped lower bound, so mode B only
+    ever *narrows* the domain relative to the shipped model and a difference
+    between the two modes cannot come from mode B having been handed extra room.
     """
-    return [
-        (max(APPROACH_LO, sh + DT_HX_MIN), APPROACH_HI),
-        (max(APPROACH_LO, sc + DT_HX_MIN), APPROACH_HI),
-    ]
+
+    def _approach_range(self, *, evaporator: bool) -> tuple[float, float]:
+        lo, hi = super()._approach_range(evaporator=evaporator)
+        return (lo if evaporator else max(lo, self.dT_subcool + self.dT_hx_min)), hi
 
 
 _MODELS: dict = {}
@@ -158,22 +137,14 @@ CYCLE_SETTINGS: dict = {"defrost": False}
 def _model(sh: float, sc: float, mode: str) -> AirSourceHeatPump:
     key = (sh, sc, mode)
     if key not in _MODELS:
-        if mode == "mode_B":
-            b = _mode_b_bounds(sh, sc)
-            # The warm-start grid inside `_optimize_operation` is filtered
-            # against the *instance* bounds, so give it the looser of the two
-            # floors; the shim then applies the per-variable floor to the
-            # Nelder-Mead box itself.
-            approach = (min(b[0][0], b[1][0]), APPROACH_HI)
-        else:
-            approach = (APPROACH_LO, APPROACH_HI)
-        _MODELS[key] = AirSourceHeatPump(
+        family = _SubcoolingHeld if mode == "mode_B" else AirSourceHeatPump
+        _MODELS[key] = family(
             hp_capacity=CAP,
             ref=REF,
             dT_superheat=sh,
             dT_subcool=sc,
             dT_hx_min=DT_HX_MIN,
-            dT_approach_bounds=approach,
+            dT_approach_bounds=(APPROACH_LO, APPROACH_HI),
             **CYCLE_SETTINGS,
         )
     return _MODELS[key]
@@ -196,8 +167,6 @@ def run_point(task: dict) -> list[dict]:
     them. The HP-off fallback of ``analyze_steady`` is deliberately *not*
     reproduced: a failed point is reported as failed, not replaced by zeros.
     """
-    global _BOUNDS_OVERRIDE
-
     sh, sc = task["SH_set"], task["SC_set"]
     mode, duty = task["sh_sc_mode"], task["duty"]
     t_out, t_room, frac = task["T_outdoor"], task["T_room"], task["plr_request"]
@@ -205,19 +174,15 @@ def run_point(task: dict) -> list[dict]:
     sign = -1.0 if duty == "heating" else 1.0
     q_req = CAP * frac
 
-    _BOUNDS_OVERRIDE = _mode_b_bounds(sh, sc) if mode == "mode_B" else None
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            opt = m._optimize_operation(Q_r_iu=sign * q_req, T0=t_out, T_a_room=t_room)
-            x = (float(opt.x[0]), float(opt.x[1]))
-            perf: dict | None = None
-            try:
-                perf = m._calc_state(dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=sign * q_req, T0=t_out, T_a_room=t_room)
-            except Exception:  # noqa: BLE001 -- mirrors analyze_steady's suppress
-                perf = None
-    finally:
-        _BOUNDS_OVERRIDE = None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        opt = m._optimize_operation(Q_r_iu=sign * q_req, T0=t_out, T_a_room=t_room)
+        x = (float(opt.x[0]), float(opt.x[1]))
+        perf: dict | None = None
+        try:
+            perf = m._calc_state(dT_ref_evap=x[0], dT_ref_cond=x[1], Q_r_iu=sign * q_req, T0=t_out, T_a_room=t_room)
+        except Exception:  # noqa: BLE001 -- mirrors analyze_steady's suppress
+            perf = None
 
     pr_event = m._last_pr_event
     opt_fun = float(getattr(opt, "fun", ashp_mod.OBJ_INFEASIBLE))
@@ -766,9 +731,9 @@ def main() -> None:
         "sh_sc_modes": {
             "mode_A": "shipped model; actual_SH is SH_set, actual_SC clipped by the optimised condenser approach",
             "mode_B": (
-                "per-variable approach floors dT_ref_evap >= SH + dT_hx_min and "
-                "dT_ref_cond >= SC + dT_hx_min, imposed by rewriting the bounds "
-                "kwarg of scipy.optimize.minimize inside this module only"
+                "per-variable approach floors dT_ref_evap >= SH + dT_hx_min, the shipped one, and "
+                "dT_ref_cond >= SC + dT_hx_min, added to the ranges the searches read by a "
+                "subclass inside this module only"
             ),
         },
         "dT_hx_min": DT_HX_MIN,

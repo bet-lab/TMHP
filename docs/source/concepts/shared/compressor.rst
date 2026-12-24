@@ -229,6 +229,20 @@ and 3.00, the smallest one with the highest.
 :doc:`/validation/compressor-maps` says what the maps were fitted to and where
 they are weak.
 
+.. dropdown:: The heating of the suction gas inside the shell
+
+    State 1 is the gas at the compressor inlet, with the superheat it has at the
+    evaporator outlet (``dT_superheat``): no heat is taken up in the suction line.
+    In a compressor whose suction gas cools the motor, the gas warms further inside
+    the shell before it reaches the compression chamber. The maps already contain
+    that heating. ``rho_1``, ``h_1`` and ``h_2s`` of each fitted point are those at
+    the measured suction temperature, so the flow lost because the gas in the
+    chamber is thinner is part of ``eta_v``, and the extra work is part of
+    ``eta_ov``. Adding the heating to ``dT_superheat`` would count it twice: for R32
+    evaporating at 0 °C, 25 K of superheat instead of 5 K lowers the density by
+    10.6 %, and ``eta_v`` already has the flow lost that way. The shell heating of
+    a particular compressor belongs in its ``compressor_scale``.
+
 .. dropdown:: Outside the measured points
 
     The maps carry the domain of their data (a

@@ -141,6 +141,10 @@ None of those numbers is typed by hand.
 
      uv run python -m scripts.data.figures
 
+  The description of a chart for a screen reader (``:alt:``) is typed by
+  hand. ``tests/test_docs_figures.py`` fails for a figure in it that the
+  data file no longer holds.
+
 - **A line drawing** (``.. drawing::``) is an SVG file in
   ``docs/source/_drawings``, without colours or fonts of its own: the page
   gives it both. The cycle on the :doc:`quick start

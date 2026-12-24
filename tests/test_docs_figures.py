@@ -59,6 +59,55 @@ def test_every_chart_has_its_script_its_data_and_a_description(page: str, kind: 
     assert options["alt"].endswith("."), "the description is a sentence"
 
 
+#: Figures of a description that its data do not hold: what the run was asked for, and what is known elsewhere.
+GIVEN = {
+    "charge-over-time": {"4.7"},  # the smallest continuous duty; the last step runs at it for a part of its time
+    "condensing-limits": {"7"},  # K between the limit and the cut-out
+    "loop-liquid-limit": {"50"},  # °C of the tank
+    "operating-map": {"50"},
+    "part-load-certified": {"14825", "80"},  # the standard; from the 10th to the 90th percentile
+    "request-and-delivery": {"55"},
+}
+FIGURE = re.compile(r"(?<![\w.])(?:(?P<hour>\d\d?):(?P<minute>\d\d)|[+−-]?(?P<number>\d[\d,]*(?:\.\d+)?))(?![\d.]*\w)")
+
+
+def _numbers(node: Any) -> set[float]:
+    """Every number of a data file without its sign, those in its texts too."""
+    if isinstance(node, dict):
+        return set().union(*(_numbers(value) for key, value in node.items() if key != "inputs"))
+    if isinstance(node, list):
+        return set().union(*map(_numbers, node))
+    if isinstance(node, str):
+        return {float(match["number"].replace(",", "")) for match in FIGURE.finditer(node) if match["number"]}
+    return {abs(float(node))} if isinstance(node, int | float) and not isinstance(node, bool) else set()
+
+
+@pytest.mark.parametrize(
+    ("page", "kind", "options"), _charts(), ids=lambda value: value.get("data", "") if isinstance(value, dict) else ""
+)
+def test_the_figures_of_a_description_are_in_the_data(page: str, kind: str, options: dict[str, str]) -> None:
+    """The text a screen reader reads follows the data when a default moves: a figure of it that no number of the
+    file rounds to is an old one. A small whole number may match by chance, so this does not prove the others."""
+    name = options["data"]
+    held = _numbers([_payload(name), *map(_payload, _payload(name).get("maps", []))])
+    old = []
+    for match in FIGURE.finditer(options["alt"]):
+        if match["hour"]:
+            value, half = int(match["hour"]) + int(match["minute"]) / 60, 0.05
+        else:
+            value = float(match["number"].replace(",", ""))
+            half = 0.5 * 10.0 ** -len(match["number"].partition(".")[2])
+        # A duty stands in W or in kW, a share as a part or in per cent, a time in seconds, minutes or hours.
+        near = (
+            abs(number * scale - value) <= half * 1.000001
+            for number in held
+            for scale in (1, 1e3, 1e-3, 1e2, 60, 1 / 60)
+        )
+        if not any(near) and match.group().lstrip("+−-") not in GIVEN.get(name, set()):
+            old.append(match.group())
+    assert not old, f"{page}: the description of {name} says {old}, and the data do not"
+
+
 def test_no_two_charts_share_a_name() -> None:
     names = [options["name"] for *_, options in _charts() if "name" in options]
     assert len(names) == len(set(names))

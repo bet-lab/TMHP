@@ -138,10 +138,10 @@ warms, and the charge ends at the set point or where the limit leaves less than 
 compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C, instead of 58.0 °C with the
 default, ``"stop"``.
 
-Where another limit or the frost correction holds the compressor first, the reduced duty is *withheld*:
-the charge ends at the cut-out, and ``reduced_duty_withheld`` names the reason. At the default outdoor
-humidity this is so with the default R290 in outdoor air below about −13 °C and for a few degrees just
-above freezing, and with R32 in all air up to 5 °C.
+Where another limit or the frost correction acts first, the reduced duty is *withheld*: the charge goes
+no further than the cut-out, and where it gets there ``reduced_duty_withheld`` names the reason. At the
+default outdoor humidity this is so with the default R290 in outdoor air below about −13 °C and for a
+few degrees just above freezing, and with R32 in all air up to 5 °C.
 :ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge, the temperatures at
 which it is withheld, and what to weigh before choosing the option.
 

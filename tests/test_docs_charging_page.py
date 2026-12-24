@@ -318,11 +318,33 @@ def test_the_chart_says_what_the_per_degree_tables_say(page: str) -> None:
     assert set(drawn) == {*tables, "WSHPB, R290", "GSHPB, R290"}
 
 
+def test_the_caption_of_the_chart_says_what_lies_beyond_it(page: str) -> None:
+    *sizes, low, high = map(
+        _value,
+        _read(
+            page,
+            "Whether a charge goes on past the cut-out, at each whole degree of the source: the outdoor air of the {} kW "
+            "ASHPB, at the default humidity, the source water of the {} kW WSHPB, the undisturbed ground of the {} kW "
+            "GSHPB. In outdoor air from {} to {} °C it does with either refrigerant and either coil.",
+        ),
+    )
+    boilers = (tmhp.AirSourceHeatPumpBoiler, tmhp.WaterSourceHeatPumpBoiler, tmhp.GroundSourceHeatPumpBoiler)
+    assert sizes == [boiler().hp_capacity / 1e3 for boiler in boilers]
+    assert low == charge_verdicts.AIR[-1]
+    for name, options in charge_verdicts.AIR_UNITS.items():
+        verdict = charge_verdicts.machine(tmhp.AirSourceHeatPumpBoiler, **options)
+        assert {outdoor: verdict(outdoor) for outdoor in np.linspace(low, high, 6)} == dict.fromkeys(
+            np.linspace(low, high, 6)
+        ), name
+
+
 def test_the_theory_page_names_the_air_that_withholds_reduced_duty() -> None:
     cold, warm = _read(
         PAGE.parents[1].joinpath("models", "ashpb.rst").read_text(encoding="utf-8"),
-        "At the default outdoor humidity this is so with the default R290 in outdoor air below about {} °C and for a few "
-        "degrees just above freezing, and with R32 in all air up to {} °C.",
+        "Where another limit or the frost correction acts first, the reduced duty is *withheld*: the charge goes no "
+        "further than the cut-out, and where it gets there ``reduced_duty_withheld`` names the reason. At the default "
+        "outdoor humidity this is so with the default R290 in outdoor air below about {} °C and for a few degrees just "
+        "above freezing, and with R32 in all air up to {} °C.",
     )
     applied: dict[str, list[list[int]]] = {}
     for name, low, high, reason in _figure("charge-verdicts")["table"]["rows"]:
@@ -335,6 +357,15 @@ def test_the_theory_page_names_the_air_that_withholds_reduced_duty() -> None:
     verdict = charge_verdicts.machine(tmhp.AirSourceHeatPumpBoiler, ref="R32")
     with contextlib.redirect_stdout(io.StringIO()):
         assert verdict(_value(warm)) is not None and verdict(_value(warm) + 0.05) is None
+    # From below the cut-out: the charge gets there in the mildest of that air, and not in the coldest.
+    boiler = tmhp.AirSourceHeatPumpBoiler(
+        ref="R32", condensing_limit_control="reduce_duty", T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0
+    )
+    cutout = condensing_tank_cutout(boiler)
+    for outdoor, gets_there in ((_value(warm), True), (float(charge_verdicts.AIR[0]), False)):
+        hour = _hour(boiler, 60.0, cutout - 2.0, outdoor)
+        assert hour["T_max"] <= cutout + 0.01
+        assert (hour["T_max"] >= cutout - 0.02, bool(hour["withheld"])) == (gets_there, gets_there), outdoor
 
 
 # ---------------------------------------------------------------------------

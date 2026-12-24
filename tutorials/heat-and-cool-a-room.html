@@ -36,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run an ASHP (air-to-air) or a GSHP through a day of heating and cooling with a signed load schedule, and read the electricity of each mode. A negative Q_r_iu_schedule requests heating, a positive v..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-24T08:41:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -305,7 +305,7 @@ borehole exchanges heat with the ground according to the load history.</p>
 </span><span data-line="2"><span class="nb">print</span><span class="p">(</span><span class="n">ground</span><span class="p">[[</span><span class="s2">&quot;time [h]&quot;</span><span class="p">,</span> <span class="s2">&quot;T_bhe_f_out [°C]&quot;</span><span class="p">,</span> <span class="s2">&quot;E_pmp [W]&quot;</span><span class="p">,</span> <span class="s2">&quot;E_tot [W]&quot;</span><span class="p">]])</span>
 </span></pre></div>
 </div>
-<figure aria-label="Electricity and source temperature over the day. The ASHP takes 361 W while heating and 351 W while cooling. The GSHP takes 344 W in the first hour of heating and 363 W in the sixth, as its loop cools from 15.0 to 12.9 °C." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/room-day.json?v=100911eb" id="room-day-run" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Totals of the day</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Totals of the day"><table><thead><tr><th scope="col">Unit and mode</th><th scope="col">Load [kWh]</th><th scope="col">Electricity [kWh]</th><th scope="col">System COP</th></tr></thead><tbody><tr><td>ASHP, heating</td><td>12.0</td><td>2.17</td><td>5.59</td></tr><tr><td>GSHP, heating</td><td>12.0</td><td>2.14</td><td>5.67</td></tr><tr><td>ASHP, cooling</td><td>10.0</td><td>1.75</td><td>5.63</td></tr><tr><td>GSHP, cooling</td><td>10.0</td><td>1.68</td><td>5.93</td></tr></tbody></table></div></details><figcaption><p>The two runs of the code above: 2 kW of heating at 7 °C outdoors and 2 kW of
+<figure aria-label="Electricity and source temperature over the day. The ASHP takes 362 W while heating and 351 W while cooling. The GSHP takes 344 W in the first hour of heating and 363 W in the sixth, as its loop cools from 15.0 to 12.9 °C." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/room-day.json?v=100911eb" id="room-day-run" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Totals of the day</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Totals of the day"><table><thead><tr><th scope="col">Unit and mode</th><th scope="col">Load [kWh]</th><th scope="col">Electricity [kWh]</th><th scope="col">System COP</th></tr></thead><tbody><tr><td>ASHP, heating</td><td>12.0</td><td>2.17</td><td>5.59</td></tr><tr><td>GSHP, heating</td><td>12.0</td><td>2.14</td><td>5.67</td></tr><tr><td>ASHP, cooling</td><td>10.0</td><td>1.75</td><td>5.63</td></tr><tr><td>GSHP, cooling</td><td>10.0</td><td>1.68</td><td>5.93</td></tr></tbody></table></div></details><figcaption><p>The two runs of the code above: 2 kW of heating at 7 °C outdoors and 2 kW of
 cooling at 32 °C. The lower plot is what each unit takes heat from or gives it to.</p>
 </figcaption></figure>
 <p>Over the day the GSHP uses 3.82 kWh and the ASHP 3.92 kWh. The outdoor air stays
@@ -321,7 +321,7 @@ call so the borehole retains the effects of earlier loads. Each new
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 24, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

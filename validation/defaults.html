@@ -36,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Give a model a capacity and a refrigerant and it sizes its own heat exchangers, compressor and fans. This page gives the rule behind each size and how far a real machine can lie from it. A size you..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-24T08:41:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -935,19 +935,21 @@ can differ from the default by about ±23 %); a published airflow passed as
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">How far the refrigerant stands from the room air at the default indoor airflow</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The indoor laws give 150 to 160 m³/⁠h per kW for wall-mounted units of
-9 kW and above and for floor-standing units of any size. TMHP’s coils are
-dry, so the whole nameplate is sensible heat, and at that airflow the room
-air has to change by about 20 K: the refrigerant then stands 20 to 25 K
-from the room air at nameplate capacity (a 15 kW unit condenses at 42 °C
-in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).</p>
+<p class="sd-card-text">Among units rated in cooling, the larger a wall-mounted one, the less air the
+default law gives it per kilowatt of nameplate: 209 m³/⁠h at 4 kW, 157 at 9 kW
+and 123 at 50 kW. A floor-standing one has 153 at any size. TMHP’s coils are
+dry, so the whole nameplate is sensible heat. The less air there is to carry
+it, the farther the refrigerant stands from the room air at nameplate
+capacity: 16 K at 4 kW, 20 K at 9 kW and 25 K at 50 kW, and 20 to 21 K for
+the floor-standing units (a wall-mounted 15 kW unit condenses at 42 °C in a
+20 °C room and evaporates at 4.6 °C in a 27 °C one).</p>
 <p class="sd-card-text">That is why the approach-temperature search box of <code class="docutils literal notranslate"><span class="pre">AirSourceHeatPump</span></code>
 (<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code>) is 1 to 30 K, the box the catalogue parity runs
 use. With it every default unit from 1.5 to 50 kW, of either indoor class
 and either rated duty, delivers its nameplate at both rating points. In
-mild weather the ceiling of the default 4 kW unit is 189 % of the
-nameplate at 7/20 °C, where a coil is at the edge of the search, and
-166 % at 35/27 °C, where the compressor sets it.</p>
+mild weather the ceiling of the default 4 kW unit is 7.55 kW at
+7/20 °C, where a coil is at the edge of the search, and 6.62 kW at
+35/27 °C, where the compressor sets it.</p>
 </div>
 </details></section>
 <section id="provenance">
@@ -994,7 +996,7 @@ comparison that chose the axes</em>). The other folders under
 </section>
 <div class="moved-sections" hidden><a href="compressor-maps.html" tabindex="-1"><span class="moved-anchor" id="compressor-efficiency" data-hash=""></span><span class="moved-anchor" id="what-is-modelled-and-where-each-loss-sits" data-hash="what-is-modelled-and-where-each-loss-sits"></span><span class="moved-anchor" id="the-maps" data-hash="the-maps"></span><span class="moved-anchor" id="the-data" data-hash="the-data"></span><span class="moved-anchor" id="why-the-evaporating-temperature" data-hash="why-the-evaporating-temperature"></span><span class="moved-anchor" id="the-comparison-that-chose-the-axes" data-hash="the-comparison-that-chose-the-axes"></span><span class="moved-anchor" id="limits" data-hash="limits"></span><span class="moved-anchor" id="does-the-map-survive-both-tests" data-hash="does-the-map-survive-both-tests"></span><span class="moved-anchor" id="id8" data-hash="compressor-maps-fit"></span><span class="moved-anchor" id="id9" data-hash="compressor-maps-axis-candidates"></span><span class="moved-anchor" id="id10" data-hash="compressor-maps-en14825-verdict"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 24, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

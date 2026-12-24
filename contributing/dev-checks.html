@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run the local CI script: scripts/ci-local.sh installs the environment and runs Ruff, the format ch..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-24T08:41:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -365,6 +365,14 @@ and takes about ten minutes.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>scripts.data.figures
 </span></pre></div>
 </div>
+<p>The description of a chart for a screen reader (<code class="docutils literal notranslate"><span class="pre">:alt:</span></code>) is typed by
+hand. Write its figures with their units, and a value of a curve next
+to its place, as in “4.5 kW at −15 °C”: <code class="docutils literal notranslate"><span class="pre">tests/test_docs_figures.py</span></code>
+fails for a figure that the chart does not have, and reads two
+neighbouring figures without a comma between them as a point of a curve.
+It does not know which curve a sentence means, so a wrong figure that is
+another number of the chart passes. A figure from elsewhere, such as a
+setting of the run, goes into the table <code class="docutils literal notranslate"><span class="pre">GIVEN</span></code> there.</p>
 </li>
 <li><p><strong>A line drawing</strong> (<code class="docutils literal notranslate"><span class="pre">..</span> <span class="pre">drawing::</span></code>) is an SVG file in
 <code class="docutils literal notranslate"><span class="pre">docs/source/_drawings</span></code>, without colours or fonts of its own: the page
@@ -380,7 +388,7 @@ states move, draw it again:</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 24, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

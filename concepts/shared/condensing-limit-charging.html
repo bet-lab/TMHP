@@ -36,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A boiler that keeps its nameplate duty has to stop charging at the cut-out, the tank temperature at which its cycle condenses at the limit. An inverter unit lowers its duty there and goes on. With ..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-24T08:41:12+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -778,7 +778,7 @@ at the cut-out), one hour from 50 °C without a draw in 60 s steps, set points
 and 70–⁠72 °C for R290: with outdoor air, source water or undisturbed ground at 10 °C the charge
 goes on to the upper set point, and the hour ends 4.0 K warmer and delivers 0.71 kWh more (15 kW
 units) or 0.47 kWh more (8 kW units). Where the stretch ends below the upper set point, as in
-warm air, it adds less: the R32 unit at 40 °C outdoor stops at the end of the stretch, 60.94 °C,
+warm air, it adds less: the R32 unit at 40 °C outdoor stops at the end of the stretch, 60.93 °C,
 and ends the hour 3.2 K warmer with 0.56 kWh more. Where it is withheld the run differs from
 that <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> model only by the band it keeps. Where the compressor gets to the cut-out the
 call stands, and the compressor holds the tank there instead of letting it cool: 0.01 to 0.04 kWh more. Where it does not (<code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>, and source water at 3 °C), the two runs differ
@@ -1072,8 +1072,10 @@ compressor’s heat (the last row: 3 of 15 kW) needs short steps with either op
 <section id="electricity">
 <h2>Electricity<a class="headerlink" href="#electricity" title="Link to this heading">#</a></h2>
 <p>A step that spends time on the limit solves one more cycle, at the mean tank temperature of that
-stretch and the duty the limit leaves there, and takes its power for the whole stretch. Over a charge
-from 50 °C, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.</p>
+stretch and the duty the limit leaves there, and takes its power for the whole stretch. In the four
+charges from 50 °C measured below, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.
+The difference is larger in hot air with the dry coil: 1.9 % for the R32 unit at 35 °C outdoor with
+set points of 60 and 63 °C.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Where that difference comes from, and what the solves cost</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -1111,7 +1113,7 @@ duty, as on every step. <code class="docutils literal notranslate"><span class="
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 24, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

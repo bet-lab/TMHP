@@ -158,11 +158,12 @@ the rated 9 kW.
 
     EN 14825 divides by the *design heating demand*, a quantity that does not
     depend on temperature; Kinab and Dongellini divide by the full-load capacity
-    at the same temperature, which does. The two differ by roughly a factor of
-    1.44 over the −7 to +12 °C range, so plotting both on one axis produces a
-    figure that means nothing. The first chart of this page divides by the
-    maximum capacity at the same temperatures or by the rated capacity; the
-    chart below uses the points of EN 14825.
+    at the same temperature, which does: with water leaving at 35 °C, the
+    machine of the first chart has 1.9 times the capacity at 12 °C that it has
+    at −7 °C. Plotting both on one axis produces a figure that means nothing.
+    The first chart of this page divides by the maximum capacity at the same
+    temperatures or by the rated capacity; the chart below uses the points of
+    EN 14825.
 
 
 .. _panel-b-the-certification-trajectory:

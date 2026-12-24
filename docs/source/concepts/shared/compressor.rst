@@ -10,7 +10,7 @@ speed*. The speed limits then give the smallest and the largest duty.
 .. chart:: xy-chart
    :data: compressor-sizing
    :name: compressor-sizing-chart
-   :alt: Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 58 rev/s, 4.4 kW at 15 rev/s and 27.4 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 44.
+   :alt: Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 58 rev/s, 4.4 kW at 15 rev/s and 27.4 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 44 rev/s.
 
    The default 15 kW ASHPB (air-to-water) at its rating condition, 7 °C outdoor air
    and water leaving at 55 °C, with its own displacement of 84 cm³ per revolution

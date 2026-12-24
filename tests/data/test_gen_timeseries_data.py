@@ -1,6 +1,7 @@
 """Compare the tutorial's executable inputs and outputs with its published data."""
 
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +9,7 @@ import pandas as pd
 import pytest
 from scripts.data.gen_timeseries_data import main
 
+from tests._docs_figures import NUMBER, flat, quotes
 from tests._expected_warnings import DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT
 from tests.test_docs_examples import _rst_python_blocks
 
@@ -89,6 +91,62 @@ def test_figure_totals_match_the_tutorial(tutorial: dict) -> None:
     assert record["Q_ref_tank_kWh"] == pytest.approx(tutorial["Q_cond_kWh"])
     assert record["E_tot_kWh"] == pytest.approx(tutorial["E_tot_kWh"])
     assert record["cop_sys_day"] == pytest.approx(tutorial["cop_sys_day"])
+
+
+def _said(page: str, template: str) -> list:
+    """What the page says at the ``{}`` (a figure), ``{w}`` (a word) and ``{t}`` (a time, in minutes) of ``template``."""
+    kinds = {"{}": NUMBER, "{w}": r"(\w+)", "{t}": r"(\d\d:\d\d)"}
+    parts = re.split(r"(\{[wt]?\})", template)
+    (found,) = re.findall("".join(kinds.get(part) or re.escape(part) for part in parts), page)
+    cells = [found] if isinstance(found, str) else found
+    return [60 * int(cell[:2]) + int(cell[3:]) if ":" in cell else cell for cell in cells]
+
+
+def test_the_text_says_what_the_day_does(tutorial: dict) -> None:
+    """The minutes, the limit and the totals that the page names, read off the run of its code."""
+    page = flat((SOURCE / "tutorials" / "realistic-dynamic-simulation.rst").read_text(encoding="utf-8"))
+    df = tutorial["df"]
+    heat, electricity, tank = df["Q_ref_tank [W]"], df["E_tot [W]"], df["T_tank_w [°C]"]
+    first, delivered, peak, evening = _said(
+        page,
+        "At **{t}** the condensing temperature limit reduces the heat rate. The boiler still delivers {} kW and the "
+        "tank continues to warm. At **{t}** the morning draw peaks, but the tank can supply it with the compressor off. "
+        "The first evening start is at **{t}**. The warmer outdoor air lets the boiler deliver similar heat with less "
+        "electricity.",
+    )
+    held = df["capacity_binding"].notna().to_numpy()
+    assert first == held.argmax() and set(df["capacity_binding"][held]) == {"condensing_temperature"}
+    quotes(delivered, heat.iloc[first] / 1e3, "heat rate at the limit")
+    assert tank.iloc[first + 1] > tank.iloc[first]
+    running = (df["runtime_fraction [-]"] > 0).to_numpy()
+    assert peak == tutorial["dhw_usage_schedule"][:720].argmax() and not running[peak]
+    starts = [minute for minute in range(1, len(df)) if running[minute] and not running[minute - 1]]
+    assert evening == min(minute for minute in starts if minute >= 720)
+    burst = np.cumsum(np.isin(np.arange(len(df)), starts))
+    warm, cold = burst == 1 + starts.index(evening), burst == 1
+    assert heat[warm].sum() == pytest.approx(heat[cold].sum(), rel=0.02)
+    assert electricity[warm].sum() < 0.7 * electricity[cold].sum()
+    (minutes,) = _said(
+        page,
+        "During {w} minutes the compressor runs at reduced duty because it reaches its condensing temperature limit.",
+    )
+    assert held.sum() == {"four": 4}[minutes]
+    delivered, used, cop = _said(
+        page,
+        "The 100 L day delivers **{} kWh** to the tank and uses **{} kWh** of electricity for a **system COP of {}**.",
+    )
+    quotes(delivered, tutorial["Q_cond_kWh"], "heat of the day")
+    quotes(used, tutorial["E_tot_kWh"], "electricity of the day")
+    quotes(cop, tutorial["cop_sys_day"], "system COP of the day")
+    morning, at_night, low, high, figure = _said(
+        page,
+        "Two draw peaks at {t} and {t}, four bursts of heating between {} and {} °C, and cumulative system COP ending "
+        "at {}.",
+    )
+    assert len(starts) == 4 and (morning, figure) == (peak, cop)
+    assert at_night == 720 + tutorial["dhw_usage_schedule"][720:].argmax()
+    quotes(low, tank.min(), "least tank temperature")
+    quotes(high, tank.max(), "largest tank temperature")
 
 
 def test_heavy_draw_keeps_the_two_original_peaks(payload: dict) -> None:

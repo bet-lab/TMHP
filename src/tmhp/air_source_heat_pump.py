@@ -538,9 +538,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         #
         # 30 K is the box the catalogue parity runs have always used, and the
         # one a default machine needs. At the rating points the coils are dry,
-        # so the nameplate is all sensible heat, and at the largest airflow indoor units publish
-        # (150-160 m3/h per kW from 9 kW up, tmhp.default_inputs) the room air
-        # changes by about 20 K at nameplate capacity. With an upper bound of
+        # so the nameplate is all sensible heat, and at the default airflow of a wall-mounted unit
+        # (157 m3/h per kW at 9 kW, 123 at 50 kW; tmhp.default_inputs) the room air
+        # changes by 19 to 24 K at nameplate capacity. With an upper bound of
         # 20 K the bound itself was the limit at the rating point: a default
         # 15 kW unit delivered 89 % of its nameplate at 35/27 degC and 76 % at
         # -7/20 degC. At 30 K every default unit from 1.5 to 50 kW, of either

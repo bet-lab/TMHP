@@ -1,14 +1,14 @@
 {
  "coefficient_version": "ossorio-r290-2026-11-30",
- "src_tmhp_tree": "32dadc80c06ecfb3c99f891d932211b7e41046f8",
+ "src_tmhp_tree": "dd06f9fc11f8cb9c89d9f097a186282c5ad37dc5",
  "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
  "dirty_digest": null,
  "python": "3.13.15",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "git_head": "8a92fa83945b30be51101b4ad779e8141ce185ff",
+ "git_head": "a42b3eac4d2e90dc3ffc385813c55e2eb32d296f",
  "git_heads": [
-  "8a92fa83945b30be51101b4ad779e8141ce185ff"
+  "a42b3eac4d2e90dc3ffc385813c55e2eb32d296f"
  ],
  "dirty": false,
  "dirty_scope": [
@@ -18,8 +18,8 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "run_started": "2026-12-23T16:23:02+00:00",
- "run_finished": "2026-12-23T16:23:26+00:00",
+ "run_started": "2026-12-24T07:05:50+00:00",
+ "run_finished": "2026-12-24T07:06:03+00:00",
  "provenance": "provenance/<slug>.json, one per unit",
  "space_conditioning_cop_basis": "final_indoor_air_sensible",
  "units": 17,

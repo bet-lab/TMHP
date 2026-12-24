@@ -350,7 +350,7 @@ at 0.95 and above — so the wet coil passes the catalogue at one end and stays
 low at the other: +4.6 % where the published ratio is below 0.75, −18.6 % at
 0.95 and above, and the correlation of the bias with the ratio goes from
 *r* = −0.76 to −0.93. By unit the dry coil runs from −20.5 % (2.0 kW) to
-−7.0 % (5.0 kW) and the wet coil from −17.0 % to +10.4 %: closer to the
+−7.0 % (5.0 kW) and the wet coil from −17.0 % to +10.5 %: closer to the
 catalogue for four units, further from it for the largest. The dry coil
 therefore holds the cooling results of this page low, by 9.8 points on
 average, and it is not the whole of their low bias: the rows with the least
@@ -363,7 +363,7 @@ The size trend at
 least is the indoor coil's default: a conductance solved from each row's
 published ratio is nearly constant within a unit (1.8–3.3 % scatter over its
 rows) and runs from 382 W/K (2.0 kW) to 337 W/K (5.0 kW), where the default
-gives 308 to 769 W/K; with it the spread of the unit biases goes from 27.5 to
+gives 308 to 769 W/K; with it the spread of the unit biases goes from 27.4 to
 16.9 points. As a
 sensitivity,
 not a calibration (the coil given as a rating-point LMTD of 13 K and of
@@ -378,7 +378,7 @@ the indoor fan's heat; the published capacity is the net one. Over the wet
 rows the room therefore receives 20.5 W (0.63 %) less than published on
 average, and more than 1 % less on 1 row. With the request raised until the
 net delivery is the published capacity (20.5 W more on average) the COP is
-0.21 % lower: the bias is −15.9 % dry and −6.0 % wet, on all 180 rows, and
+0.20 % lower: the bias is −15.9 % dry and −6.0 % wet, on all 180 rows, and
 nothing above turns on the difference. The coil temperature a published ratio
 implies is computed with that ratio taken as the coil's own; putting the
 ratio on the coil's boundary with the model's fan heat raises it by 0.04 K on
@@ -526,9 +526,9 @@ wet coil the mean absolute difference between the model's and the published
 sensible heat ratio falls from 0.048 to 0.005. The COP bias goes from −5.8 % to
 −8.7 % and the mean absolute error from 10.8 % to 9.9 %: the mean moves away
 from the catalogue, the rows towards it. By unit the bias runs from −17.0 %
-(2.0 kW) to +10.4 % (5.0 kW) with the default conductance and from −15.8 % to
+(2.0 kW) to +10.5 % (5.0 kW) with the default conductance and from −15.8 % to
 +1.0 % with the solved one, so the spread of the unit biases narrows from
-27.4 to 16.9 points, by 38 %. The two smaller units stay 14 to 15 % low, and
+27.4 to 16.9 points, by 39 %. The two smaller units stay 14 to 15 % low, and
 none of the conductances the study runs brings them to the catalogue: over a
 scan of 10 conductances from half to a hundred times the default one, with
 every row at the conductance that gives it its highest COP, their bias is
@@ -595,7 +595,7 @@ low for every unit: none of the conductances run brings those results to the
 catalogue, and a rule that lowers the conductance of the larger units moves
 them further from it. That figure is a bound over the conductances of the
 scan, not over every conductance. A row's COP is not always highest at the
-largest one (it is not on 8 of the 180 rows of a path at most), and from
+largest one (it is not on 7 of the 180 rows of a path at most), and from
 five times the default conductance up the bias at a single conductance is
 within 0.01 point of the figure.
 

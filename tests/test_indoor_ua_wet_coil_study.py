@@ -433,7 +433,7 @@ def test_what_the_conductance_of_the_ratio_does_in_cooling(committed):
     assert numbers["cop_MAPE_pct_wet_ua_shr"] < numbers["cop_MAPE_pct_wet"]
     # The run of the bias with the size of the unit closes by two fifths, not wholly (41 % before the
     # rating-point LMTD defaults, #311; the unit biases were -13.4 to +12.6 % and -12.5 to +2.9 %).
-    assert [round(v, 1) for v in by_unit.cop_bias_pct_wet[slugs]] == [-17.0, -15.2, -7.6, 0.2, 10.4]
+    assert [round(v, 1) for v in by_unit.cop_bias_pct_wet[slugs]] == [-17.0, -15.2, -7.6, 0.2, 10.5]
     assert [round(v, 1) for v in by_unit.cop_bias_pct_wet_ua_shr[slugs]] == [-15.8, -14.5, -9.0, -5.1, 1.0]
     assert by_unit.cop_bias_pct_wet_ua_shr[slugs].is_monotonic_increasing
     assert numbers["cop_bias_pct_spread_of_units_wet"] == pytest.approx(27.40, abs=0.01)

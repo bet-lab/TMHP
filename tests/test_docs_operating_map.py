@@ -295,7 +295,8 @@ def test_the_map_is_described_with_its_own_numbers() -> None:
         _column("ASHPB", "50 °C", at)["runs"][-1]["kW"][-1] for at in (-25, frost_ends, round(frost_ends + 0.01, 2))
     ]
     assert (
-        "The largest duty rises from {:.1f} kW at −25 °C to {:.1f} kW at 5 °C, steps to {:.1f} kW where frost ends"
+        "The largest duty rises from {:.1f} kW at −25 °C to {:.1f} kW at 5 °C and there steps to {:.1f} kW, where frost "
+        "ends"
     ).format(*largest) in alt
     smallest = [_column("ASHPB", "50 °C", at)["runs"][0]["kW"][0] for at in (-25, 35)]
     assert "the smallest rises from {:.1f} to {:.1f} kW".format(*smallest) in alt

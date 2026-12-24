@@ -73,7 +73,7 @@ def test_the_sizing_chart_is_described_with_its_own_numbers() -> None:
         page,
         f"for displacements of {small.split()[0]}, {own.split()[0]} and {large.split()[0]} cm³ per revolution. The default "
         f"{own} delivers 15 kW at {{}} rev/s, {{}} kW at 15 rev/s and {{}} kW at 120 rev/s. The smaller compressor needs "
-        "{} rev/s for 15 kW and the larger one {}.",
+        "{} rev/s for 15 kW and the larger one {} rev/s.",
     )
     speeds = sorted(rated, reverse=True)
     for cell, speed in zip((small_speed, own_speed, large_speed), speeds, strict=True):

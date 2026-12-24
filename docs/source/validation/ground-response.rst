@@ -69,7 +69,7 @@ much smaller than with the step-average load, and next to nothing in the first r
       - First run, run window
     * - 600 s, 0.3
       - 0.02
-      - 0.53
+      - 0.52
       - 0.72
       - 0.000
     * - 600 s, 0.7

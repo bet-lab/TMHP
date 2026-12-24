@@ -769,8 +769,10 @@ Electricity
 ===========
 
 A step that spends time on the limit solves one more cycle, at the mean tank temperature of that
-stretch and the duty the limit leaves there, and takes its power for the whole stretch. Over a charge
-from 50 °C, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.
+stretch and the duty the limit leaves there, and takes its power for the whole stretch. In the four
+charges from 50 °C measured below, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.
+The difference is larger in hot air with the dry coil: 1.9 % for the R32 unit at 35 °C outdoor with
+set points of 60 and 63 °C.
 
 .. dropdown:: Where that difference comes from, and what the solves cost
 

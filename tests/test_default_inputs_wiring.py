@@ -215,9 +215,10 @@ RATING_POINTS = {"cooling": (1.0, 35.0, 27.0), "heating": (-1.0, 7.0, 20.0)}  # 
 def test_a_default_split_unit_delivers_its_nameplate_at_both_rating_points(capacity, indoor_unit_type, rated_mode):
     """No default airflow cuts the rated capacity (issue #86, completion criterion 1).
 
-    The catalogue indoor airflow is 150 to 160 m3/h per kW from 9 kW up, and a
-    dry coil carrying the nameplate at that airflow needs about 20 K of
-    approach. With the earlier search bound of 20 K a default 15 kW unit
+    The default indoor airflow of a wall-mounted unit falls from 209 m3/h per kW
+    at 4 kW to 157 at 9 kW and 123 at 50 kW, and a dry coil carrying the
+    nameplate at it needs 16, 20 and 25 K of approach
+    (``validation/defaults.rst``). With the earlier search bound of 20 K a default 15 kW unit
     delivered 89 % of its nameplate at 35/27 degC and 91 % at 7/20 degC.
     """
     model = AirSourceHeatPump(

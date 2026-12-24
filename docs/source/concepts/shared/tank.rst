@@ -131,7 +131,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
 
 .. dropdown:: The heat each layer takes, and the temperature the cycle condenses at
 
-   ``K_tank_hx`` is the conductance of the tank heat exchanger at the circulation flow (1,141 W/K
+   ``K_tank_hx`` is the conductance of the tank heat exchanger at the circulation flow (1,142 W/K
    for the default machine); it equals ``UA_tank_hx`` (2,000 W/K) only for a coil without
    circulating water (``m_dot_w_rated=0``).
 

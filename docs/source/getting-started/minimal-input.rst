@@ -263,7 +263,7 @@ exchanger.
            - 6.5 K
            - 1,385 W/K
          * - Source flow ``dV_b_f_lpm``
-           - 32.2 L/min
+           - 32.3 L/min
            - The water changes by 3 K
          * - Source pump ``E_pmp``
            - 192 W

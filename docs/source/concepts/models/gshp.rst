@@ -212,8 +212,8 @@ No standby power is added while the unit is off.
    every other row.
 
    **Largest, at the highest speed.** The delivered heat then hardly depends on
-   the indoor airflow: it varies by a tenth of a percent across the approaches the fan
-   can serve, while the electrical input varies by several percent. Heat within 0.5 %
+   the indoor airflow: it varies by less than one percent across the approaches the fan
+   can serve, while the electrical input varies several times as much. Heat within 0.5 %
    of the largest therefore counts as the same ceiling. Among those candidates the one
    of least total input is reported, normally with the fan at its largest airflow.
 

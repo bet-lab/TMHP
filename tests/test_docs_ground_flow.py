@@ -88,8 +88,10 @@ def test_what_the_example_says_and_what_the_search_costs() -> None:
     quotes(ratio, row["ground_flow_ratio"], "example, flow ratio")
     quotes(cop, row["cop_sys [-]"], "example, system COP")
     least, most = sentence(PAGE, "Each operating point is solved for {} to {} flows instead of one.")
-    counts = [row["flow_optimizer_nfev"], ground_flow_power.run(model, 4000)["flow_optimizer_nfev"]]
-    assert all(int(least) <= count <= int(most) for count in counts)
+    # The search takes the most flows at the default rated flow, where it ends on its upper limit.
+    part_load, at_the_limit = (ground_flow_power.run(one, 4000) for one in (model, ground_flow_power.default_loop()))
+    counts = [one["flow_optimizer_nfev"] for one in (part_load, row, at_the_limit)]
+    assert [int(least), int(most)] == [min(counts), max(counts)]
     # The fan of the total, and the pump power of the two controls.
     low, high = (ground_flow_power.run(model, 4000, flow) for flow in (16.0, 96.0))
     assert abs(high["E_iu_fan [W]"] - low["E_iu_fan [W]"]) < 1.0

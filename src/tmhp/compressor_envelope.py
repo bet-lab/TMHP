@@ -1594,19 +1594,21 @@ def superheat_rule(read: Callable[[Any, Any], tuple[Mapping[str, Any], float] | 
     Inside the interval the suction is the drier the smaller the approach. At
     its lowest speed the compressor can deliver one heat in two states at one
     approach: at a low condensing temperature, and at a higher one that the
-    control holds at the limit with a wetter suction and more input. The second
-    kind goes on below the interval. While the control has acted on every
-    result, one at the lowest speed is therefore below the interval where its
-    suction is wetter than that of a larger approach, or where it condenses
+    control holds at the limit with a wetter suction and, mostly, more input.
+    The second kind goes on below the interval. While the control has acted on
+    every result, one at the lowest speed is therefore below the interval where
+    its suction is wetter than that of a larger approach, or where it condenses
     hotter (:data:`_WETTER_CONDENSING_K`): the smaller the approach, the drier
     that suction is again.
-    Where step 2 ends in one, the drier operating point takes less input and is
-    the result: the one with the bound, if its evaporator has no area to spare,
-    else the lower end. Without a lower end, where the control acts at every
-    approach, the wetter one is the only operating point.
-    Where only a few hundredths of a kelvin separate the lower end from the
-    approaches of the wetter state, the bisection can miss it and end in that
-    state.
+    Where step 2 ends in one, a drier operating point is looked for as well:
+    the one with the bound, if its evaporator has no area to spare, else the
+    lower end. The result is the one of the two that takes less input. Without
+    a lower end, where the control acts at every approach, the wetter one is
+    the only operating point.
+    A search that does not tell the two kinds apart (the air-to-air one does,
+    with area to spare) can miss the lower end where only a few hundredths of a
+    kelvin separate it from the approaches of the wetter state, and the result
+    is then that state.
 
     ``read(self, result)`` gives the running state in a result of the search and
     its evaporator approach [K], or ``None`` for a result that does not run.
@@ -1677,13 +1679,21 @@ def _solve_with_control(
     state, approach, take = solved(ANY_APPROACH)
     if state is None and inside is None:
         return take_bounded()
-    wetter = state is not None and controlled(state) and beyond_the_end(state, approach)
-    on_the_dry_side = state is not None and not wetter
+    wetter = state if state is not None and controlled(state) and beyond_the_end(state, approach) else None
+    on_the_dry_side = state is not None and wetter is None
     if on_the_dry_side and (controlled(state) or approach >= bound):
         return take()
+    take_wetter = take
+
+    def of_less_input(take_drier: Callable[[], Any]) -> Any:
+        """The drier operating point, whose state is ``inside``, or the wetter one if that takes less input."""
+        if wetter is not None and inside is not None and wetter["E_tot [W]"] < inside["E_tot [W]"]:
+            return take_wetter()
+        return take_drier()
+
     if not on_the_dry_side and bounded > bound + _CONTROL_APPROACH_XTOL_K:
         # Its evaporator has no area to spare: an operating point by itself.
-        return take_bounded()
+        return of_less_input(take_bounded)
     below, above, best = (approach if on_the_dry_side else 0.0), bound, take_bounded
     # The answer unless the control stops acting below the lower end: the wetter
     # operating point, or the row of a request the compressor does not deliver.
@@ -1698,7 +1708,7 @@ def _solve_with_control(
             else:
                 # The compressor's lowest speed delivers more than the request.
                 below = middle
-                if not wetter:
+                if wetter is None:
                     otherwise = take
         elif not controlled(state):
             below, otherwise = max(middle, approach), None
@@ -1706,7 +1716,7 @@ def _solve_with_control(
             below = middle
         else:
             above, best, inside = middle, take, state
-    return best() if otherwise is None else otherwise()
+    return of_less_input(best) if otherwise is None else otherwise()
 
 
 # ---------------------------------------------------------------------------

@@ -347,6 +347,179 @@ class _NarrowFanSearch:
         return value, self.approaches(*key), perf
 
 
+#: Step of a golden-section search, as a share of the larger part of its interval.
+_GOLDEN_SECTION = 0.5 * (3.0 - math.sqrt(5.0))
+
+
+class _LowestSpeedSearch:
+    """Least input of a request the compressor meets at its lowest speed.
+
+    At a fixed speed the two approaches set the heat delivered. A request met
+    at the lowest speed therefore leaves one of them free: at each condenser
+    approach it is delivered at one evaporator approach, or at the smallest one
+    where the lowest speed delivers no more than the request there. These pairs
+    form a line. On one side of it the compressor delivers more than the
+    request, on the other it runs faster than its lowest speed, and a simplex
+    contracts against the line although the input falls along it.
+
+    The line is solved instead: its evaporator approach at samples of the
+    condenser approach, the condenser approach at which it leaves the smallest
+    evaporator approach, and the least input around every sample that takes no
+    more than its neighbours. Near the least heat of a unit the line runs in
+    two parts, and between them the evaporator coil absorbs more than the cycle
+    takes even at its smallest airflow. One part begins at the largest airflow
+    of the condenser and can be narrower than the samples are apart, so the
+    condenser approach of the least-lift point is a sample too.
+    """
+
+    #: Heat the lowest speed delivers beyond the duty, relative to it, in a
+    #: state whose coils do not carry the cycle (:meth:`AirSourceHeatPump._calc_cycle_state`).
+    SURPLUS_KEY = "_lowest_speed_surplus"
+    #: Samples of the condenser approach.
+    _SAMPLES = 16
+    #: Tolerance of a solved approach [K]. The heat delivered changes by about
+    #: 4 % per kelvin of evaporator approach: 0.4 of :data:`~tmhp._opt_utils.FLOOR_MATCH_RTOL`.
+    _SOLVE_XTOL_K = 1e-3
+    #: Resolution of the condenser approach of least input [K].
+    _LEAST_XTOL_K = 2e-2
+
+    def __init__(
+        self,
+        model: "AirSourceHeatPump",
+        state: Callable[[tuple[float, float]], dict | None],
+        rank: Callable[[dict | None], float],
+        Q_r_iu: float,
+        start: Iterable[float],
+        least_lift: Iterable[float] | None = None,
+    ) -> None:
+        self.model, self.state, self.rank = model, state, rank
+        self.request = abs(Q_r_iu)
+        self.evap_range = model._approach_range(evaporator=True)
+        self.cond_range = model._approach_range(evaporator=False)
+        self.samples = np.linspace(*self.cond_range, self._SAMPLES).tolist()
+        if least_lift is not None:
+            self.samples.append(float(tuple(least_lift)[1]))
+        dT_ref_evap, dT_ref_cond = start
+        #: Condenser approach -> evaporator approach of the line. Begins with
+        #: ``start``, the pair another search ended at.
+        self.line: dict[float, float] = {float(dT_ref_cond): float(dT_ref_evap)}
+        #: Condenser approach -> objective on the line.
+        self.values: dict[float, float] = {}
+
+    def surplus(self, perf: dict | None) -> float:
+        """Heat the lowest speed delivers beyond the request, relative to it; negative where the speed is higher.
+
+        Zero is the middle of the tolerance within which the request counts as
+        met (:data:`~tmhp._opt_utils.FLOOR_MATCH_RTOL`). -1 without a cycle:
+        the approaches are too large for it.
+        """
+        if perf is None:
+            return -1.0
+        if self.SURPLUS_KEY in perf:
+            beyond = float(perf[self.SURPLUS_KEY])
+        elif perf["capacity_clamped"] == CAPACITY_CLAMPED_MIN:
+            beyond = abs(float(perf["Q_ref_iu [W]"])) / self.request - 1.0
+        else:
+            beyond = self.model.rps_min / (float(perf["cmp_rpm [rpm]"]) / 60.0) - 1.0
+        return beyond - 0.5 * FLOOR_MATCH_RTOL
+
+    def solve(self, dT_ref_cond: float) -> float:
+        """Objective on the line at a condenser approach [K]."""
+        cond = float(dT_ref_cond)
+        near = min(self.line, key=lambda x: abs(x - cond))
+        smallest, largest = self.evap_range
+        states: dict[float, dict | None] = {}
+
+        def surplus(dT_ref_evap: float) -> float:
+            x = float(dT_ref_evap)
+            if x not in states:
+                states[x] = self.state((x, cond))
+            return self.surplus(states[x])
+
+        # Bracket the evaporator approach from that of the nearest solved pair.
+        a = b = self.line[near]
+        step = 0.02 + 0.2 * abs(near - cond)
+        too_much = surplus(b) > 0.0
+        end = largest if too_much else smallest
+        while b != end and (surplus(b) > 0.0) == too_much:
+            a, b = b, (min(end, b + step) if too_much else max(end, b - step))
+            step *= 3.0
+        if (surplus(b) > 0.0) != too_much:
+            b = float(brentq(surplus, a, b, xtol=self._SOLVE_XTOL_K))
+        self.line[cond], self.values[cond] = b, self.rank(states[b])
+        return self.values[cond]
+
+    def run(self) -> tuple[float, tuple[float, float]]:
+        """Least objective on the line and its ``(dT_ref_evap, dT_ref_cond)``."""
+        return self._least({next(iter(self.line)), *self.samples})
+
+    def drier(self, x: Iterable[float]) -> tuple[float, tuple[float, float]] | None:
+        """The same on the side of the lower condensing temperature, or ``None`` where ``x`` lies on it.
+
+        With the discharge-temperature control the lowest speed can deliver one
+        heat at two condensing temperatures, at the higher one with a wetter
+        suction (:func:`~tmhp.compressor_envelope.superheat_rule`). Between the
+        two it delivers more than the request.
+        """
+        dT_ref_evap, dT_ref_cond = x
+
+        def shortage(cond: float) -> float:
+            return -self.surplus(self.state((dT_ref_evap, float(cond))))
+
+        most = float(
+            minimize_scalar(
+                shortage,
+                bounds=(self.cond_range[0], dT_ref_cond),
+                method="bounded",
+                options={"xatol": self._LEAST_XTOL_K},
+            ).x
+        )
+        if shortage(most) > -0.5 * FLOOR_MATCH_RTOL:
+            return None
+        return self._least({most, *(x for x in self.samples if x < most)})
+
+    def _least(self, conds: set[float]) -> tuple[float, tuple[float, float]]:
+        """Least objective found between the smallest and the largest of ``conds``, and its approaches."""
+        samples = sorted(conds)
+        near = next(iter(self.line))
+        for cond in sorted(samples, key=lambda x: abs(x - near)):
+            if cond not in self.values:
+                self.solve(cond)
+
+        smallest = self.evap_range[0]
+        for a, b in zip(samples, samples[1:], strict=False):
+            if (self.line[a] > smallest) == (self.line[b] > smallest):
+                continue
+            # The line leaves the smallest evaporator approach between them.
+            # Beside this pair no other may run: above that approach the coil
+            # cannot have spare area. No sign change (ValueError) where the
+            # request is delivered at more than one evaporator approach.
+            with contextlib.suppress(ValueError):
+                cond = float(brentq(lambda x: self.surplus(self.state((smallest, x))), a, b, xtol=self._SOLVE_XTOL_K))
+                self.line[cond], self.values[cond] = smallest, self.rank(self.state((smallest, cond)))
+
+        for i, cond in enumerate(samples):
+            below, above = samples[max(i - 1, 0)], samples[min(i + 1, len(samples) - 1)]
+            if self.values[cond] < OBJ_ABOVE_REQUEST and self.values[cond] <= min(
+                self.values[below], self.values[above]
+            ):
+                self._descend(below, cond, above)
+        least = min((x for x in self.values if x <= samples[-1]), key=self.values.__getitem__)
+        return self.values[least], (self.line[least], least)
+
+    def _descend(self, below: float, least: float, above: float) -> None:
+        """Golden-section search that begins at a sample, since the part of the line that runs there may be narrow."""
+        while above - below > self._LEAST_XTOL_K:
+            upwards = above - least > least - below
+            cond = least + _GOLDEN_SECTION * ((above if upwards else below) - least)
+            if self.solve(cond) < self.values[least]:
+                below, least, above = (least, cond, above) if upwards else (below, cond, least)
+            elif upwards:
+                above = cond
+            else:
+                below = cond
+
+
 def _exergy_row(result: dict, ref: str) -> dict:
     """Run the scalar exergy balance with the same property and air functions as the cycle."""
     return _air_exergy.space_exergy_row(result, ref, props=_props, air_heat_capacity_rate=air_heat_capacity_rate)
@@ -1753,6 +1926,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # then those of the controlled cycle, the same cycle a
                 # candidate whose coils close is evaluated at.
                 CYCLE_KEY: reportable_state(cs),
+                _LowestSpeedSearch.SURPLUS_KEY: (
+                    Q_ref_iu / abs(Q_r_iu) if capacity_clamped == CAPACITY_CLAMPED_MIN else self.rps_min / cmp_rps
+                )
+                - 1.0,
                 "converged_rps": bool(converged_rps),
                 "capacity_clamped": capacity_clamped,
                 "ou_fan_flow_min_limit": ou_hx.get("min_limit", False),
@@ -1886,6 +2063,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         request even there -- flat out -- the result is that point, in the
         capacity-limited band (:data:`OBJ_CAPACITY_LIMITED`); the ceiling is
         then the caller's to solve (:meth:`_capacity_limited_operating_point`).
+        Where the search ends with the compressor at its lowest speed, the
+        least input is solved along the pairs that meet the request at that
+        speed (:class:`_LowestSpeedSearch`).
         ``least_lift_reason`` on an infeasible result says why the least-lift
         point of the request is not an operating point.
 
@@ -1917,7 +2097,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             )
 
         def _objective(params) -> float:
-            perf: dict | None = _state(params)
+            return _rank(_state(params))
+
+        def _rank(perf: dict | None) -> float:
             if perf is None or not perf.get("converged", False):
                 return OBJ_INFEASIBLE
 
@@ -2144,12 +2326,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             # Or the control holds the discharge limit with the compressor at
             # its lowest speed. The speed is then fixed and the request may be
             # delivered at two condensing temperatures, the higher one with a
-            # wetter suction and more input (:func:`~tmhp.compressor_envelope.
-            # superheat_rule`), with states that deliver more than the request
-            # between them. A refinement on the side of the higher one can end
-            # a few percent above the lowest speed. The least-lift point lies
-            # on the side of the lower one, whatever it costs itself with both
-            # fans at full airflow.
+            # wetter suction and, mostly, more input
+            # (:func:`~tmhp.compressor_envelope.superheat_rule`), with states
+            # that deliver more than the request between them. A refinement on
+            # the side of the higher one can end a few percent above the lowest
+            # speed. The least-lift point lies on the side of the lower one,
+            # whatever it costs itself with both fans at full airflow.
             #
             # Or it did not end at all. Towards the least-lift corner the
             # iteration count has no bound a cap can be set by (1173 for a
@@ -2171,36 +2353,45 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             )
             if cheaper or ended_instead:
                 result = from_seed
-        # The simplex can stall along the evaporator approach where a step was
-        # cut at the smallest one: it goes flat across that axis and ends with
-        # the input still falling along it (0.5 % of the input for a Daikin
-        # RXM25A, 6/25 degC, 2.69 kW). Where a small step finds a lower input,
-        # the refinement starts again from there.
-        beside = [min(max(result.x[0] + step, evap_range[0]), evap_range[1]) for step in self._STALL_STEPS_K]
-        lower, x_evap = min((_objective((x, result.x[1])), x) for x in beside)
+        # The simplex can stall along an approach where a step was cut at the
+        # end of its range: it goes flat across that axis and ends with the
+        # input still falling along it (0.5 % of the input for a Daikin RXM25A,
+        # 6/25 degC, 2.69 kW, at the smallest evaporator approach). Where a
+        # small step finds a lower input, the refinement starts again from
+        # there.
+        x_evap, x_cond = (float(x) for x in result.x)
+        beside = [(min(max(x_evap + step, evap_range[0]), evap_range[1]), x_cond) for step in self._STALL_STEPS_K]
+        beside += [(x_evap, min(max(x_cond + step, cond_range[0]), cond_range[1])) for step in self._STALL_STEPS_K]
+        lower, start = min((_objective(x), x) for x in beside)
         if lower < float(result.fun) - self._REFINE_FATOL:
-            again = refine([x_evap, result.x[1]])
+            again = refine(list(start))
             if float(again.fun) < float(result.fun):
                 result = again
-        if self._on_speed_floor_line(_objective, result.x):
-            from_inside = refine([result.x[0] + self._FLOOR_STEP_K, result.x[1]])
-            if float(from_inside.fun) < float(result.fun):
-                result = from_inside
+        # At the lowest speed the request is met along a line the simplex
+        # contracts against: 25 % above the least input for a default 7 kW
+        # R32 unit, 1226 W at -4/23 degC. The line is solved.
+        ended = _state(result.x)
+        held = controlled_at_lowest_speed(result.x)
+        if (
+            ended is not None
+            and ended.get("converged", False)
+            and (held or at_lowest_speed(self, ended))
+            and abs(float(ended["Q_ref_iu [W]"])) <= self._LINE_HEAT_RATIO * abs(Q_r_iu)
+        ):
+            line = _LowestSpeedSearch(self, _state, _rank, Q_r_iu, result.x, least_lift=seed)
+            value, x = line.run()
+            if value < float(result.fun):
+                result = OptimizeResult(x=np.array(x), fun=value, success=True, nfev=len(line.values))
+            # With area to spare only the drier of the two states of the control
+            # can be an operating point (:func:`superheat_rule`), so it is the
+            # answer although the wetter one can take less input.
+            if spare_evaporator_area(self, float(result.x[0]), self.dT_approach_bounds[0]) and (
+                controlled_at_lowest_speed(result.x)
+            ):
+                drier = line.drier(result.x)
+                if drier is not None and drier[0] < OBJ_ABOVE_REQUEST:
+                    result = OptimizeResult(x=np.array(drier[1]), fun=drier[0], success=True, nfev=len(line.values))
         return result
-
-    def _on_speed_floor_line(self, objective: Callable[[tuple[float, float]], float], x: Iterable[float]) -> bool:
-        """Whether a refinement ended where the compressor delivers the request exactly at its lowest speed.
-
-        ``x`` is ``(dT_ref_evap, dT_ref_cond)`` [K]. The approaches at which
-        the lowest speed delivers a small request form a slanted line: a
-        smaller condenser approach needs a larger evaporator approach. On one
-        side of it the compressor delivers more than the request, and the
-        simplex can contract against that side although the input falls along
-        the line (18 % above the least for a 2.5 kW R32 unit, 750 W at 22/27 degC).
-        """
-        dT_ref_evap, dT_ref_cond = x
-        beyond = objective((dT_ref_evap, max(dT_ref_cond - self._FLOOR_PROBE_K, self.dT_approach_bounds[0])))
-        return OBJ_ABOVE_REQUEST <= beyond < OBJ_CAPACITY_LIMITED
 
     # =============================================================
     # Part load: off without an operating point, unmet load above the maximum
@@ -2498,16 +2689,15 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: point replaces the one from the pre-scan (the refinements stop at 0.1 W,
     #: about 2e-4 of a typical input).
     _SEED_GAIN = 1e-3
-    #: Step below the condenser approach that looks for the speed floor, and step to a larger evaporator
-    #: approach, off the line it delivers the request on, that a second refinement starts with
-    #: (:meth:`_on_speed_floor_line`) [K].
-    _FLOOR_PROBE_K = 0.05
-    _FLOOR_STEP_K = 0.1
     #: Iteration cap of the Nelder-Mead refinement in :meth:`_optimize_operation`.
     _REFINE_MAXITER = 1000
     #: Change in the input at which that refinement ends [W].
     _REFINE_FATOL = 0.1
-    #: Steps in the evaporator approach that look for a lower input beside where the refinement ended [K].
+    #: Largest heat delivered at the lowest speed, over the request, at which the line of the request is still solved
+    #: (:class:`_LowestSpeedSearch`). Where a request could be met and the refinement ended with more heat than it,
+    #: that was at most 1.09 times the request in 220 units. Above, the request is less than the unit can deliver.
+    _LINE_HEAT_RATIO = 1.2
+    #: Steps in either approach that look for a lower input beside where the refinement ended [K].
     _STALL_STEPS_K = (-0.1, 0.1)
     #: Starting approaches of :meth:`_largest_airflow_point`, as fractions of the bounds' span.
     _LEAST_LIFT_STARTS: tuple[float, ...] = (0.0, 0.1, 0.2, 0.35, 0.55)

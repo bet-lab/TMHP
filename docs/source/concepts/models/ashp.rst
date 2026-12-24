@@ -33,7 +33,9 @@ temperatures for the operating point of least total electrical input
 (compressor and both fans) that carries the duty; each coil's air flow
 follows from its approach, inside the fan's flow limits. The search stops
 within 0.1 W of that input. Where no point carries the duty it ranks by the
-shortfall instead, and on the minimum speed by the input per unit of heat.
+shortfall instead, or, at the minimum speed, by the heat delivered beyond it.
+A duty met at the minimum speed is met along a line of approach pairs, and the
+search solves for the least input along that line.
 A real unit runs the indoor fan at the step its user
 selects and the outdoor fan on its controller's map, so the result is close
 to the best the fans can do in this model, not a prediction of a

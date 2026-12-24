@@ -84,7 +84,7 @@ def build() -> dict[str, Any]:
             )
     return {
         "choices": [{"name": "Heating", "options": [f"{duty // 1000} kW" for duty in DUTIES_W], "at": 1}],
-        "at": 44.9,
+        "at": next(mark["at"] for mark in marks if mark["when"] == [1]),
         "x": {
             "name": "Loop flow",
             "unit": "L/min",

@@ -95,8 +95,8 @@ Build a variant
 2. Set the site and the clock on the collector or the array. Without
    ``latitude``, ``longitude`` and ``utc_offset_h`` the sun is placed for
    Seoul. ``start_time`` is the local time of simulation second 0: set it
-   to the first timestamp of your weather data, at local midnight. The
-   clock window of the preheat, ground and routed collectors
+   to the beginning of the first interval of your weather data, at local
+   midnight. The clock window of the preheat, ground and routed collectors
    (``preheat_start_hour`` to ``preheat_end_hour``) counts hours from
    second 0, not from ``start_time``.
 3. Pass the component and any argument of the base boiler as keywords,
@@ -174,12 +174,23 @@ Run the day through an ASHPB with the default array and battery.
 The boiler uses 5.23 kWh (``E_tot [W]``). The array produces 5.59 kWh
 (``E_pv_out [W]``), mostly while the heat pump is off: the heat pump runs
 at midnight to charge the cold tank, and during and just after the draws
-at noon and at 19:00. Only 0.30 kWh of the array output goes
+at noon and at 19:00. Only 0.20 kWh of the array output goes
 straight to the inverter (``E_pv_to_inv [W]``). The battery is full
 before noon and charges again in the afternoon; it covers the start of
-each draw and is empty before the draw ends. The grid supplies the remaining 3.41 kWh
-(``E_grid_import [W]``). There is no grid export, so 2.89 kWh of array
-output is discarded (``E_dump [W]``).
+each draw and is empty before the draw ends. At noon it then gives the
+heat pump the little that the array charges between two runs. The grid
+supplies the remaining 3.44 kWh (``E_grid_import [W]``). There is no grid
+export, so 2.92 kWh of array output is discarded (``E_dump [W]``).
+
+A step the heat pump runs part of is split at the run. The array and the
+battery serve the running load for the time it runs, taken as the middle of
+the step; for the rest of the step the array charges the battery. The row
+holds the averages, so one step can both charge and discharge the battery.
+In hourly steps, with the inputs averaged over each hour, the same day sends
+0.18 kWh straight to the inverter and takes 3.38 kWh from the grid. Two things
+still differ. The draw spread over an hour changes when the heat pump runs and
+for how long, and the battery then follows the sun and the load of an hour
+instead of five minutes.
 
 GSHPB with a routed collector
 =============================

@@ -3347,10 +3347,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         tN = len(time)
         T0_schedule = np.array(T0_schedule)
 
-        if I_DN_schedule is None:
-            I_DN_schedule = np.zeros(tN)
-        if I_dH_schedule is None:
-            I_dH_schedule = np.zeros(tN)
+        I_DN_schedule = np.zeros(tN) if I_DN_schedule is None else np.asarray(I_DN_schedule, dtype=float)
+        I_dH_schedule = np.zeros(tN) if I_dH_schedule is None else np.asarray(I_dH_schedule, dtype=float)
 
         if T_sup_w_schedule is not None:
             T_sup_w_arr = np.array(T_sup_w_schedule, dtype=float)

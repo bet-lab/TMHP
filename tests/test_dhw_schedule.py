@@ -75,6 +75,20 @@ def test_step_means_draw_the_same_volume_at_every_step_length(entries, dt):
         assert ratio == pytest.approx(_step_means(entries, dt, days), abs=1e-12)
 
 
+@pytest.mark.parametrize("dt", [300, 3600 / 7])
+def test_a_step_without_a_draw_is_exactly_zero_on_every_day(dt):
+    """A dynamic run refuses a draw of -5e-18 and counts one of 5e-18 as a draw."""
+    entries = [("06:40", "10:35", 0.29), ("11:10", "16:15", 0.69), ("19:30", "20:20", 0.76)]
+    days, per_day = 60, round(DAY / dt)
+    ratio = build_dhw_usage_ratio(entries, np.arange(days * per_day) * dt, dt_s=dt).reshape(days, per_day)
+    start = np.arange(per_day) * dt
+    windows = [(24000, 38100), (40200, 58500), (70200, 73200)]
+    draws = np.any([(start + dt > a + 1e-6) & (start < b - 1e-6) for a, b in windows], axis=0)
+    assert np.array_equal(ratio > 0, np.tile(draws, (days, 1)))
+    assert (ratio >= 0).all()
+    assert ratio.sum() * dt == pytest.approx(days * (0.29 * 14100 + 0.69 * 18300 + 0.76 * 3000), rel=1e-12)
+
+
 def test_step_means_agree_with_the_daily_volume_and_instants_do_not():
     entries, peak = [("07:10", "07:25", 1.0)], 1e-4
     t = np.arange(0, DAY, 3600)

@@ -61,6 +61,8 @@ from typing import Any
 
 import numpy as np
 
+from ._deprecated_arguments import _stacklevel_outside_package
+
 # --------------------------------------------------------------------------
 # Physical ranges (see module docstring for the reasoning)
 # --------------------------------------------------------------------------
@@ -656,7 +658,7 @@ def _warn_capacity_in_kilowatts(hp_capacity: float) -> None:
             f"hp_capacity is in watts, got {_fmt(hp_capacity)}: a nameplate below {KILOWATT_SLIP_W:g} W looks like "
             f"kilowatts (for {hp_capacity:g} kW give {1000.0 * hp_capacity:g})",
             UserWarning,
-            stacklevel=4,
+            stacklevel=_stacklevel_outside_package(),
         )
 
 

@@ -459,9 +459,11 @@ def build_dhw_usage_ratio(
         fractions[inside] = np.maximum(fractions[inside], frac)
     cumulative = np.append(0.0, np.cumsum(fractions * np.diff(edges)))
 
-    def integral(t: np.ndarray) -> np.ndarray:
-        days, seconds = np.divmod(t, cu.d2s)
-        return np.asarray(days * cumulative[-1] + np.interp(seconds, edges, cumulative))
-
+    # Whole days and the time of day are subtracted apart, so that a step without a draw is exactly zero on every
+    # day. A sum over all days first would leave its rounding there, a draw of either sign. The times are rounded to
+    # a microsecond because a step length such as 3600/7 s puts a step's start beside the end of an entry.
     t_start = np.asarray(t_array, dtype=float)
-    return np.asarray((integral(t_start + dt_s) - integral(t_start)) / dt_s)
+    first_day, first = np.divmod(np.round(t_start, 6), cu.d2s)
+    last_day, last = np.divmod(np.round(t_start + dt_s, 6), cu.d2s)
+    within_day = np.interp(last, edges, cumulative) - np.interp(first, edges, cumulative)
+    return np.asarray(((last_day - first_day) * cumulative[-1] + within_day) / dt_s)

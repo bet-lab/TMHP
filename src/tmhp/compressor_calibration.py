@@ -391,7 +391,7 @@ class _Evaluator:
                 model = exc  # the scaled machine has no rated point: every row infeasible
             self._models[scale] = model
         if isinstance(model, Exception):
-            out = PointOutcome(False, f"no_model: {type(model).__name__}")
+            out = PointOutcome(False, f"no_model: {type(model).__name__}: {model}")
         else:
             self.cycle_evaluations += 1
             out = self.adapter.solve(model, self.points[i], self.table)
@@ -835,7 +835,7 @@ def calibrate_compressor(
 def _kilowatt_hint(rows: Sequence[CataloguePoint]) -> str:
     """What to say of a table whose duties all look like kilowatts; empty for any other table."""
     largest = max((p.Q for p in rows if math.isfinite(p.Q)), default=math.inf)
-    if not largest < KILOWATT_SLIP_W:
+    if not 0 < largest < KILOWATT_SLIP_W:
         return ""
     return f"Q is in watts, and the largest in the catalogue is {largest:g}: it looks like kilowatts"
 

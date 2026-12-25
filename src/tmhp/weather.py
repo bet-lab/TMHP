@@ -311,9 +311,9 @@ def _local_times(index: pd.DatetimeIndex, tz: str) -> pd.DatetimeIndex:
         return index.tz_localize(tz)
     except Exception as err:  # pandas 2 raises pytz's own errors here, pandas 3 ValueError
         raise ValueError(
-            f"the index of ghi has no time zone, and a clock change in tz={tz!r} skips or repeats one of its times. "
-            "Data kept in standard time all year need a fixed offset as tz, such as 'Etc/GMT+5' for UTC-5 "
-            "(the sign is reversed)."
+            f"the index of ghi has no time zone and cannot be read as the local time of tz={tz!r} ({err}). "
+            "Where a clock change skips or repeats a time, data kept in standard time all year need a fixed offset "
+            "as tz, such as 'Etc/GMT+5' for UTC-5 (the sign is reversed)."
         ) from err
 
 

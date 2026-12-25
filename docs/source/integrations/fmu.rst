@@ -1,3 +1,5 @@
+.. index:: ! FMU, ! FMI, ! co-simulation
+
 ==========
 FMU export
 ==========

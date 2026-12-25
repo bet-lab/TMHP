@@ -1,3 +1,5 @@
+.. index:: ! fan power, ! airflow
+
 Fans
 ====
 

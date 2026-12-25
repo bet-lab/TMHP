@@ -140,6 +140,32 @@
     (link || image).after(controls);
   }
 
+  /**
+   * Close an open menu with Escape, which gives its button the focus back, the list of sections over the page when one
+   * is chosen, where the focus goes on, and a menu of the header when the focus leaves it. The theme closes them all on
+   * a click on the page, and otherwise only with their own buttons.
+   */
+  function closeMenus() {
+    const open = () => (document.body.dataset.expanded ?? "").split(" ").filter(Boolean);
+    for (const button of document.querySelectorAll(".sy-head-links button.js-menu")) {
+      button.setAttribute("aria-expanded", "false");
+      button.parentElement.addEventListener("focusout", event => {
+        const kept = !event.relatedTarget || button.parentElement.contains(event.relatedTarget);
+        if (!kept && open().includes(button.getAttribute("aria-controls"))) button.click();
+      });
+    }
+    document.querySelector("#rside .localtoc")?.addEventListener("click", event => {
+      if (event.target.closest("a") && open().includes("rside")) document.body.click();
+    });
+    document.addEventListener("keydown", event => {
+      const menu = open().at(-1);
+      if (event.key !== "Escape" || !menu || document.querySelector("dialog[open]")) return;
+      document.body.click();
+      // Its button is the one outside it; an overlay beside a menu and a cross inside it close it too.
+      [...document.querySelectorAll(`button[aria-controls="${menu}"]`)].find(button => !button.closest("#" + menu))?.focus({ preventScroll: true });
+    });
+  }
+
   /** The place the address points to, if the page has it. */
   function addressed() {
     try {
@@ -227,6 +253,7 @@
   if (window.tmhpGlossary) window.tmhpGlossary.attach();
   document.querySelectorAll(".model-picker").forEach(enablePicker);
   document.querySelectorAll('.yue figure img[src$=".svg"]').forEach(addFigureControls);
+  closeMenus();
   window.addEventListener("hashchange", revealTarget);
   holdTarget();
   revealTarget();

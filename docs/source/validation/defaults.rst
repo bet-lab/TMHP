@@ -1,3 +1,5 @@
+.. index:: ! heat exchanger UA, ! UA, ! heat exchanger size
+
 ============================
 Where the defaults come from
 ============================

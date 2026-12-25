@@ -1,3 +1,5 @@
+.. index:: ! EnergyPlus
+
 =================
 EnergyPlus plugin
 =================

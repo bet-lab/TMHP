@@ -333,6 +333,8 @@ was answered.
              nor which limit. Where it comes from the step's own cycle, which steps carry it depends on where their cycles land,
              so the charge can then depend on the step size.
 
+.. index:: ! COP, ! electric power
+
 Electrical power and COP
 ========================
 

@@ -298,6 +298,130 @@ def navigation(page: Page, mobile: bool) -> None:
     expect(page).to_have_url(BASE + "api/index.html")
 
 
+#: What readers look for, and the page that answers it (the ``index`` directives of the pages).
+SOUGHT = {
+    "tank temperature": "concepts/shared/tank",
+    "heat exchanger UA": "validation/defaults",
+    "defrost": "concepts/shared/frost",
+    "glycol": "concepts/shared/loop-liquid",
+    "antifreeze": "concepts/shared/loop-liquid",
+    "why is the heat pump off": "results/failure-reasons",
+    "refrigerant": "tutorials/swap-refrigerant",
+    "part load": "validation/part-load",
+    "COP": "results/result-keys",
+    "FMU": "integrations/fmu",
+    "EnergyPlus": "integrations/energyplus-python",
+}
+
+
+def search_order(page: Page) -> None:
+    """A full-text search for a main subject starts with the page about it, and the entry opens under its heading."""
+    from playwright.sync_api import expect
+
+    for query, name in SOUGHT.items():
+        page.goto(BASE + f"search.html?q={query}")
+        first = page.locator("#search-results li a").first
+        expect(first).to_have_attribute("href", re.compile(rf"{re.escape(name)}\.html"))
+    page.goto(BASE + "concepts/shared/tank.html#index-0")
+    expect(page.locator("h1")).to_be_in_viewport()
+
+
+def menus(page: Page, mobile: bool) -> None:
+    """Escape closes a menu and gives its button the focus back; choosing a section or leaving the menu closes it too."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "concepts/shared/tank.html")
+    if not mobile:
+        button = page.locator(".sy-head-links").get_by_role("button", name="Guides")
+        for leave in (lambda: page.keyboard.press("Escape"), lambda: page.locator(".sy-head-brand").focus()):
+            expect(button).to_have_attribute("aria-expanded", "false")
+            button.press("Enter")
+            expect(button).to_have_attribute("aria-expanded", "true")
+            leave()
+            expect(button).to_have_attribute("aria-expanded", "false")
+        return
+    # 21 px from the middle of its icon a tap still reaches the button.
+    reached = page.locator(".sy-breadcrumbs .js-menu").evaluate_all("""buttons => buttons.map(button => {
+        const box = button.getBoundingClientRect(), area = getComputedStyle(button, "::after");
+        const left = box.left + parseFloat(area.left), top = box.top + parseFloat(area.top);
+        return [[1, 1], [43, 1], [1, 43], [43, 43]].every(([x, y]) =>
+            button.contains(document.elementFromPoint(left + x, top + y)));
+    })""")
+    assert reached == [True, True], reached
+    for menu in ("rside", "lside", "head-nav"):
+        button = page.locator(f"button[aria-controls='{menu}']:not(.rside-close)")
+        button.tap()
+        expect(page.locator(f"#{menu}")).to_have_attribute("aria-hidden", "false")
+        page.keyboard.press("Escape")
+        expect(page.locator(f"#{menu}")).to_have_attribute("aria-hidden", "true")
+        expect(button).to_be_focused()
+    page.locator("button[aria-controls='rside']:not(.rside-close)").tap()
+    page.locator("#rside .localtoc a").nth(2).tap()
+    expect(page.locator("#rside")).to_have_attribute("aria-hidden", "true")
+    expect(page.locator(":target")).to_be_in_viewport()
+
+
+def tablet(page: Page) -> None:
+    """The menu beside the article waits for 1024 px, so that a wider window never narrows the text below a phone's."""
+    from playwright.sync_api import expect
+
+    usual = page.viewport_size
+    assert usual
+    page.goto(BASE + "getting-started/minimal-input.html")
+    for width in (768, 820, 1023, 1024):
+        page.set_viewport_size({"width": width, "height": 1100})
+        shown = expect(page.locator(".globaltoc"))
+        shown.to_be_in_viewport() if width >= 1024 else shown.not_to_be_in_viewport()
+        room = page.locator("article").evaluate("el => el.getBoundingClientRect().width")
+        assert room > 680, (width, room)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    page.set_viewport_size({"width": 820, "height": 1100})
+    page.locator(".sy-breadcrumbs button[aria-controls='lside']").click()
+    expect(page.locator(".globaltoc")).to_be_in_viewport()
+    page.keyboard.press("Escape")
+    expect(page.locator(".globaltoc")).not_to_be_in_viewport()
+    page.set_viewport_size(usual)
+
+
+def tables_and_folds(page: Page) -> None:
+    """A closed fold has the border of an open one, a row reads from its top and a column of numbers is flush right."""
+    page.goto(BASE + "tutorials/swap-refrigerant.html")
+    columns = page.locator("#refrigerant-size-and-safety tr").evaluate_all(
+        "rows => rows.map(row => [...row.cells].map(cell => cell.classList.contains('number')))"
+    )
+    assert columns, "no table"
+    assert all(row == [False, True, True, False] for row in columns), columns
+    aligned = page.locator("#refrigerant-size-and-safety tbody td.number").first.evaluate(
+        "cell => [getComputedStyle(cell).verticalAlign, cell.closest('.stackable-table') ? 'right' : getComputedStyle(cell).textAlign]"
+    )
+    assert aligned == ["top", "right"], aligned
+    page.goto(BASE + "concepts/shared/tank.html")
+    borders = page.locator("details.sd-dropdown:not(.key-more)").first.evaluate("""fold => [false, true].map(open => {
+        fold.open = open;
+        const style = getComputedStyle(fold);
+        return [style.borderTopWidth, style.borderLeftWidth, style.borderTopColor];
+    })""")
+    assert borders[0] == borders[1], borders
+    assert borders[0][0] == "1px", borders
+
+
+def printed(page: Page) -> None:
+    """On paper the folds are open, the text has the whole width, and a chart names the choice it shows."""
+    from playwright.sync_api import expect
+
+    page.emulate_media(media="print")
+    page.goto(BASE + "concepts/shared/tank.html")
+    folds = page.locator("details.sd-dropdown:not([open]) > .sd-card-body")
+    assert min(folds.evaluate_all("bodies => bodies.map(body => body.getBoundingClientRect().height)")) > 20
+    assert page.locator(".sy-main").evaluate("el => el.getBoundingClientRect().width === innerWidth")
+    page.goto(BASE + "models/ashpb.html")
+    chart = page.locator(".tmhp-chart.is-ready").first
+    expect(chart.locator(".tc-choice label:visible")).to_have_text(["50 °C"])
+    adjust = "marks => [...new Set(marks.map(mark => getComputedStyle(mark).printColorAdjust))]"
+    assert chart.locator(".om-ramp i, .om-off-key").evaluate_all(adjust) == ["exact"]
+    page.emulate_media(media="screen")
+
+
 #: What a bookmark lands on: its target, or the section that holds it when the target is a label's
 #: empty span written before the section's heading.
 LANDED = ":target:not(:empty), section:has(> :target:empty)"
@@ -2202,6 +2326,11 @@ def check(browser: Browser, root: Path, width: int) -> None:
         search_marks(page)
         reference_search(page)
         navigation(page, mobile)
+        search_order(page)
+        menus(page, mobile)
+        tablet(page)
+        tables_and_folds(page)
+        printed(page)
         model_bookmarks(page)
         renamed_headings(page)
         renumbered_captions(page)

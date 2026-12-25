@@ -636,3 +636,6 @@ html.dark .tid-column { border-color: color-mix(in srgb, var(--bar) 70%, white);
     .tid-msg[data-direction="self"] .tid-name { grid-column: 2; padding: 0 8px; }
     .tid-msg[data-direction="self"] .tid-no { margin-bottom: 30px; }
 }
+@media print {
+    .tid-column { print-color-adjust: exact; }
+}

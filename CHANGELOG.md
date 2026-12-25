@@ -1,13 +1,118 @@
 # Changelog
 
 Notable changes to TMHP are recorded in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package has not
-been tagged yet, so every change is listed under *Unreleased*. Each entry
-gives the date its change was merged into the main branch, and within each
-section entries are listed newest first by that date. The measurements
-behind a change are in its issue or pull request, not here.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version has a
+tag of its number, such as `v0.1.0`, and changes since the last tag are listed
+under *Unreleased*. The third number of a version rises with each version; the
+second rises instead when a version adds a major feature or removes a
+deprecated name. A version of either kind can change results, and its entries
+say which. Each entry gives the date its change was merged into the main
+branch, and within each section entries are listed newest first by that date.
+The measurements behind a change are in its issue or pull request, not here.
 
 ## Unreleased
+
+### Added
+
+- `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
+  each step, so the drawn volume no longer depends on the step
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). Read
+  at the step's start, as before and still without `dt_s`, a draw of 0.1 L/s
+  from 07:10 to 07:25 (90 L) came to 120 L in 10-minute steps and to nothing
+  in hourly ones. An entry that crosses midnight now raises `ValueError`,
+  there and in `calc_total_water_use_from_schedule`, which returned a negative
+  volume.
+- The five heat pump models warn at construction when `hp_capacity` is below
+  300 W ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25),
+  which looks like kilowatts typed for watts.
+
+### Changed
+
+- `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
+  the load of the running heat pump for `runtime_fraction [-]` of the step and
+  against the load that remains (a UV lamp) for the rest, and report the
+  averages ([#429](https://github.com/bet-lab/TMHP/pull/429), merged
+  2026-12-25). They had compared the array with the step-average load, so the
+  direct use grew with the time step: on the example day of the page *Solar
+  and battery variants* `E_pv_to_inv [W]` summed to 0.22, 0.30, 0.36 and
+  0.89 kWh with steps of 60, 300, 900 and 3600 s, and now sums to 0.20, 0.20,
+  0.20 and 0.18 kWh. The grid import was 3.45, 3.41, 3.36 and 2.76 kWh and is
+  3.45, 3.44, 3.45 and 3.38 kWh. The run is taken as the middle of the step,
+  and one step can now both charge and discharge the battery. Result keys keep
+  their names. `route_pv_ess` takes the optional `runtime_fraction` and
+  `E_load_off`; without them, and on a step the heat pump runs through or
+  rests through, it gives what it gave.
+- The names `tmhp` also answers at the top level, deprecated in 0.1.0, are
+  removed in 0.2.0 instead of the version after 0.1.0
+  ([#427](https://github.com/bet-lab/TMHP/pull/427), merged 2026-12-25).
+  Between tags the main branch carries the number of the next version, now
+  `0.1.1.dev0`, so pip replaces an installed 0.1.0 with it.
+
+### Fixed
+
+- The heating season on the page *Frost and defrost* is that of the current
+  model, which does not cycle
+  ([#379](https://github.com/bet-lab/TMHP/issues/379)). The table dated from
+  before on/off cycling was removed (#278). The study behind it,
+  `validation/frost_band_sensitivity/`, now meets a load below the least
+  continuous duty by cycling at that duty with a degradation coefficient of
+  0.25, and tables the season without a loss at the starts (`C_d = 0`) beside
+  it. The seasonal COP of the default ASHP in Denver, with a band of 3 K and
+  the humidity read from the dew point, is 3.88 (3.94 without that loss)
+  instead of 4.18. The effect of a band on the electricity changes by at most
+  0.8 percentage points. `seasonal.csv` and `seasonal_by_temperature.csv` have
+  the new columns `C_d`, `cycling_hours` and `cycling_load_kWh`, and a row for
+  each coefficient; `frosting_hours` counts the time the unit runs, so the
+  hours of a cycling bin count by the share of them it runs. No model result
+  changes.
+- Two threads that solve one model object get the results of a run in sequence
+  ([#289](https://github.com/bet-lab/TMHP/issues/289),
+  [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The
+  solves overwrote each other's state on the model: eight heating points of
+  the default ASHP in two threads came back with a COP more than 20 % off,
+  without an error, and `dT_superheat` could stay at 0 instead of 3 K
+  afterwards. `analyze_steady`, `analyze_dynamic`, `max_capacity`, `step`,
+  `operating_range`, the boilers' `postprocess_exergy` and the `system_update`
+  of `GroundSourceHeatPumpEmpirical` now hold a lock of the model, so a second
+  thread waits, and so does a copy or a pickle of the model. A process forked
+  while another thread solves the model raises `RuntimeError` when it uses
+  that model. Results of a single thread are bit-identical.
+- `GroundSourceHeatPumpBoiler` can be pickled after `analyze_dynamic`, so it
+  can be sent to a worker process
+  ([#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). It
+  raised `AttributeError`.
+- A solve no longer replaces `sys.stdout` and the warning filters of the
+  process while it tries smaller duties, solves the tank balance or builds the
+  borehole response ([#432](https://github.com/bet-lab/TMHP/pull/432), merged
+  2026-12-25). With two threads, each on its own boiler, both could stay
+  replaced: later output and warnings were lost. The page *Set up a model and
+  read results* says how to run cases in parallel.
+- `tmhp.weather.decompose_ghi_to_poa` reads times without a time zone as local
+  time in its `tz` ([#428](https://github.com/bet-lab/TMHP/pull/428), merged
+  2026-12-25). It had taken them as UTC, whatever `tz` was, without a warning:
+  a clear 20 March in Seoul gave a south plane at 35° 0.93 instead of 7.62
+  kWh/m². The table still comes back on the index it was given, and an index
+  with a time zone gives the same results as before. Data in UTC without a
+  time zone now need `tz="UTC"`. A time that a clock change skips or repeats
+  raises `ValueError`; data kept in standard time all year take a fixed offset
+  such as `tz="Etc/GMT+5"`. A series without a `DatetimeIndex` raises
+  `ValueError` instead of `AttributeError`. The documentation now says that
+  averages over an interval go in with the index at the middle of the
+  interval.
+- `analyze_dynamic` of ASHPB, GSHPB and WSHPB reads `I_DN_schedule` and
+  `I_dH_schedule` by position, like the other schedules
+  ([#428](https://github.com/bet-lab/TMHP/pull/428), merged 2026-12-25). The
+  `dni` and `dhi` columns of `decompose_ghi_to_poa` failed with `KeyError: 0`
+  under pandas 3, and a series whose integer labels were in another order was
+  read in that order.
+- `calibrate_compressor` raises `ValueError` with the reasons when the default
+  model solves no row of the catalogue
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). It
+  returned the default maps, as for a catalogue they already meet; a table
+  with its duties in kilowatts ended there. It also warns when every duty is
+  below 300 W.
+
+## 0.1.0 (2026-12-25)
 
 ### Added
 
@@ -426,20 +531,6 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
-- The heating season on the page *Frost and defrost* is that of the current
-  model, which does not cycle
-  ([#379](https://github.com/bet-lab/TMHP/issues/379), merged 2026-12-24). The
-  table dated from before on/off cycling was removed (#278). The study behind
-  it, `validation/frost_band_sensitivity/`, now meets a load below the least
-  continuous duty by cycling at that duty with a degradation coefficient of
-  0.25, and tables the season without a loss at the starts (`C_d = 0`) beside
-  it. The seasonal COP of the default ASHP in Denver, with a band of 3 K and the
-  humidity read from the dew point, is 3.88 (3.94 without that loss) instead of
-  4.18. The effect of a band on the electricity changes by at most 0.8
-  percentage points. `seasonal.csv` and `seasonal_by_temperature.csv` have the
-  new columns `C_d`, `cycling_hours` and `cycling_load_kWh`, and a row for each
-  coefficient; `frosting_hours` counts the time the unit runs, so the hours of a
-  cycling bin count by the share of them it runs. No model result changes.
 - A heating request above the nameplate gets the largest duty the freezing
   limit of the loop liquid allows, in GSHP, GSHPB and WSHPB
   ([#423](https://github.com/bet-lab/TMHP/issues/423), merged 2026-12-24). The

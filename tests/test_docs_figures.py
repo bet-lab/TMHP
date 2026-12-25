@@ -19,6 +19,9 @@ from typing import Any
 import pytest
 from scripts.data import _common, figures
 
+from tests import _chart_figures as chart_figures
+from tests._chart_figures import Drawn
+
 DOCS = Path(__file__).resolve().parents[1] / "docs/source"
 FILES = {path.stem: path for path in sorted((DOCS / "_static/data/figures").glob("*.json"))}
 #: The colours ``chart.css`` defines, by the quantity they stand for.
@@ -57,6 +60,101 @@ def test_every_chart_has_its_script_its_data_and_a_description(page: str, kind: 
     assert (DOCS / f"_static/js/widgets/{kind}.js").is_file()
     assert options["data"] in FILES
     assert options["alt"].endswith("."), "the description is a sentence"
+
+
+#: Figures of a description that its chart does not show: what the run was asked for, and what is known elsewhere.
+GIVEN = {
+    "charge-over-time": {"4.7 kW"},  # the smallest continuous duty; the last step runs at it for a part of its time
+    "condensing-limits": {"7 K"},  # between the limit and the cut-out
+    "fan-power": {"42 %"},  # where the curve reaches its floor; test_docs_operating_map.py reads it from the curve
+    "frost-band": {"−20 °C"},  # where the curves part, by eye
+    "ground-fields": {"4", "9", "25"},  # boreholes of the fields that the chart names 2 × 2, 3 × 3 and 5 × 5
+    "ground-flow-power": {"25 L/min"},  # where the curve flattens, by eye
+    "loop-liquid-limit": {"50 °C"},  # the tank
+    "loop-liquids": {"3 K"},  # between the limit and the freezing point
+    "part-load-certified": {"14825", "80 %"},  # the standard; from the 10th to the 90th percentile
+    "pv-battery-day": {"10 m²", "10:00"},  # the array; the hour before which the battery is full
+    "request-and-delivery": {"55 °C", "−12 °C"},  # the tank and the outdoor air
+}
+
+
+def _drawn(name: str) -> Drawn:
+    return Drawn([_payload(name), *map(_payload, _payload(name).get("maps", []))])
+
+
+@pytest.mark.parametrize(
+    ("page", "kind", "options"), _charts(), ids=lambda value: value.get("data", "") if isinstance(value, dict) else ""
+)
+def test_the_figures_of_a_description_are_in_the_chart(page: str, kind: str, options: dict[str, str]) -> None:
+    """The text a screen reader reads follows the data when a default moves."""
+    name = options["data"]
+    absent = set(_drawn(name).absent(options["alt"]))
+    assert absent == GIVEN.get(name, set()), f"{page}: the description of {name} says this, and the chart does not"
+
+
+@pytest.mark.parametrize(
+    ("name", "said", "wrong"),
+    [
+        ("operating-map-ashp", r"\S+ kW at 10 °C", "6.7 kW at 10 °C"),
+        ("operating-map-ashp", r"\S+ kW at −15 °C", "5.4 kW at −15 °C"),
+        ("parity-ashpb", r"\S+ % at −15 °C", "+3.2 % at −15 °C"),
+        ("parity-groups", r"Daikin \S+", "Daikin +9.3"),
+        ("ground-fields", r"2, 4, 9 and 25", "3, 7, 11 and 17"),
+        # Beside these stands the height of a level line: the discharge gas at its limit, a floor, a pump that is off.
+        ("discharge-steps", r"between \d+ and \d+ °C", "between 45 and 48 °C"),
+        ("discharge-steps", r"up to \d+ °C", "up to 40 °C"),
+        ("fan-power", r"to \d+ % at half", "to 40 % at half"),
+        ("fan-power", r"below about \d+ %", "below about 20 %"),
+        ("ground-cycling", r"\d+ minutes on and \d+ minutes off", "50 minutes on and 90 minutes off"),
+        ("loop-hour", r"in \d+ minutes", "in 45 minutes"),
+        # The tank is at the temperature of the clause before, "to 58 °C at once, the second starts at".
+        ("first-day", r"starts at \d+:\d+", "starts at 22:42"),
+    ],
+)
+def test_a_figure_the_chart_does_not_have_is_found(name: str, said: str, wrong: str) -> None:
+    """``said`` is a pattern: the figures of the descriptions move with the defaults."""
+    (description,) = (options["alt"] for *_, options in _charts() if options["data"] == name)
+    changed, count = re.subn(said, wrong, description)
+    assert count == 1 and changed != description
+    assert set(_drawn(name).absent(changed)) != GIVEN.get(name, set())
+
+
+def test_a_description_can_name_every_unit_of_the_charts() -> None:
+    """A unit that is not among ``UNITS`` reads as none, and the figure before it meets no number of the chart."""
+    written = set()
+    for data in map(_payload, FILES):
+        axes = data.get("x", {})
+        items = [*(axes if isinstance(axes, list) else [axes]), *data.get("panels", [])]
+        written |= {item["unit"] for item in (*items, data.get("y", {}), data.get("time", {})) if item.get("unit")}
+        table = data.get("table", {})
+        heads = [*table.get("columns", []), *(str(row[0]) for row in table.get("rows", []))]
+        written |= {unit for head in heads for unit in re.findall(r"\[([^\]]+)\]$", head)}
+    assert len(written) > 20
+    for unit in sorted(written):
+        (figure,) = chart_figures.figures(f"It is 5 {unit}.")
+        assert figure.unit == chart_figures.unit_of(unit), unit
+    for time in ("second", "minute", "hour", "day", "week", "year"):
+        one, several = chart_figures.figures(f"It takes 1 {time} or 5 {time}s.")
+        assert one.unit == several.unit and one.unit[0] == "h", time
+
+
+def test_most_wrong_figures_are_found() -> None:
+    """A figure can meet another number of its quantity by chance, a whole one above all. Of the figures of all
+    descriptions, each moved by a tenth up and down, five in six are found."""
+    found = moved = 0
+    for *_, options in _charts():
+        drawn, text, given = _drawn(options["data"]), options["alt"], GIVEN.get(options["data"], set())
+        for figure in chart_figures.figures(text):
+            shown = re.search(r"\d[\d,]*(?:\.\d+)?", figure.text)
+            if shown is None or ":" in figure.text:
+                continue
+            digits = len(shown[0].partition(".")[2])
+            size = float(shown[0].replace(",", ""))
+            for wrong in (size + max(0.1 * size, 10.0**-digits), size - max(0.1 * size, 10.0**-digits)):
+                changed = figure.text.replace(shown[0], f"{abs(wrong):.{digits}f}")
+                moved += 1
+                found += set(drawn.absent(text[: figure.start] + changed + text[figure.end :])) != given
+    assert moved > 700 and found / moved > 5 / 6
 
 
 def test_no_two_charts_share_a_name() -> None:

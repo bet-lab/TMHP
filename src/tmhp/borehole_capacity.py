@@ -99,6 +99,7 @@ from __future__ import annotations
 
 import math
 import warnings
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from typing import Any
@@ -758,6 +759,10 @@ class _PiecewiseLinear:
         return np.asarray(((self._cum[k_b] - self._cum[k_a]) + (loc_b - loc_a)) / dt)
 
 
+#: Collects the note of an unresolved fluid transit instead of warning (:func:`configure_borehole_dynamics`).
+_TRANSIT_NOTES: ContextVar[list[str] | None] = ContextVar("tmhp_transit_notes", default=None)
+
+
 class DynamicGFunction:
     """g-function with borehole heat capacity and short-time response.
 
@@ -831,11 +836,12 @@ class DynamicGFunction:
                     else f"the loop temperature difference alone, H / (2 m c_p) = {float(H) / (2.0 * float(m_cp)):.3g} "
                     f"m.K/W, is not below R_b = {self.R_b:.3g} m.K/W (very low flow)"
                 )
-                warnings.warn(
-                    f"fluid transit is not resolved, the fluid is one node: {reason}",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
+                message = f"fluid transit is not resolved, the fluid is one node: {reason}"
+                notes = _TRANSIT_NOTES.get()
+                if notes is None:
+                    warnings.warn(message, RuntimeWarning, stacklevel=2)
+                else:
+                    notes.append(message)
         self._managed = all(hasattr(g_field, name) for name in ("x", "y", "ensure_horizon", "n_builds"))
         if not self._managed:
             if t_max_s is None or not (math.isfinite(t_max_s) and t_max_s > self.T_JOIN):
@@ -1239,22 +1245,22 @@ def configure_borehole_dynamics(model: Any, requested: bool | None, *, injected_
         )
     else:
         before = (model._gfunc_interp, getattr(model, "_ground_coupler", None))
+        notes: list[str] = []
+        token = _TRANSIT_NOTES.set(notes)
         try:
-            with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always")
-                dynamic = enable_borehole_dynamics(model)
+            dynamic = enable_borehole_dynamics(model)
         except ValueError as exc:
             obstacle = f"the borehole section cannot be mapped: {exc}"
         else:
             if dynamic.transit_time is not None:
-                for w in caught:
-                    warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
                 return
             # Not calibrated (the constructor warned why): back to the steady borehole.
             model._gfunc_interp = before[0]
             if before[1] is not None:
                 model._ground_coupler = before[1]
-            obstacle = "; ".join(str(w.message) for w in caught) or "fluid transit is not resolved"
+            obstacle = "; ".join(notes) or "fluid transit is not resolved"
+        finally:
+            _TRANSIT_NOTES.reset(token)
     if requested:
         raise ValueError(f"borehole_dynamics=True cannot be used here: {obstacle}")
     record_borehole_dynamics(model, None, obstacle)

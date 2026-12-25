@@ -15,8 +15,9 @@ history at commit `7a3a9436`). The axes were chosen in #218. BITZER data are not
 `ossorio_thesis_r290_134.csv` holds 134 measured points of a 46 cm3/rev R290 scroll compressor at
 30, 50, 70, 90 and 110 rev/s with a superheat of about 10 K.
 
-- **Source:** R. Ossorio, PhD thesis, Universitat Politecnica de Valencia, Appendix 1, PDF pp. 244-252,
-  extracted row by row. Page and row numbers are in the CSV.
+- **Source:** R. J. Ossorio Santiago, *Modelling of Heat Pumps Working with Variable-Speed Compressors*,
+  PhD thesis, Universitat Politecnica de Valencia, 2024, doi:10.4995/Thesis/10251/203104, Appendix 1,
+  PDF pp. 244-252, extracted row by row. Page and row numbers are in the CSV.
 - **Same tests as:** Compressor A of Ossorio & Navarro-Peris (2023), Appl. Therm. Eng. 230:120725.
 - **Correlations fitted to these data:** Ossorio, Marchante-Avellaneda & Navarro-Peris (2024),
   Appl. Therm. Eng. 244:122666, which reports 133 points. The 2026-11-01 PR-N quadratic of #90 was

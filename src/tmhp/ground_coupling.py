@@ -71,6 +71,7 @@ from __future__ import annotations
 import inspect
 import math
 from collections.abc import Callable
+from functools import partial
 from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
@@ -419,6 +420,10 @@ def _accepts(method: Any, name: str) -> bool:
     return any(p.name == name or p.kind is inspect.Parameter.VAR_KEYWORD for p in params)
 
 
+def _window_rise(preview: Callable[..., float], n: int, time_arr: np.ndarray, q_run: float, window_s: float) -> float:
+    return float(preview(n, time_arr, q_run, window_s=window_s))
+
+
 def run_window_preview(coupler: Any) -> Callable[[int, np.ndarray, float, float], float] | None:
     """``coupler``'s run-window preview ``(n, time_arr, q_run, window_s) -> rise``, or ``None``.
 
@@ -437,10 +442,7 @@ def run_window_preview(coupler: Any) -> Callable[[int, np.ndarray, float, float]
     if preview is None or not getattr(coupler, "fluid_referenced", False) or not _accepts(preview, "window_s"):
         return None
 
-    def window(n: int, time_arr: np.ndarray, q_run: float, window_s: float) -> float:
-        return float(preview(n, time_arr, q_run, window_s=window_s))
-
-    return window
+    return partial(_window_rise, preview)
 
 
 def physical_wall_rise(coupler: Any, n: int, time_arr: np.ndarray, rise: float) -> float:

@@ -32,6 +32,7 @@ from . import calc_util as cu
 from ._air_exergy import _NotARow
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import warn_deprecated_arguments
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import FLOOR_MATCH_RTOL, OBJ_ABOVE_REQUEST, over_delivers, specific_energy_objective
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
@@ -491,6 +492,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     _RATING_FAMILY = "ASHP"
     _RATING_DEFAULT_MODE = "cooling"
 
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
+
     def __init__(
         self,
         # 1. Refrigerant / cycle / compressor -----------
@@ -538,9 +542,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         #
         # 30 K is the box the catalogue parity runs have always used, and the
         # one a default machine needs. At the rating points the coils are dry,
-        # so the nameplate is all sensible heat, and at the largest airflow indoor units publish
-        # (150-160 m3/h per kW from 9 kW up, tmhp.default_inputs) the room air
-        # changes by about 20 K at nameplate capacity. With an upper bound of
+        # so the nameplate is all sensible heat, and at the default airflow of a wall-mounted unit
+        # (157 m3/h per kW at 9 kW, 123 at 50 kW; tmhp.default_inputs) the room air
+        # changes by 19 to 24 K at nameplate capacity. With an upper bound of
         # 20 K the bound itself was the limit at the rating point: a default
         # 15 kW unit delivered 89 % of its nameplate at 35/27 degC and 76 % at
         # -7/20 degC. At 30 K every default unit from 1.5 to 50 kW, of either
@@ -3344,6 +3348,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             return BINDING_CYCLE
         return self._ENVELOPE_BINDING.get(reason or "", "cycle_invalid")
 
+    @serialized
     def max_capacity(
         self,
         T0: float,
@@ -4031,6 +4036,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Steady-state analysis
     # =============================================================
 
+    @serialized
     @steady_notice(delivered_key="Q_ref_iu [W]")
     @steady_envelope()
     def analyze_steady(
@@ -4921,6 +4927,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Dynamic simulation
     # =============================================================
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,

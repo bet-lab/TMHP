@@ -2,7 +2,7 @@
 
 Until #302 ``tmhp/__init__.py`` star-imported eleven support modules, so that ``tmhp.K2C`` worked beside
 ``tmhp.calc_util.K2C``. The public names are ``tmhp.__all__`` and the module paths; the names below answer
-with a :class:`DeprecationWarning` and are removed in the release after 0.1.0. The list is closed: a name
+with a :class:`DeprecationWarning` and are removed in version 0.2.0. The list is closed: a name
 added to a module is not added here.
 """
 
@@ -92,6 +92,6 @@ DEPRECATED_NAMES: dict[str, str] = {
 def deprecated_name_message(name: str) -> str:
     """The warning text for ``tmhp.<name>``."""
     return (
-        f"tmhp.{name} is deprecated at the top level and will be removed in the release after 0.1.0; "
+        f"tmhp.{name} is deprecated at the top level and will be removed in version 0.2.0; "
         f"use tmhp.{DEPRECATED_NAMES[name]}.{name} instead."
     )

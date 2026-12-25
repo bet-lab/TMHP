@@ -9,14 +9,15 @@ returned an empty/None result. These wrappers keep the call sites readable.
 from __future__ import annotations
 
 import math
-import warnings
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
+from typing import Any
 
+import numpy as np
 from scipy.optimize import brentq
 
 __all__ = [
-    "ignore_minpack_progress_warning",
+    "quiet_floating_point",
     "safe_float_attr",
     "specific_energy_objective",
     "operating_point_objective",
@@ -33,22 +34,17 @@ __all__ = [
 
 
 @contextmanager
-def ignore_minpack_progress_warning() -> Iterator[None]:
-    """Keep MINPACK slow-progress diagnostics from changing solver semantics.
+def quiet_floating_point() -> Iterator[None]:
+    """Run a trial solve without NumPy's floating-point warnings.
 
-    SciPy's ``fsolve`` can emit a RuntimeWarning that the iteration is not
-    making good progress while still returning the trajectory accepted by the
-    legacy model. When callers run with warnings promoted to errors, that
-    diagnostic becomes an exception and broad fallback handlers can take a
-    different numerical path. Suppressing only this known MINPACK diagnostic
-    keeps warnings-as-errors from changing accepted model outputs.
+    Only the kinds NumPy would warn about are switched off, so an error the
+    caller asked NumPy to raise is still raised. ``np.errstate`` holds for the
+    current thread only; ``warnings.catch_warnings()`` changes the filters of
+    the whole process, and two threads that leave it out of order leave the
+    wrong filters behind.
     """
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message="The iteration is not making good progress.*",
-            category=RuntimeWarning,
-        )
+    modes: Any = {kind: "ignore" if mode == "warn" else mode for kind, mode in np.geterr().items()}
+    with np.errstate(**modes):
         yield
 
 

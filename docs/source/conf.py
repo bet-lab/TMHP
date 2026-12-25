@@ -55,6 +55,7 @@ extensions = [
     "api_folds",
     "line_breaks",
     "number_columns",
+    "index_anchors",
 ]
 
 autosummary_generate = True

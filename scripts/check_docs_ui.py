@@ -315,15 +315,16 @@ SOUGHT = {
 
 
 def search_order(page: Page) -> None:
-    """A full-text search for a main subject starts with the page about it, and the entry opens under its heading."""
+    """A full-text search for a main subject starts with the page about it, quotes it and opens it at its heading."""
     from playwright.sync_api import expect
 
     for query, name in SOUGHT.items():
         page.goto(BASE + f"search.html?q={query}")
         first = page.locator("#search-results li a").first
         expect(first).to_have_attribute("href", re.compile(rf"{re.escape(name)}\.html"))
-    page.goto(BASE + "concepts/shared/tank.html#index-0")
-    expect(page.locator("h1")).to_be_in_viewport()
+        expect(page.locator("#search-results li").first.locator("p.context")).not_to_be_empty()
+    first.click()
+    expect(page.locator(":target h1")).to_be_in_viewport()
 
 
 def menus(page: Page, mobile: bool) -> None:

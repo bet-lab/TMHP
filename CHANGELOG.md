@@ -1,13 +1,125 @@
 # Changelog
 
 Notable changes to TMHP are recorded in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package has not
-been tagged yet, so every change is listed under *Unreleased*. Each entry
-gives the date its change was merged into the main branch, and within each
-section entries are listed newest first by that date. The measurements
-behind a change are in its issue or pull request, not here.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version has a
+tag of its number, such as `v0.1.0`, and changes since the last tag are listed
+under *Unreleased*. The third number of a version rises with each version; the
+second rises instead when a version adds a major feature or removes a
+deprecated name. A version of either kind can change results, and its entries
+say which. Each entry gives the date its change was merged into the main
+branch, and within each section entries are listed newest first by that date.
+The measurements behind a change are in its issue or pull request, not here.
 
 ## Unreleased
+
+### Added
+
+- `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
+  each step, so the drawn volume no longer depends on the step
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). Read
+  at the step's start, as before and still without `dt_s`, a draw of 0.1 L/s
+  from 07:10 to 07:25 (90 L) came to 120 L in 10-minute steps and to nothing
+  in hourly ones. An entry that crosses midnight now raises `ValueError`,
+  there and in `calc_total_water_use_from_schedule`, which returned a negative
+  volume.
+- The five heat pump models warn at construction when `hp_capacity` is below
+  300 W ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25),
+  which looks like kilowatts typed for watts.
+
+### Changed
+
+- `AirSourceHeatPump` cools room air at 47 % relative humidity where no
+  `RH_room` (`RH_room_schedule` in `analyze_dynamic`) is given; it used a dry
+  indoor coil ([#248](https://github.com/bet-lab/TMHP/issues/248)). 47 % is the
+  indoor air of the EN 14511-2 standard rating condition, 27 °C dry bulb and
+  19 °C wet bulb, and is held at any room temperature. It applies to
+  `analyze_steady`, `max_capacity`, `analyze_dynamic` and `operating_range`.
+  The default 4 kW unit at 35 °C outdoor and a 27 °C room carries 4 kW with a
+  sensible heat ratio of 0.85 and a system COP of 4.29 instead of 1.00 and
+  3.99, and its ceiling is 7.90 instead of 6.62 kW. The smallest cooling
+  request that runs is larger, so a small request can now be off: 1.0 kW there.
+  Where the coil removes water, `Xc_iu_hx [W]`, `X_eff_iu_hx [-]` and
+  `X_eff_sys [-]` are NaN: at requests above 3.03 kW and below 1.46 kW there.
+  `RH_room=0` gives the former results. Heating and cooling with a given
+  humidity do not change. A row says where its humidity comes from in the new
+  key `RH_room_source` (`"given"` or `"default"`).
+- The air-to-air catalogue comparison runs each cooling row at the indoor wet
+  bulb its catalogue prints instead of with a dry coil
+  ([#248](https://github.com/bet-lab/TMHP/issues/248)): the COP bias of the 180
+  Daikin cooling rows is −3.1 instead of −12.8 %. A cooling row without a wet
+  bulb is refused. The results name the humidity in the column `rh_room`, and
+  their `cop_basis` is `final_indoor_air_total` instead of
+  `final_indoor_air_sensible`.
+- `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
+  the load of the running heat pump for `runtime_fraction [-]` of the step and
+  against the load that remains (a UV lamp) for the rest, and report the
+  averages ([#429](https://github.com/bet-lab/TMHP/pull/429), merged
+  2026-12-25). They had compared the array with the step-average load, so the
+  direct use grew with the time step: on the example day of the page *Solar
+  and battery variants* `E_pv_to_inv [W]` summed to 0.22, 0.30, 0.36 and
+  0.89 kWh with steps of 60, 300, 900 and 3600 s, and now sums to 0.20, 0.20,
+  0.20 and 0.18 kWh. The grid import was 3.45, 3.41, 3.36 and 2.76 kWh and is
+  3.45, 3.44, 3.45 and 3.38 kWh. The run is taken as the middle of the step,
+  and one step can now both charge and discharge the battery. Result keys keep
+  their names. `route_pv_ess` takes the optional `runtime_fraction` and
+  `E_load_off`; without them, and on a step the heat pump runs through or
+  rests through, it gives what it gave.
+- The names `tmhp` also answers at the top level, deprecated in 0.1.0, are
+  removed in 0.2.0 instead of the version after 0.1.0
+  ([#427](https://github.com/bet-lab/TMHP/pull/427), merged 2026-12-25).
+  Between tags the main branch carries the number of the next version, now
+  `0.1.1.dev0`, so pip replaces an installed 0.1.0 with it.
+
+### Fixed
+
+- Two threads that solve one model object get the results of a run in sequence
+  ([#289](https://github.com/bet-lab/TMHP/issues/289),
+  [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The
+  solves overwrote each other's state on the model: eight heating points of
+  the default ASHP in two threads came back with a COP more than 20 % off,
+  without an error, and `dT_superheat` could stay at 0 instead of 3 K
+  afterwards. `analyze_steady`, `analyze_dynamic`, `max_capacity`, `step`,
+  `operating_range`, the boilers' `postprocess_exergy` and the `system_update`
+  of `GroundSourceHeatPumpEmpirical` now hold a lock of the model, so a second
+  thread waits, and so does a copy or a pickle of the model. A process forked
+  while another thread solves the model raises `RuntimeError` when it uses
+  that model. Results of a single thread are bit-identical.
+- `GroundSourceHeatPumpBoiler` can be pickled after `analyze_dynamic`, so it
+  can be sent to a worker process
+  ([#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). It
+  raised `AttributeError`.
+- A solve no longer replaces `sys.stdout` and the warning filters of the
+  process while it tries smaller duties, solves the tank balance or builds the
+  borehole response ([#432](https://github.com/bet-lab/TMHP/pull/432), merged
+  2026-12-25). With two threads, each on its own boiler, both could stay
+  replaced: later output and warnings were lost. The page *Set up a model and
+  read results* says how to run cases in parallel.
+- `tmhp.weather.decompose_ghi_to_poa` reads times without a time zone as local
+  time in its `tz` ([#428](https://github.com/bet-lab/TMHP/pull/428), merged
+  2026-12-25). It had taken them as UTC, whatever `tz` was, without a warning:
+  a clear 20 March in Seoul gave a south plane at 35° 0.93 instead of 7.62
+  kWh/m². The table still comes back on the index it was given, and an index
+  with a time zone gives the same results as before. Data in UTC without a
+  time zone now need `tz="UTC"`. A time that a clock change skips or repeats
+  raises `ValueError`; data kept in standard time all year take a fixed offset
+  such as `tz="Etc/GMT+5"`. A series without a `DatetimeIndex` raises
+  `ValueError` instead of `AttributeError`. The documentation now says that
+  averages over an interval go in with the index at the middle of the
+  interval.
+- `analyze_dynamic` of ASHPB, GSHPB and WSHPB reads `I_DN_schedule` and
+  `I_dH_schedule` by position, like the other schedules
+  ([#428](https://github.com/bet-lab/TMHP/pull/428), merged 2026-12-25). The
+  `dni` and `dhi` columns of `decompose_ghi_to_poa` failed with `KeyError: 0`
+  under pandas 3, and a series whose integer labels were in another order was
+  read in that order.
+- `calibrate_compressor` raises `ValueError` with the reasons when the default
+  model solves no row of the catalogue
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). It
+  returned the default maps, as for a catalogue they already meet; a table
+  with its duties in kilowatts ended there. It also warns when every duty is
+  below 300 W.
+
+## 0.1.0 (2026-12-25)
 
 ### Added
 
@@ -26,29 +138,6 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
-- `AirSourceHeatPump` cools room air at 47 % relative humidity where no
-  `RH_room` (`RH_room_schedule` in `analyze_dynamic`) is given; it used a dry
-  indoor coil ([#248](https://github.com/bet-lab/TMHP/issues/248), merged
-  2026-12-24). 47 % is the indoor air of the EN 14511-2 standard rating
-  condition, 27 °C dry bulb and 19 °C wet bulb, and is held at any room
-  temperature. It applies to `analyze_steady`, `max_capacity`,
-  `analyze_dynamic` and `operating_range`. The default 4 kW unit at 35 °C
-  outdoor and a 27 °C room carries 4 kW with a sensible heat ratio of 0.85 and
-  a system COP of 4.29 instead of 1.00 and 3.99, and its ceiling is 7.90
-  instead of 6.62 kW. The smallest cooling request that runs is larger, so a
-  small request can now be off: 1.0 kW there. Where the coil removes water,
-  `Xc_iu_hx [W]`, `X_eff_iu_hx [-]` and `X_eff_sys [-]` are NaN: at requests
-  above 3.03 kW and below 1.46 kW there. `RH_room=0` gives the former results.
-  Heating and cooling with a given humidity do not change. A row says where its
-  humidity comes from in the new key `RH_room_source` (`"given"` or
-  `"default"`).
-- The air-to-air catalogue comparison runs each cooling row at the indoor wet
-  bulb its catalogue prints instead of with a dry coil
-  ([#248](https://github.com/bet-lab/TMHP/issues/248), merged 2026-12-24): the
-  COP bias of the 180 Daikin cooling rows is −3.1 instead of −12.8 %. A cooling
-  row without a wet bulb is refused. The results name the humidity in the
-  column `rh_room`, and their `cop_basis` is `final_indoor_air_total` instead
-  of `final_indoor_air_sensible`.
 - TMHP requires dartwork-mpl 0.11.0 or later instead of 0.7.1 up to 0.8
   ([#350](https://github.com/bet-lab/TMHP/issues/350), merged 2026-12-22).
   The compressor figures show the same data; their margins, panel gaps and

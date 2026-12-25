@@ -1,3 +1,5 @@
+.. index:: ! borehole, ! bore field
+
 ===================================
 Bore fields and pipe configurations
 ===================================

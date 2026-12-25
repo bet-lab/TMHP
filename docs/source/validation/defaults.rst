@@ -1,3 +1,5 @@
+.. index:: ! heat exchanger UA, ! UA, ! heat exchanger size
+
 ============================
 Where the defaults come from
 ============================
@@ -144,8 +146,8 @@ lies outside the data.
           - ``default_inputs.compressor_displacement``
         * - Compressor efficiency
           - 134 measured points of a 46 cm³/rev R290 scroll at 30 to 110 rev/s
-            (Ossorio's PhD thesis, Appendix 1; Compressor A of Ossorio &
-            Navarro-Peris, 2023), power of compressor and inverter together.
+            (`Ossorio's PhD thesis <https://doi.org/10.4995/Thesis/10251/203104>`_,
+            Appendix 1; Compressor A of Ossorio & Navarro-Peris, 2023), power of compressor and inverter together.
             10-fold cross-validated RMSE 0.0080 (:math:`\eta_v`), 0.0221
             (:math:`\eta_{ov}`) and 0.0129 (:math:`f_{loss}`)
           - ``validation/coefficients/ossorio-r290-2026-11-30/``
@@ -472,12 +474,12 @@ such a machine, pass ``V_cmp_ref`` and ``rps_max``.
           - R410A
         * - 9 kW
           - 33.6 rev/s
-          - 32.8
-          - 36.2
+          - 32.8 rev/s
+          - 36.2 rev/s
         * - 12 kW
-          - 44.9
-          - 43.7
-          - 48.3
+          - 44.9 rev/s
+          - 43.7 rev/s
+          - 48.3 rev/s
 
     — at a fixed capacity the three refrigerants agree within 5 %. The physics
     carries the fluid dependence on its own. The scatter that remains is the

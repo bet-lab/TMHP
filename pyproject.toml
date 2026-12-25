@@ -1,6 +1,6 @@
 [project]
 name = "tmhp"
-version = "0.1.0"
+version = "0.1.1.dev0"
 description = "tmhp — Thermodynamic Models for Heat Pumps: a general-purpose, physics-based heat pump modeling library for air-source, ground-source, and water-source systems"
 readme = "README.md"
 authors = [

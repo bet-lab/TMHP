@@ -107,9 +107,7 @@ flow-dependent ``R_b``) keep the properties of water, see
 
 from __future__ import annotations
 
-import contextlib
 import inspect
-import io
 import math
 import re
 import warnings
@@ -118,6 +116,7 @@ from dataclasses import dataclass
 from functools import wraps
 from typing import Any, TypeVar, cast
 
+from ._opt_utils import quiet_floating_point
 from .compressor_envelope import CONTROL_KEY, QUALITY_KEY, SUPERHEAT_KEY
 from .constants import c_w, k_w, mu_w, rho_w, water_viscosity
 from .operating_limits import note_refusal
@@ -530,8 +529,7 @@ def limit_duty_to_source_freeze(
         return refuse(DETAIL_INLET)
 
     def quiet(q: float) -> dict:
-        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
-            warnings.simplefilter("ignore")
+        with quiet_floating_point():
             out = solve(q)
         return out if isinstance(out, dict) else {}
 

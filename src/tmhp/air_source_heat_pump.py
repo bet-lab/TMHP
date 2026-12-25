@@ -32,6 +32,7 @@ from . import calc_util as cu
 from ._air_exergy import _NotARow
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import warn_deprecated_arguments
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import FLOOR_MATCH_RTOL, OBJ_ABOVE_REQUEST, over_delivers, specific_energy_objective
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
@@ -506,6 +507,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
     _RATING_FAMILY = "ASHP"
     _RATING_DEFAULT_MODE = "cooling"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,
@@ -3370,6 +3374,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             return BINDING_CYCLE
         return self._ENVELOPE_BINDING.get(reason or "", "cycle_invalid")
 
+    @serialized
     def max_capacity(
         self,
         T0: float,
@@ -4059,6 +4064,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Steady-state analysis
     # =============================================================
 
+    @serialized
     @steady_notice(delivered_key="Q_ref_iu [W]")
     @steady_envelope()
     def analyze_steady(
@@ -4955,6 +4961,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Dynamic simulation
     # =============================================================
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,

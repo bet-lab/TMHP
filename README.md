@@ -112,7 +112,15 @@ Each concrete model in the [next section](#models) is a fixed, code-backed combi
 
 ## Installation
 
-Requires Python ≥ 3.12 and the [`uv`](https://github.com/astral-sh/uv) package manager.
+Requires Python ≥ 3.12. TMHP is not on PyPI; install it with pip from this repository:
+
+```bash
+python -m pip install "git+https://github.com/bet-lab/TMHP.git"
+```
+
+Add a tag or commit after `.git`, such as `@v0.1.0`, to keep one version. To reproduce the published catalogue results, add `"coolprop==7.2.0"` to the command. The [installation guide](https://bet-lab.github.io/TMHP/getting-started/installation.html) shows how to replace an installed copy, because pip keeps one that has the same version number.
+
+To run the examples and tests or to change the code, clone the repository and install it with the [`uv`](https://github.com/astral-sh/uv) package manager:
 
 ```bash
 git clone https://github.com/bet-lab/TMHP.git
@@ -451,7 +459,7 @@ tmhp/
 
 ## Cite
 
-If you use this library in academic work, please cite the validation paper:
+If you use this library in academic work, please cite the validation paper and give the tagged version you used, or the commit if it has no tag:
 
 ```bibtex
 @article{Jo2026Thermodynamic,
@@ -474,7 +482,7 @@ If you use this library in academic work, please cite the validation paper:
 
 ## License
 
-MIT License © 2025 betlab (Habin Jo, Wonjun Choi). See [`LICENSE`](LICENSE) for the full text.
+MIT License © 2025 betlab (Habin Jo, Wonjun Choi). See [`LICENSE`](LICENSE) for the full text. It does not cover the numbers under `validation/` that come from other publishers' catalogues, papers and reports, nor the fonts and scripts of others in the documentation; [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) lists both.
 
 ---
 

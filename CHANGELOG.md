@@ -1,13 +1,40 @@
 # Changelog
 
 Notable changes to TMHP are recorded in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package has not
-been tagged yet, so every change is listed under *Unreleased*. Each entry
-gives the date its change was merged into the main branch, and within each
-section entries are listed newest first by that date. The measurements
-behind a change are in its issue or pull request, not here.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version has a
+tag of its number, such as `v0.1.0`, and changes since the last tag are listed
+under *Unreleased*. The third number of a version rises with each version; the
+second rises instead when a version adds a major feature or removes a
+deprecated name. A version of either kind can change results, and its entries
+say which. Each entry gives the date its change was merged into the main
+branch, and within each section entries are listed newest first by that date.
+The measurements behind a change are in its issue or pull request, not here.
 
 ## Unreleased
+
+### Changed
+
+- `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
+  the load of the running heat pump for `runtime_fraction [-]` of the step and
+  against the load that remains (a UV lamp) for the rest, and report the
+  averages ([#429](https://github.com/bet-lab/TMHP/pull/429), merged
+  2026-12-25). They had compared the array with the step-average load, so the
+  direct use grew with the time step: on the example day of the page *Solar
+  and battery variants* `E_pv_to_inv [W]` summed to 0.22, 0.30, 0.36 and
+  0.89 kWh with steps of 60, 300, 900 and 3600 s, and now sums to 0.20, 0.20,
+  0.20 and 0.18 kWh. The grid import was 3.45, 3.41, 3.36 and 2.76 kWh and is
+  3.45, 3.44, 3.45 and 3.38 kWh. The run is taken as the middle of the step,
+  and one step can now both charge and discharge the battery. Result keys keep
+  their names. `route_pv_ess` takes the optional `runtime_fraction` and
+  `E_load_off`; without them, and on a step the heat pump runs through or
+  rests through, it gives what it gave.
+- The names `tmhp` also answers at the top level, deprecated in 0.1.0, are
+  removed in 0.2.0 instead of the version after 0.1.0
+  ([#427](https://github.com/bet-lab/TMHP/pull/427), merged 2026-12-25).
+  Between tags the main branch carries the number of the next version, now
+  `0.1.1.dev0`, so pip replaces an installed 0.1.0 with it.
+
+## 0.1.0 (2026-12-25)
 
 ### Added
 
@@ -26,19 +53,6 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
-- `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
-  the load of the running heat pump for `runtime_fraction [-]` of the step and
-  against the load that remains (a UV lamp) for the rest, and report the
-  averages. They had compared the array with the step-average load, so the
-  direct use grew with the time step: on the example day of the page *Solar
-  and battery variants* `E_pv_to_inv [W]` summed to 0.22, 0.30, 0.36 and
-  0.89 kWh with steps of 60, 300, 900 and 3600 s, and now sums to 0.20, 0.20,
-  0.20 and 0.18 kWh. The grid import was 3.45, 3.41, 3.36 and 2.76 kWh and is
-  3.45, 3.44, 3.45 and 3.38 kWh. The run is taken as the middle of the step,
-  and one step can now both charge and discharge the battery. Result keys keep
-  their names. `route_pv_ess` takes the optional `runtime_fraction` and
-  `E_load_off`; without them, and on a step the heat pump runs through or
-  rests through, it gives what it gave.
 - TMHP requires dartwork-mpl 0.11.0 or later instead of 0.7.1 up to 0.8
   ([#350](https://github.com/bet-lab/TMHP/issues/350), merged 2026-12-22).
   The compressor figures show the same data; their margins, panel gaps and

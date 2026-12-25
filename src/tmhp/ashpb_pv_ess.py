@@ -5,7 +5,8 @@ the subsystems are pure physics):
 
 1. PV generation  → ``pv.calc_performance()`` (array output ``E_pv_out``, then the
    charge controller: ``E_ctrl_out = eta_ctrl · E_pv_out``)
-2. DC routing of ``E_ctrl_out``:
+2. DC routing of ``E_ctrl_out``, against the load while the heat pump runs and against
+   the load while it rests (``runtime_fraction [-]``), averaged over the step:
 
    - PV surplus → ``ess.charge()``; leftover → dump
    - PV deficit → ``ess.discharge()``; leftover → grid import
@@ -36,6 +37,7 @@ import math
 
 import pandas as pd
 
+from ._model_lock import serialized
 from ._validation import validate_ctor
 from .air_source_heat_pump_boiler import AirSourceHeatPumpBoiler
 from .dynamic_context import DynamicState
@@ -97,6 +99,7 @@ class ASHPB_PV_ESS(AirSourceHeatPumpBoiler):
 
     # ── per-run state ─────────────────────────────────────────────
 
+    @serialized
     def make_initial_state(self, T_tank_w_init_C: float, tank_level_init: float = 1.0) -> DynamicState:
         """Start of a run: tank state as the base class, battery back at ``SOC_init``."""
         self._ess.reset()
@@ -147,8 +150,19 @@ class ASHPB_PV_ESS(AirSourceHeatPumpBoiler):
         plane = self._pv.plane_irradiance(ctx.I_DN, ctx.I_dH, ctx.current_time_s, dt)
         pv_r = self._pv.calc_performance(ctx.I_DN, ctx.I_dH, T0_K, plane=plane)
 
-        # 4. Route the DC power and settle the AC side
-        route = route_pv_ess(pv_r, self._ess, E_load, self._eta_inv, dt, T0_K)
+        # 4. Route the DC power and settle the AC side: the heat pump draws its power
+        #    while it runs, the UV lamp (its step average) all step.
+        e_uv = hp_res.get("E_uv [W]")
+        route = route_pv_ess(
+            pv_r,
+            self._ess,
+            E_load,
+            self._eta_inv,
+            dt,
+            T0_K,
+            runtime_fraction=hp_res.get("runtime_fraction [-]"),
+            E_load_off=float(e_uv) if e_uv is not None and math.isfinite(e_uv) else 0.0,
+        )
 
         # 5. Result columns
         hp_res.update(pv_ess_result_columns(pv_r, route, self._eta_inv, self._T_inv_K, T0_K))
@@ -156,6 +170,7 @@ class ASHPB_PV_ESS(AirSourceHeatPumpBoiler):
 
     # ── post-processing ───────────────────────────────────────────
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """The boiler's exergy columns with those of the array, the battery and the grid."""
         if df.empty:

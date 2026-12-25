@@ -78,7 +78,9 @@ as they are (no reference speed, no scale):
 .. math::
 
     \eta_v = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N,\ T_e]
-    \qquad
+
+.. math::
+
     f_{loss} = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N]
 
 .. math::
@@ -129,8 +131,10 @@ The data
 ``ossorio_thesis_r290_134.csv`` holds 134 measured points of a 46 cm³/rev R290
 scroll compressor at 30, 50, 70, 90 and 110 rev/s with a superheat of about
 10 K, evaporating at −30.2 to 25.1 °C. They are extracted row by row from
-R. Ossorio's PhD thesis (Universitat Politècnica de València, Appendix 1, PDF
-pp. 244–252); the page and the row of each point are in the file. They are
+R. J. Ossorio Santiago's PhD thesis, `Modelling of Heat Pumps Working with
+Variable-Speed Compressors <https://doi.org/10.4995/Thesis/10251/203104>`_
+(Universitat Politècnica de València, 2024, Appendix 1, PDF pp. 244–252); the
+page and the row of each point are in the file. They are
 the tests of Compressor A of `Ossorio & Navarro-Peris (2023)
 <https://doi.org/10.1016/j.applthermaleng.2023.120725>`_. The thesis tabulates
 the power of the compressor and that of compressor and inverter together; the

@@ -85,6 +85,7 @@ import numpy as np
 import pandas as pd
 
 from . import calc_util as cu
+from ._model_lock import serialized
 from .constants import c_w, rho_w
 from .dynamic_context import SUBSYSTEM_STATE_KEY, tank_mass_energy_residual
 from .subsystems import SolarThermalCollector, stc_result_columns
@@ -166,6 +167,7 @@ class STCScenario:
     def _needs_solar_input(self) -> bool:
         return True
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """The boiler's exergy columns, with the collector pump's electricity and the sunlight in the system's input."""
         return self._solar_input_exergy(super().postprocess_exergy(df))  # type: ignore[misc]
@@ -589,6 +591,7 @@ class STCTankLoop(STCScenario):
         r.update(cols)
         return r
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """The boiler's exergy columns with the collector's, whose loop flows cross the tank's boundary."""
         return self._stc_exergy(super().postprocess_exergy(df), tank_boundary=True)
@@ -737,6 +740,7 @@ class STCPreheat(STCScenario):
         r["Q_solar_tank [W]"] = gain
         return r
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """The boiler's exergy columns with the collector's, which heats the make-up before it enters the tank."""
         return self._stc_exergy(super().postprocess_exergy(df), tank_boundary=False)

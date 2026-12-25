@@ -55,6 +55,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
 from . import calc_util as cu
+from ._model_lock import serialized
 from ._stc_scenarios import STCScenario
 from .constants import c_w, rho_w
 from .dynamic_context import SUBSYSTEM_STATE_KEY
@@ -251,6 +252,7 @@ class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoiler):
         r.update(cols)
         return r
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """The boiler's exergy columns; on the tank route the collector loop's flows cross the tank's boundary."""
         df = super().postprocess_exergy(df)

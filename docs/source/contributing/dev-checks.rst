@@ -69,10 +69,30 @@ coverage.
    COVERAGE_CORE=sysmon uv run pytest -q -n auto --dist loadgroup \
        --cov=tmhp --cov-report=term --cov-report=xml --cov-fail-under=88
 
+Tag a version
+=============
+
+The third number rises with each version. The second rises instead when a
+version adds a major feature or removes a deprecated name.
+
+1. In ``CHANGELOG.md``, give the *Unreleased* section the number and the date
+   and start a new one above it. Add the hash of the closed section to
+   ``TAGGED_VERSIONS`` in ``tests/test_docs_alignment.py``.
+2. Set the number in ``pyproject.toml`` and, with the date, in
+   ``CITATION.cff``, and run ``uv lock``.
+3. Merge this, tag the merge commit, such as ``v0.1.1``, and publish a GitHub
+   release from the tag, which runs the tests again.
+4. Set ``pyproject.toml`` to the next number with ``.dev0`` and run
+   ``uv lock``.
+
+A branch from before the tag puts its changelog entry into the closed section.
+Move the entry up to *Unreleased* before you merge it.
+
 Review dependency updates
 =========================
 
-Dependabot groups uv updates in a monthly pull request for manual review.
+Each month, Dependabot opens one pull request with uv updates and one with
+updates of the workflow actions, for manual review.
 Keep the lock and the CoolProp 7.2.0 reproduction constraint until a
 reviewed change explains any effect on the published results. Each year,
 review the Python 3.12 minimum against upstream support, wheel availability
@@ -140,6 +160,15 @@ None of those numbers is typed by hand.
   .. code-block:: bash
 
      uv run python -m scripts.data.figures
+
+  The description of a chart for a screen reader (``:alt:``) is typed by
+  hand. Write its figures with their units, and a value of a curve next
+  to its place, as in "4.5 kW at −15 °C": ``tests/test_docs_figures.py``
+  fails for a figure that the chart does not have, and reads two
+  neighbouring figures without a comma between them as a point of a curve.
+  It does not know which curve a sentence means, so a wrong figure that is
+  another number of the chart passes. A figure from elsewhere, such as a
+  setting of the run, goes into the table ``GIVEN`` there.
 
 - **A line drawing** (``.. drawing::``) is an SVG file in
   ``docs/source/_drawings``, without colours or fonts of its own: the page

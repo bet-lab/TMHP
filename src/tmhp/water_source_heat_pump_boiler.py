@@ -40,6 +40,7 @@ from ._exergy_accounting import (
     tank_exergy_storage_rate,
     write_step_start,
 )
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
@@ -265,6 +266,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     )
     _RATING_FAMILY = "WSHPB"
     _RATING_DEFAULT_MODE = "heating"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,
@@ -1788,6 +1792,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # Orchestration
     # =============================================================
 
+    @serialized
     @dynamic_notice
     @restores_attributes("T_sur_K")
     def analyze_dynamic(
@@ -1853,10 +1858,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         tN = len(time)
         T0_schedule = np.array(T0_schedule)
 
-        if I_DN_schedule is None:
-            I_DN_schedule = np.zeros(tN)
-        if I_dH_schedule is None:
-            I_dH_schedule = np.zeros(tN)
+        I_DN_schedule = np.zeros(tN) if I_DN_schedule is None else np.asarray(I_DN_schedule, dtype=float)
+        I_dH_schedule = np.zeros(tN) if I_dH_schedule is None else np.asarray(I_dH_schedule, dtype=float)
 
         if T_sup_w_schedule is not None:
             T_sup_w_arr = np.array(T_sup_w_schedule, dtype=float)
@@ -2203,6 +2206,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             result[MIN_CAPACITY_KEY] = math.nan
         self._complete_steady_result(result, Q_ref_tank)
 
+    @serialized
     @steady_notice()
     @steady_part_load(duty_arg="Q_ref_tank")
     @source_freeze_limited(duty_arg="Q_ref_tank", off="_steady_freeze_off")
@@ -2376,6 +2380,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return result
         return pd.DataFrame([result])
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """Add the WSHPB exergy columns to a copy of a result frame of ``analyze_dynamic`` and return it."""
         from .thermodynamics import (

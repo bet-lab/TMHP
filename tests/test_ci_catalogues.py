@@ -60,9 +60,16 @@ def test_candidate_detects_drift_against_either_reference(tmp_path, monkeypatch)
         ci.reproduce(tmp_path / "empty", None)
 
 
+def _dependabot(ecosystem):
+    """The one entry of an ecosystem in ``dependabot.yml``."""
+    updates = yaml.safe_load((GITHUB / "dependabot.yml").read_text())["updates"]
+    (update,) = [entry for entry in updates if entry["package-ecosystem"] == ecosystem]
+    return update
+
+
 def test_dependabot_leaves_the_pinned_dependencies_alone():
     """An exact pin in ``constraint-dependencies`` makes every update of that package fail to resolve."""
-    (update,) = yaml.safe_load((GITHUB / "dependabot.yml").read_text())["updates"]
+    update = _dependabot("uv")
     pyproject = tomllib.loads((GITHUB.parent / "pyproject.toml").read_text())
     constraints = [Requirement(text) for text in pyproject["tool"]["uv"]["constraint-dependencies"]]
     pinned = {r.name for r in constraints if any(s.operator == "==" for s in r.specifier)}
@@ -70,8 +77,9 @@ def test_dependabot_leaves_the_pinned_dependencies_alone():
     assert {entry["dependency-name"] for entry in update["ignore"]} == pinned
 
 
-def test_dependabot_groups_monthly_uv_updates():
-    (update,) = yaml.safe_load((GITHUB / "dependabot.yml").read_text())["updates"]
-    assert update["package-ecosystem"] == "uv" and update["directory"] == "/"
+@pytest.mark.parametrize(("ecosystem", "group"), [("uv", "python-dependencies"), ("github-actions", "actions")])
+def test_dependabot_groups_monthly_updates(ecosystem, group):
+    update = _dependabot(ecosystem)
+    assert update["directory"] == "/"
     assert update["schedule"]["interval"] == "monthly"
-    assert update["groups"] == {"python-dependencies": {"patterns": ["*"]}}
+    assert update["groups"] == {group: {"patterns": ["*"]}}

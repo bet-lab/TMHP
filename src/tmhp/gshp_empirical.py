@@ -20,6 +20,7 @@ import numpy as np
 
 from . import calc_util as cu
 from . import g_function as gf
+from ._model_lock import serialized, state_between_solves
 from ._validation import validate_ctor, validate_steady
 from .air_properties import air_density
 from .constants import c_a, c_w, k_w, rho_a, rho_w, water_viscosity
@@ -126,6 +127,9 @@ class GroundSourceHeatPumpEmpirical:
     # Entering (room) air temperature [°C]; None uses T_A_ROOM_DEFAULT per mode.
     T_a_room: float | None = None
 
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
+
     def __post_init__(self):
         validate_ctor("GSHP_EMPIRICAL", vars(self))
         # Initialize historical and temporal states
@@ -212,6 +216,7 @@ class GroundSourceHeatPumpEmpirical:
         # ḡ[n-i] for i = 0..n-1 is rev[L-1-n+i].
         return float(np.dot(self._pulses[:n], self._gbar_rev[L - 1 - n : L - 1]))
 
+    @serialized
     def system_update(self):
         """Advance the model by one timestep.
 

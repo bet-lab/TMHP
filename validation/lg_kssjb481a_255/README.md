@@ -97,7 +97,7 @@ PYTHONPATH=. uv run python -m validation.lg_kssjb481a_255.figures
 
 - 작업자 프로세스는 최대 4개(`fit.JOBS`)이다. 246점 한 번 계산에 약 2.2 s 걸린다.
 - 총 계산 시간은 약 1.5 h였다. `all` 20 min, `clean` 19 min, `head` 11 min(첫 실행은 저장 전에 중단되어 다시 돌림), `disp` 3 min, `fan` 1 min.
-- 카탈로그는 논문 리포의 `analysis/references/lg_kssjb481a_catalog.csv`를 읽기만 한다(sha256 `9a9d4899…`, `results/provenance.json`). 카탈로그는 이 저장소에 없으므로 `run`·`wet`·`final`은 `LG_KSSJB481A_CATALOG`에 그 경로를 지정해야 돈다. `figures`는 `results/`만 읽는다.
+- 카탈로그는 논문 리포의 `analysis/references/lg_kssjb481a_catalog.csv`를 읽기만 한다(sha256 `9a9d4899…`, `results/provenance.json`). 카탈로그 파일은 이 저장소에 없으므로 `run`·`wet`·`final`은 `LG_KSSJB481A_CATALOG`에 그 경로를 지정해야 돈다. `figures`는 `results/`만 읽는다. 모델과 견준 카탈로그의 용량·입력 246점은 `results/points.csv`와 `results/wet/points.csv`에 있다.
 
 ## 방법
 

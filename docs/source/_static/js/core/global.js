@@ -140,6 +140,89 @@
     (link || image).after(controls);
   }
 
+  /**
+   * Finish the menus of the theme, which opens and closes them with their buttons and closes them all on a click on the
+   * page. Escape closes them too and gives the button of the last one the focus back. A menu over the page opened with
+   * the keyboard takes the focus, and closes when a section is chosen or the window grows to where it has a place
+   * beside the page. A menu and a list of the header close when the focus leaves them.
+   */
+  function finishMenus() {
+    const open = () => (document.body.dataset.expanded ?? "").split(" ").filter(Boolean);
+    /** The button of a menu is the one outside it; an overlay beside it and a cross inside it close it too. */
+    const buttonOf = menu => [...document.querySelectorAll(`button[aria-controls="${menu}"]`)].find(button => !button.closest("#" + menu));
+    // The theme leaves aria-hidden on a menu it has closed, also where the menu has a place of its own and is in view.
+    const shown = new MutationObserver(changes => {
+      for (const { target } of changes) if (target.getAttribute("aria-hidden") === "true") target.removeAttribute("aria-hidden");
+    });
+
+    for (const [menu, width] of [["head-nav", 768], ["lside", 1024], ["rside", 1280]]) {
+      const panel = document.getElementById(menu);
+      if (!panel) continue;
+      shown.observe(panel, { attributeFilter: ["aria-hidden"] });
+      matchMedia(`(min-width: ${width}px)`).addEventListener("change", () => {
+        if (open().includes(menu)) document.body.click();
+      });
+    }
+    for (const menu of ["head-nav", "lside", "rside"]) {
+      const panel = document.getElementById(menu), button = buttonOf(menu);
+      if (!panel || !button) continue;
+      button.addEventListener("click", event => {
+        // A click of the keyboard has no count. The theme opens the menu in this same event.
+        if (!event.detail) setTimeout(() => open().includes(menu) && (panel.querySelector("a.current") ?? panel.querySelector("a"))?.focus());
+      });
+      for (const part of [panel, button]) part.addEventListener("focusout", ({ relatedTarget: to }) => {
+        // The search opens over the menu and gives the focus back.
+        const kept = !to || to === button || panel.contains(to) || to.closest("dialog");
+        if (!kept && open().includes(menu)) document.body.click();
+      });
+    }
+    document.querySelector("#rside .rside-close")?.addEventListener("click", () => buttonOf("rside")?.focus({ preventScroll: true }));
+    document.querySelector("#rside .localtoc")?.addEventListener("click", event => {
+      if (event.target.closest("a") && open().includes("rside")) document.body.click();
+    });
+
+    // The lists of the header fold from this width on. In the menu of a phone they are open and their buttons are titles.
+    const folds = matchMedia("(min-width: 768px)");
+    for (const button of document.querySelectorAll(".sy-head-links button.js-menu")) {
+      const list = document.getElementById(button.getAttribute("aria-controls"));
+      if (list) shown.observe(list, { attributeFilter: ["aria-hidden"] });
+      const tell = () => folds.matches ? button.setAttribute("aria-expanded", "false") : button.removeAttribute("aria-expanded");
+      tell();
+      folds.addEventListener("change", () => {
+        if (open().includes(button.getAttribute("aria-controls"))) document.body.click();
+        tell();
+      });
+      button.addEventListener("click", event => { if (!folds.matches) event.stopImmediatePropagation(); }, true);
+      button.parentElement.addEventListener("focusout", event => {
+        const kept = !event.relatedTarget || button.parentElement.contains(event.relatedTarget);
+        if (!kept && open().includes(button.getAttribute("aria-controls"))) button.click();
+      });
+    }
+
+    document.addEventListener("keydown", event => {
+      const menu = open().at(-1);
+      // The search and the enlarged figure close with Escape before the menu under them.
+      if (event.key !== "Escape" || !menu || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      document.body.click();
+      buttonOf(menu)?.focus({ preventScroll: true });
+    });
+  }
+
+  /** Print in the light colours: paper has no dark ground, and a browser leaves the ground of the page out. */
+  function printInLight() {
+    const root = document.documentElement;
+    let chosen = null;
+    window.addEventListener("beforeprint", () => {
+      if (!root.classList.contains("dark")) return;
+      chosen = root.dataset.colorMode || "auto";
+      window.setColorMode("light");
+    });
+    window.addEventListener("afterprint", () => {
+      if (chosen) window.setColorMode(chosen);
+      chosen = null;
+    });
+  }
+
   /** The place the address points to, if the page has it. */
   function addressed() {
     try {
@@ -227,6 +310,8 @@
   if (window.tmhpGlossary) window.tmhpGlossary.attach();
   document.querySelectorAll(".model-picker").forEach(enablePicker);
   document.querySelectorAll('.yue figure img[src$=".svg"]').forEach(addFigureControls);
+  finishMenus();
+  printInLight();
   window.addEventListener("hashchange", revealTarget);
   holdTarget();
   revealTarget();

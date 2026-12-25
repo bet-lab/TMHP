@@ -37,6 +37,7 @@ from tqdm import tqdm
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._model_lock import serialized
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
@@ -2731,6 +2732,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Steady-state analysis
     # =============================================================
 
+    @serialized
     @steady_notice(delivered_key="Q_ref_iu [W]")
     @steady_envelope()
     def analyze_steady(
@@ -2894,6 +2896,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Dynamic simulation
     # =============================================================
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,

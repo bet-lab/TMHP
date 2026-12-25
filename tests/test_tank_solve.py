@@ -57,7 +57,8 @@ def test_stalled_first_solve_is_recovered_with_the_same_residual(monkeypatch):
     """fsolve handing back its start point (no progress) is not accepted as the answer."""
     import scipy.optimize
 
-    monkeypatch.setattr(scipy.optimize, "fsolve", lambda func, x0, **kw: np.asarray(x0, dtype=float))
+    stalled = (4, "The iteration is not making good progress")
+    monkeypatch.setattr(scipy.optimize, "fsolve", lambda func, x0, **kw: (np.asarray(x0, dtype=float), {}, *stalled))
     res = linear_residual(4000.0, ua=5.0)
     assert abs(float(res(T0)[0])) > TANK_RESIDUAL_TOL_K
     with warnings.catch_warnings():

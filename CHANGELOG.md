@@ -426,6 +426,20 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- Two threads that solve one model object get the results of a run in
+  sequence ([#289](https://github.com/bet-lab/TMHP/issues/289)). The solves
+  overwrote each other's state on the model: eight heating points of the
+  default ASHP in two threads came back with a COP up to 23 % off, without an
+  error, and `dT_superheat` could stay at 0 instead of 3 K afterwards.
+  `analyze_steady`, `analyze_dynamic`, `max_capacity`, `step`,
+  `operating_range` and the boilers' `postprocess_exergy` now hold a lock of
+  the model, so a second thread waits. The lock is not copied: a model still
+  pickles and deep-copies. Results of a single thread are bit-identical.
+- A solve no longer replaces `sys.stdout` and the warning filters of the
+  process while it tries smaller duties, solves the tank balance or builds the
+  borehole response. With two threads, each on its own boiler, both could stay
+  replaced: later output and warnings were lost. The page *Set up a model and
+  read results* says how to run cases in parallel.
 - A heating request above the nameplate gets the largest duty the freezing
   limit of the loop liquid allows, in GSHP, GSHPB and WSHPB
   ([#423](https://github.com/bet-lab/TMHP/issues/423), merged 2026-12-24). The

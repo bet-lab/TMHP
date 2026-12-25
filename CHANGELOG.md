@@ -128,13 +128,12 @@ The measurements behind a change are in its issue or pull request, not here.
 - `postprocess_exergy` of ASHPB, GSHPB and WSHPB gives the same table whichever
   run the model made last ([#352](https://github.com/bet-lab/TMHP/issues/352)).
   `Xst_tank [W]`, and `Xc_tank [W]` with it, divided by the step of the model's
-  last run; the step is now read from the table's `time [s]`, `time [h]` or
-  pandas time index, and a table with none of them has no stored exergy. A
-  table of 600 s steps processed again after a 60 s run had ten times the
-  stored exergy, and ASHPB raised `AttributeError` before its first run. For
-  `GSHPB_STC_preheat`, `X_mix_sup_w_in [W]` and `Xc_mix [W]` of a table
-  processed again keep the mains temperature instead of taking the preheated
-  one. The table `analyze_dynamic` returns does not change.
+  last run; they now take the step from the row, `dt [s]`. A table without that
+  column, such as one saved with 0.1.0, has no stored exergy. A table of 600 s
+  steps processed again after a 60 s run had ten times the stored exergy, and
+  ASHPB raised `AttributeError` before its first run. For `GSHPB_STC_preheat`,
+  `X_mix_sup_w_in [W]` and `Xc_mix [W]` of a table processed again keep the
+  mains temperature instead of taking the preheated one.
 - The exergy terms of `GroundSourceHeatPumpEmpirical` no longer let the
   refrigerant cross the loop water, and a stopped unit has a fan power of 0 W
   ([#338](https://github.com/bet-lab/TMHP/issues/338)). The ground-side
@@ -145,7 +144,7 @@ The measurements behind a change are in its issue or pull request, not here.
   from 26.05 to 36.81 °C, and `X_r_ghx`, `X_c_ghx` and `X_c_r` change with it.
   `E_fan_iu` was NaN with the unit off. In `exergy_bal["indoor unit"]` the
   entering air `X_a_iu_in` is under `"in"` instead of `"out"`, so each balance
-  closes. The COP and the power of a running unit, and `X_eff`, do not change.
+  closes. The COP and the power of a running unit do not change.
 - Two threads that solve one model object get the results of a run in sequence
   ([#289](https://github.com/bet-lab/TMHP/issues/289),
   [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The

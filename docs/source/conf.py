@@ -5,6 +5,7 @@ import inspect
 import os
 import re
 import sys
+import tomllib
 
 from docutils import nodes
 from docutils.statemachine import StringList
@@ -25,7 +26,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "_ex
 project = "TMHP"
 copyright = "2025, betlab"
 author = "Habin Jo, Wonjun Choi"
-release = "0.1.0"
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "pyproject.toml"), "rb") as _project:
+    release = tomllib.load(_project)["project"]["version"]
 
 # -- General configuration -----------------------------------------------------
 

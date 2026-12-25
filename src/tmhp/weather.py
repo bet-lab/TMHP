@@ -303,8 +303,22 @@ def load_kma_T0_sol_hourly_csv(csv_path: str, encoding: str = "euc-kr") -> pd.Da
     return df[["T0_K", "ghi"]]
 
 
+def _local_times(index: pd.DatetimeIndex, tz: str) -> pd.DatetimeIndex:
+    """``index`` with a zone: its own, or the local time of ``tz`` when it has none."""
+    if index.tz is not None:
+        return index
+    try:
+        return index.tz_localize(tz)
+    except Exception as err:  # pandas 2 raises pytz's own errors here, pandas 3 ValueError
+        raise ValueError(
+            f"the index of ghi has no time zone and cannot be read as the local time of tz={tz!r} ({err}). "
+            "Where a clock change skips or repeats a time, data kept in standard time all year need a fixed offset "
+            "as tz, such as 'Etc/GMT+5' for UTC-5 (the sign is reversed)."
+        ) from err
+
+
 def decompose_ghi_to_poa(
-    ghi: np.ndarray,
+    ghi: pd.Series,
     latitude: float,
     longitude: float,
     tilt: float,
@@ -316,10 +330,16 @@ def decompose_ghi_to_poa(
 ) -> pd.DataFrame:
     """Decompose GHI to POA (Plane of Array) total irradiance.
 
+    The sun position is that of the index times. For averages over an interval,
+    move the index to the middle of the interval first: hourly averages stamped
+    at the start of the hour go in as ``ghi.shift(freq="30min")``, those
+    stamped at its end as ``ghi.shift(freq="-30min")``.
+
     Parameters
     ----------
-    ghi : np.ndarray or pd.Series
-        Global horizontal irradiance timeseries [W/m2]. Must have DatetimeIndex.
+    ghi : pd.Series
+        Global horizontal irradiance timeseries [W/m2]. Any index but a
+        DatetimeIndex raises ``ValueError``.
     latitude : float
         Location latitude.
     longitude : float
@@ -331,7 +351,12 @@ def decompose_ghi_to_poa(
     altitude : float, optional
         Location altitude [m]. Default is 0.
     tz : str, optional
-        Timezone. Default is 'Asia/Seoul'.
+        Time zone of an index that has none: its times are read as the local
+        time there. An index with a time zone keeps its own. Default is
+        'Asia/Seoul'. Data kept in standard time all year where the clocks
+        change need a fixed offset, such as ``'Etc/GMT+5'`` for UTC-5 (the sign
+        is reversed); a time that the clock change skips or repeats raises
+        ``ValueError``.
     decomposition : str, optional
         DNI/DHI decomposition model: ``'erbs'`` (default), ``'disc'``,
         ``'dirint'`` or ``'boland'`` (pvlib). Any other name raises
@@ -345,14 +370,16 @@ def decompose_ghi_to_poa(
         DataFrame with 'poa_global', 'poa_direct', 'poa_diffuse' (and pvlib's
         sky/ground components) plus the decomposed ``'dni'`` and ``'dhi'``,
         which are the ``I_DN_schedule`` / ``I_dH_schedule`` inputs of the
-        dynamic models.
+        dynamic models. Its index is that of ``ghi``.
     """
-    if not isinstance(ghi, pd.Series):
+    if not isinstance(ghi, pd.Series) or not isinstance(ghi.index, pd.DatetimeIndex):
         raise ValueError("ghi must be a pandas Series with DatetimeIndex")
     import pvlib
 
-    times = ghi.index
+    index = ghi.index
     location = pvlib.location.Location(latitude, longitude, tz, altitude)
+    times = _local_times(index, location.tz)
+    ghi = ghi.set_axis(times)
 
     # 1. Solar position.
     solar_position = location.get_solarposition(times)
@@ -394,4 +421,4 @@ def decompose_ghi_to_poa(
     poa = pd.DataFrame(poa)
     poa["dni"] = dni
     poa["dhi"] = dhi
-    return poa
+    return poa.set_axis(index)

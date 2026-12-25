@@ -139,6 +139,84 @@ def test_decompose_ghi_honours_the_decomposition_and_returns_dni_dhi():
         decompose_ghi_to_poa(ghi, 37.57, 126.98, 35.0, 180.0, decomposition="bogus")
 
 
+def _hourly_ghi(site: pvlib.location.Location, start: str, tz: str, periods: int = 24) -> pd.Series:
+    times = pd.date_range(start, periods=periods, freq="h", tz=tz)
+    return site.get_clearsky(times)["ghi"]
+
+
+@pytest.mark.parametrize("decomposition", ["erbs", "disc", "dirint", "boland"])
+@pytest.mark.parametrize(
+    ("latitude", "longitude", "tz"), [(37.57, 126.98, "Asia/Seoul"), (40.71, -74.01, "Etc/GMT+5"), (51.48, 0.0, "UTC")]
+)
+def test_a_naive_index_is_read_as_the_local_time_of_tz(latitude, longitude, tz, decomposition):
+    """The same data with and without its zone give the same table, each on the index it came with."""
+    aware = _hourly_ghi(pvlib.location.Location(latitude, longitude, tz), "2026-03-20 00:30", tz)
+    naive = aware.tz_localize(None)
+    kw = dict(tz=tz, decomposition=decomposition)
+    a = decompose_ghi_to_poa(aware, latitude, longitude, 35.0, 180.0, **kw)
+    n = decompose_ghi_to_poa(naive, latitude, longitude, 35.0, 180.0, **kw)
+    assert a["poa_global"].sum() > 5000.0
+    pd.testing.assert_index_equal(a.index, aware.index)
+    pd.testing.assert_index_equal(n.index, naive.index)
+    pd.testing.assert_frame_equal(n, a.set_axis(naive.index), check_freq=False)
+
+
+def test_an_aware_index_keeps_its_own_zone():
+    seoul = _hourly_ghi(SEOUL, "2026-03-20 00:30", "Asia/Seoul")
+    utc = seoul.tz_convert("UTC")
+    a = decompose_ghi_to_poa(seoul, 37.57, 126.98, 35.0, 180.0)
+    b = decompose_ghi_to_poa(utc, 37.57, 126.98, 35.0, 180.0, tz="America/New_York")
+    pd.testing.assert_index_equal(b.index, utc.index)
+    assert b["poa_global"].sum() == pytest.approx(a["poa_global"].sum(), rel=1e-3)
+
+
+@pytest.mark.parametrize("day", ["2026-03-08", "2026-11-01"])  # 02:00 does not exist; 01:00 occurs twice
+def test_a_naive_index_across_a_clock_change_asks_for_a_fixed_offset(day):
+    site = pvlib.location.Location(40.71, -74.01, "Etc/GMT+5")
+    naive = _hourly_ghi(site, day, "Etc/GMT+5").tz_localize(None)
+    with pytest.raises(ValueError, match=r"America/New_York.*fixed offset.*Etc/GMT\+5"):
+        decompose_ghi_to_poa(naive, 40.71, -74.01, 35.0, 180.0, tz="America/New_York")
+    assert len(decompose_ghi_to_poa(naive, 40.71, -74.01, 35.0, 180.0, tz="Etc/GMT+5")) == 24
+
+
+@pytest.mark.parametrize("ghi", [np.zeros(3), pd.Series([0.0, 100.0, 0.0]), pd.Series([0.0], index=["2026-03-20"])])
+def test_ghi_without_a_datetime_index_is_rejected(ghi):
+    with pytest.raises(ValueError, match="DatetimeIndex"):
+        decompose_ghi_to_poa(ghi, 37.57, 126.98, 35.0, 180.0)
+
+
+@pytest.mark.parametrize(("label_h", "shift"), [(0, "30min"), (1, "-30min")])
+def test_interval_averages_are_decomposed_at_the_middle_of_the_interval(label_h, shift):
+    """Hourly averages moved to the middle of their hour, as the docstring says, give the plane's irradiance.
+
+    On an east plane the label at the start or the end of the hour is off by several percent.
+    """
+    minutes = pd.date_range("2026-03-20 00:00:30", periods=1440, freq="min", tz="Asia/Seoul")
+    cs = SEOUL.get_clearsky(minutes)
+    sp = SEOUL.get_solarposition(minutes)
+    ref = pvlib.irradiance.get_total_irradiance(
+        35.0,
+        90.0,
+        sp.zenith,
+        sp.azimuth,
+        cs.dni,
+        cs.ghi,
+        cs.dhi,
+        dni_extra=pvlib.irradiance.get_extra_radiation(minutes),
+        airmass=SEOUL.get_airmass(minutes).airmass_absolute,
+        model="perez",
+    )["poa_global"]
+    truth = float(ref.fillna(0.0).sum()) / 60.0
+    ghi = cs["ghi"].resample("h").mean()
+    ghi.index = ghi.index + pd.Timedelta(hours=label_h)
+
+    def day_sum(series):
+        return float(decompose_ghi_to_poa(series, 37.57, 126.98, 35.0, 90.0)["poa_global"].sum())
+
+    assert day_sum(ghi.shift(freq=shift)) == pytest.approx(truth, rel=0.02)
+    assert abs(day_sum(ghi) / truth - 1.0) > 0.05
+
+
 # ---------------------------------------------------------------------------
 # collector (ISO 9806) and its parameters
 # ---------------------------------------------------------------------------

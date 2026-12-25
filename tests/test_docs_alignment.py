@@ -506,6 +506,17 @@ def test_readme_states_facts_without_release_status_words() -> None:
     assert not re.search(r"\b(released|shipped|unreleased)\b", _read("README.md"), re.IGNORECASE)
 
 
+def test_the_notices_name_every_font_and_library_of_the_documentation() -> None:
+    notices = _read("THIRD_PARTY_NOTICES.md")
+    section = notices[notices.index("## Fonts and scripts of the documentation") :].partition("\n## ")[0]
+    paths = re.findall(r"`(docs/source/_static/[^`]+)`", section)
+    named = {file for path in paths for file in REPO_ROOT.glob(path)}
+    static = REPO_ROOT / "docs/source/_static"
+    assert named == {file for folder in ("fonts", "js/lib") for file in (static / folder).iterdir()} - {
+        static / "js/lib/D3_BUILD.md"
+    }
+
+
 #: The SHA-256 of the changelog section of each tagged version, newest first.
 TAGGED_VERSIONS = {
     "0.1.0 (2026-12-25)": "1239c8a19575aa07edd36a8452aa687fd78b14934cdb81b176f6cc4236d049a4",

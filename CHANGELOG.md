@@ -136,8 +136,8 @@ The measurements behind a change are in its issue or pull request, not here.
   `X_mix_sup_w_in [W]` and `Xc_mix [W]` of a table processed again keep the
   mains temperature, `T_makeup_w [°C]`, instead of taking the preheated one. A
   table saved with 0.1.0 has neither column: processed again, it has no stored
-  exergy, and a preheating variant's mains water is taken at the preheated
-  temperature. Run such a case again.
+  exergy, and `X_feed_w [W]` and `X_serv_net [W]` of a preheating variant count
+  the tank's make-up at the preheated temperature. Run such a case again.
 - The exergy terms of `GroundSourceHeatPumpEmpirical` no longer let the
   refrigerant cross the loop water, and a stopped unit has a fan power of 0 W
   ([#338](https://github.com/bet-lab/TMHP/issues/338)). The ground-side

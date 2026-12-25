@@ -93,7 +93,7 @@ Findings:
 - **Inputs are synthetic.** A constant beam from 07:00 to 18:00 is not a clear
   day; real runs take DNI/DHI from weather data
   (`tmhp.weather.decompose_ghi_to_poa`) with the collector's `start_time` set
-  to the data's first timestamp.
+  to the beginning of the data's first interval.
 - Exergy of the solar contribution is not yet attributed in the routed model
   (energy is fully correct; `_postprocess` uses the base GSHPB exergy). The
   dedicated `GSHPB_STC_tank` does the tank-boundary exergy correction; folding a

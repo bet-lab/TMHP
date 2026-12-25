@@ -33,6 +33,7 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
@@ -263,6 +264,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     )
     _RATING_FAMILY = "WSHPB"
     _RATING_DEFAULT_MODE = "heating"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,
@@ -671,9 +675,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T_tank_w_in [°C]
             Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
             is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``; with a schedule
-            the tank balance uses the schedule, while ``T_tank_w_in [°C]``, the exergy of the mains water and the
-            cold side of the reported ``T_mix_w_out [°C]`` keep this value. ``analyze_steady`` draws no water and
-            only reports it.
+            every step takes the schedule's, and reports it as ``T_tank_w_in [°C]`` unless a subsystem warms the
+            water on its way to the tank. ``analyze_steady`` draws no water and only reports it.
         Heat-pump schedule
         ------------------
         hp_on_schedule
@@ -1496,7 +1499,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         return self._calc_tank_flow_context(
             dV_mix_w_out=ctx.dV_mix_w_out,
             T_tank_w_K=T_tank_w_K,
-            T_tank_w_in_K=self.T_tank_w_in_K,
+            T_tank_w_in_K=ctx.T_sup_w_K,
             T_mix_w_out_K=self.T_mix_w_out_K,
         )
 
@@ -1713,7 +1716,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         r["hp_is_on"] = ctrl.is_on
 
         Q_tank_loss = self.UA_tank_wall * (T_solved_K - self.T_sur_K)
-        mix = calc_mixing_valve_temp(T_solved_K, self.T_tank_w_in_K, self.T_mix_w_out_K)
+        # The mains water of this step (T_sup_w_schedule, or the constructor's T_tank_w_in), as the tank was solved.
+        r["T_tank_w_in [°C]"] = cu.K2C(ctx.T_sup_w_K)
+        mix = calc_mixing_valve_temp(T_solved_K, ctx.T_sup_w_K, self.T_mix_w_out_K)
         T_mix_K = mix["T_mix_w_out_K"]
         r["T_mix_w_out [°C]"] = cu.K2C(T_mix_K)
 
@@ -1801,6 +1806,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # Orchestration
     # =============================================================
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,
@@ -1865,10 +1871,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         tN = len(time)
         T0_schedule = np.array(T0_schedule)
 
-        if I_DN_schedule is None:
-            I_DN_schedule = np.zeros(tN)
-        if I_dH_schedule is None:
-            I_dH_schedule = np.zeros(tN)
+        I_DN_schedule = np.zeros(tN) if I_DN_schedule is None else np.asarray(I_DN_schedule, dtype=float)
+        I_dH_schedule = np.zeros(tN) if I_dH_schedule is None else np.asarray(I_dH_schedule, dtype=float)
 
         if T_sup_w_schedule is not None:
             T_sup_w_arr = np.array(T_sup_w_schedule, dtype=float)
@@ -2214,6 +2218,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             result[MIN_CAPACITY_KEY] = math.nan
         self._complete_steady_result(result, Q_ref_tank)
 
+    @serialized
     @steady_notice()
     @steady_part_load(duty_arg="Q_ref_tank")
     @source_freeze_limited(duty_arg="Q_ref_tank", off="_steady_freeze_off")
@@ -2387,6 +2392,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return result
         return pd.DataFrame([result])
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """Add the WSHPB exergy columns to a copy of a result frame of ``analyze_dynamic`` and return it."""
         from .thermodynamics import (

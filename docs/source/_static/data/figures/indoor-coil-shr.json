@@ -1,0 +1,8 @@
+{
+"inputs": "d24c158c2b7437ce",
+"x": {"name":"Rated capacity","unit":"kW","digits":1,"domain":[1.8,5.2],"ticks":[2.0,2.5,3.5,4.2,5.0]},
+"at": 5.0,
+"panels": [{"name":"Sensible heat ratio","digits":2,"height":170,"domain":[0.6,1],"ticks":[0.6,0.8,1]},{"name":"COP bias","unit":"%","digits":1,"height":200,"domain":[-22,20],"ticks":[-20,-10,0,10,20],"limits":[{"value":0,"label":"Catalogue","left":true}]}],
+"series": [{"name":"Catalogue","role":"context","panel":0,"x":[2.0,2.5,3.5,4.2,5.0],"y":[0.936,0.899,0.761,0.694,0.656]},{"name":"Wet coil","role":"ink","panel":0,"x":[2.0,2.5,3.5,4.2,5.0],"y":[0.895,0.873,0.789,0.76,0.733]},{"name":"Dry coil","role":"context","panel":1,"x":[2.0,2.5,3.5,4.2,5.0],"y":[-20.219,-19.523,-17.326,-12.629,-6.656],"dash":true},{"name":"Wet coil","role":"ink","panel":1,"x":[2.0,2.5,3.5,4.2,5.0],"y":[-16.62,-14.842,-7.217,0.595,10.886]}],
+"table": {"title":"The five units","columns":["Unit","Rated [kW]","Points","Ratio, catalogue","Ratio, wet coil","COP bias, dry [%]","COP bias, wet [%]"],"digits":[0,1,0,2,2,1,1],"rows":[["FTXM20A / RXM20A",2.0,36,0.936,0.895,-20.219,-16.62],["FTXM25A / RXM25A",2.5,36,0.899,0.873,-19.523,-14.842],["FTXM35A / RXM35A",3.5,36,0.761,0.789,-17.326,-7.217],["FTXM42A / RXM42A",4.2,36,0.694,0.76,-12.629,0.595],["FTXM50A / RXM50A",5.0,36,0.656,0.733,-6.656,10.886]]}
+}

@@ -196,7 +196,10 @@ def _weighted_cop_mape(summary) -> float:
 
 
 def test_what_each_output_of_step_5_is_computed_from(tmp_path, monkeypatch) -> None:
-    """The site data need ``summary.csv`` and the catalogue files as well; Gate A and the figure the unit CSVs alone."""
+    """The site data need ``summary.csv`` and the catalogue files as well; Gate A and the figure the unit CSVs alone.
+
+    The charts name their inputs themselves (``tests/test_docs_figures.py``).
+    """
     import shutil
 
     from scripts.data import gen_validation_data as site
@@ -204,18 +207,21 @@ def test_what_each_output_of_step_5_is_computed_from(tmp_path, monkeypatch) -> N
 
     page = _flat(_read(ADDING))
     assert (
-        "**5. Refresh what is read from the results.** Three outputs are computed from the results and are "
+        "**5. Refresh what is read from the results.** Four outputs are computed from the results and are "
         "committed: - the site's data (``scripts.data.gen_validation_data``): "
         "``docs/source/_static/data/validation-points.json`` from the unit CSVs, and ``validation-summary.json`` from "
         "``validation/results/summary.csv`` and, for its ASHPB injection strata, the catalogue files; "
         "- Gate A (``validation.parity.rated_point``, into ``validation/results/gate_a/``), from the unit CSVs alone; "
         "- the parity figure (``scripts.validation.parity_figure``, ``docs/source/_static/validation_parity.svg`` and "
-        "``.png``), from the unit CSVs alone."
+        "``.png``), from the unit CSVs alone; "
+        "- the data of the charts on the validation pages (``scripts.data.figures``, into "
+        "``docs/source/_static/data/figures/``)."
     ) in page
     for module in (
         "scripts.data.gen_validation_data",
         "validation.parity.rated_point",
         "scripts.validation.parity_figure",
+        "scripts.data.figures",
     ):
         assert f" -m {module}\n" in _read(REGEN), module  # what regen-validation.sh runs
     # The unit CSVs alone, without summary.csv.

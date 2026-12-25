@@ -1,0 +1,9 @@
+{
+"inputs": "ca89a9d2a7fc8b6f",
+"x": {"name":"Outdoor air","unit":"°C","digits":0,"domain":[-8,13],"ticks":[-7.0,2.0,7.0,12.0]},
+"at": -7,
+"marks": [{"at":-7.0,"label":"A","panel":0,"left":false},{"at":2.0,"label":"B","panel":0,"left":false},{"at":7.0,"label":"C","panel":0,"left":false},{"at":12.0,"label":"D","panel":0,"left":true}],
+"panels": [{"name":"COP","digits":2,"height":240,"domain":[2,9.5],"ticks":[2,4,6,8]},{"name":"Heat","unit":"kW","digits":2,"height":130,"domain":[0,6],"ticks":[0,2,4,6]}],
+"series": [{"name":"Certified, 90th percentile","role":"context","panel":0,"x":[-7.0,2.0,7.0,12.0],"y":[3.35,5.01,6.82,8.97],"base":[2.61,4.13,5.37,6.4]},{"name":"Certified, median","role":"context","panel":0,"x":[-7.0,2.0,7.0,12.0],"y":[2.99,4.53,6.16,7.88],"dash":true},{"name":"TMHP","role":"ink","panel":0,"x":[-7.0,2.0,7.0,12.0],"y":[2.994,4.14,5.836,7.481]},{"name":"Asked for","role":"context","panel":1,"x":[-7.0,2.0,7.0,12.0],"y":[5.28,3.24,2.1,0.9],"dash":true},{"name":"Delivered","role":"ink","panel":1,"x":[-7.0,2.0,7.0,12.0],"y":[5.28,3.24,2.85,3.315]}],
+"table": {"title":"The four points","columns":["Point","Outdoor air [°C]","Leaving water [°C]","Load [%]","10th","25th","Median","75th","90th","TMHP","Asked for [kW]","Delivered [kW]"],"digits":[0,0,0,0,2,2,2,2,2,2,2,2],"rows":[["A",-7.0,34.0,88.0,2.61,2.78,2.99,3.18,3.35,2.994,5.28,5.28],["B",2.0,30.0,54.0,4.13,4.35,4.53,4.78,5.01,4.14,3.24,3.24],["C",7.0,27.0,35.0,5.37,5.74,6.16,6.56,6.82,5.836,2.1,2.85],["D",12.0,24.0,15.0,6.4,7.19,7.88,8.51,8.97,7.481,0.9,3.315]]}
+}

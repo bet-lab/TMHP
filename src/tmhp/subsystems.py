@@ -122,6 +122,15 @@ def _construction_loss_coefficient(h_o: float, h_r: float, k_ins: float, x_air: 
     return 1.0 / R1 + 1.0 / R2
 
 
+def _radiation_entropy(G_beam: float, G_diffuse: float) -> float:
+    """Entropy flux [W/(m²·K)] of beam and diffuse irradiance [W/m²] on a surface: ``k·G^0.9`` each.
+
+    Below 1 W/m² each part keeps the entropy per watt it has at 1 W/m² (``k·G``). ``G^0.9`` falls more slowly
+    than ``G``, so the correlation carried on to darkness gives dawn light an exergy ``G - s·T0`` below zero.
+    """
+    return float(k_D * min(G_beam, G_beam**0.9) + k_d * min(G_diffuse, G_diffuse**0.9))
+
+
 class _SunFacingSurface:
     """Site, clock and plane-of-array transposition shared by collector and PV array.
 
@@ -583,7 +592,7 @@ class SolarThermalCollector(_SunFacingSurface):
         Q_sol_stc = A * S
         # Radiation entropy of the incident beam and diffuse parts, carried in
         # proportion to the absorbed share (as the PV array does with alp_pv).
-        s_in = k_D * p["beam"] ** 0.9 + k_d * (p["sky"] + p["ground"]) ** 0.9
+        s_in = _radiation_entropy(p["beam"], p["sky"] + p["ground"])
         S_sol_stc = Q_sol_stc * s_in / G_T if G_T > 0 else 0.0
         X_sol_stc = Q_sol_stc - S_sol_stc * T0_K
 
@@ -655,6 +664,12 @@ class PhotovoltaicSystem(_SunFacingSurface):
     of the step (:meth:`plane_irradiance`; site and clock as for
     :class:`SolarThermalCollector`), less the reflection at the module glass
     (ASHRAE incidence-angle modifier ``b0_pv``, 0.05 as pvlib's default).
+
+    The cell turns the share ``eta_pv·(1 - beta_pv·(T_pv - T_ref_pv_K))`` of
+    that irradiance into electricity and gives the rest of what it absorbs
+    (``alp_pv``) to the outdoor air through both faces, ``h_o`` each. The two
+    are solved together: the reported ``eta_pv`` is the efficiency at the
+    reported ``T_pv_K``, held between 0 and ``alp_pv``.
 
     The public API:
 
@@ -743,16 +758,26 @@ class PhotovoltaicSystem(_SunFacingSurface):
         I_sol = G_b + G_d
 
         # ── PV Cell ──────────────────────────────────────────────
-        T_pv_K_approx = T0 + (I_sol * (self.alp_pv - self.eta_pv)) / (2.0 * self.h_o)
+        # One cell state satisfies the heat balance, 2·h_o·(T_pv - T0) = I_sol·(alp_pv - eta), and the
+        # efficiency law, eta = eta_pv·(1 - beta_pv·(T_pv - T_ref_pv)): both are linear, so eta is
+        # eta_dark (all absorbed irradiance turned to heat) raised by the cooling the output itself brings.
+        # The limits, 0 and alp_pv, are settled first, so the last branch always divides by a positive number.
+        dT_per_eta = I_sol / (2.0 * self.h_o)
+        eta_dark = self.eta_pv * (1.0 - self.beta_pv * (T0 + self.alp_pv * dT_per_eta - self.T_ref_pv_K))
+        uncooled = 1.0 - self.eta_pv * self.beta_pv * dT_per_eta
+        if eta_dark <= 0.0:
+            eta_pv_actual = 0.0
+        elif eta_dark >= self.alp_pv * uncooled:
+            eta_pv_actual = self.alp_pv
+        else:
+            eta_pv_actual = eta_dark / uncooled
 
-        eta_pv_actual = self.eta_pv * (1.0 - self.beta_pv * (T_pv_K_approx - self.T_ref_pv_K))
-        eta_pv_actual = max(0.0, min(self.alp_pv, eta_pv_actual))
-
-        T_pv_K = T0 + (I_sol * (self.alp_pv - eta_pv_actual)) / (2.0 * self.h_o)
+        q_l_pv = I_sol * (self.alp_pv - eta_pv_actual)  # heat to the air through both faces [W/m²]
+        T_pv_K = T0 + q_l_pv / (2.0 * self.h_o)
         E_pv_out = self.A_pv * eta_pv_actual * I_sol
-        Q_l_pv = 2.0 * self.A_pv * self.h_o * (T_pv_K - T0)
+        Q_l_pv = self.A_pv * q_l_pv
 
-        s_sol = k_D * (G_b**0.9) + k_d * (G_d**0.9)
+        s_sol = _radiation_entropy(G_b, G_d)
         S_sol = self.A_pv * self.alp_pv * s_sol
         S_l_pv = (1.0 / T_pv_K) * Q_l_pv if T_pv_K > 0 else 0.0
         S_g_pv = S_l_pv - S_sol  # S_pv_out = 0 (electricity)
@@ -933,6 +958,8 @@ def route_pv_ess(
     eta_inv: float,
     dt: float,
     T0_K: float,
+    runtime_fraction: float | None = 1.0,
+    E_load_off: float = 0.0,
 ) -> dict:
     """Route one step of PV power to the load, the battery, the dump and the grid.
 
@@ -942,6 +969,15 @@ def route_pv_ess(
     The system has no grid export: DC power that neither the load nor the
     battery can take is **dumped** (``E_dump``).
 
+    A heat pump that ran part of the step drew its power in that part only.
+    The step is then routed in three stretches, idle, run, idle, each against
+    its own load, and the powers returned are the averages over the step. The
+    array serves the run no longer than the run lasts, so the split does not
+    depend on the length of the step as it would with the averaged load. The
+    run is one piece in the middle, wherever in the step the heat pump ran and
+    however often it started: either end would favour the battery's charge or
+    its discharge at a limit of its state of charge.
+
     Parameters
     ----------
     pv_result : dict
@@ -949,25 +985,33 @@ def route_pv_ess(
     ess : EnergyStorageSystem
         Battery; its state of charge is advanced by this call.
     E_load : float
-        AC electric load of the system this step [W] (``E_tot``).
+        AC electric load of the system, averaged over the step [W] (``E_tot``).
     eta_inv : float
         Inverter DC→AC efficiency, ``0 < eta_inv <= 1``.
     dt : float
         Time step [s].
     T0_K : float
         Dead-state temperature [K].
+    runtime_fraction : float or None
+        Share of the step the heat pump ran (``runtime_fraction [-]``). At 1,
+        at 0 and where it is unknown (None or NaN) ``E_load`` is taken as even
+        over the step.
+    E_load_off : float
+        The part of ``E_load`` that is drawn while the heat pump rests too [W]
+        (a UV lamp).
 
     Returns
     -------
     dict
-        Powers [W] — DC unless noted:
+        Powers averaged over the step [W] — DC unless noted:
         ``E_pv_to_inv`` (PV power sent to the inverter),
         ``E_ess_chg`` / ``E_ess_dis`` (battery terminals),
         ``E_dc_to_inv`` (``E_pv_to_inv + E_ess_dis``),
         ``E_inv_out`` (AC out of the inverter, ``eta_inv * E_dc_to_inv``),
         ``E_grid_import`` (AC), ``E_dump``,
         losses ``Q_l_ctrl``, ``Q_l_inv``, ``Q_l_ess`` and ``ess_result``
-        (the raw dict of the battery call).
+        (the dict of the battery call, with the state of charge at the end of
+        the step).
 
     Notes
     -----
@@ -985,8 +1029,20 @@ def route_pv_ess(
     ``eta_ctrl`` (charge controller) acts between ``E_pv_out`` and
     ``E_ctrl_out``; ``eta_inv`` acts on the DC power that reaches the inverter
     (PV direct plus battery discharge); ``eta_ess_chg`` / ``eta_ess_dis`` act
-    inside the battery.
+    inside the battery. A step with a run in it can both charge and discharge
+    the battery.
     """
+    if runtime_fraction is not None and 0.0 < runtime_fraction < 1.0:
+        E_off = min(max(float(E_load_off), 0.0), max(float(E_load), 0.0))
+        E_on = E_off + (float(E_load) - E_off) / runtime_fraction
+        idle = 0.5 * (1.0 - runtime_fraction)
+        return _average_stretches(
+            [
+                (share, route_pv_ess(pv_result, ess, E, eta_inv, share * dt, T0_K))
+                for share, E in ((idle, E_off), (runtime_fraction, E_on), (idle, E_off))
+            ]
+        )
+
     eta_inv = check_efficiency("eta_inv", eta_inv)
     E_ctrl_out: float = pv_result["E_ctrl_out"]
     E_load = max(float(E_load), 0.0)
@@ -1035,6 +1091,17 @@ def route_pv_ess(
         "Q_l_ess": ess_r["Q_l_ess"],
         "ess_result": ess_r,
     }
+
+
+def _average_stretches(stretches: list[tuple[float, dict]]) -> dict:
+    """Step averages of the routing of consecutive stretches, given as (share of the step, routing)."""
+
+    def average(rows: list[dict]) -> dict:
+        return {key: sum(share * row[key] for (share, _), row in zip(stretches, rows, strict=True)) for key in rows[0]}
+
+    routes = [{key: value for key, value in route.items() if key != "ess_result"} for _, route in stretches]
+    batteries = [route["ess_result"] for _, route in stretches]
+    return {**average(routes), "ess_result": {**average(batteries), "SOC_ess": batteries[-1]["SOC_ess"]}}
 
 
 def stc_result_columns(stc_result: dict, T_stc_w_in_K: float, dV_stc: float, fraction: float = 1.0) -> dict:

@@ -39,11 +39,16 @@ def _running(out, key):
     """A flow while the compressor runs.
 
     A row may be reported as a mean over frosting and defrost of the outdoor
-    coil (flows scaled by the delivered heat over the frost-free heat).
+    coil: the indoor flow is scaled by the delivered heat over the frost-free
+    heat, and the outdoor flow with the outdoor heat besides, which is smaller
+    than what the row's refrigerant flow takes up in the evaporator.
     """
     factor = 1.0
     if "Q_ref_iu_frost_free [W]" in out:
         factor = out["Q_ref_iu [W]"] / out["Q_ref_iu_frost_free [W]"]
+    if key == "dV_ou_a [m3/s]":
+        evaporator = out["m_dot_ref [kg/s]"] * (out["h_ref_cmp_in [J/kg]"] - out["h_ref_exp_out [J/kg]"])
+        factor = factor * out["Q_ref_ou [W]"] / evaporator
     return out[key] / factor
 
 

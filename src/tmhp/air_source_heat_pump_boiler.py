@@ -65,6 +65,7 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
 from ._subsystem_coupling import (
     SUBSYSTEM_ALTERNATIVES,
@@ -446,7 +447,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     outdoor-approach search evaluates it for every candidate, solves the
     candidate's frost-free cycle at the larger duty
     ``(Q_ref_tank + Q_defrost) / frost_capacity_factor`` of its own frost and
-    ranks the candidates by the mean (#280). The compressor draws its power
+    ranks the candidates by the mean. The compressor draws its power
     while it defrosts too, and a reverse-cycle defrost takes
     ``Q_defrost [W]`` from the tank. A request the unit cannot meet under
     frost is delivered short (``capacity_clamped == "max"``).
@@ -515,14 +516,17 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     )
     #: Heat and flow rates averaged with the delivered-heat factor under frost.
     _FROST_RATE_KEYS: tuple[str, ...] = (
+        "Q_ref_tank [W]",
+        "m_dot_ref [kg/s]",
+    )
+    #: Rates of the outdoor coil and its air, averaged so that the cycle's energy balance closes.
+    _FROST_OUTDOOR_RATE_KEYS: tuple[str, ...] = (
+        "Q_ref_ou [W]",
         "Q_ou_a [W]",
         "Q_ou_sensible [W]",
         "Q_ou_latent [W]",
-        "Q_ref_ou [W]",
-        "Q_ref_tank [W]",
         "dV_ou_a [m3/s]",
         "m_dot_ou_condensate [kg/s]",
-        "m_dot_ref [kg/s]",
     )
     #: Delivered heat and electrical input of the frost-free cycle a row was solved at [W].
     _FROST_FREE_HEAT_KEY = "Q_ref_tank_frost_free [W]"
@@ -531,6 +535,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     #: Set by the constructor.
     defrost: DefrostModel | None = None
     _RATING_DEFAULT_MODE = "heating"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,
@@ -983,7 +990,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.defrost = resolve_defrost(defrost)
         if not isinstance(outdoor_wet_coil, bool):
             raise ValueError(f"outdoor_wet_coil must be True or False, got {outdoor_wet_coil!r}")
-        #: Whether the outdoor coil takes water out of the outdoor air (the wet coil, #279).
+        #: Whether the outdoor coil takes water out of the outdoor air (the wet coil).
         self.outdoor_wet_coil: bool = outdoor_wet_coil
         #: Outdoor relative humidity of the step being solved (None: the frost model's default).
         self._RH_out_step: float | None = None
@@ -2228,6 +2235,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Q_defrost=q_defrost,
             rate_keys=self._FROST_RATE_KEYS,
             outdoor_power_keys=("E_ou_fan [W]",),
+            delivered_heat_key="Q_ref_tank [W]",
+            outdoor_rate_keys=self._FROST_OUTDOOR_RATE_KEYS,
         )
         result[self._FROST_FREE_HEAT_KEY] = heat_frost_free
         result[self._FROST_FREE_POWER_KEY] = power_frost_free
@@ -2312,6 +2321,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return float(getattr(self, "_condensing_refused_C", math.nan))
         return None
 
+    @serialized
     @steady_notice()
     @steady_min_capacity(duty_arg="Q_ref_tank")
     @steady_envelope(duty_arg="Q_ref_tank", bindings=_CAPACITY_BINDINGS)
@@ -2445,7 +2455,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
               and the tank heat the defrost takes, and the last two the
               frost-free cycle the row was solved at (heat, flow rates and
               ``E_ou_fan [W]`` are its values scaled; temperatures, pressures
-              and speed are its values). ``Q_ref_tank [W]`` is the mean heat
+              and speed are its values). ``Q_ref_ou [W]`` closes the energy
+              balance with the mean heat and power. ``Q_ref_tank [W]`` is the mean heat
               delivered: the request, or less with
               ``capacity_clamped == "max"`` when the unit cannot make up for
               the frost. Without frost, and with ``defrost=False``, the
@@ -3288,6 +3299,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             dV_tank_w_out_prev=0.0,
         )
 
+    @serialized
     def step(
         self,
         state: DynamicState,
@@ -3567,6 +3579,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # Main dynamic simulation
     # =============================================================
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,
@@ -3662,6 +3675,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             raise ValueError(
                 f"T0_schedule length ({len(T0_schedule)}) != time length ({tN})",
             )
+        I_DN_schedule = None if I_DN_schedule is None else np.asarray(I_DN_schedule, dtype=float)
+        I_dH_schedule = None if I_dH_schedule is None else np.asarray(I_dH_schedule, dtype=float)
         if I_DN_schedule is not None and len(I_DN_schedule) != tN:
             raise ValueError(
                 f"I_DN_schedule length ({len(I_DN_schedule)}) != tN ({tN})",
@@ -3747,6 +3762,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # Exergy post-processing (ASHP-specific)
     # =============================================================
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """Compute ASHP-specific exergy variables.
 

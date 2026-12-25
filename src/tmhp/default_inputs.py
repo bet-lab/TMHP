@@ -94,7 +94,7 @@ class DefaultInputEstimate:
 
 @cache
 def _artifact(name: str) -> dict[str, Any]:
-    artifact: dict[str, Any] = json.loads((resources.files("tmhp") / "data" / name).read_text())
+    artifact: dict[str, Any] = json.loads((resources.files(__package__) / "data" / name).read_text())
     return artifact
 
 

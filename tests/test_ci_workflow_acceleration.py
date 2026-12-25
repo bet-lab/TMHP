@@ -8,6 +8,7 @@ in *which job runs under which condition* can.
 import argparse
 import json
 import os
+import re
 import shlex
 import subprocess
 from collections.abc import Callable
@@ -149,11 +150,27 @@ COMPAT_PATHS = {
 }
 
 
-def test_compat_workflow_triggers_and_pins() -> None:
-    """The host compatibility jobs run on integration changes, weekly and by hand, with pinned actions.
+@pytest.mark.parametrize("path", sorted((REPO_ROOT / ".github/workflows").glob("*.yml")), ids=lambda path: path.name)
+def test_workflows_pin_their_actions_and_limit_the_token(path: Path) -> None:
+    """The jobs run the code and the dependencies of a pull request, and only the deployment writes to the repository."""
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    deploys = path.name == "docs.yml"
+    assert loaded["permissions"] == {"contents": "write" if deploys else "read"}
+    for name, job in loaded["jobs"].items():
+        assert "permissions" not in job, name
+        for step in job["steps"]:
+            if "uses" not in step:
+                continue
+            action, ref = step["uses"].split("@", 1)
+            assert re.fullmatch(r"[0-9a-f]{40}", ref), (name, step["uses"])
+            if deploys and action == "actions/checkout":  # the build must not find the token in .git/config
+                assert step["with"]["persist-credentials"] is False
 
-    They are informational: no job may hide a failure with ``continue-on-error``, and every action is
-    pinned to a full commit SHA like the other workflows.
+
+def test_compat_workflow_triggers() -> None:
+    """The host compatibility jobs run on integration changes, monthly and by hand.
+
+    They are informational: no job may hide a failure with ``continue-on-error``.
     """
     text = _read(".github/workflows/compat.yml")
     loaded = yaml.safe_load(text)
@@ -161,15 +178,12 @@ def test_compat_workflow_triggers_and_pins() -> None:
     assert set(triggers["pull_request"]["paths"]) == COMPAT_PATHS
     assert set(triggers["push"]["paths"]) == COMPAT_PATHS
     assert triggers["push"]["branches"] == ["main"]
-    assert triggers["schedule"] == [{"cron": "17 3 * * 1"}]
+    assert triggers["schedule"] == [{"cron": "17 3 1 * *"}]
     assert "workflow_dispatch" in triggers
     for name, job in loaded["jobs"].items():
         assert "continue-on-error" not in job, name
         for step in job["steps"]:
             assert "continue-on-error" not in step, (name, step.get("name"))
-            if "uses" in step:
-                ref = step["uses"].split("@", 1)[1]
-                assert len(ref) == 40 and all(c in "0123456789abcdef" for c in ref), (name, step["uses"])
 
 
 @pytest.mark.parametrize("job_name", ["openmodelica", "simulink"])

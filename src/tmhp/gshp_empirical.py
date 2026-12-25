@@ -14,12 +14,13 @@ computed using the pygfunction multipole method.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
 from . import calc_util as cu
 from . import g_function as gf
+from ._model_lock import serialized, state_between_solves
 from ._validation import validate_ctor, validate_steady
 from .air_properties import air_density
 from .constants import c_a, c_w, k_w, rho_a, rho_w, water_viscosity
@@ -109,14 +110,17 @@ class GroundSourceHeatPumpEmpirical:
     # 6. Simulation Control
     dt_hours: int = 1
     sim_hours: int = 8760
-    # Axial boundary condition for the g-function: 'UBWT' or 'UHTR'
-    gfunc_boundary_condition: str = "UBWT"
+    # Axial boundary condition for the g-function: 'UBWT' or 'UHTR' (keyword only: Q_r_iu follows sim_hours)
+    gfunc_boundary_condition: str = field(default="UBWT", kw_only=True)
 
     # 7. Runtime Inputs (per-timestep)
     Q_r_iu: float = 0.0  # Indoor load request [W]: >0 cooling, <0 heating, 0 off
     T0: float = 20.0  # Dead-state (outdoor) temperature [°C]
     # Entering (room) air temperature [°C]; None uses T_A_ROOM_DEFAULT per mode.
     T_a_room: float | None = None
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __post_init__(self):
         validate_ctor("GSHP_EMPIRICAL", vars(self))
@@ -204,6 +208,7 @@ class GroundSourceHeatPumpEmpirical:
         # ḡ[n-i] for i = 0..n-1 is rev[L-1-n+i].
         return float(np.dot(self._pulses[:n], self._gbar_rev[L - 1 - n : L - 1]))
 
+    @serialized
     def system_update(self):
         """Advance the model by one timestep.
 

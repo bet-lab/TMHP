@@ -62,6 +62,21 @@ borehole exchanges heat with the ground according to the load history.
    ground = run_hours(GroundSourceHeatPump(Ts=16.0), day)
    print(ground[["time [h]", "T_bhe_f_out [°C]", "E_pmp [W]", "E_tot [W]"]])
 
-The total includes the loop pump. For a year, pass ``hours`` in a single
+.. chart:: run-chart
+   :data: room-day
+   :name: room-day-run
+   :alt: Electricity and source temperature over the day. The ASHP takes 365 W while heating and 356 W while cooling. The GSHP takes 349 W in the first hour of heating and 368 W in the sixth, as its loop cools from 15.0 to 12.9 °C.
+
+   The two runs of the code above: 2 kW of heating at 7 °C outdoors and 2 kW of
+   cooling at 32 °C. The lower plot is what each unit takes heat from or gives it to.
+
+Over the day the GSHP uses 3.85 kWh and the ASHP 3.97 kWh. The outdoor air stays
+the same through each period, and so does the electricity of the ASHP. The
+borehole answers to its own load: the loop liquid that enters the GSHP
+(``T_bhe_f_out [°C]``) falls while the unit heats, recovers when it is off
+and rises while it cools. In the sixth hour of heating the GSHP has lost
+its advantage.
+
+``E_tot [W]`` of the GSHP includes the loop pump. For a year, pass ``hours`` in a single
 call so the borehole retains the effects of earlier loads. Each new
 ``analyze_dynamic()`` call starts a fresh ground history.

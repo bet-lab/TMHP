@@ -1,0 +1,9 @@
+{
+"inputs": "8385ec0e1c4d5a03",
+"x": {"name":"Leaving approach","unit":"K","domain":[0,7],"ticks":[0,1,2,3,4,5,6,7]},
+"left": 245,
+"right": 64,
+"keys": [{"mark":"fill","role":"ink","label":"Middle 80 % of the points"},{"mark":"tick","role":"ink","label":"Median"}],
+"rows": [{"name":"Outdoor coil, condensing","text":"2.73 K","segments":[{"from":0.908,"to":3.945,"role":"ink"}],"marks":[{"at":2.729,"kind":"tick"}]},{"name":"Outdoor coil, evaporating","text":"2.82 K","segments":[{"from":2.037,"to":4.516,"role":"ink"}],"marks":[{"at":2.825,"kind":"tick"}]},{"name":"Indoor coil of a GSHP","text":"2.79 K","segments":[{"from":1.471,"to":6.596,"role":"ink"}],"marks":[{"at":2.795,"kind":"tick"}]},{"name":"Coaxial exchanger, condensing","text":"4.06 K","segments":[{"from":1.566,"to":6.486,"role":"ink"}],"marks":[{"at":4.064,"kind":"tick"}]},{"name":"Coaxial exchanger, evaporating","text":"3.47 K","segments":[{"from":0.956,"to":6.61,"role":"ink"}],"marks":[{"at":3.472,"kind":"tick"}]},{"name":"Plate condenser","text":"2.01 K","segments":[{"from":0.747,"to":3.304,"role":"ink"}],"marks":[{"at":2.009,"kind":"tick"}]}],
+"table": {"title":"Leaving approach [K], each product line counted once","columns":["Exchanger","Used by","Points","10 % below","Median","90 % below","Median of all points"],"digits":[0,0,0,2,2,2,2],"rows":[["Outdoor coil, condensing","ASHP in cooling",120,0.91,2.73,3.94,2.95],["Outdoor coil, evaporating","ASHP in heating, ASHPB",87,2.04,2.82,4.52,3.22],["Indoor coil of a GSHP","GSHP, both modes",113,1.47,2.79,6.6,3.63],["Coaxial exchanger, condensing","GSHP in cooling",117,1.57,4.06,6.49,5.01],["Coaxial exchanger, evaporating","GSHP in heating, GSHPB, WSHPB",118,0.96,3.47,6.61,3.46],["Plate condenser","ASHPB, GSHPB, WSHPB",20,0.75,2.01,3.3,2.14]]}
+}

@@ -37,6 +37,7 @@ from tqdm import tqdm
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
@@ -311,8 +312,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     the same off row.
 
     **Defaults that follow the capacity.** With only ``hp_capacity`` (and
-    ``ref``) given, the ground side and the indoor airflow are sized from it,
-    so the rating-point COP is the same at every capacity:
+    ``ref``) given, the ground side and the indoor airflow are sized from it.
+    The airflow grows more slowly than the capacity, so a larger machine has
+    a lower COP at its rating point. The defaults:
 
     - loop flow ``ground_flow_ref_lpm``:
       ``0.75 * hp_capacity / (rho c * 3 K)``
@@ -390,6 +392,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
     _RATING_FAMILY = "GSHP"
     _RATING_DEFAULT_MODE = "cooling"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,
@@ -621,7 +626,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             exchanger's log-mean temperature difference at the rating point only where the exchanger carries the
             nameplate there. None: 5.0 K (:func:`tmhp.default_inputs.estimate_rated_LMTD`), recorded in
             ``default_input_estimates``. A value given alone serves both roles: the evaporator's too when
-            ``LMTD_ground_evap_rated`` is None. Must be positive and finite.
+            ``LMTD_ground_evap_rated`` is None. Must be positive and finite. No LMTD input is taken together with
+            the deprecated ``UA_cond``, ``UA_evap``, ``UA_cond_design`` or ``UA_evap_design``, and this one not
+            together with ``ground_hx_ua_per_capacity`` either (ValueError).
         LMTD_ground_evap_rated [K]
             Rating-point LMTD of the ground heat exchanger as an evaporator, in heating, at ``ground_flow_ref_lpm``. Its
             conductance is ``UA_ground_evap_rated = hp_capacity / LMTD_ground_evap_rated`` [W/K]. None:
@@ -892,6 +899,29 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         validate_ctor("GSHP", with_stored_values("GSHP", locals()))
         warn_deprecated_arguments("GSHP", locals())
+        # A rating-point LMTD is refused, not dropped, beside an older input that would
+        # be used in its place (#311). Checked before those inputs are resolved below, so
+        # that the message names what the caller gave.
+        lmtds = {
+            "LMTD_ground_cond_rated": LMTD_ground_cond_rated,
+            "LMTD_ground_evap_rated": LMTD_ground_evap_rated,
+            "LMTD_iu_rated": LMTD_iu_rated,
+        }
+        roles = {
+            "UA_cond": UA_cond,
+            "UA_evap": UA_evap,
+            "UA_cond_design": UA_cond_design,
+            "UA_evap_design": UA_evap_design,
+        }
+        lmtds_given = ", ".join(name for name, value in lmtds.items() if value is not None)
+        roles_given = ", ".join(name for name, value in roles.items() if value is not None)
+        if lmtds_given and roles_given:
+            raise ValueError(f"Give {lmtds_given} [K] or the deprecated {roles_given} [W/K], not both")
+        if LMTD_ground_cond_rated is not None and ground_hx_ua_per_capacity is not None:
+            raise ValueError(
+                "Give LMTD_ground_cond_rated [K] or the deprecated ground_hx_ua_per_capacity [W/K per W], not both "
+                "(LMTD = 1 / ground_hx_ua_per_capacity)"
+            )
         dt_s = resolve_arguments_without_effect("GSHP", locals())["dt_s"]
         # Liquid of the ground loop: its properties enter the source-side
         # balances, its freezing point the operating limit (tmhp.source_fluid).
@@ -2724,6 +2754,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Steady-state analysis
     # =============================================================
 
+    @serialized
     @steady_notice(delivered_key="Q_ref_iu [W]")
     @steady_envelope()
     def analyze_steady(
@@ -2887,6 +2918,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Dynamic simulation
     # =============================================================
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,

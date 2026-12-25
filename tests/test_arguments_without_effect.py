@@ -20,12 +20,12 @@ from tmhp import (
     GroundSourceHeatPump,
     GroundSourceHeatPumpBoiler,
     GSHPB_STC_tank,
-    SolarThermalCollector,
     WaterSourceHeatPumpBoiler,
 )
 from tmhp import calc_util as cu
 from tmhp._constructor_docs import parse_groups
 from tmhp._deprecated_arguments import ARGUMENTS_WITHOUT_EFFECT, without_effect_message
+from tmhp.subsystems import SolarThermalCollector
 
 from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
 

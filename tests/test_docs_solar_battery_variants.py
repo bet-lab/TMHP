@@ -300,8 +300,8 @@ WINDOWED = ("preheat", "ground", "routed")
 CLOCK_STEP = (
     "2. Set the site and the clock on the collector or the array. Without ``latitude``, ``longitude`` and "
     "``utc_offset_h`` the sun is placed for Seoul. ``start_time`` is the local time of simulation second 0: set it "
-    "to the first timestamp of your weather data, at local midnight. The clock window of the {}, {} and {} "
-    "collectors (``preheat_start_hour`` to ``preheat_end_hour``) counts hours from second 0, not from "
+    "to the beginning of the first interval of your weather data, at local midnight. The clock window of the {}, "
+    "{} and {} collectors (``preheat_start_hour`` to ``preheat_end_hour``) counts hours from second 0, not from "
     "``start_time``. 3. Pass the component"
 )
 
@@ -475,6 +475,26 @@ def test_the_pv_example_states_the_days_energy(examples):
     quotes(grid, kwh["E_grid_import [W]"], "E_grid_import")
     (dump,) = sentence(page, "so {} kWh of array output is discarded")
     quotes(dump, kwh["E_dump [W]"], "E_dump")
+    # The same day in hourly steps, its inputs averaged over each hour.
+    hourly = {
+        key: value.reshape(24, -1).mean(axis=1) if isinstance(value, np.ndarray) else value
+        for key, value in examples["shared"]["day"].items()
+    }
+    hourly["dt_s"] = 3600
+    coarse = _run(tmhp.ASHPB_PV_ESS(pv=PhotovoltaicSystem(start_time="2026-03-20")), hourly)
+    direct_hourly, grid_hourly = sentence(
+        page,
+        "In hourly steps, with the inputs averaged over each hour, the same day sends {} kWh straight to the "
+        "inverter and takes {} kWh from the grid.",
+    )
+    quotes(direct_hourly, _kwh(coarse, "E_pv_to_inv [W]", 3600), "hourly E_pv_to_inv")
+    quotes(grid_hourly, _kwh(coarse, "E_grid_import [W]", 3600), "hourly E_grid_import")
+    # "the draw spread over an hour leaves a shorter run at noon"
+    noon_run = [
+        f["runtime_fraction [-]"][hours_ == 12].sum() * dt
+        for f, hours_, dt in ((df, times.hour, dt_s), (coarse, np.arange(24), 3600))
+    ]
+    assert noon_run[1] < noon_run[0]
     # The heat pump runs at midnight (tank below its lower set point, no sun) and during and just after the draws.
     hours = times.hour
     assert sorted(set(hours[df["E_tot [W]"] > 0])) == [0, 12, 19]
@@ -486,7 +506,8 @@ def test_the_pv_example_states_the_days_energy(examples):
     assert examples["shared"]["day"]["T_tank_w_init_C"] < AirSourceHeatPumpBoiler().T_tank_w_lower_bound
     assert (df["E_pv_out [W]"][hours == 0] == 0).all() and df["E_grid_import [W]"][hours == 0].sum() > 0
     # "The battery is full before noon and charges again in the afternoon; it covers the start of each draw and is
-    # empty before the draw ends." It gives nothing outside the draws.
+    # empty before the draw ends. At noon it then gives the heat pump the little that the array charges between two
+    # runs."
     ess = EnergyStorageSystem()
     soc, discharge = df["SOC_ess [-]"].to_numpy(), df["E_ess_dis [W]"].to_numpy()
     assert soc[hours < 12].max() == pytest.approx(ess.SOC_max)
@@ -494,10 +515,17 @@ def test_the_pv_example_states_the_days_energy(examples):
     assert soc[evening[0] - 1] > soc[noon[-1] + 1] + 0.5  # recharged between the draws
     for steps in (noon, evening):
         assert discharge[steps[0]] > 0
-        assert discharge[steps[-1]] == pytest.approx(0.0, abs=1e-6)
-        assert soc[steps[-1]] == pytest.approx(ess.SOC_min)
-    assert (discharge[~draw] < 1e-6).all()
+        assert soc[steps].min() == pytest.approx(ess.SOC_min)
+        emptied = steps[np.argmin(soc[steps])]
+        after = discharge[emptied + 1 : steps[-1] + 12].sum()
+        if steps is noon:
+            assert 0 < after < 0.1 * discharge[steps[0] : emptied + 1].sum()
+            assert soc[steps[-1]] < ess.SOC_min + 0.02
+        else:
+            assert after == pytest.approx(0.0, abs=1e-6)
+    assert (discharge[~running] < 1e-6).all()
     assert "it covers the start of\neach draw and is empty before the draw ends." in page
+    assert "At noon it then gives the heat pump the little that the array charges between two runs." in flat(page)
 
 
 def test_the_routed_example_states_where_the_heat_went(examples):

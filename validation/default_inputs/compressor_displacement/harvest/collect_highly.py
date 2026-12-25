@@ -46,7 +46,6 @@ async def main():
                 )
                 pdf_path = OUT / f"HIGHLY-{family.upper()}-20261025-web-snapshot.pdf"
                 pdf_path.write_bytes(base64.b64decode(pdf["data"]))
-                body = await page.locator("body").inner_text()
                 result = {
                     "source_id": f"HIGHLY-WEB-{family.upper()}-20261025",
                     "manufacturer": "Highly",
@@ -59,7 +58,6 @@ async def main():
                     "pdf_path": str(pdf_path.relative_to(ROOT)),
                     "pdf_sha256": hashlib.sha256(pdf_path.read_bytes()).hexdigest(),
                     "http_status": response.status,
-                    "body_text": body,
                     "tables": tables,
                 }
                 results.append(result)

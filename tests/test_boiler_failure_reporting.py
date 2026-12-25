@@ -29,9 +29,7 @@ failure is physical and does not depend on the compressor-efficiency fit.
 from __future__ import annotations
 
 import math
-import re
 import warnings
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -42,6 +40,7 @@ from tmhp.constants import c_w, rho_w
 from tmhp.dynamic_context import unphysical_cycle_detail
 
 from ._compressor_double import CompressorDouble
+from ._docs_figures import failure_reason_entries
 from ._expected_warnings import (
     DYNAMIC_COMPRESSOR_OFF,
     ENVELOPE_BELOW_SET_POINT,
@@ -378,18 +377,8 @@ def wshpb_failing_run():
 
 
 def _documented_failure_reasons() -> set[str]:
-    """The values tabled in docs/source/results/failure-reasons.rst.
-
-    Every ``list-table`` whose first header cell is ``Value`` lists
-    ``failure_reason`` values (the ``failure_detail`` table is headed
-    differently and is not included).
-    """
-    doc = Path(__file__).resolve().parents[1] / "docs/source/results/failure-reasons.rst"
-    reasons: set[str] = set()
-    for table in doc.read_text(encoding="utf-8").split(".. list-table::")[1:]:
-        rows = re.findall(r"^    \* - (.+)$", table, flags=re.MULTILINE)
-        if rows and rows[0].strip() == "Value":
-            reasons |= {m.group(1) for row in rows[1:] if (m := re.fullmatch(r"``([a-z_]+)``", row.strip()))}
+    """The values with an entry in docs/source/results/failure-reasons.rst."""
+    reasons = set(failure_reason_entries())
     assert {"none", "hx_not_converged", "optimizer_failed", "cycle_invalid"} <= reasons
     return reasons
 

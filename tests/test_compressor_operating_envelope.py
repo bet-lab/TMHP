@@ -622,7 +622,9 @@ def test_control_on_air_to_air_meets_the_duty_at_the_limit():
     assert _running(r) and r["discharge_control"] is True
     assert r["capacity_clamped"] is None
     assert r["T_ref_cmp_out [°C]"] <= 80.0 + DISCHARGE_TOL_K
-    assert _balance(r, "Q_ref_iu [W]", "Q_ref_ou [W]") < 1e-9
+    # The row is averaged over frost, so the state points are not its balance (#386).
+    gas_work = r["E_cmp [W]"] - r["Q_cmp_loss [W]"]
+    assert r["Q_ref_iu [W]"] == pytest.approx(r["Q_ref_ou [W]"] + gas_work, rel=1e-9)
 
 
 # ---------------------------------------------------------------------------

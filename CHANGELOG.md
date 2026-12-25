@@ -1,13 +1,160 @@
 # Changelog
 
 Notable changes to TMHP are recorded in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package has not
-been tagged yet, so every change is listed under *Unreleased*. Each entry
-gives the date its change was merged into the main branch, and within each
-section entries are listed newest first by that date. The measurements
-behind a change are in its issue or pull request, not here.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version has a
+tag of its number, such as `v0.1.0`, and changes since the last tag are listed
+under *Unreleased*. The third number of a version rises with each version; the
+second rises instead when a version adds a major feature or removes a
+deprecated name. A version of either kind can change results, and its entries
+say which. Each entry gives the date its change was merged into the main
+branch, and within each section entries are listed newest first by that date.
+The measurements behind a change are in its issue or pull request, not here.
 
 ## Unreleased
+
+### Added
+
+- Every heat exchanger of ASHP, GSHP, ASHPB, GSHPB and WSHPB takes a
+  rating-point LMTD [K], and its conductance is `UA = hp_capacity / LMTD`
+  ([#311](https://github.com/bet-lab/TMHP/issues/311)): `LMTD_ou_cond_rated`,
+  `LMTD_ou_evap_rated` and `LMTD_iu_rated` (ASHP); `LMTD_ground_cond_rated`,
+  `LMTD_ground_evap_rated` and `LMTD_iu_rated` (GSHP); `LMTD_tank_hx_rated`
+  (the three boilers) with `LMTD_ou_rated` (ASHPB), `LMTD_ground_rated` (GSHPB)
+  or `LMTD_water_rated` (WSHPB). A value given for only one role of the ASHP
+  outdoor coil or of the GSHP ground exchanger serves both roles. `build_model`
+  takes these names in its `heat_exchanger` group. A tank coil without
+  circulating water (`m_dot_w_rated=0`) has no default. A model raises
+  `ValueError` when an LMTD and a deprecated conductance are given for the same
+  exchanger and role. GSHP also raises it for any of its LMTD inputs given with
+  `UA_cond`, `UA_evap`, `UA_cond_design` or `UA_evap_design`, and for
+  `LMTD_ground_cond_rated` given with `ground_hx_ua_per_capacity`.
+- `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
+  each step, so the drawn volume no longer depends on the step
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). Read
+  at the step's start, as before and still without `dt_s`, a draw of 0.1 L/s
+  from 07:10 to 07:25 (90 L) came to 120 L in 10-minute steps and to nothing
+  in hourly ones. An entry that crosses midnight now raises `ValueError`,
+  there and in `calc_total_water_use_from_schedule`, which returned a negative
+  volume.
+- The five heat pump models warn at construction when `hp_capacity` is below
+  300 W ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25),
+  which looks like kilowatts typed for watts.
+
+### Changed
+
+- The default heat-exchanger conductance is `hp_capacity` over one rating-point
+  LMTD per exchanger kind and refrigerant role, instead of following from a
+  leaving-end approach temperature at the rated flow
+  ([#311](https://github.com/bet-lab/TMHP/issues/311)): outdoor coil 6.5 K
+  evaporating and 5.0 K condensing; wall-mounted indoor coil (ASHP) 6.5 K;
+  water-to-air indoor coil (GSHP) 7.5 K; plate condenser of the boilers 4.0 K;
+  source exchanger of the ground- and water-source models 5.0 K condensing and
+  6.5 K evaporating. A default conductance does not change with the rated flow
+  of the exchanger's fluid. The ASHP indoor coil's was already proportional to
+  the capacity, `0.16 × hp_capacity` (6.25 K). Results of a model left at its
+  defaults change. `default_input_estimates` records these defaults under the
+  LMTD argument's name (`LMTD_ou_cond_rated` instead of `UA_ou_rated`, and so
+  on), and `tmhp.equipment_presets.validated_rule_set()` returns
+  `LMTD_tank_hx_rated` and `LMTD_ou_rated`, for the same conductances, instead
+  of `UA_tank_hx` and `UA_ou_rated`.
+- `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
+  the load of the running heat pump for `runtime_fraction [-]` of the step and
+  against the load that remains (a UV lamp) for the rest, and report the
+  averages ([#429](https://github.com/bet-lab/TMHP/pull/429), merged
+  2026-12-25). They had compared the array with the step-average load, so the
+  direct use grew with the time step: on the example day of the page *Solar
+  and battery variants* `E_pv_to_inv [W]` summed to 0.22, 0.30, 0.36 and
+  0.89 kWh with steps of 60, 300, 900 and 3600 s, and now sums to 0.20, 0.20,
+  0.20 and 0.18 kWh. The grid import was 3.45, 3.41, 3.36 and 2.76 kWh and is
+  3.45, 3.44, 3.45 and 3.38 kWh. The run is taken as the middle of the step,
+  and one step can now both charge and discharge the battery. Result keys keep
+  their names. `route_pv_ess` takes the optional `runtime_fraction` and
+  `E_load_off`; without them, and on a step the heat pump runs through or
+  rests through, it gives what it gave.
+- The names `tmhp` also answers at the top level, deprecated in 0.1.0, are
+  removed in 0.2.0 instead of the version after 0.1.0
+  ([#427](https://github.com/bet-lab/TMHP/pull/427), merged 2026-12-25).
+  Between tags the main branch carries the number of the next version, now
+  `0.1.1.dev0`, so pip replaces an installed 0.1.0 with it.
+
+### Deprecated
+
+- The heat-exchanger conductance inputs of the five models raise
+  `DeprecationWarning` ([#311](https://github.com/bet-lab/TMHP/issues/311)). A
+  conductance given is used as given. The replacements are the rating-point
+  LMTDs:
+  - ASHP: `UA_ou_rated`, `UA_cond_rated` and `UA_cond_design` to
+    `LMTD_ou_cond_rated` and `LMTD_ou_evap_rated`; `UA_ou_evap_rated` to
+    `LMTD_ou_evap_rated`; `UA_iu_rated`, `UA_evap_rated` and `UA_evap_design`
+    to `LMTD_iu_rated`.
+  - GSHP: `UA_ground_rated` and `ground_hx_ua_per_capacity` (LMTD = 1 / value)
+    to `LMTD_ground_cond_rated` and `LMTD_ground_evap_rated`;
+    `UA_ground_evap_rated` to `LMTD_ground_evap_rated`; `UA_iu_rated` to
+    `LMTD_iu_rated`; `UA_cond`, `UA_evap`, `UA_cond_design` and
+    `UA_evap_design`, which follow the condenser and evaporator roles, to
+    `LMTD_ground_cond_rated` and `LMTD_iu_rated`.
+  - ASHPB, GSHPB and WSHPB: `UA_tank_hx`, `UA_tank` and `UA_cond_design` to
+    `LMTD_tank_hx_rated`; the source exchanger (`UA_ou_rated`, `UA_ground` or
+    `UA_water`, and `UA_evap_design`) to `LMTD_ou_rated`, `LMTD_ground_rated`
+    or `LMTD_water_rated`.
+  - A value for one role of the ASHP outdoor coil or of the GSHP ground
+    exchanger serves both roles, under an old name too. `UA_ou_evap_rated` or
+    `UA_ground_evap_rated` given alone therefore now sets the condensing role
+    as well, where it set only the evaporating role before. For example, a 4 kW
+    ASHP given only `UA_ou_evap_rated=500` cools 3 kW at 35 °C outdoors and
+    27 °C indoors with a system COP of 4.198 instead of 4.605; the new defaults
+    alone give 4.527.
+
+### Fixed
+
+- Two threads that solve one model object get the results of a run in sequence
+  ([#289](https://github.com/bet-lab/TMHP/issues/289),
+  [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The
+  solves overwrote each other's state on the model: eight heating points of
+  the default ASHP in two threads came back with a COP more than 20 % off,
+  without an error, and `dT_superheat` could stay at 0 instead of 3 K
+  afterwards. `analyze_steady`, `analyze_dynamic`, `max_capacity`, `step`,
+  `operating_range`, the boilers' `postprocess_exergy` and the `system_update`
+  of `GroundSourceHeatPumpEmpirical` now hold a lock of the model, so a second
+  thread waits, and so does a copy or a pickle of the model. A process forked
+  while another thread solves the model raises `RuntimeError` when it uses
+  that model. Results of a single thread are bit-identical.
+- `GroundSourceHeatPumpBoiler` can be pickled after `analyze_dynamic`, so it
+  can be sent to a worker process
+  ([#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). It
+  raised `AttributeError`.
+- A solve no longer replaces `sys.stdout` and the warning filters of the
+  process while it tries smaller duties, solves the tank balance or builds the
+  borehole response ([#432](https://github.com/bet-lab/TMHP/pull/432), merged
+  2026-12-25). With two threads, each on its own boiler, both could stay
+  replaced: later output and warnings were lost. The page *Set up a model and
+  read results* says how to run cases in parallel.
+- `tmhp.weather.decompose_ghi_to_poa` reads times without a time zone as local
+  time in its `tz` ([#428](https://github.com/bet-lab/TMHP/pull/428), merged
+  2026-12-25). It had taken them as UTC, whatever `tz` was, without a warning:
+  a clear 20 March in Seoul gave a south plane at 35° 0.93 instead of 7.62
+  kWh/m². The table still comes back on the index it was given, and an index
+  with a time zone gives the same results as before. Data in UTC without a
+  time zone now need `tz="UTC"`. A time that a clock change skips or repeats
+  raises `ValueError`; data kept in standard time all year take a fixed offset
+  such as `tz="Etc/GMT+5"`. A series without a `DatetimeIndex` raises
+  `ValueError` instead of `AttributeError`. The documentation now says that
+  averages over an interval go in with the index at the middle of the
+  interval.
+- `analyze_dynamic` of ASHPB, GSHPB and WSHPB reads `I_DN_schedule` and
+  `I_dH_schedule` by position, like the other schedules
+  ([#428](https://github.com/bet-lab/TMHP/pull/428), merged 2026-12-25). The
+  `dni` and `dhi` columns of `decompose_ghi_to_poa` failed with `KeyError: 0`
+  under pandas 3, and a series whose integer labels were in another order was
+  read in that order.
+- `calibrate_compressor` raises `ValueError` with the reasons when the default
+  model solves no row of the catalogue
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). It
+  returned the default maps, as for a catalogue they already meet; a table
+  with its duties in kilowatts ended there. It also warns when every duty is
+  below 300 W.
+
+## 0.1.0 (2026-12-25)
 
 ### Added
 
@@ -26,6 +173,32 @@ behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- TMHP requires dartwork-mpl 0.11.0 or later instead of 0.7.1 up to 0.8
+  ([#350](https://github.com/bet-lab/TMHP/issues/350), merged 2026-12-22).
+  The compressor figures show the same data; their margins, panel gaps and
+  legend text follow the new release. In `plot_compressor_map` both rows of
+  panels are now the same size, and a contour line runs on where its number
+  is left out. The rows are no subfigures any more, and `fig.axes` holds the
+  panels only: each colour bar is an inset of its row's last panel
+  (`ax.child_axes`), and each row heading is an annotation of its row's first
+  panel (gid `row-heading`).
+- `calc_h_vertical_plate` uses the correlation of Churchill and Chu (1975) for
+  every Rayleigh number, and takes four others by name with the new keyword
+  `correlation`: `"churchill_chu_laminar"`, `"mcadams"`, `"alamdari_hammond"`
+  and `"awbi_hatton"` ([#343](https://github.com/bet-lab/TMHP/issues/343),
+  merged 2026-12-22). The coefficient had dropped by 4.7 % at a Rayleigh
+  number of 1e9, which gave a heated plate two steady states. A plate 0.8 m
+  high at 70 °C in air at 20 °C has 5.12 instead of 4.23 W/m²K.
+  `correlation="mcadams"` keeps the former values except for Rayleigh numbers
+  of 1e9 to 1.78e9, where they rise by up to 4.9 %. `"awbi_hatton"` needs the
+  new keyword `width`. No TMHP model calls this function.
+- `gfunc_boundary_condition` of `GroundSourceHeatPumpEmpirical` is keyword
+  only ([#366](https://github.com/bet-lab/TMHP/issues/366), merged
+  2026-12-22). It had been placed between `sim_hours` and `Q_r_iu`, so a model
+  built by position sent the load into it and failed with
+  `'float' object has no attribute 'upper'`. `Q_r_iu`, `T0` and `T_a_room`
+  follow `sim_hours` again. A call that passed the boundary condition by
+  position has to name it.
 - TMHP requires pvlib 0.16.2 or later instead of 0.15.0
   ([#367](https://github.com/bet-lab/TMHP/issues/367), merged 2026-12-20):
   earlier releases read `DatetimeIndex.dayofyear`, which pandas 3.1
@@ -283,6 +456,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Deprecated
 
+- 196 names that `tmhp` also answers at the top level, such as `tmhp.K2C`,
+  `tmhp.c_w` and `tmhp.SolarThermalCollector`, raise `DeprecationWarning`
+  ([#302](https://github.com/bet-lab/TMHP/issues/302), merged 2026-12-23).
+  They return the same objects as before and are removed in the release after
+  0.1.0. The warning names the module path to use instead, for example
+  `tmhp.calc_util.K2C`. The public names are the 23 in `tmhp.__all__` and the
+  module paths `tmhp.<module>` and `tmhp.<module>.<name>`; `dir(tmhp)` no
+  longer lists the 196. `from tmhp import *` gives the same names as before.
 - The constructor arguments that no calculation uses raise
   `DeprecationWarning` when given
   ([#353](https://github.com/bet-lab/TMHP/pull/353), merged
@@ -392,6 +573,111 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- A heating request above the nameplate gets the largest duty the freezing
+  limit of the loop liquid allows, in GSHP, GSHPB and WSHPB
+  ([#423](https://github.com/bet-lab/TMHP/issues/423), merged 2026-12-24). The
+  search for that duty was scaled by the request, and it could stop at its
+  first running trial, far below the limit. The default GSHP at a borehole
+  wall of -3 °C delivers 2.98 kW; asked for 12 kW it returned 1.20 kW, and
+  asked for 32 kW it was off. The default WSHPB with a 50 °C tank and 4 °C
+  water was off at a request of 32 kW, where it delivers 2.9 kW. The duties
+  returned for requests of different size agree within about 2 % of the
+  nameplate; where the limit leaves hardly more than the compressor's lowest
+  speed delivers, the unit can still run at one request and be off at another,
+  and a boiler still fails with `cycle_invalid` at a request of five to
+  eight times the nameplate ([#168](https://github.com/bet-lab/TMHP/issues/168)).
+  A request up to the nameplate changes only where the search had stopped too
+  early in the same way: the default GSHP at a wall of -6.49 °C now delivers
+  0.93 instead of 0.90 kW at 4 kW. With 4 L/min of loop flow the gain is
+  mostly below 24 % and reaches 59 % near a wall of -2.2 °C. A few such
+  points that were off now run.
+- The refrigerant cycle's energy balance closes on a row averaged over frost
+  and defrost, in ASHPB and in the heating of ASHP
+  ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).
+  `Q_ref_ou [W]` is now the delivered heat less `E_cmp − Q_cmp_loss`. It had
+  been scaled with the delivered heat and was too large. At the default settings
+  and a tank up to 60 °C it falls by 2 to 14 % up to the nameplate duty, and by
+  up to 16 % at 1.3 times the nameplate; with
+  `DefrostModel(coil_temperature="correlation")` by up to 20 %. For 5 kW into a
+  50 °C tank at 0 °C and 90 % outdoor humidity it goes from 3,552 to 3,362 W.
+  `Q_ou_a [W]`, `Q_ou_sensible [W]`, `Q_ou_latent [W]`,
+  `m_dot_ou_condensate [kg/s]` and `dV_ou_a [m3/s]` change by the same factor.
+  The delivered heat, the power and the COP do not change, nor does any row
+  without frost. On a frosting row `Q_ref_ou` is no longer
+  `m_dot_ref (h_1 − h_4)`: the state points and `m_dot_ref [kg/s]` stay those of
+  the frost-free cycle, the flow scaled with the delivered heat. The work that
+  flow does not carry had been counted as destroyed in the compressor. It is now
+  in `Xc_ou_hx [W]`, which grows to 3 to 9 times its value in the days checked,
+  while `Xc_cmp [W]` falls by 17 to 42 % to the shell loss and the gas's entropy
+  gain times `T0`. `X_ref_ou [W]`, `X_a_ou_mid [W]`, `X_a_ou_out [W]`,
+  `Xc_ou_fan [W]`, `X_eff_cmp [-]`, `X_eff_ou_hx [-]`, `X_eff_ou_fan [-]` and
+  the `X_in_*` and `X_out_*` columns of these parts follow.
+- The FMU and EnergyPlus adapters of a TMHP that another package carries under
+  its own name use that copy's classes, and the models of the copy read the
+  copy's data files for their default inputs
+  ([#351](https://github.com/bet-lab/TMHP/issues/351), merged 2026-12-23). Both
+  named `tmhp` absolutely: they took the classes and data of the TMHP installed
+  beside the copy, and failed when that one was too old or when there was none.
+  An FMU built from a copy still runs the installed `tmhp`, because its script
+  is loaded outside any package.
+- Three scripts under `validation/` that stopped on a fresh clone
+  ([#398](https://github.com/bet-lab/TMHP/issues/398), merged 2026-12-23).
+  Without hplib's records, `auxiliary_power/pto_proxy.py` now stops before
+  writing and says how to get them, where it emptied its two committed input
+  tables. The LG KSSJB481A study takes its catalogue from
+  `LG_KSSJB481A_CATALOG` only and says so when it is unset; its `figures.py`
+  draws the figures from the committed results, without the catalogue.
+  `diagnostics/fan_model_sensitivity_once.py` is removed; its results stay as a
+  dated record.
+- Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
+  no negative amount of it
+  ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The
+  radiation entropy `k·G^0.9` exceeded `G/T0` for diffuse light under about
+  1e-4 W/m², so `X_sol`, `X_c_pv` and `X_sol_stc` were below zero at dawn and
+  dusk. Beam or diffuse light under 1 W/m² now keeps the entropy per watt it
+  has at 1 W/m². Stronger light gives the same results.
+- A dynamic run of GSHPB or WSHPB with `T_sup_w_schedule` reports the mains
+  water it was solved with
+  ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-22).
+  With a lumped tank, `T_tank_w_in [°C]`, `X_tank_w_in [W]`,
+  `X_mix_sup_w_in [W]`, `Xc_tank [W]` and `Xc_mix [W]` used the constructor's
+  `T_tank_w_in`, and so did `T_mix_w_out [°C]`, which differs only where the
+  schedule's or the constructor's mains water is not colder than the set
+  point. The tank temperature, the heat pump's heat and the power do not
+  change. With a subsystem of your own that returns `T_tank_w_in_override_K`,
+  the tank columns take the mains water as well, as they do in ASHPB, not the
+  inlet the subsystem gives (still open in #352).
+- The compressor-speed search finds the solution when the efficiencies have no
+  value at some speeds ([#296](https://github.com/bet-lab/TMHP/issues/296),
+  merged 2026-12-23), as with a `compressor_scale` that takes one to zero at
+  low speed, or with a residual of your own given to `solve_compressor_speed`.
+  Over a range of 15–150 rev/s, a request met at 25 rev/s by a residual valid
+  only up to 30 rev/s was reported as `converged == False`, a gap between two
+  stretches of valid speeds could raise `ValueError`, and a model whose lowest
+  speed is invalid was off at every load. Where the search meets invalid speeds
+  and no solution, the range is now sampled at 65 speeds and each stretch of
+  valid ones is searched, from the lowest speed up. ASHP with
+  `CompressorMapScale(w_N=0.5, delta_N=25)` heating 2800 W at 2 °C now runs at
+  43.9 rev/s; it was off with `cycle_invalid`. A residual that answers `-inf`
+  instead of raising can no longer have the edge of such a gap reported as its
+  solution. A request above the duty of every valid speed runs at the valid
+  speed of the largest duty, with `capacity_clamped == "max"`. Results with the
+  default efficiency maps do not change.
+- `PhotovoltaicSystem` solves the cell temperature and the efficiency
+  together ([#385](https://github.com/bet-lab/TMHP/issues/385), merged
+  2026-12-22): the reported `eta_pv` is the one at the reported `T_pv_K`. It
+  took the efficiency at the temperature a cell of the reference efficiency
+  would have. At 35 °C and 1000 W/m² the default array gives 629.2 W instead
+  of 631.9 W; a cell colder than `T_ref_pv_K` gives slightly more than
+  before.
+- `X_l_stc [W]` of the tank and preheat collectors takes the idle part of a
+  step at the stagnation temperature
+  ([#390](https://github.com/bet-lab/TMHP/issues/390), merged 2026-12-22). On a
+  step the collector ran for only a part, because the tank or its own outlet
+  reached a limit, the heat the idle collector lost was counted at the running
+  temperature `T_stc [°C]`. With 4 m² that ran 63 % of a step, the step's
+  `X_l_stc [W]` was 357 W instead of 499 W. `Xc_stc [W]` falls by the same
+  amount. Steps run in full and all other columns do not change.
 - Under pandas 3.1, `tmhp.weather.start_day_of_year`, which the solar
   subsystem calls at every step, and `tmhp.dhw.calc_cold_water_temp` no
   longer raise pandas' `Pandas4Warning` for `dayofyear`; they and

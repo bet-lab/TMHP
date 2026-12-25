@@ -1,0 +1,7 @@
+{
+"inputs": "5d996ecf4a0df03f",
+"time": {"name":"Time","start":0,"step":0.08333333333333333,"count":12,"ticks":[0.0,0.16666666666666666,0.3333333333333333,0.5,0.6666666666666666,0.8333333333333334,1.0],"clock":true,"at":0},
+"bands": [{"from":0,"to":0.16666666666666666,"label":"Draw"}],
+"panels": [{"name":"Tank water, the same in both boilers","unit":"°C","digits":1,"domain":[44,67],"series":[{"name":"Tank water, the same in both boilers","role":"ink","values":[50.0,51.95,53.91,59.59,65.0,64.97,64.94,64.92,64.89,64.86,64.84,64.81,64.79],"ends":true}],"limits":[{"value":65.0,"label":"Compressor stops","left":true}]},{"name":"Electricity","unit":"kW","digits":2,"series":[{"name":"GSHPB","role":"ground","values":[2.3,2.409,2.624,2.803,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]},{"name":"WSHPB","role":"water","values":[2.326,2.414,2.595,2.745,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}]},{"name":"Loop liquid into the heat pump","unit":"°C","digits":1,"zero":false,"series":[{"name":"GSHPB","role":"ground","values":[16.1,15.7,15.12,14.73,14.42,14.58,14.93,15.13,15.25,15.35,15.42,15.48]},{"name":"WSHPB","role":"water","values":[14.64,14.65,14.66,14.69,15.0,15.0,15.0,15.0,15.0,15.0,15.0,15.0]}]}],
+"table": {"title":"Totals of the hour","columns":["Boiler","Heat to the tank [kWh]","Electricity [kWh]","System COP"],"digits":[null,2,2,2],"rows":[["GSHPB",2.64,0.84,3.12],["WSHPB",2.64,0.84,3.14]]}
+}

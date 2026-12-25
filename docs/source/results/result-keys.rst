@@ -413,7 +413,7 @@ be negative; only their differences are heat rates.
     * - ``Q_ref_iu [W]``
 
         ASHP, GSHP
-      - Indoor-coil duty on the refrigerant side, before indoor-fan heat: heat delivered in heating, heat removed in cooling. All sensible for a dry coil; with ``RH_room`` given (ASHP) the sum of ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]``.
+      - Indoor-coil duty on the refrigerant side, before indoor-fan heat: heat delivered in heating, heat removed in cooling. All sensible for a dry coil, as GSHP's always is; for ASHP the sum of ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]``.
     * - ``Q_ref_ou [W]``
 
         ASHP, ASHPB
@@ -474,8 +474,8 @@ be negative; only their differences are heat rates.
     * - ``Q_iu_latent [W]``
 
         ASHP
-      - Latent heat the indoor coil takes from the room air in cooling. 0 unless ``RH_room`` is given and the coil is
-        below the room air's dew point. ``Q_iu_sensible + Q_iu_latent`` is ``Q_ref_iu [W]``.
+      - Latent heat the indoor coil takes from the room air in cooling. 0 where the coil is at or above the room air's
+        dew point, with ``RH_room=0`` and in heating. ``Q_iu_sensible + Q_iu_latent`` is ``Q_ref_iu [W]``.
 
         .. dropdown:: How it is computed
            :class-container: key-more
@@ -676,7 +676,11 @@ or ``E_tot``.
     * - ``RH_room [-]``
 
         ASHP
-      - Room relative humidity the wet indoor coil was solved with (fraction): the ``RH_room`` given for a cooling row. NaN where none applies (not given, heating, a row not asked to cool).
+      - Room relative humidity the wet indoor coil was solved with (fraction), on a cooling row: the ``RH_room`` given, or :ref:`the default 0.47 <ashp-default-room-humidity>`. NaN where none applies (heating, a row not asked to cool).
+    * - ``RH_room_source``
+
+        ASHP
+      - Where ``RH_room [-]`` comes from: ``"given"``, or ``"default"`` where the call gave no room humidity. ``None`` where ``RH_room [-]`` is NaN.
     * - ``w_iu_a_in [kg/kg]``
 
         ASHP
@@ -1233,7 +1237,9 @@ temperature.
      ASHP row whose coil removes water (``Q_iu_latent [W]`` > 0). The
      refrigerant side carries the latent heat there and the air side only the
      thermal exergy of dry air, so ``X_in_iu_hx − X_out_iu_hx`` is not what
-     the coil destroys.
+     the coil destroys. At the default room humidity that is so for the larger
+     cooling requests and the smallest ones (:ref:`ashp-wet-coil`); with
+     ``RH_room=0`` every row has its values.
    - **Whole machine:** for ASHP the thermal exergy the room air gains over
      the electrical input. NaN on a row whose coil removes water, since the
      dehumidification is not in the air's thermal exergy, and negative in

@@ -77,7 +77,8 @@ def test_ratio_chart_draws_the_study_and_the_text_quotes_it(units: pd.DataFrame)
     assert set(points) == {36}
     mean = lambda column: float((units[column] * points).sum() / points.sum())  # noqa: E731
     flat = _flat()
-    assert f"and lie {-mean('cop_bias_pct_dry'):.1f} % below the Daikin catalogues on average" in flat
+    assert f"and lie {-mean('cop_bias_pct_wet'):.1f} % below the Daikin catalogues on average" in flat
+    assert f"A dry coil lies {-mean('cop_bias_pct_dry'):.1f} % below the catalogues." in flat
     assert (
         f"the bias is {_signed(mean('cop_bias_pct_wet'))} %, from {_signed(wet[2.0])} % for the smallest unit to "
         f"{_signed(wet[5.0])} % for the largest"

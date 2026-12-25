@@ -229,14 +229,17 @@ def test_readme_quotes_the_stated_biases(points: pd.DataFrame) -> None:
     cool_hi = _stats(cooling[cooling.t_source_C == hi])[1]
     assert (
         f"Air-to-air cooling runs low ({_signed(cool_bias)} %; from {_signed(cool_lo)} % at {lo:g} °C "
-        f"to {_signed(cool_hi)} % at {hi:g} °C outdoor"
+        f"to {_signed(cool_hi)} % at {hi:g} °C outdoor) with each catalogue row run at its own indoor wet bulb"
     ) in text
     by_t_cool = [_stats(cooling[cooling.t_source_C == t])[1] for t in sorted(cooling.t_source_C.unique())]
     assert max(by_t_cool) < 0.0, "cooling no longer runs low at every outdoor temperature"
-    # "lowest where the catalogue carries no latent load": the rows of sensible heat ratio 0.95 or above.
+    # The two ends of the latent load: the rows of sensible heat ratio 0.95 or above, and those below 0.75.
     shr = _cooling_shr(cooling)
     errors = (cooling.cop_pred - cooling.cop_target) / cooling.cop_target * 100.0
-    assert errors[shr >= 0.95].mean() < errors[shr < 0.95].mean()
+    assert (
+        f": {_signed(errors[shr >= 0.95].mean())} % where the catalogue carries almost no latent load, "
+        f"{_signed(errors[shr < 0.75].mean())} % where it carries the most."
+    ) in text
     assert (
         f"runs low ({_signed(heat_bias)} % over its {heat_n} points; {_signed(by_t[-10.0])} % at -10 °C, "
         f"{_signed(by_t[0.0])} % at 0 °C, and {_signed(by_t[6.0])} % at +6 °C, where the coil does not frost), "
@@ -512,7 +515,15 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
         f"{_signed(_stats(cooling[cooling.t_source_C == hi])[1])} % at {hi:g} °C outdoor"
     ) in ashp
     by_t_cool = {t: _stats(cooling[cooling.t_source_C == t])[1] for t in sorted(cooling.t_source_C.unique())}
-    assert max(by_t_cool.values()) < 0.0 and max(by_t_cool, key=by_t_cool.get) == hi  # "low at every ..., least at 40"
+    assert max(by_t_cool.values()) < 0.0  # "low at every outdoor temperature"
+    assert max(by_t_cool, key=by_t_cool.get) == lo and min(by_t_cool, key=by_t_cool.get) == hi  # "from ... to ..."
+    shr = _cooling_shr(cooling)
+    errors = (cooling.cop_pred - cooling.cop_target) / cooling.cop_target * 100.0
+    dry, wet = errors[shr >= 0.95], errors[shr < 0.75]
+    assert (
+        f"(sensible heat ratio 0.95 or above, {len(dry)} rows) run {_signed(dry.mean())} %, and those with the most "
+        f"latent load (below 0.75, {len(wet)} rows) {_signed(wet.mean())} %"
+    ) in ashp
     heating = daikin[daikin["mode"] == "heating"]
     by_t_heat = {t: _stats(heating[heating.t_source_C == t])[1] for t in sorted(heating.t_source_C.unique())}
     assert by_t_heat.pop(-15.0) > 0.0 > max(by_t_heat.values())  # "low at every outdoor temperature but the coldest"
@@ -567,7 +578,7 @@ def test_ashp_bias_chart_draws_the_results(points: pd.DataFrame) -> None:
     cool_bias = _stats(daikin[daikin["mode"] == "cooling"])[1]
     flat = _flat(ASHP_PAGE)
     assert f"the COP of the five Daikin units runs {-bias:.1f} % below their catalogues on average" in flat
-    assert f"brings the mean cooling bias from {_signed(cool_bias)} to" in flat
+    assert f"% to {_signed(cool_bias)} %, and the units spread further apart" in flat
 
 
 def test_ashpb_bias_chart_draws_the_results(points: pd.DataFrame) -> None:
@@ -769,7 +780,7 @@ def test_index_residual_causes_quote_the_decomposition(points: pd.DataFrame) -> 
     assert f"Fujitsu at +{round(heat_f.min())} to +{round(heat_f.max())} %" in text
     assert f"about {round(heat_f.mean() - heat_d.mean(), -1):.0f} points at the heating rating point" in text
     cool_d, cool_f = daikin_d.bias_cooling_pct, fujitsu_d.bias_cooling_pct
-    assert f"Daikin spans {round(cool_d.min())} to {round(cool_d.max())} %, falling with nameplate EER" in text
+    assert f"Daikin spans {round(cool_d.min())} to {round(cool_d.max()):+d} %, falling with nameplate EER" in text
     assert cool_d.is_monotonic_increasing  # sorted by falling EER, the bias rises: it falls with EER
     assert f"Fujitsu +{round(cool_f.min())} to +{round(cool_f.max())} %" in text
     smallest = daikin_d.head(3).bias_cooling_pct

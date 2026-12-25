@@ -32,7 +32,7 @@
     "net_match_rel_tol": 0.0001
    }
   },
-  "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); None (dry)",
+  "RH_room": "from the row's indoor dry bulb and wet bulb, one standard atmosphere (wet passes); 0 (dry)",
   "units": [
    "daikin_rxm20a",
    "daikin_rxm25a",
@@ -55,7 +55,7 @@
   "validation/results/wet_coil_shr_once/wet_coil_shr_once.csv"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "da9d6f0a5d59215150ab0320c694c4bf077327c3",
+ "git_head": "e4df90e0cff02c11295b98bb63263bf79b21873b",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -65,12 +65,12 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "9d0d2aee2afe1b392669efc20d268aa9b3eeb16d",
- "validation_parity_tree": "b0fb4397aa8db15a29acf7dda9d4234c8fd50348",
- "python": "3.11.15",
+ "src_tmhp_tree": "49dabffdfbfb88e151ee207eecfda28aef55e871",
+ "validation_parity_tree": "2a99438d162a1f8b1e81c79d1b9e1d6021c6dc7d",
+ "python": "3.12.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-19T23:26:25+00:00",
- "study_script_blob": "65eb7b7e9cfb2214c3757a1879a0f61e8b483e6f",
+ "run_at": "2026-12-23T14:20:34+00:00",
+ "study_script_blob": "1a56c71712cb1e130acc089cf34efc7ab05a024c",
  "study_script_uncommitted": false
 }

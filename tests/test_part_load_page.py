@@ -426,7 +426,8 @@ def test_floor_note_quotes_the_fan_and_air_side_of_the_sweeps(page: str) -> None
         f"whole sweep and the air-side temperature drop stays within {water.air_dT_K.max():.2f} K"
     ) in note
     assert (
-        f"the ASHP sweep stays above {math.floor(100 * air.fan_fraction.min()):.0f} % and {air.air_dT_K.max():.1f} K"
+        f"the ASHP sweep stays above {math.floor(100 * air.fan_fraction.min()):.0f} % and within "
+        f"{air.air_dT_K.max():.1f} K"
     ) in note
 
 
@@ -953,8 +954,8 @@ def test_air_to_air_prose_quotes_the_sweep(page: str, ashp: pd.DataFrame, sweep:
         f"{span['cooling'][0]} % to {span['cooling'][1]} % in cooling"
     )
     assert expected in text, f"{expected!r}. {HINT}."
-    assert min(v["inside_min_pct"] for (d, _), v in c.items() if d == "cooling") > 44.0
-    assert "In cooling everything below about 45 % of the maximum lies outside the data of the compressor maps" in text
+    assert min(v["inside_min_pct"] for (d, _), v in c.items() if d == "cooling") > 37.0
+    assert "In cooling everything below about 37 % of the maximum lies outside the data of the compressor maps" in text
     # "The maximum is the top speed's, 120 rev/s, except in heating at +2 and +7 °C: ... at 119 and 104 rev/s".
     below_top = {key: v for key, v in c.items() if v["top_binding"] != "compressor"}
     assert list(below_top) == [("heating", 2.0), ("heating", 7.0)], below_top

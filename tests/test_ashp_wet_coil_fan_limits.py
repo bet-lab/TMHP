@@ -80,7 +80,7 @@ def test_request_above_the_ceiling_of_a_unit_with_its_outdoor_fan_held_runs_at_i
 
 
 def test_dry_ceiling_of_a_unit_with_its_outdoor_fan_held_is_unchanged(outdoor_held):
-    dry = outdoor_held.max_capacity(15.0, 35.0, mode="cooling")
+    dry = outdoor_held.max_capacity(15.0, 35.0, mode="cooling", RH_room=0.0)
     assert dry["Q_max [W]"] == pytest.approx(7275.037327591837, rel=1e-12) and dry["binding"] == "cycle"
 
 
@@ -98,7 +98,7 @@ def indoor_held(default):
 
 
 def test_a_wet_request_a_held_indoor_fan_cannot_carry_is_off(indoor_held):
-    dry = indoor_held.analyze_steady(2300.0, **MILD, verbose=False)
+    dry = indoor_held.analyze_steady(2300.0, **MILD, RH_room=0.0, verbose=False)
     assert dry["failure_reason"] == "none" and dry["capacity_clamped"] is None
     assert dry["Q_ref_iu [W]"] == pytest.approx(2300.0, rel=1e-9)
 
@@ -125,7 +125,7 @@ def test_dry_failure_reason_of_a_held_fan_is_unchanged(default):
     # The dry search of a constant-speed fan names no least-lift reason, as on main.
     indoor, outdoor = default.dV_iu_fan_a_max, default.dV_ou_fan_a_max
     held = _build(dV_iu_fan_a_min=indoor, dV_iu_fan_a_max=indoor, dV_ou_fan_a_min=outdoor, dV_ou_fan_a_max=outdoor)
-    row = held.analyze_steady(200.0, 25.0, 27.0, verbose=False)
+    row = held.analyze_steady(200.0, 25.0, 27.0, RH_room=0.0, verbose=False)
     assert row["failure_reason"] == "hx_not_converged" and row["Q_ref_iu [W]"] == 0.0
 
 
@@ -141,7 +141,7 @@ def high_minimum(default):
 
 
 def test_wet_requests_below_what_high_smallest_flows_allow_are_off(high_minimum):
-    dry = high_minimum.analyze_steady(4000.0, **MILD_HOT_ROOM | {"RH_room": None}, verbose=False)
+    dry = high_minimum.analyze_steady(4000.0, **MILD_HOT_ROOM | {"RH_room": 0.0}, verbose=False)
     assert dry["failure_reason"] == "none" and dry["Q_ref_iu [W]"] == pytest.approx(4000.0, rel=1e-9)
 
     # Every duty up to about 8.4 kW is refused by the fans' smallest flows.
@@ -213,11 +213,11 @@ def test_ceiling_of_fans_with_a_narrow_range_is_found_where_small_requests_have_
 
 
 def test_dry_lower_end_quoted_on_the_model_page(default):
-    # docs/source/concepts/models/ashp.rst, "Any room humidity switches to this treatment". Outdoor 0 degC.
-    runs = default.analyze_steady(1200.0, 0.0, 27.0, verbose=False)
+    # docs/source/concepts/models/ashp.rst, "Room air that holds any water vapour gets this treatment". Outdoor 0 degC.
+    runs = default.analyze_steady(1200.0, 0.0, 27.0, RH_room=0.0, verbose=False)
     assert runs["failure_reason"] == "none" and runs["capacity_clamped"] is None
     assert runs["Q_ref_iu [W]"] == pytest.approx(1200.0, rel=1e-9)
-    refused = default.analyze_steady(1150.0, 0.0, 27.0, verbose=False)
+    refused = default.analyze_steady(1150.0, 0.0, 27.0, RH_room=0.0, verbose=False)
     assert refused["failure_reason"] == "cycle_invalid" and refused["Q_ref_iu [W]"] == 0.0
     wet = default.analyze_steady(1150.0, 0.0, 27.0, RH_room=0.2, verbose=False)
     assert wet["failure_reason"] == "hx_not_converged" and wet["Q_ref_iu [W]"] == 0.0

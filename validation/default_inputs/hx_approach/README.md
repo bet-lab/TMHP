@@ -170,8 +170,8 @@ liquid-source boilers borrow the water-to-air coaxial evaporator stratum instead
 only sources found are model outputs, which are never fitted. A boiler built without circulating water
 (`m_dot_w_rated=0`) has to be given its `UA_tank_hx`.
 
-**Wet cooling coils.** Indoor coils in cooling run wet; the model's coils are dry, so those rows are excluded
-and the indoor values come from the dry condensing role.
+**Wet cooling coils.** Indoor coils in cooling run wet, and the rated conductance is that of a dry coil, so those
+rows are excluded and the indoor values come from the dry condensing role.
 
 ## Conversions
 

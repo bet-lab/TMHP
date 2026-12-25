@@ -127,8 +127,12 @@ the indoor air (space heat pumps).
         * - Brine entering GSHP
           - ``T_bhe_f_out``, the state of the fluid leaving the borefield; GSHP has
             no argument for it
-        * - Indoor air
+        * - Indoor air, dry bulb
           - ``T_a_room``
+        * - Indoor air, wet bulb (ASHP cooling)
+          - ``RH_room``, left at :ref:`its default <ashp-default-room-humidity>`,
+            47 %, which is the 19 °C wet bulb of the standard (column
+            ``RH_room [-]``); GSHP takes no room humidity
         * - Water leaving a boiler
           - ``T_tank_w``, from the water temperature rise of the next section
 

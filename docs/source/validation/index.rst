@@ -53,7 +53,7 @@ points err to the same side.
 .. chart:: range-chart
     :data: parity-groups
     :name: parity-groups-chart
-    :alt: COP bias and mean absolute error of each group. ASHPB +1.2 and 6.4 %, without injection +2.4 and 6.9 %, with injection −1.1 and 5.4 %. ASHP, Daikin −9.3 and 10.1 %, in cooling −12.8 and 12.8 %, in heating −5.9 and 7.4 %. ASHP, Fujitsu, not scored, +16.7 and 23.7 %.
+    :alt: COP bias and mean absolute error of each group. ASHPB +1.2 and 6.4 %, without injection +2.4 and 6.9 %, with injection −1.1 and 5.4 %. ASHP, Daikin −4.5 and 8.5 %, in cooling −3.1 and 9.6 %, in heating −5.9 and 7.4 %. ASHP, Fujitsu, not scored, +19.5 and 26.0 %.
 
     COP error of the default model against the catalogues. The ten ASHPB units are
     split by the injection circuit of the compressor, the five Daikin units by
@@ -89,15 +89,16 @@ points err to the same side.
           - Scroll compressors with vapour or flash injection, which the
             single-stage cycle does not represent; reported, not corrected
         * - ASHP, Daikin, 5 units
-          - 10.1 %
-          - −9.3 %
+          - 8.5 %
+          - −4.5 %
           - 360 / 360
           - EN 14511; low in cooling and in heating
         * - Daikin cooling
-          - 12.8 %
-          - −12.8 %
+          - 9.6 %
+          - −3.1 %
           - 180 / 180
-          - Low at every outdoor temperature, least at 40 °C
+          - Run at the indoor wet bulb of each row; low where the latent load is
+            small, high where it is large
         * - Daikin heating
           - 7.4 %
           - −5.9 %
@@ -109,11 +110,11 @@ points err to the same side.
           - 60 / 60
           - Low at −10 °C, optimistic at −15 °C
         * - ASHP, Fujitsu, 2 units
-          - 23.7 %
-          - **+16.7 %**
+          - 26.0 %
+          - **+19.5 %**
           - 244 / 244
           - Shown but not scored: AHRI 210/240, COP boundary not stated;
-            +4.4 % in cooling, +34.4 % in heating
+            +9.2 % in cooling, +34.4 % in heating
 
 The explorer below shows every point. Choose a unit to see its errors.
 

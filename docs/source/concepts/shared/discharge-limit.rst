@@ -255,7 +255,7 @@ them.
     runs at a smaller duty or is off.
 
     :ref:`ashp-part-load` states the outcomes for ASHP, among them a cooling request
-    with a room humidity just under the ceiling, which can run at the ceiling, a
+    just under the ceiling with a wet indoor coil, which can run at the ceiling, a
     little above the request.
 
     The control also acts on a candidate whose coils do not carry the cycle, so the

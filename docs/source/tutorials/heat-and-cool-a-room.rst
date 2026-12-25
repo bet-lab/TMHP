@@ -8,8 +8,10 @@ cooling with a signed load schedule, and read the electricity of each mode.
 A negative ``Q_r_iu_schedule`` requests heating, a positive value requests
 cooling and zero turns the unit off. These loads are indoor coil duties
 in watts. For an ASHP driven by a building's net sensible
-loads, use ``request_basis="sensible"`` and supply room humidity for
-wet-coil cooling.
+loads, use ``request_basis="sensible"``. In cooling its indoor coil also
+condenses water from the room air: pass the room's relative humidity as
+``RH_room_schedule`` where it is known, or the model uses
+:ref:`its default, 47 % <ashp-default-room-humidity>`.
 
 .. code-block:: python
 
@@ -56,6 +58,9 @@ Ground-source space conditioning
 Pass the same day to a GSHP. ``Ts`` sets the undisturbed
 ground temperature. Outdoor air supplies the exergy reference. The
 borehole exchanges heat with the ground according to the load history.
+Its indoor coil is dry: a cooling load is all sensible heat, where part of
+the ASHP's is latent. To compare the two on the same sensible duty, run the ASHP
+with ``RH_room_schedule=np.zeros(len(hours))``.
 
 .. code-block:: python
 

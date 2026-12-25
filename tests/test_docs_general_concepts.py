@@ -385,11 +385,12 @@ def test_wshpb_ts_repeats_the_schedule_in_a_run_and_the_constructor_in_a_point()
 def test_only_the_air_source_unit_takes_a_sensible_room_load() -> None:
     assert "request_basis" in inspect.signature(AirSourceHeatPump.analyze_steady).parameters
     assert "request_basis" in inspect.signature(AirSourceHeatPump.analyze_dynamic).parameters
-    assert "request_basis" not in inspect.signature(GroundSourceHeatPump.analyze_steady).parameters
+    ground = inspect.signature(GroundSourceHeatPump.analyze_steady).parameters
+    assert "request_basis" not in ground and "RH_room" not in ground
     page = _page("concepts/scope-and-limits.rst")
     assert (
-        "A request stated as the room's sensible load is not modelled; ASHP takes one with "
-        '``request_basis="sensible"``'
+        "The model takes no room humidity and no request stated as the room's sensible load; ASHP takes both "
+        '(``RH_room``, ``request_basis="sensible"``; :ref:`ashp-sensible-request`)'
     ) in page
 
 

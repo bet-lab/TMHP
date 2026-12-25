@@ -16,8 +16,9 @@ place).
 Which point needs how many iterations depends on every detail of the cycle.
 The corners below were found with the semi-empirical compressor models (526
 and 1137 iterations); with the default maps of #217 they end in 40 to 55
-iterations, and no search for new corners above 200 iterations was made. The
-fallback is therefore examined with a refinement the cap is made to stop: the
+iterations, and no search for new corners above 200 iterations was made.
+They are corners of the dry indoor coil (``RH_room=0``). The fallback is
+therefore examined with a refinement the cap is made to stop: the
 first refinement is run to its end and reported as stopped by the cap.
 """
 
@@ -37,7 +38,7 @@ UNIT = dict(
     dV_iu_fan_a_rated=0.2233,
     dT_approach_bounds=(1.0, 30.0),
 )
-POINT = dict(Q_r_iu=4830.0, T0=41.0, T_a_room=32.0, verbose=False)
+POINT = dict(Q_r_iu=4830.0, T0=41.0, T_a_room=32.0, RH_room=0.0, verbose=False)
 
 
 def test_the_corner_point_is_solved():
@@ -76,7 +77,7 @@ CORNER_UNIT = dict(
     dV_iu_fan_a_rated=0.2467,
     dT_approach_bounds=(1.0, 30.0),
 )
-CORNER_POINT = dict(Q_r_iu=4900.0, T0=40.0, T_a_room=24.0, verbose=False)
+CORNER_POINT = dict(Q_r_iu=4900.0, T0=40.0, T_a_room=24.0, RH_room=0.0, verbose=False)
 
 
 def _first_refinement_stopped_by_the_cap(monkeypatch, shift: float) -> list:
@@ -122,7 +123,7 @@ def test_a_finished_least_lift_refinement_answers_although_a_hair_dearer(monkeyp
     cap of 200 at 135, every one of them a finished least-lift refinement
     about 1e-5 dearer.
     """
-    point = dict(Q_r_iu=4950.0, T0=38.0, T_a_room=26.0, verbose=False)
+    point = dict(Q_r_iu=4950.0, T0=38.0, T_a_room=26.0, RH_room=0.0, verbose=False)
     unit = AirSourceHeatPump(**CORNER_UNIT)
     row = unit.analyze_steady(**point)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] is None

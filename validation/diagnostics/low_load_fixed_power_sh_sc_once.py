@@ -31,7 +31,9 @@ out four times, once per ``W_fixed``, with the same ``T_evap``/``T_cond``/
 Boundary conditions follow ``validation/compressor_maps/final_simulate.py``:
 3.5 kW R32, heating 7/20 degC (main) and cooling 35/27 degC, plus heating
 -7/20 degC as a high-lift secondary case. Requested duty 1.00 -> 0.12 of
-nameplate. Rows past the compressor speed floor are kept and flagged
+nameplate. The cooling case is the dry indoor coil: the solver is called
+directly (:func:`run_point`), outside the room humidity that
+``analyze_steady`` sets. Rows past the compressor speed floor are kept and flagged
 (``capacity_clamped == "min"``: the unit off below its smallest continuous
 duty, :mod:`tmhp.min_capacity`); they are drawn hollow and excluded from every
 verdict. Every model is the running cycle (:data:`CYCLE_SETTINGS`): the -7 degC

@@ -1,8 +1,8 @@
 {
-"inputs": "41ed594ff7af9f02",
+"inputs": "88b1a6950ca125db",
 "x": {"name":"Month","labels":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"at":0},
 "y": {"name":"Electricity","unit":"kWh","digits":0},
 "stacked": true,
-"series": [{"name":"Heating","role":"heat","values":[858.8,682.8,468.7,120.6,0.0,0.0,0.0,0.0,0.0,51.4,326.7,669.4]},{"name":"Cooling","role":"water","values":[0.0,0.0,0.0,0.0,0.0,50.7,88.0,69.1,0.0,0.0,0.0,0.0]}],
-"table": {"title":"Totals of the year","columns":["Mode","Heat to or from the room [kWh]","Electricity [kWh]","COP over the year"],"digits":[null,0,0,2],"rows":[["Heating",11807.0,3179.0,3.71],["Cooling",1148.0,208.0,5.52]]}
+"series": [{"name":"Heating","role":"heat","values":[858.8,682.8,468.7,120.6,0.0,0.0,0.0,0.0,0.0,51.4,326.7,669.4]},{"name":"Cooling","role":"water","values":[0.0,0.0,0.0,0.0,0.0,50.6,94.6,70.0,0.0,0.0,0.0,0.0]}],
+"table": {"title":"Totals of the year","columns":["Mode","Heat to or from the room [kWh]","Electricity [kWh]","COP over the year"],"digits":[null,0,0,2],"rows":[["Heating",11807.0,3179.0,3.71],["Cooling",1311.0,215.0,6.09]]}
 }

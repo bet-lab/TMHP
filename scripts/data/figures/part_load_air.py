@@ -60,7 +60,7 @@ def build() -> dict[str, Any]:
             table.append([name, celsius(outdoor), *rounded(values, 3)])
         rated.append(dots)
     switch, places_of, marks = axes("3.5 kW")
-    places_of[1]["domain"] = [0, 200]
+    places_of[1]["domain"] = [0, 220]
     return {
         "x": places_of,
         "at": 60,

@@ -110,7 +110,7 @@ from .refrigerant import (
     reportable_state,
     with_discharge_state,
 )
-from .standard_conditions import StandardCondition
+from .standard_conditions import RH_ROOM_COOLING_DEFAULT, StandardCondition
 from .standard_conditions import operating_range as _operating_range
 
 # Objective bands for the operating-point search in ``_optimize_operation``.
@@ -373,6 +373,13 @@ def _room_humidity_of_step(value: Any, step: int) -> float:
         raise ValueError(f"{error} at step {step}") from None
 
 
+#: Result key naming where ``RH_room [-]`` comes from: :data:`RH_ROOM_GIVEN` or :data:`RH_ROOM_DEFAULT`.
+RH_ROOM_SOURCE_KEY = "RH_room_source"
+#: ``RH_room_source``: the caller gave the room humidity.
+RH_ROOM_GIVEN = "given"
+#: ``RH_room_source``: none was given, and :data:`tmhp.standard_conditions.RH_ROOM_COOLING_DEFAULT` was used.
+RH_ROOM_DEFAULT = "default"
+
 #: ``request_basis``: the request is the refrigerant-side heat of the indoor
 #: coil (``Q_ref_iu [W]``; in cooling its total heat, before the fan's heat).
 REQUEST_BASIS_TOTAL = "total"
@@ -424,16 +431,22 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     can run above its limit there: a small request refused that way is off
     with ``"discharge_temp_above_max"``.
 
-    The indoor coil is dry unless the room humidity is given. With
-    ``RH_room`` (``analyze_steady``, ``max_capacity``; ``RH_room_schedule`` in
-    ``analyze_dynamic``) a cooling coil whose surface -- taken at the
-    evaporating temperature -- is below the room air's dew point also
+    In cooling the indoor coil is a wet coil. Where its surface -- taken at
+    the evaporating temperature -- is below the room air's dew point it also
     condenses water: ``Q_ref_iu [W]`` is then sensible plus latent heat
     (``Q_iu_sensible [W]``, ``Q_iu_latent [W]``, ``SHR_iu [-]``,
     ``m_dot_iu_condensate [kg/s]``), by the apparatus-dew-point / bypass-factor
-    model of :func:`tmhp.heat_exchanger.calc_HX_perf_for_target_heat`. Above
-    the dew point, in heating and without ``RH_room`` the coil is the dry one.
-    The rated state and the default inputs are those of the dry coil.
+    model of :func:`tmhp.heat_exchanger.calc_HX_perf_for_target_heat`. The
+    room humidity is ``RH_room`` (``analyze_steady``, ``max_capacity``;
+    ``RH_room_schedule`` in ``analyze_dynamic``); where none is given it is a
+    relative humidity of 47 %
+    (:data:`tmhp.standard_conditions.RH_ROOM_COOLING_DEFAULT`, the indoor air
+    of the EN 14511-2 standard rating condition), whatever the room
+    temperature. A row names the humidity it was solved with
+    (``RH_room [-]``) and where it came from (``RH_room_source``). Above the
+    dew point and in heating the coil is dry; ``RH_room=0`` is the dry coil
+    at every cooling point. The rated state and the default inputs are those
+    of the dry coil.
 
     In heating the outdoor coil is a wet coil of its own
     (``outdoor_wet_coil=True``, the default): below the outdoor air's dew or
@@ -482,12 +495,15 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: steady state). Set by the constructor.
     defrost: DefrostModel | None = None
 
-    #: Room relative humidity of the cooling point being solved [-], and the
-    #: humidity ratio it gives at the room temperature [kg water / kg dry air].
-    #: ``None`` outside such a solve, in heating and where no ``RH_room`` was
-    #: given: the indoor coil is then dry (:meth:`_solving_with_room_humidity`).
+    #: Room relative humidity of the cooling point being solved [-], the
+    #: humidity ratio it gives at the room temperature [kg water / kg dry air]
+    #: and where it came from (:data:`RH_ROOM_GIVEN`, :data:`RH_ROOM_DEFAULT`).
+    #: ``None`` outside such a solve (the rating point of the reference state
+    #: among them) and in heating: the indoor coil is then dry
+    #: (:meth:`_solving_with_room_humidity`).
     _RH_room: float | None = None
     _w_room: float | None = None
+    _RH_room_source: str | None = None
 
     _RATING_FAMILY = "ASHP"
     _RATING_DEFAULT_MODE = "cooling"
@@ -1166,19 +1182,22 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     def _solving_with_room_humidity(self, RH_room: float | None, T_a_room: float, cooling: bool) -> Iterator[None]:
         """Solve the block's operating points with the indoor coil of a room at ``RH_room``.
 
-        In cooling with ``RH_room`` given (a fraction, 0-1) the indoor coil
-        is the wet coil for room air of that humidity at ``T_a_room`` [°C]
-        and one standard atmosphere
-        (:func:`tmhp.defrost.humidity_ratio`). Otherwise -- no ``RH_room``,
-        heating, off -- it is the dry coil, also for a solve nested in a wet
-        one (the frost balance of a heating point). The state before the
-        block is restored on the way out.
+        In cooling the indoor coil is the wet coil for room air of the
+        relative humidity ``RH_room`` (a fraction, 0-1; ``None``:
+        :data:`~tmhp.standard_conditions.RH_ROOM_COOLING_DEFAULT`) at
+        ``T_a_room`` [°C] and one standard atmosphere
+        (:func:`tmhp.defrost.humidity_ratio`). Otherwise -- heating, off --
+        it is the dry coil, also for a solve nested in a wet one (the frost
+        balance of a heating point). The state before the block is restored
+        on the way out.
         """
-        outer = (self._RH_room, self._w_room)
-        if cooling and RH_room is not None:
-            self._RH_room, self._w_room = RH_room, humidity_ratio(T_a_room, RH_room)
+        outer = (self._RH_room, self._w_room, self._RH_room_source)
+        if cooling:
+            self._RH_room_source = RH_ROOM_DEFAULT if RH_room is None else RH_ROOM_GIVEN
+            self._RH_room = RH_ROOM_COOLING_DEFAULT if RH_room is None else RH_room
+            self._w_room = humidity_ratio(T_a_room, self._RH_room)
         else:
-            self._RH_room = self._w_room = None
+            self._RH_room = self._w_room = self._RH_room_source = None
         try:
             with contextlib.ExitStack() as stack:
                 if self._coil_may_be_wet:
@@ -1186,9 +1205,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                     stack.enter_context(self._sharing_wet_points())
                 yield
         finally:
-            self._RH_room, self._w_room = outer
+            self._RH_room, self._w_room, self._RH_room_source = outer
 
-    #: What the searches of a cooling condition solved with a room humidity
+    #: What the searches of a cooling condition of humid room air
     #: have found, while a solve or a dynamic run is in progress (``None``
     #: outside one): the ordinary search of a duty, the low-load point and
     #: the ceiling, each by ``(kind, T0, T_a_room, room humidity ratio, ...)``.
@@ -1671,7 +1690,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 rho_air="inlet",
                 # Room humidity ratio: the coil condenses water where the
                 # evaporating temperature is below the room's dew point.
-                # None (no RH_room): the dry coil.
+                # None (the rating point of the reference state): the dry coil.
                 w_a_in=self._w_room,
             )
         else:
@@ -1732,8 +1751,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Q_a_iu_out = calc_energy_flow(G_iu_a, cu.C2K(T_iu_a_out), T0_K)
         Q_air = Q_a_iu_out - Q_a_iu_in
         # Sensible and latent heat across the indoor coil (air side, before the
-        # fan). Latent heat is zero for a dry coil: no RH_room, a coil above
-        # the room's dew point, heating.
+        # fan). Latent heat is zero for a dry coil: a coil above the room's
+        # dew point, room air without water vapour, heating.
         Q_iu_sensible = float(C_iu_a * abs(T_a_room - T_iu_a_mid))
         Q_iu_latent = float(iu_hx.get("Q_latent", 0.0))
         Q_iu_total = Q_iu_sensible + Q_iu_latent
@@ -1813,18 +1832,24 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         )
         return result
 
-    def _room_humidity_keys(self, w_coil_out: float | None) -> dict[str, float]:
-        """Humidity keys of a row: the room humidity used and the air's humidity ratio in and out.
+    def _room_humidity_keys(self, w_coil_out: float | None) -> dict[str, float | str | None]:
+        """Humidity keys of a row: the room humidity used, its source, and the air's humidity ratio in and out.
 
-        NaN where no room humidity applies (no ``RH_room``, heating, a row
-        not asked to cool). ``w_coil_out`` is the humidity ratio of the air
-        leaving the coil; ``None`` on a row whose coil does not run: the air
-        then leaves as it entered.
+        NaN, and ``None`` for the source, where no room humidity applies
+        (heating, a row not asked to cool). ``w_coil_out`` is the humidity
+        ratio of the air leaving the coil; ``None`` on a row whose coil does
+        not run: the air then leaves as it entered.
         """
         if self._w_room is None or self._RH_room is None:
-            return {"RH_room [-]": math.nan, "w_iu_a_in [kg/kg]": math.nan, "w_iu_a_out [kg/kg]": math.nan}
+            return {
+                "RH_room [-]": math.nan,
+                RH_ROOM_SOURCE_KEY: None,
+                "w_iu_a_in [kg/kg]": math.nan,
+                "w_iu_a_out [kg/kg]": math.nan,
+            }
         return {
             "RH_room [-]": float(self._RH_room),
+            RH_ROOM_SOURCE_KEY: self._RH_room_source,
             "w_iu_a_in [kg/kg]": float(self._w_room),
             "w_iu_a_out [kg/kg]": float(self._w_room if w_coil_out is None else w_coil_out),
         }
@@ -2136,6 +2161,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         "m_dot_iu_condensate [kg/s]": math.nan,
         "Q_room_sensible [W]": math.nan,
         "RH_room [-]": math.nan,
+        RH_ROOM_SOURCE_KEY: None,
         "w_iu_a_in [kg/kg]": math.nan,
         "w_iu_a_out [kg/kg]": math.nan,
         "Q_ou_sensible [W]": math.nan,
@@ -3382,8 +3408,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         back, and the ceiling is a smaller duty whose least-lift point is an
         operating point: a ladder of smaller duties finds one that runs and a
         bisection on the duty closes on the limit above it
-        (:meth:`_largest_deliverable_duty`; a cooling point with a room
-        humidity is searched further, :meth:`_largest_deliverable_wet_duty`).
+        (:meth:`_largest_deliverable_duty`; a cooling point of humid room
+        air is searched further, :meth:`_largest_deliverable_wet_duty`).
         The search samples the duty, and the limits are not monotone in it, so
         a larger duty that runs can be missed.
 
@@ -3422,8 +3448,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             correction in heating. None: the frost model's default.
         RH_room : float | None
             Room relative humidity as a fraction (0-1), for the wet indoor
-            coil in cooling (see :meth:`analyze_steady`). None: the dry coil.
-            Not read in heating, whatever is given.
+            coil in cooling (see :meth:`analyze_steady`). None: 0.47
+            (:data:`tmhp.standard_conditions.RH_ROOM_COOLING_DEFAULT`); 0:
+            the dry coil. Not read in heating, whatever is given.
 
         Returns
         -------
@@ -3454,9 +3481,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             Otherwise the two are equal.
 
             ``Q_max [W]`` is the refrigerant-side coil heat, as
-            ``Q_ref_iu [W]`` is: with ``RH_room`` in cooling it is sensible
-            plus latent, and ``SHR_iu [-]`` is the sensible share of it there
-            (1 for a dry coil and in heating, NaN when the unit cannot run).
+            ``Q_ref_iu [W]`` is: in cooling it is sensible plus latent, and
+            ``SHR_iu [-]`` is the sensible share of it there (1 for a dry
+            coil and in heating, NaN when the unit cannot run).
+            ``RH_room [-]`` is the room humidity of a cooling ceiling and
+            ``RH_room_source`` where it came from (``"given"`` or
+            ``"default"``); NaN and None in heating.
 
             ``Q_room_sensible_at_Q_max [W]`` is the room's net sensible heat
             at that ceiling: ``Q_room_sensible [W]`` of the state the unit
@@ -3479,7 +3509,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Notes
         -----
-        With ``RH_room`` in cooling the ceiling is searched together with the
+        In cooling the ceiling is searched together with the
         other two searches of the condition, and each takes the others'
         verified operating points for candidates: where the search on the
         duty finds none, the duty the low-load search ends on (the
@@ -3549,7 +3579,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # Read, and checked, for the cooling ceiling only.
         RH_room = _check_room_humidity(RH_room) if RH_room is not None and mode == "cooling" else None
         with self._solving_with_room_humidity(RH_room, T_a_room, cooling=mode == "cooling"):
-            return self._solve_max_capacity(T0, T_a_room, mode, rel_tol, RH_out, w_ou_a_in=w_ou_a_in)
+            ceiling = self._solve_max_capacity(T0, T_a_room, mode, rel_tol, RH_out, w_ou_a_in=w_ou_a_in)
+            ceiling["RH_room [-]"] = math.nan if self._RH_room is None else float(self._RH_room)
+            ceiling[RH_ROOM_SOURCE_KEY] = self._RH_room_source
+            return ceiling
 
     def _solve_max_capacity(
         self,
@@ -3747,7 +3780,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         ``capacity_binding``. ``None`` when the request needs no such state
         or none exists.
 
-        A cooling request solved with a room humidity is also the ceiling's
+        A cooling request of humid room air is also the ceiling's
         where it is under the ceiling by no more than the ceiling is searched
         to (:attr:`_CEILING_REL_TOL`, 0.1 %) -- the request equal to it
         first of all. The caller comes here with a request the ordinary
@@ -3781,14 +3814,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         mode = "cooling" if Q_r_iu > 0 else "heating"
         request = abs(Q_r_iu)
         wet = self._coil_may_be_wet and Q_r_iu > 0
-        if ceiling is not None:
-            pass
-        elif self._RH_room is None:
-            # The ceiling of the same outdoor air: its humidity goes with it.
+        if ceiling is None:
+            # The ceiling of the same outdoor air and the same room: their humidity goes with it.
             # (`_CEILING_REL_TOL` is the default `rel_tol` of `max_capacity`.)
-            ceiling = self._max_capacity(T0, T_a_room, mode, self._CEILING_REL_TOL, None, None, w_ou_a_in)
-        else:
-            # The ceiling of the same room: its humidity goes with it.
             ceiling = self._max_capacity(T0, T_a_room, mode, self._CEILING_REL_TOL, None, self._RH_room, w_ou_a_in)
         # Anything else ("infeasible", a caller's own label) is not a ceiling.
         if ceiling.get("binding") not in self._CEILING_BINDINGS:
@@ -3913,7 +3941,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         as refused from below: no duty tried above the request was refused
         any other way.
         The trials are the ordinary search of a duty; for a cooling
-        condition solved with a room humidity each is made once while
+        condition of humid room air each is made once while
         :attr:`_wet_points` is kept, and answered from it afterwards -- the
         approaches it ended on, from which :meth:`_calc_state` gives the
         state again.
@@ -4010,8 +4038,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     def _floor_rungs(self, sign: float, T_a_room: float) -> Iterator[float]:
         """Duties :meth:`_climb_to_continuous_duty` tries, from the bottom [W].
 
-        :attr:`_FLOOR_LADDER`, to twice the nameplate. A cooling point solved
-        with a room humidity goes on from there, by :attr:`_FLOOR_CLIMB` a
+        :attr:`_FLOOR_LADDER`, to twice the nameplate. A cooling point of
+        humid room air goes on from there, by :attr:`_FLOOR_CLIMB` a
         rung, to the largest duty the indoor coil carries
         (:meth:`_indoor_coil_limit`), above which no request has an operating
         point: fans with a high smallest airflow leave no continuous wet duty
@@ -4082,15 +4110,19 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             correction in heating. None: the frost model's default (0.84).
         RH_room : float | None
             Room relative humidity as a fraction (0-1) at ``T_a_room`` and
-            one standard atmosphere. With it, a cooling coil whose surface --
+            one standard atmosphere. A cooling coil whose surface --
             taken at the evaporating temperature -- is below the room air's
             dew point condenses water (the wet coil of
             :func:`tmhp.heat_exchanger.calc_HX_perf_for_target_heat`).
             The coil heat then includes both sensible and latent cooling. None
-            (default): the dry coil, all of the coil heat sensible. Not read
-            on a heating request, where the indoor coil is the condenser, nor
-            on an off one (``Q_r_iu <= 0``): anything may be given there. On
-            a cooling request a value that is not a number in 0-1 raises
+            (default): 0.47
+            (:data:`tmhp.standard_conditions.RH_ROOM_COOLING_DEFAULT`), the
+            indoor air of the EN 14511-2 standard rating condition (27 °C dry
+            bulb, 19 °C wet bulb) as a relative humidity, at any
+            ``T_a_room``. 0: the dry coil, all of the coil heat sensible. Not
+            read on a heating request, where the indoor coil is the condenser,
+            nor on an off one (``Q_r_iu <= 0``): anything may be given there.
+            On a cooling request a value that is not a number in 0-1 raises
             ``ValueError``.
         request_basis : str
             What ``Q_r_iu`` is a request for. ``"total"`` (default): the
@@ -4098,8 +4130,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"sensible"``: the net sensible heat of the room air,
             ``Q_room_sensible [W]`` -- the sensible load a zone of a building
             simulation hands over. The coil then has to carry more than the
-            request in cooling (the indoor fan's heat, and with ``RH_room``
-            the latent heat of the water it condenses) and less in heating
+            request in cooling (the indoor fan's heat, and the latent heat of
+            the water it condenses) and less in heating
             (the fan's heat is part of what the room receives), and the
             model finds the coil duty at which ``Q_room_sensible [W]`` of the
             row equals the request (see *Notes*). Any other value raises
@@ -4173,13 +4205,15 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``m_dot_iu_condensate [kg/s]`` the water condensed, and
             ``w_iu_a_in [kg/kg]`` / ``w_iu_a_out [kg/kg]`` the humidity ratio
             of the air entering and leaving the unit, with ``RH_room [-]``
-            the room humidity used (the three NaN without one). Latent heat
-            is zero for a dry coil. ``Q_room_sensible [W]`` is the net
+            the room humidity used (the three NaN on a row not asked to cool)
+            and ``RH_room_source`` naming where it came from: ``"given"``, or
+            ``"default"`` where ``RH_room`` was None (None on a row not asked
+            to cool). Latent heat is zero for a dry coil. ``Q_room_sensible [W]`` is the net
             sensible heat the room air gives up (cooling:
             ``Q_iu_sensible - E_iu_fan``) or receives (heating:
             ``Q_iu_sensible + E_iu_fan``), the indoor fan's heat counted.
 
-            With ``RH_room`` in cooling both ends of the range are the wet
+            In cooling both ends of the range are the wet
             coil's. A request above its ceiling runs there
             (``capacity_clamped == "max"``; :meth:`max_capacity` with the
             same ``RH_room``). A request equal to the ceiling is delivered
@@ -4206,8 +4240,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             found to run the row is off with
             ``failure_reason == "hx_not_converged"`` (a fan held at one flow
             can leave a window of duties too narrow for the searches to hit:
-            see the notes of :meth:`max_capacity`). Without ``RH_room``
-            such a request is answered as before, with the unit off and
+            see the notes of :meth:`max_capacity`). With ``RH_room=0``
+            such a request is answered with the unit off and
             ``"cycle_invalid"``. On a row whose coil removes water
             (``Q_iu_latent [W]`` > 0) the exergy columns ``Xc_iu_hx [W]``,
             ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]`` are NaN
@@ -4268,7 +4302,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         is the off row with the whole request unmet.
 
         The match is to 1e-6 of the request where the first three solves
-        reach it, which they do on a row whose coil is dry (no ``RH_room``,
+        reach it, which they do on a row whose coil is dry (``RH_room=0``,
         a coil above the room's dew point, heating) of a unit whose fans
         modulate: such a row is smooth along the duty. Otherwise it is to
         1e-4. On a row that condenses water the operating point of a duty is
@@ -4334,8 +4368,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 Q_r_iu, T0, T_a_room, postprocess=postprocess, verbose=verbose, RH_out=RH_out, RH_room=RH_room
             )
         else:
-            # A cooling point with a room humidity is solved with the wet indoor
-            # coil; any other point with the dry one.
+            # A cooling point is solved with the wet indoor coil, at the default
+            # room humidity where none is given; any other point with the dry one.
             with self._solving_with_room_humidity(RH_room, T_a_room, cooling=Q_r_iu > 0):
                 result = self._solve_steady(
                     Q_r_iu, T0, T_a_room, postprocess=postprocess, verbose=verbose, RH_out=RH_out
@@ -4965,7 +4999,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         RH_room_schedule : array-like | None
             Room relative humidity per step, as a fraction (0-1), for the wet
             indoor coil in cooling (``RH_room`` of :meth:`analyze_steady`).
-            If None, the dry coil on every step. One entry per step (a
+            If None, 0.47 on every cooling step
+            (:data:`tmhp.standard_conditions.RH_ROOM_COOLING_DEFAULT`);
+            ``[0.0] * n_steps`` is the dry coil. One entry per step (a
             list, an array or a Series). Only the cooling steps are read,
             each as ``RH_room`` of :meth:`analyze_steady` is: a cooling step
             whose entry is not a number in 0-1 raises ``ValueError`` naming

@@ -8,7 +8,9 @@ Conditions
   the fixed boundary) at the rated circulation flow, so the leaving water is
   5 K above it at the nameplate duty and closer to it at part load.
 * ASHP (air-to-air), 3.5 kW nominal, R32: heating outdoor 7 degC / room
-  20 degC and cooling outdoor 35 degC / room 27 degC.
+  20 degC and cooling outdoor 35 degC / room 27 degC at the library's default
+  room humidity (27 degC dry bulb / 19 degC wet bulb), so ``cop_sys`` counts
+  the latent heat of the coil and ``q_delivered_W`` is its total heat.
 
 Requested duty runs 1.00 -> 0.12 of nameplate in 0.04 steps.  Below the
 compressor speed floor the model does not run (``capacity_clamped == "min"``,

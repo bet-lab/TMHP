@@ -356,21 +356,23 @@ INDOOR_AIR = (
 INDOOR_APPROACH = (
     "from the room air at nameplate capacity: {} K at {} kW, {} K at {} kW and {} K at {} kW, and {} to {} K for the "
     "floor-standing units (a wall-mounted {} kW unit condenses at {} °C in a {} °C room and evaporates at {} °C in a "
-    "{} °C one)."
+    "{} °C one). An ASHP of that size evaporates at {} °C there at the default room humidity, where part of the duty is "
+    "latent."
 )
 DEFAULT_UNIT_CEILING = (
     "the ceiling of the default {} kW unit is {} kW at {}/{} °C, where a coil is at the edge of the search, and {} kW "
-    "at {}/{} °C, where the compressor sets it."
+    "at {}/{} °C ({} kW with the coil dry), where the compressor sets it."
 )
 #: Outdoor and room air [°C] at the rating points in heating and in cooling (ISO 5151 H1 and T1).
 HEATING_POINT, COOLING_POINT = (7.0, 20.0), (35.0, 27.0)
 
 
-def _nameplate_state(capacity_kW: float, **kwargs) -> tuple[float, float, float]:
-    """Airflow [m³/h per kW] of a default ASHP, and its condensing and evaporating temperatures at nameplate."""
+def _nameplate_state(capacity_kW: float, RH_room: float | None = 0.0, **kwargs) -> tuple[float, float, float]:
+    """Airflow [m³/h per kW] of a default ASHP, and its condensing and evaporating temperatures at nameplate, the
+    latter with the dry coil the rated state is solved with, unless ``RH_room`` says otherwise."""
     model = _quiet(tmhp.AirSourceHeatPump, hp_capacity=1e3 * capacity_kW, **kwargs)
     heating, cooling = (
-        _quiet(model.analyze_steady, sign * 1e3 * capacity_kW, T0, room)
+        _quiet(model.analyze_steady, sign * 1e3 * capacity_kW, T0, room, RH_room=RH_room)
         for sign, (T0, room) in ((-1.0, HEATING_POINT), (1.0, COOLING_POINT))
     )
     assert heating["failure_reason"] == cooling["failure_reason"] == "none"
@@ -381,7 +383,7 @@ def _nameplate_state(capacity_kW: float, **kwargs) -> tuple[float, float, float]
 def test_the_default_indoor_airflow_and_the_approach_it_takes() -> None:
     page = _page("validation", "defaults.rst")
     *wall_air, floor_air = sentence(page, INDOOR_AIR)
-    *wall, floor_low, floor_high, size, condensing, warm, evaporating, cool = sentence(page, INDOOR_APPROACH)
+    *wall, floor_low, floor_high, size, condensing, warm, evaporating, cool, humid = sentence(page, INDOOR_APPROACH)
     assert (value(warm), value(cool)) == (HEATING_POINT[1], COOLING_POINT[1])
     for airflow, at_air, approach, at_approach in zip(
         wall_air[::2], wall_air[1::2], wall[::2], wall[1::2], strict=True
@@ -401,15 +403,22 @@ def test_the_default_indoor_airflow_and_the_approach_it_takes() -> None:
     _, T_cond, T_evap = _nameplate_state(value(size))
     quotes(condensing, T_cond, f"condensing temperature, {size} kW")
     quotes(evaporating, T_evap, f"evaporating temperature, {size} kW")
+    quotes(humid, _nameplate_state(value(size), RH_room=None)[2], f"evaporating at the default humidity, {size} kW")
 
 
 def test_the_ceiling_of_the_default_split_unit() -> None:
-    capacity, *ceilings = sentence(_page("validation", "defaults.rst"), DEFAULT_UNIT_CEILING)
+    capacity, heating, *warm, cooling, hot, room, dry = sentence(
+        _page("validation", "defaults.rst"), DEFAULT_UNIT_CEILING
+    )
     model = _quiet(tmhp.AirSourceHeatPump, hp_capacity=1e3 * value(capacity))
-    for sign, (ceiling, T0, room), binding in ((-1.0, ceilings[:3], "cycle"), (1.0, ceilings[3:], "compressor")):
-        row = _quiet(model.analyze_steady, sign * 4e3 * value(capacity), value(T0), value(room))
+    for sign, ceiling, point, RH_room, binding in (
+        (-1.0, heating, warm, None, "cycle"),
+        (1.0, cooling, (hot, room), None, "compressor"),
+        (1.0, dry, (hot, room), 0.0, "compressor"),
+    ):
+        row = _quiet(model.analyze_steady, sign * 4e3 * value(capacity), *map(value, point), RH_room=RH_room)
         assert (row["capacity_clamped"], row["capacity_binding"]) == ("max", binding)
-        quotes(ceiling, abs(row["Q_ref_iu [W]"]) / 1e3, f"ceiling at {T0}/{room} °C [kW]")
+        quotes(ceiling, abs(row["Q_ref_iu [W]"]) / 1e3, f"ceiling at {'/'.join(point)} °C, RH_room={RH_room} [kW]")
 
 
 # ---------------------------------------------------------------------------
@@ -904,7 +913,7 @@ def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
         ),
         (tmhp.GroundSourceHeatPump, lambda m: _quiet(m.analyze_steady, 10000.0, 35.0, 27.0)),
     ):
-        model = _quiet(cls, dV_iu_fan_a_rated=0.15, dV_iu_fan_a_min=0.15, dV_iu_fan_a_max=0.15)
+        model = _quiet(cls, dV_iu_fan_a_rated=0.10, dV_iu_fan_a_min=0.10, dV_iu_fan_a_max=0.10)
         row = row_of(model)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max", cls.__name__
         assert row["capacity_binding"] == "cycle" and 0.0 < row["Q_ref_iu [W]"] < 10000.0, cls.__name__
@@ -934,19 +943,21 @@ def test_a_constant_indoor_fan_runs_at_the_duty_its_coil_carries() -> None:
 
 def test_the_air_to_air_ceiling_is_the_indoor_coils_limit_or_a_search_below_it() -> None:
     (ceiling_tol,) = sentence(_page("concepts", "models", "ashp.rst"), ASHP_CEILING)
-    # A constant 0.15 m³/s indoor fan: flat out is beyond the coil, and the coil's own limit runs.
-    fixed = _quiet(tmhp.AirSourceHeatPump, dV_iu_fan_a_rated=0.15, dV_iu_fan_a_min=0.15, dV_iu_fan_a_max=0.15)
+    # A constant 0.10 m³/s indoor fan: flat out is beyond the coil, and the coil's own limit runs.
+    fixed = _quiet(tmhp.AirSourceHeatPump, dV_iu_fan_a_rated=0.10, dV_iu_fan_a_min=0.10, dV_iu_fan_a_max=0.10)
     ceiling = _quiet(fixed.max_capacity, 35.0, 27.0, mode="cooling")
-    assert ceiling["Q_max [W]"] == pytest.approx(fixed._indoor_coil_limit(27.0), rel=1e-9)
+    with fixed._solving_with_room_humidity(None, 27.0, cooling=True):
+        assert ceiling["Q_max [W]"] == pytest.approx(fixed._indoor_coil_limit(27.0), rel=1e-9)
     assert ceiling["binding"] == "cycle"
-    # R32 at 50 °C outdoor: the coil's limit does not run, and the ladder finds the duty below it.
+    # R32 at 50 °C outdoor with the dry coil (the wet one is tried further, below): the coil's limit does not run,
+    # and the ladder finds the duty below it.
     unit = _quiet(tmhp.AirSourceHeatPump, ref="R32", defrost=None)
-    ceiling = _quiet(unit.max_capacity, 50.0, 27.0, mode="cooling")
+    ceiling = _quiet(unit.max_capacity, 50.0, 27.0, mode="cooling", RH_room=0.0)
     assert 0.0 < ceiling["Q_max [W]"] < unit._indoor_coil_limit(27.0)
     assert ceiling["binding"] == "condensing_temperature"
     without = _quiet(tmhp.AirSourceHeatPump, ref="R32", defrost=None)
     without._CEILING_LADDER = ()
-    assert _quiet(without.max_capacity, 50.0, 27.0, mode="cooling")["Q_max [W]"] == 0.0
+    assert _quiet(without.max_capacity, 50.0, 27.0, mode="cooling", RH_room=0.0)["Q_max [W]"] == 0.0
     assert value(ceiling_tol) / 100.0 == inspect.signature(unit.max_capacity).parameters["rel_tol"].default
     # To 0.1 %: a request 0.1 % above the ceiling does not run as asked.
     above = _quiet(
@@ -954,6 +965,7 @@ def test_the_air_to_air_ceiling_is_the_indoor_coils_limit_or_a_search_below_it()
         ceiling["Q_max [W]"] * (1.0 + value(ceiling_tol) / 100.0),
         50.0,
         27.0,
+        RH_room=0.0,
         verbose=False,
         postprocess=False,
     )

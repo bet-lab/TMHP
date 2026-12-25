@@ -1,13 +1,15 @@
 """Wet indoor coil of ``AirSourceHeatPump`` in cooling (#205).
 
-With ``RH_room`` given, the indoor coil condenses water where its surface --
-taken at the evaporating temperature -- is below the room air's dew point
-(apparatus dew point / bypass factor, Lewis number 1). The coil's total heat
+The indoor coil condenses water where its surface -- taken at the
+evaporating temperature -- is below the room air's dew point (apparatus dew
+point / bypass factor, Lewis number 1). The room humidity is ``RH_room``; the
+default of a point that gives none is tested in
+``tests/test_ashp_default_room_humidity.py``. The coil's total heat
 is the dry coil's with the driving temperature difference enlarged by
 ``(h_fg / c_a) * max(0, w_in - w_sat(T_e))``, so:
 
-- without ``RH_room``, and with a coil above the dew point, every number is
-  the dry coil's;
+- with room air without water vapour (``RH_room=0``), and with a coil above
+  the dew point, every number is the dry coil's;
 - the refrigerant-side heat is sensible plus latent, the condensate is the
   air mass flow times its humidity drop, and the air leaves on the straight
   line to saturated air at the evaporating temperature;
@@ -73,7 +75,7 @@ def hp():
 
 @pytest.fixture(scope="module")
 def dry(hp):
-    return hp.analyze_steady(**POINT, verbose=False)
+    return hp.analyze_steady(**POINT, RH_room=0.0, verbose=False)
 
 
 @pytest.fixture(scope="module")
@@ -175,11 +177,11 @@ def test_coil_solver_above_the_dew_point_is_the_dry_coil_exactly():
 
 
 # ---------------------------------------------------------------------------
-# Dry limit: today's numbers
+# Dry limit
 # ---------------------------------------------------------------------------
 
 
-def test_without_room_humidity_the_issue_example_is_the_dry_coil_of_before(dry):
+def test_with_dry_room_air_the_issue_example_is_the_dry_coil_of_before(dry):
     # Default 4 kW unit, 35/27 °C, 4 kW, on the default maps of #247 (ossorio-r290-2026-11-30).
     # Values of main 4a87c337 (without the wet coil; the efficiency map of #223), on the ln PR maps
     # of ossorio-r290-te-2026-11-21:
@@ -190,11 +192,11 @@ def test_without_room_humidity_the_issue_example_is_the_dry_coil_of_before(dry):
     assert dry["E_tot [W]"] == pytest.approx(996.812871713086, rel=1e-9)
     assert dry["cop_sys [-]"] == pytest.approx(3.989588388166548, rel=1e-9)
     assert dry["Q_a_iu_out [W]"] - dry["Q_a_iu_in [W]"] == pytest.approx(-3976.873058161479, rel=1e-9)
-    # ... and the new keys say so: all sensible, no water, no humidity known.
+    # ... and the humidity keys say so: all sensible, no water condensed, none in the room air.
     assert dry["Q_iu_latent [W]"] == 0.0 and dry["m_dot_iu_condensate [kg/s]"] == 0.0 and dry["SHR_iu [-]"] == 1.0
     assert dry["Q_iu_sensible [W]"] == pytest.approx(dry["Q_ref_iu [W]"], rel=COIL_TOL)
     for key in ("RH_room [-]", "w_iu_a_in [kg/kg]", "w_iu_a_out [kg/kg]"):
-        assert math.isnan(dry[key]), key
+        assert dry[key] == 0.0, key
 
 
 def test_a_coil_that_never_reaches_the_dew_point_gives_the_dry_numbers_exactly(hp, dry):
@@ -212,7 +214,7 @@ def test_a_part_load_coil_above_the_dew_point_is_dry_at_ordinary_humidity(hp):
     # 27 °C / 40 %. (Below about 1.4 kW the only operating points turn the indoor coil down to
     # its smallest airflow, and that coil is colder than the dew point: #278.)
     request = dict(Q_r_iu=1700.0, T0=35.0, T_a_room=27.0, verbose=False)
-    reference = hp.analyze_steady(**request)
+    reference = hp.analyze_steady(**request, RH_room=0.0)
     row = hp.analyze_steady(**request, RH_room=0.4)
     assert row["Q_ref_iu [W]"] == pytest.approx(reference["Q_ref_iu [W]"], rel=1e-9)
     dew_point = float(HAPropsSI("D", "T", 300.15, "P", 101325.0, "R", 0.4)) - 273.15
@@ -337,7 +339,8 @@ def test_every_row_has_the_wet_coil_keys(hp):
     steady = dict(verbose=False, postprocess=False)
     rows = {
         "wet": hp.analyze_steady(**POINT, RH_room=0.6, **steady),
-        "dry": hp.analyze_steady(**POINT, **steady),
+        "default humidity": hp.analyze_steady(**POINT, **steady),
+        "dry": hp.analyze_steady(**POINT, RH_room=0.0, **steady),
         "below range": hp.analyze_steady(Q_r_iu=150.0, T0=35.0, T_a_room=27.0, RH_room=0.6, **steady),
         "ceiling": hp.analyze_steady(Q_r_iu=20000.0, T0=35.0, T_a_room=27.0, RH_room=0.6, **steady),
         "heating": hp.analyze_steady(Q_r_iu=-2500.0, T0=7.0, T_a_room=20.0, RH_room=0.6, **steady),
@@ -372,7 +375,7 @@ def test_room_humidity_must_be_a_fraction(hp, value):
 
 
 def test_max_capacity_takes_the_room_humidity(hp):
-    dry_ceiling = hp.max_capacity(T0=35.0, T_a_room=27.0, mode="cooling")
+    dry_ceiling = hp.max_capacity(T0=35.0, T_a_room=27.0, mode="cooling", RH_room=0.0)
     wet_ceiling = hp.max_capacity(T0=35.0, T_a_room=27.0, mode="cooling", RH_room=0.5)
     assert dry_ceiling["SHR_iu [-]"] == 1.0 and 0.5 < wet_ceiling["SHR_iu [-]"] < 0.95
     # Flat out the compressor moves more refrigerant at the higher evaporating pressure of the wet coil.
@@ -395,7 +398,7 @@ def test_indoor_coil_ceiling_rises_with_a_wet_coil():
     # A 15 kW unit moves less air per kW: at 20/27 °C its ceiling is the indoor coil at its largest
     # airflow and the widest approach. A wet coil carries more there.
     big = _quiet(AirSourceHeatPump, hp_capacity=15000.0)
-    dry_ceiling = big.max_capacity(T0=20.0, T_a_room=27.0, mode="cooling")
+    dry_ceiling = big.max_capacity(T0=20.0, T_a_room=27.0, mode="cooling", RH_room=0.0)
     wet_ceiling = big.max_capacity(T0=20.0, T_a_room=27.0, mode="cooling", RH_room=0.5)
     assert dry_ceiling["binding"] == "cycle"
     assert wet_ceiling["Q_max [W]"] > 1.05 * dry_ceiling["Q_max [W]"]
@@ -427,9 +430,10 @@ def test_dynamic_run_takes_a_room_humidity_schedule(hp):
             assert (math.isnan(got) and math.isnan(want)) or got == pytest.approx(want, rel=1e-9), (n, key)
     assert frame["SHR_iu [-]"].iloc[1] < frame["SHR_iu [-]"].iloc[0] < 1.0
     assert list(frame["RH_room [-]"].iloc[:3]) == [0.5, 0.7, 0.9] and frame["RH_room [-]"].iloc[3:].isna().all()
-    # Without the schedule the frame is the dry one.
-    reference = _quiet(hp.analyze_dynamic, 5 * 3600, 3600, loads, outdoor, room)
-    assert (reference["Q_iu_latent [W]"] == 0.0).all() and reference["RH_room [-]"].isna().all()
+    # A schedule of zeros is the dry coil.
+    reference = _quiet(hp.analyze_dynamic, 5 * 3600, 3600, loads, outdoor, room, RH_room_schedule=[0.0] * 5)
+    assert (reference["Q_iu_latent [W]"] == 0.0).all()
+    assert list(reference["RH_room [-]"].iloc[:3]) == [0.0] * 3 and reference["RH_room [-]"].iloc[3:].isna().all()
     assert frame["E_tot [W]"].iloc[4] == reference["E_tot [W]"].iloc[4]  # heating step
     assert frame["E_tot [W]"].iloc[0] < reference["E_tot [W]"].iloc[0]
 

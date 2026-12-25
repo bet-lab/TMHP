@@ -51,17 +51,15 @@ def weak():
 
 
 def test_weak_coil_without_water_vapour_has_the_dry_ceiling(weak):
-    dry = weak.max_capacity(35.0, 27.0, mode="cooling")
-    assert dry["Q_max [W]"] == pytest.approx(3464.751330243249, rel=1e-12) and dry["binding"] == "cycle"
+    # The figure is that of the dry coil, recorded when it was the default (before #248).
     none = weak.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.0)
-    for key in ("Q_max [W]", "dT_ref_evap [K]", "dT_ref_cond [K]", "E_tot [W]", "cop_sys [-]", "binding"):
-        assert none[key] == dry[key], key
+    assert none["Q_max [W]"] == pytest.approx(3464.751330243249, rel=1e-12) and none["binding"] == "cycle"
     assert none["SHR_iu [-]"] == 1.0
     row = weak.analyze_steady(20000.0, 35.0, 27.0, RH_room=0.0, verbose=False)
-    reference = weak.analyze_steady(20000.0, 35.0, 27.0, verbose=False)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
-    for key in ("Q_ref_iu [W]", "Q_unmet [W]", "E_tot [W]", "T_ref_evap_sat [°C]", "capacity_binding"):
-        assert row[key] == reference[key], key
+    assert row["capacity_binding"] == "cycle"
+    assert row["Q_ref_iu [W]"] == pytest.approx(none["Q_max [W]"], rel=1e-12)
+    assert row["E_tot [W]"] == pytest.approx(none["E_tot [W]"], rel=1e-12)
     assert row["Q_iu_latent [W]"] == 0.0
 
 
@@ -216,10 +214,11 @@ MILD = dict(T0=10.0, T_a_room=27.0)
 
 
 def test_a_wet_request_the_fans_refuse_is_off_with_no_larger_duty_in_its_place(hp):
-    dry = hp.analyze_steady(1200.0, **MILD, verbose=False)
+    dry = hp.analyze_steady(1200.0, **MILD, RH_room=0.0, verbose=False)
     assert dry["failure_reason"] == "none" and dry["capacity_clamped"] is None
     assert dry["pr_cmp [-]"] == pytest.approx(hp.PR_cycle_min, rel=1e-9)
-    assert hp.analyze_steady(1000.0, **MILD, verbose=False)["failure_reason"] == "compressor_min_speed"
+    small = hp.analyze_steady(1000.0, **MILD, RH_room=0.0, verbose=False)
+    assert small["failure_reason"] == "compressor_min_speed"
 
     # The ordinary search has no point for the wet request, and names the fans' smallest airflows.
     with hp._solving_with_room_humidity(0.8, MILD["T_a_room"], cooling=True):
@@ -393,7 +392,7 @@ def test_dehumidifying_row_has_no_indoor_coil_exergy_balance():
 
 
 def test_rows_that_remove_no_water_keep_their_exergy_columns(hp):
-    dry = hp.analyze_steady(4000.0, 35.0, 27.0, verbose=False)
+    dry = hp.analyze_steady(4000.0, 35.0, 27.0, RH_room=0.0, verbose=False)
     # 20 % at 27 degC: dew point 1.9 degC, below the evaporating temperature.
     above_dew_point = hp.analyze_steady(4000.0, 35.0, 27.0, RH_room=0.2, verbose=False)
     assert above_dew_point["Q_iu_latent [W]"] == 0.0

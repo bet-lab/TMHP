@@ -3,15 +3,15 @@
  "command": "python -m validation.analysis.refrigerant_diagnosis",
  "question": "is the air-to-air R410A parity offset the refrigerant, or the machine-level block it comes with",
  "model_settings": {
-  "matched_point": "library defaults (cooling at the nameplate: no cycling, no frost)",
+  "matched_point": "library defaults (cooling at the nameplate: no frost); RH_room from each document's indoor dry and wet bulb",
   "nameplate_sweep": "the parity harness's own model (validation.parity.run._build_model)"
  },
  "outputs": [
   "validation/data/refrigerant_matched_point.csv",
   "validation/data/refrigerant_nameplate_sweep.csv"
  ],
- "coefficient_version": "semi-empirical-2026-11-15",
- "git_head": "3faac8ac39039f969e9de41dbe8553c239579f96",
+ "coefficient_version": "ossorio-r290-2026-11-30",
+ "git_head": "e4df90e0cff02c11295b98bb63263bf79b21873b",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -21,10 +21,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "b83c757c5009db1b340d0f9a19b4ebab85149aac",
- "validation_parity_tree": "8675ba1645e31e50f742ae933af39a1cccb7bd49",
- "python": "3.14.7",
+ "src_tmhp_tree": "49dabffdfbfb88e151ee207eecfda28aef55e871",
+ "validation_parity_tree": "2a99438d162a1f8b1e81c79d1b9e1d6021c6dc7d",
+ "python": "3.12.14",
  "coolprop": "7.2.0",
- "platform": "Darwin-arm64",
- "run_at": "2026-11-16T03:04:17+00:00"
+ "platform": "Linux-x86_64",
+ "run_at": "2026-12-23T14:36:12+00:00"
 }

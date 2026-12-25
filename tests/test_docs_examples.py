@@ -362,15 +362,15 @@ def test_annual_example_counts_each_hour_and_rejects_duplicate_times(year, count
     printed = capsys.readouterr().out.splitlines()
     for line, steps in zip(printed[:2], (heating, cooling), strict=True):
         assert float(line.split()[-1]) == pytest.approx(rows["E_tot [W]"].iloc[steps].sum() / 1000)
-    # The COP over the year is the heat the room air received or gave up (dry coil: the indoor coil's sensible
-    # heat with the indoor fan's heat) over the electricity, a ratio of sums.
+    # The COP over the year is the heat the room air received or gave up (the indoor coil's sensible heat with the
+    # indoor fan's heat, and its latent heat) over the electricity, a ratio of sums.
     exec(cop, scope)
     printed = capsys.readouterr().out.splitlines()
     assert [line.split()[0] for line in printed] == ["Heating", "Cooling"]
     for line, steps in zip(printed, (heating, cooling), strict=True):
         hourly = rows.iloc[steps]
         assert hourly["Q_unmet [W]"].sum() == pytest.approx(0)
-        ratio = hourly["Q_room_sensible [W]"].abs().sum() / hourly["E_tot [W]"].sum()
+        ratio = (hourly["Q_room_sensible [W]"].abs() + hourly["Q_iu_latent [W]"]).sum() / hourly["E_tot [W]"].sum()
         assert float(line.split()[-1]) == pytest.approx(ratio)
         assert ratio != pytest.approx(hourly["cop_sys [-]"].mean(), rel=1e-3)
     # A year with no cooling has no cooling COP, and says so instead of dividing by zero.

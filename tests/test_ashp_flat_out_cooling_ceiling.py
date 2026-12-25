@@ -38,9 +38,10 @@ def _at_largest_airflows(model: AirSourceHeatPump, state: dict) -> bool:
 
 @pytest.mark.parametrize(("outdoor", "room"), COOLING)
 def test_cooling_ceiling_is_the_compressor_and_is_what_the_unit_delivers(unit, outdoor, room):
-    ceiling = unit.max_capacity(T0=outdoor, T_a_room=room, mode="cooling")
+    """Of the dry coil: at 44/32 degC the wet one raises the condensing temperature to its limit first."""
+    ceiling = unit.max_capacity(T0=outdoor, T_a_room=room, mode="cooling", RH_room=0.0)
     assert ceiling["binding"] == "compressor"
-    row = unit.analyze_steady(Q_r_iu=2.5 * unit.hp_capacity, T0=outdoor, T_a_room=room, verbose=False)
+    row = unit.analyze_steady(Q_r_iu=2.5 * unit.hp_capacity, T0=outdoor, T_a_room=room, RH_room=0.0, verbose=False)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] == "max"
     assert row["capacity_binding"] == "compressor"
     assert row["cmp_rpm [rpm]"] == pytest.approx(unit.rps_max * 60.0, rel=1e-6)

@@ -24,7 +24,7 @@ What you give
       - An operating point needs
     * - **ASHP**, air to room air: :class:`~tmhp.AirSourceHeatPump` (4 kW, R32)
       - ISO 5151 T1 cooling: outdoor 35 °C, indoor 27 °C
-      - ``Q_r_iu``, ``T0``, ``T_a_room``
+      - ``Q_r_iu``, ``T0``, ``T_a_room``; in cooling ``RH_room``, 47 % unless given
     * - **GSHP**, ground to room air: :class:`~tmhp.GroundSourceHeatPump`
         (4 kW, R32)
       - ISO 13256-1 ground-loop cooling: liquid entering 25 °C, indoor 27 °C
@@ -397,6 +397,9 @@ case is far from the default size.
       - 3 K each (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)
     * - Room air when ``T_a_room`` is not given (ASHP, GSHP)
       - 27 °C, the cooling rating condition; give ``T_a_room`` for heating
+    * - Room humidity in cooling when ``RH_room`` is not given (ASHP)
+      - :ref:`47 % <ashp-default-room-humidity>`, that of 27 °C dry bulb and
+        19 °C wet bulb; ``RH_room=0`` is a dry coil
 
 When you know more
 ==================

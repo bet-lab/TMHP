@@ -71,7 +71,7 @@ the rated 9 kW.
     ``validation/fixed_boundary_plr/decompose`` on the running cycle: with the
     default maps the same model gains 0.8 % between full load and the speed
     floor (R32, 7 °C air, water entering at 42.5 °C); ASHP, at pressure ratios
-    of 2.4 to 2.6 at full load, changes by −6 to +22 %. (These ends are the
+    of 2.2 to 2.6 at full load, changes by −25 to +22 %. (These ends are the
     smallest duties that run, where the coil is turned down.) None of these
     shapes is prescribed. The compressor maps take back part of what the heat
     exchangers give, not all of it.
@@ -145,8 +145,8 @@ the rated 9 kW.
 
     At air 7 °C, water entering at 42.5 °C and 9 kW R32 the outdoor fan stays
     above 19 % of rated flow over the whole sweep and the air-side temperature
-    drop stays within 5.20 K; the ASHP sweep stays above 34 % and 6.6 K.
-    Below the smallest duty that runs the model
+    drop stays within 5.20 K; the ASHP sweep stays above 15 % and within
+    12.5 K. Below the smallest duty that runs the model
     does not run (``failure_reason == "compressor_min_speed"``,
     :mod:`tmhp.min_capacity`): each curve ends at the machine solved
     at the least the floor delivers, and the requests below it have no point.
@@ -261,15 +261,15 @@ ASHP — fixed temperatures
     :alt: COP of the 3.5 kW ASHP (air-to-air) against its load, one curve for each outdoor temperature, for heating and for cooling. Heating at 7 °C, COP is 3.28 at the maximum, 4.80 at 3.5 kW and 3.55 at the smallest load.
 
     A 3.5 kW R32 ASHP in steady operation without frost, indoor air at 20 °C
-    (heating) and 27 °C (cooling). The marks are those of the first chart; a grey
-    point marks 3.5 kW.
+    (heating) and at 27 °C and 47 % relative humidity (cooling). The marks are
+    those of the first chart; a grey point marks 3.5 kW.
 
 The curves of the ASHP (air-to-air) are steeper than those of the ASHPB, because
 the temperature of the indoor air entering the coil is held and the coil comes
 closer to it as the load falls. Each of the six curves rises as the load falls
 down to a peak near the bottom of its range, and falls over the last stretch,
 where a fan slows towards its smallest airflow; the COP at the end of each curve
-is 27 to 48 % under the peak. In cooling everything below about 45 % of the
+is 27 to 42 % under the peak. In cooling everything below about 37 % of the
 maximum lies outside the data of the compressor maps.
 
 .. dropdown:: Conditions of the sweep and the values behind the curves
@@ -279,16 +279,18 @@ maximum lies outside the data of the compressor maps.
     exchangers do as the load moves. The load is the refrigerant-side coil duty
     over its maximum at the same temperatures
     (``AirSourceHeatPump.max_capacity``), and the rated 3.5 kW is the cooling
-    capacity for both modes. The COP divides the heat the indoor air carries by
+    capacity for both modes. Cooling is at :ref:`the default room humidity
+    <ashp-default-room-humidity>`, 47 %, and its heat is the sensible and the
+    latent heat together. The COP divides the heat the indoor air carries by
     the electrical input; that heat differs from the coil duty by at most 1.3 %
     over the six curves. The maximum is the top speed's, 120 rev/s, except in
     heating at +2 and +7 °C: there a coil reaches its largest airflow first and
     the ceiling is at 119 and 104 rev/s (``capacity_binding == "cycle"``).
 
-    From the maximum to the minimum COP rises by 8 to 18 % in heating and by 37 to
-    63 % in cooling, against 1 to 16 % for the ASHPB at 7/35, 7/45 and −7/45 °C.
+    From the maximum to the minimum COP rises by 8 to 18 % in heating and by 33 to
+    39 % in cooling, against 1 to 16 % for the ASHPB at 7/35, 7/45 and −7/45 °C.
     The maps' data cover the middle of each curve: the flag is clear from
-    27–32 % to 92–100 % of the maximum in heating and from 45–46 % to 94–96 % in
+    27–32 % to 92–100 % of the maximum in heating and from 37–38 % to 94–95 % in
     cooling.
 
 

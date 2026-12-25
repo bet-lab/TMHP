@@ -27,7 +27,7 @@ first row could be ``2026-01-01 00:00,-2000,7,20``.
       afternoon = np.cos(2 * np.pi * (times.hour - 15) / 24)
       outdoor = np.asarray(12 - 14 * season + 4 * afternoon)
       heating_W = np.where(outdoor < 11, 180 * (18 - outdoor), 0)
-      cooling_W = np.where(outdoor > 26, 1000 + 200 * (outdoor - 26), 0)
+      cooling_W = np.where(outdoor > 26, 1200 + 200 * (outdoor - 26), 0)
       example = pd.DataFrame({
           "load_W": cooling_W - heating_W,
           "outdoor_C": outdoor,
@@ -56,8 +56,8 @@ COP over the year
 =================
 
 ``cop_sys [-]`` times ``E_tot [W]`` is the heat the room air received or
-gave up in a step. Sum it over the hours of one mode and divide by the
-electricity of those hours.
+gave up in a step, latent heat included where the coil condensed water. Sum it
+over the hours of one mode and divide by the electricity of those hours.
 
 .. code-block:: python
 
@@ -79,7 +79,7 @@ short count with what it delivered.
 .. chart:: bar-chart
    :data: annual-months
    :name: annual-months
-   :alt: Electricity of the default ASHP in each month of the example file. Heating takes 859 kWh in January, 121 kWh in April and none from May to September. Cooling takes 88 kWh in July.
+   :alt: Electricity of the default ASHP in each month of the example file. Heating takes 859 kWh in January, 121 kWh in April and none from May to September. Cooling takes 95 kWh in July.
 
    The default ASHP on the example file above. One day stands for each month:
    the 15th, times the days of the month.

@@ -287,15 +287,14 @@ def test_flat_out_ceiling_off_the_pressure_ratio_floor_is_the_least_lift_point(l
 
 
 def test_dry_ceiling_of_a_held_indoor_fan_is_unchanged(large_indoor_held, monkeypatch):
-    # Without a room humidity, and with dry room air, the ceiling is the dry search's: the indoor
-    # coil at its widest approach (14.09 kW), with none of the wet coil's searches.
+    # With room air without water vapour the ceiling is the dry search's: the indoor coil at its
+    # widest approach (14.09 kW), with none of the wet coil's searches.
     searched = _noting_calls(
         monkeypatch, large_indoor_held, "_searched_point", "_low_load_point", "_flat_out_point_on_the_floor"
     )
-    for humidity in (None, 0.0):
-        ceiling = large_indoor_held.max_capacity(-10.0, 35.0, mode="cooling", RH_room=humidity)
-        assert ceiling["binding"] == "cycle" and ceiling["Q_max [W]"] == pytest.approx(14088.92, rel=1e-6)
-        assert getattr(large_indoor_held, "_wet_points", None) is None
+    ceiling = large_indoor_held.max_capacity(-10.0, 35.0, mode="cooling", RH_room=0.0)
+    assert ceiling["binding"] == "cycle" and ceiling["Q_max [W]"] == pytest.approx(14088.92, rel=1e-6)
+    assert getattr(large_indoor_held, "_wet_points", None) is None
     assert searched == []
 
 
@@ -382,11 +381,11 @@ def test_dynamic_run_searches_each_request_of_a_wet_condition_once():
 
 
 def test_coil_above_the_dew_point_is_the_dry_coil_equation_but_not_the_dry_searches():
-    # Quoted on the model page: with a room humidity a request the fans' smallest airflows refuse
-    # is off for the coil, also where no water condenses, and a little more runs dry; the dry model
-    # answers it with "cycle_invalid".
+    # Quoted on the model page: in humid room air a request the fans' smallest airflows refuse is
+    # off for the coil, also where no water condenses, and a little more runs dry; with room air
+    # without water vapour, which is solved as the dry coil, it is answered with "cycle_invalid".
     unit = _build()
-    dry = _steady(unit, 1150.0, 0.0, 27.0)
+    dry = _steady(unit, 1150.0, 0.0, 27.0, RH_room=0.0)
     assert dry["Q_ref_iu [W]"] == 0.0 and dry["failure_reason"] == "cycle_invalid"
     humid = _steady(unit, 1150.0, 0.0, 27.0, RH_room=0.02)
     assert humid["failure_reason"] == "hx_not_converged" and humid["capacity_clamped"] is None
@@ -394,9 +393,6 @@ def test_coil_above_the_dew_point_is_the_dry_coil_equation_but_not_the_dry_searc
     runs = _steady(unit, 1160.0, 0.0, 27.0, RH_room=0.02)
     assert runs["failure_reason"] == "none" and runs["Q_iu_latent [W]"] == 0.0
     assert runs["T_ref_evap_sat [°C]"] == pytest.approx(-1.5, abs=0.1)
-    # Room air with no water vapour is solved as the dry coil is.
-    none = _steady(unit, 1150.0, 0.0, 27.0, RH_room=0.0)
-    assert none["Q_ref_iu [W]"] == 0.0 and none["failure_reason"] == "cycle_invalid"
 
 
 # ---------------------------------------------------------------------------
@@ -549,13 +545,12 @@ def test_request_at_the_flat_out_ceiling_of_both_fans_held_runs_at_it(capacity, 
         assert row["Q_ref_iu [W]"] == pytest.approx(exact, rel=1e-12) and row["Q_unmet [W]"] == 0.0
 
 
-@pytest.mark.parametrize("humidity", [None, 0.0])
-def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(humidity, monkeypatch):
-    # Without a room humidity, and with dry room air, a request at the ceiling is answered by the
-    # dry model's own searches (issue #205 leaves them as they are): the ceiling is taken for a
-    # request strictly above it only, and one equal to it is searched for a duty under it.
+def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(monkeypatch):
+    # With room air without water vapour a request at the ceiling is answered by the dry coil's own
+    # searches (issue #205 leaves them as they are): the ceiling is taken for a request strictly
+    # above it only, and one equal to it is searched for a duty under it.
     unit = _build(hp_capacity=2000.0)
-    ceiling = unit.max_capacity(20.0, 20.0, mode="cooling", RH_room=humidity)
+    ceiling = unit.max_capacity(20.0, 20.0, mode="cooling", RH_room=0.0)
     top = ceiling["Q_max [W]"]
     assert ceiling["binding"] == "compressor"
     searched = []
@@ -566,14 +561,9 @@ def test_dry_request_at_its_ceiling_does_not_take_the_wet_rule(humidity, monkeyp
         return original(sign, q_top, *args, **kwargs)
 
     monkeypatch.setattr(unit, "_largest_deliverable_duty", noting)
-    row = _steady(unit, top, 20.0, 20.0, RH_room=humidity)
+    row = _steady(unit, top, 20.0, 20.0, RH_room=0.0)
     assert searched == [top]
     assert row["failure_reason"] == "none"
-    reference = _steady(_build(hp_capacity=2000.0), top, 20.0, 20.0)
-    humidity_keys = {"RH_room [-]", "w_iu_a_in [kg/kg]", "w_iu_a_out [kg/kg]"}
-    for key in reference:
-        if key not in humidity_keys and reference[key] == reference[key]:
-            assert row[key] == reference[key], key
 
 
 def test_dynamic_rows_at_and_around_the_ceiling_do_not_depend_on_the_steps_before(hot_day):

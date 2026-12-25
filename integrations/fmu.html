@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s FMU wraps AirSourceHeatPumpBoiler(ASHPB) as an FMI Co-Simulation component, so that a plant, a controller or a building model in another tool can drive it ( Programs that run the FMU). The F..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:10:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -286,6 +286,14 @@ command writes the FMI 2.0 archive, <code class="docutils literal notranslate">
 </div>
 <p>This one writes the FMI 3.0 archive, <code class="docutils literal notranslate"><span class="pre">TmhpAshpbFmi3Slave.fmu</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>run<span class="w"> </span>--no-sync<span class="w"> </span>pythonfmu3<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>src/tmhp/integrations/fmu3.py<span class="w"> </span>-d<span class="w"> </span>.
+</span></pre></div>
+</div>
+<p>Without a clone, install the extra with pip
+(<a class="reference internal" href="../getting-started/installation.html"><span class="doc">Install</span></a>), print the folder of the two adapters
+and give the file in it to <code class="docutils literal notranslate"><span class="pre">-f</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-c<span class="w"> </span><span class="s2">&quot;import tmhp.integrations as adapters; print(adapters.__path__[0])&quot;</span>
+</span><span data-line="2">pythonfmu<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>&lt;folder&gt;/fmu.py<span class="w"> </span>-d<span class="w"> </span>.
+</span><span data-line="3">pythonfmu3<span class="w"> </span>build<span class="w"> </span>-f<span class="w"> </span>&lt;folder&gt;/fmu3.py<span class="w"> </span>-d<span class="w"> </span>.
 </span></pre></div>
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">-d</span> <span class="pre">.</span></code> option selects the current directory for output. A bare trailing
@@ -717,7 +725,7 @@ illegal step size is discarded as well.</p>
 </section>
 <div class="moved-sections" hidden><a href="index.html" tabindex="-1"><span class="moved-anchor" id="fmi-and-fmu-in-one-minute" data-hash="integration-vocabulary"></span><span class="moved-anchor" id="compatible-host-examples" data-hash="fmu-hosts"></span></a><a href="../api/support/integrations.html" tabindex="-1"><span class="moved-anchor" id="api-reference" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -762,7 +770,7 @@ illegal step size is discarded as well.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/documentation_options.js?v=bfab8c50"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

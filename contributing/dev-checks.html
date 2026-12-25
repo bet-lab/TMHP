@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run the local CI script: scripts/ci-local.sh installs the environment and runs Ruff, the format ch..." />
 
-    <meta property="article:modified_time" content="2026-12-24T08:41:12+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:10:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -216,6 +216,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#run-the-local-ci-script">Run the local CI script</a></li>
 <li><a class="reference internal" href="#run-lint-type-checks-and-tests">Run lint, type checks and tests</a></li>
+<li><a class="reference internal" href="#tag-a-version">Tag a version</a></li>
 <li><a class="reference internal" href="#review-dependency-updates">Review dependency updates</a></li>
 <li><a class="reference internal" href="#build-the-docs">Build the docs</a></li>
 <li><a class="reference internal" href="#change-a-figure">Change a figure</a></li>
@@ -306,9 +307,28 @@ coverage.</p>
 </span></pre></div>
 </div>
 </section>
+<section id="tag-a-version">
+<h2>Tag a version<a class="headerlink" href="#tag-a-version" title="Link to this heading">#</a></h2>
+<p>The third number rises with each version. The second rises instead when a
+version adds a major feature or removes a deprecated name.</p>
+<ol class="arabic simple">
+<li><p>In <code class="docutils literal notranslate"><span class="pre">CHANGELOG.md</span></code>, give the <em>Unreleased</em> section the number and the date
+and start a new one above it. Add the hash of the closed section to
+<code class="docutils literal notranslate"><span class="pre">TAGGED_VERSIONS</span></code> in <code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>docs_<wbr class="in-text"/>alignment.py</span></code>.</p></li>
+<li><p>Set the number in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> and, with the date, in
+<code class="docutils literal notranslate"><span class="pre">CITATION.cff</span></code>, and run <code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">lock</span></code>.</p></li>
+<li><p>Merge this, tag the merge commit, such as <code class="docutils literal notranslate"><span class="pre">v0.1.1</span></code>, and publish a GitHub
+release from the tag, which runs the tests again.</p></li>
+<li><p>Set <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code> to the next number with <code class="docutils literal notranslate"><span class="pre">.dev0</span></code> and run
+<code class="docutils literal notranslate"><span class="pre">uv</span> <span class="pre">lock</span></code>.</p></li>
+</ol>
+<p>A branch from before the tag puts its changelog entry into the closed section.
+Move the entry up to <em>Unreleased</em> before you merge it.</p>
+</section>
 <section id="review-dependency-updates">
 <h2>Review dependency updates<a class="headerlink" href="#review-dependency-updates" title="Link to this heading">#</a></h2>
-<p>Dependabot groups uv updates in a monthly pull request for manual review.
+<p>Each month, Dependabot opens one pull request with uv updates and one with
+updates of the workflow actions, for manual review.
 Keep the lock and the CoolProp 7.2.0 reproduction constraint until a
 reviewed change explains any effect on the published results. Each year,
 review the Python 3.12 minimum against upstream support, wheel availability
@@ -388,7 +408,7 @@ states move, draw it again:</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 24, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -433,7 +453,7 @@ states move, draw it again:</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/documentation_options.js?v=bfab8c50"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

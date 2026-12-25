@@ -37,7 +37,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="TMHP’s EnergyPlus plugin runs AirSourceHeatPumpBoiler(ASHPB) as the heat pump of a plant loop, in place of an empirical performance curve. EnergyPlus keeps the building, the schedules, the loop wit..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:10:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -344,13 +344,16 @@ editable, install. From a checkout:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">uv<span class="w"> </span>sync<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.12<span class="w"> </span>--locked<span class="w"> </span>--no-dev<span class="w"> </span>--no-editable
 </span></pre></div>
 </div>
+<p>Without a checkout, install it with pip
+(<a class="reference internal" href="../getting-started/installation.html"><span class="doc">Install</span></a>).</p>
 <p>An editable install reaches its source through a <code class="docutils literal notranslate"><span class="pre">.pth</span></code> file, which
 EnergyPlus does not read. With an editable install, name the checkout’s
 <code class="docutils literal notranslate"><span class="pre">src</span></code> folder as a second search path.</p>
 </li>
 <li><p>Name the environment’s <code class="docutils literal notranslate"><span class="pre">site-packages</span></code> folder in
 <code class="docutils literal notranslate"><span class="pre">PythonPlugin:SearchPaths</span></code>. The environment’s Python prints it with
-<code class="docutils literal notranslate"><span class="pre">.venv/bin/python</span> <span class="pre">-c</span> <span class="pre">&quot;import</span> <span class="pre">sysconfig;</span> <span class="pre">print(<wbr class="in-text"/>sysconfig.<wbr class="in-text"/>get_<wbr class="in-text"/>path(<wbr class="in-text"/>'purelib'))&quot;</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">.venv/bin/python</span> <span class="pre">-c</span> <span class="pre">&quot;import</span> <span class="pre">sysconfig;</span> <span class="pre">print(<wbr class="in-text"/>sysconfig.<wbr class="in-text"/>get_<wbr class="in-text"/>path(<wbr class="in-text"/>'purelib'))&quot;</span></code>;
+on Windows the interpreter is <code class="docutils literal notranslate"><span class="pre">.venv\Scripts\python.exe</span></code>.</p></li>
 <li><p>Run a plugin that only imports <code class="docutils literal notranslate"><span class="pre">tmhp</span></code> before the full model. A native
 wheel built for another Python, such as CoolProp’s, can fail before the
 plant callback has logged anything.</p></li>
@@ -546,6 +549,11 @@ the runtime contract; write your environment’s <code class="docutils literal n
 there. For a later release, change the <code class="docutils literal notranslate"><span class="pre">Version</span></code> line too. Then run the
 design day as the CI does:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">TMHP_PLUGIN_LOG</span><span class="o">=</span><span class="s2">&quot;</span><span class="nv">$PWD</span><span class="s2">/plugin.log&quot;</span><span class="w"> </span>energyplus<span class="w"> </span>-D<span class="w"> </span>-d<span class="w"> </span>out<span class="w"> </span>plant.idf
+</span></pre></div>
+</div>
+<p>In PowerShell, set the variable in a line of its own:</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">$env:TMHP_PLUGIN_LOG</span> <span class="p">=</span> <span class="s2">&quot;$PWD\plugin.log&quot;</span>
+</span><span data-line="2"><span class="n">energyplus</span> <span class="n">-D</span> <span class="n">-d</span> <span class="n">out</span> <span class="n">plant</span><span class="p">.</span><span class="n">idf</span>
 </span></pre></div>
 </div>
 </section>
@@ -847,7 +855,7 @@ model’s default humidity, 84% for the standard frost correction. The
 </section>
 <div class="moved-sections" hidden><a href="index.html" tabindex="-1"><span class="moved-anchor" id="what-energyplus-python-plugins-are" data-hash="integration-vocabulary"></span></a><a href="../api/support/integrations.html" tabindex="-1"><span class="moved-anchor" id="api-reference" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -892,7 +900,7 @@ model’s default humidity, 84% for the standard frost correction. The
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/documentation_options.js?v=bfab8c50"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

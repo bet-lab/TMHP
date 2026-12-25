@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Requirements: Python 3.12 – 3.14, Git, which both ways of installing use to fetch the repository, pip, to install into an environment you already have, or the uv package manager, to work in a clone..." />
 
-    <meta property="article:modified_time" content="2026-12-22T11:15:49+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:10:48+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -216,6 +216,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#requirements">Requirements</a></li>
 <li><a class="reference internal" href="#install-into-an-existing-environment">Install into an existing environment</a></li>
+<li><a class="reference internal" href="#fix-or-update-the-version">Fix or update the version</a></li>
 <li><a class="reference internal" href="#clone-and-install">Clone and install</a></li>
 <li><a class="reference internal" href="#optional-dependency-groups">Optional dependency groups</a></li>
 <li><a class="reference internal" href="#optional-integration-extras">Optional integration extras</a></li>
@@ -282,6 +283,31 @@ extra:</p>
 </span></pre></div>
 </div>
 </section>
+<section id="fix-or-update-the-version">
+<h2>Fix or update the version<a class="headerlink" href="#fix-or-update-the-version" title="Link to this heading">#</a></h2>
+<p>The commands above install the current main branch. To keep one version for a
+study, name its tag or a commit after an <code class="docutils literal notranslate"><span class="pre">&#64;</span></code>:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;git+https://github.com/bet-lab/TMHP.git@v0.1.0&quot;</span>
+</span></pre></div>
+</div>
+<p>pip does not replace an installed copy that has the same version number, not
+even with <code class="docutils literal notranslate"><span class="pre">--upgrade</span></code>. All commits before <code class="docutils literal notranslate"><span class="pre">v0.1.0</span></code> have the number 0.1.0,
+and all commits between two later tags share one. Where a copy is already
+installed, replace it with the command below. Without the <code class="docutils literal notranslate"><span class="pre">&#64;v0.1.0</span></code> it
+updates a copy of the main branch.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--force-reinstall<span class="w"> </span>--no-deps<span class="w"> </span><span class="s2">&quot;git+https://github.com/bet-lab/TMHP.git@v0.1.0&quot;</span>
+</span></pre></div>
+</div>
+<p>If the new version needs other packages, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">uninstall</span> <span class="pre">tmhp</span></code>
+and install it again. Do not leave out <code class="docutils literal notranslate"><span class="pre">--no-deps</span></code> instead: pip would then
+update every package TMHP needs, and another CoolProp changes results.</p>
+<p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">freeze</span></code> prints the commit of the installed copy. With your
+results, give the version if you installed a tag and this commit otherwise:
+any version can change results, and the
+<a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">changelog</a> names
+each change. The README lists the
+<a class="reference external" href="https://github.com/bet-lab/TMHP#cite">paper to cite</a>.</p>
+</section>
 <section id="clone-and-install">
 <h2>Clone and install<a class="headerlink" href="#clone-and-install" title="Link to this heading">#</a></h2>
 <p>Work in a clone to run the examples and tests or to change the code.</p>
@@ -340,7 +366,7 @@ resolved versions in <code class="docutils literal notranslate"><span class="pre
 </section>
 <div class="moved-sections" hidden><a href="../contributing/dev-checks.html" tabindex="-1"><span class="moved-anchor" id="running-the-dev-checks" data-hash="lint-types-and-tests"></span><span class="moved-anchor" id="building-the-docs-locally" data-hash="build-the-docs"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 22, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -385,7 +411,7 @@ resolved versions in <code class="docutils literal notranslate"><span class="pre
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2caa9db7"></script>
+      <script src="../_static/documentation_options.js?v=bfab8c50"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

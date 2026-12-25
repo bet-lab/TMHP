@@ -78,7 +78,9 @@ as they are (no reference speed, no scale):
 .. math::
 
     \eta_v = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N,\ T_e]
-    \qquad
+
+.. math::
+
     f_{loss} = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N]
 
 .. math::

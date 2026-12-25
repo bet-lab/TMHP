@@ -1592,10 +1592,19 @@ nav.toc a.is-active,
 .sy-breadcrumbs .js-menu { position: relative; }
 .sy-breadcrumbs .js-menu::after { content: ""; position: absolute; inset: -14px -12px -14px -16px; }
 .sy-breadcrumbs .js-menu[aria-controls="rside"]::after { inset: -14px -20px -14px -8px; }
+.rside-close::after { content: ""; position: absolute; inset: -6px; }
+
+/* The theme only moves a closed menu out of the window, where the Tab key still went through its links. */
+@media (max-width: 1023px) and (scripting: enabled) {
+    #lside:not([aria-hidden="false"]) { visibility: hidden; transition: transform .2s, visibility 0s .2s; }
+}
+@media (max-width: 1279px) and (scripting: enabled) {
+    #rside:not([aria-hidden="false"]) { visibility: hidden; transition: transform .2s, visibility 0s .2s; }
+}
 
 /* On a tablet the menu of the documentation is behind its button, as on a phone. The theme sets it beside the article
- * from 768 px on, which left the article less room than a phone on its side has. */
-@media (min-width: 768px) and (max-width: 1023px) {
+ * from 768 px on, which left the article less room than a phone on its side has. It stays there without scripts. */
+@media (min-width: 768px) and (max-width: 1023px) and (scripting: enabled) {
     .sy-breadcrumbs .md\:hidden { display: block; }
     #lside {
         position: fixed;
@@ -1608,6 +1617,7 @@ nav.toc a.is-active,
         transition: transform .2s;
     }
     #lside[aria-hidden="false"] { transform: none; }
+    .sy-lside .sy-lside-inner { position: static; }
     #lside[aria-hidden="false"] + .lside-overlay {
         position: fixed;
         z-index: 16;
@@ -1620,10 +1630,16 @@ nav.toc a.is-active,
 /* On paper the article takes the whole width, and what is folded on the screen is open. */
 @media print {
     .sy-main { width: 100%; max-width: none; }
-    .sy-rside, .rside-overlay, .reading-progress { display: none; }
+    .sy-rside, .rside-overlay, .lside-overlay, .reading-progress { display: none; }
     .yue details::details-content { content-visibility: visible; height: auto; }
-    .yue details.sd-dropdown { break-inside: auto; }
     .yue details > summary { break-after: avoid; }
+    /* Every tab, each under its name. */
+    .sd-tab-set { display: block; }
+    .sd-tab-set > .sd-tab-content { display: block; margin-bottom: 1rem; }
+    /* Paper does not scroll. */
+    .yue .highlight-text div.highlight > pre,
+    .yue .cycle-state-output div.highlight > pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .power-bar { print-color-adjust: exact; }
     .sd-summary-state-marker { display: none !important; }
     .tmhp-chart, .tmhp-drawing { break-inside: avoid; }
 }

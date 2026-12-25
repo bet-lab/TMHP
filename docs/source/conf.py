@@ -204,7 +204,7 @@ ogp_site_name = "Thermodynamic Models for Heat Pumps"
 ogp_image = "https://bet-lab.github.io/TMHP/_static/social-card.png"
 ogp_image_alt = "TMHP, Thermodynamic Models for Heat Pumps"
 ogp_custom_meta_tags = ['<meta name="twitter:card" content="summary_large_image" />']
-ogp_use_first_image = True
+ogp_use_first_image = False
 
 # -- Sitemap ------------------------------------------------------------------
 

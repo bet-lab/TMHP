@@ -150,7 +150,7 @@ html.dark .tc-choice input:checked + span { color: #c0baff; }
 @media print {
     .tc-slider, .tc-table { display: none; }
     /* Of the switches, the choice that the figure shows. */
-    .tc-choice > div, .tc-choice label { border: 0; }
+    .tc-choice > div, .tc-choice label { margin: 0; border: 0; }
     .tc-choice label:not(:has(input:checked)) { display: none; }
     .tc-choice span { min-height: 0; padding: 0; }
     .tc-key { print-color-adjust: exact; }

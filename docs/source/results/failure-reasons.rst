@@ -1,4 +1,4 @@
-.. index:: ! why is the heat pump off, ! heat pump off, ! compressor off
+.. index:: ! why is the heat pump off
 
 ===============
 Failure reasons

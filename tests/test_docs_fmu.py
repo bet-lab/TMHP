@@ -32,7 +32,12 @@ def test_fmu_commands_export_only_the_adapter_and_simulate_on_supported_hosts(tm
     builds = [block for block in commands if "<folder>" not in block]
     assert len(builds) == 2
     (without_clone,) = [block for block in commands if "<folder>" in block]
-    assert without_clone.splitlines()[1:] == [
+    folder, *commands_without_clone = without_clone.splitlines()
+    interpreter, *arguments = shlex.split(folder)
+    assert interpreter == "python"
+    printed = subprocess.run([sys.executable, *arguments], check=True, capture_output=True, text=True).stdout.strip()
+    assert {"fmu.py", "fmu3.py"} <= {file.name for file in Path(printed).iterdir()}
+    assert commands_without_clone == [
         build.removeprefix("uv run --no-sync ").replace("src/tmhp/integrations", "<folder>") for build in builds
     ]
     monkeypatch.chdir(tmp_path)

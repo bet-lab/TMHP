@@ -126,7 +126,9 @@ Run cases in parallel
 
 Spread many cases over processes, for example with
 :class:`concurrent.futures.ProcessPoolExecutor`. A model can be sent to a
-worker process, and the results are those of a run in sequence.
+worker process, and the results are those of a run in sequence. Start the
+workers while no thread solves a model: a process forked in the middle of a
+solve refuses that model with a ``RuntimeError``.
 
 Threads give no speed-up: the calculation is Python code, which runs in one
 thread at a time. They are safe with one model per thread, each with its own

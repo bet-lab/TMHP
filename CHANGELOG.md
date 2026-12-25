@@ -429,12 +429,17 @@ behind a change are in its issue or pull request, not here.
 - Two threads that solve one model object get the results of a run in
   sequence ([#289](https://github.com/bet-lab/TMHP/issues/289)). The solves
   overwrote each other's state on the model: eight heating points of the
-  default ASHP in two threads came back with a COP up to 23 % off, without an
-  error, and `dT_superheat` could stay at 0 instead of 3 K afterwards.
+  default ASHP in two threads came back with a COP more than 20 % off, without
+  an error, and `dT_superheat` could stay at 0 instead of 3 K afterwards.
   `analyze_steady`, `analyze_dynamic`, `max_capacity`, `step`,
-  `operating_range` and the boilers' `postprocess_exergy` now hold a lock of
-  the model, so a second thread waits. The lock is not copied: a model still
-  pickles and deep-copies. Results of a single thread are bit-identical.
+  `operating_range`, the boilers' `postprocess_exergy` and the `system_update`
+  of `GroundSourceHeatPumpEmpirical` now hold a lock of the model, so a second
+  thread waits. A copy or a pickle of the model waits as well, and has a lock
+  of its own. A process forked while another thread solves the model raises
+  `RuntimeError` when it uses that model. Results of a single thread are
+  bit-identical.
+- `GroundSourceHeatPumpBoiler` can be pickled after `analyze_dynamic`, so it
+  can be sent to a worker process. It raised `AttributeError`.
 - A solve no longer replaces `sys.stdout` and the warning filters of the
   process while it tries smaller duties, solves the tank balance or builds the
   borehole response. With two threads, each on its own boiler, both could stay

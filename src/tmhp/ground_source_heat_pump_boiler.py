@@ -63,7 +63,7 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
-from ._model_lock import serialized
+from ._model_lock import copied_between_solves, serialized
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
     approach_bracket,
@@ -258,6 +258,7 @@ ENVELOPE_STOP_TIME_TOL_S: float = 0.1
 NODAL_SETPOINT_TIE_K: float = 0.5
 
 
+@copied_between_solves
 class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     """Ground source heat pump boiler with BHE and lumped-tank model.
 

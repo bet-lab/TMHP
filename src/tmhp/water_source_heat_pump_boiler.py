@@ -33,7 +33,7 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
-from ._model_lock import serialized
+from ._model_lock import copied_between_solves, serialized
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
@@ -165,6 +165,7 @@ _OFF_STATE_NAN_KEYS: tuple[str, ...] = (
 )
 
 
+@copied_between_solves
 class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     """Water source heat pump boiler with surface-water source and lumped-tank model.
 

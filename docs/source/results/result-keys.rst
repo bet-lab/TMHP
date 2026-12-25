@@ -1072,7 +1072,7 @@ enthalpy flow and its exergy flow, and NaN for its temperature: on a step withou
     * - ``T_makeup_w [°C]``
 
         dynamic only: ASHPB, GSHPB, WSHPB
-      - Mains water temperature of the step, before any preheating: the value of ``T_sup_w_schedule``, or the model's ``T_sup_w`` without one.
+      - Mains water temperature of the step, before any preheating: the value of ``T_sup_w_schedule``, or without one the model's ``T_sup_w`` (ASHPB) or ``T_tank_w_in`` (GSHPB, WSHPB).
     * - ``T_mix_w_out [°C]``
 
         ASHPB, GSHPB, WSHPB
@@ -1154,7 +1154,7 @@ Exergy
 
 The part of a heat or a stream that could become work, counted from the row's ``T0 [°C]`` as the dead state.
 ``analyze_dynamic`` reports it in every model, ``analyze_steady`` in ASHP only (``postprocess=True``, the default).
-Rows without a running cycle carry NaN or 0. The efficiency of a whole system is that of a period, not of a row:
+The terms of the cycle are NaN or 0 on a row without a running cycle. The efficiency of a whole system is that of a period, not of a row:
 `Exergy efficiency of a period`_.
 
 Exergy by part

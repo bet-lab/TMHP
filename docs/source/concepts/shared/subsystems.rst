@@ -320,5 +320,5 @@ capacity. Give ``SOC_init=0.10`` for a battery that has been in use. Every
 
     **Exergy.** The electricity bought, ``X_grid_fuel [W]``, is ``E_grid_import``. The light
     the array absorbs, ``X_sol [W]``, is part of ``X_natural_in [W]``, and ``Xst_ess [W]`` is
-    ``C_ess_max * dSOC_ess/dt``. A UV lamp is in ``E_tot`` and so in the grid import. See
-    :ref:`exergy-of-a-period`.
+    ``C_ess_max * dSOC_ess/dt``. The power of a UV lamp is in ``E_tot``, which the array, the
+    battery and the grid supply together. See :ref:`exergy-of-a-period`.

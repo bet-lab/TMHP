@@ -51,6 +51,16 @@ This one writes the FMI 3.0 archive, ``TmhpAshpbFmi3Slave.fmu``:
 
    uv run --no-sync pythonfmu3 build -f src/tmhp/integrations/fmu3.py -d .
 
+Without a clone, install the extra with pip
+(:doc:`/getting-started/installation`), print the folder of the two adapters
+and give the file in it to ``-f``:
+
+.. code-block:: bash
+
+   python -c "import tmhp.integrations as adapters; print(adapters.__path__[0])"
+   pythonfmu build -f <folder>/fmu.py -d .
+   pythonfmu3 build -f <folder>/fmu3.py -d .
+
 The ``-d .`` option selects the current directory for output. A bare trailing
 dot would pass the entire directory as input files.
 

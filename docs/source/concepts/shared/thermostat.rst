@@ -51,6 +51,15 @@ controller. A 1-minute step resolves typical hot-water draws; 10–15 min
 steps (common co-simulation exchange intervals) are fine for daily or
 annual energy.
 
+The PV and battery variants compare the array with the power of the running
+heat pump, for the run-time fraction of the step, and not with the step's
+average power. Their direct use and grid import therefore change little with
+the step. The time of the run inside the step is not used: it is placed in the
+middle, and several runs in one step count as one. This matters only where the
+battery is full or empty in that step (see :doc:`/models/solar-and-battery`):
+an hourly step that holds several runs can then discard more array power than
+short steps do.
+
 The bounds of the band
 ======================
 

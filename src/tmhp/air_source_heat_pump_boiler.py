@@ -3671,6 +3671,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             raise ValueError(
                 f"T0_schedule length ({len(T0_schedule)}) != time length ({tN})",
             )
+        I_DN_schedule = None if I_DN_schedule is None else np.asarray(I_DN_schedule, dtype=float)
+        I_dH_schedule = None if I_dH_schedule is None else np.asarray(I_dH_schedule, dtype=float)
         if I_DN_schedule is not None and len(I_DN_schedule) != tN:
             raise ValueError(
                 f"I_DN_schedule length ({len(I_DN_schedule)}) != tN ({tN})",

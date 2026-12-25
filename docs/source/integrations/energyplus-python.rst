@@ -89,12 +89,16 @@ the ones of these releases.
 
       uv sync --python 3.12 --locked --no-dev --no-editable
 
+   Without a checkout, install it with pip
+   (:doc:`/getting-started/installation`).
+
    An editable install reaches its source through a ``.pth`` file, which
    EnergyPlus does not read. With an editable install, name the checkout's
    ``src`` folder as a second search path.
 2. Name the environment's ``site-packages`` folder in
    ``PythonPlugin:SearchPaths``. The environment's Python prints it with
-   ``.venv/bin/python -c "import sysconfig; print(sysconfig.get_path('purelib'))"``.
+   ``.venv/bin/python -c "import sysconfig; print(sysconfig.get_path('purelib'))"``;
+   on Windows the interpreter is ``.venv\Scripts\python.exe``.
 3. Run a plugin that only imports ``tmhp`` before the full model. A native
    wheel built for another Python, such as CoolProp's, can fail before the
    plant callback has logged anything.
@@ -165,6 +169,13 @@ design day as the CI does:
 .. code-block:: bash
 
    TMHP_PLUGIN_LOG="$PWD/plugin.log" energyplus -D -d out plant.idf
+
+In PowerShell, set the variable in a line of its own:
+
+.. code-block:: powershell
+
+   $env:TMHP_PLUGIN_LOG = "$PWD\plugin.log"
+   energyplus -D -d out plant.idf
 
 .. _ep-meters:
 

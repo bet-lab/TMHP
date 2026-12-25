@@ -38,7 +38,7 @@ jobs:
           # per-page modification timestamps. The default shallow clone
           # (depth=1) trips the `git.too_shallow` warning for every page.
           fetch-depth: 0
-          # The build runs the project's dependencies. Only the deploy step gets the token that can write.
+          # The build step runs the project's dependencies: leave no token that can write in .git/config.
           persist-credentials: false
 
       - name: Install uv

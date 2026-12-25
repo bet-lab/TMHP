@@ -28,8 +28,13 @@ def test_fmu_commands_export_only_the_adapter_and_simulate_on_supported_hosts(tm
     from fmpy.validation import validate_fmu
 
     guide = (DOCS / "integrations/fmu.rst").read_text(encoding="utf-8")
-    builds = [block for block in _examples(guide, "bash") if " build " in block]
+    commands = [block for block in _examples(guide, "bash") if " build " in block]
+    builds = [block for block in commands if "<folder>" not in block]
     assert len(builds) == 2
+    (without_clone,) = [block for block in commands if "<folder>" in block]
+    assert without_clone.splitlines()[1:] == [
+        build.removeprefix("uv run --no-sync ").replace("src/tmhp/integrations", "<folder>") for build in builds
+    ]
     monkeypatch.chdir(tmp_path)
     marker = tmp_path / "unrelated.txt"
     marker.write_text("A build must not package other files from this directory.", encoding="utf-8")

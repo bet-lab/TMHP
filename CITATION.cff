@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: If you use TMHP in academic work, please cite the validation paper and give the version or commit you used.
+message: If you use TMHP in academic work, please cite the validation paper and give the tagged version you used, or the commit if it has no tag.
 title: "TMHP: Thermodynamic Models for Heat Pumps"
 type: software
 authors:

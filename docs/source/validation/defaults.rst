@@ -1,3 +1,5 @@
+.. index:: ! heat exchanger UA, ! UA, ! heat exchanger size
+
 ============================
 Where the defaults come from
 ============================
@@ -144,8 +146,8 @@ lies outside the data.
           - ``default_inputs.compressor_displacement``
         * - Compressor efficiency
           - 134 measured points of a 46 cm³/rev R290 scroll at 30 to 110 rev/s
-            (Ossorio's PhD thesis, Appendix 1; Compressor A of Ossorio &
-            Navarro-Peris, 2023), power of compressor and inverter together.
+            (`Ossorio's PhD thesis <https://doi.org/10.4995/Thesis/10251/203104>`_,
+            Appendix 1; Compressor A of Ossorio & Navarro-Peris, 2023), power of compressor and inverter together.
             10-fold cross-validated RMSE 0.0080 (:math:`\eta_v`), 0.0221
             (:math:`\eta_{ov}`) and 0.0129 (:math:`f_{loss}`)
           - ``validation/coefficients/ossorio-r290-2026-11-30/``
@@ -471,12 +473,12 @@ such a machine, pass ``V_cmp_ref`` and ``rps_max``.
           - R410A
         * - 9 kW
           - 33.6 rev/s
-          - 32.8
-          - 36.2
+          - 32.8 rev/s
+          - 36.2 rev/s
         * - 12 kW
-          - 44.9
-          - 43.7
-          - 48.3
+          - 44.9 rev/s
+          - 43.7 rev/s
+          - 48.3 rev/s
 
     — at a fixed capacity the three refrigerants agree within 5 %. The physics
     carries the fluid dependence on its own. The scatter that remains is the
@@ -606,20 +608,22 @@ the smallest water-to-air unit.
 
 .. dropdown:: How far the refrigerant stands from the room air at the default indoor airflow
 
-    The indoor laws give 150 to 160 m³/h per kW for wall-mounted units of
-    9 kW and above and for floor-standing units of any size. TMHP's coils are
-    dry, so the whole nameplate is sensible heat, and at that airflow the room
-    air has to change by about 20 K: the refrigerant then stands 20 to 25 K
-    from the room air at nameplate capacity (a 15 kW unit condenses at 42 °C
-    in a 20 °C room and evaporates at 4.6 °C in a 27 °C one).
+    Among units rated in cooling, the larger a wall-mounted one, the less air the
+    default law gives it per kilowatt of nameplate: 209 m³/h at 4 kW, 157 at 9 kW
+    and 123 at 50 kW. A floor-standing one has 153 at any size. TMHP's coils are
+    dry, so the whole nameplate is sensible heat. The less air there is to carry
+    it, the farther the refrigerant stands from the room air at nameplate
+    capacity: 16 K at 4 kW, 20 K at 9 kW and 25 K at 50 kW, and 20 to 21 K for
+    the floor-standing units (a wall-mounted 15 kW unit condenses at 42 °C in a
+    20 °C room and evaporates at 4.6 °C in a 27 °C one).
 
     That is why the approach-temperature search box of ``AirSourceHeatPump``
     (``dT_approach_bounds``) is 1 to 30 K, the box the catalogue parity runs
     use. With it every default unit from 1.5 to 50 kW, of either indoor class
     and either rated duty, delivers its nameplate at both rating points. In
-    mild weather the ceiling of the default 4 kW unit is 189 % of the
-    nameplate at 7/20 °C, where a coil is at the edge of the search, and
-    166 % at 35/27 °C, where the compressor sets it.
+    mild weather the ceiling of the default 4 kW unit is 7.55 kW at
+    7/20 °C, where a coil is at the edge of the search, and 6.62 kW at
+    35/27 °C, where the compressor sets it.
 
 Provenance
 ==========

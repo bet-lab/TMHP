@@ -1,3 +1,5 @@
+.. index:: ! why is the heat pump off
+
 ===============
 Failure reasons
 ===============
@@ -44,7 +46,9 @@ set point above the upper one, a schedule whose length is not the step count, or
 a ``simulation_period_sec`` that ``dt_s`` does not divide raises
 ``ValueError`` before anything is computed, with the message
 ``"<name> must be …, got <value>"``. A zero boiler load (``Q_ref_tank = 0``) is
-valid and returns the off result with ``failure_reason == "none"``.
+valid and returns the off result with ``failure_reason == "none"``. A nameplate
+``hp_capacity`` below 300 W looks like kilowatts typed for watts: the
+constructor warns and the model is built as given.
 
 A request above a limit
 =======================

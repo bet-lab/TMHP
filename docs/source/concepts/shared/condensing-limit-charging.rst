@@ -499,7 +499,7 @@ changes.
    and 70–72 °C for R290: with outdoor air, source water or undisturbed ground at 10 °C the charge
    goes on to the upper set point, and the hour ends 4.0 K warmer and delivers 0.71 kWh more (15 kW
    units) or 0.47 kWh more (8 kW units). Where the stretch ends below the upper set point, as in
-   warm air, it adds less: the R32 unit at 40 °C outdoor stops at the end of the stretch, 60.94 °C,
+   warm air, it adds less: the R32 unit at 40 °C outdoor stops at the end of the stretch, 60.93 °C,
    and ends the hour 3.2 K warmer with 0.56 kWh more. Where it is withheld the run differs from
    that ``"stop"`` model only by the band it keeps. Where the compressor gets to the cut-out the
    call stands, and the compressor holds the tank there instead of letting it cool: 0.01 to 0.04
@@ -769,8 +769,10 @@ Electricity
 ===========
 
 A step that spends time on the limit solves one more cycle, at the mean tank temperature of that
-stretch and the duty the limit leaves there, and takes its power for the whole stretch. Over a charge
-from 50 °C, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.
+stretch and the duty the limit leaves there, and takes its power for the whole stretch. In the four
+charges from 50 °C measured below, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.
+The difference is larger in hot air with the dry coil: 1.9 % for the R32 unit at 35 °C outdoor with
+set points of 60 and 63 °C.
 
 .. dropdown:: Where that difference comes from, and what the solves cost
 

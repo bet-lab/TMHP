@@ -73,7 +73,8 @@ def test_the_map_of_the_gshpb_is_described_with_its_own_edges() -> None:
     )
     assert [cold, brine, warm] == [edges["50 °C", at][1] for at in (-5, 0, 20)]
     assert [edges["50 °C", at][2] for at in (-5, 0, 20)] == ["Freezing limit", "Highest speed", "Highest speed"]
-    assert sentence(alt, "The smallest rises from {} to {} kW") == [edges["50 °C", at][0] for at in (-5, 20)]
+    smallest = sentence(alt, "The smallest rises from {} kW at −5 °C to {} kW at 20 °C.")
+    assert smallest == [edges["50 °C", at][0] for at in (-5, 20)]
 
 
 def test_the_map_of_the_wshpb_is_described_with_its_own_edges() -> None:

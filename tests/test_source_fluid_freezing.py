@@ -281,20 +281,25 @@ class _Loop:
     """A source loop reduced to its temperatures: enough to drive the duty search.
 
     The liquid enters at ``T_unloaded - drop * q`` and leaves ``rise * q``
-    colder; below ``q_floor`` the machine has no operating point (speed floor).
+    colder; below ``q_floor`` the machine has no operating point (speed floor),
+    and above ``q_ceiling`` it delivers ``q_ceiling`` (speed ceiling). ``bend``
+    curves the entering temperature.
     """
 
     source_fluid = resolve_source_fluid("water")
+    hp_capacity = 8000.0
 
-    def __init__(self, T_unloaded, drop=0.0, rise=3.0 / 8000.0, q_floor=0.0):
+    def __init__(self, T_unloaded, drop=0.0, rise=3.0 / 8000.0, q_floor=0.0, q_ceiling=math.inf, bend=0.0):
         self.T_unloaded, self.drop, self.rise, self.q_floor = T_unloaded, drop, rise, q_floor
+        self.q_ceiling, self.bend = q_ceiling, bend
         self.solves = 0
 
     def solve(self, q):
         self.solves += 1
         if q < self.q_floor:
             return {"hp_is_on": False, "failure_reason": "cycle_invalid"}
-        entering = self.T_unloaded - self.drop * q
+        q = min(q, self.q_ceiling)
+        entering = self.T_unloaded - self.drop * q - self.bend * q**2
         return {
             "hp_is_on": True,
             "failure_reason": "none",
@@ -341,6 +346,83 @@ def test_duty_search_closes_in_a_few_solves_and_knows_when_to_stop():
     # Above the limit nothing is touched.
     loop = _Loop(12.0)
     assert loop.limited()["capacity_clamped"] is None and loop.solves == 0
+
+
+#: Requests from the nameplate to eight times it.
+REQUESTS_OVER_NAMEPLATE = (1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0)
+
+
+@pytest.mark.parametrize("over", REQUESTS_OVER_NAMEPLATE)
+@pytest.mark.parametrize(
+    ("loop", "duty"),
+    [
+        # The largest duty is under a tenth of the larger requests.
+        (dict(T_unloaded=4.0, q_floor=1500.0, q_ceiling=12000.0), 8000.0 / 3.0),
+        (dict(T_unloaded=5.0, drop=4.0 / 8000.0, q_floor=1500.0, q_ceiling=12000.0), 8000.0 * 2.0 / 7.0),
+        # The loop cools faster than in proportion to the duty.
+        (dict(T_unloaded=8.0, bend=4.0 / 8000.0**2, q_floor=1500.0, q_ceiling=12000.0), 6456.0),
+    ],
+)
+def test_the_duty_found_does_not_depend_on_the_size_of_the_request(loop, duty, over):
+    """A request above the nameplate gets the duty the limit allows, whatever its size (#423)."""
+    loop = _Loop(**loop)
+    r = loop.limited(over * loop.hp_capacity)
+    assert r["failure_reason"] == "none" and r["capacity_binding"] == SOURCE_FLUID_FREEZING
+    assert r["Q_max [W]"] == pytest.approx(duty, abs=0.015 * loop.hp_capacity)
+    assert loop.solves <= 6
+
+
+def test_a_duty_just_under_the_refused_one_is_tried():
+    """The estimate lies on the refused duty: a slightly smaller duty is solved, not given up (#423)."""
+
+    class _Steep(_Loop):
+        """20 K between the entering and the leaving liquid at the request (a very small loop flow)."""
+
+        def __init__(self, request):
+            super().__init__(FREEZE_MARGIN_K - 0.011 + 20.0, rise=20.0 / request)
+
+    for over in (0.5, 1.0, 2.0):
+        request = over * _Loop.hp_capacity
+        loop = _Steep(request)
+        r = loop.limited(request)
+        assert r["failure_reason"] == "none" and r["capacity_binding"] == SOURCE_FLUID_FREEZING
+        assert r["Q_max [W]"] == pytest.approx(request, abs=0.015 * loop.hp_capacity) and loop.solves == 1
+
+
+@pytest.mark.parametrize(
+    ("family", "options", "temperature"),
+    [
+        ("GSHP", {}, -6.5),
+        ("GSHP", {}, -4.0),
+        ("GSHP", {}, -3.0),
+        ("GSHP", {}, -1.5),
+        ("GSHP", {"source_fluid": "water"}, 6.5),
+        # At the nameplate the search has a running point at 85 % of the largest duty when its
+        # next estimate falls on the refused duty: it has to go on from there.
+        ("GSHP", {"ground_flow_ref_lpm": 4.0}, -2.91),
+        ("GSHPB", {}, -7.2),
+        ("WSHPB", {}, 4.0),
+    ],
+)
+def test_a_larger_request_gets_the_same_largest_duty(family, options, temperature):
+    """The models themselves: the largest duty on the limit is the machine's, not the request's (#423)."""
+    model = (
+        _quiet(GroundSourceHeatPump, **options)
+        if family == "GSHP"
+        else _quiet(BOILERS[family], **options, **SHORT_FOR[family])
+    )
+    limit, rated = model.source_fluid.T_min_C, model.hp_capacity
+    found = {}
+    for over in (1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0) + ((8.0,) if family == "GSHP" else ()):
+        request = over * rated
+        if family == "GSHP":
+            r = _quiet(model.analyze_steady, Q_r_iu=-request, T0=0.0, T_a_room=20.0, T_bhe_wall=temperature)
+        else:
+            r = _quiet(model.analyze_steady, T_tank_w=50.0, T_source=temperature, Q_ref_tank=request)
+        assert r["failure_reason"] == "none" and r["capacity_binding"] == SOURCE_FLUID_FREEZING, (over, r)
+        assert limit - TOL_K <= r["T_bhe_f_in [°C]"] <= limit + 0.07, over
+        found[over] = r["Q_max [W]"]
+    assert max(found.values()) - min(found.values()) <= 0.015 * rated, found
 
 
 def test_wall_coupled_boiler_runs_the_duty_its_borehole_allows():

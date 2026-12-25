@@ -68,7 +68,13 @@ import terser from "@rollup/plugin-terser";
 
 export default {
   input: "entry.js",
-  output: { file: "d3.v7.custom.min.js", format: "iife", name: "d3" },
+  output: {
+    file: "d3.v7.custom.min.js",
+    format: "iife",
+    name: "d3",
+    banner:
+      "/*! D3 v7 modules, Copyright Mike Bostock and Robert Penner, ISC and BSD 3-Clause: see D3-LICENSE.txt */",
+  },
   plugins: [resolve(), terser()],
 };
 ```
@@ -80,6 +86,9 @@ npx rollup -c
 cp d3.v7.custom.min.js \
    <repo>/docs/source/_static/js/lib/d3.v7.custom.min.js
 ```
+
+`D3-LICENSE.txt` holds the licences of the bundled modules. When the modules
+change, take their licences from the `LICENSE` file of each npm package.
 
 After copying, verify the bundle still loads and exposes every symbol
 listed under **Modules** above. A headless sanity check:

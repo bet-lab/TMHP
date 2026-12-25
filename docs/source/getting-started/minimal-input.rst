@@ -260,7 +260,7 @@ GSHP, 9 kW for the boilers.
            - 1,412 W/K
            - Evaporates 3.47 K below the leaving water
          * - Source flow ``dV_b_f_lpm``
-           - 32.2 L/min
+           - 32.3 L/min
            - The water changes by 3 K
          * - Source pump ``E_pmp``
            - 192 W

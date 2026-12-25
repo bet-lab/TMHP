@@ -1,3 +1,5 @@
+.. index:: ! compressor speed, ! compressor efficiency
+
 ==========
 Compressor
 ==========
@@ -10,7 +12,7 @@ speed*. The speed limits then give the smallest and the largest duty.
 .. chart:: xy-chart
    :data: compressor-sizing
    :name: compressor-sizing-chart
-   :alt: Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 58 rev/s, 4.4 kW at 15 rev/s and 27.4 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 44.
+   :alt: Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 58 rev/s, 4.4 kW at 15 rev/s and 27.4 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 44 rev/s.
 
    The default 15 kW ASHPB (air-to-water) at its rating condition, 7 °C outdoor air
    and water leaving at 55 °C, with its own displacement of 84 cm³ per revolution
@@ -228,6 +230,20 @@ efficiency: the three of the chart deliver their 15 kW with a COP of 3.10, 3.07
 and 3.00, the smallest one with the highest.
 :doc:`/validation/compressor-maps` says what the maps were fitted to and where
 they are weak.
+
+.. dropdown:: The heating of the suction gas inside the shell
+
+    State 1 is the gas at the compressor inlet, with the superheat it has at the
+    evaporator outlet (``dT_superheat``): no heat is taken up in the suction line.
+    In a compressor whose suction gas cools the motor, the gas warms further inside
+    the shell before it reaches the compression chamber. The maps already contain
+    that heating. ``rho_1``, ``h_1`` and ``h_2s`` of each fitted point are those at
+    the measured suction temperature, so the flow lost because the gas in the
+    chamber is thinner is part of ``eta_v``, and the extra work is part of
+    ``eta_ov``. Adding the heating to ``dT_superheat`` would count it twice: for R32
+    evaporating at 0 °C, 25 K of superheat instead of 5 K lowers the density by
+    10.6 %, and ``eta_v`` already has the flow lost that way. The shell heating of
+    a particular compressor belongs in its ``compressor_scale``.
 
 .. dropdown:: Outside the measured points
 

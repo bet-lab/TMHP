@@ -1,3 +1,5 @@
+.. index:: ! maximum capacity, ! capacity limit
+
 Operating limits
 ================
 
@@ -9,7 +11,7 @@ held it there; if no such duty is found, it leaves the machine off as well.
 .. chart:: operating-map
    :data: operating-map
    :name: operating-map-chart
-   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 9.9 kW at −25 °C to 22.4 kW at 5 °C, steps to 28.9 kW where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.5 to 8.1 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
+   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 9.9 kW at −25 °C to 22.4 kW at 5 °C and there steps to 28.9 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.5 to 8.1 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
 
    Steady results of the default machines. The line is the largest duty, with
    the limit that holds it; select its name for the way past it. The step at

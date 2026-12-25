@@ -60,6 +60,7 @@ from ._boiler_results import (
     fill_missing,
     mixed_water_exergy,
     report_condenser_dew_point,
+    seconds_since_previous_row,
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
@@ -144,6 +145,7 @@ from .dynamic_context import (
     determine_tank_refill_flow,
     in_step_stop_reason,
     resolve_step_operation,
+    restores_attributes,
     scale_running_rates,
     step_hp_result,
     tank_mass_energy_residual,
@@ -875,9 +877,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             does not use this grid, and ``t_max_s`` has no effect.
         dt_s [s]
             Time step kept with the g-function at construction. It does not shape the grid or any response;
-            ``analyze_dynamic`` steps with the ``dt_s`` passed to it. Until the first dynamic run it is the step
-            with which ``postprocess_exergy`` turns the tank temperature change into ``Xst_tank [W]``; after a run,
-            that run's step is.
+            ``analyze_dynamic`` steps with the ``dt_s`` passed to it, and ``postprocess_exergy`` reads the step from
+            the ``time [s]`` of its table.
         ground_coupler
             Ground-response backend, an object with the ``reset(n_steps, time_arr)`` and
             ``wall_temperature_rise(n, time_arr, q_unit)`` methods of :class:`~tmhp.ground_coupling.GroundCoupler`.
@@ -939,9 +940,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Temperature of the air around the tank. The tank loses ``UA_tank_wall (T_tank - T_sur)``, where
             ``UA_tank_wall`` combines the shell and the insulation (radial conduction through the side wall, plane
             conduction through the top and the bottom) with ``h_o`` outside. It is the value a dynamic run uses
-            when ``analyze_dynamic`` gets no ``T_sur_schedule``. Each step of a run keeps its own value on the
-            model, so a later run without a schedule uses the last step's value. ``analyze_steady`` has no wall
-            loss.
+            when ``analyze_dynamic`` gets no ``T_sur_schedule``; a run with a schedule leaves this value as it is.
+            ``analyze_steady`` has no wall loss.
 
         Tank water level
         ----------------
@@ -3277,6 +3277,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     @serialized
     @dynamic_notice
+    @restores_attributes("T_sur_K")
     def analyze_dynamic(
         self,
         simulation_period_sec: float,
@@ -3297,11 +3298,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         what an earlier run left: the hook :meth:`_reset_run_state` runs first,
         then the borehole temperatures, the ground coupler's pulse history and
         the tank are restored.  Running the same model twice with the same
-        arguments therefore gives the same table, with one exception: without
-        ``T_sur_schedule`` the surroundings temperature is the model's
-        ``T_sur_K``, which each step of a run overwrites, so a run without
-        ``T_sur_schedule`` that follows a run with one uses the surroundings
-        temperature of that run's last step.
+        arguments therefore gives the same table, whatever ran in between.
 
         Parameters
         ----------
@@ -3968,8 +3965,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         tank_lvl = df["tank_level [-]"].fillna(1.0) if "tank_level [-]" in df.columns else 1.0
         C_tank_actual = self.C_tank * tank_lvl
         T_tank_K_prev = T_tank_K.shift(1)
-        df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / self.dt
-        df.loc[df.index[0], "Xst_tank [W]"] = 0.0
+        elapsed_s = seconds_since_previous_row(df)
+        df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / elapsed_s
+        df.loc[elapsed_s.isna(), "Xst_tank [W]"] = 0.0  # no step before the row
 
         import typing
 

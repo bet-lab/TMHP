@@ -1302,6 +1302,13 @@ Exergy of the streams
 
         dynamic only: ASHPB, GSHPB, WSHPB
       - Rate at which exergy is stored in the tank water.
+
+        .. dropdown:: Over which time
+           :class-container: key-more
+
+           From the tank temperature of the row above, over the time between the two rows (``time [s]``), which
+           takes the steps as equally long. 0 on the first row, and on every row of a table given to
+           ``postprocess_exergy`` without ``time [s]``, ``time [h]`` or a pandas time index.
     * - ``X_defrost [W]``, ``X_tot_frost_free [W]``
 
         ASHP; dynamic only: ASHPB

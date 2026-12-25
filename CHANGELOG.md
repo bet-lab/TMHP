@@ -50,6 +50,28 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- A dynamic run of ASHPB, GSHPB or WSHPB no longer starts from what the
+  model's previous run left
+  ([#297](https://github.com/bet-lab/TMHP/issues/297),
+  [#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-25). A
+  run without `T_sur_schedule` that followed one with it took the
+  surroundings temperature of that run's last step, and ASHPB did the same
+  with the mains water without `T_sup_w_schedule`: with 5 °C left over
+  instead of its own 15 °C, a tank ended two minutes of a draw at 63.60 °C
+  instead of 64.00 °C. A run and `AirSourceHeatPumpBoiler.step` now leave
+  `T_sur_K` and `T_sup_w` as they were. The first run of a model gives the
+  same results as before.
+- `postprocess_exergy` of ASHPB, GSHPB and WSHPB gives the same table
+  whichever run the model made last
+  ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-25).
+  `Xst_tank [W]`, and `Xc_tank [W]` with it, divided by the step of the
+  model's last run; the step is now read from the table's `time [s]`,
+  `time [h]` or pandas time index, and a table with none of them has no stored
+  exergy. A table of 600 s steps processed again after a 60 s run had ten
+  times the stored exergy, and ASHPB raised `AttributeError` before its first
+  run. For `GSHPB_STC_preheat`, `X_mix_sup_w_in [W]` and `Xc_mix [W]` of a
+  table processed again keep the mains temperature instead of taking the
+  preheated one. The table `analyze_dynamic` returns does not change.
 - Two threads that solve one model object get the results of a run in sequence
   ([#289](https://github.com/bet-lab/TMHP/issues/289),
   [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The

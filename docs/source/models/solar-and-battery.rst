@@ -95,8 +95,8 @@ Build a variant
 2. Set the site and the clock on the collector or the array. Without
    ``latitude``, ``longitude`` and ``utc_offset_h`` the sun is placed for
    Seoul. ``start_time`` is the local time of simulation second 0: set it
-   to the first timestamp of your weather data, at local midnight. The
-   clock window of the preheat, ground and routed collectors
+   to the beginning of the first interval of your weather data, at local
+   midnight. The clock window of the preheat, ground and routed collectors
    (``preheat_start_hour`` to ``preheat_end_hour``) counts hours from
    second 0, not from ``start_time``.
 3. Pass the component and any argument of the base boiler as keywords,

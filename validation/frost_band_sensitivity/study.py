@@ -22,13 +22,44 @@ depends on it:
    model (at the evaporating temperature since #280). The load is a straight
    line from nothing at 16 degC outdoor (the balance point EN 14825 uses) to
    the nameplate capacity at the site's 99.6 % heating design dry bulb; what
-   the unit does not deliver is made up by resistance heat. Load, heat and
+   the unit does not deliver is made up by resistance heat. A load below the
+   least continuous duty is met by cycling (below). Load, heat and
    backup are counted at the indoor coil (``Q_ref_iu``): the heat of the
    indoor fan is not credited. Each hour of the typical year is taken at its
    dry bulb and humidity, in bins of 1 K and 5 %; an hour whose dry bulb
    rounds to 16 degC carries no load and is left out (about 150 hours a
    site). ``electricity_vs_default_pct`` compares a band with 3 K at the same
-   site and under the same reading of the humidity.
+   site, under the same reading of the humidity and with the same ``C_d``.
+
+Loads below the least continuous duty
+-------------------------------------
+The library does not cycle: a load below what the compressor delivers at its
+minimum speed is the unit off (``failure_reason == "compressor_min_speed"``,
+:mod:`tmhp.min_capacity`). A real unit meets such a load by switching on and
+off, and the study counts it that way. The unit runs at its floor
+(:func:`validation.floor.at_floor`: the operating point 0.1 % above
+``Q_min [W]``, solved as a request of its own) for the capacity ratio ``CR``
+of the hour, and there is no backup::
+
+    CR = load / Q_floor
+    PLF = 1 - C_d * (1 - CR)
+    mean electrical power = CR * E_floor / PLF
+
+``Q_floor`` and ``E_floor`` are ``Q_ref_iu [W]`` and ``E_tot [W]`` of that
+operating point: with a frosting coil both are means over frosting and
+defrost, as the load's row would be. The unit draws nothing while it is off.
+``C_d`` is the degradation coefficient of the starts. The reference is 0.25,
+the default for the heating mode of a variable-speed unit in the United
+States test procedure for heat pumps (81 FR 36992, 8 June 2016); 0, no loss
+at a start, is tabled beside it (column ``C_d``). Neither is a measurement of
+this unit, and the coefficient is the study's: the library has none.
+
+``cycling_hours`` and ``cycling_load_kWh`` are the hours of such bins and
+their load. ``frosting_hours`` counts the time the unit runs with a frosting
+coil: the hours of a continuous bin, ``CR`` of those of a cycling one. Every
+other column is defined as for a unit that runs all the time; a unit that is
+off for any other reason, or short of the load, is still made up by
+resistance heat.
 
 The weather
 -----------
@@ -74,6 +105,7 @@ import pandas as pd
 
 from tmhp import AirSourceHeatPump
 from tmhp.defrost import FROST_TRANSITION_K, P_ATM, DefrostModel
+from validation.floor import FLOOR_MARGIN, at_floor
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = REPO_ROOT / "validation" / "results" / "frost_band_sensitivity"
@@ -93,6 +125,8 @@ RH_GRID = tuple(round(0.30 + 0.05 * i, 2) for i in range(15))
 T_ROOM = 20.0
 #: Outdoor temperature at which the building needs no heat [degC] (EN 14825, 16 degC).
 T_BALANCE = 16.0
+#: Degradation coefficients of the cycling below the least continuous duty (module docstring): the reference first.
+C_D = (0.25, 0.0)
 #: Sites: name, climate zone of ASHRAE 169, and the 99.6 % heating design dry bulb [degC]
 #: (ASHRAE Handbook 2009 climatic design data, as printed in the station's ``.stat`` file).
 SITES: dict[str, dict] = {
@@ -194,11 +228,22 @@ def _class_of(T_out: float) -> str:
     raise ValueError(T_out)
 
 
+def cycling_power(load: float, heat: float, power: float, C_d: float) -> tuple[float, float]:
+    """Capacity ratio [-] and mean electrical power [W] of a unit that meets ``load`` by cycling.
+
+    ``heat`` and ``power`` [W] are those of the operating point it runs at
+    while it is on; ``C_d`` [-] is the degradation coefficient of the starts.
+    """
+    ratio = load / heat
+    return ratio, ratio * power / (1.0 - C_d * (1.0 - ratio))
+
+
 def bin_results(weather: pd.DataFrame, site: str, band: str) -> pd.DataFrame:
     """The default unit at each weather bin of ``weather`` (rows of one site), with the band ``band`` of :data:`BANDS`.
 
-    One row per bin: its hours, the heat the load line asks for, what the
-    heat pump delivers and draws, and what resistance heat makes up [kWh].
+    One row per bin and degradation coefficient of :data:`C_D`: its hours, the
+    heat the load line asks for, what the heat pump delivers and draws, what
+    resistance heat makes up [kWh], and the part met by cycling.
     """
     design = SITES[site]["T_design"]
     rows = []
@@ -207,31 +252,54 @@ def bin_results(weather: pd.DataFrame, site: str, band: str) -> pd.DataFrame:
         unit = AirSourceHeatPump(defrost=_model(BANDS[band]))
         for T_out, RH, hours in weather[["T_out_C", "RH", "hours"]].itertuples(index=False):
             load = unit.hp_capacity * (T_BALANCE - T_out) / (T_BALANCE - design)
-            row = unit.analyze_steady(
-                Q_r_iu=-load, T0=float(T_out), T_a_room=T_ROOM, RH_out=float(RH), return_dict=True
-            )
+
+            def solve(duty: float, T_out: float = float(T_out), RH: float = float(RH)) -> dict:
+                return unit.analyze_steady(Q_r_iu=duty, T0=T_out, T_a_room=T_ROOM, RH_out=RH, return_dict=True)
+
+            row = at_floor(solve, -load)
+            if row.get("failure_reason") == "compressor_min_speed":
+                raise RuntimeError(f"{site}, band {band}, {T_out:g} degC, RH {RH:g}: no operating point at the floor")
             running = bool(row.get("hp_is_on", False)) and row.get("failure_reason", "none") == "none"
+            # ``at_floor`` answers a load below the least continuous duty with the row of that duty.
+            cycling = running and float(row["Q_request [W]"]) != -load
             heat = abs(float(row["Q_ref_iu [W]"])) if running else 0.0
-            rows.append(
-                {
-                    "site": site,
-                    "band": band,
-                    "class": _class_of(float(T_out)),
-                    "hours": hours,
-                    "load_kWh": load * hours / 1000.0,
-                    "hp_heat_kWh": heat * hours / 1000.0,
-                    "hp_electricity_kWh": (float(row["E_tot [W]"]) if running else 0.0) * hours / 1000.0,
-                    "backup_kWh": max(load - heat, 0.0) * hours / 1000.0,
-                    "frosting_hours": hours if running and float(row["frost_capacity_factor [-]"]) < 1.0 else 0,
-                }
-            )
+            power = float(row["E_tot [W]"]) if running else 0.0
+            frosting = running and float(row["frost_capacity_factor [-]"]) < 1.0
+            for C_d in C_D:
+                ratio, mean_power = cycling_power(load, heat, power, C_d) if cycling else (1.0, power)
+                delivered = load if cycling else heat
+                rows.append(
+                    {
+                        "site": site,
+                        "band": band,
+                        "C_d": C_d,
+                        "class": _class_of(float(T_out)),
+                        "hours": hours,
+                        "load_kWh": load * hours / 1000.0,
+                        "hp_heat_kWh": delivered * hours / 1000.0,
+                        "hp_electricity_kWh": mean_power * hours / 1000.0,
+                        "backup_kWh": max(load - delivered, 0.0) * hours / 1000.0,
+                        "cycling_hours": hours if cycling else 0,
+                        "cycling_load_kWh": load * hours / 1000.0 if cycling else 0.0,
+                        "frosting_hours": ratio * hours if frosting else 0.0,
+                    }
+                )
     return pd.DataFrame(rows)
 
 
 def totals(detail: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
     """Sums of :func:`bin_results` over ``keys``, with the seasonal performance factors."""
     out = detail.groupby(keys, sort=False)[
-        ["hours", "load_kWh", "hp_heat_kWh", "hp_electricity_kWh", "backup_kWh", "frosting_hours"]
+        [
+            "hours",
+            "load_kWh",
+            "hp_heat_kWh",
+            "hp_electricity_kWh",
+            "backup_kWh",
+            "cycling_hours",
+            "cycling_load_kWh",
+            "frosting_hours",
+        ]
     ].sum()
     out["scop_hp"] = out["hp_heat_kWh"] / out["hp_electricity_kWh"]
     out["electricity_kWh"] = out["hp_electricity_kWh"] + out["backup_kWh"]
@@ -240,14 +308,18 @@ def totals(detail: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
 
 
 def seasonal(bins: pd.DataFrame, site: str, humidity: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Heating season of the default unit at ``site`` for each band: totals, and by outdoor-temperature class."""
+    """Heating season of the default unit at ``site`` for each degradation coefficient and band.
+
+    Two tables: the totals, and by outdoor-temperature class.
+    """
     weather = bins[(bins["site"] == site) & (bins["humidity"] == humidity)]
     detail = pd.concat([bin_results(weather, site, band) for band in BANDS], ignore_index=True)
     detail.insert(1, "humidity", humidity)
-    season = totals(detail, ["site", "humidity", "band"])
-    reference = float(season.loc[season["band"] == DEFAULT_BAND, "electricity_kWh"].iloc[0])
-    season["electricity_vs_default_pct"] = 100.0 * (season["electricity_kWh"] / reference - 1.0)
-    return season, totals(detail, ["site", "humidity", "band", "class"])
+    detail = detail.sort_values("C_d", key=lambda c: c.map(C_D.index), kind="stable")
+    season = totals(detail, ["site", "humidity", "C_d", "band"])
+    reference = season.loc[season["band"] == DEFAULT_BAND].set_index("C_d")["electricity_kWh"]
+    season["electricity_vs_default_pct"] = 100.0 * (season["electricity_kWh"] / season["C_d"].map(reference) - 1.0)
+    return season, totals(detail, ["site", "humidity", "C_d", "band", "class"])
 
 
 def run(bins: pd.DataFrame) -> dict[str, pd.DataFrame]:
@@ -297,6 +369,13 @@ def main(argv: list[str] | None = None) -> None:
             "T_room_C": T_ROOM,
             "T_balance_C": T_BALANCE,
             "load_line": "hp_capacity * (T_balance - T_out) / (T_balance - T_design)",
+            "below_least_continuous_duty": {
+                "operating_point": f"validation.floor.at_floor ({FLOOR_MARGIN:g} * Q_min [W])",
+                "capacity_ratio": "CR = load / Q_floor",
+                "part_load_factor": "PLF = 1 - C_d * (1 - CR)",
+                "mean_electrical_power": "CR * E_floor / PLF",
+                "C_d": list(C_D),
+            },
             "sites": SITES,
             "weather": "validation/frost_band_sensitivity/weather_bins.csv (NREL TMY3, hours per 1 K and 5 % bin)",
             "humidity_readings": list(HUMIDITY_READINGS),

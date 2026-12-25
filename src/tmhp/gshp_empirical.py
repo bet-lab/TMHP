@@ -20,7 +20,7 @@ import numpy as np
 
 from . import calc_util as cu
 from . import g_function as gf
-from ._model_lock import copied_between_solves, serialized
+from ._model_lock import serialized, state_between_solves
 from ._validation import validate_ctor, validate_steady
 from .air_properties import air_density
 from .constants import c_a, c_w, k_w, rho_a, rho_w, water_viscosity
@@ -42,7 +42,6 @@ rho_f = rho_w
 T_A_ROOM_DEFAULT = {"cooling": 27.0, "heating": 21.0, "off": 22.0}
 
 
-@copied_between_solves
 @dataclass
 class GroundSourceHeatPumpEmpirical:
     """Ground source heat pump model using the EnergyPlus EquationFit COP model.
@@ -119,6 +118,9 @@ class GroundSourceHeatPumpEmpirical:
     T0: float = 20.0  # Dead-state (outdoor) temperature [°C]
     # Entering (room) air temperature [°C]; None uses T_A_ROOM_DEFAULT per mode.
     T_a_room: float | None = None
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __post_init__(self):
         validate_ctor("GSHP_EMPIRICAL", vars(self))

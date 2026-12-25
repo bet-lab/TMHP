@@ -11,9 +11,9 @@ for ever when two threads start from both ends; share neither of them. A
 subclass that overrides such a method is protected inside its ``super()``
 call only; :func:`serialized` on the override protects all of it.
 
-A copy or a pickle of a model (:func:`copied_between_solves`) waits for the
+A copy or a pickle of a model (:func:`state_between_solves`) waits for the
 lock too: taken in the middle of a solve it would carry that solve's state
-into another process. The copy gets a new, free lock. A shallow copy keeps the
+into another process. It gets a new, free lock. A shallow copy keeps the
 original's lock, as it keeps the original's ground coupler and subsystems.
 
 A process forked while another thread solves inherits the lock, held by a
@@ -23,7 +23,6 @@ refuses such a model instead of waiting for ever.
 
 from __future__ import annotations
 
-import copy
 import os
 import threading
 import weakref
@@ -31,7 +30,7 @@ from collections.abc import Callable
 from functools import wraps
 from typing import Any, cast
 
-__all__ = ["copied_between_solves", "model_lock", "serialized"]
+__all__ = ["model_lock", "serialized", "state_between_solves"]
 
 _ATTRIBUTE = "_solve_lock"
 
@@ -105,24 +104,16 @@ def serialized[F: Callable[..., Any]](method: F) -> F:
     return cast(F, wrapped)
 
 
-def _state(self: Any) -> dict[str, Any]:
-    """What a pickle or a deep copy takes: a copy, because it is read after the lock is free again.
+def state_between_solves(self: Any) -> Any:
+    """The ``__getstate__`` of a model: its attributes as they are between two solves, for a copy or a pickle.
 
-    An object pickled beside the model that holds it, say a battery, therefore comes back as two.
+    The parts of the model go along as they are, so that a battery the caller holds beside its model is one battery in
+    the copy too. A run sets anew what it changes inside a part, such as the history of the ground coupler.
     """
     with model_lock(self):
-        return cast(dict[str, Any], copy.deepcopy(self.__dict__, {id(self): self}))
-
-
-def _shallow_copy(self: Any) -> Any:
-    duplicate = object.__new__(type(self))
-    with model_lock(self):
-        duplicate.__dict__.update(self.__dict__)
-    return duplicate
-
-
-def copied_between_solves[C: type](cls: C) -> C:
-    """Class decorator of a model: it is pickled and copied between two solves, never in the middle of one."""
-    for name, method in {"__getstate__": _state, "__copy__": _shallow_copy}.items():
-        setattr(cls, name, method)
-    return cls
+        state: Any = object.__getstate__(self)
+        # A copy of the names, because they are read after the lock is free again.
+        if isinstance(state, dict):
+            return dict(state)
+        attributes, slots = state  # of a subclass with slots
+        return dict(attributes), slots

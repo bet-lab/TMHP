@@ -434,10 +434,9 @@ behind a change are in its issue or pull request, not here.
   `analyze_steady`, `analyze_dynamic`, `max_capacity`, `step`,
   `operating_range`, the boilers' `postprocess_exergy` and the `system_update`
   of `GroundSourceHeatPumpEmpirical` now hold a lock of the model, so a second
-  thread waits. A copy or a pickle of the model waits as well, and has a lock
-  of its own. A process forked while another thread solves the model raises
-  `RuntimeError` when it uses that model. Results of a single thread are
-  bit-identical.
+  thread waits, and so does a copy or a pickle of the model. A process forked
+  while another thread solves the model raises `RuntimeError` when it uses that
+  model. Results of a single thread are bit-identical.
 - `GroundSourceHeatPumpBoiler` can be pickled after `analyze_dynamic`, so it
   can be sent to a worker process. It raised `AttributeError`.
 - A solve no longer replaces `sys.stdout` and the warning filters of the

@@ -37,7 +37,7 @@ from tqdm import tqdm
 from . import calc_util as cu
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
-from ._model_lock import copied_between_solves, serialized
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import (
     OBJ_CAPACITY_LIMITED,
     OBJ_INFEASIBLE,
@@ -279,7 +279,6 @@ class _IndoorSearch:
         return min(self.rows.values(), key=lambda item: item[0])
 
 
-@copied_between_solves
 class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     """Ground source heat pump with BHE and indoor-unit air heat exchange.
 
@@ -383,6 +382,9 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
     _RATING_FAMILY = "GSHP"
     _RATING_DEFAULT_MODE = "cooling"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,

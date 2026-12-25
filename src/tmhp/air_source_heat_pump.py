@@ -32,7 +32,7 @@ from . import calc_util as cu
 from ._air_exergy import _NotARow
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import warn_deprecated_arguments
-from ._model_lock import copied_between_solves, serialized
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import FLOOR_MATCH_RTOL, OBJ_ABOVE_REQUEST, over_delivers, specific_energy_objective
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
@@ -393,7 +393,6 @@ def _check_request_basis(value: Any) -> str:
     raise ValueError(f"request_basis must be {REQUEST_BASIS_TOTAL!r} or {REQUEST_BASIS_SENSIBLE!r}, got {value!r}")
 
 
-@copied_between_solves
 class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     """Air source heat pump with indoor-unit air heat exchange.
 
@@ -492,6 +491,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
     _RATING_FAMILY = "ASHP"
     _RATING_DEFAULT_MODE = "cooling"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,

@@ -33,7 +33,7 @@ from tmhp._model_lock import model_lock
 from tmhp._opt_utils import quiet_floating_point
 from tmhp.dynamic_context import TANK_BOILING_WARNING
 from tmhp.gshp_empirical import GroundSourceHeatPumpEmpirical
-from tmhp.subsystems import SolarThermalCollector
+from tmhp.subsystems import EnergyStorageSystem, PhotovoltaicSystem, SolarThermalCollector
 
 pytestmark = pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
 
@@ -209,10 +209,40 @@ def test_a_copy_waits_for_the_solve_of_another_thread(duplicate: Callable[[Any],
     assert copies[0].dT_superheat == setting
 
 
-def test_a_pickle_holds_no_part_of_the_model_that_a_run_changes() -> None:
+def test_a_solve_after_the_state_was_taken_does_not_change_it() -> None:
     """The pickler reads the state after the lock is free, when another thread may solve again."""
-    model = tmhp.GroundSourceHeatPumpBoiler()
-    assert model.__reduce_ex__(pickle.HIGHEST_PROTOCOL)[2]["_ground_coupler"] is not model._ground_coupler
+    model = tmhp.AirSourceHeatPump()
+    setting, state = model.dT_superheat, model.__getstate__()
+    model.dT_superheat = 0.0
+    assert state["dT_superheat"] == setting
+
+
+@pytest.mark.parametrize("duplicate", [copy.deepcopy, lambda models: pickle.loads(pickle.dumps(models))])
+def test_models_copied_together_share_what_they_shared(duplicate: Callable[[Any], Any]) -> None:
+    battery = EnergyStorageSystem()
+    first, second = (tmhp.ASHPB_PV_ESS(pv=PhotovoltaicSystem(), ess=battery) for _ in range(2))
+    first.partner, second.partner = second, first
+    a, b, held = duplicate([first, second, battery])
+    assert a._ess is held is b._ess
+    assert held is not battery
+    assert (a.partner, b.partner) == (b, a)
+
+
+class _Tagged(tmhp.AirSourceHeatPump):
+    __slots__ = ("tag",)
+
+
+class _WithoutCache(tmhp.AirSourceHeatPump):
+    def __getstate__(self) -> dict[str, Any]:
+        return super().__getstate__() | {"cache": None}
+
+
+@pytest.mark.parametrize("duplicate", [copy.copy, copy.deepcopy, lambda model: pickle.loads(pickle.dumps(model))])
+def test_a_subclass_is_copied_with_its_slots_and_by_its_own_state(duplicate: Callable[[Any], Any]) -> None:
+    tagged, cached = _Tagged(), _WithoutCache()
+    tagged.tag, cached.cache = "roof", [1]
+    assert duplicate(tagged).tag == "roof"
+    assert duplicate(cached).cache is None
 
 
 def test_a_shallow_copy_made_before_the_first_solve_shares_the_lock() -> None:

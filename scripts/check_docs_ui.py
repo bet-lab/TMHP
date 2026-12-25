@@ -363,10 +363,18 @@ def menus(page: Page, mobile: bool) -> None:
             page.keyboard.press("Control+k")
             page.keyboard.press("Escape")
             expect(page.locator("dialog[open]")).to_have_count(0)
-            expect(page.locator(f"#{menu}")).to_be_visible()
+            # Not to_be_visible: a menu that closes stays in view while it slides away.
+            assert page.locator(f"#{menu}").get_attribute("aria-hidden") == "false", menu
         page.keyboard.press("Escape")
         expect(page.locator(f"#{menu}")).to_be_hidden()
         expect(button).to_be_focused()
+        # The titles of the lists open nothing on a phone, so they say nothing about a state.
+        expect(page.locator(".sy-head-links button.js-menu[aria-expanded]")).to_have_count(0)
+        # The keyboard goes into the menu, and the menu closes behind it.
+        button.press("Enter")
+        expect(page.locator(f"#{menu} a:focus")).to_have_count(1)
+        page.locator(".sy-breadcrumbs").get_by_role("link", name="Shared submodels").focus()
+        expect(page.locator(f"#{menu}")).to_be_hidden()
     contents = page.locator("button[aria-controls='rside']:not(.rside-close)")
     contents.tap()
     page.locator("#rside .localtoc a").nth(2).tap()
@@ -404,11 +412,20 @@ def tablet(page: Page) -> None:
         button.click()
         leave()
         page.set_viewport_size({"width": 1180, "height": 820})
-        page.locator("article h1").click()
+        page.wait_for_function("!document.body.dataset.expanded", timeout=2_000)
         expect(menu).to_be_visible()
         assert menu.get_attribute("aria-hidden") is None
         page.set_viewport_size({"width": 820, "height": 1100})
         expect(menu).to_be_hidden()
+    # A list of the header left open is closed after the turn to a phone's width and back.
+    guides = page.locator(".sy-head-links").get_by_role("button", name="Guides")
+    guides.press("Enter")  # a pointer over the list would keep it in view
+    expect(guides).to_have_attribute("aria-expanded", "true")
+    for width in (600, 820):
+        page.set_viewport_size({"width": width, "height": 1100})
+        page.wait_for_function("!document.body.dataset.expanded", timeout=2_000)
+    expect(guides).to_have_attribute("aria-expanded", "false")
+    expect(page.locator(".sy-head-links").get_by_role("link", name="How-to guides")).to_be_hidden()
     page.set_viewport_size(usual)
 
 

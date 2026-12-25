@@ -144,7 +144,7 @@
    * Finish the menus of the theme, which opens and closes them with their buttons and closes them all on a click on the
    * page. Escape closes them too and gives the button of the last one the focus back. A menu over the page opened with
    * the keyboard takes the focus, and closes when a section is chosen or the window grows to where it has a place
-   * beside the page. A list of the header closes when the focus leaves it.
+   * beside the page. A menu and a list of the header close when the focus leaves them.
    */
   function finishMenus() {
     const open = () => (document.body.dataset.expanded ?? "").split(" ").filter(Boolean);
@@ -163,11 +163,17 @@
         if (open().includes(menu)) document.body.click();
       });
     }
-    for (const menu of ["lside", "rside"]) {
-      const panel = document.getElementById(menu);
-      buttonOf(menu)?.addEventListener("click", event => {
+    for (const menu of ["head-nav", "lside", "rside"]) {
+      const panel = document.getElementById(menu), button = buttonOf(menu);
+      if (!panel || !button) continue;
+      button.addEventListener("click", event => {
         // A click of the keyboard has no count. The theme opens the menu in this same event.
         if (!event.detail) setTimeout(() => open().includes(menu) && (panel.querySelector("a.current") ?? panel.querySelector("a"))?.focus());
+      });
+      for (const part of [panel, button]) part.addEventListener("focusout", ({ relatedTarget: to }) => {
+        // The search opens over the menu and gives the focus back.
+        const kept = !to || to === button || panel.contains(to) || to.closest("dialog");
+        if (!kept && open().includes(menu)) document.body.click();
       });
     }
     document.querySelector("#rside .rside-close")?.addEventListener("click", () => buttonOf("rside")?.focus({ preventScroll: true }));
@@ -182,7 +188,10 @@
       if (list) shown.observe(list, { attributeFilter: ["aria-hidden"] });
       const tell = () => folds.matches ? button.setAttribute("aria-expanded", "false") : button.removeAttribute("aria-expanded");
       tell();
-      folds.addEventListener("change", tell);
+      folds.addEventListener("change", () => {
+        if (open().includes(button.getAttribute("aria-controls"))) document.body.click();
+        tell();
+      });
       button.addEventListener("click", event => { if (!folds.matches) event.stopImmediatePropagation(); }, true);
       button.parentElement.addEventListener("focusout", event => {
         const kept = !event.relatedTarget || button.parentElement.contains(event.relatedTarget);

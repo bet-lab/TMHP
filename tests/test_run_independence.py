@@ -8,6 +8,7 @@ it began at. Each of these once came from the model's previous run.
 
 from __future__ import annotations
 
+import threading
 import warnings
 
 import numpy as np
@@ -18,6 +19,7 @@ pytest.importorskip("pygfunction")
 
 import tmhp  # noqa: E402
 from tmhp import calc_util as cu  # noqa: E402
+from tmhp._model_lock import model_lock  # noqa: E402
 from tmhp.constants import c_w, rho_w  # noqa: E402
 from tmhp.subsystems import EnergyStorageSystem, PhotovoltaicSystem, SolarThermalCollector  # noqa: E402
 from tmhp.thermodynamics import calc_exergy_flow  # noqa: E402
@@ -129,6 +131,29 @@ def test_a_step_leaves_the_temperatures_as_they_were():
     _, row = model.step(model.make_initial_state(55.0), inputs, 600.0)
     assert row["T_sup_w [°C]"] == pytest.approx(5.0)
     assert row["Q_tank_loss [W]"] == pytest.approx(model.UA_tank_wall * (row["T_tank_w [°C]"] - 35.0))
+    assert inputs_on(model) == before
+
+
+@pytest.mark.parametrize("name", BASE)
+def test_a_thread_that_waits_puts_back_the_models_own_temperatures(name):
+    """It notes them when its turn comes, not while the other thread's step has its inputs on the model."""
+    model = build(name)
+    before = inputs_on(model)
+    if name == "AirSourceHeatPumpBoiler":
+        inputs = dict(n=0, current_time_s=0.0, T0=7.0, dV_mix_w_out=1e-4, T_sup_w=5.0, T_sur=35.0)
+        state = model.make_initial_state(55.0)
+        thread = threading.Thread(target=lambda: model.step(state, inputs, 600.0))
+    else:
+        thread = threading.Thread(target=lambda: run(model, n=2, T_sur_schedule=np.full(2, 35.0)))
+    with model_lock(model):  # this thread is in the middle of a step
+        for attribute, value in before.items():
+            setattr(model, attribute, value + 1.0)
+        thread.start()
+        thread.join(timeout=0.2)
+        assert thread.is_alive()
+        for attribute, value in before.items():
+            setattr(model, attribute, value)
+    thread.join()
     assert inputs_on(model) == before
 
 

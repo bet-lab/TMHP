@@ -64,6 +64,7 @@ Explore the library
 
    Python 3.12–3.14 · `MIT license <https://github.com/bet-lab/TMHP/blob/main/LICENSE>`_ ·
    `GitHub <https://github.com/bet-lab/TMHP>`_ ·
+   `Cite <https://github.com/bet-lab/TMHP#cite>`_ ·
    Refrigerant properties from `CoolProp <https://coolprop.org/>`_
 
 .. toctree::

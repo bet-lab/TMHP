@@ -1,3 +1,5 @@
+.. index:: ! defrost, ! frost, ! icing
+
 .. rst-class:: model-theory
 
 =================

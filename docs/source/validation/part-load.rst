@@ -1,3 +1,5 @@
+.. index:: ! part load, ! minimum load
+
 ===================
 Part-load behaviour
 ===================

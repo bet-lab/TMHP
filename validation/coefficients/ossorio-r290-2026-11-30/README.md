@@ -9,8 +9,9 @@ three maps were all cubic in ln PR. Same data, same axes; only the pressure-rati
 
 `ossorio_thesis_r290_134.csv` is the file of `ossorio-r290-te-2026-11-21/`, unchanged: 134 measured
 points of a 46 cm3/rev R290 scroll compressor at 30, 50, 70, 90 and 110 rev/s with a superheat of about
-10 K (R. Ossorio, PhD thesis, Universitat Politecnica de Valencia, Appendix 1, PDF pp. 244-252; the
-tests of Compressor A of Ossorio & Navarro-Peris (2023), Appl. Therm. Eng. 230:120725). The electrical
+10 K (R. J. Ossorio Santiago, *Modelling of Heat Pumps Working with Variable-Speed Compressors*, PhD
+thesis, Universitat Politecnica de Valencia, 2024, doi:10.4995/Thesis/10251/203104, Appendix 1, PDF
+pp. 244-252; the tests of Compressor A of Ossorio & Navarro-Peris (2023), Appl. Therm. Eng. 230:120725). The electrical
 input is **compressor plus inverter**. The source, the extraction and the check against the author's
 tabulated efficiencies are described in the README of `ossorio-r290-te-2026-11-21/`.
 

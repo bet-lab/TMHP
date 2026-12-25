@@ -12,6 +12,20 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ## Unreleased
 
+### Added
+
+- `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
+  each step, so the drawn volume no longer depends on the step
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). Read
+  at the step's start, as before and still without `dt_s`, a draw of 0.1 L/s
+  from 07:10 to 07:25 (90 L) came to 120 L in 10-minute steps and to nothing
+  in hourly ones. An entry that crosses midnight now raises `ValueError`,
+  there and in `calc_total_water_use_from_schedule`, which returned a negative
+  volume.
+- The five heat pump models warn at construction when `hp_capacity` is below
+  300 W ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25),
+  which looks like kilowatts typed for watts.
+
 ### Changed
 
 - `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
@@ -76,6 +90,12 @@ The measurements behind a change are in its issue or pull request, not here.
   `dni` and `dhi` columns of `decompose_ghi_to_poa` failed with `KeyError: 0`
   under pandas 3, and a series whose integer labels were in another order was
   read in that order.
+- `calibrate_compressor` raises `ValueError` with the reasons when the default
+  model solves no row of the catalogue
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). It
+  returned the default maps, as for a catalogue they already meet; a table
+  with its duties in kilowatts ended there. It also warns when every duty is
+  below 300 W.
 
 ## 0.1.0 (2026-12-25)
 

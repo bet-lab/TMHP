@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: If you use TMHP in academic work, please cite the validation paper and give the version or commit you used.
+title: "TMHP: Thermodynamic Models for Heat Pumps"
+type: software
+authors:
+  - family-names: Jo
+    given-names: Habin
+  - family-names: Choi
+    given-names: Wonjun
+version: 0.1.0
+date-released: "2026-12-25"
+license: MIT
+repository-code: https://github.com/bet-lab/TMHP
+url: https://bet-lab.github.io/TMHP/
+preferred-citation:
+  type: article
+  title: Thermodynamic Modeling of Refrigerant Cycle in an Air-Source Heat Pump Boiler and Performance Validation
+  authors:
+    - family-names: Jo
+      given-names: Habin
+    - family-names: Choi
+      given-names: Wonjun
+  journal: Korean Journal of Air-Conditioning and Refrigeration Engineering
+  year: 2026
+  status: in-press

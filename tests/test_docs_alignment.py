@@ -1,5 +1,6 @@
 """Guard documentation claims that mirror public model boundaries."""
 
+import hashlib
 import re
 import warnings
 from pathlib import Path
@@ -502,6 +503,15 @@ def _readme_section(start: str, end: str) -> str:
 
 def test_readme_states_facts_without_release_status_words() -> None:
     assert not re.search(r"\b(released|shipped|unreleased)\b", _read("README.md"), re.IGNORECASE)
+
+
+def test_the_changelog_of_a_tagged_version_takes_no_new_entries() -> None:
+    """A branch from before the tag merges its entry into the section of 0.1.0 without a conflict: move it up."""
+    changelog = _read("CHANGELOG.md")
+    section = changelog[changelog.index("## 0.1.0 (2026-12-25)\n") :]
+    assert hashlib.sha256(section.encode()).hexdigest() == (
+        "1239c8a19575aa07edd36a8452aa687fd78b14934cdb81b176f6cc4236d049a4"
+    )
 
 
 def test_readme_module_table_lists_the_public_modules_the_api_reference_documents() -> None:

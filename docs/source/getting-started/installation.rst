@@ -31,6 +31,31 @@ extra:
 
    python -m pip install "tmhp[integrations] @ git+https://github.com/bet-lab/TMHP.git"
 
+Fix or update the version
+=========================
+
+The commands above install the current main branch. To keep one version for a
+study, name its tag or a commit after an ``@``:
+
+.. code-block:: bash
+
+   python -m pip install "git+https://github.com/bet-lab/TMHP.git@v0.1.0"
+
+pip replaces an installed copy only when the version number differs, and all
+commits between two tags have the same number. To update a copy of the main
+branch, reinstall it. Leave out ``--no-deps`` when the requirements have
+changed too.
+
+.. code-block:: bash
+
+   python -m pip install --force-reinstall --no-deps "git+https://github.com/bet-lab/TMHP.git"
+
+``python -m pip freeze`` prints the commit of the installed copy. Give the
+version or this commit with your results, because any version can change them;
+the `changelog <https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md>`_ names
+each change. The README lists the
+`paper to cite <https://github.com/bet-lab/TMHP#cite>`_.
+
 Clone and install
 =================
 

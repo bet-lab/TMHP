@@ -37,6 +37,7 @@ import math
 
 import pandas as pd
 
+from ._model_lock import serialized
 from ._validation import validate_ctor
 from .air_source_heat_pump_boiler import AirSourceHeatPumpBoiler
 from .dynamic_context import DynamicState
@@ -98,6 +99,7 @@ class ASHPB_PV_ESS(AirSourceHeatPumpBoiler):
 
     # ── per-run state ─────────────────────────────────────────────
 
+    @serialized
     def make_initial_state(self, T_tank_w_init_C: float, tank_level_init: float = 1.0) -> DynamicState:
         """Start of a run: tank state as the base class, battery back at ``SOC_init``."""
         self._ess.reset()

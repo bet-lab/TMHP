@@ -36,6 +36,28 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- Two threads that solve one model object get the results of a run in sequence
+  ([#289](https://github.com/bet-lab/TMHP/issues/289),
+  [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The
+  solves overwrote each other's state on the model: eight heating points of
+  the default ASHP in two threads came back with a COP more than 20 % off,
+  without an error, and `dT_superheat` could stay at 0 instead of 3 K
+  afterwards. `analyze_steady`, `analyze_dynamic`, `max_capacity`, `step`,
+  `operating_range`, the boilers' `postprocess_exergy` and the `system_update`
+  of `GroundSourceHeatPumpEmpirical` now hold a lock of the model, so a second
+  thread waits, and so does a copy or a pickle of the model. A process forked
+  while another thread solves the model raises `RuntimeError` when it uses
+  that model. Results of a single thread are bit-identical.
+- `GroundSourceHeatPumpBoiler` can be pickled after `analyze_dynamic`, so it
+  can be sent to a worker process
+  ([#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). It
+  raised `AttributeError`.
+- A solve no longer replaces `sys.stdout` and the warning filters of the
+  process while it tries smaller duties, solves the tank balance or builds the
+  borehole response ([#432](https://github.com/bet-lab/TMHP/pull/432), merged
+  2026-12-25). With two threads, each on its own boiler, both could stay
+  replaced: later output and warnings were lost. The page *Set up a model and
+  read results* says how to run cases in parallel.
 - `tmhp.weather.decompose_ghi_to_poa` reads times without a time zone as local
   time in its `tz` ([#428](https://github.com/bet-lab/TMHP/pull/428), merged
   2026-12-25). It had taken them as UTC, whatever `tz` was, without a warning:

@@ -1238,8 +1238,8 @@ def pv_ess_postprocess(df: pd.DataFrame) -> pd.DataFrame:
     df["X_natural_in [W]"] = df["X_natural_in [W]"] + df["X_sol [W]"]
     df["X_tot_sys [W]"] = df["X_grid_fuel [W]"] + df["X_natural_in [W]"]
 
-    # Total exergy destruction across system (all Xc_ components)
-    df["Xc_sys_tot [W]"] = df.filter(regex=r"^Xc_(?!sys_tot)").sum(axis=1)
+    # Exergy destroyed in the boiler (Xc_…) and in the array, the controller, the battery and the inverter (X_c_…).
+    df["Xc_sys_tot [W]"] = df.filter(regex=r"^X_?c_(?!sys_tot)").sum(axis=1)
 
     grid = df["E_grid_import [W]"]
     df["cop_grid [-]"] = df["Q_tank_w_out [W]"] / grid.where(grid > GRID_IMPORT_FLOOR_W)

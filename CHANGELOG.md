@@ -98,8 +98,14 @@ The measurements behind a change are in its issue or pull request, not here.
   ground gives in `GSHPB_PV_ESS`
   ([#384](https://github.com/bet-lab/TMHP/issues/384)). The lamp's power is in
   the load the array, the battery and the grid supply, and had been added
-  again: a winter day of `ASHPB_PV_ESS` with 0.80 kWh of it falls from 83.53 to
-  82.73 kWh.
+  again: a winter day of `ASHPB_PV_ESS` with 0.80 kWh of it falls from 83.55 to
+  82.75 kWh.
+- `Xc_sys_tot [W]` of the PV variants counts what the array, the charge
+  controller, the battery and the inverter destroy, `X_c_pv [W]`,
+  `X_c_ctrl [W]`, `X_c_ess [W]` and `X_c_inv [W]`
+  ([#384](https://github.com/bet-lab/TMHP/issues/384)). It had added up the
+  boiler's own columns only: on the day of the PV example in the
+  documentation, 4.46 kWh instead of 28.11 kWh.
 - The electricity of the collector pump is in `X_tot [W]` of `GSHPB_STC_ground`
   and `GSHPB_STC_routed`, as in `E_tot [W]` and in the other solar variants
   ([#384](https://github.com/bet-lab/TMHP/issues/384)).

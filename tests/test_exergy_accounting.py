@@ -399,20 +399,29 @@ def test_the_loops_exergy_is_that_of_its_own_liquid(name):
         ("GroundSourceHeatPumpBoiler", dict(tank_model="stratified")),
         ("GroundSourceHeatPumpBoiler", dict(tank_model="hybrid")),
         ("WaterSourceHeatPumpBoiler", {}),
+        ("ASHPB_PV_ESS", {}),
+        ("GSHPB_PV_ESS", {}),
     ],
     ids=str,
 )
 def test_product_storage_losses_and_destruction_are_the_input(name, settings):
-    """Electricity and the source's exergy end in the service, the tank, the exhaust air and the destructions."""
+    """Electricity, sunlight and the source's exergy end in the service, the stores, the losses and the destructions."""
     df = boiler_day(build(name, **settings)).select_dtypes("number").fillna(0.0)
     given = df["X_grid_fuel [W]"]
-    used = df["X_serv_net [W]"] + df["Xst_tank [W]"] + df.filter(regex=r"^Xc_").sum(axis=1)
-    if name == "AirSourceHeatPumpBoiler":
+    used = df["X_serv_net [W]"] + df["Xst_tank [W]"]
+    if name in PV:
+        given = given + df["X_sol [W]"]
+        # What the electrical devices lose and the surplus nobody takes leave the system.
+        out = df.filter(regex=r"^X_l_(pv|ctrl|ess|inv) ").sum(axis=1) + df["E_dump [W]"]
+        used = used + df["Xst_ess [W]"] + out + df["Xc_sys_tot [W]"]
+    else:
+        used = used + df.filter(regex=r"^Xc_").sum(axis=1)
+    if name in ("AirSourceHeatPumpBoiler", "ASHPB_PV_ESS"):
         used = used + df["X_a_ou_out [W]"] - df["X_a_ou_in [W]"]
     else:
         given = given + df["X_bhe_f_out [W]"] - df["X_bhe_f_in [W]"]
         # The evaporator is charged at its saturation temperature, the refrigerant's gain across it is the stream's.
-        at_saturation = df["X_ref_ground [W]" if name.startswith("Ground") else "X_ref_water [W]"]
+        at_saturation = df["X_ref_water [W]" if name.startswith("Water") else "X_ref_ground [W]"]
         used = used + at_saturation - (df["X_ref_cmp_in [W]"] - df["X_ref_exp_out [W]"])
     np.testing.assert_allclose(used, given, rtol=1e-9, atol=1e-6)
     assert (df["Xc_tank [W]"] > 0.0).all()

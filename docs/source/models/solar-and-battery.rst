@@ -331,6 +331,9 @@ PV and battery keys
    * - ``X_tot_sys [W]``
      - Exergy the system takes in: ``X_grid_fuel [W]``, which is the grid
        import, and ``X_natural_in [W]``.
+   * - ``Xc_sys_tot [W]``
+     - Exergy destroyed in the system: the boiler's ``Xc_…`` columns and
+       ``X_c_pv [W]``, ``X_c_ctrl [W]``, ``X_c_ess [W]`` and ``X_c_inv [W]``.
 
 Theory and API
 ==============

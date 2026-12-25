@@ -1,13 +1,125 @@
 # Changelog
 
 Notable changes to TMHP are recorded in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package has not
-been tagged yet, so every change is listed under *Unreleased*. Each entry
-gives the date its change was merged into the main branch, and within each
-section entries are listed newest first by that date. The measurements
-behind a change are in its issue or pull request, not here.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Each version has a
+tag of its number, such as `v0.1.0`, and changes since the last tag are listed
+under *Unreleased*. The third number of a version rises with each version; the
+second rises instead when a version adds a major feature or removes a
+deprecated name. A version of either kind can change results, and its entries
+say which. Each entry gives the date its change was merged into the main
+branch, and within each section entries are listed newest first by that date.
+The measurements behind a change are in its issue or pull request, not here.
 
 ## Unreleased
+
+### Added
+
+- `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
+  each step, so the drawn volume no longer depends on the step
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). Read
+  at the step's start, as before and still without `dt_s`, a draw of 0.1 L/s
+  from 07:10 to 07:25 (90 L) came to 120 L in 10-minute steps and to nothing
+  in hourly ones. An entry that crosses midnight now raises `ValueError`,
+  there and in `calc_total_water_use_from_schedule`, which returned a negative
+  volume.
+- The five heat pump models warn at construction when `hp_capacity` is below
+  300 W ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25),
+  which looks like kilowatts typed for watts.
+
+### Changed
+
+- `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
+  the load of the running heat pump for `runtime_fraction [-]` of the step and
+  against the load that remains (a UV lamp) for the rest, and report the
+  averages ([#429](https://github.com/bet-lab/TMHP/pull/429), merged
+  2026-12-25). They had compared the array with the step-average load, so the
+  direct use grew with the time step: on the example day of the page *Solar
+  and battery variants* `E_pv_to_inv [W]` summed to 0.22, 0.30, 0.36 and
+  0.89 kWh with steps of 60, 300, 900 and 3600 s, and now sums to 0.20, 0.20,
+  0.20 and 0.18 kWh. The grid import was 3.45, 3.41, 3.36 and 2.76 kWh and is
+  3.45, 3.44, 3.45 and 3.38 kWh. The run is taken as the middle of the step,
+  and one step can now both charge and discharge the battery. Result keys keep
+  their names. `route_pv_ess` takes the optional `runtime_fraction` and
+  `E_load_off`; without them, and on a step the heat pump runs through or
+  rests through, it gives what it gave.
+- The names `tmhp` also answers at the top level, deprecated in 0.1.0, are
+  removed in 0.2.0 instead of the version after 0.1.0
+  ([#427](https://github.com/bet-lab/TMHP/pull/427), merged 2026-12-25).
+  Between tags the main branch carries the number of the next version, now
+  `0.1.1.dev0`, so pip replaces an installed 0.1.0 with it.
+
+### Fixed
+
+- A dynamic run of ASHPB, GSHPB or WSHPB no longer starts from what the
+  model's previous run left
+  ([#297](https://github.com/bet-lab/TMHP/issues/297),
+  [#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-25). A
+  run without `T_sur_schedule` that followed one with it took the
+  surroundings temperature of that run's last step, and ASHPB did the same
+  with the mains water without `T_sup_w_schedule`: with 5 °C left over
+  instead of its own 15 °C, a tank ended two minutes of a draw at 63.60 °C
+  instead of 64.00 °C. A run and `AirSourceHeatPumpBoiler.step` now leave
+  `T_sur_K` and `T_sup_w` as they were. The first run of a model gives the
+  same results as before.
+- `postprocess_exergy` of ASHPB, GSHPB and WSHPB gives the same table
+  whichever run the model made last
+  ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-25).
+  `Xst_tank [W]`, and `Xc_tank [W]` with it, divided by the step of the
+  model's last run; the step is now read from the table's `time [s]`,
+  `time [h]` or pandas time index, and a table with none of them has no stored
+  exergy. A table of 600 s steps processed again after a 60 s run had ten
+  times the stored exergy, and ASHPB raised `AttributeError` before its first
+  run. For `GSHPB_STC_preheat`, `X_mix_sup_w_in [W]` and `Xc_mix [W]` of a
+  table processed again keep the mains temperature instead of taking the
+  preheated one. The table `analyze_dynamic` returns does not change.
+- Two threads that solve one model object get the results of a run in sequence
+  ([#289](https://github.com/bet-lab/TMHP/issues/289),
+  [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The
+  solves overwrote each other's state on the model: eight heating points of
+  the default ASHP in two threads came back with a COP more than 20 % off,
+  without an error, and `dT_superheat` could stay at 0 instead of 3 K
+  afterwards. `analyze_steady`, `analyze_dynamic`, `max_capacity`, `step`,
+  `operating_range`, the boilers' `postprocess_exergy` and the `system_update`
+  of `GroundSourceHeatPumpEmpirical` now hold a lock of the model, so a second
+  thread waits, and so does a copy or a pickle of the model. A process forked
+  while another thread solves the model raises `RuntimeError` when it uses
+  that model. Results of a single thread are bit-identical.
+- `GroundSourceHeatPumpBoiler` can be pickled after `analyze_dynamic`, so it
+  can be sent to a worker process
+  ([#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). It
+  raised `AttributeError`.
+- A solve no longer replaces `sys.stdout` and the warning filters of the
+  process while it tries smaller duties, solves the tank balance or builds the
+  borehole response ([#432](https://github.com/bet-lab/TMHP/pull/432), merged
+  2026-12-25). With two threads, each on its own boiler, both could stay
+  replaced: later output and warnings were lost. The page *Set up a model and
+  read results* says how to run cases in parallel.
+- `tmhp.weather.decompose_ghi_to_poa` reads times without a time zone as local
+  time in its `tz` ([#428](https://github.com/bet-lab/TMHP/pull/428), merged
+  2026-12-25). It had taken them as UTC, whatever `tz` was, without a warning:
+  a clear 20 March in Seoul gave a south plane at 35° 0.93 instead of 7.62
+  kWh/m². The table still comes back on the index it was given, and an index
+  with a time zone gives the same results as before. Data in UTC without a
+  time zone now need `tz="UTC"`. A time that a clock change skips or repeats
+  raises `ValueError`; data kept in standard time all year take a fixed offset
+  such as `tz="Etc/GMT+5"`. A series without a `DatetimeIndex` raises
+  `ValueError` instead of `AttributeError`. The documentation now says that
+  averages over an interval go in with the index at the middle of the
+  interval.
+- `analyze_dynamic` of ASHPB, GSHPB and WSHPB reads `I_DN_schedule` and
+  `I_dH_schedule` by position, like the other schedules
+  ([#428](https://github.com/bet-lab/TMHP/pull/428), merged 2026-12-25). The
+  `dni` and `dhi` columns of `decompose_ghi_to_poa` failed with `KeyError: 0`
+  under pandas 3, and a series whose integer labels were in another order was
+  read in that order.
+- `calibrate_compressor` raises `ValueError` with the reasons when the default
+  model solves no row of the catalogue
+  ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). It
+  returned the default maps, as for a catalogue they already meet; a table
+  with its duties in kilowatts ended there. It also warns when every duty is
+  below 300 W.
+
+## 0.1.0 (2026-12-25)
 
 ### Added
 
@@ -426,6 +538,24 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- A heating request above the nameplate gets the largest duty the freezing
+  limit of the loop liquid allows, in GSHP, GSHPB and WSHPB
+  ([#423](https://github.com/bet-lab/TMHP/issues/423), merged 2026-12-24). The
+  search for that duty was scaled by the request, and it could stop at its
+  first running trial, far below the limit. The default GSHP at a borehole
+  wall of -3 °C delivers 2.98 kW; asked for 12 kW it returned 1.20 kW, and
+  asked for 32 kW it was off. The default WSHPB with a 50 °C tank and 4 °C
+  water was off at a request of 32 kW, where it delivers 2.9 kW. The duties
+  returned for requests of different size agree within about 2 % of the
+  nameplate; where the limit leaves hardly more than the compressor's lowest
+  speed delivers, the unit can still run at one request and be off at another,
+  and a boiler still fails with `cycle_invalid` at a request of five to
+  eight times the nameplate ([#168](https://github.com/bet-lab/TMHP/issues/168)).
+  A request up to the nameplate changes only where the search had stopped too
+  early in the same way: the default GSHP at a wall of -6.49 °C now delivers
+  0.93 instead of 0.90 kW at 4 kW. With 4 L/min of loop flow the gain is
+  mostly below 24 % and reaches 59 % near a wall of -2.2 °C. A few such
+  points that were off now run.
 - The refrigerant cycle's energy balance closes on a row averaged over frost
   and defrost, in ASHPB and in the heating of ASHP
   ([#386](https://github.com/bet-lab/TMHP/issues/386), merged 2026-12-23).
@@ -464,28 +594,6 @@ behind a change are in its issue or pull request, not here.
   draws the figures from the committed results, without the catalogue.
   `diagnostics/fan_model_sensitivity_once.py` is removed; its results stay as a
   dated record.
-- A dynamic run of ASHPB, GSHPB or WSHPB no longer starts from what the
-  model's previous run left
-  ([#297](https://github.com/bet-lab/TMHP/issues/297),
-  [#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-23). A
-  run without `T_sur_schedule` that followed one with it took the
-  surroundings temperature of that run's last step, and ASHPB did the same
-  with the mains water without `T_sup_w_schedule`: with 5 °C left over
-  instead of its own 15 °C, a tank ended two minutes of a draw at 63.60 °C
-  instead of 64.00 °C. A run and `AirSourceHeatPumpBoiler.step` now leave
-  `T_sur_K` and `T_sup_w` as they were. The first run of a model gives the
-  same results as before.
-- `postprocess_exergy` of ASHPB, GSHPB and WSHPB gives the same table
-  whichever run the model made last
-  ([#352](https://github.com/bet-lab/TMHP/issues/352), merged 2026-12-23).
-  `Xst_tank [W]`, and `Xc_tank [W]` with it, divided by the step of the
-  model's last run; the step is now read from the table's `time [s]`,
-  `time [h]` or pandas time index, and a table with none of them has no stored
-  exergy. A table of 600 s steps processed again after a 60 s run had ten
-  times the stored exergy, and ASHPB raised `AttributeError` before its first
-  run. For `GSHPB_STC_preheat`, `X_mix_sup_w_in [W]` and `Xc_mix [W]` of a
-  table processed again keep the mains temperature instead of taking the
-  preheated one. The table `analyze_dynamic` returns does not change.
 - Very weak sunlight has a positive exergy, and `PhotovoltaicSystem` destroys
   no negative amount of it
   ([#363](https://github.com/bet-lab/TMHP/issues/363), merged 2026-12-22). The

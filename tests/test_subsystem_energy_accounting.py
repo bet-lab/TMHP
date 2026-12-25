@@ -327,6 +327,124 @@ def test_battery_balance_per_call():
 
 
 # ---------------------------------------------------------------------------
+# a step the heat pump runs part of
+# ---------------------------------------------------------------------------
+
+#: The powers of a routing step that add up over its stretches.
+ROUTED_POWERS = (
+    "E_pv_to_inv",
+    "E_ess_chg",
+    "E_ess_dis",
+    "E_dc_to_inv",
+    "E_inv_out",
+    "E_grid_import",
+    "E_dump",
+    "Q_l_ctrl",
+    "Q_l_inv",
+    "Q_l_ess",
+)
+
+
+def _daily_kwh(name: str, dt: int, **parts) -> dict[str, float]:
+    """Energies of one day with a midday draw, its inputs constant over each hour, in steps of ``dt``."""
+    n = N * DT // dt
+    day = schedules()
+    day["dhw_usage_schedule"] = np.where(np.arange(N) == 12, 8.0 / 60000.0, day["dhw_usage_schedule"])
+    inputs = {key: np.repeat(values, DT // dt) for key, values in day.items()}
+    ground = {**_GROUND, "dt_s": float(dt)} if name.startswith("GSHPB") else {}
+    model = getattr(tmhp, name)(**{"pv": PhotovoltaicSystem(), **parts}, **ground)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        df = model.analyze_dynamic(n * dt, dt, T_tank_w_init_C=55.0, **inputs)
+    assert df["runtime_fraction [-]"].between(0.0, 1.0, inclusive="neither").any()
+    keys = ("E_tot [W]", "E_pv_out [W]", "E_pv_to_inv [W]", "E_grid_import [W]")
+    return {key: float(col(df, key).sum()) * dt / 3.6e6 for key in keys}
+
+
+@pytest.mark.parametrize("name", PV_ESS_NAMES)
+def test_self_consumption_does_not_grow_with_the_step(name):
+    """The array serves a running heat pump, so an hour's step must not spread the run over the hour.
+
+    Same inputs at both steps and a battery of 1 J, which leaves the direct use alone. Routing the step-average
+    load gave about 1.5 times the direct use at one hour that it gave at five minutes.
+    """
+    fine, coarse = (_daily_kwh(name, dt, ess=EnergyStorageSystem(C_ess_max=1.0)) for dt in (300, 3600))
+    for key in ("E_tot [W]", "E_pv_out [W]"):
+        assert coarse[key] == pytest.approx(fine[key], rel=0.1), key
+    direct = "E_pv_to_inv [W]"
+    assert fine[direct] > 0.1 * fine["E_pv_out [W]"]
+    assert coarse[direct] == pytest.approx(fine[direct], rel=0.1)
+
+
+def _route(E_ctrl: float, E_load: float, ess: EnergyStorageSystem, **split) -> dict:
+    return route_pv_ess(_pv_result(E_ctrl), ess, E_load, 0.95, DT, 283.15, **split)
+
+
+def test_the_array_serves_the_run_and_the_battery_takes_the_rest():
+    """A quarter hour at 3800 W of DC against 1000 W of array power: 250 W direct, not the 950 W of the mean load."""
+    E_load = 0.25 * 0.95 * 3800.0
+    r = _route(1000.0, E_load, EnergyStorageSystem(C_ess_max=1.0), runtime_fraction=0.25)
+    assert r["E_pv_to_inv"] == pytest.approx(250.0)
+    assert r["E_grid_import"] == pytest.approx(0.25 * 0.95 * 2800.0, abs=1e-2)
+    assert r["E_dump"] == pytest.approx(750.0, abs=1e-2)
+    # A battery with room both ways gives the run what the array lacks and takes the array's idle power.
+    r = _route(1000.0, E_load, EnergyStorageSystem(C_ess_max=3.6e7, SOC_init=0.5), runtime_fraction=0.25)
+    assert (r["E_ess_dis"], r["E_ess_chg"]) == (pytest.approx(0.25 * 2800.0), pytest.approx(750.0))
+    assert r["E_grid_import"] == 0.0 and r["E_dump"] == 0.0
+
+
+def test_the_run_is_in_the_middle_of_the_step():
+    """Half the idle time precedes the run: an empty battery gives back only what it took by then."""
+    ess = EnergyStorageSystem(C_ess_max=3.6e7, SOC_init=0.1)  # at SOC_min: nothing to give at the start
+    r = _route(1000.0, 0.5 * 0.95 * 5000.0, ess, runtime_fraction=0.5)
+    assert r["E_ess_chg"] == pytest.approx(500.0)
+    assert r["E_ess_dis"] == pytest.approx(250.0 * ess.eta_ess_chg * ess.eta_ess_dis)
+    full = EnergyStorageSystem(C_ess_max=3.6e7, SOC_init=1.0)
+    r = _route(1000.0, 0.5 * 0.95 * 5000.0, full, runtime_fraction=0.5)
+    assert r["E_dump"] == pytest.approx(250.0)  # full until the run, room after it
+    assert r["E_ess_chg"] == pytest.approx(250.0)
+
+
+def test_a_load_that_is_on_all_step_is_served_while_the_heat_pump_rests():
+    ess = EnergyStorageSystem(C_ess_max=1.0)
+    lamp, running = 38.0, 1900.0
+    r = _route(1000.0, 0.25 * running + lamp, ess, runtime_fraction=0.25, E_load_off=lamp)
+    assert r["E_pv_to_inv"] == pytest.approx(0.25 * 1000.0 + 0.75 * lamp / 0.95)
+    assert r["E_inv_out"] + r["E_grid_import"] == pytest.approx(0.25 * running + lamp)
+
+
+@pytest.mark.parametrize("fraction", [1.0, 0.0, None, float("nan")])
+def test_a_step_without_a_split_is_routed_as_one_stretch(fraction):
+    """Run all step, not run, or run time unknown: bit for bit the routing of one even load."""
+    for E_ctrl in (0.0, 300.0, 1500.0, 6000.0):
+        for SOC_init in (0.0, 0.1, 0.5, 0.999):
+            one, split = (EnergyStorageSystem(SOC_init=SOC_init) for _ in range(2))
+            expected = _route(E_ctrl, 1400.0, one)
+            assert _route(E_ctrl, 1400.0, split, runtime_fraction=fraction, E_load_off=40.0) == expected
+            assert split.SOC_ess == one.SOC_ess
+
+
+def test_a_split_step_closes_every_balance():
+    rng = np.random.default_rng(1)
+    for _ in range(2000):
+        fraction = float(rng.choice([1e-9, 1.0 - 1e-9, rng.uniform()]))
+        E_ctrl, E_run, E_off = (float(v) for v in rng.uniform(0.0, [6000.0, 6000.0, 60.0]))
+        E_load = fraction * E_run + E_off
+        ess = EnergyStorageSystem(C_ess_max=float(rng.choice([1.0, 3.6e6, 3.6e7])), SOC_init=float(rng.uniform()))
+        start = ess.SOC_ess
+        r = _route(E_ctrl, E_load, ess, runtime_fraction=fraction, E_load_off=E_off)
+        assert min(r[key] for key in ROUTED_POWERS) >= 0.0
+        assert r["E_pv_to_inv"] + r["E_ess_chg"] + r["E_dump"] == pytest.approx(E_ctrl, abs=1e-6)
+        assert r["E_inv_out"] + r["E_grid_import"] == pytest.approx(E_load, abs=1e-6)
+        assert r["E_dc_to_inv"] == pytest.approx(r["E_pv_to_inv"] + r["E_ess_dis"], abs=1e-6)
+        stored = (ess.SOC_ess - start) * ess.C_ess_max / DT
+        assert r["E_ess_chg"] - r["E_ess_dis"] == pytest.approx(stored + r["Q_l_ess"], abs=1e-6)
+        assert r["ess_result"]["SOC_ess"] == ess.SOC_ess
+        for key in ("E_ess_chg", "E_ess_dis", "Q_l_ess"):
+            assert r["ess_result"][key] == r[key]
+
+
+# ---------------------------------------------------------------------------
 # E_tot = every electric draw
 # ---------------------------------------------------------------------------
 
@@ -383,6 +501,22 @@ def test_pv_ess_with_uv_lamp_includes_lamp_in_e_tot(runs):
             rtol=1e-9,
             atol=1e-6,
         )
+
+
+@pytest.mark.parametrize("name", PV_ESS_NAMES)
+def test_the_array_serves_the_uv_lamp_while_the_heat_pump_rests(name, runs):
+    """The direct use of a step with a run in it: the lamp for the rest of the step, lamp and heat pump for the run."""
+    _, df, _ = runs[name]
+    fraction, lamp, load = (col(df, key) for key in ("runtime_fraction [-]", "E_uv [W]", "E_tot [W]"))
+    pv = PhotovoltaicSystem()
+    array = pv.eta_ctrl * col(df, "E_pv_out [W]")
+    split = (fraction > 0) & (fraction < 1) & (array > lamp) & (lamp > 0)
+    assert split.any()
+    f, lamp, load, array = fraction[split], lamp[split], load[split], array[split]
+    eta_inv = 0.95
+    running = lamp + (load - lamp) / f
+    expected = (1 - f) * np.minimum(array, lamp / eta_inv) + f * np.minimum(array, running / eta_inv)
+    np.testing.assert_allclose(col(df, "E_pv_to_inv [W]")[split], expected, rtol=1e-9)
 
 
 BASE_BOILERS = {

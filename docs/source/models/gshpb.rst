@@ -74,7 +74,7 @@ Operating range
 .. chart:: operating-map
    :data: operating-map-gshpb
    :name: gshpb-operating-map
-   :alt: The duties the default 8 kW GSHPB runs at against a 50 °C tank, over the temperature of the liquid from the ground. The largest duty rises from 9.9 kW at −5 °C, where the freezing limit of the loop liquid holds it, to 13.4 kW at 0 °C and 19.2 kW at 20 °C, where the compressor is at its highest speed. The smallest rises from 1.7 to 3.3 kW. A switch gives other tank temperatures.
+   :alt: The duties the default 8 kW GSHPB runs at against a 50 °C tank, over the temperature of the liquid from the ground. The largest duty rises from 9.9 kW at −5 °C, where the freezing limit of the loop liquid holds it, to 13.4 kW at 0 °C and 19.2 kW at 20 °C, where the compressor is at its highest speed. The smallest rises from 1.7 kW at −5 °C to 3.3 kW at 20 °C. A switch gives other tank temperatures.
 
    Steady results of the default 8 kW machine, over the temperature of the entering liquid
    (``T_source``). The line is the largest duty, with the limit that holds it; select its name for

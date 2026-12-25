@@ -1,3 +1,5 @@
+.. index:: ! thermostat, ! set point, ! time step
+
 .. _time-step-and-thermostat:
 
 ========================
@@ -49,6 +51,15 @@ controller. A 1-minute step resolves typical hot-water draws; 10–15 min
 steps (common co-simulation exchange intervals) are fine for daily or
 annual energy.
 
+The PV and battery variants compare the array with the power of the running
+heat pump, for the run-time fraction of the step, and not with the step's
+average power. Their direct use and grid import therefore change little with
+the step. The time of the run inside the step is not used: it is placed in the
+middle, and several runs in one step count as one. This matters only where the
+battery is full or empty in that step (see :doc:`/models/solar-and-battery`):
+an hourly step that holds several runs can then discard more array power than
+short steps do.
+
 The bounds of the band
 ======================
 
@@ -68,7 +79,8 @@ tank has no boiling or relief valve.
 ``hp_on_schedule`` limits when the heat pump may run, as windows
 ``[(start_h, end_h), ...]`` of the hour of day (``start_h <= hour <
 end_h``). ``None`` (the default) is always; an empty list has no window,
-so the heat pump never runs, as ``[(0, 0)]``.
+so the heat pump never runs, as ``[(0, 0)]``. The hour is that of the step's
+start, so a window that contains no step start never runs the heat pump.
 
 Minimum run and rest times
 ==========================

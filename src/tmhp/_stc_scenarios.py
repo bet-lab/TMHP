@@ -85,6 +85,7 @@ import numpy as np
 import pandas as pd
 
 from . import calc_util as cu
+from ._model_lock import serialized
 from .constants import c_w, rho_w
 from .dynamic_context import SUBSYSTEM_STATE_KEY, tank_mass_energy_residual
 from .subsystems import SolarThermalCollector, stc_result_columns
@@ -722,6 +723,7 @@ class STCPreheat(STCScenario):
         df = super()._postprocess(df)  # type: ignore[misc]
         return self._stc_exergy(df, tank_boundary=False)
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """The boiler's exergy columns, with the mixing valve's cold side at the mains temperature.
 

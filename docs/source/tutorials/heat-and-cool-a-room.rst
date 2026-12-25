@@ -65,7 +65,7 @@ borehole exchanges heat with the ground according to the load history.
 .. chart:: run-chart
    :data: room-day
    :name: room-day-run
-   :alt: Electricity and source temperature over the day. The ASHP takes 361 W while heating and 351 W while cooling. The GSHP takes 344 W in the first hour of heating and 363 W in the sixth, as its loop cools from 15.0 to 12.9 °C.
+   :alt: Electricity and source temperature over the day. The ASHP takes 362 W while heating and 351 W while cooling. The GSHP takes 344 W in the first hour of heating and 363 W in the sixth, as its loop cools from 15.0 to 12.9 °C.
 
    The two runs of the code above: 2 kW of heating at 7 °C outdoors and 2 kW of
    cooling at 32 °C. The lower plot is what each unit takes heat from or gives it to.

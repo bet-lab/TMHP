@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol, cast, runtime_checkable
 
 from ._capacity_binding import BINDING_CONDENSING
+from ._deprecated_arguments import _stacklevel_outside_package
 from .constants import c_w, rho_w
 
 if TYPE_CHECKING:
@@ -2008,7 +2009,7 @@ def warn_if_tank_boiling(T_tank_K: float) -> None:
     if T_tank_K - 273.15 > T_WATER_BOIL_C + 1e-6:
         import warnings
 
-        warnings.warn(TANK_BOILING_WARNING, RuntimeWarning, stacklevel=3)
+        warnings.warn(TANK_BOILING_WARNING, RuntimeWarning, stacklevel=_stacklevel_outside_package())
 
 
 def step_hp_result(run: InStepRun, cycle_result: dict | None, off_row, keys: tuple[str, ...]) -> dict:

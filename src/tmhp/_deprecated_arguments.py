@@ -183,7 +183,7 @@ def without_effect_message(model: str, argument: ArgumentWithoutEffect) -> str:
 
 def _stacklevel_outside_package() -> int:
     """The ``stacklevel`` that points a warning raised by our caller's caller at the first frame outside tmhp."""
-    frame = sys._getframe(2)  # the constructor that called warn_deprecated_arguments
+    frame = sys._getframe(2)  # the caller of the function that warns
     level = 2
     while frame is not None and os.path.abspath(frame.f_code.co_filename).startswith(_PACKAGE_DIR):
         frame = frame.f_back

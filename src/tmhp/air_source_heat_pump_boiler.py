@@ -64,6 +64,7 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
 from ._subsystem_coupling import (
     SUBSYSTEM_ALTERNATIVES,
@@ -524,6 +525,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     #: Set by the constructor.
     defrost: DefrostModel | None = None
     _RATING_DEFAULT_MODE = "heating"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,
@@ -2319,6 +2323,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return float(getattr(self, "_condensing_refused_C", math.nan))
         return None
 
+    @serialized
     @steady_notice()
     @steady_min_capacity(duty_arg="Q_ref_tank")
     @steady_envelope(duty_arg="Q_ref_tank", bindings=_CAPACITY_BINDINGS)
@@ -3296,6 +3301,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             dV_tank_w_out_prev=0.0,
         )
 
+    @serialized
     @restores_attributes("T_sup_w", "T_sup_w_K", "T_tank_w_in", "T_tank_w_in_K", "T_sur_K")
     def step(
         self,
@@ -3577,6 +3583,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # Main dynamic simulation
     # =============================================================
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,
@@ -3672,6 +3679,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             raise ValueError(
                 f"T0_schedule length ({len(T0_schedule)}) != time length ({tN})",
             )
+        I_DN_schedule = None if I_DN_schedule is None else np.asarray(I_DN_schedule, dtype=float)
+        I_dH_schedule = None if I_dH_schedule is None else np.asarray(I_dH_schedule, dtype=float)
         if I_DN_schedule is not None and len(I_DN_schedule) != tN:
             raise ValueError(
                 f"I_DN_schedule length ({len(I_DN_schedule)}) != tN ({tN})",
@@ -3757,6 +3766,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # Exergy post-processing (ASHP-specific)
     # =============================================================
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """Compute ASHP-specific exergy variables.
 

@@ -43,7 +43,8 @@ Residuals (one row may give several)
     ``ln(Q_model / Q_catalogue)``. A row a candidate cannot solve gives
     :data:`FAIL_RESIDUAL` in each of its residuals and is counted; rows the
     default model itself cannot solve are left out of the fit before it starts
-    and listed in :attr:`CompressorCalibration.excluded` with their reason.
+    and listed in :attr:`CompressorCalibration.excluded` with their reason. A
+    table with no other rows raises :class:`ValueError`.
 
 Factors and what identifies them
     ``k_ov`` is always free. ``k_v`` is free only when the table gives the
@@ -94,6 +95,7 @@ from __future__ import annotations
 
 import math
 import warnings
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Protocol
@@ -101,6 +103,7 @@ from typing import Any, Protocol
 import numpy as np
 import pandas as pd
 
+from ._validation import KILOWATT_SLIP_W
 from .compressor_efficiency import COEFFICIENT_VERSION, CompressorMapScale, InvalidCompressorEfficiency
 from .operating_limits import OperatingLimitWarning
 from .standard_conditions import en14511_condenser_water
@@ -789,6 +792,17 @@ def calibrate_compressor(
     discharge_scale_K
         A discharge-temperature error of this many kelvin weighs like a COP
         off by a factor e (50 K: 1 K weighs like 2 % of COP).
+
+    Raises
+    ------
+    ValueError
+        For an invalid argument or table, and when the default model solves no
+        row of the catalogue: there is nothing to fit.
+
+    Warns
+    -----
+    UserWarning
+        When every ``Q`` is below 300 W, which looks like kilowatts.
     """
     if table not in _TABLES:
         raise ValueError(f"table must be one of {_TABLES}, got {table!r}")
@@ -818,6 +832,14 @@ def calibrate_compressor(
         return _calibrate(make_model, rows, table, solver, stage_list, rule, all_bounds, discharge_scale_K)
 
 
+def _kilowatt_hint(rows: Sequence[CataloguePoint]) -> str:
+    """What to say of a table whose duties all look like kilowatts; empty for any other table."""
+    largest = max((p.Q for p in rows if math.isfinite(p.Q)), default=math.inf)
+    if not largest < KILOWATT_SLIP_W:
+        return ""
+    return f"Q is in watts, and the largest in the catalogue is {largest:g}: it looks like kilowatts"
+
+
 def _calibrate(
     make_model: Callable[[CompressorMapScale], Any],
     rows: list[CataloguePoint],
@@ -840,6 +862,17 @@ def _calibrate(
     base = [ev.outcome(identity, i) for i in range(len(rows))]
     fitted_rows = np.array([i for i, o in enumerate(base) if o.feasible], dtype=int)
     excluded = [{"row": i, "reason": o.reason} for i, o in enumerate(base) if not o.feasible]
+
+    hint = _kilowatt_hint(rows)
+    if not len(fitted_rows):
+        counts = Counter(o.reason for o in base)
+        reasons = ", ".join(f"{reason} ({n})" for reason, n in counts.most_common())
+        raise ValueError(
+            f"the default model solves none of the {len(rows)} catalogue rows: {reasons}"
+            + (f". {hint}" if hint else "")
+        )
+    if hint:
+        warnings.warn(hint, UserWarning, stacklevel=3)
 
     records: list[StageRecord] = []
     r0 = ev.residuals(identity, fitted_rows)

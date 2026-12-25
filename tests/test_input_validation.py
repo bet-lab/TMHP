@@ -157,6 +157,25 @@ def test_valid_but_suspicious_water_temperatures_warn_instead_of_raise():
         ASHPB(ref="R32", T_mix_w_out=70.0)
 
 
+@pytest.mark.parametrize("cls", [ASHPB, GSHPB, WSHPB, ASHP, GSHP])
+def test_a_nameplate_that_looks_like_kilowatts_warns_once(cls):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        cls(hp_capacity=8.0)
+    told = [w for w in caught if "hp_capacity is in watts" in str(w.message)]
+    assert [w.category for w in told] == [UserWarning]
+    assert "for 8 kW give 8000" in str(told[0].message)
+    assert told[0].filename == __file__
+
+
+def test_the_nameplate_warning_starts_below_300_W():
+    for watts, warned in ((299.0, True), (300.0, False)):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            v.validate_ctor("ASHP", {"hp_capacity": watts})
+        assert bool(caught) is warned
+
+
 def test_empty_operating_window_and_a_compressor_scale_stay_valid():
     # start == end is the documented way to say "never on"; a scale whose maps
     # pass a range somewhere makes those points infeasible, not the construction.

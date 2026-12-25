@@ -68,7 +68,8 @@ tank has no boiling or relief valve.
 ``hp_on_schedule`` limits when the heat pump may run, as windows
 ``[(start_h, end_h), ...]`` of the hour of day (``start_h <= hour <
 end_h``). ``None`` (the default) is always; an empty list has no window,
-so the heat pump never runs, as ``[(0, 0)]``.
+so the heat pump never runs, as ``[(0, 0)]``. The hour is that of the step's
+start, so a window that contains no step start never runs the heat pump.
 
 Minimum run and rest times
 ==========================

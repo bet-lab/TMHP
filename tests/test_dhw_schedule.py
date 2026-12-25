@@ -47,6 +47,61 @@ def test_numpy_integer_sample_step_preserves_long_intervals():
     assert calc_total_water_use_from_schedule(entries, 10 / 60000, info=False) == pytest.approx(7.2)
 
 
+DAY = 86400
+
+
+def _step_means(entries, dt, days):
+    """The answer on a one-second grid: the largest fraction of each second, averaged over each step."""
+    seconds = np.zeros(DAY)
+    for start, end, fraction in entries:
+        a, b = (sum(int(x) * k for x, k in zip(t.split(":"), (3600, 60, 1), strict=False)) for t in (start, end))
+        seconds[a:b] = np.maximum(seconds[a:b], fraction)
+    return np.tile(seconds, days).reshape(-1, dt).mean(axis=1)
+
+
+@pytest.mark.parametrize("dt", [30, 300, 600, 900, 1800, 3600, 7200])
+@pytest.mark.parametrize(
+    "entries",
+    [
+        [("07:10", "07:25", 1.0)],
+        [("07:00", "07:30", 0.7), ("07:15", "09:00", 0.4)],
+        [("22:00", "24:00", 1.0), ("00:00", "02:00", 1.0)],
+        [("00:01:30", "00:03", 1 / 3)],
+    ],
+)
+def test_step_means_draw_the_same_volume_at_every_step_length(entries, dt):
+    for days in (1, 2):
+        ratio = build_dhw_usage_ratio(entries, np.arange(0, days * DAY, dt), dt_s=dt)
+        assert ratio == pytest.approx(_step_means(entries, dt, days), abs=1e-12)
+
+
+def test_step_means_agree_with_the_daily_volume_and_instants_do_not():
+    entries, peak = [("07:10", "07:25", 1.0)], 1e-4
+    t = np.arange(0, DAY, 3600)
+    assert build_dhw_usage_ratio(entries, t, dt_s=3600).sum() * peak * 3600 == pytest.approx(0.09)
+    assert calc_total_water_use_from_schedule(entries, peak, info=False) == pytest.approx(0.09)
+    assert not build_dhw_usage_ratio(entries, t).any()  # without dt_s: the fraction at each step's start
+
+
+def test_an_entry_across_midnight_is_refused():
+    entries = [("06:00", "07:00", 1.0), ("22:00", "02:00", 1.0)]
+    split = (
+        r"\[1\] must be a window with .* \(a window crossing midnight must be split in two\), got \('22:00', '02:00'\)"
+    )
+    for dt_s in (None, 3600):
+        with pytest.raises(ValueError, match="entries" + split):
+            build_dhw_usage_ratio(entries, np.arange(24) * 3600.0, dt_s)
+    with pytest.raises(ValueError, match="schedule" + split):
+        calc_total_water_use_from_schedule(entries, 1e-4, info=False)
+
+
+def test_step_means_refuse_an_entry_past_midnight_and_a_step_without_length():
+    with pytest.raises(ValueError, match=r"entries\[0\] end must be"):
+        build_dhw_usage_ratio([("22:00", "26:00", 1.0)], np.zeros(1), dt_s=3600)
+    with pytest.raises(ValueError, match="dt_s must be"):
+        build_dhw_usage_ratio([], np.zeros(1), dt_s=0)
+
+
 @pytest.mark.parametrize("step", [0, -10, 0.5, np.nan, np.inf])
 def test_invalid_target_step_rejected(step):
     """Reject steps that cannot be expressed as a positive duration in seconds."""

@@ -11,6 +11,14 @@ behind a change are in its issue or pull request, not here.
 
 ### Added
 
+- `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
+  each step, so the drawn volume no longer depends on the step. Read at the
+  step's start, as before and still without `dt_s`, a draw of 0.1 L/s from
+  07:10 to 07:25 (90 L) came to 120 L in 10-minute steps and to nothing in
+  hourly ones. An entry that crosses midnight now raises `ValueError`, there
+  and in `calc_total_water_use_from_schedule`, which returned a negative volume.
+- The five heat pump models warn at construction when `hp_capacity` is below
+  300 W, which looks like kilowatts typed for watts.
 - Charging past the cut-out at reduced duty,
   `condensing_limit_control="reduce_duty"` on ASHPB, WSHPB and the lumped tank
   of GSHPB: a dynamic run follows an inverter unit along the condensing limit
@@ -426,6 +434,10 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- `calibrate_compressor` raises `ValueError` with the reasons when the default
+  model solves no row of the catalogue. It returned the default maps, as for a
+  catalogue they already meet; a table with its duties in kilowatts ended
+  there. It also warns when every duty is below 300 W.
 - A heating request above the nameplate gets the largest duty the freezing
   limit of the loop liquid allows, in GSHP, GSHPB and WSHPB
   ([#423](https://github.com/bet-lab/TMHP/issues/423), merged 2026-12-24). The

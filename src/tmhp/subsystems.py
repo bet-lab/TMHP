@@ -974,9 +974,9 @@ def route_pv_ess(
     its own load, and the powers returned are the averages over the step. The
     array serves the run no longer than the run lasts, so the split does not
     depend on the length of the step as it would with the averaged load. The
-    run is placed in the middle: a step does not say when in it the heat pump
-    ran, and either end would favour the battery's charge or its discharge at
-    a limit of its state of charge.
+    run is one piece in the middle, wherever in the step the heat pump ran and
+    however often it started: either end would favour the battery's charge or
+    its discharge at a limit of its state of charge.
 
     Parameters
     ----------

@@ -53,8 +53,10 @@ The PV and battery variants compare the array with the power of the running
 heat pump, for the run-time fraction of the step, and not with the step's
 average power. Their direct use and grid import therefore change little with
 the step. The time of the run inside the step is not used: it is placed in the
-middle, which matters only where the battery is full or empty in that step
-(see :doc:`/models/solar-and-battery`).
+middle, and several runs in one step count as one. This matters only where the
+battery is full or empty in that step (see :doc:`/models/solar-and-battery`):
+with frequent draws and a small battery, a long step discards more array power
+than short ones.
 
 The bounds of the band
 ======================

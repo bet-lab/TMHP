@@ -503,6 +503,22 @@ def test_pv_ess_with_uv_lamp_includes_lamp_in_e_tot(runs):
         )
 
 
+@pytest.mark.parametrize("name", PV_ESS_NAMES)
+def test_the_array_serves_the_uv_lamp_while_the_heat_pump_rests(name, runs):
+    """The direct use of a step with a run in it: the lamp for the rest of the step, lamp and heat pump for the run."""
+    _, df, _ = runs[name]
+    fraction, lamp, load = (col(df, key) for key in ("runtime_fraction [-]", "E_uv [W]", "E_tot [W]"))
+    pv = PhotovoltaicSystem()
+    array = pv.eta_ctrl * col(df, "E_pv_out [W]")
+    split = (fraction > 0) & (fraction < 1) & (array > lamp) & (lamp > 0)
+    assert split.any()
+    f, lamp, load, array = fraction[split], lamp[split], load[split], array[split]
+    eta_inv = 0.95
+    running = lamp + (load - lamp) / f
+    expected = (1 - f) * np.minimum(array, lamp / eta_inv) + f * np.minimum(array, running / eta_inv)
+    np.testing.assert_allclose(col(df, "E_pv_to_inv [W]")[split], expected, rtol=1e-9)
+
+
 BASE_BOILERS = {
     "AirSourceHeatPumpBoiler": ("E_ou_fan [W]", {}, {}),
     "GroundSourceHeatPumpBoiler": ("E_pmp [W]", dict(dt_s=600.0, t_max_s=86400.0), {}),

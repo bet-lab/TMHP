@@ -187,9 +187,10 @@ battery serve the running load for the time it runs, taken as the middle of
 the step; for the rest of the step the array charges the battery. The row
 holds the averages, so one step can both charge and discharge the battery.
 In hourly steps, with the inputs averaged over each hour, the same day sends
-0.18 kWh straight to the inverter and takes 3.38 kWh from the grid. What still
-differs comes from the load: the draw spread over an hour leaves a shorter run
-at noon.
+0.18 kWh straight to the inverter and takes 3.38 kWh from the grid. Two things
+still differ. The draw spread over an hour changes when the heat pump runs and
+for how long, and the battery then follows the sun and the load of an hour
+instead of five minutes.
 
 GSHPB with a routed collector
 =============================

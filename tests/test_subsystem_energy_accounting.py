@@ -222,8 +222,7 @@ def test_cop_grid_postprocess_thresholds():
             "E_grid_import [W]": [0.0, 1e-12, 0.5 * GRID_IMPORT_FLOOR_W, 2.0],
             "Q_tank_w_out [W]": np.full(n, 3000.0),
             "X_sol [W]": np.zeros(n),
-            "Xst_tank [W]": np.zeros(n),
-            "X_tank_w_out [W]": np.zeros(n),
+            "X_natural_in [W]": np.zeros(n),
         }
     )
     out = pv_ess_postprocess(df)

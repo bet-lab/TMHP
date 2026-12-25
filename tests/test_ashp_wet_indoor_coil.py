@@ -499,7 +499,7 @@ def test_exergy_columns_stay_those_of_a_dry_air_stream(hp, wet):
     # pinned finite and positive here before the review of #205; the dry rows keep theirs,
     # tests/test_ashp_wet_coil_limits.py).
     assert wet["Q_iu_latent [W]"] > 0.0
-    for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"):
+    for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]"):
         assert math.isnan(wet[key]) and math.isnan(frame_row[key]), key
 
 

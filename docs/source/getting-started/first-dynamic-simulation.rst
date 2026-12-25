@@ -138,6 +138,8 @@ it is off. The daily COP is therefore a ratio of sums:
      balance closes on a partially run step. Source-side flows are evaluated
      at the running fluid state and multiplied by the run fraction (exergy is
      not linear in temperature). ``X_eff_* [-]`` are ratios of step averages.
+     The exergy efficiency of the whole system is that of a period:
+     :ref:`exergy-of-a-period`.
 
 .. _hot-water-service:
 

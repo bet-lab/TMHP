@@ -68,7 +68,7 @@ def _dynamic(model: AirSourceHeatPump, loads, T0: float, T_a_room: float, RH_roo
 
 def _rows_by_load(frame: pd.DataFrame, loads) -> dict[float, pd.Series]:
     """The rows of a run by their load, without the time columns."""
-    rows = frame.drop(columns=["time [s]", "time [h]"])
+    rows = frame.drop(columns=["time [s]", "time [h]", "dt [s]"])
     return {float(load): rows.iloc[step] for step, load in enumerate(loads)}
 
 

@@ -55,12 +55,17 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 
 from . import calc_util as cu
+from ._model_lock import serialized
 from ._stc_scenarios import STCScenario
+from .constants import c_w, rho_w
 from .dynamic_context import SUBSYSTEM_STATE_KEY
 from .ground_source_heat_pump_boiler import GroundSourceHeatPumpBoiler
 from .subsystems import SolarThermalCollector, stc_result_columns
+from .thermodynamics import calc_exergy_flow
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from .dynamic_context import ControlState, StepContext
 
 _ROUTES = ("ground", "tank", "off")
@@ -246,3 +251,16 @@ class GSHPB_STC_routed(STCScenario, GroundSourceHeatPumpBoiler):
         r.update(self._solar_columns(ctx, state, active, e_pump))
         r.update(cols)
         return r
+
+    @serialized
+    def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
+        """The boiler's exergy columns; on the tank route the collector loop's flows cross the tank's boundary."""
+        df = super().postprocess_exergy(df)
+        if "solar_route [-]" not in df.columns:
+            return df
+        T0_K = cu.C2K(df["T0 [°C]"])
+        G_loop = c_w * rho_w * df["dV_stc [m3/s]"].where(df["solar_route [-]"] == "tank", 0.0)
+        X_in = calc_exergy_flow(G_loop, cu.C2K(df["T_stc_pump_w_out [°C]"]), T0_K)
+        X_out = calc_exergy_flow(G_loop, cu.C2K(df["T_stc_w_in [°C]"]), T0_K)
+        df["Xc_tank [W]"] = df["Xc_tank [W]"] + (X_in - X_out).fillna(0.0)
+        return df

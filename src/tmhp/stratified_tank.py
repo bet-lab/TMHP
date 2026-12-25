@@ -74,6 +74,7 @@ from collections.abc import Callable
 import numpy as np
 from scipy.linalg import solve_banded
 
+from . import calc_util as cu
 from ._validation import validate_ctor, validate_tank_step
 from .constants import c_w, k_w, rho_w
 
@@ -165,6 +166,18 @@ def mix_inversions(T, cap, tol: float = INVERSION_TOL_K) -> tuple[np.ndarray, bo
             caps[-1] = c1 + c2
             counts[-1] += k2
     return np.repeat(np.asarray(vals), counts), True
+
+
+def geomean_temperature(volumes, T_C) -> float:
+    """Geometric mean of the absolute temperature of layers of water, weighted by their volume [°C].
+
+    ``ln T_g = Σ(V_i/V)·ln T_i``: the temperature at which the same water,
+    mixed, has the entropy of the layers, as the arithmetic mean is the one at
+    which it has their energy. The two give the exergy of a layered tank
+    (:func:`tmhp._exergy_accounting.stored_tank_exergy`).
+    """
+    T_K = cu.C2K(np.asarray(T_C, dtype=float))
+    return float(cu.K2C(np.exp(np.average(np.log(T_K), weights=volumes))))
 
 
 def _flag_overheat(T: np.ndarray, T_boil: float, who: str) -> tuple[float, bool]:
@@ -400,6 +413,11 @@ class StratifiedTank:
     def stored_energy(self) -> float:
         """Sensible energy relative to 0 °C [J] (``Σ m_node·cp·T_i``)."""
         return float(self.m_node * self.cp * self.T.sum())
+
+    @property
+    def T_geomean(self) -> float:
+        """Geometric mean of the water's absolute temperature by volume [°C] (:func:`geomean_temperature`)."""
+        return geomean_temperature([self.v_node] * self.n, self.T)
 
     def substeps(self, dt: float, charge_flow: float = 0.0, draw_flow: float = 0.0) -> int:
         """Number of implicit sub-steps ``step`` uses for these flows."""

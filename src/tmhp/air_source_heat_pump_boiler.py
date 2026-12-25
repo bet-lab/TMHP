@@ -64,6 +64,7 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._exergy_accounting import write_step_start
 from ._model_lock import serialized, state_between_solves
 from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
 from ._subsystem_coupling import (
@@ -145,6 +146,7 @@ from .dynamic_context import (
     determine_tank_refill_flow,
     in_step_stop_reason,
     resolve_step_operation,
+    restores_attributes,
     step_hp_result,
     tank_mass_energy_residual,
     tank_step_flows,
@@ -870,9 +872,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Temperature of the air around the tank. The tank loses ``UA_tank_wall (T_tank - T_sur)``, where
             ``UA_tank_wall`` combines the shell and the insulation (radial conduction through the side wall, plane
             conduction through the top and the bottom) with ``h_o`` outside. It is the value a dynamic
-            run uses when ``analyze_dynamic`` gets no ``T_sur_schedule``. A ``step`` takes it from its inputs and
-            keeps it on the model, so a later run without a schedule uses the last step's value.
-            ``analyze_steady`` has no wall loss.
+            run uses when ``analyze_dynamic`` gets no ``T_sur_schedule``. A ``step`` takes its own from its
+            inputs and leaves this value as it is. ``analyze_steady`` has no wall loss.
 
         Tank water level
         ----------------
@@ -909,8 +910,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T_sup_w [°C]
             Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
             is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``. A ``step`` takes
-            it from its inputs and keeps it on the model, so a later run without a schedule uses the last step's
-            value. ``analyze_steady`` draws no water and only reports it.
+            its own from its inputs and leaves this value as it is. ``analyze_steady`` draws no water and only reports it.
         Heat-pump schedule
         ------------------
         hp_on_schedule
@@ -1810,7 +1810,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 "Q_mix_sup_w_in [W]": Q_mix_sup_w_in,
                 "Q_mix_w_out [W]": Q_mix_w_out,
                 "E_tot [W]": E_cmp + E_ou_fan,
-                # COP metrics (analogous to X_eff_ref / X_eff_sys)
+                # COP metrics
                 "cop_ref [-]": (Q_ref_tank_calc / E_cmp if E_cmp > 0 else np.nan),
                 "cop_sys [-]": (Q_ref_tank_calc / (E_cmp + E_ou_fan) if (E_cmp + E_ou_fan) > 0 else np.nan),
             }
@@ -3269,9 +3269,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     def _postprocess(self, df: "pd.DataFrame") -> "pd.DataFrame":
         """Post-process the result DataFrame (exergy calculations).
 
-        Default: delegates to ``self.postprocess_exergy()`` (backward-compat).
-        Scenario subclasses override to append subsystem-specific exergy columns
-        after calling ``super()._postprocess(df)``.
+        Default: ``self.postprocess_exergy()``, which the scenario subclasses extend
+        with the exergy of their collector, or of their array and battery.
         """
         return self.postprocess_exergy(df)
 
@@ -3303,6 +3302,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         )
 
     @serialized
+    @restores_attributes("T_sup_w", "T_sup_w_K", "T_tank_w_in", "T_tank_w_in_K", "T_sur_K")
     def step(
         self,
         state: DynamicState,
@@ -3339,7 +3339,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         compressor ran at some point of the step, ``hp_starts [-]`` how often
         it started, and COP and state points describe the running cycle. The per-step environment is set
         on ``self`` afresh from ``inputs`` each call (transient scratch shared
-        with the cycle/tank helpers).
+        with the cycle/tank helpers); ``T_sup_w`` and ``T_sur_K`` are put back
+        when the step ends (the row has the mains water as ``T_sup_w [°C]``).
 
         Parameters
         ----------
@@ -3365,7 +3366,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         T_sup_w_K_n: float = cu.C2K(T_sup_w_n)
         T_tank_w_in_K_n: float = T_sup_w_K_n
 
-        # Sync self fields for _calc_state compat (transient, set fresh per step)
+        # Sync self fields for _calc_state compat (transient: restores_attributes puts them back)
         self.T_sup_w = T_sup_w_n
         self.T_sup_w_K = T_sup_w_K_n
         self.T_tank_w_in = T_sup_w_n
@@ -3564,6 +3565,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             ier,
             flows=flows,
         )
+        write_step_start(r, ctx, dt_s)
         r = self._augment_results(r, ctx, ctrl, sub_states, T_tank_w_K)
 
         new_state = DynamicState(
@@ -3627,16 +3629,16 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Diffuse-horizontal irradiance [W/m²].
         T_sup_w_schedule : array-like | None
             Mains water supply temperature per step [°C].
-            If ``None``, every step uses the model's ``T_sup_w``: the
-            constructor value, or the value of the last ``step`` the model
-            ran, which keeps it.
+            If ``None``, every step uses the model's ``T_sup_w``, which
+            neither a run nor a ``step`` changes.
         tank_level_init : float
             Initial fractional tank level (0–1).
         result_save_csv_path : str | None
             Optional CSV output path.
         T_sur_schedule : array-like | None
             Temperature around the tank for heat losses [°C], one value
-            per step. If omitted, use the model's current ``T_sur``.
+            per step. If omitted, every step uses the model's ``T_sur``, which
+            neither a run nor a ``step`` changes.
         RH_out_schedule : array-like | None
             Outdoor relative humidity per step, as a fraction (0-1), for the
             frost correction. If None, the frost model's default.
@@ -3689,7 +3691,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 f"I_dH_schedule length ({len(I_dH_schedule)}) != tN ({tN})",
             )
 
-        # T_sup_w schedule: fallback to the model's T_sup_w (a step() overwrites it)
+        # T_sup_w schedule: fallback to the model's T_sup_w
         if T_sup_w_schedule is not None:
             T_sup_w_arr: np.ndarray = np.array(
                 T_sup_w_schedule,
@@ -3702,7 +3704,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         else:
             T_sup_w_arr = np.full(tN, self.T_sup_w)
 
-        # T_sur schedule: fallback to constructor constant
+        # T_sur schedule: fallback to the model's T_sur
         if T_sur_schedule is not None:
             T_sur_arr: np.ndarray = np.array(
                 T_sur_schedule,
@@ -3776,15 +3778,17 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         3. Air exergy (outdoor unit)
         4. Heat exchanger Carnot exergy (condenser, evaporator)
         5. Water exergy (tank inlet/outlet, mixing valve)
-        6. Heat loss exergy, tank stored exergy
+        6. Heat loss exergy, change of the tank's stored exergy over the step
         7. Subsystem exergy via ``calc_exergy()`` protocol
-        8. Component-level exergy destruction
-        9. Exergetic efficiency metrics
+        8. The service, the electricity and the natural input of the system
+           (``X_serv_net [W]``, ``X_grid_fuel [W]``, ``X_natural_in [W]``)
+        9. Component-level exergy destruction and efficiency
 
         Parameters
         ----------
         df : pd.DataFrame
-            Result DataFrame from ``analyze_dynamic()``.
+            Result DataFrame from ``analyze_dynamic()``. Each row carries the
+            state its step began at, so a part of a result gives the same rows.
 
         Returns
         -------
@@ -3795,7 +3799,6 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             df,
             ref=self.ref,
             C_tank=self.C_tank,
-            dt=self.dt,
             air_heat_capacity_rate=air_heat_capacity_rate,
             mixed_water_exergy=mixed_water_exergy,
             subsystem_exergy=lambda frame, T0_K: subsystem_exergy(self._subsystems, frame, T0_K),

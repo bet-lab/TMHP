@@ -94,10 +94,9 @@ Findings:
   day; real runs take DNI/DHI from weather data
   (`tmhp.weather.decompose_ghi_to_poa`) with the collector's `start_time` set
   to the beginning of the data's first interval.
-- Exergy of the solar contribution is not yet attributed in the routed model
-  (energy is fully correct; `_postprocess` uses the base GSHPB exergy). The
-  dedicated `GSHPB_STC_tank` does the tank-boundary exergy correction; folding a
-  route-masked version into the routed model is a follow-up.
+- Exergy is not part of this comparison. The routed model counts what the
+  collector loop brings the tank on the tank route, as `GSHPB_STC_tank` does.
+  What the collector itself destroys has no column on either route.
 
 Run::
 

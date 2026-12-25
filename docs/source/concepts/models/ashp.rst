@@ -388,8 +388,11 @@ What a row with a wet indoor coil does not contain:
 - **Re-evaporation.** Water that evaporates off the coil while the compressor is
   off is not modelled.
 - **Exergy of moist air.** ``X_a_iu_*`` are the thermal exergy of dry air. On a
-  row whose coil removes water, ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and
-  ``X_eff_sys [-]`` are therefore NaN.
+  row whose coil removes water, ``Xc_iu_hx [W]`` and ``X_eff_iu_hx [-]`` are
+  therefore NaN. ``X_serv_net [W]``, the thermal exergy the room air gains, is
+  reported on every row and does not count the water removed. It is negative, on
+  a dry coil too, where the supply air ends nearer the outdoor temperature, the
+  dead state, than the room is: cooling a warm room on a cold day.
 
 :doc:`/validation/indoor-coil` compares the dry and the wet coil with catalogues.
 

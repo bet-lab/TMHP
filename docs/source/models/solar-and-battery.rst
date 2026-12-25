@@ -275,6 +275,9 @@ Collector keys
    * - ``eta_stc [-]``
      - Collector efficiency: heat the water gains over the irradiance on the
        collector.
+   * - ``X_sol_stc [W]``
+     - Exergy of the light the collector absorbs, part of
+       ``X_natural_in [W]``. NaN on a step it does not run in.
    * - ``T_stc_w_in [°C]``
      - Water entering the collector.
    * - ``T_stc_w_out [°C]``
@@ -303,7 +306,7 @@ PV and battery keys
    * - ``E_ess_dis [W]``
      - Power the battery gives back.
    * - ``SOC_ess [-]``
-     - State of charge of the battery.
+     - State of charge of the battery at the end of the step.
    * - ``E_inv_out [W]``
      - Inverter output. With ``E_grid_import [W]`` it makes ``E_tot [W]``.
    * - ``E_grid_import [W]``
@@ -320,6 +323,17 @@ PV and battery keys
    * - ``cop_grid [-]``
      - ``Q_tank_w_out [W]`` over ``E_grid_import [W]``. NaN on a step
        without grid import.
+   * - ``X_sol [W]``
+     - Exergy of the light the array absorbs, part of ``X_natural_in [W]``.
+   * - ``Xst_ess [W]``
+     - Change of the energy in the battery, which is all exergy. Negative on
+       a step that ends with less in the battery than it began with.
+   * - ``X_tot_sys [W]``
+     - Exergy the system takes in: ``X_grid_fuel [W]``, which is the grid
+       import, and ``X_natural_in [W]``.
+   * - ``Xc_sys_tot [W]``
+     - Exergy destroyed in the system: the boiler's ``Xc_…`` columns and
+       ``X_c_pv [W]``, ``X_c_ctrl [W]``, ``X_c_ess [W]`` and ``X_c_inv [W]``.
 
 Theory and API
 ==============

@@ -84,6 +84,7 @@ from .stratified_tank import (
     _heat_source_array,
     _hx_conductance,
     _hx_substeps,
+    geomean_temperature,
     mix_inversions,
     solve_hx_scale,
     solve_hx_temperature,
@@ -189,6 +190,11 @@ class HybridStratifiedTank:
     @property
     def stored_energy(self) -> float:
         return float(self.m_node * self.cp * self.T.sum())
+
+    @property
+    def T_geomean(self) -> float:
+        """Geometric mean of the water's absolute temperature by volume [°C], the two sides of the barrier apart."""
+        return geomean_temperature(*self._column())
 
     @property
     def y_th(self) -> float | None:

@@ -329,8 +329,9 @@ def test_the_room_sensible_request_at_the_ceiling(page: str) -> None:
 
 def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> None:
     assert (
-        "On a row whose coil removes water, ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]`` are therefore "
-        "NaN."
+        "On a row whose coil removes water, ``Xc_iu_hx [W]`` and ``X_eff_iu_hx [-]`` are therefore NaN. "
+        "``X_serv_net [W]``, the thermal exergy the room air gains, is reported on every row and does not count the "
+        "water removed."
     ) in _flat(page)
     row = _unit(hp_capacity=2500.0).analyze_steady(2000.0, 15.0, 35.0, RH_room=0.9, return_dict=True)
     assert row["failure_reason"] == "none" and row["Q_iu_latent [W]"] > 0.0  # cooling, and the coil removes water
@@ -338,7 +339,8 @@ def test_a_wet_indoor_coil_has_no_exergy_destruction_of_its_own(page: str) -> No
     # suction, air from the coil inlet to the coil outlet (before the fan).
     balance = row["X_ref_exp_out [W]"] + row["X_a_iu_in [W]"] - row["X_ref_cmp_in [W]"] - row["X_a_iu_mid [W]"]
     assert balance < 0.0  # negative: not a destruction
-    assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]", "X_eff_sys [-]"))
+    assert all(math.isnan(row[key]) for key in ("Xc_iu_hx [W]", "X_eff_iu_hx [-]"))
+    assert math.isfinite(row["X_serv_net [W]"])
 
 
 def test_every_duty_between_the_floor_and_the_ceiling_runs_in_the_cold(page: str) -> None:

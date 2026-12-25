@@ -4209,9 +4209,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             see the notes of :meth:`max_capacity`). Without ``RH_room``
             such a request is answered as before, with the unit off and
             ``"cycle_invalid"``. On a row whose coil removes water
-            (``Q_iu_latent [W]`` > 0) the exergy columns ``Xc_iu_hx [W]``,
-            ``X_eff_iu_hx [-]`` and ``X_eff_sys [-]`` are NaN
-            (:meth:`postprocess_exergy`).
+            (``Q_iu_latent [W]`` > 0) the exergy columns ``Xc_iu_hx [W]``
+            and ``X_eff_iu_hx [-]`` are NaN (:meth:`postprocess_exergy`).
 
             ``Q_request [W]`` and ``Q_unmet [W]`` are on the basis of
             ``Q_r_iu``, which ``request_basis`` names on every row. With
@@ -5081,6 +5080,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 # Add time columns
                 hp_result["time [s]"] = t_s
                 hp_result["time [h]"] = hr
+                hp_result["dt [s]"] = float(dt_s)
 
                 results_data.append(hp_result)
 
@@ -5124,8 +5124,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         2. Electricity = exergy (compressor, IU fan, OU fan)
         3. Air exergy (outdoor unit + indoor unit)
         4. HX Carnot exergy (condenser, evaporator)
-        5. Component-level exergy destruction
-        6. Exergetic efficiency metrics
+        5. The service, the electricity and the natural input of the system
+           (``X_serv_net [W]``, ``X_grid_fuel [W]``, ``X_natural_in [W]``)
+        6. Component-level exergy destruction and efficiency
 
         The air columns (``X_a_iu_*``, ``X_a_ou_*``) are the thermal exergy
         of a dry air stream: heat capacity rate times
@@ -5136,10 +5137,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         refrigerant side of that coil carries the latent heat while the air
         side counts the temperature change only, so their difference is not
         the coil's exergy destruction (it comes out negative at a low
-        sensible heat ratio). There ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]``
-        and ``X_eff_sys [-]`` are NaN; every other column, the thermal
-        exergy of the air streams included, is reported as on a dry row. Rows
-        that remove no water are not touched.
+        sensible heat ratio). There ``Xc_iu_hx [W]`` and
+        ``X_eff_iu_hx [-]`` are NaN; every other column, the thermal exergy of
+        the air streams included, is reported as on a dry row, so
+        ``X_serv_net [W]`` counts the cooling of the air and not the water
+        removed from it. Rows that remove no water are not touched.
         """
         return _air_exergy.space_exergy(df, ref=self.ref, air_heat_capacity_rate=air_heat_capacity_rate)
 

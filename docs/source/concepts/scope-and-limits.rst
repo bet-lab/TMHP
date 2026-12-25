@@ -186,8 +186,8 @@ Air side
   until you give ``RH_room`` or ``RH_room_schedule``. The row then splits the duty into
   ``Q_iu_sensible [W]`` and ``Q_iu_latent [W]`` (:ref:`ashp-wet-coil`), with a sensible heat ratio above
   that of the catalogues (:doc:`/validation/indoor-coil`). The exergy of moist air is
-  not modelled: on a row whose coil removes water, ``Xc_iu_hx [W]``, ``X_eff_iu_hx [-]`` and
-  ``X_eff_sys [-]`` are NaN.
+  not modelled: on a row whose coil removes water, ``Xc_iu_hx [W]`` and ``X_eff_iu_hx [-]`` are
+  NaN, and ``X_serv_net [W]`` does not count the water removed.
 - **A dry indoor coil in GSHP.** The duty is all sensible. Do not compare it with a catalogue's *total*
   capacity where the air is humid. A request stated as the room's sensible load is not modelled; ASHP
   takes one with ``request_basis="sensible"`` (:ref:`ashp-sensible-request`).

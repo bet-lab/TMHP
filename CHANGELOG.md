@@ -14,6 +14,20 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Added
 
+- Every row of a dynamic result has the exergy a period's efficiency is made
+  of, as step means in watts
+  ([#384](https://github.com/bet-lab/TMHP/issues/384)): `X_serv_net [W]`, the
+  hot water delivered less the mains water taken in for it, or what the room
+  air gains; `X_grid_fuel [W]`, the electricity bought; and `X_natural_in [W]`,
+  from sunlight, the ground and the source water, 0 for the outdoor air.
+  `dt [s]` is the length of the step. Boilers add `X_feed_w [W]`,
+  `T_makeup_w [°C]` and the state each step began at, `T_tank_w_start [°C]` and
+  `tank_level_start [-]`, and the PV variants `Xst_ess [W]`.
+  enex-analysis-engine's `period_exergy_efficiency(df)` takes such a table as
+  it is. `AirSourceHeatPump.analyze_steady` reports the first three,
+  `GroundSourceHeatPumpEmpirical` has them as attributes, and a subsystem's
+  `calc_exergy` can give the exergy it takes from nature as `X_natural_add`.
+  See *Exergy efficiency of a period* on the page *Result keys*.
 - `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
   each step, so the drawn volume no longer depends on the step
   ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). Read
@@ -28,6 +42,10 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- `X_eff_ref [-]` of ASHPB, GSHPB and WSHPB is `X_ratio_ref_to_tank [-]`
+  ([#384](https://github.com/bet-lab/TMHP/issues/384)). The value is the same:
+  the exergy the refrigerant gives the tank over the compressor's electricity,
+  which is a ratio and not an efficiency. The old name is gone.
 - `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
   the load of the running heat pump for `runtime_fraction [-]` of the step and
   against the load that remains (a UV lamp) for the rest, and report the
@@ -48,8 +66,89 @@ The measurements behind a change are in its issue or pull request, not here.
   Between tags the main branch carries the number of the next version, now
   `0.1.1.dev0`, so pip replaces an installed 0.1.0 with it.
 
+### Removed
+
+- The exergy efficiencies of a system: `X_eff_sys [-]` of the five models,
+  `ex_eff_sys [-]` of the PV variants and the attribute `X_eff` of
+  `GroundSourceHeatPumpEmpirical`
+  ([#384](https://github.com/bet-lab/TMHP/issues/384)). A tank stores exergy,
+  so an efficiency holds for a period and not for a row.
+  `period_exergy_efficiency(df)` of enex-analysis-engine computes it from the
+  columns listed under *Added* and the stored exergy `Xst_tank [W]`. For a
+  boiler `X_eff_sys [-]` was `X_ref_tank [W]` over `X_tot [W]`, less
+  `E_stc_pump [W]` in a variant whose collector loop has a pump; these columns
+  are still in the table.
+
 ### Fixed
 
+- The stored exergy `Xst_tank [W]` of ASHPB, GSHPB and WSHPB, and `Xc_tank [W]`
+  and `X_eff_tank [-]` with it, is the change of the tank's exergy over the
+  step ([#384](https://github.com/bet-lab/TMHP/issues/384)). It had been
+  estimated from the temperature of the row above: the first row had none, a
+  change of level did not count, and a multi-node tank was taken at its mean
+  temperature. The first minute of a 0.1 L/s draw from a 65 °C tank at 20 °C
+  outdoors stores −1,386 W instead of 0 in the default ASHPB, and the tank
+  destroys 753 W instead of −633 W. Each row now carries its own step, so one
+  row or a slice processed again keeps its values. `tank_level [-]` of a GSHPB
+  or WSHPB kept full reports the level its balance uses instead of always 1:
+  with a lumped tank, the one the run was started with.
+- `Xc_tank [W]` of `GSHPB_STC_routed` counts the exergy the collector loop
+  brings on the steps it charges the tank, as `GSHPB_STC_tank` does
+  ([#384](https://github.com/bet-lab/TMHP/issues/384)). It had been left out,
+  and the tank's destruction could come out negative.
+- `X_tot_sys [W]` of the PV variants counts a UV lamp once, and the exergy the
+  ground gives in `GSHPB_PV_ESS`
+  ([#384](https://github.com/bet-lab/TMHP/issues/384)). The lamp's power is in
+  the load the array, the battery and the grid supply, and had been added
+  again: 0.80 kWh too much on a winter day of `ASHPB_PV_ESS` that takes in
+  82.75 kWh.
+- `Xc_sys_tot [W]` of the PV variants counts what the array, the charge
+  controller, the battery and the inverter destroy, `X_c_pv [W]`,
+  `X_c_ctrl [W]`, `X_c_ess [W]` and `X_c_inv [W]`
+  ([#384](https://github.com/bet-lab/TMHP/issues/384)). It had added up the
+  boiler's own columns only: on the day of the PV example in the
+  documentation, 4.46 kWh instead of 28.11 kWh.
+- The electricity of the collector pump is in `X_tot [W]` of `GSHPB_STC_ground`
+  and `GSHPB_STC_routed`, as in `E_tot [W]` and in the other solar variants
+  ([#384](https://github.com/bet-lab/TMHP/issues/384)).
+- `X_bhe_f_in [W]` and `X_bhe_f_out [W]` of GSHPB and WSHPB use the heat
+  capacity of the loop's liquid, and `Xc_ground [W]`, `Xc_water [W]` and
+  `Xc_pmp [W]` follow ([#384](https://github.com/bet-lab/TMHP/issues/384)).
+  They had taken that of water, 7.3 % too much for the 25 % ethylene glycol a
+  GSHPB circulates by default. `tmhp.thermodynamics.source_loop_exergy_flows`
+  takes the liquid as its third argument. A loop filled with water gives the
+  same results.
+- A dynamic run of ASHPB, GSHPB or WSHPB no longer starts from what the model's
+  previous run left ([#297](https://github.com/bet-lab/TMHP/issues/297),
+  [#352](https://github.com/bet-lab/TMHP/issues/352)). A run without
+  `T_sur_schedule` that followed one with it took the surroundings temperature
+  of that run's last step, and ASHPB did the same with the mains water without
+  `T_sup_w_schedule`: with 5 °C left over instead of its own 15 °C, a tank
+  ended two minutes of a draw at 63.60 °C instead of 64.00 °C. A run and
+  `AirSourceHeatPumpBoiler.step` now leave `T_sur_K` and `T_sup_w` as they
+  were. The first run of a model had no such error.
+- `postprocess_exergy` of ASHPB, GSHPB and WSHPB gives the same table whichever
+  run the model made last ([#352](https://github.com/bet-lab/TMHP/issues/352)).
+  `Xst_tank [W]`, and `Xc_tank [W]` with it, divided by the step of the model's
+  last run; they now take the step from the row, `dt [s]`. A table of 600 s
+  steps processed again after a 60 s run had ten times the stored exergy, and
+  ASHPB raised `AttributeError` before its first run. For `GSHPB_STC_preheat`,
+  `X_mix_sup_w_in [W]` and `Xc_mix [W]` of a table processed again keep the
+  mains temperature, `T_makeup_w [°C]`, instead of taking the preheated one. A
+  table saved with 0.1.0 has neither column: processed again, it has no stored
+  exergy, and `X_feed_w [W]` and `X_serv_net [W]` of a preheating variant count
+  the tank's make-up at the preheated temperature. Run such a case again.
+- The exergy terms of `GroundSourceHeatPumpEmpirical` no longer let the
+  refrigerant cross the loop water, and a stopped unit has a fan power of 0 W
+  ([#338](https://github.com/bet-lab/TMHP/issues/338)). The ground-side
+  refrigerant `T_r_ghx` was 3 K from the water entering the heat pump, so it
+  could be colder than the leaving water it heats in cooling and warmer than
+  the leaving water it cools in heating; it is now 3 K beyond both. For 12 kW
+  of cooling in the first hour it is 39.81 °C instead of 29.05 °C, with water
+  from 26.05 to 36.81 °C, and `X_r_ghx`, `X_c_ghx` and `X_c_r` change with it.
+  `E_fan_iu` was NaN with the unit off. In `exergy_bal["indoor unit"]` the
+  entering air `X_a_iu_in` is under `"in"` instead of `"out"`, so each balance
+  closes. The COP and the power of a running unit do not change.
 - Two threads that solve one model object get the results of a run in sequence
   ([#289](https://github.com/bet-lab/TMHP/issues/289),
   [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The

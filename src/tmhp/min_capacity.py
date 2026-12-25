@@ -139,7 +139,7 @@ def zero_rates(result: dict) -> dict:
     for key, value in list(result.items()):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             continue
-        if key.startswith(("cop", "X_eff")):
+        if key.startswith(("cop", "X_eff", "X_ratio")):
             result[key] = math.nan
         elif key.endswith(_RATE_UNITS) and math.isfinite(float(value)):
             result[key] = 0.0

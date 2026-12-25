@@ -62,7 +62,7 @@ ratio.
 
 - **Heat and power are rates.** They are in watts, never joules. In a
   dynamic row they are means over the step, so energy is the column times
-  ``dt_s``.
+  ``dt [s]``.
 - **A duty is named after the heat exchanger it crosses and is never
   negative.** ``mode`` says which side is the condenser. Only the request
   keeps its sign: ``Q_r_iu < 0`` asks for heating and ``Q_r_iu > 0`` for
@@ -1057,6 +1057,10 @@ enthalpy flow and its exergy flow, and NaN for its temperature: on a step withou
 
         ASHPB, GSHPB, WSHPB
       - Tank water temperature: the argument in ``analyze_steady``, the end-of-step temperature in a dynamic row.
+    * - ``T_tank_w_start [°C]``
+
+        dynamic only: ASHPB, GSHPB, WSHPB
+      - Tank water temperature at the start of the step.
     * - ``T_tank_w_in [°C]``
 
         ASHPB, GSHPB, WSHPB
@@ -1065,6 +1069,10 @@ enthalpy flow and its exergy flow, and NaN for its temperature: on a step withou
 
         ASHPB
       - Mains water temperature, before any preheating; the same as ``T_tank_w_in [°C]`` without one.
+    * - ``T_makeup_w [°C]``
+
+        dynamic only: ASHPB, GSHPB, WSHPB
+      - Mains water temperature of the step, before any preheating: the value of ``T_sup_w_schedule``, or without one the model's ``T_sup_w`` (ASHPB) or ``T_tank_w_in`` (GSHPB, WSHPB).
     * - ``T_mix_w_out [°C]``
 
         ASHPB, GSHPB, WSHPB
@@ -1090,6 +1098,10 @@ enthalpy flow and its exergy flow, and NaN for its temperature: on a step withou
         ASHPB, GSHPB, WSHPB
       - Tank fill fraction, 1 = full. ASHPB reports it in dynamic runs only when the level can vary
         (``tank_always_full=False`` or ``prevent_simultaneous_flow=True``).
+    * - ``tank_level_start [-]``
+
+        dynamic only: ASHPB, GSHPB, WSHPB
+      - Tank fill fraction at the start of the step.
     * - ``dT_ref_tank [K]``
 
         GSHPB, WSHPB; steady only: ASHPB
@@ -1132,13 +1144,18 @@ Every dynamic frame carries the time of its rows; the index stays the step numbe
 
         dynamic only: all models
       - The same in hours.
+    * - ``dt [s]``
+
+        dynamic only: all models
+      - Length of the step.
 
 Exergy
 ======
 
 The part of a heat or a stream that could become work, counted from the row's ``T0 [°C]`` as the dead state.
 ``analyze_dynamic`` reports it in every model, ``analyze_steady`` in ASHP only (``postprocess=True``, the default).
-Rows without a running cycle carry NaN or 0.
+The terms of the cycle are NaN or 0 on a row without a running cycle. The efficiency of a whole system is that of a period, not of a row:
+`Exergy efficiency of a period`_.
 
 Exergy by part
 --------------
@@ -1212,32 +1229,22 @@ temperature.
       - ``Xc_mix [W]`` ASHPB, GSHPB, WSHPB
       - ``X_eff_mix [-]`` ASHPB
       -
-    * - Refrigerant cycle
-      -
-      -
-      - ``X_eff_ref [-]`` ASHPB, GSHPB, WSHPB
-      -
     * - Whole machine
       - ``X_tot [W]`` all models
       -
-      - ``X_eff_sys [-]`` all models
+      -
       -
 
 .. dropdown:: What the balances count
    :class-container: key-more
 
-   An efficiency is ``1 − Xc / X_in``. That of the cycle and of the whole
-   machine is product over input.
+   An efficiency is ``1 − Xc / X_in``.
 
    - **Indoor coil:** ``Xc_iu_hx [W]`` and ``X_eff_iu_hx [-]`` are NaN on an
      ASHP row whose coil removes water (``Q_iu_latent [W]`` > 0). The
      refrigerant side carries the latent heat there and the air side only the
      thermal exergy of dry air, so ``X_in_iu_hx − X_out_iu_hx`` is not what
      the coil destroys.
-   - **Whole machine:** for ASHP the thermal exergy the room air gains over
-     the electrical input. NaN on a row whose coil removes water, since the
-     dehumidification is not in the air's thermal exergy, and negative in
-     cooling where the outdoor air, the dead state, is colder than the room.
    - **Compressor:** ``Xc_cmp [W]`` is its shell loss ``Q_cmp_loss [W]`` and
      ``T0`` times the entropy gain of the gas.
    - **Outdoor coil:** refrigerant and outdoor air in, less refrigerant and
@@ -1255,6 +1262,8 @@ temperature.
      the exergy of its heat at the evaporating temperature. The suction
      superheating is not in them, which makes about 1 % at the default
      machine.
+   - **Tank:** ``Xc_tank [W]`` includes the exergy of the tank's heat loss,
+     ``X_tank_loss [W]``.
 
 Exergy of the streams
 ---------------------
@@ -1298,10 +1307,10 @@ Exergy of the streams
 
         dynamic only: ASHPB, GSHPB, WSHPB
       - Mains water entering the mixing valve and the mixed water delivered. The latter is 0 when nothing is drawn.
-    * - ``Xst_tank [W]``
+    * - ``X_feed_w [W]``
 
         dynamic only: ASHPB, GSHPB, WSHPB
-      - Rate at which exergy is stored in the tank water.
+      - All the mains water taken in, at ``T_makeup_w [°C]``: the tank's make-up, before any preheating, and the cold side of the mixing valve.
     * - ``X_defrost [W]``, ``X_tot_frost_free [W]``
 
         ASHP; dynamic only: ASHPB
@@ -1314,6 +1323,80 @@ Exergy of the streams
 
         dynamic only: GSHP, GSHPB
       - The same number as ``E_cmp_plus_pmp [W]``.
+
+.. _exergy-of-a-period:
+
+Exergy efficiency of a period
+-----------------------------
+
+A tank or a battery stores exergy, so a row can deliver more exergy than it
+takes in, or none of it. The exergy efficiency of a system therefore belongs
+to a period, and the results have no column for it.
+`enex-analysis-engine <https://github.com/bet-lab/enex-analysis-engine>`__
+computes it: ``period_exergy_efficiency`` of its module
+``enex_analysis.exergy_efficiency`` takes a dynamic result, or consecutive
+rows of one, and reads ``dt [s]`` and the first four columns below. They are
+step means and finite on every row. A variant with a battery adds
+``Xst_ess [W]`` (:ref:`variant-result-keys`).
+
+.. list-table::
+    :class: key-index
+    :header-rows: 1
+    :widths: 34 66
+
+    * - Key
+      - Meaning
+    * - ``X_serv_net [W]``
+
+        ASHP; dynamic only: GSHP, ASHPB, GSHPB, WSHPB
+      - Net exergy of the service. Boilers: the hot water delivered less all the mains water taken in for it, ``X_mix_w_out − X_feed_w``. ASHP, GSHP: what the room air gains, ``X_a_iu_out − X_a_iu_in``, 0 on an off row. Negative where the water or the air ends nearer the dead state than it began.
+    * - ``X_grid_fuel [W]``
+
+        ASHP; dynamic only: GSHP, ASHPB, GSHPB, WSHPB
+      - Exergy bought: the electricity ``X_tot [W]``, with the pump of a solar collector loop and a UV lamp, or what the grid supplies of it in a variant with a PV array, ``E_grid_import [W]``.
+    * - ``X_natural_in [W]``
+
+        ASHP; dynamic only: GSHP, ASHPB, GSHPB, WSHPB
+      - Exergy taken from nature, at least 0: from the ground or the source water, ``X_bhe_f_out − X_bhe_f_in``, and the light a solar variant absorbs, ``X_sol_stc [W]`` or ``X_sol [W]``. 0 for ASHP and for ASHPB without a solar variant: the outdoor air is the dead state.
+    * - ``Xst_tank [W]``
+
+        dynamic only: ASHPB, GSHPB, WSHPB
+      - Change of the exergy of the tank water over the step, negative while the tank gives it back.
+
+        .. dropdown:: How it is taken
+           :class-container: key-more
+
+           ``C·L·[(T − T0) − T0·ln(T / T0)]`` at the end of the step less that at its start, over ``dt [s]``. ``C`` is
+           the heat capacity of the full tank and ``L`` its level; both ends take the row's ``T0 [°C]``. A multi-node
+           tank is the sum over its nodes. 0 on every row of a table given to ``postprocess_exergy`` without
+           ``dt [s]``, ``T_tank_w_start [°C]`` and ``tank_level_start [-]``.
+    * - ``X_ratio_ref_to_tank [-]``
+
+        dynamic only: ASHPB, GSHPB, WSHPB
+      - ``X_ref_tank [W]`` over ``X_cmp [W]``: the exergy the refrigerant gives the tank per unit of compressor electricity. Not an efficiency, since what the source gives is not in the denominator. NaN on a step without a run.
+
+.. dropdown:: What the columns count
+   :class-container: key-more
+
+   - **Ground and source water.** The net exergy is ``X_bhe_f_out −
+     X_bhe_f_in`` of each row, and 0 where it is negative: a unit that takes heat
+     from ground or water colder than the outdoor air, or puts heat into ground
+     warmer than it, gives exergy up and takes none. Sunlight that a variant puts
+     into the ground counts when the collector absorbs it, and again as the
+     ground's when the heat pump draws on it, so the efficiency of
+     ``GSHPB_STC_ground`` and ``GSHPB_STC_routed`` is a low estimate.
+   - **Collector.** The light is that of every step the collector works in, the
+     part of the step it idles included. A step it does not work in has none.
+   - **PV array.** The light is all the array absorbs, the part whose power is
+     discarded included.
+   - **Dehumidification.** The air's exergy is that of a dry air stream, so the
+     water a wet indoor coil removes is not part of ``X_serv_net [W]``.
+   - **Changing outdoor temperature.** Each row takes its own ``T0 [°C]`` as the
+     dead state. The sum of ``Xst_tank [W]`` over a period is the difference of
+     the tank's exergy at its two ends only if ``T0`` does not change.
+
+:class:`~tmhp.GroundSourceHeatPumpEmpirical` keeps its last step as
+attributes, among them ``X_serv_net``, ``X_grid_fuel`` and ``X_natural_in``.
 
 Keys that appear only in some results
 =====================================
@@ -1343,6 +1426,10 @@ finds both.
 
         dynamic only: GSHPB with ``tank_model="stratified"`` or ``"hybrid"``
       - Top-node, bottom-node and draw-off temperatures of the multi-node tank.
+    * - ``T_tank_w_geomean_start [°C]``, ``T_tank_w_geomean [°C]``
+
+        dynamic only: GSHPB with ``tank_model="stratified"`` or ``"hybrid"``
+      - Geometric mean of the absolute temperature of the tank's water by volume, at the start and the end of the step. With the arithmetic mean ``T_tank_w [°C]`` it gives the exergy of all the nodes.
     * - ``T_ref_cond_sat_l_peak [°C]``
 
         dynamic only: GSHPB with ``tank_model="stratified"`` or ``"hybrid"``
@@ -1464,6 +1551,21 @@ key changed.
             ASHPB
           - ``Xc_ou_hx [W]``, ``X_eff_ou_hx [-]``
           - ASHP's name: the same control volume (refrigerant and outdoor air through the outdoor coil) and the same formula.
+        * - ``X_eff_ref [-]``
+
+            ASHPB, GSHPB, WSHPB
+          - ``X_ratio_ref_to_tank [-]``
+          - The same value. It is a ratio, not an efficiency.
+        * - ``X_eff_sys [-]``
+
+            all models
+          - none
+          - Removed: the exergy efficiency of a system is that of a period (`Exergy efficiency of a period`_).
+        * - ``ex_eff_sys [-]``
+
+            ASHPB, GSHPB with a PV array
+          - none
+          - Removed: the exergy efficiency of a system is that of a period (`Exergy efficiency of a period`_).
         * - ``capacity_ratio [-]``, ``part_load_factor [-]``, ``E_cycling_loss [W]``
 
             ASHP, GSHP; steady only: ASHPB, GSHPB, WSHPB

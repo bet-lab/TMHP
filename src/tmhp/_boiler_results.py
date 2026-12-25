@@ -43,8 +43,8 @@ if TYPE_CHECKING:
 #: Capacity keys on every boiler row, steady and dynamic.
 CAPACITY_KEYS: tuple[str, ...] = ("capacity_clamped", "capacity_binding", "Q_max [W]", "Q_request [W]")
 
-#: Time keys of every boiler dynamic row: the start of the step, as ASHP and GSHP.
-TIME_KEYS: tuple[str, ...] = ("time [s]", "time [h]")
+#: Time keys of every boiler dynamic row: the start of the step and its length, as ASHP and GSHP.
+TIME_KEYS: tuple[str, ...] = ("time [s]", "time [h]", "dt [s]")
 
 _HEAT_KEY = "Q_ref_tank [W]"
 

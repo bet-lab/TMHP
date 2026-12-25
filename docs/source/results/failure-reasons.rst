@@ -360,8 +360,8 @@ values of its own besides ``none``.
 
 .. dropdown:: ``outside_curve_domain`` and ``not_converged``
 
-    Either value leaves the unit off for the step: no heat, compressor or pump
-    power, no load on the borehole, ``COP`` and ``COP_sys`` NaN and
+    Either value leaves the unit off for the step: no heat, compressor, pump or
+    fan power, no load on the borehole, ``COP`` and ``COP_sys`` NaN and
     ``converged == False``.
 
     .. failure-reason:: outside_curve_domain

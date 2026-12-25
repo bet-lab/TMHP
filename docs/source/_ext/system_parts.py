@@ -58,9 +58,9 @@ _KEYS: tuple[tuple[str, str], ...] = (
     ("loop", r"\w+_pmp|\w+_bhe_f\w*|ground_flow\w*|candidate_ground_flow_ratio|pump_\w+|ground_pressure_drop\w*"),
     ("loop", r"flow_\w+"),
     ("source", r"Ts|T_bhe|T_bhe_wall|Q_bhe|R_b_eff|m_dot_borehole|ground_temperature_residual"),
-    ("tank-hx", r"\w*ref_tank|\w*tank_hx\w*|C_w_tank|T_ref_cond_sat_l_peak"),
-    ("draw", r"T_sup_w|\w*_mix(_\w+)?|\w+_tank_w_(in|out)|Q_dhw_\w+"),
-    ("tank", r"T_tank_w(_top|_bottom)?|tank_level|\w+_tank_loss|X\w*_tank|runtime_fraction"),
+    ("tank-hx", r"\w*ref_tank|\w*tank_hx\w*|C_w_tank|T_ref_cond_sat_l_peak|X_ratio_ref_to_tank"),
+    ("draw", r"T_(sup|makeup)_w|X_feed_w|\w*_mix(_\w+)?|\w+_tank_w_(in|out)|Q_dhw_\w+"),
+    ("tank", r"(T_tank_w(_top|_bottom|_geomean)?|tank_level)(_start)?|\w+_tank_loss|X\w*_tank|runtime_fraction"),
 )
 
 

@@ -63,6 +63,15 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._exergy_accounting import (
+    GEOMEAN_END_KEY,
+    GEOMEAN_START_KEY,
+    add_hot_water_service,
+    mains_temperature,
+    net_source_exergy,
+    tank_exergy_storage_rate,
+    write_step_start,
+)
 from ._model_lock import serialized, state_between_solves
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
@@ -144,6 +153,7 @@ from .dynamic_context import (
     determine_tank_refill_flow,
     in_step_stop_reason,
     resolve_step_operation,
+    restores_attributes,
     scale_running_rates,
     step_hp_result,
     tank_mass_energy_residual,
@@ -875,9 +885,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             does not use this grid, and ``t_max_s`` has no effect.
         dt_s [s]
             Time step kept with the g-function at construction. It does not shape the grid or any response;
-            ``analyze_dynamic`` steps with the ``dt_s`` passed to it. Until the first dynamic run it is the step
-            with which ``postprocess_exergy`` turns the tank temperature change into ``Xst_tank [W]``; after a run,
-            that run's step is.
+            ``analyze_dynamic`` steps with the ``dt_s`` passed to it and writes it to each row as ``dt [s]``, which
+            ``postprocess_exergy`` reads.
         ground_coupler
             Ground-response backend, an object with the ``reset(n_steps, time_arr)`` and
             ``wall_temperature_rise(n, time_arr, q_unit)`` methods of :class:`~tmhp.ground_coupling.GroundCoupler`.
@@ -939,9 +948,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             Temperature of the air around the tank. The tank loses ``UA_tank_wall (T_tank - T_sur)``, where
             ``UA_tank_wall`` combines the shell and the insulation (radial conduction through the side wall, plane
             conduction through the top and the bottom) with ``h_o`` outside. It is the value a dynamic run uses
-            when ``analyze_dynamic`` gets no ``T_sur_schedule``. Each step of a run keeps its own value on the
-            model, so a later run without a schedule uses the last step's value. ``analyze_steady`` has no wall
-            loss.
+            when ``analyze_dynamic`` gets no ``T_sur_schedule``; a run with a schedule leaves this value as it is.
+            ``analyze_steady`` has no wall loss.
 
         Tank water level
         ----------------
@@ -2400,10 +2408,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         r["dV_tank_w_in [m3/s]"] = flow_state["dV_tank_w_in"]
         r["dV_tank_w_out [m3/s]"] = flow_state["dV_tank_w_out"]
         r["dV_mix_sup_w_in [m3/s]"] = flow_state["dV_mix_sup_w_in"]
-        r["tank_level [-]"] = 1.0  # lumped capacitance
+        r["tank_level [-]"] = level_solved
 
         if not self.tank_always_full or (self.tank_always_full and self.prevent_simultaneous_flow):
-            r["tank_level [-]"] = level_solved
             r["dV_mix_w_out_unmet [m3/s]"] = flow_state.get("dV_mix_w_out_unmet", 0.0)
 
         if self._tank is not None and self._tank_step is not None:
@@ -3277,6 +3284,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     @serialized
     @dynamic_notice
+    @restores_attributes("T_sur_K")
     def analyze_dynamic(
         self,
         simulation_period_sec: float,
@@ -3297,11 +3305,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         what an earlier run left: the hook :meth:`_reset_run_state` runs first,
         then the borehole temperatures, the ground coupler's pulse history and
         the tank are restored.  Running the same model twice with the same
-        arguments therefore gives the same table, with one exception: without
-        ``T_sur_schedule`` the surroundings temperature is the model's
-        ``T_sur_K``, which each step of a run overwrites, so a run without
-        ``T_sur_schedule`` that follows a run with one uses the surroundings
-        temperature of that run's last step.
+        arguments therefore gives the same table, whatever ran in between.
 
         Parameters
         ----------
@@ -3393,6 +3397,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         # Initialise the multi-node tank profile (uniform at the init temp).
         if self._tank is not None:
             self._tank.reset(T_tank_w_init_C)
+            T_geomean_C = self._tank.T_geomean
             self._tank_step = None
 
         # DHW schedule handling: direct m³/s flow array
@@ -3618,6 +3623,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
             # Assemble step results
             step_record = self._assemble_core_results(ctx, ctrl, T_solved_K, level_next, hp_result, flow_state_final)
+            # A multi-node tank is full whatever ``tank_level_init`` says.
+            write_step_start(step_record, ctx, dt_s, tank_level=None if self._tank is None else 1.0)
+            if self._tank is not None:
+                step_record[GEOMEAN_START_KEY] = T_geomean_C
+                step_record[GEOMEAN_END_KEY] = T_geomean_C = self._tank.T_geomean
             self._augment_results(step_record, ctx, ctrl, sub_states, T_solved_K)
             results_data.append(step_record)
 
@@ -3927,7 +3937,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
         # 2. Exergy flows of the source loop: evaluated at the running state
         # and averaged over the step like the heat and power in the row.
-        X_bhe_in, X_bhe_out, X_ground_in, X_ground_out = source_loop_exergy_flows(df, T0_K)
+        X_bhe_in, X_bhe_out, X_ground_in, X_ground_out = source_loop_exergy_flows(df, T0_K, self.source_fluid)
         # Loop boundary flows (step averages) so the source-side balance can be read from the frame.
         df["X_bhe_f_in [W]"] = X_bhe_in
         df["X_bhe_f_out [W]"] = X_bhe_out
@@ -3959,17 +3969,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         df["X_mix_w_out [W]"] = mixed_water_exergy(df, T0_K)
         df["X_mix_sup_w_in [W]"] = calc_exergy_flow(
             c_w * rho_w * df["dV_mix_sup_w_in [m3/s]"].fillna(0),
-            cu.C2K(df["T_tank_w_in [°C]"]),
+            cu.C2K(mains_temperature(df)),  # the valve's cold side does not pass a preheater
             T0_K,
         )
+        add_hot_water_service(df, T0_K)
 
         df["X_tank_loss [W]"] = df["Q_tank_loss [W]"] * (1 - T0_K / T_tank_K)
 
-        tank_lvl = df["tank_level [-]"].fillna(1.0) if "tank_level [-]" in df.columns else 1.0
-        C_tank_actual = self.C_tank * tank_lvl
-        T_tank_K_prev = T_tank_K.shift(1)
-        df["Xst_tank [W]"] = (1 - T0_K / T_tank_K) * C_tank_actual * (T_tank_K - T_tank_K_prev) / self.dt
-        df.loc[df.index[0], "Xst_tank [W]"] = 0.0
+        df["Xst_tank [W]"] = tank_exergy_storage_rate(df, self.C_tank, T0_K)
 
         import typing
 
@@ -3978,9 +3985,12 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         X_sub_tot_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_tot_add
         X_sub_in_tank_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_in_tank_add
         X_sub_out_tank_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_out_tank_add
+        X_sub_natural_add: typing.Any = 0.0 if sub_exergy is None else sub_exergy.X_natural_add
 
         # Components Destruction
         df["X_tot [W]"] = df["E_cmp [W]"] + df["E_pmp [W]"] + df.get("X_uv [W]", 0.0) + X_sub_tot_add
+        df["X_grid_fuel [W]"] = df["X_tot [W]"]
+        df["X_natural_in [W]"] = net_source_exergy(X_bhe_out, X_bhe_in) + X_sub_natural_add
 
         df["Xc_cmp [W]"] = df["X_cmp [W]"] + df["X_ref_cmp_in [W]"] - df["X_ref_cmp_out [W]"]
         ref_tank_active = Q_ref_tank > 0
@@ -4006,9 +4016,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             df["X_tank_w_out [W]"].fillna(0) + df["X_mix_sup_w_in [W]"].fillna(0) - df["X_mix_w_out [W]"].fillna(0)
         )
 
-        # Efficiency
-        df["X_eff_ref [-]"] = df["X_ref_tank [W]"] / df["X_cmp [W]"].replace(0, np.nan)
-        df["X_eff_sys [-]"] = df["X_ref_tank [W]"] / df["X_tot [W]"].replace(0, np.nan)
+        # Exergy given to the tank per compressor electricity: a ratio, not an efficiency (what the source gives
+        # is not in the denominator).
+        df["X_ratio_ref_to_tank [-]"] = df["X_ref_tank [W]"] / df["X_cmp [W]"].replace(0, np.nan)
 
         return df
 

@@ -1,11 +1,13 @@
 """Guard documentation claims that mirror public model boundaries."""
 
+import hashlib
 import re
 import warnings
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from tests._docs_figures import failure_reason_entries
 from tests._renamed_result_keys import RENAMED_RESULT_KEYS
@@ -513,6 +515,25 @@ def test_the_notices_name_every_font_and_library_of_the_documentation() -> None:
     assert named == {file for folder in ("fonts", "js/lib") for file in (static / folder).iterdir()} - {
         static / "js/lib/D3_BUILD.md"
     }
+
+
+#: The SHA-256 of the changelog section of each tagged version, newest first.
+TAGGED_VERSIONS = {
+    "0.1.0 (2026-12-25)": "1239c8a19575aa07edd36a8452aa687fd78b14934cdb81b176f6cc4236d049a4",
+}
+
+
+def test_the_changelog_of_a_tagged_version_takes_no_new_entries() -> None:
+    """A branch from before a tag merges its entry into the section of that version without a conflict: move it up."""
+    unreleased, *sections = re.split(r"^(?=## \d)", _read("CHANGELOG.md"), flags=re.MULTILINE)
+    assert "## Unreleased\n" in unreleased
+    found = [(text.partition("\n")[0][3:], hashlib.sha256(text.encode()).hexdigest()) for text in sections]
+    assert found == list(TAGGED_VERSIONS.items())
+
+
+def test_the_citation_names_the_newest_tagged_version() -> None:
+    citation = yaml.safe_load(_read("CITATION.cff"))
+    assert f"{citation['version']} ({citation['date-released']})" == next(iter(TAGGED_VERSIONS))
 
 
 def test_readme_module_table_lists_the_public_modules_the_api_reference_documents() -> None:

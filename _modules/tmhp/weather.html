@@ -554,100 +554,127 @@ data-aria-dark="Switch to auto color mode">
 
 </span><span data-line="304">
 </span><span data-line="305">
+</span><span data-line="306"><span class="k">def</span><span class="w"> </span><span class="nf">_local_times</span><span class="p">(</span><span class="n">index</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">,</span> <span class="n">tz</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">:</span>
+</span><span data-line="307"><span class="w">    </span><span class="sd">&quot;&quot;&quot;``index`` with a zone: its own, or the local time of ``tz`` when it has none.&quot;&quot;&quot;</span>
+</span><span data-line="308">    <span class="k">if</span> <span class="n">index</span><span class="o">.</span><span class="n">tz</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="309">        <span class="k">return</span> <span class="n">index</span>
+</span><span data-line="310">    <span class="k">try</span><span class="p">:</span>
+</span><span data-line="311">        <span class="k">return</span> <span class="n">index</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span><span class="n">tz</span><span class="p">)</span>
+</span><span data-line="312">    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>  <span class="c1"># pandas 2 raises pytz&#39;s own errors here, pandas 3 ValueError</span>
+</span><span data-line="313">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="314">            <span class="sa">f</span><span class="s2">&quot;the index of ghi has no time zone and cannot be read as the local time of tz=</span><span class="si">{</span><span class="n">tz</span><span class="si">!r}</span><span class="s2"> (</span><span class="si">{</span><span class="n">err</span><span class="si">}</span><span class="s2">). &quot;</span>
+</span><span data-line="315">            <span class="s2">&quot;Where a clock change skips or repeats a time, data kept in standard time all year need a fixed offset &quot;</span>
+</span><span data-line="316">            <span class="s2">&quot;as tz, such as &#39;Etc/GMT+5&#39; for UTC-5 (the sign is reversed).&quot;</span>
+</span><span data-line="317">        <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">err</span>
+</span><span data-line="318">
+</span><span data-line="319">
 <div class="viewcode-block" id="decompose_ghi_to_poa">
 <a class="viewcode-back" href="../../api/support/demand-weather.html#tmhp.weather.decompose_ghi_to_poa">[docs]</a>
-</span><span data-line="306"><span class="k">def</span><span class="w"> </span><span class="nf">decompose_ghi_to_poa</span><span class="p">(</span>
-</span><span data-line="307">    <span class="n">ghi</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
-</span><span data-line="308">    <span class="n">latitude</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="309">    <span class="n">longitude</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="310">    <span class="n">tilt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="311">    <span class="n">azimuth</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
-</span><span data-line="312">    <span class="n">altitude</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="313">    <span class="n">tz</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;Asia/Seoul&quot;</span><span class="p">,</span>
-</span><span data-line="314">    <span class="n">decomposition</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;erbs&quot;</span><span class="p">,</span>
-</span><span data-line="315">    <span class="n">transposition</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;perez&quot;</span><span class="p">,</span>
-</span><span data-line="316"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
-</span><span data-line="317"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Decompose GHI to POA (Plane of Array) total irradiance.</span>
-</span><span data-line="318">
-</span><span data-line="319"><span class="sd">    Parameters</span>
-</span><span data-line="320"><span class="sd">    ----------</span>
-</span><span data-line="321"><span class="sd">    ghi : np.ndarray or pd.Series</span>
-</span><span data-line="322"><span class="sd">        Global horizontal irradiance timeseries [W/m2]. Must have DatetimeIndex.</span>
-</span><span data-line="323"><span class="sd">    latitude : float</span>
-</span><span data-line="324"><span class="sd">        Location latitude.</span>
-</span><span data-line="325"><span class="sd">    longitude : float</span>
-</span><span data-line="326"><span class="sd">        Location longitude.</span>
-</span><span data-line="327"><span class="sd">    tilt : float</span>
-</span><span data-line="328"><span class="sd">        Surface tilt angle [deg].</span>
-</span><span data-line="329"><span class="sd">    azimuth : float</span>
-</span><span data-line="330"><span class="sd">        Surface azimuth [deg]. 180 is South.</span>
-</span><span data-line="331"><span class="sd">    altitude : float, optional</span>
-</span><span data-line="332"><span class="sd">        Location altitude [m]. Default is 0.</span>
-</span><span data-line="333"><span class="sd">    tz : str, optional</span>
-</span><span data-line="334"><span class="sd">        Timezone. Default is &#39;Asia/Seoul&#39;.</span>
-</span><span data-line="335"><span class="sd">    decomposition : str, optional</span>
-</span><span data-line="336"><span class="sd">        DNI/DHI decomposition model: ``&#39;erbs&#39;`` (default), ``&#39;disc&#39;``,</span>
-</span><span data-line="337"><span class="sd">        ``&#39;dirint&#39;`` or ``&#39;boland&#39;`` (pvlib). Any other name raises</span>
-</span><span data-line="338"><span class="sd">        ``ValueError``.</span>
-</span><span data-line="339"><span class="sd">    transposition : str, optional</span>
-</span><span data-line="340"><span class="sd">        POA transposition model (&#39;perez&#39;, &#39;isotropic&#39;, etc). Default is &#39;perez&#39;.</span>
-</span><span data-line="341">
-</span><span data-line="342"><span class="sd">    Returns</span>
-</span><span data-line="343"><span class="sd">    -------</span>
-</span><span data-line="344"><span class="sd">    pd.DataFrame</span>
-</span><span data-line="345"><span class="sd">        DataFrame with &#39;poa_global&#39;, &#39;poa_direct&#39;, &#39;poa_diffuse&#39; (and pvlib&#39;s</span>
-</span><span data-line="346"><span class="sd">        sky/ground components) plus the decomposed ``&#39;dni&#39;`` and ``&#39;dhi&#39;``,</span>
-</span><span data-line="347"><span class="sd">        which are the ``I_DN_schedule`` / ``I_dH_schedule`` inputs of the</span>
-</span><span data-line="348"><span class="sd">        dynamic models.</span>
-</span><span data-line="349"><span class="sd">    &quot;&quot;&quot;</span>
-</span><span data-line="350">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">):</span>
-</span><span data-line="351">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;ghi must be a pandas Series with DatetimeIndex&quot;</span><span class="p">)</span>
-</span><span data-line="352">    <span class="kn">import</span><span class="w"> </span><span class="nn">pvlib</span>
-</span><span data-line="353">
-</span><span data-line="354">    <span class="n">times</span> <span class="o">=</span> <span class="n">ghi</span><span class="o">.</span><span class="n">index</span>
-</span><span data-line="355">    <span class="n">location</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">location</span><span class="o">.</span><span class="n">Location</span><span class="p">(</span><span class="n">latitude</span><span class="p">,</span> <span class="n">longitude</span><span class="p">,</span> <span class="n">tz</span><span class="p">,</span> <span class="n">altitude</span><span class="p">)</span>
-</span><span data-line="356">
-</span><span data-line="357">    <span class="c1"># 1. Solar position.</span>
-</span><span data-line="358">    <span class="n">solar_position</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">get_solarposition</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
-</span><span data-line="359">    <span class="n">zenith</span> <span class="o">=</span> <span class="n">solar_position</span><span class="p">[</span><span class="s2">&quot;zenith&quot;</span><span class="p">]</span>
-</span><span data-line="360">
-</span><span data-line="361">    <span class="c1"># 2. Decompose GHI into DNI and DHI.</span>
-</span><span data-line="362">    <span class="n">method</span> <span class="o">=</span> <span class="n">decomposition</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-</span><span data-line="363">    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;erbs&quot;</span><span class="p">:</span>
-</span><span data-line="364">        <span class="n">dni_dhi</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">erbs</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">zenith</span><span class="p">,</span> <span class="n">times</span><span class="o">.</span><span class="n">day_of_year</span><span class="p">)</span>
-</span><span data-line="365">        <span class="n">dni</span><span class="p">,</span> <span class="n">dhi</span> <span class="o">=</span> <span class="n">dni_dhi</span><span class="p">[</span><span class="s2">&quot;dni&quot;</span><span class="p">],</span> <span class="n">dni_dhi</span><span class="p">[</span><span class="s2">&quot;dhi&quot;</span><span class="p">]</span>
-</span><span data-line="366">    <span class="k">elif</span> <span class="n">method</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;disc&quot;</span><span class="p">,</span> <span class="s2">&quot;dirint&quot;</span><span class="p">):</span>
-</span><span data-line="367">        <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;disc&quot;</span><span class="p">:</span>
-</span><span data-line="368">            <span class="n">dni</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">disc</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">zenith</span><span class="p">,</span> <span class="n">times</span><span class="p">)[</span><span class="s2">&quot;dni&quot;</span><span class="p">]</span>
-</span><span data-line="369">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="370">            <span class="n">dni</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">dirint</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">zenith</span><span class="p">,</span> <span class="n">times</span><span class="p">)</span>
-</span><span data-line="371">        <span class="n">dni</span> <span class="o">=</span> <span class="n">dni</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
-</span><span data-line="372">        <span class="n">dhi</span> <span class="o">=</span> <span class="p">(</span><span class="n">ghi</span> <span class="o">-</span> <span class="n">dni</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">zenith</span><span class="p">))</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">lower</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">lower</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
-</span><span data-line="373">    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;boland&quot;</span><span class="p">:</span>
-</span><span data-line="374">        <span class="n">dni_dhi</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">boland</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">zenith</span><span class="p">,</span> <span class="n">times</span><span class="p">)</span>
-</span><span data-line="375">        <span class="n">dni</span><span class="p">,</span> <span class="n">dhi</span> <span class="o">=</span> <span class="n">dni_dhi</span><span class="p">[</span><span class="s2">&quot;dni&quot;</span><span class="p">],</span> <span class="n">dni_dhi</span><span class="p">[</span><span class="s2">&quot;dhi&quot;</span><span class="p">]</span>
-</span><span data-line="376">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="377">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;decomposition must be &#39;erbs&#39;, &#39;disc&#39;, &#39;dirint&#39; or &#39;boland&#39;, got </span><span class="si">{</span><span class="n">decomposition</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="320"><span class="k">def</span><span class="w"> </span><span class="nf">decompose_ghi_to_poa</span><span class="p">(</span>
+</span><span data-line="321">    <span class="n">ghi</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">,</span>
+</span><span data-line="322">    <span class="n">latitude</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="323">    <span class="n">longitude</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="324">    <span class="n">tilt</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="325">    <span class="n">azimuth</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+</span><span data-line="326">    <span class="n">altitude</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="327">    <span class="n">tz</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;Asia/Seoul&quot;</span><span class="p">,</span>
+</span><span data-line="328">    <span class="n">decomposition</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;erbs&quot;</span><span class="p">,</span>
+</span><span data-line="329">    <span class="n">transposition</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">&quot;perez&quot;</span><span class="p">,</span>
+</span><span data-line="330"><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+</span><span data-line="331"><span class="w">    </span><span class="sd">&quot;&quot;&quot;Decompose GHI to POA (Plane of Array) total irradiance.</span>
+</span><span data-line="332">
+</span><span data-line="333"><span class="sd">    The sun position is that of the index times. For averages over an interval,</span>
+</span><span data-line="334"><span class="sd">    move the index to the middle of the interval first: hourly averages stamped</span>
+</span><span data-line="335"><span class="sd">    at the start of the hour go in as ``ghi.shift(freq=&quot;30min&quot;)``, those</span>
+</span><span data-line="336"><span class="sd">    stamped at its end as ``ghi.shift(freq=&quot;-30min&quot;)``.</span>
+</span><span data-line="337">
+</span><span data-line="338"><span class="sd">    Parameters</span>
+</span><span data-line="339"><span class="sd">    ----------</span>
+</span><span data-line="340"><span class="sd">    ghi : pd.Series</span>
+</span><span data-line="341"><span class="sd">        Global horizontal irradiance timeseries [W/m2]. Any index but a</span>
+</span><span data-line="342"><span class="sd">        DatetimeIndex raises ``ValueError``.</span>
+</span><span data-line="343"><span class="sd">    latitude : float</span>
+</span><span data-line="344"><span class="sd">        Location latitude.</span>
+</span><span data-line="345"><span class="sd">    longitude : float</span>
+</span><span data-line="346"><span class="sd">        Location longitude.</span>
+</span><span data-line="347"><span class="sd">    tilt : float</span>
+</span><span data-line="348"><span class="sd">        Surface tilt angle [deg].</span>
+</span><span data-line="349"><span class="sd">    azimuth : float</span>
+</span><span data-line="350"><span class="sd">        Surface azimuth [deg]. 180 is South.</span>
+</span><span data-line="351"><span class="sd">    altitude : float, optional</span>
+</span><span data-line="352"><span class="sd">        Location altitude [m]. Default is 0.</span>
+</span><span data-line="353"><span class="sd">    tz : str, optional</span>
+</span><span data-line="354"><span class="sd">        Time zone of an index that has none: its times are read as the local</span>
+</span><span data-line="355"><span class="sd">        time there. An index with a time zone keeps its own. Default is</span>
+</span><span data-line="356"><span class="sd">        &#39;Asia/Seoul&#39;. Data kept in standard time all year where the clocks</span>
+</span><span data-line="357"><span class="sd">        change need a fixed offset, such as ``&#39;Etc/GMT+5&#39;`` for UTC-5 (the sign</span>
+</span><span data-line="358"><span class="sd">        is reversed); a time that the clock change skips or repeats raises</span>
+</span><span data-line="359"><span class="sd">        ``ValueError``.</span>
+</span><span data-line="360"><span class="sd">    decomposition : str, optional</span>
+</span><span data-line="361"><span class="sd">        DNI/DHI decomposition model: ``&#39;erbs&#39;`` (default), ``&#39;disc&#39;``,</span>
+</span><span data-line="362"><span class="sd">        ``&#39;dirint&#39;`` or ``&#39;boland&#39;`` (pvlib). Any other name raises</span>
+</span><span data-line="363"><span class="sd">        ``ValueError``.</span>
+</span><span data-line="364"><span class="sd">    transposition : str, optional</span>
+</span><span data-line="365"><span class="sd">        POA transposition model (&#39;perez&#39;, &#39;isotropic&#39;, etc). Default is &#39;perez&#39;.</span>
+</span><span data-line="366">
+</span><span data-line="367"><span class="sd">    Returns</span>
+</span><span data-line="368"><span class="sd">    -------</span>
+</span><span data-line="369"><span class="sd">    pd.DataFrame</span>
+</span><span data-line="370"><span class="sd">        DataFrame with &#39;poa_global&#39;, &#39;poa_direct&#39;, &#39;poa_diffuse&#39; (and pvlib&#39;s</span>
+</span><span data-line="371"><span class="sd">        sky/ground components) plus the decomposed ``&#39;dni&#39;`` and ``&#39;dhi&#39;``,</span>
+</span><span data-line="372"><span class="sd">        which are the ``I_DN_schedule`` / ``I_dH_schedule`` inputs of the</span>
+</span><span data-line="373"><span class="sd">        dynamic models. Its index is that of ``ghi``.</span>
+</span><span data-line="374"><span class="sd">    &quot;&quot;&quot;</span>
+</span><span data-line="375">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ghi</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DatetimeIndex</span><span class="p">):</span>
+</span><span data-line="376">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;ghi must be a pandas Series with DatetimeIndex&quot;</span><span class="p">)</span>
+</span><span data-line="377">    <span class="kn">import</span><span class="w"> </span><span class="nn">pvlib</span>
 </span><span data-line="378">
-</span><span data-line="379">    <span class="c1"># 3. Transpose to plane-of-array (POA) irradiance.</span>
-</span><span data-line="380">    <span class="n">dni_extra</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">get_extra_radiation</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
-</span><span data-line="381">    <span class="n">airmass</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">get_airmass</span><span class="p">(</span><span class="n">times</span><span class="o">=</span><span class="n">times</span><span class="p">)</span>
-</span><span data-line="382">    <span class="n">poa</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">get_total_irradiance</span><span class="p">(</span>
-</span><span data-line="383">        <span class="n">surface_tilt</span><span class="o">=</span><span class="n">tilt</span><span class="p">,</span>
-</span><span data-line="384">        <span class="n">surface_azimuth</span><span class="o">=</span><span class="n">azimuth</span><span class="p">,</span>
-</span><span data-line="385">        <span class="n">solar_zenith</span><span class="o">=</span><span class="n">zenith</span><span class="p">,</span>
-</span><span data-line="386">        <span class="n">solar_azimuth</span><span class="o">=</span><span class="n">solar_position</span><span class="p">[</span><span class="s2">&quot;azimuth&quot;</span><span class="p">],</span>
-</span><span data-line="387">        <span class="n">dni</span><span class="o">=</span><span class="n">dni</span><span class="p">,</span>
-</span><span data-line="388">        <span class="n">ghi</span><span class="o">=</span><span class="n">ghi</span><span class="p">,</span>
-</span><span data-line="389">        <span class="n">dhi</span><span class="o">=</span><span class="n">dhi</span><span class="p">,</span>
-</span><span data-line="390">        <span class="n">dni_extra</span><span class="o">=</span><span class="n">dni_extra</span><span class="p">,</span>
-</span><span data-line="391">        <span class="n">airmass</span><span class="o">=</span><span class="n">airmass</span><span class="p">[</span><span class="s2">&quot;airmass_absolute&quot;</span><span class="p">],</span>
-</span><span data-line="392">        <span class="n">model</span><span class="o">=</span><span class="n">transposition</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span>
-</span><span data-line="393">    <span class="p">)</span>
-</span><span data-line="394">    <span class="n">poa</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">poa</span><span class="p">)</span>
-</span><span data-line="395">    <span class="n">poa</span><span class="p">[</span><span class="s2">&quot;dni&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">dni</span>
-</span><span data-line="396">    <span class="n">poa</span><span class="p">[</span><span class="s2">&quot;dhi&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">dhi</span>
-</span><span data-line="397">    <span class="k">return</span> <span class="n">poa</span></div>
+</span><span data-line="379">    <span class="n">index</span> <span class="o">=</span> <span class="n">ghi</span><span class="o">.</span><span class="n">index</span>
+</span><span data-line="380">    <span class="n">location</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">location</span><span class="o">.</span><span class="n">Location</span><span class="p">(</span><span class="n">latitude</span><span class="p">,</span> <span class="n">longitude</span><span class="p">,</span> <span class="n">tz</span><span class="p">,</span> <span class="n">altitude</span><span class="p">)</span>
+</span><span data-line="381">    <span class="n">times</span> <span class="o">=</span> <span class="n">_local_times</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="n">location</span><span class="o">.</span><span class="n">tz</span><span class="p">)</span>
+</span><span data-line="382">    <span class="n">ghi</span> <span class="o">=</span> <span class="n">ghi</span><span class="o">.</span><span class="n">set_axis</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
+</span><span data-line="383">
+</span><span data-line="384">    <span class="c1"># 1. Solar position.</span>
+</span><span data-line="385">    <span class="n">solar_position</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">get_solarposition</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
+</span><span data-line="386">    <span class="n">zenith</span> <span class="o">=</span> <span class="n">solar_position</span><span class="p">[</span><span class="s2">&quot;zenith&quot;</span><span class="p">]</span>
+</span><span data-line="387">
+</span><span data-line="388">    <span class="c1"># 2. Decompose GHI into DNI and DHI.</span>
+</span><span data-line="389">    <span class="n">method</span> <span class="o">=</span> <span class="n">decomposition</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span data-line="390">    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;erbs&quot;</span><span class="p">:</span>
+</span><span data-line="391">        <span class="n">dni_dhi</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">erbs</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">zenith</span><span class="p">,</span> <span class="n">times</span><span class="o">.</span><span class="n">day_of_year</span><span class="p">)</span>
+</span><span data-line="392">        <span class="n">dni</span><span class="p">,</span> <span class="n">dhi</span> <span class="o">=</span> <span class="n">dni_dhi</span><span class="p">[</span><span class="s2">&quot;dni&quot;</span><span class="p">],</span> <span class="n">dni_dhi</span><span class="p">[</span><span class="s2">&quot;dhi&quot;</span><span class="p">]</span>
+</span><span data-line="393">    <span class="k">elif</span> <span class="n">method</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;disc&quot;</span><span class="p">,</span> <span class="s2">&quot;dirint&quot;</span><span class="p">):</span>
+</span><span data-line="394">        <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;disc&quot;</span><span class="p">:</span>
+</span><span data-line="395">            <span class="n">dni</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">disc</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">zenith</span><span class="p">,</span> <span class="n">times</span><span class="p">)[</span><span class="s2">&quot;dni&quot;</span><span class="p">]</span>
+</span><span data-line="396">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="397">            <span class="n">dni</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">dirint</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">zenith</span><span class="p">,</span> <span class="n">times</span><span class="p">)</span>
+</span><span data-line="398">        <span class="n">dni</span> <span class="o">=</span> <span class="n">dni</span><span class="o">.</span><span class="n">fillna</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="399">        <span class="n">dhi</span> <span class="o">=</span> <span class="p">(</span><span class="n">ghi</span> <span class="o">-</span> <span class="n">dni</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">zenith</span><span class="p">))</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">lower</span><span class="o">=</span><span class="mf">0.0</span><span class="p">))</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">lower</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="400">    <span class="k">elif</span> <span class="n">method</span> <span class="o">==</span> <span class="s2">&quot;boland&quot;</span><span class="p">:</span>
+</span><span data-line="401">        <span class="n">dni_dhi</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">boland</span><span class="p">(</span><span class="n">ghi</span><span class="p">,</span> <span class="n">zenith</span><span class="p">,</span> <span class="n">times</span><span class="p">)</span>
+</span><span data-line="402">        <span class="n">dni</span><span class="p">,</span> <span class="n">dhi</span> <span class="o">=</span> <span class="n">dni_dhi</span><span class="p">[</span><span class="s2">&quot;dni&quot;</span><span class="p">],</span> <span class="n">dni_dhi</span><span class="p">[</span><span class="s2">&quot;dhi&quot;</span><span class="p">]</span>
+</span><span data-line="403">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="404">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;decomposition must be &#39;erbs&#39;, &#39;disc&#39;, &#39;dirint&#39; or &#39;boland&#39;, got </span><span class="si">{</span><span class="n">decomposition</span><span class="si">!r}</span><span class="s2">&quot;</span><span class="p">)</span>
+</span><span data-line="405">
+</span><span data-line="406">    <span class="c1"># 3. Transpose to plane-of-array (POA) irradiance.</span>
+</span><span data-line="407">    <span class="n">dni_extra</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">get_extra_radiation</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
+</span><span data-line="408">    <span class="n">airmass</span> <span class="o">=</span> <span class="n">location</span><span class="o">.</span><span class="n">get_airmass</span><span class="p">(</span><span class="n">times</span><span class="o">=</span><span class="n">times</span><span class="p">)</span>
+</span><span data-line="409">    <span class="n">poa</span> <span class="o">=</span> <span class="n">pvlib</span><span class="o">.</span><span class="n">irradiance</span><span class="o">.</span><span class="n">get_total_irradiance</span><span class="p">(</span>
+</span><span data-line="410">        <span class="n">surface_tilt</span><span class="o">=</span><span class="n">tilt</span><span class="p">,</span>
+</span><span data-line="411">        <span class="n">surface_azimuth</span><span class="o">=</span><span class="n">azimuth</span><span class="p">,</span>
+</span><span data-line="412">        <span class="n">solar_zenith</span><span class="o">=</span><span class="n">zenith</span><span class="p">,</span>
+</span><span data-line="413">        <span class="n">solar_azimuth</span><span class="o">=</span><span class="n">solar_position</span><span class="p">[</span><span class="s2">&quot;azimuth&quot;</span><span class="p">],</span>
+</span><span data-line="414">        <span class="n">dni</span><span class="o">=</span><span class="n">dni</span><span class="p">,</span>
+</span><span data-line="415">        <span class="n">ghi</span><span class="o">=</span><span class="n">ghi</span><span class="p">,</span>
+</span><span data-line="416">        <span class="n">dhi</span><span class="o">=</span><span class="n">dhi</span><span class="p">,</span>
+</span><span data-line="417">        <span class="n">dni_extra</span><span class="o">=</span><span class="n">dni_extra</span><span class="p">,</span>
+</span><span data-line="418">        <span class="n">airmass</span><span class="o">=</span><span class="n">airmass</span><span class="p">[</span><span class="s2">&quot;airmass_absolute&quot;</span><span class="p">],</span>
+</span><span data-line="419">        <span class="n">model</span><span class="o">=</span><span class="n">transposition</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span>
+</span><span data-line="420">    <span class="p">)</span>
+</span><span data-line="421">    <span class="n">poa</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">poa</span><span class="p">)</span>
+</span><span data-line="422">    <span class="n">poa</span><span class="p">[</span><span class="s2">&quot;dni&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">dni</span>
+</span><span data-line="423">    <span class="n">poa</span><span class="p">[</span><span class="s2">&quot;dhi&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">dhi</span>
+</span><span data-line="424">    <span class="k">return</span> <span class="n">poa</span><span class="o">.</span><span class="n">set_axis</span><span class="p">(</span><span class="n">index</span><span class="p">)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

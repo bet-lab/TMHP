@@ -36,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A 15 kW machine on the default 151 L tank fills the 5 K thermostat band in about 3.5 minutes. With any longer step the tank reaches a bound part-way through a step. The three boilers’ analyze_dynam..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:47:19+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -298,6 +298,14 @@ and hourly results differ from minute results by the inputs, not by the
 controller. A 1-minute step resolves typical hot-water draws; 10–⁠15 min
 steps (common co-simulation exchange intervals) are fine for daily or
 annual energy.</p>
+<p>The PV and battery variants compare the array with the power of the running
+heat pump, for the run-time fraction of the step, and not with the step’s
+average power. Their direct use and grid import therefore change little with
+the step. The time of the run inside the step is not used: it is placed in the
+middle, and several runs in one step count as one. This matters only where the
+battery is full or empty in that step (see <a class="reference internal" href="../../models/solar-and-battery.html"><span class="doc">Solar and battery variants</span></a>):
+an hourly step that holds several runs can then discard more array power than
+short steps do.</p>
 </section>
 <section id="the-bounds-of-the-band">
 <h2>The bounds of the band<a class="headerlink" href="#the-bounds-of-the-band" title="Link to this heading">#</a></h2>
@@ -384,7 +392,7 @@ and lists the causes.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

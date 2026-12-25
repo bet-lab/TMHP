@@ -3926,171 +3926,173 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="3671">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
 </span><span data-line="3672">                <span class="sa">f</span><span class="s2">&quot;T0_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">T0_schedule</span><span class="p">)</span><span class="si">}</span><span class="s2">) != time length (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
 </span><span data-line="3673">            <span class="p">)</span>
-</span><span data-line="3674">        <span class="k">if</span> <span class="n">I_DN_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">I_DN_schedule</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
-</span><span data-line="3675">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="3676">                <span class="sa">f</span><span class="s2">&quot;I_DN_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">I_DN_schedule</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
-</span><span data-line="3677">            <span class="p">)</span>
-</span><span data-line="3678">        <span class="k">if</span> <span class="n">I_dH_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">I_dH_schedule</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
-</span><span data-line="3679">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="3680">                <span class="sa">f</span><span class="s2">&quot;I_dH_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">I_dH_schedule</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
-</span><span data-line="3681">            <span class="p">)</span>
-</span><span data-line="3682">
-</span><span data-line="3683">        <span class="c1"># T_sup_w schedule: fallback to the model&#39;s T_sup_w (a step() overwrites it)</span>
-</span><span data-line="3684">        <span class="k">if</span> <span class="n">T_sup_w_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="3685">            <span class="n">T_sup_w_arr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
-</span><span data-line="3686">                <span class="n">T_sup_w_schedule</span><span class="p">,</span>
-</span><span data-line="3687">                <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-</span><span data-line="3688">            <span class="p">)</span>
-</span><span data-line="3689">            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">T_sup_w_arr</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
-</span><span data-line="3690">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="3691">                    <span class="sa">f</span><span class="s2">&quot;T_sup_w_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">T_sup_w_arr</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
-</span><span data-line="3692">                <span class="p">)</span>
-</span><span data-line="3693">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="3694">            <span class="n">T_sup_w_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">tN</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">T_sup_w</span><span class="p">)</span>
-</span><span data-line="3695">
-</span><span data-line="3696">        <span class="c1"># T_sur schedule: fallback to constructor constant</span>
-</span><span data-line="3697">        <span class="k">if</span> <span class="n">T_sur_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="3698">            <span class="n">T_sur_arr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
-</span><span data-line="3699">                <span class="n">T_sur_schedule</span><span class="p">,</span>
-</span><span data-line="3700">                <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-</span><span data-line="3701">            <span class="p">)</span>
-</span><span data-line="3702">            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">T_sur_arr</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
-</span><span data-line="3703">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="3704">                    <span class="sa">f</span><span class="s2">&quot;T_sur_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">T_sur_arr</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
-</span><span data-line="3705">                <span class="p">)</span>
-</span><span data-line="3706">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="3707">            <span class="n">T_sur_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">tN</span><span class="p">,</span> <span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">T_sur_K</span><span class="p">))</span>
-</span><span data-line="3708">
-</span><span data-line="3709">        <span class="bp">self</span><span class="o">.</span><span class="n">time</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">time</span>
-</span><span data-line="3710">        <span class="bp">self</span><span class="o">.</span><span class="n">dt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">dt_s</span>
-</span><span data-line="3711">
-</span><span data-line="3712">        <span class="c1"># DHW schedule handling: direct m³/s flow array</span>
-</span><span data-line="3713">        <span class="bp">self</span><span class="o">.</span><span class="n">dhw_flow_m3s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
-</span><span data-line="3714">            <span class="n">dhw_usage_schedule</span><span class="p">,</span>
-</span><span data-line="3715">            <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
-</span><span data-line="3716">        <span class="p">)</span>
-</span><span data-line="3717">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dhw_flow_m3s</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
-</span><span data-line="3718">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="3719">                <span class="sa">f</span><span class="s2">&quot;dhw_usage_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dhw_flow_m3s</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
-</span><span data-line="3720">            <span class="p">)</span>
-</span><span data-line="3721">
-</span><span data-line="3722">        <span class="n">results_data</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="3674">        <span class="n">I_DN_schedule</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">I_DN_schedule</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">I_DN_schedule</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+</span><span data-line="3675">        <span class="n">I_dH_schedule</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">I_dH_schedule</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">I_dH_schedule</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+</span><span data-line="3676">        <span class="k">if</span> <span class="n">I_DN_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">I_DN_schedule</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
+</span><span data-line="3677">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="3678">                <span class="sa">f</span><span class="s2">&quot;I_DN_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">I_DN_schedule</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
+</span><span data-line="3679">            <span class="p">)</span>
+</span><span data-line="3680">        <span class="k">if</span> <span class="n">I_dH_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">I_dH_schedule</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
+</span><span data-line="3681">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="3682">                <span class="sa">f</span><span class="s2">&quot;I_dH_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">I_dH_schedule</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
+</span><span data-line="3683">            <span class="p">)</span>
+</span><span data-line="3684">
+</span><span data-line="3685">        <span class="c1"># T_sup_w schedule: fallback to the model&#39;s T_sup_w (a step() overwrites it)</span>
+</span><span data-line="3686">        <span class="k">if</span> <span class="n">T_sup_w_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="3687">            <span class="n">T_sup_w_arr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+</span><span data-line="3688">                <span class="n">T_sup_w_schedule</span><span class="p">,</span>
+</span><span data-line="3689">                <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+</span><span data-line="3690">            <span class="p">)</span>
+</span><span data-line="3691">            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">T_sup_w_arr</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
+</span><span data-line="3692">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="3693">                    <span class="sa">f</span><span class="s2">&quot;T_sup_w_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">T_sup_w_arr</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
+</span><span data-line="3694">                <span class="p">)</span>
+</span><span data-line="3695">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="3696">            <span class="n">T_sup_w_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">tN</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">T_sup_w</span><span class="p">)</span>
+</span><span data-line="3697">
+</span><span data-line="3698">        <span class="c1"># T_sur schedule: fallback to constructor constant</span>
+</span><span data-line="3699">        <span class="k">if</span> <span class="n">T_sur_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="3700">            <span class="n">T_sur_arr</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+</span><span data-line="3701">                <span class="n">T_sur_schedule</span><span class="p">,</span>
+</span><span data-line="3702">                <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+</span><span data-line="3703">            <span class="p">)</span>
+</span><span data-line="3704">            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">T_sur_arr</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
+</span><span data-line="3705">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="3706">                    <span class="sa">f</span><span class="s2">&quot;T_sur_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">T_sur_arr</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
+</span><span data-line="3707">                <span class="p">)</span>
+</span><span data-line="3708">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="3709">            <span class="n">T_sur_arr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">tN</span><span class="p">,</span> <span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">T_sur_K</span><span class="p">))</span>
+</span><span data-line="3710">
+</span><span data-line="3711">        <span class="bp">self</span><span class="o">.</span><span class="n">time</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">time</span>
+</span><span data-line="3712">        <span class="bp">self</span><span class="o">.</span><span class="n">dt</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">dt_s</span>
+</span><span data-line="3713">
+</span><span data-line="3714">        <span class="c1"># DHW schedule handling: direct m³/s flow array</span>
+</span><span data-line="3715">        <span class="bp">self</span><span class="o">.</span><span class="n">dhw_flow_m3s</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+</span><span data-line="3716">            <span class="n">dhw_usage_schedule</span><span class="p">,</span>
+</span><span data-line="3717">            <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+</span><span data-line="3718">        <span class="p">)</span>
+</span><span data-line="3719">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dhw_flow_m3s</span><span class="p">)</span> <span class="o">!=</span> <span class="n">tN</span><span class="p">:</span>
+</span><span data-line="3720">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="3721">                <span class="sa">f</span><span class="s2">&quot;dhw_usage_schedule length (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dhw_flow_m3s</span><span class="p">)</span><span class="si">}</span><span class="s2">) != tN (</span><span class="si">{</span><span class="n">tN</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">,</span>
+</span><span data-line="3722">            <span class="p">)</span>
 </span><span data-line="3723">
-</span><span data-line="3724">        <span class="c1"># STC/PV schedule flags — resolve I_DN/I_dH per step before step()</span>
-</span><span data-line="3725">        <span class="n">_use_solar</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_needs_solar_input</span><span class="p">()</span>
-</span><span data-line="3726">
-</span><span data-line="3727">        <span class="n">state</span><span class="p">:</span> <span class="n">DynamicState</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_initial_state</span><span class="p">(</span><span class="n">T_tank_w_init_C</span><span class="p">,</span> <span class="n">tank_level_init</span><span class="p">)</span>
+</span><span data-line="3724">        <span class="n">results_data</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="3725">
+</span><span data-line="3726">        <span class="c1"># STC/PV schedule flags — resolve I_DN/I_dH per step before step()</span>
+</span><span data-line="3727">        <span class="n">_use_solar</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_needs_solar_input</span><span class="p">()</span>
 </span><span data-line="3728">
-</span><span data-line="3729">        <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">tN</span><span class="p">),</span> <span class="n">desc</span><span class="o">=</span><span class="s2">&quot;ASHPB Simulating&quot;</span><span class="p">):</span>
-</span><span data-line="3730">            <span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="3731">                <span class="s2">&quot;n&quot;</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span>
-</span><span data-line="3732">                <span class="s2">&quot;current_time_s&quot;</span><span class="p">:</span> <span class="n">time</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
-</span><span data-line="3733">                <span class="s2">&quot;T0&quot;</span><span class="p">:</span> <span class="n">T0_schedule</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
-</span><span data-line="3734">                <span class="s2">&quot;dV_mix_w_out&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">dhw_flow_m3s</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
-</span><span data-line="3735">                <span class="s2">&quot;T_sup_w&quot;</span><span class="p">:</span> <span class="n">T_sup_w_arr</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
-</span><span data-line="3736">                <span class="s2">&quot;T_sur&quot;</span><span class="p">:</span> <span class="n">T_sur_arr</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
-</span><span data-line="3737">                <span class="s2">&quot;I_DN&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">I_DN_schedule</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">if</span> <span class="n">_use_solar</span> <span class="ow">and</span> <span class="n">I_DN_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">),</span>
-</span><span data-line="3738">                <span class="s2">&quot;I_dH&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">I_dH_schedule</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">if</span> <span class="n">_use_solar</span> <span class="ow">and</span> <span class="n">I_dH_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">),</span>
-</span><span data-line="3739">            <span class="p">}</span>
-</span><span data-line="3740">            <span class="k">if</span> <span class="n">RH_out_arr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="3741">                <span class="n">inputs</span><span class="p">[</span><span class="s2">&quot;RH_out&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">RH_out_arr</span><span class="p">[</span><span class="n">n</span><span class="p">])</span>
-</span><span data-line="3742">            <span class="n">state</span><span class="p">,</span> <span class="n">r</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">dt_s</span><span class="p">)</span>
-</span><span data-line="3743">            <span class="n">results_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
-</span><span data-line="3744">
-</span><span data-line="3745">        <span class="n">results_df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">results_data</span><span class="p">)</span>
-</span><span data-line="3746">        <span class="n">results_df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_postprocess</span><span class="p">(</span><span class="n">results_df</span><span class="p">)</span>
-</span><span data-line="3747">        <span class="k">if</span> <span class="n">result_save_csv_path</span><span class="p">:</span>
-</span><span data-line="3748">            <span class="n">results_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
-</span><span data-line="3749">                <span class="n">result_save_csv_path</span><span class="p">,</span>
-</span><span data-line="3750">                <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span data-line="3751">            <span class="p">)</span>
-</span><span data-line="3752">        <span class="n">warn_if_dhw_unmet</span><span class="p">(</span><span class="n">results_df</span><span class="p">,</span> <span class="n">dt_s</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">T_mix_w_out_K</span><span class="p">))</span>
-</span><span data-line="3753">        <span class="k">return</span> <span class="n">results_df</span></div>
+</span><span data-line="3729">        <span class="n">state</span><span class="p">:</span> <span class="n">DynamicState</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_initial_state</span><span class="p">(</span><span class="n">T_tank_w_init_C</span><span class="p">,</span> <span class="n">tank_level_init</span><span class="p">)</span>
+</span><span data-line="3730">
+</span><span data-line="3731">        <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">tqdm</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">tN</span><span class="p">),</span> <span class="n">desc</span><span class="o">=</span><span class="s2">&quot;ASHPB Simulating&quot;</span><span class="p">):</span>
+</span><span data-line="3732">            <span class="n">inputs</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="3733">                <span class="s2">&quot;n&quot;</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span>
+</span><span data-line="3734">                <span class="s2">&quot;current_time_s&quot;</span><span class="p">:</span> <span class="n">time</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
+</span><span data-line="3735">                <span class="s2">&quot;T0&quot;</span><span class="p">:</span> <span class="n">T0_schedule</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
+</span><span data-line="3736">                <span class="s2">&quot;dV_mix_w_out&quot;</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">dhw_flow_m3s</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
+</span><span data-line="3737">                <span class="s2">&quot;T_sup_w&quot;</span><span class="p">:</span> <span class="n">T_sup_w_arr</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
+</span><span data-line="3738">                <span class="s2">&quot;T_sur&quot;</span><span class="p">:</span> <span class="n">T_sur_arr</span><span class="p">[</span><span class="n">n</span><span class="p">],</span>
+</span><span data-line="3739">                <span class="s2">&quot;I_DN&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">I_DN_schedule</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">if</span> <span class="n">_use_solar</span> <span class="ow">and</span> <span class="n">I_DN_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">),</span>
+</span><span data-line="3740">                <span class="s2">&quot;I_dH&quot;</span><span class="p">:</span> <span class="p">(</span><span class="n">I_dH_schedule</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="k">if</span> <span class="n">_use_solar</span> <span class="ow">and</span> <span class="n">I_dH_schedule</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">),</span>
+</span><span data-line="3741">            <span class="p">}</span>
+</span><span data-line="3742">            <span class="k">if</span> <span class="n">RH_out_arr</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="3743">                <span class="n">inputs</span><span class="p">[</span><span class="s2">&quot;RH_out&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">RH_out_arr</span><span class="p">[</span><span class="n">n</span><span class="p">])</span>
+</span><span data-line="3744">            <span class="n">state</span><span class="p">,</span> <span class="n">r</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">inputs</span><span class="p">,</span> <span class="n">dt_s</span><span class="p">)</span>
+</span><span data-line="3745">            <span class="n">results_data</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+</span><span data-line="3746">
+</span><span data-line="3747">        <span class="n">results_df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">results_data</span><span class="p">)</span>
+</span><span data-line="3748">        <span class="n">results_df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_postprocess</span><span class="p">(</span><span class="n">results_df</span><span class="p">)</span>
+</span><span data-line="3749">        <span class="k">if</span> <span class="n">result_save_csv_path</span><span class="p">:</span>
+</span><span data-line="3750">            <span class="n">results_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span>
+</span><span data-line="3751">                <span class="n">result_save_csv_path</span><span class="p">,</span>
+</span><span data-line="3752">                <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span data-line="3753">            <span class="p">)</span>
+</span><span data-line="3754">        <span class="n">warn_if_dhw_unmet</span><span class="p">(</span><span class="n">results_df</span><span class="p">,</span> <span class="n">dt_s</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">cu</span><span class="o">.</span><span class="n">K2C</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">T_mix_w_out_K</span><span class="p">))</span>
+</span><span data-line="3755">        <span class="k">return</span> <span class="n">results_df</span></div>
 
-</span><span data-line="3754">
-</span><span data-line="3755">    <span class="c1"># =============================================================</span>
-</span><span data-line="3756">    <span class="c1"># Exergy post-processing (ASHP-specific)</span>
+</span><span data-line="3756">
 </span><span data-line="3757">    <span class="c1"># =============================================================</span>
-</span><span data-line="3758">
+</span><span data-line="3758">    <span class="c1"># Exergy post-processing (ASHP-specific)</span>
+</span><span data-line="3759">    <span class="c1"># =============================================================</span>
+</span><span data-line="3760">
 <div class="viewcode-block" id="AirSourceHeatPumpBoiler.postprocess_exergy">
 <a class="viewcode-back" href="../../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.postprocess_exergy">[docs]</a>
-</span><span data-line="3759">    <span class="k">def</span><span class="w"> </span><span class="nf">postprocess_exergy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
-</span><span data-line="3760"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute ASHP-specific exergy variables.</span>
-</span><span data-line="3761">
-</span><span data-line="3762"><span class="sd">        Owns the full HP exergy topology:</span>
+</span><span data-line="3761">    <span class="k">def</span><span class="w"> </span><span class="nf">postprocess_exergy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">df</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+</span><span data-line="3762"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Compute ASHP-specific exergy variables.</span>
 </span><span data-line="3763">
-</span><span data-line="3764"><span class="sd">        1. Refrigerant state-point exergy (CoolProp)</span>
-</span><span data-line="3765"><span class="sd">        2. Electricity = exergy (compressor, OU fan, UV)</span>
-</span><span data-line="3766"><span class="sd">        3. Air exergy (outdoor unit)</span>
-</span><span data-line="3767"><span class="sd">        4. Heat exchanger Carnot exergy (condenser, evaporator)</span>
-</span><span data-line="3768"><span class="sd">        5. Water exergy (tank inlet/outlet, mixing valve)</span>
-</span><span data-line="3769"><span class="sd">        6. Heat loss exergy, tank stored exergy</span>
-</span><span data-line="3770"><span class="sd">        7. Subsystem exergy via ``calc_exergy()`` protocol</span>
-</span><span data-line="3771"><span class="sd">        8. Component-level exergy destruction</span>
-</span><span data-line="3772"><span class="sd">        9. Exergetic efficiency metrics</span>
-</span><span data-line="3773">
-</span><span data-line="3774"><span class="sd">        Parameters</span>
-</span><span data-line="3775"><span class="sd">        ----------</span>
-</span><span data-line="3776"><span class="sd">        df : pd.DataFrame</span>
-</span><span data-line="3777"><span class="sd">            Result DataFrame from ``analyze_dynamic()``.</span>
-</span><span data-line="3778">
-</span><span data-line="3779"><span class="sd">        Returns</span>
-</span><span data-line="3780"><span class="sd">        -------</span>
-</span><span data-line="3781"><span class="sd">        pd.DataFrame</span>
-</span><span data-line="3782"><span class="sd">            DataFrame with exergy columns appended.</span>
-</span><span data-line="3783"><span class="sd">        &quot;&quot;&quot;</span>
-</span><span data-line="3784">        <span class="k">return</span> <span class="n">_air_exergy</span><span class="o">.</span><span class="n">boiler_exergy</span><span class="p">(</span>
-</span><span data-line="3785">            <span class="n">df</span><span class="p">,</span>
-</span><span data-line="3786">            <span class="n">ref</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ref</span><span class="p">,</span>
-</span><span data-line="3787">            <span class="n">C_tank</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">C_tank</span><span class="p">,</span>
-</span><span data-line="3788">            <span class="n">dt</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dt</span><span class="p">,</span>
-</span><span data-line="3789">            <span class="n">air_heat_capacity_rate</span><span class="o">=</span><span class="n">air_heat_capacity_rate</span><span class="p">,</span>
-</span><span data-line="3790">            <span class="n">mixed_water_exergy</span><span class="o">=</span><span class="n">mixed_water_exergy</span><span class="p">,</span>
-</span><span data-line="3791">            <span class="n">subsystem_exergy</span><span class="o">=</span><span class="k">lambda</span> <span class="n">frame</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">:</span> <span class="n">subsystem_exergy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_subsystems</span><span class="p">,</span> <span class="n">frame</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">),</span>
-</span><span data-line="3792">        <span class="p">)</span></div>
+</span><span data-line="3764"><span class="sd">        Owns the full HP exergy topology:</span>
+</span><span data-line="3765">
+</span><span data-line="3766"><span class="sd">        1. Refrigerant state-point exergy (CoolProp)</span>
+</span><span data-line="3767"><span class="sd">        2. Electricity = exergy (compressor, OU fan, UV)</span>
+</span><span data-line="3768"><span class="sd">        3. Air exergy (outdoor unit)</span>
+</span><span data-line="3769"><span class="sd">        4. Heat exchanger Carnot exergy (condenser, evaporator)</span>
+</span><span data-line="3770"><span class="sd">        5. Water exergy (tank inlet/outlet, mixing valve)</span>
+</span><span data-line="3771"><span class="sd">        6. Heat loss exergy, tank stored exergy</span>
+</span><span data-line="3772"><span class="sd">        7. Subsystem exergy via ``calc_exergy()`` protocol</span>
+</span><span data-line="3773"><span class="sd">        8. Component-level exergy destruction</span>
+</span><span data-line="3774"><span class="sd">        9. Exergetic efficiency metrics</span>
+</span><span data-line="3775">
+</span><span data-line="3776"><span class="sd">        Parameters</span>
+</span><span data-line="3777"><span class="sd">        ----------</span>
+</span><span data-line="3778"><span class="sd">        df : pd.DataFrame</span>
+</span><span data-line="3779"><span class="sd">            Result DataFrame from ``analyze_dynamic()``.</span>
+</span><span data-line="3780">
+</span><span data-line="3781"><span class="sd">        Returns</span>
+</span><span data-line="3782"><span class="sd">        -------</span>
+</span><span data-line="3783"><span class="sd">        pd.DataFrame</span>
+</span><span data-line="3784"><span class="sd">            DataFrame with exergy columns appended.</span>
+</span><span data-line="3785"><span class="sd">        &quot;&quot;&quot;</span>
+</span><span data-line="3786">        <span class="k">return</span> <span class="n">_air_exergy</span><span class="o">.</span><span class="n">boiler_exergy</span><span class="p">(</span>
+</span><span data-line="3787">            <span class="n">df</span><span class="p">,</span>
+</span><span data-line="3788">            <span class="n">ref</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ref</span><span class="p">,</span>
+</span><span data-line="3789">            <span class="n">C_tank</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">C_tank</span><span class="p">,</span>
+</span><span data-line="3790">            <span class="n">dt</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dt</span><span class="p">,</span>
+</span><span data-line="3791">            <span class="n">air_heat_capacity_rate</span><span class="o">=</span><span class="n">air_heat_capacity_rate</span><span class="p">,</span>
+</span><span data-line="3792">            <span class="n">mixed_water_exergy</span><span class="o">=</span><span class="n">mixed_water_exergy</span><span class="p">,</span>
+</span><span data-line="3793">            <span class="n">subsystem_exergy</span><span class="o">=</span><span class="k">lambda</span> <span class="n">frame</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">:</span> <span class="n">subsystem_exergy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_subsystems</span><span class="p">,</span> <span class="n">frame</span><span class="p">,</span> <span class="n">T0_K</span><span class="p">),</span>
+</span><span data-line="3794">        <span class="p">)</span></div>
 
-</span><span data-line="3793">
-</span><span data-line="3794">    <span class="c1"># =============================================================</span>
-</span><span data-line="3795">    <span class="c1"># Standard-condition check</span>
+</span><span data-line="3795">
 </span><span data-line="3796">    <span class="c1"># =============================================================</span>
-</span><span data-line="3797">
+</span><span data-line="3797">    <span class="c1"># Standard-condition check</span>
+</span><span data-line="3798">    <span class="c1"># =============================================================</span>
+</span><span data-line="3799">
 <div class="viewcode-block" id="AirSourceHeatPumpBoiler.operating_range">
 <a class="viewcode-back" href="../../api/models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler.operating_range">[docs]</a>
-</span><span data-line="3798">    <span class="k">def</span><span class="w"> </span><span class="nf">operating_range</span><span class="p">(</span>
-</span><span data-line="3799">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="3800">        <span class="n">conditions</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">StandardCondition</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="3801">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="3802">        <span class="n">sink_offset_K</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="3803">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
-</span><span data-line="3804"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Solve standard rating conditions and tabulate whether the heat pump runs at each.</span>
-</span><span data-line="3805">
-</span><span data-line="3806"><span class="sd">        Call this before a simulation to solve the cycle at each condition.</span>
-</span><span data-line="3807"><span class="sd">        Each row shows whether the compressor runs and meets the request,</span>
-</span><span data-line="3808"><span class="sd">        delivers a reduced duty or stays off. It includes ``failure_reason``,</span>
-</span><span data-line="3809"><span class="sd">        ``cop_sys [-]`` and a description of the limit. No</span>
-</span><span data-line="3810"><span class="sd">        :class:`~tmhp.OperatingLimitWarning` is issued and the model is not</span>
-</span><span data-line="3811"><span class="sd">        changed.</span>
-</span><span data-line="3812">
-</span><span data-line="3813"><span class="sd">        Parameters</span>
-</span><span data-line="3814"><span class="sd">        ----------</span>
-</span><span data-line="3815"><span class="sd">        conditions : iterable of StandardCondition, optional</span>
-</span><span data-line="3816"><span class="sd">            Conditions to solve; :data:`tmhp.standard_conditions.AIR_TO_WATER`</span>
-</span><span data-line="3817"><span class="sd">            (A7/W35 ... A-15/W55 at the nameplate duty) when omitted.</span>
-</span><span data-line="3818"><span class="sd">            A condition names the water leaving the heat pump; it is solved with</span>
-</span><span data-line="3819"><span class="sd">            the water entering the condenser below it by the temperature rise of</span>
-</span><span data-line="3820"><span class="sd">            the rating (:mod:`tmhp.standard_conditions`), the table&#39;s ``T_tank_w [°C]``.</span>
-</span><span data-line="3821"><span class="sd">        sink_offset_K : float, optional</span>
-</span><span data-line="3822"><span class="sd">            The water enters this far below each condition&#39;s leaving water [K],</span>
-</span><span data-line="3823"><span class="sd">            at the rated circulation flow, instead (0: the tank water at the</span>
-</span><span data-line="3824"><span class="sd">            named temperature, a stricter point). ``None``: the EN 14511 rise.</span>
-</span><span data-line="3825">
-</span><span data-line="3826"><span class="sd">        Returns</span>
-</span><span data-line="3827"><span class="sd">        -------</span>
-</span><span data-line="3828"><span class="sd">        pd.DataFrame</span>
-</span><span data-line="3829"><span class="sd">            Columns :data:`tmhp.standard_conditions.COLUMNS`; see</span>
-</span><span data-line="3830"><span class="sd">            :func:`tmhp.standard_conditions.operating_range`.</span>
-</span><span data-line="3831"><span class="sd">        &quot;&quot;&quot;</span>
-</span><span data-line="3832">        <span class="k">return</span> <span class="n">_operating_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;air_to_water&quot;</span><span class="p">,</span> <span class="n">conditions</span><span class="p">,</span> <span class="n">sink_offset_K</span><span class="o">=</span><span class="n">sink_offset_K</span><span class="p">)</span></div>
+</span><span data-line="3800">    <span class="k">def</span><span class="w"> </span><span class="nf">operating_range</span><span class="p">(</span>
+</span><span data-line="3801">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="3802">        <span class="n">conditions</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">StandardCondition</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="3803">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="3804">        <span class="n">sink_offset_K</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="3805">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+</span><span data-line="3806"><span class="w">        </span><span class="sd">&quot;&quot;&quot;Solve standard rating conditions and tabulate whether the heat pump runs at each.</span>
+</span><span data-line="3807">
+</span><span data-line="3808"><span class="sd">        Call this before a simulation to solve the cycle at each condition.</span>
+</span><span data-line="3809"><span class="sd">        Each row shows whether the compressor runs and meets the request,</span>
+</span><span data-line="3810"><span class="sd">        delivers a reduced duty or stays off. It includes ``failure_reason``,</span>
+</span><span data-line="3811"><span class="sd">        ``cop_sys [-]`` and a description of the limit. No</span>
+</span><span data-line="3812"><span class="sd">        :class:`~tmhp.OperatingLimitWarning` is issued and the model is not</span>
+</span><span data-line="3813"><span class="sd">        changed.</span>
+</span><span data-line="3814">
+</span><span data-line="3815"><span class="sd">        Parameters</span>
+</span><span data-line="3816"><span class="sd">        ----------</span>
+</span><span data-line="3817"><span class="sd">        conditions : iterable of StandardCondition, optional</span>
+</span><span data-line="3818"><span class="sd">            Conditions to solve; :data:`tmhp.standard_conditions.AIR_TO_WATER`</span>
+</span><span data-line="3819"><span class="sd">            (A7/W35 ... A-15/W55 at the nameplate duty) when omitted.</span>
+</span><span data-line="3820"><span class="sd">            A condition names the water leaving the heat pump; it is solved with</span>
+</span><span data-line="3821"><span class="sd">            the water entering the condenser below it by the temperature rise of</span>
+</span><span data-line="3822"><span class="sd">            the rating (:mod:`tmhp.standard_conditions`), the table&#39;s ``T_tank_w [°C]``.</span>
+</span><span data-line="3823"><span class="sd">        sink_offset_K : float, optional</span>
+</span><span data-line="3824"><span class="sd">            The water enters this far below each condition&#39;s leaving water [K],</span>
+</span><span data-line="3825"><span class="sd">            at the rated circulation flow, instead (0: the tank water at the</span>
+</span><span data-line="3826"><span class="sd">            named temperature, a stricter point). ``None``: the EN 14511 rise.</span>
+</span><span data-line="3827">
+</span><span data-line="3828"><span class="sd">        Returns</span>
+</span><span data-line="3829"><span class="sd">        -------</span>
+</span><span data-line="3830"><span class="sd">        pd.DataFrame</span>
+</span><span data-line="3831"><span class="sd">            Columns :data:`tmhp.standard_conditions.COLUMNS`; see</span>
+</span><span data-line="3832"><span class="sd">            :func:`tmhp.standard_conditions.operating_range`.</span>
+</span><span data-line="3833"><span class="sd">        &quot;&quot;&quot;</span>
+</span><span data-line="3834">        <span class="k">return</span> <span class="n">_operating_range</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">&quot;air_to_water&quot;</span><span class="p">,</span> <span class="n">conditions</span><span class="p">,</span> <span class="n">sink_offset_K</span><span class="o">=</span><span class="n">sink_offset_K</span><span class="p">)</span></div>
 </div>
 
 </span></pre></div>

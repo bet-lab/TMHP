@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Outdoor-air temperature utilities and domestic hot water demand profiles consumed by the dynamic simulation entry points. Weather: tmhp.weather Weather data processing and irradiance calculations. ..." />
 
-    <meta property="article:modified_time" content="2026-12-20T05:59:11+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:47:19+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -302,16 +302,26 @@ irradiance (GHI, e.g. KMA data) is split into DNI and DHI with
 <span class="sig-name descname"><span class="pre">decompose_<wbr/>ghi_<wbr/>to_<wbr/>poa</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ghi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">latitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">longitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tilt</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">altitude</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Asia/Seoul'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decomposition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'erbs'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">transposition</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'perez'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/weather.html#decompose_ghi_to_poa"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.weather.decompose_ghi_to_poa" title="Link to this definition">#</a></dt>
 <dd><p>Decompose GHI to POA (Plane of Array) total irradiance.</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
+<p>The sun position is that of the index times. For averages over an interval,
+move the index to the middle of the interval first: hourly averages stamped
+at the start of the hour go in as <code class="docutils literal notranslate"><span class="pre">ghi.shift(freq=&quot;30min&quot;)</span></code>, those
+stamped at its end as <code class="docutils literal notranslate"><span class="pre">ghi.shift(freq=&quot;-30min&quot;)</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>ghi</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></span>) – Global horizontal irradiance timeseries [W/⁠m2]. Must have DatetimeIndex.</p></li>
+<li><p><strong>ghi</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Series</span></code></span>) – Global horizontal irradiance timeseries [W/⁠m2]. Any index but a
+DatetimeIndex raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
 <li><p><strong>latitude</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Location latitude.</p></li>
 <li><p><strong>longitude</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Location longitude.</p></li>
 <li><p><strong>tilt</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Surface tilt angle [deg].</p></li>
 <li><p><strong>azimuth</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Surface azimuth [deg]. 180 is South.</p></li>
 <li><p><strong>altitude</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Location altitude [m]. Default is 0.</p></li>
-<li><p><strong>tz</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – Timezone. Default is ‘Asia/Seoul’.</p></li>
+<li><p><strong>tz</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – Time zone of an index that has none: its times are read as the local
+time there. An index with a time zone keeps its own. Default is
+‘Asia/Seoul’. Data kept in standard time all year where the clocks
+change need a fixed offset, such as <code class="docutils literal notranslate"><span class="pre">'Etc/GMT+5'</span></code> for UTC-5 (the sign
+is reversed); a time that the clock change skips or repeats raises
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
 <li><p><strong>decomposition</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – DNI/DHI decomposition model: <code class="docutils literal notranslate"><span class="pre">'erbs'</span></code> (default), <code class="docutils literal notranslate"><span class="pre">'disc'</span></code>,
 <code class="docutils literal notranslate"><span class="pre">'dirint'</span></code> or <code class="docutils literal notranslate"><span class="pre">'boland'</span></code> (pvlib). Any other name raises
 <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></li>
@@ -322,7 +332,7 @@ irradiance (GHI, e.g. KMA data) is split into DNI and DHI with
 <dd class="field-even"><p>DataFrame with ‘poa_global’, ‘poa_direct’, ‘poa_diffuse’ (and pvlib’s
 sky/ground components) plus the decomposed <code class="docutils literal notranslate"><span class="pre">'dni'</span></code> and <code class="docutils literal notranslate"><span class="pre">'dhi'</span></code>,
 which are the <code class="docutils literal notranslate"><span class="pre">I_DN_schedule</span></code> / <code class="docutils literal notranslate"><span class="pre">I_dH_schedule</span></code> inputs of the
-dynamic models.</p>
+dynamic models. Its index is that of <code class="docutils literal notranslate"><span class="pre">ghi</span></code>.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Data<wbr/>Frame</span></code></span></p>
@@ -716,7 +726,7 @@ columns.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 20, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

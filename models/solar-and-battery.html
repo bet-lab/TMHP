@@ -36,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="Add a solar thermal collector, or a photovoltaic (PV) array with a battery, to an ASHPB (air-to-water) or a GSHPB. Each variant is a subclass of its base boiler: it takes the base boiler’s argument..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:47:19+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -369,8 +369,8 @@ is a 1 kWh battery that starts empty.</p></li>
 <li><p>Set the site and the clock on the collector or the array. Without
 <code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and <code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> the sun is placed for
 Seoul. <code class="docutils literal notranslate"><span class="pre">start_time</span></code> is the local time of simulation second 0: set it
-to the first timestamp of your weather data, at local midnight. The
-clock window of the preheat, ground and routed collectors
+to the beginning of the first interval of your weather data, at local
+midnight. The clock window of the preheat, ground and routed collectors
 (<code class="docutils literal notranslate"><span class="pre">preheat_start_hour</span></code> to <code class="docutils literal notranslate"><span class="pre">preheat_end_hour</span></code>) counts hours from
 second 0, not from <code class="docutils literal notranslate"><span class="pre">start_time</span></code>.</p></li>
 <li><p>Pass the component and any argument of the base boiler as keywords,
@@ -442,12 +442,22 @@ with outdoor air at 5 °C and a tank that starts at 50 °C. At noon and at
 <p>The boiler uses 5.23 kWh (<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>). The array produces 5.59 kWh
 (<code class="docutils literal notranslate"><span class="pre">E_pv_out</span> <span class="pre">[W]</span></code>), mostly while the heat pump is off: the heat pump runs
 at midnight to charge the cold tank, and during and just after the draws
-at noon and at 19:00. Only 0.30 kWh of the array output goes
+at noon and at 19:00. Only 0.20 kWh of the array output goes
 straight to the inverter (<code class="docutils literal notranslate"><span class="pre">E_pv_to_inv</span> <span class="pre">[W]</span></code>). The battery is full
 before noon and charges again in the afternoon; it covers the start of
-each draw and is empty before the draw ends. The grid supplies the remaining 3.41 kWh
-(<code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code>). There is no grid export, so 2.89 kWh of array
-output is discarded (<code class="docutils literal notranslate"><span class="pre">E_dump</span> <span class="pre">[W]</span></code>).</p>
+each draw and is empty before the draw ends. At noon it then gives the
+heat pump the little that the array charges between two runs. The grid
+supplies the remaining 3.44 kWh (<code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code>). There is no grid
+export, so 2.92 kWh of array output is discarded (<code class="docutils literal notranslate"><span class="pre">E_dump</span> <span class="pre">[W]</span></code>).</p>
+<p>A step the heat pump runs part of is split at the run. The array and the
+battery serve the running load for the time it runs, taken as the middle of
+the step; for the rest of the step the array charges the battery. The row
+holds the averages, so one step can both charge and discharge the battery.
+In hourly steps, with the inputs averaged over each hour, the same day sends
+0.18 kWh straight to the inverter and takes 3.38 kWh from the grid. Two things
+still differ. The draw spread over an hour changes when the heat pump runs and
+for how long, and the battery then follows the sun and the load of an hour
+instead of five minutes.</p>
 </section>
 <section id="gshpb-with-a-routed-collector">
 <h2>GSHPB with a routed collector<a class="headerlink" href="#gshpb-with-a-routed-collector" title="Link to this heading">#</a></h2>
@@ -627,7 +637,7 @@ in <a class="reference internal" href="../api/support/subsystems.html"><span cla
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

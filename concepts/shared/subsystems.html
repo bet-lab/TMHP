@@ -36,7 +36,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="A solar thermal collector adds heat to the tank or to the ground, an array with a battery supplies part of the electricity, and a UV lamp adds a small load. Each follows a rule of its own, apart fr..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:47:19+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -310,10 +310,21 @@ option of the base boilers (<code class="docutils literal notranslate"><span cla
 <code class="docutils literal notranslate"><span class="pre">I_dH_schedule</span></code>, the <strong>diffuse-horizontal</strong> irradiance. Collector and array turn them
 to their own plane, so they are not to be added up beforehand. Measured
 global-horizontal data are split first with <a class="reference internal" href="../../api/support/demand-weather.html#tmhp.weather.decompose_ghi_to_poa" title="tmhp.weather.decompose_ghi_to_poa"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>weather.<wbr class="in-text"/>decompose_<wbr class="in-text"/>ghi_<wbr class="in-text"/>to_<wbr class="in-text"/>poa()</span></code></a>,
-whose <code class="docutils literal notranslate"><span class="pre">dni</span></code> and <code class="docutils literal notranslate"><span class="pre">dhi</span></code> columns are these two series.</p>
-<p>Set <code class="docutils literal notranslate"><span class="pre">start_time</span></code> to the first timestamp of the weather data, at local midnight, and
-<code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and <code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> to the site: the position of the sun
-follows from them. The default is Seoul at 00:00 on 20 March.</p>
+whose <code class="docutils literal notranslate"><span class="pre">dni</span></code> and <code class="docutils literal notranslate"><span class="pre">dhi</span></code> columns are these two series. It reads times without a time
+zone as local time in its <code class="docutils literal notranslate"><span class="pre">tz</span></code>, and takes the sun at the index times. Averages over an
+interval therefore go in with the index at the middle of the interval; for hourly
+averages stamped at the start of the hour (<code class="docutils literal notranslate"><span class="pre">&quot;-30min&quot;</span></code> when stamped at its end):</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp.weather</span><span class="w"> </span><span class="kn">import</span> <span class="n">decompose_ghi_to_poa</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="n">hours</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">date_range</span><span class="p">(</span><span class="s2">&quot;2026-03-20 09:00&quot;</span><span class="p">,</span> <span class="n">periods</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">freq</span><span class="o">=</span><span class="s2">&quot;h&quot;</span><span class="p">)</span>  <span class="c1"># local time, Seoul</span>
+</span><span data-line="5"><span class="n">ghi</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">([</span><span class="mf">520.0</span><span class="p">,</span> <span class="mf">670.0</span><span class="p">,</span> <span class="mf">750.0</span><span class="p">,</span> <span class="mf">760.0</span><span class="p">],</span> <span class="n">index</span><span class="o">=</span><span class="n">hours</span><span class="p">)</span>      <span class="c1"># hourly averages [W/m²]</span>
+</span><span data-line="6"><span class="n">poa</span> <span class="o">=</span> <span class="n">decompose_ghi_to_poa</span><span class="p">(</span><span class="n">ghi</span><span class="o">.</span><span class="n">shift</span><span class="p">(</span><span class="n">freq</span><span class="o">=</span><span class="s2">&quot;30min&quot;</span><span class="p">),</span> <span class="mf">37.57</span><span class="p">,</span> <span class="mf">126.98</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mf">35.0</span><span class="p">,</span> <span class="n">azimuth</span><span class="o">=</span><span class="mf">180.0</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>Set <code class="docutils literal notranslate"><span class="pre">start_time</span></code> to the beginning of the first interval of the weather data, at local
+midnight, and <code class="docutils literal notranslate"><span class="pre">latitude</span></code>, <code class="docutils literal notranslate"><span class="pre">longitude</span></code> and <code class="docutils literal notranslate"><span class="pre">utc_offset_h</span></code> to the site: the position
+of the sun follows from them. The default is Seoul at 00:00 on 20 March.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The collector equation, its default coefficients, and the clock</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -483,12 +494,13 @@ outside; with both inside it is 1.0.</p>
 </section>
 <section id="solar-power-and-a-battery">
 <span id="pv-ess"></span><h2>Solar power and a battery<a class="headerlink" href="#solar-power-and-a-battery" title="Link to this heading">#</a></h2>
-<figure aria-label="A clear day of an ASHPB with a 10 m² array, for a battery of 8 kWh and one of 1 kWh. The array delivers 8.9 kWh, nearly all of it while the boiler is off. The large battery stores 8.1 kWh and serves most of the evening run. The small one is full before 10:00, and 6.8 kWh are discarded." class="tmhp-chart" data-chart="run-chart" data-src="../../_static/data/figures/pv-battery-day.json?v=0eccf36d" id="ashpb-pv-ess-balance" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The day’s energy</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The day’s energy"><table><thead><tr><th scope="col">Battery</th><th scope="col">Energy</th><th scope="col">kWh</th></tr></thead><tbody><tr><td>8 kWh</td><td>Array output</td><td>8.89</td></tr><tr><td>8 kWh</td><td>To the boiler</td><td>0.36</td></tr><tr><td>8 kWh</td><td>Into the battery</td><td>8.08</td></tr><tr><td>8 kWh</td><td>Discarded</td><td>0.00</td></tr><tr><td>8 kWh</td><td>Loss of the charge controller</td><td>0.44</td></tr><tr><td>8 kWh</td><td>Load of the boiler</td><td>15.85</td></tr><tr><td>8 kWh</td><td>From the inverter</td><td>5.88</td></tr><tr><td>8 kWh</td><td>From the grid</td><td>9.97</td></tr><tr><td>1 kWh</td><td>Array output</td><td>8.89</td></tr><tr><td>1 kWh</td><td>To the boiler</td><td>0.36</td></tr><tr><td>1 kWh</td><td>Into the battery</td><td>1.25</td></tr><tr><td>1 kWh</td><td>Discarded</td><td>6.84</td></tr><tr><td>1 kWh</td><td>Loss of the charge controller</td><td>0.44</td></tr><tr><td>1 kWh</td><td>Load of the boiler</td><td>15.85</td></tr><tr><td>1 kWh</td><td>From the inverter</td><td>1.22</td></tr><tr><td>1 kWh</td><td>From the grid</td><td>14.63</td></tr></tbody></table></div></details><figcaption><p>A clear day of an ASHPB with a 10 m² array and two draws, at 7:00 and 20:00. The
+<figure aria-label="A clear day of an ASHPB with a 10 m² array, for a battery of 8 kWh and one of 1 kWh. The array delivers 8.9 kWh, nearly all of it while the boiler is off. The large battery stores 8.2 kWh and serves most of the evening run. The small one is full before 10:00, and 6.8 kWh are discarded." class="tmhp-chart" data-chart="run-chart" data-src="../../_static/data/figures/pv-battery-day.json?v=932ed97e" id="ashpb-pv-ess-balance" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The day’s energy</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The day’s energy"><table><thead><tr><th scope="col">Battery</th><th scope="col">Energy</th><th scope="col">kWh</th></tr></thead><tbody><tr><td>8 kWh</td><td>Array output</td><td>8.89</td></tr><tr><td>8 kWh</td><td>To the boiler</td><td>0.20</td></tr><tr><td>8 kWh</td><td>Into the battery</td><td>8.25</td></tr><tr><td>8 kWh</td><td>Discarded</td><td>0.00</td></tr><tr><td>8 kWh</td><td>Loss of the charge controller</td><td>0.44</td></tr><tr><td>8 kWh</td><td>Load of the boiler</td><td>15.85</td></tr><tr><td>8 kWh</td><td>From the inverter</td><td>5.85</td></tr><tr><td>8 kWh</td><td>From the grid</td><td>10.00</td></tr><tr><td>1 kWh</td><td>Array output</td><td>8.89</td></tr><tr><td>1 kWh</td><td>To the boiler</td><td>0.20</td></tr><tr><td>1 kWh</td><td>Into the battery</td><td>1.42</td></tr><tr><td>1 kWh</td><td>Discarded</td><td>6.83</td></tr><tr><td>1 kWh</td><td>Loss of the charge controller</td><td>0.44</td></tr><tr><td>1 kWh</td><td>Load of the boiler</td><td>15.85</td></tr><tr><td>1 kWh</td><td>From the inverter</td><td>1.19</td></tr><tr><td>1 kWh</td><td>From the grid</td><td>14.66</td></tr></tbody></table></div></details><figcaption><p>A clear day of an ASHPB with a 10 m² array and two draws, at 7:00 and 20:00. The
 array is far weaker than the running boiler and works while the boiler
 rests, so the battery decides how much of its power is used. The 1 kWh battery is the
 default.</p>
 </figcaption></figure>
-<p>At each step the array serves the boiler first. What it has left charges the battery, and
+<p>The array serves the boiler first: the running heat pump for the part of the step it runs,
+and a UV lamp for the whole step. What it has left charges the battery, and
 what the battery cannot take is discarded (<code class="docutils literal notranslate"><span class="pre">E_dump</span> <span class="pre">[W]</span></code>): <strong>nothing is sold to the
 grid</strong>. When the array is short, the battery discharges, and the grid supplies the
 rest. Every loss is a result, so each step closes, in W:</p>
@@ -562,7 +574,7 @@ lamp <code class="docutils literal notranslate"><span class="pre">E_uv</span></c
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -35,7 +35,7 @@
 <meta property="og:image:alt" content="TMHP source and sink family matrix" />
 <meta name="description" content="For a worked example, see the ASHPB guide. The solar and battery variants inherit the simulation methods of AirSourceHeatPumpBoiler. analyze_steady() analyze_dynamic() step() Result keys AirSourceH..." />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T12:47:19+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1890,7 +1890,8 @@ the subsystems are pure physics):</p>
 <ol class="arabic simple">
 <li><p>PV generation  → <code class="docutils literal notranslate"><span class="pre">pv.calc_performance()</span></code> (array output <code class="docutils literal notranslate"><span class="pre">E_pv_out</span></code>, then the
 charge controller: <code class="docutils literal notranslate"><span class="pre">E_ctrl_out</span> <span class="pre">=</span> <span class="pre">eta_ctrl</span> <span class="pre">·</span> <span class="pre">E_pv_out</span></code>)</p></li>
-<li><p>DC routing of <code class="docutils literal notranslate"><span class="pre">E_ctrl_out</span></code>:</p>
+<li><p>DC routing of <code class="docutils literal notranslate"><span class="pre">E_ctrl_out</span></code>, against the load while the heat pump runs and against
+the load while it rests (<code class="docutils literal notranslate"><span class="pre">runtime_fraction</span> <span class="pre">[-]</span></code>), averaged over the step:</p>
 <ul class="simple">
 <li><p>PV surplus → <code class="docutils literal notranslate"><span class="pre">ess.charge()</span></code>; leftover → dump</p></li>
 <li><p>PV deficit → <code class="docutils literal notranslate"><span class="pre">ess.discharge()</span></code>; leftover → grid import</p></li>
@@ -2032,7 +2033,7 @@ and battery variants accept the older names in the same way.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

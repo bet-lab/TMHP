@@ -55,8 +55,8 @@ average power. Their direct use and grid import therefore change little with
 the step. The time of the run inside the step is not used: it is placed in the
 middle, and several runs in one step count as one. This matters only where the
 battery is full or empty in that step (see :doc:`/models/solar-and-battery`):
-with frequent draws and a small battery, a long step discards more array power
-than short ones.
+an hourly step that holds several runs can then discard more array power than
+short steps do.
 
 The bounds of the band
 ======================

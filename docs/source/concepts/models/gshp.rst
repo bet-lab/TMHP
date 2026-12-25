@@ -291,8 +291,14 @@ the load.
    * ``COP`` is 0 when the unit is idle.
    * The entering water is the mean fluid temperature minus half the temperature change
      of the loop.
-   * The refrigerant temperatures of the exergy terms are 3 K from the ground fluid and
-     15 K from the room air.
+   * The refrigerant temperatures of the exergy terms are 3 K beyond the loop water and
+     15 K from the room air. On the ground side that is above the warmer end of the loop
+     in cooling and below its colder end in heating: the water leaving the heat pump,
+     ``T_f_in``, at all but very small heating loads.
+   * The curves take the entering water at the rated flow. A flow far below the design
+     (4 L/min for 12 kW of cooling, where the loop water warms by about 50 K) puts the
+     refrigerant beyond what their COP can reach, and ``X_c_r`` is negative.
+   * A unit that does not run draws no power, the fan's included.
    * The indoor airflow ``dV_a`` carries the served heat across a 10 K change at the
      density of the room air. The design airflow of the fan curve is that change in
      15 °C standard air at the rated capacity.

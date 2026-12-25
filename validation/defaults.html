@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Where the defaults come from - TMHP</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Compressor efficiency maps" href="compressor-maps.html" /><link rel="prev" title="Part-load behaviour" href="part-load.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Where the defaults come from - TMHP</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Compressor efficiency maps" href="compressor-maps.html" /><link rel="prev" title="Part-load behaviour" href="part-load.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/validation/defaults.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -13,9 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=f0be54cd" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=384e5942" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=77724f0e" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b266acc8" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/chart.css?v=81e341ff" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,11 +32,12 @@
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/defaults.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
 <meta property="og:description" content="Give a model a capacity and a refrigerant and it sizes its own heat exchangers, compressor and fans. This page gives the rule behind each size and how far a real machine can lie from it. A size you..." />
-<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
-<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
+<meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
 <meta name="description" content="Give a model a capacity and a refrigerant and it sizes its own heat exchangers, compressor and fans. This page gives the rule behind each size and how far a real machine can lie from it. A size you..." />
+<meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-25T12:47:19+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T13:26:41+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -546,41 +547,41 @@ at least three product lines and two manufacturers.</p>
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Exchanger and role</p></th>
-<th class="head"><p>Fixed leaving approach</p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">∝</span> <span class="pre">duty</span></code></p></th>
-<th class="head"><p>Fixed <code class="docutils literal notranslate"><span class="pre">ITD</span></code></p></th>
+<th class="head number"><p>Fixed leaving approach</p></th>
+<th class="head number"><p><code class="docutils literal notranslate"><span class="pre">UA</span> <span class="pre">∝</span> <span class="pre">duty</span></code></p></th>
+<th class="head number"><p>Fixed <code class="docutils literal notranslate"><span class="pre">ITD</span></code></p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Outdoor coil, condensing</p></td>
-<td><p>1.63 K</p></td>
-<td><p>1.96 K</p></td>
-<td><p>3.13 K</p></td>
+<td class="number"><p>1.63 K</p></td>
+<td class="number"><p>1.96 K</p></td>
+<td class="number"><p>3.13 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Outdoor coil, evaporating</p></td>
-<td><p>1.37 K</p></td>
-<td><p>1.49 K</p></td>
-<td><p>1.84 K</p></td>
+<td class="number"><p>1.37 K</p></td>
+<td class="number"><p>1.49 K</p></td>
+<td class="number"><p>1.84 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Plate condenser of air-to-water units</p></td>
-<td><p>1.17 K</p></td>
-<td><p>1.53 K</p></td>
-<td><p>2.22 K</p></td>
+<td class="number"><p>1.17 K</p></td>
+<td class="number"><p>1.53 K</p></td>
+<td class="number"><p>2.22 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Coaxial source exchanger, evaporating</p></td>
-<td><p>1.58 K</p></td>
-<td><p>1.61 K</p></td>
-<td><p>1.99 K</p></td>
+<td class="number"><p>1.58 K</p></td>
+<td class="number"><p>1.61 K</p></td>
+<td class="number"><p>1.99 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Coaxial source exchanger, condensing</p></td>
-<td><p>2.87 K</p></td>
-<td><p>3.14 K</p></td>
-<td><p>4.73 K</p></td>
+<td class="number"><p>2.87 K</p></td>
+<td class="number"><p>3.14 K</p></td>
+<td class="number"><p>4.73 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Water-to-air indoor coil, condensing</p></td>
-<td><p>2.72 K</p></td>
-<td><p>2.83 K</p></td>
-<td><p>3.73 K</p></td>
+<td class="number"><p>2.72 K</p></td>
+<td class="number"><p>2.83 K</p></td>
+<td class="number"><p>3.73 K</p></td>
 </tr>
 </tbody>
 </table>
@@ -606,7 +607,7 @@ can reach.</p>
 <th class="head"><p>Used for</p></th>
 <th class="head"><p>Rows / product lines / manufacturers</p></th>
 <th class="head"><p>Leaving approach, median (p10–p90)</p></th>
-<th class="head"><p>Inlet difference, median</p></th>
+<th class="head number"><p>Inlet difference, median</p></th>
 </tr>
 </thead>
 <tbody>
@@ -614,38 +615,38 @@ can reach.</p>
 <td><p>ASHP <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
 <td><p>120 / 11 / 4</p></td>
 <td><p>2.73 K (0.9–3.9)</p></td>
-<td><p>9.4 K</p></td>
+<td class="number"><p>9.4 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Outdoor coil, evaporating</p></td>
 <td><p>ASHP <code class="docutils literal notranslate"><span class="pre">UA_ou_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, ASHPB <code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code></p></td>
 <td><p>87 / 8 / 2</p></td>
 <td><p>2.82 K (2.0–4.5)</p></td>
-<td><p>6.8 K</p></td>
+<td class="number"><p>6.8 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Plate condenser of air-to-water units</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> of the three boilers</p></td>
 <td><p>20 / 3 / 2</p></td>
 <td><p>2.01 K (0.7–3.3)</p></td>
-<td><p>7.0 K</p></td>
+<td class="number"><p>7.0 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Coaxial source exchanger, condensing</p></td>
 <td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_ground_rated</span></code></p></td>
 <td><p>117 / 5 / 2</p></td>
 <td><p>4.06 K (1.6–6.5)</p></td>
-<td><p>10.2 K</p></td>
+<td class="number"><p>10.2 K</p></td>
 </tr>
 <tr class="row-even"><td><p>Coaxial source exchanger, evaporating</p></td>
 <td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_ground_<wbr class="in-cell"/>evap_<wbr class="in-cell"/>rated</span></code>, GSHPB <code class="docutils literal notranslate"><span class="pre">UA_ground</span></code>,
 WSHPB <code class="docutils literal notranslate"><span class="pre">UA_water</span></code></p></td>
 <td><p>118 / 5 / 2</p></td>
 <td><p>3.47 K (1.0–6.6)</p></td>
-<td><p>7.7 K</p></td>
+<td class="number"><p>7.7 K</p></td>
 </tr>
 <tr class="row-odd"><td><p>Water-to-air indoor coil, condensing</p></td>
 <td><p>GSHP <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code></p></td>
 <td><p>113 / 5 / 2</p></td>
 <td><p>2.79 K (1.5–6.6)</p></td>
-<td><p>15.9 K</p></td>
+<td class="number"><p>15.9 K</p></td>
 </tr>
 </tbody>
 </table>
@@ -777,21 +778,21 @@ speed of 42 rev/⁠s, and</p>
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Nameplate</p></th>
-<th class="head"><p>R32</p></th>
-<th class="head"><p>R290</p></th>
-<th class="head"><p>R410A</p></th>
+<th class="head number"><p>R32</p></th>
+<th class="head number"><p>R290</p></th>
+<th class="head number"><p>R410A</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>9 kW</p></td>
-<td><p>33.6 rev/⁠s</p></td>
-<td><p>32.8</p></td>
-<td><p>36.2</p></td>
+<td class="number"><p>33.6 rev/⁠s</p></td>
+<td class="number"><p>32.8 rev/⁠s</p></td>
+<td class="number"><p>36.2 rev/⁠s</p></td>
 </tr>
 <tr class="row-odd"><td><p>12 kW</p></td>
-<td><p>44.9</p></td>
-<td><p>43.7</p></td>
-<td><p>48.3</p></td>
+<td class="number"><p>44.9 rev/⁠s</p></td>
+<td class="number"><p>43.7 rev/⁠s</p></td>
+<td class="number"><p>48.3 rev/⁠s</p></td>
 </tr>
 </tbody>
 </table>
@@ -851,64 +852,64 @@ kW, the result m³/⁠s).</p>
 <tr class="row-odd"><th class="head"><p>Input left out</p></th>
 <th class="head"><p>Law [m³/⁠s]</p></th>
 <th class="head"><p>Rows / families / manufacturers</p></th>
-<th class="head"><p>Capacity [kW]</p></th>
-<th class="head"><p>Family hold-out MAPE</p></th>
+<th class="head number"><p>Capacity [kW]</p></th>
+<th class="head number"><p>Family hold-out MAPE</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>ASHP outdoor, cooling-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.1084·Q</span> <span class="pre">+</span> <span class="pre">0.1776</span></code></p></td>
 <td><p>128 / 31 / 4</p></td>
-<td><p>1.5–13.6</p></td>
-<td><p>14.5 %</p></td>
+<td class="number"><p>1.5–13.6</p></td>
+<td class="number"><p>14.5 %</p></td>
 </tr>
 <tr class="row-odd"><td><p>ASHP outdoor, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.1224·Q</span></code></p></td>
 <td><p>125 / 30 / 4</p></td>
-<td><p>2.0–16.0</p></td>
-<td><p>16.4 %</p></td>
+<td class="number"><p>2.0–16.0</p></td>
+<td class="number"><p>16.4 %</p></td>
 </tr>
 <tr class="row-even"><td><p>ASHP indoor wall-mounted, cooling-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0320·Q</span> <span class="pre">+</span> <span class="pre">0.1035</span></code></p></td>
 <td><p>130 / 38 / 5</p></td>
-<td><p>1.5–9.7</p></td>
-<td><p>12.9 %</p></td>
+<td class="number"><p>1.5–9.7</p></td>
+<td class="number"><p>12.9 %</p></td>
 </tr>
 <tr class="row-odd"><td><p>ASHP indoor wall-mounted, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0312·Q</span> <span class="pre">+</span> <span class="pre">0.0950</span></code></p></td>
 <td><p>131 / 37 / 5</p></td>
-<td><p>2.0–11.2</p></td>
-<td><p>12.4 %</p></td>
+<td class="number"><p>2.0–11.2</p></td>
+<td class="number"><p>12.4 %</p></td>
 </tr>
 <tr class="row-even"><td><p>ASHP indoor floor-standing, cooling-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0425·Q</span></code></p></td>
 <td><p>26 / 7 / 3</p></td>
-<td><p>2.4–13.6</p></td>
-<td><p>12.8 %</p></td>
+<td class="number"><p>2.4–13.6</p></td>
+<td class="number"><p>12.8 %</p></td>
 </tr>
 <tr class="row-odd"><td><p>ASHP indoor floor-standing, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0330·Q</span> <span class="pre">+</span> <span class="pre">0.0402</span></code></p></td>
 <td><p>26 / 7 / 3</p></td>
-<td><p>3.2–16.0</p></td>
-<td><p>10.9 %</p></td>
+<td class="number"><p>3.2–16.0</p></td>
+<td class="number"><p>10.9 %</p></td>
 </tr>
 <tr class="row-even"><td><p>GSHP indoor, cooling-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0491·Q</span> <span class="pre">+</span> <span class="pre">0.1305</span></code></p></td>
 <td><p>52 / 7 / 4</p></td>
-<td><p>4.7–21.6</p></td>
-<td><p>9.6 %</p></td>
+<td class="number"><p>4.7–21.6</p></td>
+<td class="number"><p>9.6 %</p></td>
 </tr>
 <tr class="row-odd"><td><p>GSHP indoor, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.1158·Q^0.824</span></code></p></td>
 <td><p>52 / 7 / 4</p></td>
-<td><p>3.4–16.9</p></td>
-<td><p>8.2 %</p></td>
+<td class="number"><p>3.4–16.9</p></td>
+<td class="number"><p>8.2 %</p></td>
 </tr>
 <tr class="row-even"><td><p>ASHPB outdoor, heating-rated</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0.0864·Q</span> <span class="pre">+</span> <span class="pre">0.2208</span></code></p></td>
 <td><p>59 / 13 / 6</p></td>
-<td><p>3.0–16.0</p></td>
-<td><p>20.2 %</p></td>
+<td class="number"><p>3.0–16.0</p></td>
+<td class="number"><p>20.2 %</p></td>
 </tr>
 </tbody>
 </table>
@@ -1063,7 +1064,7 @@ comparison that chose the axes</em>). The other folders under
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=432f0990"></script>
       <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

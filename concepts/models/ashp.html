@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ASHP theory - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="GSHP theory" href="gshp.html" /><link rel="prev" title="WSHPB theory" href="wshpb.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ASHP theory - TMHP</title><link rel="shortcut icon" href="../../_static/favicon.png"/><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="GSHP theory" href="gshp.html" /><link rel="prev" title="WSHPB theory" href="wshpb.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/models/ashp.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -13,9 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=77724f0e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=b266acc8" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/chart.css?v=81e341ff" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,9 +32,10 @@
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/models/ashp.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
 <meta property="og:description" content="For each operating point,(air-to-air) finds the refrigerant cycle that delivers the requested heat with the least electricity for the compressor and both fans. A request beyond the range of the uni..." />
-<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
-<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
+<meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
 <meta name="description" content="For each operating point,(air-to-air) finds the refrigerant cycle that delivers the requested heat with the least electricity for the compressor and both fans. A request beyond the range of the uni..." />
+<meta name="twitter:card" content="summary_large_image" />
 
     <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
   </head>
@@ -584,68 +585,68 @@ coil is warmer, and less of the 4 kW is sensible cooling: <code class="docutils
 <thead>
 <tr class="row-odd"><th class="head"><p>Room humidity</p></th>
 <th class="head"><p>Dew point [°C]</p></th>
-<th class="head"><p>Tₑ [°C]</p></th>
+<th class="head number"><p>Tₑ [°C]</p></th>
 <th class="head"><p>Sensible / latent [W]</p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">SHR_iu</span></code></p></th>
-<th class="head"><p>Water [kg/⁠h]</p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">E_tot</span></code> [W]</p></th>
-<th class="head"><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span></code></p></th>
+<th class="head number"><p><code class="docutils literal notranslate"><span class="pre">SHR_iu</span></code></p></th>
+<th class="head number"><p>Water [kg/⁠h]</p></th>
+<th class="head number"><p><code class="docutils literal notranslate"><span class="pre">E_tot</span></code> [W]</p></th>
+<th class="head number"><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span></code></p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>none, 0.3</p></td>
 <td><p>– / 8.0</p></td>
-<td><p>10.8</p></td>
+<td class="number"><p>10.8</p></td>
 <td><p>4000 / 0</p></td>
-<td><p>1.00</p></td>
-<td><p>0</p></td>
-<td><p>997</p></td>
-<td><p>3.99</p></td>
+<td class="number"><p>1.00</p></td>
+<td class="number"><p>0</p></td>
+<td class="number"><p>997</p></td>
+<td class="number"><p>3.99</p></td>
 </tr>
 <tr class="row-odd"><td><p>0.4</p></td>
 <td><p>12.3</p></td>
-<td><p>11.7</p></td>
+<td class="number"><p>11.7</p></td>
 <td><p>3790 / 210</p></td>
-<td><p>0.95</p></td>
-<td><p>0.31</p></td>
-<td><p>972</p></td>
-<td><p>4.09</p></td>
+<td class="number"><p>0.95</p></td>
+<td class="number"><p>0.31</p></td>
+<td class="number"><p>972</p></td>
+<td class="number"><p>4.09</p></td>
 </tr>
 <tr class="row-even"><td><p>0.5</p></td>
 <td><p>15.7</p></td>
-<td><p>13.9</p></td>
+<td class="number"><p>13.9</p></td>
 <td><p>3241 / 759</p></td>
-<td><p>0.81</p></td>
-<td><p>1.11</p></td>
-<td><p>909</p></td>
-<td><p>4.37</p></td>
+<td class="number"><p>0.81</p></td>
+<td class="number"><p>1.11</p></td>
+<td class="number"><p>909</p></td>
+<td class="number"><p>4.37</p></td>
 </tr>
 <tr class="row-odd"><td><p>0.6</p></td>
 <td><p>18.6</p></td>
-<td><p>16.0</p></td>
+<td class="number"><p>16.0</p></td>
 <td><p>2730 / 1270</p></td>
-<td><p>0.68</p></td>
-<td><p>1.86</p></td>
-<td><p>854</p></td>
-<td><p>4.66</p></td>
+<td class="number"><p>0.68</p></td>
+<td class="number"><p>1.86</p></td>
+<td class="number"><p>854</p></td>
+<td class="number"><p>4.66</p></td>
 </tr>
 <tr class="row-even"><td><p>0.7</p></td>
 <td><p>21.1</p></td>
-<td><p>17.9</p></td>
+<td class="number"><p>17.9</p></td>
 <td><p>2253 / 1747</p></td>
-<td><p>0.56</p></td>
-<td><p>2.56</p></td>
-<td><p>805</p></td>
-<td><p>4.94</p></td>
+<td class="number"><p>0.56</p></td>
+<td class="number"><p>2.56</p></td>
+<td class="number"><p>805</p></td>
+<td class="number"><p>4.94</p></td>
 </tr>
 <tr class="row-odd"><td><p>0.8</p></td>
 <td><p>23.3</p></td>
-<td><p>19.7</p></td>
+<td class="number"><p>19.7</p></td>
 <td><p>1807 / 2193</p></td>
-<td><p>0.45</p></td>
-<td><p>3.22</p></td>
-<td><p>760</p></td>
-<td><p>5.23</p></td>
+<td class="number"><p>0.45</p></td>
+<td class="number"><p>3.22</p></td>
+<td class="number"><p>760</p></td>
+<td class="number"><p>5.23</p></td>
 </tr>
 </tbody>
 </table>
@@ -852,36 +853,36 @@ can do, not a prediction of a controller:</p>
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Fan flows</p></th>
-<th class="head"><p>Cooling 2 kW</p></th>
-<th class="head"><p>Heating 2 kW</p></th>
-<th class="head"><p>Cooling 4 kW</p></th>
-<th class="head"><p>Heating 4 kW</p></th>
+<th class="head number"><p>Cooling 2 kW</p></th>
+<th class="head number"><p>Heating 2 kW</p></th>
+<th class="head number"><p>Cooling 4 kW</p></th>
+<th class="head number"><p>Heating 4 kW</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Least power (the model)</p></td>
-<td><p>5.28</p></td>
-<td><p>5.59</p></td>
-<td><p>3.99</p></td>
-<td><p>4.72</p></td>
+<td class="number"><p>5.28</p></td>
+<td class="number"><p>5.59</p></td>
+<td class="number"><p>3.99</p></td>
+<td class="number"><p>4.72</p></td>
 </tr>
 <tr class="row-odd"><td><p>Indoor fan held at 70 % of its largest flow</p></td>
-<td><p>5.00</p></td>
-<td><p>5.36</p></td>
-<td><p>3.35</p></td>
-<td><p>4.18</p></td>
+<td class="number"><p>5.00</p></td>
+<td class="number"><p>5.36</p></td>
+<td class="number"><p>3.35</p></td>
+<td class="number"><p>4.18</p></td>
 </tr>
 <tr class="row-even"><td><p>Indoor fan held at 50 %</p></td>
-<td><p>4.44</p></td>
-<td><p>4.90</p></td>
-<td><p>2.65</p></td>
-<td><p>3.54</p></td>
+<td class="number"><p>4.44</p></td>
+<td class="number"><p>4.90</p></td>
+<td class="number"><p>2.65</p></td>
+<td class="number"><p>3.54</p></td>
 </tr>
 <tr class="row-odd"><td><p>Both fans held at their largest flow</p></td>
-<td><p>5.00</p></td>
-<td><p>5.07</p></td>
-<td><p>3.99</p></td>
-<td><p>4.65</p></td>
+<td class="number"><p>5.00</p></td>
+<td class="number"><p>5.07</p></td>
+<td class="number"><p>3.99</p></td>
+<td class="number"><p>4.65</p></td>
 </tr>
 </tbody>
 </table>
@@ -1192,7 +1193,7 @@ on to larger duties.</p>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=432f0990"></script>
       <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

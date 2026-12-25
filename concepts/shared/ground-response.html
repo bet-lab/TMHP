@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Ground response - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Bore fields and pipe configurations" href="bore-fields.html" /><link rel="prev" title="Fans" href="fans.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Ground response - TMHP</title><link rel="shortcut icon" href="../../_static/favicon.png"/><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Bore fields and pipe configurations" href="bore-fields.html" /><link rel="prev" title="Fans" href="fans.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/shared/ground-response.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -13,9 +13,9 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/chart.css?v=d3f505fe" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=77724f0e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=b266acc8" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/chart.css?v=81e341ff" />
     <link rel="stylesheet" type="text/css" href="../../_static/css/drawing.css?v=865f0b15" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,11 +33,12 @@
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/ground-response.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
 <meta property="og:description" content="The ground-source models ( Ground-source heat pump boiler (GSHPB), Ground-source heat pump (GSHP)) turn the heat they take from the ground into the temperature of the fluid that comes back. They st..." />
-<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
-<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
+<meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
 <meta name="description" content="The ground-source models ( Ground-source heat pump boiler (GSHPB), Ground-source heat pump (GSHP)) turn the heat they take from the ground into the temperature of the fluid that comes back. They st..." />
+<meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T13:26:41+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -651,9 +652,9 @@ the first instant: 70 % of the steady model’s drop for a compressor that runs
 (<code class="docutils literal notranslate"><span class="pre">preview_<wbr class="in-text"/>wall_<wbr class="in-text"/>temperature_<wbr class="in-text"/>rise(n,</span> <span class="pre">time,</span> <span class="pre">q_run,</span> <span class="pre">window_s=f</span> <span class="pre">*</span> <span class="pre">dt)</span></code>):</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[\bar T_{out,run} = T_s - \sum_{i&lt;n} \Delta q_i\, \bar K(t_n - t_i;\, f \Delta t)
-    - (q'_{run} - q'_{n-1})\, \bar K(0;\, f \Delta t)
-    - q'_{run} \left(R_b^* - \frac{H}{2 \dot m c_p}\right),\]</div>
+\[\begin{split}\bar T_{out,run} = T_s &amp;- \sum_{i&lt;n} \Delta q_i\, \bar K(t_n - t_i;\, f \Delta t)
+    - (q'_{run} - q'_{n-1})\, \bar K(0;\, f \Delta t) \\
+    &amp;- q'_{run} \left(R_b^* - \frac{H}{2 \dot m c_p}\right),\end{split}\]</div>
 </div>
 <p class="sd-card-text">with <span class="math notranslate nohighlight">\(\bar K(\tau; w)\)</span> the mean of the kernel over <span class="math notranslate nohighlight">\([\tau, \tau +
 w]\)</span>. The running fluid is then continuous in <span class="math notranslate nohighlight">\(f\)</span>: it tends to the fluid
@@ -696,7 +697,7 @@ model for vertical ground loop heat exchangers. <em>ASHRAE Transactions</em>, 10
 </section>
 <div class="moved-sections" hidden><a href="../../validation/ground-response.html" tabindex="-1"><span class="moved-anchor" id="checks" data-hash=""></span><span class="moved-anchor" id="id4" data-hash="ground-response-part-step-error"></span><span class="moved-anchor" id="id5" data-hash="ground-response-checks-chart"></span><span class="moved-anchor" id="id6" data-hash="ground-response-checks-chart"></span><span class="moved-anchor" id="id7" data-hash="ground-response-checks-chart"></span></a><a href="bore-fields.html" tabindex="-1"><span class="moved-anchor" id="bore-fields-and-pipe-configurations" data-hash=""></span><span class="moved-anchor" id="id13" data-hash="borehole-resistance-by-pipe"></span><span class="moved-anchor" id="id14" data-hash="ground-fields-chart"></span><span class="moved-anchor" id="id17" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -763,7 +764,7 @@ model for vertical ground loop heat exchangers. <em>ASHRAE Transactions</em>, 10
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=432f0990"></script>
       <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

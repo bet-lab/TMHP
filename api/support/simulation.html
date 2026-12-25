@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Simulation helpers - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Integrations" href="integrations.html" /><link rel="prev" title="Subsystems" href="subsystems.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Simulation helpers - TMHP</title><link rel="shortcut icon" href="../../_static/favicon.png"/><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Integrations" href="integrations.html" /><link rel="prev" title="Subsystems" href="subsystems.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/api/support/simulation.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=77724f0e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=b266acc8" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -31,11 +31,12 @@
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/support/simulation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
 <meta property="og:description" content="Per-step state, energy / exergy helpers, and summary tables of a dynamic run. The print_* functions of tmhp.simulation_summary print their tables to stdout when you call them with a result frame; n..." />
-<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
-<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
+<meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
 <meta name="description" content="Per-step state, energy / exergy helpers, and summary tables of a dynamic run. The print_* functions of tmhp.simulation_summary print their tables to stdout when you call them with a result frame; n..." />
+<meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T13:26:41+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -3654,8 +3655,7 @@ the fixed losses grow linearly in the frost point to their full size
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
 \[ \begin{align}\begin{aligned}s &amp;= \min\left(1,\;
-    \frac{\max(0,\, T_{fp} - T_{coil})}{\min(\Delta T_{band},\, -T_{coil})}\right)\\t_{frac} &amp;= \frac{\max(0, \Delta\omega)}{\max(0, \Delta\omega) + 0.01446}\\\text{capacity multiplier} &amp;= (1 - 0.125\,s)(1 - t_{frac}), \qquad
-\text{power multiplier} = (1 - 0.046\,s)(1 - t_{frac})\end{aligned}\end{align} \]</div>
+    \frac{\max(0,\, T_{fp} - T_{coil})}{\min(\Delta T_{band},\, -T_{coil})}\right)\\t_{frac} &amp;= \frac{\max(0, \Delta\omega)}{\max(0, \Delta\omega) + 0.01446}\\\text{capacity multiplier} &amp;= (1 - 0.125\,s)(1 - t_{frac})\\\text{power multiplier} &amp;= (1 - 0.046\,s)(1 - t_{frac})\end{aligned}\end{align} \]</div>
 </div>
 <p>No measurement fixes the width; 3 K (<a class="reference internal" href="#tmhp.defrost.FROST_POINT_BAND_K" title="tmhp.defrost.FROST_POINT_BAND_K"><code class="xref py py-data docutils literal notranslate"><span class="pre">FROST_POINT_BAND_K</span></code></a>) was the
 default before #280. The band ends at 0 degC whatever its width, and a coil
@@ -4428,8 +4428,8 @@ caller who wants every point reported says so with the standard filter:</p>
 </span></pre></div>
 </div>
 <p>Python’s own once-per-location memory is not relied on: it is cleared every
-time any code enters <code class="docutils literal notranslate"><span class="pre">warnings.catch_warnings()</span></code>, which the solvers (and
-NumPy, SciPy, pandas) do all the time.</p>
+time any code enters <code class="docutils literal notranslate"><span class="pre">warnings.catch_warnings()</span></code>, which NumPy,
+SciPy and pandas do.</p>
 </details>
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.operating_limits.LIMITS">
@@ -5095,7 +5095,7 @@ was called but did not run, or ran below the request.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 25, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -5158,7 +5158,7 @@ was called but did not run, or ran below the request.</p>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=432f0990"></script>
       <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

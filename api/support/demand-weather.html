@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Demand &amp; weather - TMHP</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Subsystems" href="subsystems.html" /><link rel="prev" title="Heat transfer &amp; exchangers" href="heat-transfer.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Demand &amp; weather - TMHP</title><link rel="shortcut icon" href="../../_static/favicon.png"/><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="Subsystems" href="subsystems.html" /><link rel="prev" title="Heat transfer &amp; exchangers" href="heat-transfer.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/api/support/demand-weather.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -13,8 +13,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/togglebutton.css?v=9c3e77be" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=f0be54cd" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=384e5942" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=77724f0e" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/integration-diagrams.css?v=b266acc8" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -31,11 +31,12 @@
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/api/support/demand-weather.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
 <meta property="og:description" content="Outdoor-air temperature utilities and domestic hot water demand profiles consumed by the dynamic simulation entry points. Weather: tmhp.weather Weather data processing and irradiance calculations. ..." />
-<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg" />
-<meta property="og:image:alt" content="TMHP source and sink family matrix" />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
+<meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
 <meta name="description" content="Outdoor-air temperature utilities and domestic hot water demand profiles consumed by the dynamic simulation entry points. Weather: tmhp.weather Weather data processing and irradiance calculations. ..." />
+<meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-25T12:47:19+00:00" />
+    <meta property="article:modified_time" content="2026-12-25T13:26:41+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -497,15 +498,22 @@ compressor that did not run or ran below the request.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.dhw.build_dhw_usage_ratio">
-<span class="sig-name descname"><span class="pre">build_<wbr/>dhw_<wbr/>usage_<wbr/>ratio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_array</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#build_dhw_usage_ratio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.build_dhw_usage_ratio" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">build_<wbr/>dhw_<wbr/>usage_<wbr/>ratio</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entries</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">t_array</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt_s</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/dhw.html#build_dhw_usage_ratio"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.dhw.build_dhw_usage_ratio" title="Link to this definition">#</a></dt>
 <dd><p>Build schedule ratio array from schedule entries for each timestep.</p>
-<details class="api-fold"><summary>Parameters and return value</summary>
+<details class="api-fold"><summary>Parameters, return value and errors</summary>
+<p>Give <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> for the draw of a dynamic run: each value is then the mean
+over the step that starts at <code class="docutils literal notranslate"><span class="pre">t_array</span></code>, so the drawn volume does not
+depend on the step length. Without it each value is the fraction at the
+instant <code class="docutils literal notranslate"><span class="pre">t_array</span></code>, and an entry between two step starts is missed.</p>
+<p>Where entries overlap, the largest fraction counts.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>entries</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]]</span>) – Schedule entry list. Each item is (start_str, end_str, frac) with
-times in hours, hours:minutes or hours:minutes:seconds.</p></li>
+times in hours, hours:minutes or hours:minutes:seconds. An entry that
+crosses midnight must be split in two.</p></li>
 <li><p><strong>t_array</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></span>) – Array of time seconds from start of day.</p></li>
+<li><p><strong>dt_s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Step length [s]. The entries are then one day, repeated every 24 h.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -514,7 +522,18 @@ times in hours, hours:minutes or hours:minutes:seconds.</p></li>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">ndarray</span></code></span></p>
 </dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>ValueError</strong> – If an entry ends before it starts, or, with <code class="docutils literal notranslate"><span class="pre">dt_s</span></code>, lies outside
+    0-⁠24 h; if <code class="docutils literal notranslate"><span class="pre">dt_s</span></code> is not positive.</p>
+</dd>
 </dl>
+<p class="rubric">Examples</p>
+<p>A quarter-hour draw in hourly steps:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">t</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">24</span><span class="p">)</span> <span class="o">*</span> <span class="mf">3600.0</span>
+</span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="nb">float</span><span class="p">(</span><span class="n">build_dhw_usage_ratio</span><span class="p">([(</span><span class="s2">&quot;07:10&quot;</span><span class="p">,</span> <span class="s2">&quot;07:25&quot;</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)],</span> <span class="n">t</span><span class="p">,</span> <span class="n">dt_s</span><span class="o">=</span><span class="mi">3600</span><span class="p">)[</span><span class="mi">7</span><span class="p">])</span>
+</span><span data-line="3"><span class="go">0.25</span>
+</span></pre></div>
+</div>
 </details>
 </dd></dl>
 
@@ -569,7 +588,8 @@ name contains <code class="docutils literal notranslate"><span class="pre">T_avg
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>schedule</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]]</span>) – Schedule list. Each item is (start_str, end_str, ratio) with times
-in hours, hours:minutes or hours:minutes:seconds.</p></li>
+in hours, hours:minutes or hours:minutes:seconds. An entry that
+crosses midnight must be split in two (<code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code>).</p></li>
 <li><p><strong>peak_load_m3s</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – Peak load water flow rate [m3/s].</p></li>
 <li><p><strong>info</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>) – Flag to print info. Default is True.</p></li>
 <li><p><strong>info_unit</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – Unit to print info. Default is ‘L’.</p></li>
@@ -787,7 +807,7 @@ columns.</p>
       <script defer="defer" src="../../_static/js/core/cmdk.js?v=245c0196"></script>
       <script defer="defer" src="../../_static/js/core/reading-progress.js?v=a7c29779"></script>
       <script defer="defer" src="../../_static/js/core/scroll-spy.js?v=9facbef8"></script>
-      <script defer="defer" src="../../_static/js/core/global.js?v=32c30803"></script>
+      <script defer="defer" src="../../_static/js/core/global.js?v=432f0990"></script>
       <script defer="defer" src="../../_static/js/core/reference.js?v=7d186ea1"></script>
       <script defer="defer" src="../../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
 </html>

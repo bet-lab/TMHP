@@ -58,4 +58,7 @@
     .om-ramp i { width: 24px; }
     .om-sliders { grid-template-columns: 1fr; }
 }
-@media print { .om-sliders { display: none; } }
+@media print {
+    .om-sliders { display: none; }
+    .om-ramp i, .om-held-key, .om-off-key, .om-point-key { print-color-adjust: exact; }
+}

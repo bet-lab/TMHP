@@ -245,14 +245,15 @@ Solar power and a battery
 .. chart:: run-chart
    :data: pv-battery-day
    :name: ashpb-pv-ess-balance
-   :alt: A clear day of an ASHPB with a 10 m² array, for a battery of 8 kWh and one of 1 kWh. The array delivers 8.9 kWh, nearly all of it while the boiler is off. The large battery stores 8.1 kWh and serves most of the evening run. The small one is full before 10:00, and 6.8 kWh are discarded.
+   :alt: A clear day of an ASHPB with a 10 m² array, for a battery of 8 kWh and one of 1 kWh. The array delivers 8.9 kWh, nearly all of it while the boiler is off. The large battery stores 8.2 kWh and serves most of the evening run. The small one is full before 10:00, and 6.8 kWh are discarded.
 
    A clear day of an ASHPB with a 10 m² array and two draws, at 7:00 and 20:00. The
    array is far weaker than the running boiler and works while the boiler
    rests, so the battery decides how much of its power is used. The 1 kWh battery is the
    default.
 
-At each step the array serves the boiler first. What it has left charges the battery, and
+The array serves the boiler first: the running heat pump for the part of the step it runs,
+and a UV lamp for the whole step. What it has left charges the battery, and
 what the battery cannot take is discarded (``E_dump [W]``): **nothing is sold to the
 grid**. When the array is short, the battery discharges, and the grid supplies the
 rest. Every loss is a result, so each step closes, in W:

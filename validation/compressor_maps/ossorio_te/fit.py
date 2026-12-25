@@ -148,7 +148,9 @@ def main() -> None:
     payload = dict(
         version=VERSION,
         source=(
-            "Ossorio R. (2023) PhD thesis, Universitat Politecnica de Valencia, Appendix 1 (PDF pp. 244-252); "
+            "Ossorio Santiago R. J. (2024) Modelling of Heat Pumps Working with Variable-Speed Compressors, "
+            "PhD thesis, Universitat Politecnica de Valencia, doi:10.4995/Thesis/10251/203104, "
+            "Appendix 1 (PDF pp. 244-252); "
             "same tests as Compressor A in Ossorio & Navarro-Peris (2023) Appl. Therm. Eng. 230:120725"
         ),
         compressor="46 cm3/rev R290 scroll, superheat about 10 K, 30-110 rev/s",

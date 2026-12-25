@@ -474,7 +474,7 @@ If you use this library in academic work, please cite the validation paper:
 
 ## License
 
-MIT License © 2025 betlab (Habin Jo, Wonjun Choi). See [`LICENSE`](LICENSE) for the full text.
+MIT License © 2025 betlab (Habin Jo, Wonjun Choi). See [`LICENSE`](LICENSE) for the full text. It does not cover the numbers under `validation/` that come from other publishers' catalogues, papers and reports, nor the fonts and scripts of others in the documentation; [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) lists both.
 
 ---
 

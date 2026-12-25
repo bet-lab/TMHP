@@ -43,11 +43,23 @@ The sun enters a run as two series of step averages in W/m²: ``I_DN_schedule``,
 ``I_dH_schedule``, the **diffuse-horizontal** irradiance. Collector and array turn them
 to their own plane, so they are not to be added up beforehand. Measured
 global-horizontal data are split first with :func:`tmhp.weather.decompose_ghi_to_poa`,
-whose ``dni`` and ``dhi`` columns are these two series.
+whose ``dni`` and ``dhi`` columns are these two series. It reads times without a time
+zone as local time in its ``tz``, and takes the sun at the index times. Averages over an
+interval therefore go in with the index at the middle of the interval; for hourly
+averages stamped at the start of the hour (``"-30min"`` when stamped at its end):
 
-Set ``start_time`` to the first timestamp of the weather data, at local midnight, and
-``latitude``, ``longitude`` and ``utc_offset_h`` to the site: the position of the sun
-follows from them. The default is Seoul at 00:00 on 20 March.
+.. code-block:: python
+
+   import pandas as pd
+   from tmhp.weather import decompose_ghi_to_poa
+
+   hours = pd.date_range("2026-03-20 09:00", periods=4, freq="h")  # local time, Seoul
+   ghi = pd.Series([520.0, 670.0, 750.0, 760.0], index=hours)      # hourly averages [W/m²]
+   poa = decompose_ghi_to_poa(ghi.shift(freq="30min"), 37.57, 126.98, tilt=35.0, azimuth=180.0)
+
+Set ``start_time`` to the beginning of the first interval of the weather data, at local
+midnight, and ``latitude``, ``longitude`` and ``utc_offset_h`` to the site: the position
+of the sun follows from them. The default is Seoul at 00:00 on 20 March.
 
 .. dropdown:: The collector equation, its default coefficients, and the clock
 

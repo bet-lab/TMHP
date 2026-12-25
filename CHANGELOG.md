@@ -426,6 +426,21 @@ behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- `tmhp.weather.decompose_ghi_to_poa` reads times without a time zone as local
+  time in its `tz`. It had taken them as UTC, whatever `tz` was, without a
+  warning: a clear 20 March in Seoul gave a south plane at 35° 0.93 instead of
+  7.62 kWh/m². The table still comes back on the index it was given, and an
+  index with a time zone gives the same results as before. Data in UTC without
+  a time zone now need `tz="UTC"`. A time that a clock change skips or repeats
+  raises `ValueError`; data kept in standard time all year take a fixed offset
+  such as `tz="Etc/GMT+5"`. A series without a `DatetimeIndex` raises
+  `ValueError` instead of `AttributeError`. The documentation now says that
+  averages over an interval go in with the index at the middle of the interval.
+- `analyze_dynamic` of ASHPB, GSHPB and WSHPB reads `I_DN_schedule` and
+  `I_dH_schedule` by position, like the other schedules. The `dni` and `dhi`
+  columns of `decompose_ghi_to_poa` failed with `KeyError: 0` under pandas 3,
+  and a series whose integer labels were in another order was read in that
+  order.
 - A heating request above the nameplate gets the largest duty the freezing
   limit of the loop liquid allows, in GSHP, GSHPB and WSHPB
   ([#423](https://github.com/bet-lab/TMHP/issues/423), merged 2026-12-24). The

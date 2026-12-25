@@ -834,7 +834,7 @@ def calibrate_compressor(
 
 def _kilowatt_hint(rows: Sequence[CataloguePoint]) -> str:
     """What to say of a table whose duties all look like kilowatts; empty for any other table."""
-    largest = max((p.Q for p in rows if math.isfinite(p.Q)), default=math.inf)
+    largest = max((abs(p.Q) for p in rows if math.isfinite(p.Q)), default=math.inf)
     if not 0 < largest < KILOWATT_SLIP_W:
         return ""
     return f"Q is in watts, and the largest in the catalogue is {largest:g}: it looks like kilowatts"

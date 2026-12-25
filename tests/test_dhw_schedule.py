@@ -89,6 +89,20 @@ def test_a_step_without_a_draw_is_exactly_zero_on_every_day(dt):
     assert ratio.sum() * dt == pytest.approx(days * (0.29 * 14100 + 0.69 * 18300 + 0.76 * 3000), rel=1e-12)
 
 
+@pytest.mark.parametrize("dt", [60, 300, 360, 59.9])
+def test_a_step_beside_a_draw_is_zero_when_the_draw_starts_or_ends_at_a_decimal(dt):
+    """8.2 h is 29519.999999999996 s, and 07:25:00.7 less a day is not the same number on every day."""
+    start = np.arange(round(40 * DAY / dt)) * dt
+    entries = [(f"{h / 20:g}", f"{h / 20 + 0.5:g}", 180.0 * h, 180.0 * h + 1800.0) for h in range(0, 470, 3)]
+    entries.append(("07:10", "07:25:00.7", 25800.0, 26700.7))
+    for begin, end, first, last in entries:
+        ratio = build_dhw_usage_ratio([(begin, end, 1.0)], start, dt_s=dt)
+        since = np.round(start - first, 6) % DAY  # of the step's start, from the draw's
+        draws = (since < last - first - 1e-6) | (since > DAY - dt + 1e-6)
+        assert np.array_equal(ratio > 0, draws), (begin, end)
+        assert (ratio >= 0).all()
+
+
 def test_step_means_agree_with_the_daily_volume_and_instants_do_not():
     entries, peak = [("07:10", "07:25", 1.0)], 1e-4
     t = np.arange(0, DAY, 3600)

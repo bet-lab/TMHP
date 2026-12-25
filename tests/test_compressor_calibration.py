@@ -181,9 +181,10 @@ def test_a_catalogue_above_the_unit_is_refused_without_a_word_on_units() -> None
 
 def test_duties_of_the_other_sign_are_refused_without_a_word_on_units() -> None:
     df = catalogue(CompressorMapScale()).iloc[:2]
-    with pytest.raises(ValueError, match="none of the 2 catalogue rows") as told:
-        calibrate_compressor(make_model, df.assign(duty=-df["duty"]), columns=COLUMNS, stages=L0)
-    assert "kilowatts" not in str(told.value)
+    for duties in (-df["duty"], [-8000.0, 0.0]):
+        with pytest.raises(ValueError, match="none of the 2 catalogue rows") as told:
+            calibrate_compressor(make_model, df.assign(duty=duties), columns=COLUMNS, stages=L0)
+        assert "kilowatts" not in str(told.value)
 
 
 def test_a_model_that_cannot_be_built_says_why() -> None:

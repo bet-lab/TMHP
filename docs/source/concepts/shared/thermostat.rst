@@ -1,3 +1,5 @@
+.. index:: ! thermostat, ! set point, ! time step
+
 .. _time-step-and-thermostat:
 
 ========================

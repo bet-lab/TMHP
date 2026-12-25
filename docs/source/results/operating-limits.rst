@@ -1,3 +1,5 @@
+.. index:: ! maximum capacity, ! capacity limit
+
 Operating limits
 ================
 

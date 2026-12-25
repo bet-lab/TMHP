@@ -1,3 +1,5 @@
+.. index:: ! compressor speed, ! compressor efficiency
+
 ==========
 Compressor
 ==========

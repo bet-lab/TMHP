@@ -1,3 +1,5 @@
+.. index:: ! why is the heat pump off
+
 ===============
 Failure reasons
 ===============

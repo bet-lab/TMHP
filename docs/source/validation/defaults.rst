@@ -1,3 +1,5 @@
+.. index:: ! heat exchanger UA, ! UA, ! heat exchanger size
+
 ============================
 Where the defaults come from
 ============================
@@ -471,12 +473,12 @@ such a machine, pass ``V_cmp_ref`` and ``rps_max``.
           - R410A
         * - 9 kW
           - 33.6 rev/s
-          - 32.8
-          - 36.2
+          - 32.8 rev/s
+          - 36.2 rev/s
         * - 12 kW
-          - 44.9
-          - 43.7
-          - 48.3
+          - 44.9 rev/s
+          - 43.7 rev/s
+          - 48.3 rev/s
 
     — at a fixed capacity the three refrigerants agree within 5 %. The physics
     carries the fluid dependence on its own. The scatter that remains is the

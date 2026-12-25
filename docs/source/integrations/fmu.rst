@@ -1,3 +1,5 @@
+.. index:: ! FMU, ! FMI
+
 ==========
 FMU export
 ==========

@@ -56,6 +56,8 @@ extensions = [
     "failure_reasons",
     "api_folds",
     "line_breaks",
+    "number_columns",
+    "index_anchors",
 ]
 
 autosummary_generate = True
@@ -88,6 +90,7 @@ html_theme = "shibuya"
 html_title = "TMHP"
 html_short_title = "TMHP"
 html_static_path = ["_static"]
+html_favicon = "_static/favicon.png"
 html_css_files = ["css/custom.css", "css/integration-diagrams.css"]
 
 # Interactive-layer JS modules. Registered here (rather than injected via
@@ -139,8 +142,6 @@ html_theme_options = {
             ],
         },
     ],
-    # Social-card image shown when the docs are linked on GitHub, Slack, etc.
-    "og_image_url": "https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg",
 }
 
 # -- Autodoc ------------------------------------------------------------------
@@ -201,9 +202,11 @@ mermaid_init_js = (
 
 ogp_site_url = "https://bet-lab.github.io/TMHP/"
 ogp_site_name = "Thermodynamic Models for Heat Pumps"
-ogp_image = "https://bet-lab.github.io/TMHP/_static/source_sink_matrix.svg"
-ogp_image_alt = "TMHP source and sink family matrix"
-ogp_use_first_image = True
+# The card and the icon of the browser tab are drawn by scripts/visualization/site_images.py. X takes no SVG here.
+ogp_image = "https://bet-lab.github.io/TMHP/_static/social-card.png"
+ogp_image_alt = "TMHP, Thermodynamic Models for Heat Pumps"
+ogp_custom_meta_tags = ['<meta name="twitter:card" content="summary_large_image" />']
+ogp_use_first_image = False
 
 # -- Sitemap ------------------------------------------------------------------
 

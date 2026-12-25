@@ -1010,7 +1010,7 @@ def route_pv_ess(
         ``E_inv_out`` (AC out of the inverter, ``eta_inv * E_dc_to_inv``),
         ``E_grid_import`` (AC), ``E_dump``,
         ``E_ess_stored`` (rise of the energy in the battery,
-        ``C_ess_max·ΔSOC/dt``, negative while it discharges),
+        ``C_ess_max·ΔSOC/dt``, negative where the step ends with less),
         losses ``Q_l_ctrl``, ``Q_l_inv``, ``Q_l_ess`` and ``ess_result``
         (the dict of the battery call, with the state of charge at the end of
         the step).

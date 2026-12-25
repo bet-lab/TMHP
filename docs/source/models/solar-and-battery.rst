@@ -326,8 +326,8 @@ PV and battery keys
    * - ``X_sol [W]``
      - Exergy of the light the array absorbs, part of ``X_natural_in [W]``.
    * - ``Xst_ess [W]``
-     - Change of the energy in the battery, which is all exergy. Negative
-       while the battery discharges.
+     - Change of the energy in the battery, which is all exergy. Negative on
+       a step that ends with less in the battery than it began with.
    * - ``X_tot_sys [W]``
      - Exergy the system takes in: ``X_grid_fuel [W]``, which is the grid
        import, and ``X_natural_in [W]``.

@@ -884,4 +884,5 @@ def dynamic_notice[F: Callable[..., Any]](function: F) -> F:
             )
         return df
 
+    wrapped.__wrapped__ = getattr(function, "__wrapped__", function)  # type: ignore[attr-defined]
     return cast(F, wrapped)

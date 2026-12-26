@@ -1456,7 +1456,7 @@ def test_defaults_page_names_the_archive_of_the_library() -> None:
     for name, coefficients in MAP_COEFFICIENTS.items():
         assert list(coefficients) == archive["maps"][name]["coefficients"], name
     assert [list(v) for v in MAP_DOMAIN["hull_PR_Te"]] == archive["domain"]["hull_PR_Te"]
-    section = re.sub(r"\s+", " ", _maps_section("Compressor efficiency maps", "="))
+    section = re.sub(r"\s+", " ", _maps_section("Compressor map fit and scores", "="))
     assert f"version ``{COEFFICIENT_VERSION}``" in section
     assert f"``validation/coefficients/{COEFFICIENT_VERSION}/``, and its README" in section
 
@@ -1696,7 +1696,7 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     assert f"a COP bias of {w} % for the ten ASHPB units and {a} % for the five ASHP units" in flat
     daikin = points[_daikin(points)]
     assert all(_stats(daikin[daikin["mode"] == m])[1] < 0 for m in ("cooling", "heating"))  # "cooling and heating"
-    intro = re.sub(r"\s+", " ", _maps_section("Compressor efficiency maps", "="))
+    intro = re.sub(r"\s+", " ", _maps_section("Compressor map fit and scores", "="))
     assert f"bias of {w} % for the ASHPB units and {a} % for the" in intro
 
     # Over-compression: the map at a low and at a middle pressure ratio.

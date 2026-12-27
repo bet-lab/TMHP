@@ -55,15 +55,17 @@ jobs:
 
   test-scope:
     name: Pytest matrix scope
+    # Every other event tests all versions, so it needs no runner to select them.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     outputs:
       run-matrix: ${{ steps.changed-files.outputs.run-matrix }}
       python-versions: ${{ steps.changed-files.outputs.python-versions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request'
         with:
-          # Only the PR merge tree and its first parent are compared.
+          # Only the PR merge tree and its first parent are compared. A sparse checkout
+          # brings no other file contents; the next step fetches those it reads.
           fetch-depth: 2
           sparse-checkout: /.github/workflows/tests.yml
           sparse-checkout-cone-mode: false
@@ -71,49 +73,108 @@ jobs:
       - name: Decide whether full pytest matrix is needed
         id: changed-files
         shell: bash
+        # LICENSE alone runs no pytest. Documentation and tests, with or without LICENSE, run on
+        # the oldest and the newest Python. So do edits of ordinary modules in src/tmhp/, alone or
+        # with the unit tests and the prose that go with them ("companions"), as long as none of
+        # these files looks at the interpreter or at what is installed. Everything else, an empty
+        # diff included, runs on all versions.
         run: |
           set -euo pipefail
+          export LC_ALL=C  # character ranges and grep read bytes, whatever the file names hold
+
+          work=$(mktemp -d)
+          trap 'rm -rf "${work:?}"' EXIT
+
+          module='^src/tmhp/[A-Za-z0-9_]+\.py$'
+          special_modules='/__|compat|deprecat|version'
+          root_prose='^[A-Z_]+\.md$'
+          page='^docs/[A-Za-z0-9_./-]+\.(md|rst)$'
+          special_pages='integrat|compat|install|dev-checks|release|version|fmu|fmi|energyplus|geolink|deprecat'
+          unit_test='^tests/test_[A-Za-z0-9_]+\.py$'
+          special_tests='compat|deprecat|version|integrat|fmu|fmi|energyplus|geolink|workflow|test_ci|dev_checks'
+          special_tests+='|docs_build|packag|release|runtime|dependenc|import|hygiene|runner'
+          named() ( shopt -s nocasematch; [[ $path =~ $1 ]] )
+
+          # Compare the exact merge result tested by Actions with its base, both sides of moves
+          # included. The diff goes through a file and the loop runs in this shell, because
+          # bash drops -e inside $( ): any Git failure ends the step before it writes an output.
+          git diff --raw -z --no-renames --no-abbrev HEAD^1 HEAD > "$work/diff"
+          kinds='' inspect=()
+          while IFS= read -r -d '' meta; do
+            IFS= read -r -d '' path
+            case "$meta" in  # a regular file before (if it existed) and after
+              ':100644 100644 '*' M') change=edited ;;
+              ':000000 100644 '*' A') change=added ;;
+              *) change=other ;;
+            esac
+            kind=full
+            case "$path" in
+              LICENSE) kind=license ;;
+              */requirements*.txt|*/pyproject.toml|*/uv.lock|*/package*.json|*/constraints*.txt) ;;
+              README.md|THIRD_PARTY_NOTICES.md|CHANGELOG.md|docs/*|scripts/check_docs_ui.py|\
+              tests/*.py|tests/data/*.csv.gz|tests/energyplus/plant.idf|tests/energyplus/ENERGYPLUS-LICENSE.txt)
+                kind=ordinary
+                if [[ $change == other ]]; then :
+                elif [[ $path =~ $root_prose ]]; then kind=companion
+                elif [[ $path =~ $page ]] && ! named "$special_pages"; then kind=companion
+                elif [[ $path =~ $unit_test ]] && ! named "$special_tests"; then kind=companion
+                fi ;;
+              *)
+                if [[ $change == edited && $path =~ $module ]] && ! named "$special_modules"; then kind=source; fi ;;
+            esac
+            kinds+="$kind "
+            # The prose in the root names exceptions and versions without depending on them.
+            if [[ $kind == source || ( $kind == companion && $path == */* ) ]]; then inspect+=("$path"); fi
+          done < "$work/diff"
+
+          # Code that may take another path on another Python or with another package installed. The
+          # whole file counts, not the changed lines: an edit can matter to a check far from it.
+          markers='version_info|hexversion|sys\.version|python_version|sys\.implementation|platform\.python'
+          markers+='|from sys import|from platform import|typing_extensions|annotationlib|find_spec|_getframe'
+          markers+='|importlib\.(metadata|util)|from importlib import .*(metadata|util)|hasattr\('
+          markers+='|warnings\.deprecated|from warnings import|ImportError|ModuleNotFoundError'
+          markers+='|except[[:space:](*].*AttributeError|suppress\(.*AttributeError'  # the statement, not "exception"
 
           run_matrix=true
           versions='["3.12","3.13","3.14"]'
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            # Compare the exact merge result tested by Actions with its base.
-            # Consume the entire NUL-delimited diff (including both sides of moves).
-            # pipefail propagates a missing parent or any other Git failure.
-            scope=$(git diff --name-only -z --no-renames HEAD^1 HEAD | (
-              scope=license
-              while IFS= read -r -d '' path; do
-                case "$path" in
-                  LICENSE) ;;
-                  */requirements*.txt|*/pyproject.toml|*/uv.lock|*/package*.json|*/constraints*.txt) scope=full ;;
-                  README.md|THIRD_PARTY_NOTICES.md|CHANGELOG.md|docs/*|scripts/check_docs_ui.py|\
-                  tests/*.py|tests/data/*.csv.gz|tests/energyplus/plant.idf|tests/energyplus/ENERGYPLUS-LICENSE.txt)
-                    if [[ $scope != full ]]; then scope=ordinary; fi ;;
-                  *) scope=full ;;
-                esac
-              done
-              echo "$scope"
-            ))
-            case "$scope" in
-              license) run_matrix=false ;;
-              ordinary) versions='["3.12","3.14"]' ;;
-              full) ;;
-              *) exit 1 ;;
-            esac
-          fi
+          pair='["3.12","3.14"]'
+          case "$kinds" in
+            ''|*full*) ;;
+            *source*ordinary*|*ordinary*source*|*source*license*|*license*source*) ;;
+            *source*)
+              # One command, so that Git fetches all contents at once. With this much context the
+              # diff holds each file in full, before and after the change.
+              git --literal-pathspecs diff --text --no-ext-diff --no-textconv --no-renames \
+                --unified=1000000000 HEAD^1 HEAD -- "${inspect[@]}" > "$work/contents"
+              found=0
+              grep -aqiE "$markers" "$work/contents" || found=$?
+              case "$found" in
+                0) ;;
+                1) versions=$pair ;;
+                *) exit "$found" ;;  # grep itself failed
+              esac ;;
+            *ordinary*|*companion*) versions=$pair ;;
+            *) run_matrix=false ;;  # LICENSE alone
+          esac
           echo "python-versions=$versions" >> "$GITHUB_OUTPUT"
           echo "run-matrix=$run_matrix" >> "$GITHUB_OUTPUT"
 
   test:
     needs: test-scope
-    if: needs.test-scope.outputs.run-matrix == 'true'
+    # Outside pull requests test-scope is skipped, and without a status function such as
+    # cancelled() GitHub would skip this job with it. A pull request whose selection failed is
+    # red through that job; only an explicit 'false' skips the tests, never an empty output.
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request' ||
+      (needs.test-scope.result == 'success' && needs.test-scope.outputs.run-matrix != 'false'))
     runs-on: ubuntu-24.04
     env:
       UV_PYTHON: ${{ matrix.python-version }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ${{ fromJSON(needs.test-scope.outputs.python-versions) }}
+        # All versions unless a pull request's selection names fewer; the list is also in test-scope.
+        python-version: ${{ fromJSON(github.event_name == 'pull_request' && needs.test-scope.outputs.python-versions || '["3.12","3.13","3.14"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

@@ -143,9 +143,10 @@ jobs:
           markers+='|warnings\.deprecated|from warnings import|ImportError|ModuleNotFoundError'
           markers+='|__version__|sysconfig|packaging\.version|from packaging import|minversion'
           markers+='|except[[:space:](*].*AttributeError|suppress\(.*AttributeError'  # the statement, not "exception"
-          # importorskip, except of fmpy, geolink, pyenergyplus, pygfunction and pythonfmu: every CI job
-          # has the same ones of these.
-          markers+='|importorskip\(($|[^"'"'"']|.([^fgp]|f[^m]|g[^e]|p[^y]|py[^egt]))'
+          markers+='|importorskip'
+          # The whole calls that need only packages every CI job installs are taken out before the search.
+          package="[\"'](fmpy|pygfunction|pythonfmu3?)[\"']"
+          installed="importorskip\\($package( if [^()]*(\\([^()]*\\))? else $package)?\\)"
 
           run_matrix=true
           versions='["3.12","3.13","3.14"]'
@@ -159,10 +160,11 @@ jobs:
               git --literal-pathspecs diff --text --no-ext-diff --no-textconv --no-renames \
                 --unified=1000000000 HEAD^1 HEAD -- "${inspect[@]}" > "$work/contents"
               found=0 binary=false
-              grep -aqiE "$markers" "$work/contents" || found=$?
               # A NUL byte makes a file binary to Git, whatever its name says.
               tr -d '\000' < "$work/contents" > "$work/text"
               cmp -s "$work/contents" "$work/text" || binary=true
+              sed -E "s/$installed//g" "$work/text" > "$work/code"
+              grep -aqiE "$markers" "$work/code" || found=$?
               case "$found" in
                 0) ;;
                 1) if [[ $binary == false ]]; then versions=$pair; fi ;;

@@ -609,9 +609,17 @@ CHECK_LINES = (
     *("import packaging.version", "pytest.importorskip('fmpy', minversion='0.3')"),
     *("import sys as runtime", "import math, sys", "import platform", "NEW = getattr(typing, 'TypeIs', None)"),
     *("NEW = getattr(np, 'trapezoid', None)", 'pytest.importorskip("compression.zstd")', "pytest.importorskip(name)"),
+    # Names that only begin like a package every CI job has.
+    *('pytest.importorskip("gettext")', "pytest.importorskip('fmpy_extra')", 'pytest.importorskip("pythonfmu4")'),
+    *('pytest.importorskip("geopandas")', 'pytest.importorskip("pytest_cov")', 'pytest.importorskip("pygments")'),
+    'importorskip("fmpy"); importorskip("tomli"); importorskip("pygfunction")',
+    'pytest.importorskip("pythonfmu3" if NEW else "compression")',
 )
-#: The optional packages of the tests: every CI job has the same ones.
-IN_EVERY_JOB_OR_NONE = ("fmpy", "geolink.coupling", "pyenergyplus", "pygfunction", "pythonfmu", "pythonfmu3")
+#: Every CI job installs these packages, so the tests that need them run on each version.
+INSTALLED = (
+    *('"fmpy"', "'pygfunction'", '"pythonfmu"', '"pythonfmu3"'),
+    '"pythonfmu3" if module.endswith("fmu3") else "pythonfmu"',
+)
 
 #: (the files a pull request changes, exact pytest matrix decision)
 CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
@@ -679,14 +687,13 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
     ({**SOURCE, "docs/guide.md": ("Guide\0\n", "Guide\n")}, FULL),
     *(({**SOURCE, TEST: (MODULE, f"{MODULE}{line}\n")}, FULL) for line in CHECK_LINES),
     # The changelog names errors and versions without depending on them, and so does other prose. The library's
-    # own deprecations and a test that expects an error do not depend on the interpreter either. Nor does a test that
-    # needs a package: each of these is installed in every CI job or in none.
+    # own deprecations and a test that expects an error do not depend on the interpreter either.
     ({**SOURCE, "CHANGELOG.md": (MODULE, "- `sys.version_info`, ImportError\n")}, PAIR),
     ({**SOURCE, PAGE: (None, "any other exception (``KeyError``, ``AttributeError``), compatible with 0.1\n")}, PAIR),
     ({"src/tmhp/pump.py": (MODULE, "import importlib\n# Deprecated in 0.1.0\nraise AttributeError(name)\n")}, PAIR),
     ({"src/tmhp/pump.py": (MODULE, "from tmhp import system\nx = getattr(opt, 'success', False)\n")}, PAIR),
     ({**SOURCE, TEST: (None, "import_module('a')\npytest.raises(AttributeError)\n")}, PAIR),
-    ({**SOURCE, TEST: (None, "".join(f'pytest.importorskip("{name}")\n' for name in IN_EVERY_JOB_OR_NONE))}, PAIR),
+    ({**SOURCE, TEST: (None, "; ".join(f"pytest.importorskip({name})" for name in INSTALLED) + "\n")}, PAIR),
     # A pull request whose changes the base already has.
     ({}, FULL),
 ]

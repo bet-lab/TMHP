@@ -610,7 +610,15 @@ CHECK_LINES = (
     *("NEW = np.__version__ >= '2'", "NEW = sysconfig.get_config_var('VERSION')", "from packaging import version"),
     *("import packaging.version", "pytest.importorskip('fmpy', minversion='0.3')"),
     *("import sys as runtime", "import math, sys", "import platform", "NEW = getattr(typing, 'TypeIs', None)"),
-    *("NEW = getattr(math, 'fma', lambda x, y, z: x * y + z)", "NEW = getattr(os.path, 'splitroot', None)"),
+    *(
+        "NEW = getattr(math, 'fma', lambda x, y, z: x * y + z)",
+        "NEW = getattr(\n    os, 'fchmod', None)",
+        "NEW = getattr(os.path, 'splitroot', None)",
+    ),
+    *(
+        "NEW = getattr(os,\n    'process_cpu_count', os.cpu_count)",
+        "NEW = getattr(os, 'process_cpu_count'\n    , None)",
+    ),
     *("NEW = getattr(np, 'trapezoid', None)", 'pytest.importorskip("compression.zstd")', "pytest.importorskip(name)"),
     # Names that only begin like a package every CI job has.
     *('pytest.importorskip("gettext")', "pytest.importorskip('fmpy_extra')", 'pytest.importorskip("pythonfmu4")'),

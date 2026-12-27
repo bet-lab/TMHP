@@ -345,6 +345,7 @@ def test_pytest_matrix_is_gated_by_the_scope_job() -> None:
     )
     checkout, select = _steps(scope)
     assert set(select) == {"name", "id", "shell", "run"}  # an "if" would leave the outputs empty
+    assert select["shell"] == "bash"  # as the fixtures below run it
     assert checkout["uses"].startswith("actions/checkout@")
     assert "if" not in checkout
     # The merge commit, its first parent and no file contents: the fixtures below clone the same way.
@@ -589,7 +590,8 @@ ENVIRONMENT_FILES = (
     *("tests/test_packaging.py", "tests/test_release_notes.py", "tests/test_runtime.py", "tests/test_runner.py"),
     *("tests/test_dependencies.py", "tests/test_import_graph.py", "tests/test_repo_hygiene.py"),
     *("tests/test_actions_ci.py", "tests/test_py313.py", "tests/test_pyversion.py", "docs/source/ci.rst"),
-    *("tests/test_python313.py", "tests/test_py_313.py", "docs/python-3.13.rst"),
+    *("tests/test_python313.py", "tests/test_py_313.py", "tests/test_cp313.py"),
+    "docs/python-3.13.rst",
     *("docs/source/integrations/overview.rst", "docs/source/compat.rst", "docs/source/Installation.rst"),
     *("docs/source/dev-checks.rst", "docs/source/release-notes.md", "docs/source/versions.rst"),
     *("docs/source/fmu.rst", "docs/source/fmi.rst", "docs/source/energyplus.rst", "docs/source/geolink.md"),
@@ -608,12 +610,14 @@ CHECK_LINES = (
     *("NEW = np.__version__ >= '2'", "NEW = sysconfig.get_config_var('VERSION')", "from packaging import version"),
     *("import packaging.version", "pytest.importorskip('fmpy', minversion='0.3')"),
     *("import sys as runtime", "import math, sys", "import platform", "NEW = getattr(typing, 'TypeIs', None)"),
+    *("NEW = getattr(math, 'fma', lambda x, y, z: x * y + z)", "NEW = getattr(os.path, 'splitroot', None)"),
     *("NEW = getattr(np, 'trapezoid', None)", 'pytest.importorskip("compression.zstd")', "pytest.importorskip(name)"),
     # Names that only begin like a package every CI job has.
     *('pytest.importorskip("gettext")', "pytest.importorskip('fmpy_extra')", 'pytest.importorskip("pythonfmu4")'),
     *('pytest.importorskip("geopandas")', 'pytest.importorskip("pytest_cov")', 'pytest.importorskip("pygments")'),
     'importorskip("fmpy"); importorskip("tomli"); importorskip("pygfunction")',
     'pytest.importorskip("pythonfmu3" if NEW else "compression")',
+    'pytest.importorskip("fmpy" if a else "pyfmi" if b else "pythonfmu")',
     *(
         f'pytest.importorskip("fmpy" if {new} else "pythonfmu")'
         for new in ("hasattr(typing, 'TypeIs')", "version_info[1]")
@@ -696,6 +700,7 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
     ({**SOURCE, PAGE: (None, "any other exception (``KeyError``, ``AttributeError``), compatible with 0.1\n")}, PAIR),
     ({"src/tmhp/pump.py": (MODULE, "import importlib\n# Deprecated in 0.1.0\nraise AttributeError(name)\n")}, PAIR),
     ({"src/tmhp/pump.py": (MODULE, "from tmhp import system\nx = getattr(opt, 'success', False)\n")}, PAIR),
+    ({**SOURCE, TEST: (None, "assert issubclass(Error, getattr(builtins, base))\n")}, PAIR),
     ({**SOURCE, TEST: (None, "import_module('a')\npytest.raises(AttributeError)\n")}, PAIR),
     ({**SOURCE, TEST: (None, "; ".join(f"pytest.importorskip({name})" for name in INSTALLED) + "\n")}, PAIR),
     # A pull request whose changes the base already has.
@@ -746,12 +751,13 @@ def test_matrix_scope_selects_versions_for_a_change(
     assert _run_scope(tmp_path, scope_environment) == (0, expected)
 
 
+@pytest.mark.parametrize("tool", ["grep", "sed", "tr"])
 def test_matrix_scope_fails_when_the_search_for_version_checks_fails(
-    tmp_path: Path, scope_environment: dict[str, str], scope_git: Callable[..., None]
+    tmp_path: Path, scope_environment: dict[str, str], scope_git: Callable[..., None], tool: str
 ) -> None:
-    """An error of grep (exit 2) is not the answer that no file has a version check (exit 1)."""
+    """An error (for grep exit 2) is not the answer that no file has a version check (for grep exit 1)."""
     _merge_changes(tmp_path, scope_git, SOURCE)
-    broken = tmp_path / "bin/grep"
+    broken = tmp_path / "bin" / tool
     broken.parent.mkdir()
     broken.write_text("#!/bin/sh\nexit 2\n", encoding="utf-8")
     broken.chmod(0o755)

@@ -90,7 +90,7 @@ jobs:
           page='^docs/[A-Za-z0-9_./-]+\.(md|rst)$'
           unit_test='^tests/test_[A-Za-z0-9_]+\.py$'
           # Names of files about hosts, packaging, releases or CI.
-          special='/__|compat|deprecat|[/_.-](py(thon)?)?version|[/_.-]ci[/_.-]|py(thon)?[_.-]?3|integrat|fmu|fmi'
+          special='/__|compat|deprecat|[/_.-](py(thon)?)?version|[/_.-]ci[/_.-]|(cp|py(thon)?)[_.-]?3|integrat|fmu|fmi'
           special+='|energyplus|geolink|workflow|dev[_-]checks|docs_build|packag|install|release|runtime'
           special+='|dependenc|import|hygiene|runner'
           is_special() ( shopt -s nocasematch; [[ $path =~ $special ]] )
@@ -137,17 +137,20 @@ jobs:
           markers='version_info|hexversion|sys\.version|python_version|sys\.implementation|platform\.python'
           markers+='|(^|[^[:alnum:]_.])import (.*[ ,])?(sys|platform)([ ,.;]|$)'  # under any alias
           markers+='|from sys import|from platform import|typing_extensions|annotationlib|find_spec|_getframe'
-          # A look into a module for something it may not have.
-          markers+='|getattr\((sys|os|typing|types|inspect|warnings|ast|np|numpy|scipy|pd|pandas|[a-z_]*lib)[a-z_.]*,'
+          # A look into a module for something it may not have: getattr with a value for that case.
+          modules='sys|os|typing|types|inspect|warnings|ast|math|cmath|statistics|random|itertools|functools|operator'
+          modules+='|collections|dataclasses|enum|abc|re|json|time|datetime|copy|io|shutil|subprocess|threading'
+          modules+='|multiprocessing|concurrent|asyncio|builtins|np|numpy|scipy|pd|pandas|[a-z_]*lib'
+          markers+="|getattr\\(($modules)(\\.[a-z_.]+)?,[^,]*,"
           markers+='|importlib\.(metadata|util)|from importlib import .*(metadata|util)|hasattr\('
           markers+='|warnings\.deprecated|from warnings import|ImportError|ModuleNotFoundError'
           markers+='|__version__|sysconfig|packaging\.version|from packaging import|minversion'
           markers+='|except[[:space:](*].*AttributeError|suppress\(.*AttributeError'  # the statement, not "exception"
           markers+='|importorskip'
-          # Whole calls that need only packages every CI job installs are taken out before the search.
-          # The condition of a call that chooses between two (group 2) stays in it.
+          # Whole calls that need only packages every CI job installs are taken out before the search,
+          # one of them with the condition that tests/test_stc_loop_control.py uses.
           package="[\"'](fmpy|pygfunction|pythonfmu3?)[\"']"
-          installed="importorskip\\($package( if [^()]*(\\([^()]*\\))? else $package)?\\)"
+          installed="importorskip\\($package( if module\\.endswith\\([\"']fmu3[\"']\\) else $package)?\\)"
 
           run_matrix=true
           versions='["3.12","3.13","3.14"]'
@@ -164,7 +167,7 @@ jobs:
               # A NUL byte makes a file binary to Git, whatever its name says.
               tr -d '\000' < "$work/contents" > "$work/text"
               cmp -s "$work/contents" "$work/text" || binary=true
-              sed -E "s/$installed/\\2/g" "$work/text" > "$work/code"
+              sed -E "s/$installed//g" "$work/text" > "$work/code"
               grep -aqiE "$markers" "$work/code" || found=$?
               case "$found" in
                 0) ;;

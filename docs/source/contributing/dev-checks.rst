@@ -51,10 +51,11 @@ request run Python 3.12 and 3.14:
 - Edits of existing modules directly in ``src/tmhp/``, alone or with new or
   edited unit tests (``tests/test_*.py``), ``.rst`` and ``.md`` pages under
   ``docs/``, the README, the changelog and the third-party notices. None of
-  the changed modules, tests and pages may contain code that depends on the
-  Python version or on installed packages, such as ``sys.version_info`` or
-  ``except ImportError``. Files whose name or folder points to such code or
-  to CI, such as ``version``, ``fmu`` or ``integrations``, do not qualify.
+  the changed modules, tests and pages, nor the README, may contain code
+  that depends on the Python version or on installed packages, such as
+  ``sys.version_info`` or ``except ImportError``. Files whose name or
+  folder points to such code or to CI, such as ``version``, ``fmu`` or
+  ``integrations``, do not qualify.
 
 All other pull requests run all three versions: for example those that
 change dependencies, workflows, integrations, validation data or

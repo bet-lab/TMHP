@@ -345,7 +345,15 @@ def test_pytest_matrix_is_gated_by_the_scope_job() -> None:
     )
     (checkout,) = [step for step in _steps(scope) if str(step.get("uses", "")).startswith("actions/checkout@")]
     assert "if" not in checkout
-    assert checkout["with"]["fetch-depth"] == 2
+    # The merge commit, its first parent and no file contents: the fixtures below clone the same way.
+    assert checkout["with"] == {
+        "fetch-depth": 2,
+        "sparse-checkout": "/.github/workflows/tests.yml",
+        "sparse-checkout-cone-mode": False,
+    }
+    for name, job in workflow["jobs"].items():  # it would report a failed selection or test as a success
+        for part in (job, *_steps(job)):
+            assert "continue-on-error" not in part, (name, part.get("name"))
 
 
 def test_matrix_covers_every_supported_python_and_the_classifiers_agree() -> None:
@@ -568,6 +576,7 @@ CHECK_KEPT: Change = (CHECK, CHECK.replace("GAIN = 1", "GAIN = 2"))
 
 SOURCE = {"src/tmhp/pump.py": EDIT}
 TEST, PAGE = "tests/test_pump.py", "docs/guide/page.rst"
+CHECKED = ("src/tmhp/tank.py", TEST, PAGE, "README.md")
 ODD_NAMES = ("new\nline", "two words", "quo\"te's", "-dash", "é", "$(exit 3)", "back\\slash", "star*")
 #: Tests and pages about hosts, packaging, releases or CI, some with capitals.
 ENVIRONMENT_FILES = (
@@ -577,6 +586,7 @@ ENVIRONMENT_FILES = (
     *("tests/test_ci_catalogues.py", "tests/test_docs_dev_checks.py", "tests/test_docs_build_speed.py"),
     *("tests/test_packaging.py", "tests/test_release_notes.py", "tests/test_runtime.py", "tests/test_runner.py"),
     *("tests/test_dependencies.py", "tests/test_import_graph.py", "tests/test_repo_hygiene.py"),
+    *("tests/test_actions_ci.py", "tests/test_py313.py", "tests/test_pyversion.py", "docs/source/ci.rst"),
     *("docs/source/integrations/overview.rst", "docs/source/compat.rst", "docs/source/Installation.rst"),
     *("docs/source/dev-checks.rst", "docs/source/release-notes.md", "docs/source/versions.rst"),
     *("docs/source/fmu.rst", "docs/source/fmi.rst", "docs/source/energyplus.rst", "docs/source/geolink.md"),
@@ -592,6 +602,8 @@ CHECK_LINES = (
     *("NEW = hasattr(np, 'trapezoid')", "@warnings.deprecated('')", "from warnings import deprecated"),
     *("except ImportError:", "except ModuleNotFoundError:", "except AttributeError:"),
     *("except(KeyError, AttributeError):", "except* AttributeError:", "with suppress(KeyError, AttributeError):"),
+    *("NEW = np.__version__ >= '2'", "NEW = sysconfig.get_config_var('VERSION')", "from packaging import version"),
+    *("import packaging.version", "pytest.importorskip('fmpy', minversion='0.3')"),
 )
 
 #: (the files a pull request changes, exact pytest matrix decision)
@@ -601,6 +613,8 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
     ({**SOURCE, "src/tmhp/water_tank2.py": EDIT, "src/tmhp/_private.py": EDIT}, PAIR),
     *(({**SOURCE, path: EDIT}, PAIR) for path in (TEST, PAGE, "docs/page.md", "README.md", "CHANGELOG.md")),
     *(({**SOURCE, path: NEW}, PAIR) for path in (TEST, PAGE, "docs/page.md", "THIRD_PARTY_NOTICES.md")),
+    # "ci" and "version" count as words, not as parts of others.
+    ({**SOURCE, "tests/test_circulator.py": EDIT, "tests/test_unit_conversion.py": NEW}, PAIR),
     ({**SOURCE, TEST: EDIT, "tests/test_new.py": NEW, PAGE: EDIT, "docs/new.md": NEW, "CHANGELOG.md": EDIT}, PAIR),
     # Without model code the paths decide, whatever the files contain and however they change.
     ({PAGE: CHECK_KEPT, TEST: CHECK_KEPT, "tests/conftest.py": EDIT, "docs/conf.py": EDIT}, PAIR),
@@ -630,6 +644,7 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
         ({path: EDIT}, FULL)
         for path in (
             *("src/tmhp/__init__.py", "src/tmhp/_deprecated_names.py", "src/tmhp/array_Compat.py"),
+            *("src/tmhp/fmu_adapter.py", "src/tmhp/geolink.py", "src/tmhp/energyplus.py"),
             *("src/tmhp/version_table.py", "src/tmhp/py.typed", "src/tmhp/stub.pyi", "src/tmhp/data/table.py"),
             *("src/tmhp/integrations/fmu.py", "src/other/pump.py", *(f"src/tmhp/{name}.py" for name in ODD_NAMES)),
         )
@@ -644,17 +659,18 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
     ({"src/tmhp/pump.py": (_Executable(MODULE), _Executable(EDIT[1]))}, FULL),
     # An unusual name leaves a page documentation.
     *(({f"docs/{name}.rst": EDIT}, PAIR) for name in ODD_NAMES),
-    # A version check in a module, a test or a page: added, removed, or kept with the edit on another line.
-    *(({**SOURCE, path: (MODULE, CHECK)}, FULL) for path in ("src/tmhp/tank.py", TEST, PAGE)),
-    *(({**SOURCE, path: (CHECK, MODULE)}, FULL) for path in ("src/tmhp/tank.py", TEST, PAGE)),
-    *(({**SOURCE, path: CHECK_KEPT}, FULL) for path in ("src/tmhp/tank.py", TEST, PAGE)),
+    # A version check in a module, a test, a page or the README, whose examples the tests run: added, removed, or kept with the edit on another line.
+    *(({**SOURCE, path: (MODULE, CHECK)}, FULL) for path in CHECKED),
+    *(({**SOURCE, path: (CHECK, MODULE)}, FULL) for path in CHECKED),
+    *(({**SOURCE, path: CHECK_KEPT}, FULL) for path in CHECKED),
     ({"src/tmhp/pump.py": CHECK_KEPT}, FULL),
     # An attribute that hides the text of a file from ``git diff`` does not hide its version check.
     ({"src/tmhp/pump.py": CHECK_KEPT, ".gitattributes": ("*.py -diff\n", "*.py -diff\n")}, FULL),
     ({**SOURCE, "tests/test_new.py": (None, CHECK)}, FULL),
     *(({**SOURCE, TEST: (MODULE, f"{MODULE}{line}\n")}, FULL) for line in CHECK_LINES),
     # The changelog names errors and versions without depending on them, and so does other prose. The library's
-    # own deprecations and a test that expects an error do not depend on the interpreter either.
+    # own deprecations and a test that expects an error do not depend on the interpreter either. Nor does a test that
+    # needs a package: each of these is installed in every CI job or in none.
     ({**SOURCE, "CHANGELOG.md": (MODULE, "- `sys.version_info`, ImportError\n")}, PAIR),
     ({**SOURCE, PAGE: (None, "any other exception (``KeyError``, ``AttributeError``), compatible with 0.1\n")}, PAIR),
     ({"src/tmhp/pump.py": (MODULE, "import importlib\n# Deprecated in 0.1.0\nraise AttributeError(name)\n")}, PAIR),
@@ -743,8 +759,12 @@ MANY: dict[str, Change] = {
         ({PAGE: CHECK_KEPT, TEST: CHECK_KEPT}, False, (0, PAIR), 0),
         ({"LICENSE": EDIT}, False, (0, LICENSE_ONLY), 0),
         *(({**SOURCE, path: EDIT}, False, (0, FULL), 0) for path in ("uv.lock", "LICENSE", "tests/conftest.py")),
+        ({**SOURCE, "src/tmhp/fmu_adapter.py": EDIT}, False, (0, FULL), 0),
     ],
-    ids=["companions", "check", "no-remote", "docs+tests", "license", "with-lock", "with-license", "with-conftest"],
+    ids=[
+        *("companions", "check", "no-remote", "docs+tests", "license"),
+        *("with-lock", "with-license", "with-conftest", "with-adapter"),
+    ],
 )
 def test_matrix_scope_fetches_the_contents_it_reads_at_once(
     tmp_path: Path,

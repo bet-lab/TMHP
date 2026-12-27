@@ -86,14 +86,14 @@ jobs:
           trap 'rm -rf "${work:?}"' EXIT
 
           module='^src/tmhp/[A-Za-z0-9_]+\.py$'
-          special_modules='/__|compat|deprecat|version'
           root_prose='^[A-Z_]+\.md$'
           page='^docs/[A-Za-z0-9_./-]+\.(md|rst)$'
-          special_pages='integrat|compat|install|dev-checks|release|version|fmu|fmi|energyplus|geolink|deprecat'
           unit_test='^tests/test_[A-Za-z0-9_]+\.py$'
-          special_tests='compat|deprecat|version|integrat|fmu|fmi|energyplus|geolink|workflow|test_ci|dev_checks'
-          special_tests+='|docs_build|packag|release|runtime|dependenc|import|hygiene|runner'
-          named() ( shopt -s nocasematch; [[ $path =~ $1 ]] )
+          # Names of files about hosts, packaging, releases or CI.
+          special='/__|compat|deprecat|[/_.-](py(thon)?)?version|[/_.-](ci|py3[0-9]*)[/_.-]|integrat|fmu|fmi'
+          special+='|energyplus|geolink|workflow|dev[_-]checks|docs_build|packag|install|release|runtime'
+          special+='|dependenc|import|hygiene|runner'
+          is_special() ( shopt -s nocasematch; [[ $path =~ $special ]] )
 
           # Compare the exact merge result tested by Actions with its base, both sides of moves
           # included. The diff goes through a file and the loop runs in this shell, because
@@ -116,15 +116,19 @@ jobs:
                 kind=ordinary
                 if [[ $change == other ]]; then :
                 elif [[ $path =~ $root_prose ]]; then kind=companion
-                elif [[ $path =~ $page ]] && ! named "$special_pages"; then kind=companion
-                elif [[ $path =~ $unit_test ]] && ! named "$special_tests"; then kind=companion
+                elif [[ $path =~ $page ]] && ! is_special; then kind=companion
+                elif [[ $path =~ $unit_test ]] && ! is_special; then kind=companion
                 fi ;;
               *)
-                if [[ $change == edited && $path =~ $module ]] && ! named "$special_modules"; then kind=source; fi ;;
+                if [[ $change == edited && $path =~ $module ]] && ! is_special; then kind=source; fi ;;
             esac
             kinds+="$kind "
-            # The prose in the root names exceptions and versions without depending on them.
-            if [[ $kind == source || ( $kind == companion && $path == */* ) ]]; then inspect+=("$path"); fi
+            # The changelog and the notices name exceptions and versions without depending on them.
+            # The tests run the examples of the README, so it is read like a page.
+            case "$kind $path" in
+              'companion CHANGELOG.md'|'companion THIRD_PARTY_NOTICES.md') ;;
+              source*|companion*) inspect+=("$path") ;;
+            esac
           done < "$work/diff"
 
           # Code that may take another path on another Python or with another package installed. The
@@ -133,6 +137,7 @@ jobs:
           markers+='|from sys import|from platform import|typing_extensions|annotationlib|find_spec|_getframe'
           markers+='|importlib\.(metadata|util)|from importlib import .*(metadata|util)|hasattr\('
           markers+='|warnings\.deprecated|from warnings import|ImportError|ModuleNotFoundError'
+          markers+='|__version__|sysconfig|packaging\.version|from packaging import|minversion'
           markers+='|except[[:space:](*].*AttributeError|suppress\(.*AttributeError'  # the statement, not "exception"
 
           run_matrix=true

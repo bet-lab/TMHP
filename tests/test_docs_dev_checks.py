@@ -54,7 +54,7 @@ PAGE_STEPS = (
 )
 #: The ``if:`` of each job. The scope job runs for pull requests only, and the test matrix always runs outside
 #: them. In a pull request the scope job skips it if nothing but the root license file changes.
-#: ``tests/test_ci_workflow_acceleration.py`` evaluates both conditions for every event.
+#: ``tests/test_ci_workflow_acceleration.py`` says why the second one is written this way.
 JOB_CONDITIONS = {
     "lint-type": None,
     "test-scope": "github.event_name == 'pull_request'",

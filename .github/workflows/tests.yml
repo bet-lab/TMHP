@@ -90,7 +90,7 @@ jobs:
           page='^docs/[A-Za-z0-9_./-]+\.(md|rst)$'
           unit_test='^tests/test_[A-Za-z0-9_]+\.py$'
           # Names of files about hosts, packaging, releases or CI.
-          special='/__|compat|deprecat|[/_.-](py(thon)?)?version|[/_.-](ci|py3[0-9]*)[/_.-]|integrat|fmu|fmi'
+          special='/__|compat|deprecat|[/_.-](py(thon)?)?version|[/_.-]ci[/_.-]|py(thon)?[_.-]?3|integrat|fmu|fmi'
           special+='|energyplus|geolink|workflow|dev[_-]checks|docs_build|packag|install|release|runtime'
           special+='|dependenc|import|hygiene|runner'
           is_special() ( shopt -s nocasematch; [[ $path =~ $special ]] )
@@ -132,13 +132,20 @@ jobs:
           done < "$work/diff"
 
           # Code that may take another path on another Python or with another package installed. The
-          # whole file counts, not the changed lines: an edit can matter to a check far from it.
+          # whole file counts, not the changed lines: an edit can matter to a check far from it. The
+          # search reads text and cannot find every such check, so main pushes test all versions.
           markers='version_info|hexversion|sys\.version|python_version|sys\.implementation|platform\.python'
+          markers+='|(^|[^[:alnum:]_.])import (.*[ ,])?(sys|platform)([ ,.;]|$)'  # under any alias
           markers+='|from sys import|from platform import|typing_extensions|annotationlib|find_spec|_getframe'
+          # A look into a module for something it may not have.
+          markers+='|getattr\((sys|os|typing|types|inspect|warnings|ast|np|numpy|scipy|pd|pandas|[a-z_]*lib)[a-z_.]*,'
           markers+='|importlib\.(metadata|util)|from importlib import .*(metadata|util)|hasattr\('
           markers+='|warnings\.deprecated|from warnings import|ImportError|ModuleNotFoundError'
           markers+='|__version__|sysconfig|packaging\.version|from packaging import|minversion'
           markers+='|except[[:space:](*].*AttributeError|suppress\(.*AttributeError'  # the statement, not "exception"
+          # importorskip, except of fmpy, geolink, pyenergyplus, pygfunction and pythonfmu: every CI job
+          # has the same ones of these.
+          markers+='|importorskip\(($|[^"'"'"']|.([^fgp]|f[^m]|g[^e]|p[^y]|py[^egt]))'
 
           run_matrix=true
           versions='["3.12","3.13","3.14"]'
@@ -151,11 +158,14 @@ jobs:
               # diff holds each file in full, before and after the change.
               git --literal-pathspecs diff --text --no-ext-diff --no-textconv --no-renames \
                 --unified=1000000000 HEAD^1 HEAD -- "${inspect[@]}" > "$work/contents"
-              found=0
+              found=0 binary=false
               grep -aqiE "$markers" "$work/contents" || found=$?
+              # A NUL byte makes a file binary to Git, whatever its name says.
+              tr -d '\000' < "$work/contents" > "$work/text"
+              cmp -s "$work/contents" "$work/text" || binary=true
               case "$found" in
                 0) ;;
-                1) versions=$pair ;;
+                1) if [[ $binary == false ]]; then versions=$pair; fi ;;
                 *) exit "$found" ;;  # grep itself failed
               esac ;;
             *ordinary*|*companion*) versions=$pair ;;

@@ -343,7 +343,9 @@ def test_pytest_matrix_is_gated_by_the_scope_job() -> None:
         "!cancelled() && (github.event_name != 'pull_request' || "
         "(needs.test-scope.result == 'success' && needs.test-scope.outputs.run-matrix != 'false'))"
     )
-    (checkout,) = [step for step in _steps(scope) if str(step.get("uses", "")).startswith("actions/checkout@")]
+    checkout, select = _steps(scope)
+    assert set(select) == {"name", "id", "shell", "run"}  # an "if" would leave the outputs empty
+    assert checkout["uses"].startswith("actions/checkout@")
     assert "if" not in checkout
     # The merge commit, its first parent and no file contents: the fixtures below clone the same way.
     assert checkout["with"] == {
@@ -587,6 +589,7 @@ ENVIRONMENT_FILES = (
     *("tests/test_packaging.py", "tests/test_release_notes.py", "tests/test_runtime.py", "tests/test_runner.py"),
     *("tests/test_dependencies.py", "tests/test_import_graph.py", "tests/test_repo_hygiene.py"),
     *("tests/test_actions_ci.py", "tests/test_py313.py", "tests/test_pyversion.py", "docs/source/ci.rst"),
+    *("tests/test_python313.py", "tests/test_py_313.py", "docs/python-3.13.rst"),
     *("docs/source/integrations/overview.rst", "docs/source/compat.rst", "docs/source/Installation.rst"),
     *("docs/source/dev-checks.rst", "docs/source/release-notes.md", "docs/source/versions.rst"),
     *("docs/source/fmu.rst", "docs/source/fmi.rst", "docs/source/energyplus.rst", "docs/source/geolink.md"),
@@ -604,7 +607,11 @@ CHECK_LINES = (
     *("except(KeyError, AttributeError):", "except* AttributeError:", "with suppress(KeyError, AttributeError):"),
     *("NEW = np.__version__ >= '2'", "NEW = sysconfig.get_config_var('VERSION')", "from packaging import version"),
     *("import packaging.version", "pytest.importorskip('fmpy', minversion='0.3')"),
+    *("import sys as runtime", "import math, sys", "import platform", "NEW = getattr(typing, 'TypeIs', None)"),
+    *("NEW = getattr(np, 'trapezoid', None)", 'pytest.importorskip("compression.zstd")', "pytest.importorskip(name)"),
 )
+#: The optional packages of the tests: every CI job has the same ones.
+IN_EVERY_JOB_OR_NONE = ("fmpy", "geolink.coupling", "pyenergyplus", "pygfunction", "pythonfmu", "pythonfmu3")
 
 #: (the files a pull request changes, exact pytest matrix decision)
 CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
@@ -644,7 +651,7 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
         ({path: EDIT}, FULL)
         for path in (
             *("src/tmhp/__init__.py", "src/tmhp/_deprecated_names.py", "src/tmhp/array_Compat.py"),
-            *("src/tmhp/fmu_adapter.py", "src/tmhp/geolink.py", "src/tmhp/energyplus.py"),
+            *("src/tmhp/fmu_adapter.py", "src/tmhp/geolink.py", "src/tmhp/python313.py"),
             *("src/tmhp/version_table.py", "src/tmhp/py.typed", "src/tmhp/stub.pyi", "src/tmhp/data/table.py"),
             *("src/tmhp/integrations/fmu.py", "src/other/pump.py", *(f"src/tmhp/{name}.py" for name in ODD_NAMES)),
         )
@@ -667,6 +674,9 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
     # An attribute that hides the text of a file from ``git diff`` does not hide its version check.
     ({"src/tmhp/pump.py": CHECK_KEPT, ".gitattributes": ("*.py -diff\n", "*.py -diff\n")}, FULL),
     ({**SOURCE, "tests/test_new.py": (None, CHECK)}, FULL),
+    # A binary file under the name of a page.
+    ({**SOURCE, "docs/guide.md": (None, "Guide\0\n")}, FULL),
+    ({**SOURCE, "docs/guide.md": ("Guide\0\n", "Guide\n")}, FULL),
     *(({**SOURCE, TEST: (MODULE, f"{MODULE}{line}\n")}, FULL) for line in CHECK_LINES),
     # The changelog names errors and versions without depending on them, and so does other prose. The library's
     # own deprecations and a test that expects an error do not depend on the interpreter either. Nor does a test that
@@ -674,10 +684,9 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
     ({**SOURCE, "CHANGELOG.md": (MODULE, "- `sys.version_info`, ImportError\n")}, PAIR),
     ({**SOURCE, PAGE: (None, "any other exception (``KeyError``, ``AttributeError``), compatible with 0.1\n")}, PAIR),
     ({"src/tmhp/pump.py": (MODULE, "import importlib\n# Deprecated in 0.1.0\nraise AttributeError(name)\n")}, PAIR),
-    (
-        {**SOURCE, TEST: (None, 'pytest.importorskip("fmpy")\nimport_module("a")\npytest.raises(AttributeError)\n')},
-        PAIR,
-    ),
+    ({"src/tmhp/pump.py": (MODULE, "from tmhp import system\nx = getattr(opt, 'success', False)\n")}, PAIR),
+    ({**SOURCE, TEST: (None, "import_module('a')\npytest.raises(AttributeError)\n")}, PAIR),
+    ({**SOURCE, TEST: (None, "".join(f'pytest.importorskip("{name}")\n' for name in IN_EVERY_JOB_OR_NONE))}, PAIR),
     # A pull request whose changes the base already has.
     ({}, FULL),
 ]

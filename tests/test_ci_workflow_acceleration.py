@@ -614,6 +614,10 @@ CHECK_LINES = (
     *('pytest.importorskip("geopandas")', 'pytest.importorskip("pytest_cov")', 'pytest.importorskip("pygments")'),
     'importorskip("fmpy"); importorskip("tomli"); importorskip("pygfunction")',
     'pytest.importorskip("pythonfmu3" if NEW else "compression")',
+    *(
+        f'pytest.importorskip("fmpy" if {new} else "pythonfmu")'
+        for new in ("hasattr(typing, 'TypeIs')", "version_info[1]")
+    ),
 )
 #: Every CI job installs these packages, so the tests that need them run on each version.
 INSTALLED = (

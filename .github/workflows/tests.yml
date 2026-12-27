@@ -144,7 +144,8 @@ jobs:
           markers+='|__version__|sysconfig|packaging\.version|from packaging import|minversion'
           markers+='|except[[:space:](*].*AttributeError|suppress\(.*AttributeError'  # the statement, not "exception"
           markers+='|importorskip'
-          # The whole calls that need only packages every CI job installs are taken out before the search.
+          # Whole calls that need only packages every CI job installs are taken out before the search.
+          # The condition of a call that chooses between two (group 2) stays in it.
           package="[\"'](fmpy|pygfunction|pythonfmu3?)[\"']"
           installed="importorskip\\($package( if [^()]*(\\([^()]*\\))? else $package)?\\)"
 
@@ -163,7 +164,7 @@ jobs:
               # A NUL byte makes a file binary to Git, whatever its name says.
               tr -d '\000' < "$work/contents" > "$work/text"
               cmp -s "$work/contents" "$work/text" || binary=true
-              sed -E "s/$installed//g" "$work/text" > "$work/code"
+              sed -E "s/$installed/\\2/g" "$work/text" > "$work/code"
               grep -aqiE "$markers" "$work/code" || found=$?
               case "$found" in
                 0) ;;

@@ -36,7 +36,7 @@
 <meta name="description" content="Run the checks CI runs before you open a pull request. Run every command from the repository root. Run the local CI script: scripts/ci-local.sh installs the environment and runs Ruff, the format ch..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-25T12:48:21+00:00" />
+    <meta property="article:modified_time" content="2026-12-27T11:56:17+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -283,12 +283,28 @@ environment again.</p>
 </span></pre></div>
 </div>
 <p>The test matrix runs on Python 3.12 through 3.14 for main pushes, monthly
-runs, manual runs and releases. Pull requests confined to the root README,
-changelog, third-party notices, the documentation tree <code class="docutils literal notranslate"><span class="pre">docs/</span></code>, its UI checker,
-Python files and data fixtures under <code class="docutils literal notranslate"><span class="pre">tests/</span></code> and the root license run Python 3.12 and 3.14.
-A change to the root license alone skips pytest. All other changes,
-including dependencies, workflows, model code, validation data and
-unrecognized paths, run all three versions.</p>
+runs, manual runs and releases. For a pull request, a job that runs only
+there selects the versions from the changed files. Two kinds of pull
+request run Python 3.12 and 3.14:</p>
+<ul class="simple">
+<li><p>Changes confined to the root README, changelog, third-party notices, the
+documentation tree <code class="docutils literal notranslate"><span class="pre">docs/</span></code>, its UI checker, Python files and data
+fixtures under <code class="docutils literal notranslate"><span class="pre">tests/</span></code> and the root license. A change to the root
+license alone skips pytest.</p></li>
+<li><p>Edits of existing modules directly in <code class="docutils literal notranslate"><span class="pre">src/tmhp/</span></code>, alone or with new or
+edited unit tests (<code class="docutils literal notranslate"><span class="pre">tests/test_*.py</span></code>), <code class="docutils literal notranslate"><span class="pre">.rst</span></code> and <code class="docutils literal notranslate"><span class="pre">.md</span></code> pages under
+<code class="docutils literal notranslate"><span class="pre">docs/</span></code>, the README, the changelog and the third-party notices. None of
+the changed modules, tests and pages, nor the README, may contain code
+that depends on the Python version or on installed packages, such as
+<code class="docutils literal notranslate"><span class="pre">sys.version_info</span></code> or <code class="docutils literal notranslate"><span class="pre">except</span> <span class="pre">ImportError</span></code>. Files whose name or
+folder points to such code or to CI, such as <code class="docutils literal notranslate"><span class="pre">version</span></code>, <code class="docutils literal notranslate"><span class="pre">fmu</span></code> or
+<code class="docutils literal notranslate"><span class="pre">integrations</span></code>, do not qualify.</p></li>
+</ul>
+<p>All other pull requests run all three versions: for example those that
+change dependencies, workflows, integrations, validation data or
+unrecognized paths, that add, move or delete a module, or that combine
+model code with any other file. If a pull request that ran two versions
+breaks only Python 3.13, the run on <code class="docutils literal notranslate"><span class="pre">main</span></code> after the merge fails.</p>
 <p>Each job first checks that the package imports with its runtime
 dependencies alone. It then installs
 the development group and the integrations extra again and checks that the
@@ -409,7 +425,7 @@ states move, draw it again:</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 25, 2026
+  Last updated Dec 27, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

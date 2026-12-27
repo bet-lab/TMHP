@@ -137,12 +137,11 @@ jobs:
           markers='version_info|hexversion|sys\.version|python_version|sys\.implementation|platform\.python'
           markers+='|(^|[^[:alnum:]_.])import (.*[ ,])?(sys|platform)([ ,.;]|$)'  # under any alias
           markers+='|from sys import|from platform import|typing_extensions|annotationlib|find_spec|_getframe'
-          # A look into a module for something it may not have: getattr with a value for that case. A
-          # call that goes on in the next line counts, since the search reads line by line.
+          # A look into a module for something it may not have.
           modules='sys|os|typing|types|inspect|warnings|ast|math|cmath|statistics|random|itertools|functools|operator'
           modules+='|collections|dataclasses|enum|abc|re|json|time|datetime|copy|io|shutil|subprocess|threading'
           modules+='|multiprocessing|concurrent|asyncio|builtins|np|numpy|scipy|pd|pandas|[a-z_]*lib'
-          markers+="|getattr\\(($modules)(\\.[a-z_.]+)?,([^,]*,|[^,)]*$)|getattr\\($"
+          markers+="|getattr\\(($modules)(\\.[a-z_.]+)?,|getattr\\($"
           markers+='|importlib\.(metadata|util)|from importlib import .*(metadata|util)|hasattr\('
           markers+='|warnings\.deprecated|from warnings import|ImportError|ModuleNotFoundError'
           markers+='|__version__|sysconfig|packaging\.version|from packaging import|minversion'
@@ -152,6 +151,8 @@ jobs:
           # one of them with the condition that tests/test_stc_loop_control.py uses.
           package="[\"'](fmpy|pygfunction|pythonfmu3?)[\"']"
           installed="importorskip\\($package( if module\\.endswith\\([\"']fmu3[\"']\\) else $package)?\\)"
+          # So are calls like getattr(builtins, name), which has no value for a missing name.
+          lookup='getattr\([a-z_.]+, [a-z_]+\)'
 
           run_matrix=true
           versions='["3.12","3.13","3.14"]'
@@ -168,7 +169,7 @@ jobs:
               # A NUL byte makes a file binary to Git, whatever its name says.
               tr -d '\000' < "$work/contents" > "$work/text"
               cmp -s "$work/contents" "$work/text" || binary=true
-              sed -E "s/$installed//g" "$work/text" > "$work/code"
+              sed -E -e "s/$installed//g" -e "s/$lookup//g" "$work/text" > "$work/code"
               grep -aqiE "$markers" "$work/code" || found=$?
               case "$found" in
                 0) ;;

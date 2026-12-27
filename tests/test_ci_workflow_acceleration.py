@@ -618,6 +618,7 @@ CHECK_LINES = (
     *(
         "NEW = getattr(os,\n    'process_cpu_count', os.cpu_count)",
         "NEW = getattr(os, 'process_cpu_count'\n    , None)",
+        "NEW = getattr(os,  # Prefer process_cpu_count()\n    'process_cpu_count', os.cpu_count)",
     ),
     *("NEW = getattr(np, 'trapezoid', None)", 'pytest.importorskip("compression.zstd")', "pytest.importorskip(name)"),
     # Names that only begin like a package every CI job has.
@@ -708,7 +709,7 @@ CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
     ({**SOURCE, PAGE: (None, "any other exception (``KeyError``, ``AttributeError``), compatible with 0.1\n")}, PAIR),
     ({"src/tmhp/pump.py": (MODULE, "import importlib\n# Deprecated in 0.1.0\nraise AttributeError(name)\n")}, PAIR),
     ({"src/tmhp/pump.py": (MODULE, "from tmhp import system\nx = getattr(opt, 'success', False)\n")}, PAIR),
-    ({**SOURCE, TEST: (None, "assert issubclass(Error, getattr(builtins, base))\n")}, PAIR),
+    ({**SOURCE, TEST: (None, "assert issubclass(getattr(builtins, base), Exception)\n")}, PAIR),
     ({**SOURCE, TEST: (None, "import_module('a')\npytest.raises(AttributeError)\n")}, PAIR),
     ({**SOURCE, TEST: (None, "; ".join(f"pytest.importorskip({name})" for name in INSTALLED) + "\n")}, PAIR),
     # A pull request whose changes the base already has.

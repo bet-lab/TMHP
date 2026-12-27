@@ -618,6 +618,7 @@ CHECK_LINES = (
     *(
         "NEW = getattr(os,\n    'process_cpu_count', os.cpu_count)",
         "NEW = getattr(os, 'process_cpu_count'\n    , None)",
+        "NEW = getattr(builtins, 'PythonFinalizationError', None)",
         "NEW = getattr(os,  # Prefer process_cpu_count()\n    'process_cpu_count', os.cpu_count)",
     ),
     *("NEW = getattr(np, 'trapezoid', None)", 'pytest.importorskip("compression.zstd")', "pytest.importorskip(name)"),

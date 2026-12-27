@@ -137,11 +137,13 @@ jobs:
           markers='version_info|hexversion|sys\.version|python_version|sys\.implementation|platform\.python'
           markers+='|(^|[^[:alnum:]_.])import (.*[ ,])?(sys|platform)([ ,.;]|$)'  # under any alias
           markers+='|from sys import|from platform import|typing_extensions|annotationlib|find_spec|_getframe'
-          # A look into a module for something it may not have.
+          # A look into a module for something it may not have. A call that goes on in the next line,
+          # maybe after a comment, counts too: it does not show yet what it looks for.
           modules='sys|os|typing|types|inspect|warnings|ast|math|cmath|statistics|random|itertools|functools|operator'
           modules+='|collections|dataclasses|enum|abc|re|json|time|datetime|copy|io|shutil|subprocess|threading'
           modules+='|multiprocessing|concurrent|asyncio|np|numpy|scipy|pd|pandas|[a-z_]*lib'
-          markers+="|getattr\\(($modules)(\\.[a-z_.]+)?,|getattr\\($|getattr\\(builtins, *[\"']"
+          markers+="|getattr\\(($modules)(\\.[a-z_.]+)?,|getattr\\([[:space:]]*(#|$)"
+          markers+="|getattr\\(builtins,[[:space:]]*([\"'#]|$)"
           markers+='|importlib\.(metadata|util)|from importlib import .*(metadata|util)|hasattr\('
           markers+='|warnings\.deprecated|from warnings import|ImportError|ModuleNotFoundError'
           markers+='|__version__|sysconfig|packaging\.version|from packaging import|minversion'

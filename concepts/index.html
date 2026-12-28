@@ -36,7 +36,7 @@
 <meta name="description" content="Follow heat from the source through the refrigerant cycle to the tank or room. For help interpreting a simulation, see Results &amp; troubleshooting. Why physics-based? Trade-offs versus empirical ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-19T15:10:48+00:00" />
+    <meta property="article:modified_time" content="2026-12-28T01:48:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -135,6 +135,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="why-physics-based.html">Why physics-based?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cycle-architecture.html">Thermodynamic cycle architecture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compressor-efficiency.html">How the compressor efficiency maps work</a></li>
 <li class="toctree-l2"><a class="reference internal" href="scope-and-limits.html">Scope and limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models/ashpb.html">ASHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models/gshpb.html">GSHPB theory</a></li>
@@ -185,7 +186,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor map fit and scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
@@ -286,6 +287,16 @@ backing dependency, and how to swap refrigerants safely.</p>
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
+How the compressor efficiency maps work</div>
+<p class="sd-card-text">What the cycle takes from the compressor, the form of the
+default maps, and an interactive map explorer.</p>
+</div>
+<a class="sd-stretched-link sd-hide-link-text reference internal" href="compressor-efficiency.html"><span class="doc">How the compressor efficiency maps work</span></a></div>
+</div>
+<div class="sd-col sd-d-flex-row docutils">
+<div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
+<div class="sd-card-body docutils">
+<div class="sd-card-title sd-font-weight-bold docutils">
 Scope and limits</div>
 <p class="sd-card-text">What the models refuse, what they simplify, and how each
 limit shows in a result.</p>
@@ -307,7 +318,7 @@ limit shows in a result.</p>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 19, 2026
+  Last updated Dec 28, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

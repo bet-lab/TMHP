@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Scope and limits - TMHP</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="ASHPB theory" href="models/ashpb.html" /><link rel="prev" title="Refrigerants and CoolProp" href="refrigerant-and-coolprop.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Scope and limits - TMHP</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="ASHPB theory" href="models/ashpb.html" /><link rel="prev" title="How the compressor efficiency maps work" href="compressor-efficiency.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/scope-and-limits.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -36,7 +36,7 @@
 <meta name="description" content="TMHP computes a heat pump from its nameplate ( Size your machine). It does not reproduce one machine from its drawings, and it leaves some things out. This page is for the moment when you have a re..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-23T23:20:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -135,6 +135,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="why-physics-based.html">Why physics-based?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="cycle-architecture.html">Thermodynamic cycle architecture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compressor-efficiency.html">How the compressor efficiency maps work</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Scope and limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models/ashpb.html">ASHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models/gshpb.html">GSHPB theory</a></li>
@@ -185,7 +186,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor map fit and scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
@@ -549,7 +550,7 @@ a schedule of the wrong length raises <code class="docutils literal notranslate"
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 23, 2026
+  Last updated Dec 28, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -557,10 +558,10 @@ a schedule of the wrong length raises <code class="docutils literal notranslate"
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="refrigerant-and-coolprop.html">
+    <a href="compressor-efficiency.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title">Refrigerants and CoolProp</div></div>
+        <span>Previous</span><div class="title">How the compressor efficiency maps work</div></div>
     </a>
   </div><div class="navigation-next">
     <a href="models/ashpb.html">

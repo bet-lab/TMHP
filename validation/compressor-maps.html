@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Compressor efficiency maps - TMHP</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Ground response checks" href="ground-response.html" /><link rel="prev" title="Where the defaults come from" href="defaults.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Compressor map fit and scores - TMHP</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Ground response checks" href="ground-response.html" /><link rel="prev" title="Where the defaults come from" href="defaults.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/validation/compressor-maps.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -26,7 +26,7 @@
 </style>
     
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta property="og:title" content="Compressor efficiency maps" />
+<meta property="og:title" content="Compressor map fit and scores" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/compressor-maps.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
@@ -36,7 +36,7 @@
 <meta name="description" content="The default compressor efficiencies are three maps of one compressor, version ossorio-r290-2026-11-30( tmhp.compressor_efficiency): a 46 cm³/rev R290 scroll, measured at 134 operating points. The s..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-25T15:10:53+00:00" />
+    <meta property="article:modified_time" content="2026-12-28T01:48:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -135,6 +135,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/compressor-efficiency.html">How the compressor efficiency maps work</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
@@ -185,7 +186,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="defaults.html">Where the defaults come from</a></li>
-<li class="toctree-l2 current"><a class="current reference internal" href="#">Compressor efficiency maps</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Compressor map fit and scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
@@ -243,7 +244,7 @@ data-aria-dark="Switch to auto color mode">
         <span>/</span>
         <meta itemprop="position" content="2" />
       </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-        <strong itemprop="name">Compressor efficiency maps</strong>
+        <strong itemprop="name">Compressor map fit and scores</strong>
         <meta itemprop="position" content="3" />
       </li></ol>
     <div class="xl:hidden ml-1">
@@ -256,15 +257,17 @@ data-aria-dark="Switch to auto color mode">
 </div><div class="flex flex-col break-words justify-between">
       <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
   <article class="yue" role="main">
-          <section id="compressor-efficiency-maps">
-<h1>Compressor efficiency maps<a class="headerlink" href="#compressor-efficiency-maps" title="Link to this heading">#</a></h1>
+          <section id="compressor-map-fit-and-scores">
+<span id="compressor-efficiency-maps"></span><h1>Compressor map fit and scores<a class="headerlink" href="#compressor-map-fit-and-scores" title="Link to this heading">#</a></h1>
 <p>The default compressor efficiencies are three maps of one compressor, version
 <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>): a
 46 cm³/⁠rev R290 scroll, measured at 134 operating points. The same maps serve
 every refrigerant and every compressor; the library has no compressor type to
 choose. To model a particular machine, calibrate the maps to its data
 (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>). This page says what the maps are,
-what they were fitted to, how their axes were chosen and where they are weak.
+what they were fitted to, how their axes were chosen and where they are weak;
+<a class="reference internal" href="../concepts/compressor-efficiency.html"><span class="doc">How the compressor efficiency maps work</span></a> explains what the cycle takes from
+them, with an interactive explorer.
 The authority for every statement is the archive,
 <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>30/</span></code>, and its README.</p>
 <div class="warning admonition">
@@ -654,7 +657,7 @@ with the study’s own functions on models built with <code class="docutils lite
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 25, 2026
+  Last updated Dec 28, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

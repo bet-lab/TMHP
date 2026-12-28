@@ -37,7 +37,7 @@
 <meta name="description" content="At fixed temperatures the COP of a variable-speed unit rises as the load falls from the maximum, changes little over the middle of the range and drops at the smallest load the unit can run at. Belo..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-25T15:10:53+00:00" />
+    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -136,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/compressor-efficiency.html">How the compressor efficiency maps work</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
@@ -186,7 +187,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="defaults.html">Where the defaults come from</a></li>
-<li class="toctree-l2"><a class="reference internal" href="compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compressor-maps.html">Compressor map fit and scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
@@ -264,7 +265,7 @@ smallest load the unit can run at. Below that load the unit is off.</p>
 water flow. The right end of a curve is the top speed of the compressor
 (120 rev/⁠s) and the open point is its speed floor (15 rev/⁠s). A grey point
 marks 9 kW. Dashed stretches lie outside the data of the compressor maps
-(<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>).</p>
+(<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>).</p>
 </figcaption></figure>
 <section id="what-the-curves-show">
 <span id="panel-a-fixed-temperatures"></span><span id="two-different-curves"></span><h2>What the curves show<a class="headerlink" href="#what-the-curves-show" title="Link to this heading">#</a></h2>
@@ -349,7 +350,7 @@ extrapolated: at the floor the frosted point runs at 15 rev/⁠s and a pressure
 ratio of 5.3, with an overall efficiency (<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>) of 0.510 against 0.592
 at the nameplate duty, and a larger share of its electrical input leaves the
 shell as heat (<code class="docutils literal notranslate"><span class="pre">f_loss</span></code>): 0.190 against 0.110. The maps’ data start at 30 rev/⁠s, and below that speed the maps are followed as they are
-(<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>).</p>
+(<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>; <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>).</p>
 <p class="sd-card-text"><strong>Constant entering water.</strong> With the <em>leaving</em> water held, the temperature
 the refrigerant has to exceed does not move with the load. With the <em>entering</em>
 water held (the last option of the chart, 30 °C), the temperature rise across
@@ -447,7 +448,7 @@ repository; without it the command stops with an error that says so.</p>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Other capacities and refrigerants: the 30 cases of the study</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The EN 14825 study behind <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a> runs this trajectory for 30
+<p class="sd-card-text">The EN 14825 study behind <a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a> runs this trajectory for 30
 cases (capacity, refrigerant, sizing ratio, two applications). Its shape
 check counts the number of cases whose COP(D)/COP(A) lies inside the
 certified population’s p10–p90. On the study’s 30 cases the defaults pass
@@ -560,7 +561,7 @@ committed <code class="docutils literal notranslate"><span class="pre">validatio
 </details><div class="admonition seealso">
 <p class="admonition-title">See also</p>
 <dl class="simple">
-<dt><a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a></dt><dd><p>The compressor efficiency maps and the data behind them.</p>
+<dt><a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a></dt><dd><p>The compressor efficiency maps and the data behind them.</p>
 </dd>
 </dl>
 </div>
@@ -568,7 +569,7 @@ committed <code class="docutils literal notranslate"><span class="pre">validatio
 </section>
 
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 25, 2026
+  Last updated Dec 28, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

@@ -38,7 +38,7 @@
 <meta name="description" content="failure_reason says why a row is off although the compressor was asked to run. A unit that runs but delivers less than its request reports&quot;none&quot; and names the limit in capacity_binding in..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-25T15:10:53+00:00" />
+    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -137,6 +137,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/compressor-efficiency.html">How the compressor efficiency maps work</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
@@ -187,7 +188,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor map fit and scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
@@ -590,7 +591,7 @@ For a sensitivity study, <code class="docutils literal notranslate"><span class=
 <code class="docutils literal notranslate"><span class="pre">x_suction_min=&lt;x&gt;</span></code> allows a wetter suction (<code class="docutils literal notranslate"><span class="pre">None</span></code> switches the
 control off). The share of the compressor input that leaves the shell
 instead of reaching the gas is that of the one compressor the default
-maps were measured on (<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>).</p>
+maps were measured on (<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>).</p>
 </div>
 </details></section>
 <section class="failure-reason" id="reason-condensing_temp_above_max">
@@ -921,7 +922,7 @@ test conditions of a machine before a simulation is set up: see
 </section>
 <div class="moved-sections" hidden><a href="../tutorials/standard-conditions.html" tabindex="-1"><span class="moved-anchor" id="operating-range" data-hash="operating-range"></span><span class="moved-anchor" id="checking-the-standard-conditions-first-operating-range" data-hash=""></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 25, 2026
+  Last updated Dec 28, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

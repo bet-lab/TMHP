@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="iris" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Where the defaults come from - TMHP</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Compressor efficiency maps" href="compressor-maps.html" /><link rel="prev" title="Part-load behaviour" href="part-load.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Where the defaults come from - TMHP</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Compressor map fit and scores" href="compressor-maps.html" /><link rel="prev" title="Part-load behaviour" href="part-load.html" />
       <link rel="canonical" href="https://bet-lab.github.io/TMHP/validation/defaults.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -37,7 +37,7 @@
 <meta name="description" content="Give a model a capacity and a refrigerant and it sizes its own heat exchangers, compressor and fans. This page gives the rule behind each size and how far a real machine can lie from it. A size you..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-25T15:10:53+00:00" />
+    <meta property="article:modified_time" content="2026-12-28T00:26:47+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -136,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../concepts/why-physics-based.html">Why physics-based?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/cycle-architecture.html">Thermodynamic cycle architecture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../concepts/compressor-efficiency.html">How the compressor efficiency maps work</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/scope-and-limits.html">Scope and limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/ashpb.html">ASHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../concepts/models/gshpb.html">GSHPB theory</a></li>
@@ -186,7 +187,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Where the defaults come from</a></li>
-<li class="toctree-l2"><a class="reference internal" href="compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="compressor-maps.html">Compressor map fit and scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
@@ -308,7 +309,7 @@ manuals and test reports of many products. None is fitted to a unit of
 </tr>
 <tr class="row-even"><td><p>Compressor efficiency</p></td>
 <td><p>Three measured maps, the same for every machine and refrigerant
-(<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>)</p></td>
+(<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>)</p></td>
 <td><p>0.022 in the overall efficiency, for the compressor measured</p></td>
 </tr>
 <tr class="row-odd"><td><p>Compressor speed range</p></td>
@@ -978,7 +979,7 @@ constants of the library module and the figures:</p>
 <p class="sd-card-text">Every input they read is committed. The comparison that chose the axes is in
 <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>te-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>21/<wbr class="in-text"/>comparison/</span></code>. The
 heat-pump catalogue that entered it did not separate the candidates, so the
-choice was made on the measured compressor (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a>, <em>The
+choice was made on the measured compressor (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>, <em>The
 comparison that chose the axes</em>). The other folders under
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> hold coefficient sets the library does not use.</p>
 </div>
@@ -997,7 +998,7 @@ comparison that chose the axes</em>). The other folders under
 </section>
 <div class="moved-sections" hidden><a href="compressor-maps.html" tabindex="-1"><span class="moved-anchor" id="compressor-efficiency" data-hash=""></span><span class="moved-anchor" id="what-is-modelled-and-where-each-loss-sits" data-hash="what-is-modelled-and-where-each-loss-sits"></span><span class="moved-anchor" id="the-maps" data-hash="the-maps"></span><span class="moved-anchor" id="the-data" data-hash="the-data"></span><span class="moved-anchor" id="why-the-evaporating-temperature" data-hash="why-the-evaporating-temperature"></span><span class="moved-anchor" id="the-comparison-that-chose-the-axes" data-hash="the-comparison-that-chose-the-axes"></span><span class="moved-anchor" id="limits" data-hash="limits"></span><span class="moved-anchor" id="does-the-map-survive-both-tests" data-hash="does-the-map-survive-both-tests"></span><span class="moved-anchor" id="id8" data-hash="compressor-maps-fit"></span><span class="moved-anchor" id="id9" data-hash="compressor-maps-axis-candidates"></span><span class="moved-anchor" id="id10" data-hash="compressor-maps-en14825-verdict"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 25, 2026
+  Last updated Dec 28, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1014,7 +1015,7 @@ comparison that chose the axes</em>). The other folders under
     <a href="compressor-maps.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Compressor efficiency maps</div>
+        <div class="title">Compressor map fit and scores</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

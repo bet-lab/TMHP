@@ -37,7 +37,7 @@
 <meta name="description" content="A capacity and a refrigerant are enough to build a machine. The constructor takes the displacement a compressor of that capacity usually has and finds the speed at which it delivers the capacity at..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-25T15:10:53+00:00" />
+    <meta property="article:modified_time" content="2026-12-28T01:48:10+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -136,6 +136,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../why-physics-based.html">Why physics-based?</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../cycle-architecture.html">Thermodynamic cycle architecture</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../compressor-efficiency.html">How the compressor efficiency maps work</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../scope-and-limits.html">Scope and limits</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">ASHPB theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">GSHPB theory</a></li>
@@ -186,7 +187,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../validation/calibrated.html">Calibrated parity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/part-load.html">Part-load behaviour</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/defaults.html">Where the defaults come from</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor efficiency maps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../validation/compressor-maps.html">Compressor map fit and scores</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../validation/ground-response.html">Ground response checks</a></li>
 </ul>
 </li>
@@ -492,8 +493,9 @@ a catalogue by <a class="reference internal" href="../../api/support/refrigerant
 compressors that deliver the same duty at different speeds therefore differ in
 efficiency: the three of the chart deliver their 15 kW with a COP of 3.10, 3.07
 and 3.00, the smallest one with the highest.
-<a class="reference internal" href="../../validation/compressor-maps.html"><span class="doc">Compressor efficiency maps</span></a> says what the maps were fitted to and where
-they are weak.</p>
+<a class="reference internal" href="../compressor-efficiency.html"><span class="doc">How the compressor efficiency maps work</span></a> explains the form of the maps and lets
+you explore them, and <a class="reference internal" href="../../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a> says what they were
+fitted to and where they are weak.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The heating of the suction gas inside the shell</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -622,7 +624,7 @@ with the smallest or the largest duty sampled.</p>
 </section>
 <div class="moved-sections" hidden><a href="discharge-limit.html" tabindex="-1"><span class="moved-anchor" id="discharge-control" data-hash="discharge-control"></span><span class="moved-anchor" id="discharge-temperature-control" data-hash="discharge-temperature-control"></span><span class="moved-anchor" id="discharge-control-against-catalogues" data-hash="discharge-control-against-catalogues"></span><span class="moved-anchor" id="the-control-against-the-catalogues" data-hash="the-control-against-the-catalogues"></span><span class="moved-anchor" id="operating-point-search" data-hash="operating-point-search"></span><span class="moved-anchor" id="answering-a-point-outside-the-envelope" data-hash="answering-a-point-outside-the-envelope"></span></a></div>
 <div class="git-last-updated" role="contentinfo">
-  Last updated Dec 25, 2026
+  Last updated Dec 28, 2026
 </div>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

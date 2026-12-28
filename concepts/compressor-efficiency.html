@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="iris" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>How the compressor efficiency maps work - TMHP</title><link rel="shortcut icon" href="../_static/favicon.png"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Scope and limits" href="scope-and-limits.html" /><link rel="prev" title="Refrigerants and CoolProp" href="refrigerant-and-coolprop.html" />
+      <link rel="canonical" href="https://bet-lab.github.io/TMHP/concepts/compressor-efficiency.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/togglebutton.css?v=9c3e77be" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=77724f0e" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/integration-diagrams.css?v=b266acc8" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta property="og:title" content="How the compressor efficiency maps work" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/compressor-efficiency.html" />
+<meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
+<meta property="og:description" content="Every cycle-resolved model in TMHP needs to know how well its compressor works at the operating point it is trying: how much refrigerant the compressor moves, how much electricity it draws, and how..." />
+<meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
+<meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
+<meta name="description" content="Every cycle-resolved model in TMHP needs to know how well its compressor works at the operating point it is trying: how much refrigerant the compressor moves, how much electricity it draws, and how..." />
+<meta name="twitter:card" content="summary_large_image" />
+
+    <meta property="article:modified_time" content="2026-12-28T01:48:10+00:00" />
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>TMHP</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../getting-started/index.html">Getting started</a></li><li class="link"><a href="../models/index.html">Models</a></li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-3" aria-controls="nav-children-3">
+            <span>Guides</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-3" aria-labelledby="nav-trigger-3"><li><a href="../tutorials/index.html">How-to guides</a></li><li><a href="../results/index.html">Results & troubleshooting</a></li><li><a href="../integrations/index.html">Integrations</a></li></ul>
+      </li>
+      <li class="link"><button class="js-menu" type="button" id="nav-trigger-4" aria-controls="nav-children-4">
+            <span>Reference</span>
+            <i class="i-lucide chevron-down"></i>
+          </button>
+        <ul id="nav-children-4" aria-labelledby="nav-trigger-4"><li><a href="index.html">Model theory</a></li><li><a href="../api/index.html">API reference</a></li><li><a href="../validation/index.html">Validation</a></li></ul>
+      </li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../getting-started/index.html">Getting started</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/installation.html">Install</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/quickstart.html">Quick start</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/first-dynamic-simulation.html">Run a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/minimal-input.html">Size your machine</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../models/index.html">Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashpb.html">Air-source heat pump boiler (ASHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshpb.html">Ground-source heat pump boiler (GSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/wshpb.html">Water-source heat pump boiler (WSHPB)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/ashp.html">Air-source heat pump (ASHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/gshp.html">Ground-source heat pump (GSHP)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../models/solar-and-battery.html">Solar and battery variants</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../tutorials/index.html">How-to guides</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/configuration-results.html">Set up a model and read results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/standard-conditions.html">Check a machine at the standard conditions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/realistic-dynamic-simulation.html">Simulate a day of hot water use</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/heat-and-cool-a-room.html">Heat and cool a room over a day</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/annual-electricity.html">Calculate annual electricity and COP</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/hot-water-from-a-loop.html">Heat water from a ground or water loop</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/solar-preheat.html">Preheat mains water with a solar collector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/borehole-field.html">Configure a borehole field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/swap-refrigerant.html">Compare refrigerants</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/calibrate-compressor.html">Calibrate the compressor to a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../tutorials/visualize-the-cycle.html">Plot the refrigerant cycle</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../results/index.html">Results &amp; troubleshooting</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../results/result-keys.html">Result keys</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/failure-reasons.html">Failure reasons</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../results/operating-limits.html">Operating limits</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../integrations/index.html">Integrations</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/energyplus-python.html">EnergyPlus plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/fmu.html">FMU export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../integrations/compatibility.html">Host compatibility</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Model theory</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="why-physics-based.html">Why physics-based?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cycle-architecture.html">Thermodynamic cycle architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="refrigerant-and-coolprop.html">Refrigerants and CoolProp</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">How the compressor efficiency maps work</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scope-and-limits.html">Scope and limits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/ashpb.html">ASHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/gshpb.html">GSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/wshpb.html">WSHPB theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/ashp.html">ASHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models/gshp.html">GSHP theory</a></li>
+<li class="toctree-l2"><a class="reference internal" href="shared/index.html">Shared submodels</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="shared/compressor.html">Compressor</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/discharge-limit.html">Discharge limit and smaller duty</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/thermostat.html">Time step and thermostat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/tank.html">Hot-water tank</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/condensing-limit-charging.html">Charging at the condensing limit</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/frost.html">Frost and defrost</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/fans.html">Fans</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/ground-response.html">Ground response</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/bore-fields.html">Bore fields and pipe configurations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/ground-flow.html">Ground-loop flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/loop-liquid.html">Loop liquid</a></li>
+<li class="toctree-l3"><a class="reference internal" href="shared/subsystems.html">Solar collector, PV and battery</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api/index.html">API reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashpb.html">ASHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshpb.html">GSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/wshpb.html">WSHPB API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/ashp.html">ASHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/models/gshp.html">GSHP API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/configuration.html">Configuration and results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api/support/index.html">Support modules</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/refrigerant-thermo.html">Refrigerant &amp; thermodynamics</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/heat-transfer.html">Heat transfer &amp; exchangers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/demand-weather.html">Demand &amp; weather</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/subsystems.html">Subsystems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/simulation.html">Simulation helpers</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/integrations.html">Integrations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/visualization.html">Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/support/utilities.html">Utilities &amp; constants</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../validation/index.html">Validation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashpb-parity.html">ASHPB parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ashp-parity.html">ASHP parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/indoor-coil.html">Indoor coil</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/calibrated.html">Calibrated parity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/part-load.html">Part-load behaviour</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/defaults.html">Where the defaults come from</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/compressor-maps.html">Compressor map fit and scores</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../validation/ground-response.html">Ground response checks</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Project</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../contributing/index.html">Contributing</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/naming.html">Naming rules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/adding-a-catalogue.html">Adding a catalogue</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/dev-checks.html">Development checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-tests.html">Run the host compatibility tests</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../contributing/host-protocol.html">Host test protocol</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md">Changelog</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/TMHP">GitHub Repository</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/bet-lab/enex-analysis-engine">Sister project — Energy-Exergy Analysis Engine</a></li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-the-cycle-takes-from-the-compressor">What the cycle takes from the compressor</a></li>
+<li><a class="reference internal" href="#where-the-default-maps-come-from">Where the default maps come from</a></li>
+<li><a class="reference internal" href="#map-form-and-why">Map form and why</a></li>
+<li><a class="reference internal" href="#interactive-map-explorer">Interactive map explorer</a></li>
+<li><a class="reference internal" href="#limits">Limits</a></li>
+<li><a class="reference internal" href="#following-a-target-machine">Following a target machine</a></li>
+<li><a class="reference internal" href="#references">References</a><ul>
+<li><a class="reference internal" href="#code-and-data">Code and data</a></li>
+</ul>
+</li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">TMHP</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Model theory</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">How the compressor efficiency maps work</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section id="how-the-compressor-efficiency-maps-work">
+<h1>How the compressor efficiency maps work<a class="headerlink" href="#how-the-compressor-efficiency-maps-work" title="Link to this heading">#</a></h1>
+<p>Every cycle-resolved model in TMHP needs to know how well its compressor
+works at the operating point it is trying: how much refrigerant the
+compressor moves, how much electricity it draws, and how much of that
+electricity leaves the shell as heat. TMHP takes these from three default maps
+of one measured compressor, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> of
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>. This page explains what the cycle takes
+from the maps, where the maps come from, what form they have and why, and
+where they stop being trustworthy. An interactive explorer lets you look at
+the maps yourself, and the references lead back to the original measurements.
+The fit, its scores and its validation are recorded in
+<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>. How a capacity becomes a displacement and
+a rated speed is on <a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a>.</p>
+<section id="what-the-cycle-takes-from-the-compressor">
+<h2>What the cycle takes from the compressor<a class="headerlink" href="#what-the-cycle-takes-from-the-compressor" title="Link to this heading">#</a></h2>
+<p>The maps give three quantities of the compressor, each a function of the
+pressure ratio <span class="math notranslate nohighlight">\(r_p = P_\mathrm{cmp,out} / P_\mathrm{cmp,in}\)</span>, the shaft
+speed <span class="math notranslate nohighlight">\(N\)</span> [rev/⁠s] and, for the first two, the evaporating saturation
+temperature <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> [°C]:</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(\eta_v\)</span>, the <strong>volumetric efficiency</strong>: the fraction of the swept
+volume that is actually delivered.</p></li>
+<li><p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span>, the <strong>overall efficiency</strong>: the isentropic enthalpy rise
+of the flow divided by the electrical input.</p></li>
+<li><p><span class="math notranslate nohighlight">\(f_{loss}\)</span>, the <strong>heat-loss share</strong>: the share of the electrical
+input that leaves the compressor as heat instead of reaching the gas.</p></li>
+</ul>
+<p>The cycle closes the compressor with these three alone. With <span class="math notranslate nohighlight">\(V\)</span> the
+displacement per revolution, <span class="math notranslate nohighlight">\(\rho_\mathrm{in}\)</span> and
+<span class="math notranslate nohighlight">\(h_\mathrm{in}\)</span> the density and enthalpy at the compressor inlet, and
+<span class="math notranslate nohighlight">\(h_{\mathrm{out},s}\)</span> the enthalpy after an isentropic compression to the
+discharge pressure:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[ \begin{align}\begin{aligned}\dot m = \rho_\mathrm{in}\, V N\, \eta_v\\E_\mathrm{cmp} = \frac{\dot m\,(h_{\mathrm{out},s} - h_\mathrm{in})}{\eta_{ov}}\\Q_\mathrm{cmp,loss} = f_{loss}\, E_\mathrm{cmp}\\h_\mathrm{out} = h_\mathrm{in}
+    + \frac{E_\mathrm{cmp} - Q_\mathrm{cmp,loss}}{\dot m}\end{aligned}\end{align} \]</div>
+</div>
+<p>The mass flow <span class="math notranslate nohighlight">\(\dot m\)</span> sets the duty, <span class="math notranslate nohighlight">\(E_\mathrm{cmp}\)</span> is the
+electrical input, and the discharge enthalpy <span class="math notranslate nohighlight">\(h_\mathrm{out}\)</span>, and so
+the discharge temperature and the condenser duty, follows from the energy
+balance. For a given mass flow between given states, the electrical input
+depends on <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> alone. At a given speed <span class="math notranslate nohighlight">\(\eta_v\)</span> moves it
+too, through the mass flow. <span class="math notranslate nohighlight">\(f_{loss}\)</span> only decides how the input is
+split between the gas and the surroundings. No isentropic or electromechanical efficiency is defined: with
+heat leaving the shell, the irreversibility of the compression cannot be told
+apart from the motor and inverter losses by what is measured outside the
+compressor. When the heat loss is large (<span class="math notranslate nohighlight">\(f_{loss} &gt; 1 - \eta_{ov}\)</span>),
+<span class="math notranslate nohighlight">\(h_\mathrm{out}\)</span> lies below <span class="math notranslate nohighlight">\(h_{\mathrm{out},s}\)</span>.
+<span class="math notranslate nohighlight">\(E_\mathrm{cmp}\)</span> is the power at the <strong>inverter input</strong>: the maps were
+fitted on the power of compressor and inverter together, and the library has
+no separate drive model (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>).</p>
+<figure class="align-default" id="id2">
+<img alt="Flow diagram from the cycle state through the three maps to the mass flow, electrical input, heat loss, discharge enthalpy and COP." src="../_images/cycle_use.svg" />
+<figcaption>
+<p><span class="caption-text">How the cycle uses the three maps at the operating point the solver
+tries. The maps are evaluated at its <span class="math notranslate nohighlight">\(r_p\)</span>, <span class="math notranslate nohighlight">\(N\)</span> and
+<span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> (<span class="math notranslate nohighlight">\(f_{loss}\)</span> at <span class="math notranslate nohighlight">\(r_p\)</span> and <span class="math notranslate nohighlight">\(N\)</span>).
+The speed <span class="math notranslate nohighlight">\(N\)</span> is changed until the duty meets the request;
+<span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> and the condensing temperature come from the
+heat-exchanger closure, which is not drawn. The figure writes the
+pressure ratio as PR, <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> as <span class="math notranslate nohighlight">\(T_e\)</span>, the
+compressor inlet, discharge and isentropic-discharge states as 1, 2 and
+2s, and the expansion-valve inlet as 3; <span class="math notranslate nohighlight">\(T_c\)</span> and <span class="math notranslate nohighlight">\(p_c\)</span> are
+the condensing temperature and pressure, and <span class="math notranslate nohighlight">\(E_\mathrm{aux}\)</span> the
+fan and pump power.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+</section>
+<section id="where-the-default-maps-come-from">
+<h2>Where the default maps come from<a class="headerlink" href="#where-the-default-maps-come-from" title="Link to this heading">#</a></h2>
+<p>The maps are fitted to a table of measurements, not to a performance-curve
+equation and not to heat-pump catalogues. The table is Appendix 1
+(“Compressor Data ‘scroll-R290’”, PDF pp. 244–⁠252) of Ossorio Santiago’s
+doctoral thesis (Ossorio Santiago, 2024): 134 measured points of a
+46 cm³/⁠rev R290 scroll compressor at 30, 50, 70, 90 and 110 rev/⁠s, with a
+suction superheat of about 10 K. They are the tests of Compressor A in
+Ossorio &amp; Navarro-Peris (2023). The electrical input in the table is that of
+compressor and inverter together (the column “Wc + Winv”), and the maps use
+it as it is. Ossorio et al. (2024) fitted their compact correlations to the
+same tests and report 133 points; the thesis table has 134 rows, and TMHP
+uses all of them.</p>
+<p>From each measured point, with the refrigerant states computed by CoolProp
+from the measured temperatures, the three quantities are</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\eta_v = \frac{\dot m}{\rho_\mathrm{in}\, V N},
+\qquad
+\eta_{ov} = \frac{\dot m\,(h_{\mathrm{out},s} - h_\mathrm{in})}{W},
+\qquad
+f_{loss} = 1 - \frac{\dot m\,(h_\mathrm{out} - h_\mathrm{in})}{W}\]</div>
+</div>
+<p>with <span class="math notranslate nohighlight">\(\dot m\)</span> the measured mass flow, <span class="math notranslate nohighlight">\(W\)</span> the measured power of
+compressor and inverter, and <span class="math notranslate nohighlight">\(h_\mathrm{out}\)</span> from the measured
+discharge temperature. The values of <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>
+agree with the author’s tabulated ones to 0.005 and 0.008. Each map is then
+fitted to the 134 values by least squares; the 10-fold cross-validated RMSE
+is 0.0080 for <span class="math notranslate nohighlight">\(\eta_v\)</span>, 0.0221 for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and 0.0129 for
+<span class="math notranslate nohighlight">\(f_{loss}\)</span>, in units of efficiency
+(<a class="reference internal" href="../validation/compressor-maps.html#compressor-maps-fit"><span class="std std-ref">Fit of the maps to the 134 points (coefficients.json)</span></a>).</p>
+<p>The result is the coefficient set named by <code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span> <span class="pre">=</span>
+<span class="pre">&quot;ossorio-r290-2026-11-30&quot;</span></code>. Its data, fit, scores and figures are kept in
+the coefficient archive <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>30/</span></code>
+(see <a class="reference internal" href="#code-and-data">Code and data</a>), and the constants in the library module are emitted
+from it.</p>
+<figure class="align-default" id="id3">
+<img alt="Flow diagram from the 134 measured test points through CoolProp and per-point efficiencies to the three fitted maps." src="../_images/map_pipeline.svg" />
+<figcaption>
+<p><span class="caption-text">How the 134 measured points become the maps. Upper rows: measured mass
+flow, power and speed, with the CoolProp states from the measured
+temperatures, give the three quantities of each point (the fit
+targets). Lower rows: the measured evaporating and condensing
+temperatures and the speed give the terms <span class="math notranslate nohighlight">\(r_p\)</span> and
+<span class="math notranslate nohighlight">\(\ln r_p\)</span>, <span class="math notranslate nohighlight">\(N\)</span> [rev/⁠s] and <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> [°C] (the
+axes). Least squares joins the two. The figure writes the pressure ratio
+as PR and <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> as <span class="math notranslate nohighlight">\(T_e\)</span>.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
+</figcaption>
+</figure>
+</section>
+<section id="map-form-and-why">
+<h2>Map form and why<a class="headerlink" href="#map-form-and-why" title="Link to this heading">#</a></h2>
+<p>With the speed <span class="math notranslate nohighlight">\(N\)</span> in rev/⁠s and the evaporating saturation temperature
+<span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> in °C, each map is a polynomial with coefficients of
+its own, <span class="math notranslate nohighlight">\(c_0 \ldots c_6\)</span> for <span class="math notranslate nohighlight">\(\eta_v\)</span>, <span class="math notranslate nohighlight">\(c_0 \ldots c_7\)</span> for
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(c_0 \ldots c_5\)</span> for <span class="math notranslate nohighlight">\(f_{loss}\)</span>. With
+<span class="math notranslate nohighlight">\(l = \ln r_p\)</span>:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[ \begin{align}\begin{aligned}\eta_v = c_0 + c_1 r_p + c_2 r_p^2
+    + c_3 N + c_4 N^2 + c_5\, r_p N + c_6\, T_\mathrm{evap}\\\eta_{ov} = c_0 + c_1 l + c_2 l^2 + c_3 l^3
+    + c_4 N + c_5 N^2 + c_6\, l N + c_7\, T_\mathrm{evap}\\f_{loss} = c_0 + c_1 r_p + c_2 r_p^2
+    + c_3 N + c_4 N^2 + c_5\, r_p N\end{aligned}\end{align} \]</div>
+</div>
+<p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is cubic in <span class="math notranslate nohighlight">\(\ln r_p\)</span> because the measured overall
+efficiency rises steeply at low pressure ratios and falls slowly at high ones;
+a quadratic in <span class="math notranslate nohighlight">\(r_p\)</span> leaves an error that leans with the pressure ratio.
+<span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span> need no logarithm: the quadratic in
+<span class="math notranslate nohighlight">\(r_p\)</span> does as well or better with one term fewer
+(<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>, “The maps”). Which basis a map uses is
+recorded with its coefficients (<code class="docutils literal notranslate"><span class="pre">MAP_TERMS</span></code>).</p>
+<p><span class="math notranslate nohighlight">\(N\)</span> and <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> enter as they are, with no reference
+speed and no scale: the speed is absolute, and nothing is read relative to the
+rated speed of a machine. Writing the maps for <span class="math notranslate nohighlight">\(N/70\)</span> or
+<span class="math notranslate nohighlight">\(T_\mathrm{evap}/10\)</span> would change only the coefficients, not the fitted
+function. The axes were chosen among four candidates scored against the
+134 points (<a class="reference external" href="https://github.com/bet-lab/TMHP/issues/218">#218</a>;
+<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>, “The comparison that chose the axes”).</p>
+<p>The evaporating temperature is in <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> because
+the measurements depend on it. At one pressure ratio and speed, the measured
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(\eta_v\)</span> differ with <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span>, and a
+map without the term leaves a residual that follows <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span>.
+Adding the term lowers the 10-fold cross-validated RMSE from 0.034 to 0.022
+for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and from 0.015 to 0.008 for <span class="math notranslate nohighlight">\(\eta_v\)</span>. The effect is
+not small: at <span class="math notranslate nohighlight">\(r_p\)</span> = 3 and 70 rev/⁠s the map’s <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>
+rises from 0.62 to 0.69 between <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> = −10 and 15 °C. The
+correlation of Ossorio et al. (2024), evaluated at the same condition from its
+published coefficients, rises from 0.60 to 0.70. <span class="math notranslate nohighlight">\(f_{loss}\)</span> has no such
+dependence: a <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> term changes its error by 0.0001, so it
+is left out.</p>
+</section>
+<section id="interactive-map-explorer">
+<h2>Interactive map explorer<a class="headerlink" href="#interactive-map-explorer" title="Link to this heading">#</a></h2>
+<p>Move the evaporating-temperature slider and watch <span class="math notranslate nohighlight">\(\eta_v\)</span> and
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> shift while <span class="math notranslate nohighlight">\(f_{loss}\)</span> stays put, then compare the
+maps with the measured points whose evaporating temperature lies within
+±2.5 K of the slider, drawn at their measured coordinates (the tooltip gives
+each point’s residual against the map at its own temperature); the region
+outside the measured data is marked. The numbers shown are the raw map
+values, before the range rule of the cycle (<a class="reference internal" href="#limits">Limits</a>) is applied.</p>
+<style>
+    .cmw-root {
+        --cmw-bg: var(--sy-c-background, var(--sy-c-bg, #ffffff));
+        --cmw-bg-soft: var(--sy-c-surface, var(--sy-c-bg-hover, #f6f8fa));
+        --cmw-border: var(--sy-c-border, #e3e6ea);
+        --cmw-fg: var(--sy-c-text, #1f2328);
+        --cmw-muted: var(--sy-c-light, #57606a);
+        --cmw-primary: var(--sy-c-link, var(--sy-c-primary, #3e63dd));
+        --cmw-grid: color-mix(in srgb, var(--cmw-fg) 12%, transparent);
+        --cmw-axis: color-mix(in srgb, var(--cmw-fg) 40%, transparent);
+        --cmw-orange: #e8590c;
+        --cmw-veil: var(--cmw-bg);
+
+        position: relative;
+        font-family: var(--rx-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif);
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--cmw-fg);
+        background: var(--cmw-bg);
+        border: 1px solid var(--cmw-border);
+        border-radius: 8px;
+        padding: clamp(12px, 3vw, 20px);
+        margin: 24px 0;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        overflow-x: hidden;
+    }
+
+    html.dark .cmw-root,
+    html[data-color-mode="dark"] .cmw-root {
+        --cmw-orange: #ff922b;
+    }
+
+    .cmw-root *,
+    .cmw-root *::before,
+    .cmw-root *::after {
+        box-sizing: border-box;
+    }
+
+    .cmw-root sub {
+        font-size: 0.75em;
+        line-height: 0;
+    }
+
+    .cmw-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px 22px;
+        margin-bottom: 10px;
+    }
+
+    .cmw-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .cmw-field > label,
+    .cmw-field > legend {
+        font-size: 0.82em;
+        font-weight: 600;
+        color: var(--cmw-muted);
+        padding: 0;
+        margin: 0 0 6px;
+    }
+
+    .cmw-field-t {
+        flex: 1 1 240px;
+        max-width: 360px;
+    }
+
+    .cmw-slider-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .cmw-slider-row input[type="range"] {
+        flex: 1 1 auto;
+        min-width: 0;
+        accent-color: var(--cmw-primary);
+        margin: 0;
+    }
+
+    .cmw-out {
+        font-family: var(--rx-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+        font-size: 0.9em;
+        min-width: 4.6em;
+        text-align: right;
+    }
+
+    .cmw-seg-buttons {
+        display: inline-flex;
+        border: 1px solid var(--cmw-border);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .cmw-seg-item {
+        position: relative;
+        display: inline-flex;
+        cursor: pointer;
+    }
+
+    .cmw-seg-item + .cmw-seg-item {
+        border-left: 1px solid var(--cmw-border);
+    }
+
+    .cmw-seg-item input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+    }
+
+    .cmw-seg-item span {
+        padding: 4px 11px;
+        font-size: 0.92em;
+        color: var(--cmw-muted);
+    }
+
+    .cmw-seg-item input:checked + span {
+        background: var(--cmw-primary);
+        color: #ffffff;
+    }
+
+    .cmw-seg-item input:focus-visible + span {
+        outline: 2px solid var(--cmw-primary);
+        outline-offset: -3px;
+    }
+
+    .cmw-check label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.92em;
+        cursor: pointer;
+        padding-bottom: 4px;
+    }
+
+    .cmw-check input {
+        accent-color: var(--cmw-primary);
+        margin: 0;
+    }
+
+    .cmw-status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 16px;
+        margin: 0 0 12px;
+        font-size: 0.86em;
+        color: var(--cmw-muted);
+    }
+
+    .cmw-status b {
+        color: var(--cmw-fg);
+    }
+
+    .cmw-status code {
+        font-size: 0.95em;
+        padding: 0 4px;
+        border-radius: 4px;
+        background: var(--cmw-bg-soft);
+        color: var(--cmw-fg);
+        word-break: break-all;
+    }
+
+    .cmw-title {
+        font-weight: 600;
+        font-size: 0.95em;
+        margin: 6px 0 4px;
+    }
+
+    .cmw-title-lines {
+        margin-top: 18px;
+    }
+
+    .cmw-plot {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .cmw-plot svg {
+        display: block;
+        max-width: 100%;
+        overflow: visible; /* the subscript of the axis title reaches below the drawing */
+        touch-action: pan-y;
+    }
+
+    .cmw-root svg text {
+        fill: var(--cmw-muted);
+        font-size: 11px;
+        font-family: inherit;
+    }
+
+    .cmw-root svg .cmw-axis-label {
+        fill: var(--cmw-fg);
+        font-size: 11.5px;
+    }
+
+    .cmw-gridline {
+        stroke: var(--cmw-grid);
+        stroke-width: 1;
+    }
+
+    .cmw-frame {
+        fill: none;
+        stroke: var(--cmw-axis);
+        stroke-width: 1;
+    }
+
+    .cmw-heat .cmw-gridline {
+        stroke: none;
+    }
+
+    .cmw-contour path {
+        fill: none;
+        stroke: var(--cmw-fg);
+        stroke-opacity: 0.32;
+        stroke-width: 0.9;
+    }
+
+    .cmw-veil {
+        fill: var(--cmw-veil);
+        fill-opacity: 0.62;
+    }
+
+    .cmw-domain,
+    .cmw-domain-v {
+        fill: none;
+        stroke: var(--cmw-orange);
+        stroke-width: 1.6;
+        stroke-dasharray: 5 3;
+    }
+
+    .cmw-peak path {
+        fill: var(--cmw-fg);
+        stroke: var(--cmw-bg);
+        stroke-width: 1.5;
+    }
+
+    .cmw-root svg .cmw-halo {
+        fill: var(--cmw-fg);
+        font-size: 11.5px;
+        font-weight: 600;
+        paint-order: stroke;
+        stroke: var(--cmw-bg);
+        stroke-width: 3.5px;
+        stroke-linejoin: round;
+    }
+
+    /* Two rings so a point reads on both ends of the colour scale. */
+    .cmw-measured .cmw-ring {
+        fill: none;
+        stroke: var(--cmw-bg);
+        stroke-width: 2.6;
+    }
+
+    .cmw-measured .cmw-pt {
+        stroke: var(--cmw-fg);
+        stroke-width: 1.4;
+    }
+
+    .cmw-line {
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .cmw-line-out {
+        stroke-width: 1.5;
+        stroke-dasharray: 3 3;
+        stroke-opacity: 0.75;
+    }
+
+    .cmw-ref {
+        stroke: var(--cmw-fg);
+        stroke-opacity: 0.6;
+        stroke-width: 1.2;
+        stroke-dasharray: 1.5 3;
+    }
+
+    .cmw-cross-line {
+        stroke: var(--cmw-fg);
+        stroke-opacity: 0.45;
+        stroke-width: 1;
+    }
+
+    .cmw-cross-dot {
+        stroke: var(--cmw-bg);
+        stroke-width: 1.2;
+    }
+
+    /* Three panels: in a row on a wide column, wrapping to one per row on a phone. */
+    .cmw-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+        gap: 10px 18px;
+    }
+
+    .cmw-panel {
+        min-width: 0;
+    }
+
+    .cmw-panel-title {
+        font-size: 0.88em;
+        font-weight: 600;
+        margin: 4px 0 0;
+    }
+
+    .cmw-panel-note {
+        font-size: 0.78em;
+        color: var(--cmw-muted);
+    }
+
+    .cmw-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 16px;
+        margin: 6px 0 4px;
+        font-size: 0.8em;
+        color: var(--cmw-muted);
+    }
+
+    .cmw-leg-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .cmw-leg-item svg {
+        flex: none;
+        overflow: visible;
+    }
+
+    .cmw-leg-label {
+        font-weight: 600;
+        color: var(--cmw-fg);
+    }
+
+    .cmw-leg-note {
+        flex-basis: 100%;
+    }
+
+    .cmw-cb-rect {
+        stroke: var(--cmw-axis);
+        stroke-width: 0.5;
+    }
+
+    .cmw-cb-tick {
+        stroke: var(--cmw-fg);
+        stroke-opacity: 0.6;
+        stroke-width: 1;
+    }
+
+    .cmw-root svg .cmw-colourbar text,
+    .cmw-colourbar svg text {
+        font-size: 10.5px;
+    }
+
+    .cmw-sw-contour {
+        stroke: var(--cmw-fg);
+        stroke-opacity: 0.45;
+        stroke-width: 1;
+    }
+
+    .cmw-sw-domain {
+        stroke: var(--cmw-orange);
+        stroke-width: 1.6;
+        stroke-dasharray: 5 3;
+    }
+
+    .cmw-sw-extrap {
+        stroke: var(--cmw-muted);
+        stroke-width: 1.5;
+        stroke-dasharray: 3 3;
+    }
+
+    .cmw-sw-peak {
+        fill: var(--cmw-fg);
+    }
+
+    .cmw-sw-point {
+        fill: #60a5fa;
+        stroke: var(--cmw-fg);
+        stroke-width: 1.6;
+    }
+
+    .cmw-tip {
+        position: absolute;
+        z-index: 5;
+        display: none;
+        pointer-events: none;
+        max-width: min(300px, calc(100% - 8px));
+        padding: 6px 9px;
+        border: 1px solid var(--cmw-border);
+        border-radius: 6px;
+        background: var(--cmw-bg);
+        color: var(--cmw-fg);
+        font-size: 12px;
+        line-height: 1.5;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .cmw-tip-note {
+        margin-top: 3px;
+        color: var(--cmw-muted);
+        font-size: 0.92em;
+    }
+
+    .cmw-tip-out {
+        margin-top: 3px;
+        color: var(--cmw-orange);
+        font-weight: 600;
+    }
+
+    .cmw-tip-sw {
+        display: inline-block;
+        width: 10px;
+        height: 3px;
+        margin-right: 5px;
+        vertical-align: middle;
+        border-radius: 2px;
+    }
+
+    .cmw-details {
+        margin-top: 14px;
+        font-size: 0.86em;
+    }
+
+    .cmw-details summary {
+        cursor: pointer;
+        color: var(--cmw-muted);
+    }
+
+    .cmw-table-wrap {
+        overflow-x: auto;
+        max-width: 100%;
+    }
+
+    .cmw-table {
+        border-collapse: collapse;
+        margin-top: 8px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .cmw-table caption {
+        caption-side: top;
+        text-align: left;
+        color: var(--cmw-muted);
+        white-space: normal;
+        padding-bottom: 4px;
+    }
+
+    .cmw-table th,
+    .cmw-table td {
+        padding: 3px 9px;
+        border-bottom: 1px solid var(--cmw-border);
+        text-align: right;
+    }
+
+    .cmw-loading,
+    .cmw-error {
+        color: var(--cmw-muted);
+        font-size: 0.9em;
+        margin: 0;
+    }
+
+    .cmw-error {
+        color: var(--cmw-orange);
+    }
+
+    @media (max-width: 480px) {
+        .cmw-root {
+            font-size: 13px;
+        }
+
+        .cmw-seg-item span {
+            padding: 4px 8px;
+        }
+    }
+</style>
+
+<div class="cmw-root" id="cmwRoot" role="region" aria-label="Compressor efficiency map explorer">
+    <p class="cmw-loading">Loading the compressor maps…</p>
+</div>
+
+<script type="module">
+    (async () => {
+        const root = document.getElementById("cmwRoot");
+        if (!root || root.dataset.cmwInit) return;   // guard against double injection
+        root.dataset.cmwInit = "1";
+
+        // Resolve the `_static/` prefix from an asset the page already loads
+        // (robust to GitHub Pages sub-directories), as cycle_widget.html does.
+        function staticBase() {
+            const node = document.querySelector('link[href*="_static/"], script[src*="_static/"]');
+            const attr = node ? (node.getAttribute("href") || node.getAttribute("src")) : null;
+            if (attr) {
+                const idx = attr.indexOf("_static/");
+                if (idx !== -1) return new URL(attr.slice(0, idx) + "_static/", document.baseURI).href;
+            }
+            return new URL("../_static/", document.baseURI).href;
+        }
+
+        const base = staticBase();
+        try {
+            const [widget, response] = await Promise.all([
+                import(base + "js/widgets/compressor-map.js"),
+                fetch(base + "data/compressor-maps.json"),
+            ]);
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            const data = await response.json();
+            if (data.schema !== 2) throw new Error("unexpected schema " + data.schema);
+            widget.mount(root, data);
+        } catch (err) {
+            root.innerHTML = "";
+            const p = document.createElement("p");
+            p.className = "cmw-error";
+            p.textContent = "Failed to load the compressor maps: " + (err && err.message ? err.message : err)
+                + ". Build the docs data with `make -C docs data`, then rebuild the docs.";
+            root.appendChild(p);
+        }
+    })();
+</script>
+</section>
+<section id="limits">
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
+<p><strong>Data domain.</strong> The measured points span 30 to 110 rev/⁠s and a convex hull
+in pressure ratio and evaporating temperature that reaches <span class="math notranslate nohighlight">\(r_p\)</span>
+1.44 to 12.67 and <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> −30.2 to 25.1 °C. Outside this
+domain the maps are followed as they are: nothing is held, clamped or refused
+there, and the result only carries the flag <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>
+(<a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>). The flag is common at ordinary operating
+points, because the default speed floor is 15 rev/⁠s and the ceiling 120 rev/⁠s
+or more: part load below 30 rev/⁠s and full load above 110 rev/⁠s are outside
+the data.</p>
+<p><strong>Range rule of the cycle.</strong> Each evaluated quantity must lie in its range:
+<span class="math notranslate nohighlight">\(\eta_v &gt; 0\)</span>, <span class="math notranslate nohighlight">\(0 &lt; \eta_{ov} \le 1\)</span> and
+<span class="math notranslate nohighlight">\(0 \le f_{loss} &lt; 1\)</span>, all finite. A value outside makes the operating
+point infeasible (<code class="docutils literal notranslate"><span class="pre">InvalidCompressorEfficiency</span></code>); nothing is clipped.
+<span class="math notranslate nohighlight">\(\eta_v\)</span> has no upper bound: it is a measured ratio, and the default
+map passes one at a low pressure ratio and a warm evaporator (1.008 at
+<span class="math notranslate nohighlight">\(r_p\)</span> = 1.5, <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> = 20 °C and 70 rev/⁠s), where it is
+used as it is.</p>
+<p><strong>One compressor for every machine.</strong> The maps describe one R290 scroll, and
+every default machine gets them, whatever its refrigerant, compressor type and
+capacity. The refrigerant enters through the fluid properties, not through the
+efficiencies. Applied without calibration, the defaults give a COP bias of
++1.2 % for the ten scored air-to-water units (ASHPB) and −9.3 % for the five
+scored air-to-air units (ASHP), all rated to EN 14511, whose test conditions
+are in EN 14511-⁠2 (CEN, 2022a); see <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>. The ASHPB mean
+is close because two errors offset: the COP runs low where the outdoor coil
+frosts and high in warm, humid air. Two air-to-air units rated to
+AHRI 210/240 are shown there but not scored. How much of the bias comes from
+the compressor was not separated. The part-load shape is checked separately
+against EN 14825 declarations (CEN, 2022b; <a class="reference internal" href="../validation/part-load.html"><span class="doc">Part-load behaviour</span></a>).
+Neither standard is a source of the compressor data.</p>
+</section>
+<section id="following-a-target-machine">
+<h2>Following a target machine<a class="headerlink" href="#following-a-target-machine" title="Link to this heading">#</a></h2>
+<p>A model takes no efficiencies of its own: the maps are the same for every
+machine, and a target machine is followed by scaling them. The constructor
+argument <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code> takes a
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>, with level factors
+for the three quantities and factors that move and stretch the
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> map about its peak. <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> finds
+that scale from a product’s published operating points
+(<a class="reference internal" href="../tutorials/calibrate-compressor.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrate the compressor to a catalogue</span></a>); <a class="reference internal" href="../validation/calibrated.html"><span class="doc">Calibrated parity</span></a> shows how
+the error changes when the maps are calibrated to each ASHPB catalogue. The
+explorer above shows the maps unscaled.</p>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<p>CEN. (2022a). <em>EN 14511-⁠2:2022 — Air conditioners, liquid chilling packages
+and heat pumps … — Part 2: Test conditions</em>. European
+Committee for Standardization.</p>
+<p>CEN. (2022b). <em>EN 14825:2022 — Air conditioners, liquid chilling packages and
+heat pumps, with electrically driven compressors, for space heating and
+cooling, commercial and process cooling — Testing and rating at part load
+conditions and calculation of seasonal performance</em>. European Committee for
+Standardization.</p>
+<p>Ossorio, R., &amp; Navarro-Peris, E. (2023). Testing of variable-speed scroll
+compressors and their inverters for the evaluation of compact energy
+consumption models. <em>Applied Thermal Engineering</em>, 230, 120725.
+<a class="reference external" href="https://doi.org/10.1016/j.applthermaleng.2023.120725">https://doi.org/10.1016/j.applthermaleng.2023.120725</a> (open access:
+<a class="reference external" href="https://riunet.upv.es/handle/10251/204963">https://riunet.upv.es/handle/10251/204963</a>)</p>
+<p>Ossorio, R., Marchante-Avellaneda, J., &amp; Navarro-Peris, E. (2024).
+Development of compact empirical models for variable-speed compressors for
+the prediction of energy consumption, mass flow and discharge temperature.
+<em>Applied Thermal Engineering</em>, 244, 122666.
+<a class="reference external" href="https://doi.org/10.1016/j.applthermaleng.2024.122666">https://doi.org/10.1016/j.applthermaleng.2024.122666</a> (open access:
+<a class="reference external" href="https://riunet.upv.es/handle/10251/209349">https://riunet.upv.es/handle/10251/209349</a>)</p>
+<p>Ossorio Santiago, R. J. (2024). <em>Modelling of heat pumps working with
+variable-speed compressors</em> [Doctoral thesis, Universitat Politècnica de
+València]. <a class="reference external" href="https://doi.org/10.4995/Thesis/10251/203104">https://doi.org/10.4995/Thesis/10251/203104</a> — the measured
+points are in “Appendix 1: Compressor Data ‘scroll-R290’”, PDF pp. 244–⁠252
+(not the “Appendix 1: Electro-mechanical losses” of §3.10).</p>
+<section id="code-and-data">
+<h3>Code and data<a class="headerlink" href="#code-and-data" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr/>compressor_<wbr/>efficiency</span></code></a> — the maps, the data domain, the range
+rule and the scale factors
+(<a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/src/tmhp/compressor_efficiency.py">source</a>).</p></li>
+<li><p><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2026-11-30/README.md">Coefficient archive README</a>
+— the data, the fit, its scores, the figures and how to reproduce them.</p></li>
+<li><p><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2026-11-30/points.csv">points.csv</a>
+— the 134 measured points with their three quantities, as fitted.</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+<div class="git-last-updated" role="contentinfo">
+  Last updated Dec 28, 2026
+</div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="refrigerant-and-coolprop.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Refrigerants and CoolProp</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="scope-and-limits.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Scope and limits</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, betlab</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/bet-lab/TMHP" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=bfab8c50"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script>let toggleHintShow = 'Click to show';</script>
+      <script>let toggleHintHide = 'Click to hide';</script>
+      <script>let toggleOpenOnPrint = 'true';</script>
+      <script src="../_static/togglebutton.js?v=b8b12719"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
+      <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>
+      <script defer="defer" src="../_static/js/core/reading-progress.js?v=a7c29779"></script>
+      <script defer="defer" src="../_static/js/core/scroll-spy.js?v=9facbef8"></script>
+      <script defer="defer" src="../_static/js/core/global.js?v=432f0990"></script>
+      <script defer="defer" src="../_static/js/core/reference.js?v=7d186ea1"></script>
+      <script defer="defer" src="../_static/js/widgets/integration-diagrams.js?v=632270dd"></script></body>
+</html>

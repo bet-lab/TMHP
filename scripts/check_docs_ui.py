@@ -2036,7 +2036,7 @@ def compressor_map(page: Page, mobile: bool) -> None:
                 return [...document.querySelectorAll('.cmw-measured > g')].map(mark => {
                     const m = mark.getBoundingClientRect();
                     return [Math.min(t.right - m.left, m.right - t.left, t.bottom - m.top, m.bottom - t.top),
-                            mark.classList.contains('cmw-under')];
+                            Number(getComputedStyle(mark).opacity) < 0.5];
                 });
             }""")
             # How far each point reaches into the text; one that only touches it may go either way.
@@ -2045,9 +2045,19 @@ def compressor_map(page: Page, mobile: bool) -> None:
                 tip.inner_text(),
                 under,
             )
-        # A font that arrives draws the map again, and the reading with it.
+        # A font that arrives can move the drawing: the map is drawn again, and the reading at its place in it.
         text = tip.inner_text()
-        page.evaluate("document.fonts.dispatchEvent(new Event('loadingdone'))")
+        moved = widget.locator(".cmw-heat").evaluate("""heat => {
+            const top = selector => document.querySelector(selector).getBoundingClientRect().top;
+            const depth = () => top('.cmw-tip') - top('.cmw-heat .cmw-frame'), before = depth();
+            const arrives = margin => {
+                heat.style.marginTop = margin;
+                document.fonts.dispatchEvent(new Event('loadingdone'));
+                return depth() - before;
+            };
+            return [arrives('18px'), arrives('')];
+        }""")
+        assert all(abs(by) < 1 for by in moved), (width, moved)
         expect(tip).to_have_text(text, use_inner_text=True)
         expect(widget.locator(".cmw-read")).to_have_count(2)
         slider.fill("0")

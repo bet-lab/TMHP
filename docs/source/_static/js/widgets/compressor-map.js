@@ -754,13 +754,13 @@ export function mount(root, data) {
         const q = state.q;
         if (near.length) {
             html += `<table class="cmw-table"><caption>${rich(axisLabel(q))} of the measured points with T<sub>evap</sub> within `
-                + `±${MEASURED_BAND_K} K of ${fmtT(T)} °C. The map is evaluated at each point's own T<sub>evap</sub>.</caption>`
+                + `±${MEASURED_BAND_K} K of ${fmtT(T)} °C. The map is evaluated at each point's own r<sub>p</sub>, N and T<sub>evap</sub>.</caption>`
                 + "<thead><tr><th scope=\"col\">T<sub>evap</sub> [°C]</th><th scope=\"col\">r<sub>p</sub></th>"
                 + "<th scope=\"col\">N [rev/s]</th><th scope=\"col\">Measured</th><th scope=\"col\">Map</th>"
                 + "<th scope=\"col\">Measured − map</th></tr></thead><tbody>";
             for (const p of near) {
                 const mapV = evaluate(data, p.PR, p.N_rps, p.T_evap_C)[q];
-                html += `<tr><td>${fmt(p.T_evap_C, 2)}</td><td>${fmt(p.PR, 2)}</td><td>${fmt(p.N_rps, 0)}</td>`
+                html += `<tr><td>${fmt(p.T_evap_C, 2)}</td><td>${fmt(p.PR, 3)}</td><td>${fmt(p.N_rps, 0)}</td>`
                     + `<td>${fmt(p[q])}</td><td>${fmt(mapV)}</td><td>${fmtSigned(p[q] - mapV)}</td></tr>`;
             }
             html += "</tbody></table>";

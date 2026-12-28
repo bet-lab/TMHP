@@ -122,7 +122,8 @@ and by touch, the label of the peak and the colour bar.
 - Width: works from 320 px to the content column; no horizontal page scroll.
 - The tables under the drawings hold what the pointer reads, for a reader without one: the map at the edges and the
   middle of the domain for every drawn speed, and the measured points near the slider's temperature with their
-  residuals. The map is evaluated at the coordinates the table prints.
+  residuals. The first table evaluates the map at the coordinates it prints. The second evaluates it at the measured
+  ones, and prints r_p to three decimals: that rounding moves the map value by less than the last digit printed.
 
 ## Out of scope for #253
 

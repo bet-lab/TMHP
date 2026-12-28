@@ -2005,11 +2005,12 @@ def compressor_map(page: Page, mobile: bool) -> None:
             shown = widget.locator(".cmw-pt").count()
             assert widget.locator(".cmw-table:nth-of-type(2) tbody tr").count() == shown, (temperature, shown)
             measured += shown
-            label, frame = (
-                widget.locator(name).evaluate("mark => mark.getBoundingClientRect().toJSON()")
-                for name in (".cmw-peak text", ".cmw-heat .cmw-frame")
+            frame, *label = widget.locator(".cmw-heat .cmw-frame, .cmw-peak text").evaluate_all(
+                "marks => marks.map(mark => { const box = mark.getBoundingClientRect(); return [box.left, box.right]; })"
             )
-            assert frame["left"] - 1 <= label["left"] and label["right"] <= frame["right"] + 1, (width, temperature)
+            for left, right in label:  # one line, or two where a phone has no room
+                assert frame[0] - 1 <= left and right <= frame[1] + 1, (width, temperature, frame, label)
+            assert label
         assert measured > 100, measured  # of the 134 points
         slider.fill("0")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width

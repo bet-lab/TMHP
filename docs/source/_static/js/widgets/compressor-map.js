@@ -485,14 +485,23 @@ export function mount(root, data) {
         const peakVal = evaluate(data, peak.PR, peak.N_rps, T).eta_ov;
         const pg = el("svg:g", { class: "cmw-peak" }, svg);
         el("svg:path", { d: `M${px},${py - 7}L${px + 6},${py}L${px},${py + 7}L${px - 6},${py}Z` }, pg);
-        const pl = el("svg:text", { x: px + 9, y: py - 13, class: "cmw-halo" }, pg);
         const peakIn = inDomain(data, peak.PR, peak.N_rps, T);
         if (!peakIn) pg.setAttribute("opacity", "0.45");
-        svgRich(pl, `η_{ov} peak ${fmt(peakVal)}${peakIn ? "" : " (outside the data here)"}`);
-        // On a phone the label reaches past the drawing: move it back in, above the diamond.
-        const label = pl.getBBox();
-        const past = label.x + label.width - (W - m.r);
-        if (past > 0) pl.setAttribute("x", px + 9 - past);
+        // The label, above the diamond. Where a phone has no room for it beside the peak it takes two lines, and
+        // moves back in by what is still past the drawing.
+        const room = W - m.r - (px + 9);
+        const write = (lines) => lines.map((line, i) => svgRich(
+            el("svg:text", { x: px + 9, y: py - 13 - 16 * (lines.length - 1 - i), class: "cmw-halo" }, pg), line,
+        ));
+        const past = () => Math.max(...labels.map((t) => t.getBBox().width)) - room;
+        const value = `η_{ov} peak ${fmt(peakVal)}`, note = "(outside the data here)";
+        let labels = write([peakIn ? value : `${value} ${note}`]);
+        if (!peakIn && past() > 0) {
+            labels[0].remove();
+            labels = write([value, note]);
+        }
+        const shift = Math.max(0, past());
+        for (const t of labels) t.setAttribute("x", px + 9 - shift);
 
         // hover
         const onMove = (ev) => {
@@ -796,6 +805,7 @@ export function mount(root, data) {
             if (w !== lastW) { lastW = w; schedule(); }
         }).observe(root);
     }
+    document.fonts?.addEventListener("loadingdone", schedule);  // the label of the peak is measured in its font
     const themeChanged = () => {
         const d = isDarkPage();
         if (d !== dark) { dark = d; schedule(); }

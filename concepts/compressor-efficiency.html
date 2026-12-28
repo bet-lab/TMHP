@@ -36,7 +36,7 @@
 <meta name="description" content="Every cycle-resolved model in TMHP needs to know how well its compressor works at the operating point it is trying: how much refrigerant the compressor moves, how much electricity it draws, and how..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2026-12-28T01:48:10+00:00" />
+    <meta property="article:modified_time" content="2026-12-28T04:16:40+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -425,9 +425,9 @@ is left out.</p>
 <p>Move the evaporating-temperature slider and watch <span class="math notranslate nohighlight">\(\eta_v\)</span> and
 <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> shift while <span class="math notranslate nohighlight">\(f_{loss}\)</span> stays put, then compare the
 maps with the measured points whose evaporating temperature lies within
-±2.5 K of the slider, drawn at their measured coordinates (the tooltip gives
-each point’s residual against the map at its own temperature); the region
-outside the measured data is marked. The numbers shown are the raw map
+±2.5 K of the slider, drawn at their measured coordinates (pointing at one, or
+tapping it, gives its residual against the map at its own temperature); the
+region outside the measured data is marked. The numbers shown are the raw map
 values, before the range rule of the cycle (<a class="reference internal" href="#limits">Limits</a>) is applied.</p>
 <style>
     .cmw-root {
@@ -440,6 +440,7 @@ values, before the range rule of the cycle (<a class="reference internal" href="
         --cmw-grid: color-mix(in srgb, var(--cmw-fg) 12%, transparent);
         --cmw-axis: color-mix(in srgb, var(--cmw-fg) 40%, transparent);
         --cmw-orange: #e8590c;
+        --cmw-orange-text: #c2410c; /* 5.2:1 on white, where the orange of the lines has 3.6:1 */
         --cmw-veil: var(--cmw-bg);
 
         position: relative;
@@ -461,6 +462,7 @@ values, before the range rule of the cycle (<a class="reference internal" href="
     html.dark .cmw-root,
     html[data-color-mode="dark"] .cmw-root {
         --cmw-orange: #ff922b;
+        --cmw-orange-text: #ff922b;
     }
 
     .cmw-root *,
@@ -730,6 +732,38 @@ values, before the range rule of the cycle (<a class="reference internal" href="
         stroke-width: 1.2;
     }
 
+    .cmw-root svg .cmw-cross-at {
+        font-variant-numeric: tabular-nums;
+        stroke-width: 3px;
+    }
+
+    .cmw-root svg .cmw-cross-out {
+        fill: var(--cmw-orange-text);
+    }
+
+    /* The place the value is read at: a cross on the map, a ring around a measured point. */
+    .cmw-read {
+        fill: none;
+        stroke: var(--cmw-fg);
+        stroke-width: 1.5;
+        pointer-events: none;
+    }
+
+    .cmw-read-back {
+        stroke: var(--cmw-bg);
+        stroke-width: 4;
+    }
+
+    /* What a reading is written over, while it is there. */
+    .cmw-measured .cmw-under,
+    .cmw-peak .cmw-under {
+        opacity: 0.22;
+    }
+
+    .cmw-axis .cmw-under {
+        visibility: hidden;
+    }
+
     /* Three panels: in a row on a wide column, wrapping to one per row on a phone. */
     .cmw-grid {
         display: grid;
@@ -750,6 +784,27 @@ values, before the range rule of the cycle (<a class="reference internal" href="
     .cmw-panel-note {
         font-size: 0.78em;
         color: var(--cmw-muted);
+    }
+
+    /* The curves' values at the pressure ratio read. The row is there before a reading, so the drawing does not move. */
+    .cmw-values {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+        margin: 4px 0 6px;
+        font-size: 11.5px;
+        line-height: 1.4;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .cmw-values span {
+        border-top: 3px solid;
+        color: var(--cmw-muted);
+    }
+
+    .cmw-values b {
+        display: block;
+        color: var(--cmw-fg);
     }
 
     .cmw-legend {
@@ -832,37 +887,26 @@ values, before the range rule of the cycle (<a class="reference internal" href="
         z-index: 5;
         display: none;
         pointer-events: none;
-        max-width: min(300px, calc(100% - 8px));
-        padding: 6px 9px;
-        border: 1px solid var(--cmw-border);
-        border-radius: 6px;
-        background: var(--cmw-bg);
+        width: max-content;
         color: var(--cmw-fg);
         font-size: 12px;
-        line-height: 1.5;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+        font-weight: 500;
+        line-height: 1.45;
         font-variant-numeric: tabular-nums;
+        /* No box: the drawing stays in sight, and a light edge around the letters keeps them apart from it. */
+        text-shadow:
+            1.3px 0 1px var(--cmw-bg), -1.3px 0 1px var(--cmw-bg), 0 1.3px 1px var(--cmw-bg), 0 -1.3px 1px var(--cmw-bg),
+            0.9px 0.9px 1px var(--cmw-bg), -0.9px 0.9px 1px var(--cmw-bg),
+            0.9px -0.9px 1px var(--cmw-bg), -0.9px -0.9px 1px var(--cmw-bg);
     }
 
-    .cmw-tip-note {
-        margin-top: 3px;
-        color: var(--cmw-muted);
-        font-size: 0.92em;
+    .cmw-tip b {
+        font-weight: 700;
     }
 
     .cmw-tip-out {
-        margin-top: 3px;
-        color: var(--cmw-orange);
+        color: var(--cmw-orange-text);
         font-weight: 600;
-    }
-
-    .cmw-tip-sw {
-        display: inline-block;
-        width: 10px;
-        height: 3px;
-        margin-right: 5px;
-        vertical-align: middle;
-        border-radius: 2px;
     }
 
     .cmw-details {
@@ -910,7 +954,15 @@ values, before the range rule of the cycle (<a class="reference internal" href="
     }
 
     .cmw-error {
-        color: var(--cmw-orange);
+        color: var(--cmw-orange-text);
+    }
+
+    /* The five lines of a measured point fit above or below it. */
+    @media (max-width: 359px) {
+        .cmw-tip {
+            font-size: 11px;
+            line-height: 1.35;
+        }
     }
 
     @media (max-width: 480px) {

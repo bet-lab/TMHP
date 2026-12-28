@@ -2102,14 +2102,19 @@ def compressor_map(page: Page, mobile: bool) -> None:
             expect(tip).to_be_hidden()  # the values of the curves stand over the panels, five in each
             shown_values = [float(value) for value in values.all_text_contents()]
             assert all(abs(a - b) < 0.01 for a, b in zip(shown_values, expected, strict=True)), (shown_values, expected)
-            # The pressure ratio stands under the frame, and no number of the axis shows through it.
-            place, bottom, numbers = panel.evaluate("""drawing => {
+            # The pressure ratio stands under the frame, inside the drawing, and no number of the axis shows through it.
+            # It is measured in its font: one that arrives puts it back in its place.
+            place, bottom, edges, numbers = panel.evaluate("""drawing => {
+                drawing.querySelector('.cmw-cross-at').setAttribute('x', 0);
+                document.fonts.dispatchEvent(new Event('loadingdone'));
                 const box = mark => mark.getBoundingClientRect(), at = box(drawing.querySelector('.cmw-cross-at'));
                 return [[at.left, at.right, at.top], box(drawing.querySelector('.cmw-frame')).bottom,
+                        [box(drawing).left, box(drawing).right],
                         [...drawing.querySelectorAll('.cmw-axis-x')].filter(n => getComputedStyle(n).visibility === 'visible')
                             .map(n => [box(n).left, box(n).right])];
             }""")
             assert place[2] >= bottom - 2 and numbers, (width, place, bottom, numbers)
+            assert edges[0] - 1 <= place[0] and place[1] <= edges[1] + 1, (width, place, edges)
             assert all(right <= place[0] or left >= place[1] for left, right in numbers), (width, place, numbers)
         page.keyboard.press("Escape")
         expect(values).to_have_text(["—"] * 15)

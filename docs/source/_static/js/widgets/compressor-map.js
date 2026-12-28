@@ -856,7 +856,7 @@ export function mount(root, data) {
         }).observe(root);
     }
     // The label of the peak and a reading that stands are measured in their font.
-    document.fonts?.addEventListener("loadingdone", renderHeat);
+    document.fonts?.addEventListener("loadingdone", () => { renderHeat(); if (state.hoverR !== null) drawCross(); });
     const themeChanged = () => {
         const d = isDarkPage();
         if (d !== dark) { dark = d; schedule(); }

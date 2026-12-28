@@ -4,18 +4,21 @@ Contract: ``docs/notes/compressor-map-widget-contract.md`` ("Agreement test").
 
 1. The tracked JSON's version, coefficients, domain and measured points equal the library and ``points.csv``.
 2. Regenerating the JSON reproduces the tracked file byte for byte.
-3. ``node`` evaluates every check point through the widget's pure evaluator and matches the JSON.
+3. ``node`` evaluates every check point through the widget's pure evaluator and matches the JSON. The edges the
+   evaluator gives for the data domain lie in it, and a tick of the widget is written with all its digits.
 
-Item 3 assumes this interface of ``docs/source/_static/js/widgets/compressor-map-model.js`` (an ES module,
-owned by the widget worker)::
+Item 3 uses these exports of the widget's ES modules in ``docs/source/_static/js/widgets/``::
 
-    export function evaluate(data, PR, N_rps, T_evap_C)
-        -> { eta_v, eta_ov, f_loss, in_domain }      // null for a value that does not exist
+    compressor-map-model.js   evaluate(data, PR, N_rps, T_evap_C)
+                                  -> { eta_v, eta_ov, f_loss, in_domain }      // null for a value that does not exist
+                              rpRangeAt(data, T_evap_C) -> [low, high] or null
+    compressor-map.js         decimalsOf(value) -> number of decimals
 
-``data`` is the parsed JSON. Skip rules: the whole item skips when the JS module is not present; once it is,
-a missing ``node`` skips locally but fails when ``CI`` is set (GitHub-hosted Ubuntu runners ship ``node``).
-A module that is an ES module in a ``.js`` file needs a node that detects module syntax (22.7+; on by default
-from 22.12).
+``data`` is the parsed JSON. A missing module fails. A missing ``node`` skips locally and fails when ``CI`` is set
+(GitHub-hosted Ubuntu runners ship ``node``). The modules are run from a copy beside a ``package.json`` that declares
+them ES modules, so any ``node`` with ES modules reads the ``.js`` files.
+
+``scripts/check_docs_ui.py`` looks at the drawn widget.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 from scripts.data import _common, gen_compressor_map_data
@@ -35,7 +39,7 @@ from tmhp.compressor_efficiency import COEFFICIENT_VERSION, DOMAIN, MAP_COEFFICI
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DATA_JSON = REPO_ROOT / "docs" / "source" / "_static" / "data" / "compressor-maps.json"
-MODEL_JS = REPO_ROOT / "docs" / "source" / "_static" / "js" / "widgets" / "compressor-map-model.js"
+WIDGETS = REPO_ROOT / "docs" / "source" / "_static" / "js" / "widgets"
 POINTS_CSV = REPO_ROOT / "validation" / "coefficients" / COEFFICIENT_VERSION / "points.csv"
 
 REQUIRED_NAMED_POINTS = [
@@ -133,17 +137,33 @@ def test_regenerating_reproduces_the_tracked_file_byte_for_byte(tmp_path, monkey
 
 # --- item 3: the JS evaluator reproduces the check points ------------------------------------------------
 
-_NODE_RUNNER = """
-import { pathToFileURL } from "node:url";
-import { readFileSync } from "node:fs";
-const [modulePath, dataPath] = process.argv.slice(1);
-const { evaluate } = await import(pathToFileURL(modulePath).href);
-const data = JSON.parse(readFileSync(dataPath, "utf8"));
-const out = data.check_points.map((p) => evaluate(data, p.PR, p.N_rps, p.T_evap_C));
-process.stdout.write(JSON.stringify(out));
-"""
-
 _NUMERIC = ("eta_v", "eta_ov", "f_loss")
+
+
+def _run_js(folder: Path, body: str) -> Any:
+    """What ``body``, a script that can use ``data`` and the modules ``model`` and ``widget``, hands to ``print``."""
+    for name in ("compressor-map-model.js", "compressor-map.js"):
+        assert (WIDGETS / name).exists(), f"{name} is missing: the widget cannot evaluate the maps"
+        shutil.copyfile(WIDGETS / name, folder / name)
+    (folder / "package.json").write_text('{"type": "module"}', encoding="utf-8")
+    shutil.copyfile(DATA_JSON, folder / "data.json")
+    (folder / "run.js").write_text(
+        'import { readFileSync } from "node:fs";\n'
+        'import * as model from "./compressor-map-model.js";\n'
+        'import * as widget from "./compressor-map.js";\n'
+        'const data = JSON.parse(readFileSync(new URL("data.json", import.meta.url), "utf8"));\n'
+        "const print = (value) => process.stdout.write(JSON.stringify(value));\n" + body,
+        encoding="utf-8",
+    )
+    node = shutil.which("node")
+    if node is None:
+        message = "node not found (needed to run the modules of the compressor-map widget)"
+        if os.environ.get("CI"):
+            pytest.fail(message)
+        pytest.skip(message)
+    run = subprocess.run([node, "run.js"], cwd=folder, capture_output=True, text=True, timeout=60, check=False)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout)
 
 
 def _close(got, want) -> bool:
@@ -153,27 +173,7 @@ def _close(got, want) -> bool:
 
 
 def test_js_evaluator_reproduces_the_check_points(data, tmp_path):
-    assert MODEL_JS.exists(), f"{MODEL_JS} is missing: the widget cannot evaluate the maps"
-    model_mjs = tmp_path / "compressor-map-model.mjs"
-    shutil.copyfile(MODEL_JS, model_mjs)
-    node = shutil.which("node")
-    if node is None:
-        message = "node not found (needed to evaluate compressor-map-model.js)"
-        if os.environ.get("CI"):
-            pytest.fail(message)
-        pytest.skip(message)
-
-    run = subprocess.run(
-        # A copy with the .mjs extension imports as an ES module on every node that has ES modules,
-        # without relying on module-syntax detection for a .js file (on by default only from 22.12).
-        [node, "--input-type=module", "-e", _NODE_RUNNER, str(model_mjs), str(DATA_JSON)],
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
-    assert run.returncode == 0, run.stderr
-    results = json.loads(run.stdout)
+    results = _run_js(tmp_path, "print(data.check_points.map((p) => model.evaluate(data, p.PR, p.N_rps, p.T_evap_C)));")
     assert len(results) == len(data["check_points"])
 
     problems = []
@@ -187,3 +187,27 @@ def test_js_evaluator_reproduces_the_check_points(data, tmp_path):
             if not _close(got.get(key), point[key])
         ]
     assert not problems, "\n".join(problems)
+
+
+def test_the_edges_of_the_data_domain_lie_in_it(tmp_path):
+    """The table of the widget lists both edges at the slider's temperature: they are the boundary, so inside."""
+    temperatures = [t / 2 for t in range(-60, 51)]  # the slider goes in whole degrees from -30 to 25
+    edges = _run_js(tmp_path, f"print({temperatures}.map((T) => model.rpRangeAt(data, T)));")
+    outside = [
+        (t, pr) for t, pair in zip(temperatures, edges, strict=True) for pr in pair if not DOMAIN.contains(pr, 70.0, t)
+    ]
+    assert not outside, f"{len(outside)} edges outside the domain: {outside[:5]}"
+    for t, (low, high) in zip(temperatures, edges, strict=True):
+        assert not DOMAIN.contains(low * (1 - 1e-9), 70.0, t), (t, low)
+        assert not DOMAIN.contains(high * (1 + 1e-9), 70.0, t), (t, high)
+
+
+def test_a_tick_is_written_with_all_its_digits(tmp_path):
+    """0.125, a contour of the heat-loss share, is not written 0.13."""
+    steps = (0.001, 0.002, 0.0025, 0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10)
+    ticks = [round(step * k, 6) for step in steps for k in range(1, 12)]
+    decimals = _run_js(tmp_path, f"print({ticks}.map(widget.decimalsOf));")
+    wrong = [
+        (tick, d) for tick, d in zip(ticks, decimals, strict=True) if d != len(f"{tick:.6f}".rstrip("0").split(".")[1])
+    ]
+    assert not wrong, wrong

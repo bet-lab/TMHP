@@ -1967,6 +1967,66 @@ def operating_map(page: Page, root: Path) -> None:
     expect(page).to_have_url(BASE + "results/operating-limits.html#binding-compressor")
 
 
+def compressor_map(page: Page) -> None:
+    """The map explorer takes the edges of its data as inside, reads the place under the pointer also where the page
+    shrinks the drawing, and writes the ticks of its colour bar in full."""
+    from playwright.sync_api import expect
+
+    page.goto(BASE + "concepts/compressor-efficiency.html")
+    widget = page.locator("#cmwRoot.cmw-ready")
+    expect(widget).to_be_visible()
+    slider = widget.get_by_role("slider")
+    for temperature in range(-30, 26, 5):
+        slider.fill(str(temperature))
+        # Three rows at the low edge of the data, three in its middle, three at the high edge; then the peak.
+        inside = widget.locator(".cmw-table tbody td:last-child").all_text_contents()
+        assert len(inside) == 10 and inside[:9] == ["yes"] * 9, (temperature, inside)
+    slider.fill("0")
+
+    def reads(x: float, y: float) -> list[float]:
+        page.mouse.move(x, y)
+        shown = widget.locator(".cmw-tip").inner_text()
+        return [float(n) for n in re.findall(r"(?:r\s*p|N) (\d+(?:\.\d+)?)", shown)]
+
+    widget.get_by_role("checkbox").uncheck()  # a measured point near a corner would take the tooltip
+    usual = page.viewport_size
+    assert usual
+    for width in (usual["width"], 320):  # at 320 px the drawings are wider than their boxes
+        page.set_viewport_size({"width": width, "height": usual["height"]})
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        text = widget.locator(".cmw-status").inner_text()
+        found = re.search(r"([\d.]+)–([\d.]+) at .*N (\d+)–(\d+) rev/s", text)
+        assert found, text
+        low, high, slow, fast = map(float, found.groups())
+        domain = widget.locator(".cmw-heat .cmw-domain")
+        domain.scroll_into_view_if_needed()
+        box = domain.bounding_box()
+        assert box
+        for x, y, ratio, speed in (
+            (box["x"] + 1, box["y"] + 1, low, fast),
+            (box["x"] + box["width"] - 1, box["y"] + box["height"] - 1, high, slow),
+        ):
+            r_p, n = reads(x, y)
+            assert abs(r_p / ratio - 1) < 0.03 and abs(n - speed) < 2, (width, r_p, n, ratio, speed)
+        for panel in widget.locator(".cmw-panel svg").all():
+            edge = panel.locator(".cmw-domain-v").last
+            edge.scroll_into_view_if_needed()
+            box = edge.bounding_box()
+            assert box
+            r_p = reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)[0]
+            assert abs(r_p / high - 1) < 0.03, (width, r_p, high)
+    page.set_viewport_size(usual)
+    for quantity in ("eta_ov", "eta_v", "f_loss"):
+        widget.locator(f'input[value="{quantity}"]').check(force=True)
+        ticks = widget.locator(".cmw-colourbar svg text").evaluate_all(
+            "labels => labels.map(label => [Number(label.textContent), Number(label.getAttribute('x'))])"
+        )
+        (v0, x0), (v1, x1) = ticks[0], ticks[-1]
+        for value, x in ticks:
+            assert abs(x0 + (value - v0) * (x1 - x0) / (v1 - v0) - x) < 0.5, (quantity, ticks)
+
+
 def failure_reasons(page: Page) -> None:
     """Keep the reason, its explanation and the link to its entry in sync with browser history."""
     from playwright.sync_api import expect
@@ -2422,6 +2482,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         line_breaks(page, root)
         late_charts(page)
         operating_map(page, root)
+        compressor_map(page)
         failure_reasons(page)
         validation(page, root)
         catalogue_filters(page)

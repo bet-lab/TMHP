@@ -72,6 +72,8 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
   numbers it reports.
 - `in_domain` = `N_rps` in `[30, 110]` **and** `(PR, T_evap)` inside the hull (library `MapDomain.contains`,
   `rtol = 0`). Points exactly on the boundary count as inside, as in the library.
+- The two edges of the hull at one `T_evap` (`rpRangeAt`) are points of the boundary, so `in_domain` is true
+  for them; the evaluator moves an intersection that rounding left outside back by the last places.
 - `PR <= 0` or non-finite input: no value (the library raises); JS returns `null`.
 
 ## Check points (the generator must include at least these)
@@ -97,8 +99,13 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
 2. Regenerating the JSON reproduces the tracked file byte for byte.
 3. `node` evaluates every check point through `compressor-map-model.js` and the result matches the JSON
    to relative 1e-9 (absolute 1e-12 near zero); `null` matches `null`; `in_domain` matches exactly.
-   - `node` missing: skip with the reason **unless** `CI` is set, then fail. (GitHub-hosted Ubuntu runners
+4. The edges `rpRangeAt` gives lie in the domain by the library's own test, and `decimalsOf` writes every tick
+   in full.
+   - `node` missing (3 and 4): skip with the reason **unless** `CI` is set, then fail. (GitHub-hosted Ubuntu runners
      ship `node`.)
+
+`scripts/check_docs_ui.py` (`compressor_map`) looks at the drawn widget at each width: the table, the tooltips and
+the colour bar.
 
 ## Widget conventions (from the compressor-map deck rules, 2026-11-23)
 

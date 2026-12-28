@@ -2,7 +2,7 @@
  * Pure evaluator for TMHP's default compressor efficiency maps (#253).
  *
  * No DOM: imported by the docs widget (`compressor-map.js`) and by the
- * agreement test, which runs it under `node --input-type=module`.
+ * agreement test, which runs it under `node`.
  * The rules follow `docs/notes/compressor-map-widget-contract.md`; the
  * Python library (`tmhp.compressor_efficiency`) is the reference:
  *
@@ -131,10 +131,23 @@ export function evaluate(data, PR, N_rps, T_evap_C) {
 }
 
 /**
+ * An edge `x` of the hull section at `y`, moved towards the section's other
+ * edge until `insideHull` takes it as the boundary it is: the intersection is
+ * rounded, and often lies a few units in the last place outside.
+ */
+function onHull(vertices, x, other, y) {
+    let at = x;
+    for (let ulps = 1; ulps <= 1024 && !insideHull(vertices, at, y); ulps *= 2) {
+        at = x + Math.sign(other - x) * ulps * Number.EPSILON * Math.abs(x);
+    }
+    return at;
+}
+
+/**
  * The r_p interval inside the (r_p, T_evap) hull at one T_evap, or null when
  * that T_evap lies outside the hull's temperature span. The hull is convex,
- * so the section is one interval. Endpoints come from edge intersections;
- * use `insideHull` when the exact boundary rule matters.
+ * so the section is one interval. Both ends count as inside, as every point
+ * of the boundary does (`insideHull`).
  * @returns {[number, number] | null}
  */
 export function rpRangeAt(data, T_evap_C) {
@@ -157,7 +170,7 @@ export function rpRangeAt(data, T_evap_C) {
             hi = Math.max(hi, x);
         }
     }
-    return lo <= hi ? [lo, hi] : null;
+    return lo <= hi ? [onHull(v, lo, hi, T_evap_C), onHull(v, hi, lo, T_evap_C)] : null;
 }
 
 /** The (r_p, T_evap) extents of the hull: {PR: [min, max], T_evap: [min, max]}. */

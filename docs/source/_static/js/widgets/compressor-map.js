@@ -118,8 +118,21 @@ function ticksBetween(lo, hi, step) {
     for (let k = start; k * step <= hi + step * 1e-9; k++) out.push(+(k * step).toPrecision(12));
     return out;
 }
-function decimalsOf(step) {
-    return Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+/** The decimals a tick needs to be written in full: 0.05 -> 2, 0.025 -> 3. */
+export function decimalsOf(value) {
+    let decimals = 0;
+    const cut = (v) => Math.abs(v - Math.round(v)) > 1e-9 * Math.abs(v);
+    while (decimals < 12 && cut(value * 10 ** decimals)) decimals++;
+    return decimals;
+}
+
+/**
+ * The pointer in the units an SVG is drawn in. They are not client pixels
+ * where the page is narrower than the drawing: the CSS shrinks it to its box.
+ */
+function pointerIn(svg, ev) {
+    const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    return [p.x, p.y];
 }
 
 function linear(d0, d1, r0, r1) {
@@ -471,8 +484,7 @@ export function mount(root, data) {
 
         // hover
         const onMove = (ev) => {
-            const box = svg.getBoundingClientRect();
-            const mx = ev.clientX - box.left, my = ev.clientY - box.top;
+            const [mx, my] = pointerIn(svg, ev);
             let best = null, bd = 9 * 9;
             for (const s of shown) {
                 const d = (s.cx - mx) ** 2 + (s.cy - my) ** 2;
@@ -507,7 +519,6 @@ export function mount(root, data) {
         svg.addEventListener("pointerleave", hideTip);
 
         // legend
-        const dec = decimalsOf(step);
         heatLegend.innerHTML = "";
         const cb = el("span", { class: "cmw-leg-item cmw-colourbar" }, heatLegend);
         const cbLab = el("span", { class: "cmw-leg-label" }, cb);
@@ -524,10 +535,10 @@ export function mount(root, data) {
         el("svg:rect", { x: cx0, y: 2, width: cx1 - cx0, height: 9, fill: `url(#${gid})`, class: "cmw-cb-rect" }, cbs);
         const cbx = linear(lo, hi, cx0, cx1);
         const every = levels.length > 6 ? 2 : 1;
-        levels.forEach((v, k) => {
-            el("svg:line", { x1: cbx(v), x2: cbx(v), y1: 2, y2: 14, class: "cmw-cb-tick" }, cbs);
-            if (k % every === 0) el("svg:text", { x: cbx(v), y: 25, "text-anchor": "middle", text: fmt(v, dec) }, cbs);
-        });
+        const labelled = levels.filter((_, k) => k % every === 0);
+        const dec = Math.max(2, ...labelled.map(decimalsOf));
+        for (const v of levels) el("svg:line", { x1: cbx(v), x2: cbx(v), y1: 2, y2: 14, class: "cmw-cb-tick" }, cbs);
+        for (const v of labelled) el("svg:text", { x: cbx(v), y: 25, "text-anchor": "middle", text: fmt(v, dec) }, cbs);
 
         const legItem = (html, swatch) => {
             const s = el("span", { class: "cmw-leg-item" }, heatLegend);
@@ -647,8 +658,7 @@ export function mount(root, data) {
             Object.assign(P, { svg, x, y, m, W, H, ramp });
 
             const onMove = (ev) => {
-                const box = svg.getBoundingClientRect();
-                const mx = ev.clientX - box.left;
+                const [mx] = pointerIn(svg, ev);
                 if (mx < m.l || mx > W - m.r) { clearCross(); hideTip(); return; }
                 state.hoverR = x.invert(mx);
                 drawCross();

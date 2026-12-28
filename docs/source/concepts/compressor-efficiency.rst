@@ -1,4 +1,4 @@
-.. index:: ! compressor map, ! volumetric efficiency, ! overall efficiency
+.. index:: ! efficiency map, ! volumetric efficiency, ! overall efficiency
 
 =======================================
 How the compressor efficiency maps work

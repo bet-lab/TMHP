@@ -135,6 +135,13 @@ function pointerIn(svg, ev) {
     return [p.x, p.y];
 }
 
+/** Read an SVG under the pointer. A finger that lifts has not left: what it read stays until the next touch. */
+function follow(svg, read, leave) {
+    svg.addEventListener("pointermove", read);
+    svg.addEventListener("pointerdown", read);
+    svg.addEventListener("pointerleave", (ev) => { if (ev.pointerType !== "touch") leave(); });
+}
+
 function linear(d0, d1, r0, r1) {
     const f = (v) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
     f.invert = (p) => d0 + ((p - r0) / (r1 - r0)) * (d1 - d0);
@@ -275,7 +282,7 @@ export function mount(root, data) {
         if (q === state.q) input.checked = true;
         const span = el("span", {}, lab);
         span.innerHTML = rich(SYMBOL[q]);
-        input.addEventListener("change", () => { if (input.checked) { state.q = q; renderHeat(); renderReadout(); } });
+        input.addEventListener("change", () => { if (input.checked) { state.q = q; dismiss(); renderHeat(); renderReadout(); renderTable(); } });
     }
 
     const mField = el("div", { class: "cmw-field cmw-check" }, controls);
@@ -283,7 +290,7 @@ export function mount(root, data) {
     const mInput = el("input", { type: "checkbox", "aria-label": "Show measured points within 2.5 K of T_evap" }, mLab);
     mInput.checked = true;
     el("span", { text: "Show measured points" }, mLab);
-    mInput.addEventListener("change", () => { state.showMeasured = mInput.checked; renderHeat(); });
+    mInput.addEventListener("change", () => { state.showMeasured = mInput.checked; dismiss(); renderHeat(); });
 
     const status = el("p", { class: "cmw-status", "aria-live": "polite" }, root);
 
@@ -328,6 +335,10 @@ export function mount(root, data) {
         tip.style.top = `${Math.max(4, y)}px`;
     }
     function hideTip() { tip.style.display = "none"; }
+    /** Drop what the pointer read: the drawing changes, a touch starts elsewhere, or Escape is pressed. */
+    function dismiss() { clearCross(); hideTip(); }
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") dismiss(); });
 
     // -------------------------------------------------------------- theme
     let dark = isDarkPage();
@@ -474,13 +485,14 @@ export function mount(root, data) {
         const peakVal = evaluate(data, peak.PR, peak.N_rps, T).eta_ov;
         const pg = el("svg:g", { class: "cmw-peak" }, svg);
         el("svg:path", { d: `M${px},${py - 7}L${px + 6},${py}L${px},${py + 7}L${px - 6},${py}Z` }, pg);
-        const flip = px > W - m.r - 120;
-        const pl = el("svg:text", {
-            x: flip ? px - 9 : px + 9, y: py - 13, "text-anchor": flip ? "end" : "start", class: "cmw-halo",
-        }, pg);
+        const pl = el("svg:text", { x: px + 9, y: py - 13, class: "cmw-halo" }, pg);
         const peakIn = inDomain(data, peak.PR, peak.N_rps, T);
         if (!peakIn) pg.setAttribute("opacity", "0.45");
         svgRich(pl, `η_{ov} peak ${fmt(peakVal)}${peakIn ? "" : " (outside the data here)"}`);
+        // On a phone the label reaches past the drawing: move it back in, above the diamond.
+        const label = pl.getBBox();
+        const past = label.x + label.width - (W - m.r);
+        if (past > 0) pl.setAttribute("x", px + 9 - past);
 
         // hover
         const onMove = (ev) => {
@@ -514,9 +526,7 @@ export function mount(root, data) {
                 ev.clientX, ev.clientY,
             );
         };
-        svg.addEventListener("pointermove", onMove);
-        svg.addEventListener("pointerdown", onMove);
-        svg.addEventListener("pointerleave", hideTip);
+        follow(svg, onMove, hideTip);
 
         // legend
         heatLegend.innerHTML = "";
@@ -659,7 +669,7 @@ export function mount(root, data) {
 
             const onMove = (ev) => {
                 const [mx] = pointerIn(svg, ev);
-                if (mx < m.l || mx > W - m.r) { clearCross(); hideTip(); return; }
+                if (mx < m.l || mx > W - m.r) { dismiss(); return; }
                 state.hoverR = x.invert(mx);
                 drawCross();
                 const r = state.hoverR;
@@ -674,9 +684,7 @@ export function mount(root, data) {
                     ev.clientX, ev.clientY,
                 );
             };
-            svg.addEventListener("pointermove", onMove);
-            svg.addEventListener("pointerdown", onMove);
-            svg.addEventListener("pointerleave", () => { clearCross(); hideTip(); });
+            follow(svg, onMove, dismiss);
         }
         if (state.hoverR !== null) drawCross();
     }
@@ -721,9 +729,11 @@ export function mount(root, data) {
     function renderTable() {
         const T = state.T;
         const rr = rpRangeAt(data, T);
-        summary.innerHTML = `Map values at T<sub>evap</sub> = ${fmtT(T)} °C (table)`;
+        const near = measured.filter((p) => Math.abs(p.T_evap_C - T) <= MEASURED_BAND_K);
+        summary.innerHTML = `Map values${near.length ? " and measured points" : ""} at T<sub>evap</sub> = ${fmtT(T)} °C (table${near.length ? "s" : ""})`;
+        // Evaluated at the coordinates the table prints. The edges are rounded into the domain.
         const rps = rr
-            ? [rr[0], Math.sqrt(rr[0] * rr[1]), rr[1]]
+            ? [Math.ceil(rr[0] * 1000) / 1000, Number(Math.sqrt(rr[0] * rr[1]).toFixed(3)), Math.floor(rr[1] * 1000) / 1000]
             : [2, 4, 8];
         let html = `<table class="cmw-table"><caption>Map values at T<sub>evap</sub> = ${fmtT(T)} °C. `
             + `r<sub>p</sub> rows: low edge, geometric middle and high edge of the data domain at this T<sub>evap</sub>, and the η<sub>ov</sub> peak.</caption>`
@@ -731,8 +741,8 @@ export function mount(root, data) {
             + QUANTITIES.map((q) => `<th scope="col">${rich(SYMBOL[q])}</th>`).join("")
             + "<th scope=\"col\">In data domain</th></tr></thead><tbody>";
         const rows = [];
-        for (const r of rps) for (const N of [30, 70, 110]) rows.push([r, N]);
-        rows.push([peak.PR, peak.N_rps]);
+        for (const r of rps) for (const N of SPEEDS) rows.push([r, N]);
+        rows.push([Number(peak.PR.toFixed(3)), Math.round(peak.N_rps)]);
         for (const [r, N] of rows) {
             const e = evaluate(data, r, N, T);
             html += `<tr><td>${fmt(r, 3)}</td><td>${fmt(N, 0)}</td>`
@@ -740,6 +750,21 @@ export function mount(root, data) {
                 + `<td>${e.in_domain ? "yes" : "no"}</td></tr>`;
         }
         html += "</tbody></table>";
+
+        const q = state.q;
+        if (near.length) {
+            html += `<table class="cmw-table"><caption>${rich(axisLabel(q))} of the measured points with T<sub>evap</sub> within `
+                + `±${MEASURED_BAND_K} K of ${fmtT(T)} °C. The map is evaluated at each point's own T<sub>evap</sub>.</caption>`
+                + "<thead><tr><th scope=\"col\">T<sub>evap</sub> [°C]</th><th scope=\"col\">r<sub>p</sub></th>"
+                + "<th scope=\"col\">N [rev/s]</th><th scope=\"col\">Measured</th><th scope=\"col\">Map</th>"
+                + "<th scope=\"col\">Measured − map</th></tr></thead><tbody>";
+            for (const p of near) {
+                const mapV = evaluate(data, p.PR, p.N_rps, p.T_evap_C)[q];
+                html += `<tr><td>${fmt(p.T_evap_C, 2)}</td><td>${fmt(p.PR, 2)}</td><td>${fmt(p.N_rps, 0)}</td>`
+                    + `<td>${fmt(p[q])}</td><td>${fmt(mapV)}</td><td>${fmtSigned(p[q] - mapV)}</td></tr>`;
+            }
+            html += "</tbody></table>";
+        }
         tableWrap.innerHTML = html;
     }
 
@@ -754,7 +779,7 @@ export function mount(root, data) {
 
     tInput.addEventListener("input", () => {
         state.T = Number(tInput.value);
-        hideTip();
+        dismiss();
         renderAll();
     });
 
@@ -763,7 +788,7 @@ export function mount(root, data) {
     let raf = 0;
     const schedule = () => {
         cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(() => { hideTip(); renderHeat(); renderLines(); });
+        raf = requestAnimationFrame(() => { dismiss(); renderHeat(); renderLines(); });
     };
     if (window.ResizeObserver) {
         new ResizeObserver(() => {

@@ -1,3 +1,5 @@
+.. _compressor-efficiency-maps:
+
 =============================
 Compressor map fit and scores
 =============================

@@ -310,6 +310,7 @@ SOUGHT = {
     "part load": "validation/part-load",
     "COP": "results/result-keys",
     "compressor": "concepts/shared/compressor",
+    "efficiency map": "concepts/compressor-efficiency",
     "FMU": "integrations/fmu",
     "EnergyPlus": "integrations/energyplus-python",
 }
@@ -598,6 +599,7 @@ RENAMED_HEADINGS = (
     ("validation/part-load.html", "two-different-curves", "What the curves show"),
     ("validation/part-load.html", "panel-a-fixed-temperatures", "What the curves show"),
     ("validation/part-load.html", "panel-b-the-certification-trajectory", "Against certified units"),
+    ("validation/compressor-maps.html", "compressor-efficiency-maps", "Compressor map fit and scores"),
     ("api/models/ashpb.html", "air-source-boiler-api-ashpb", "ASHPB API"),
     ("api/models/gshpb.html", "ground-source-boiler-api-gshpb", "GSHPB API"),
     ("api/models/wshpb.html", "water-source-boiler-api-wshpb", "WSHPB API"),
@@ -1967,40 +1969,58 @@ def operating_map(page: Page, root: Path) -> None:
     expect(page).to_have_url(BASE + "results/operating-limits.html#binding-compressor")
 
 
-def compressor_map(page: Page) -> None:
+def compressor_map(page: Page, mobile: bool) -> None:
     """The map explorer takes the edges of its data as inside, reads the place under the pointer also where the page
-    shrinks the drawing, and writes the ticks of its colour bar in full."""
+    shrinks the drawing, keeps its labels in the drawing, and says in its tables what the pointer reads."""
     from playwright.sync_api import expect
 
-    page.goto(BASE + "concepts/compressor-efficiency.html")
-    widget = page.locator("#cmwRoot.cmw-ready")
-    expect(widget).to_be_visible()
-    slider = widget.get_by_role("slider")
-    for temperature in range(-30, 26, 5):
-        slider.fill(str(temperature))
-        # Three rows at the low edge of the data, three in its middle, three at the high edge; then the peak.
-        inside = widget.locator(".cmw-table tbody td:last-child").all_text_contents()
-        assert len(inside) == 10 and inside[:9] == ["yes"] * 9, (temperature, inside)
-    slider.fill("0")
-
     def reads(x: float, y: float) -> list[float]:
-        page.mouse.move(x, y)
-        shown = widget.locator(".cmw-tip").inner_text()
-        return [float(n) for n in re.findall(r"(?:r\s*p|N) (\d+(?:\.\d+)?)", shown)]
+        """The pressure ratio and, in the heat map, the speed the tooltip gives at a place of the window."""
+        page.keyboard.press("Escape")
+        expect(tip).to_be_hidden()
+        if mobile:
+            page.touchscreen.tap(x, y)  # the finger has lifted when the tooltip is read
+        else:
+            page.mouse.move(0, 0)
+            page.mouse.move(x, y)
+        expect(tip).to_be_visible()
+        return [float(n) for n in re.findall(r"(?:r\s*p|N) (\d+(?:\.\d+)?)", tip.inner_text())]
 
-    widget.get_by_role("checkbox").uncheck()  # a measured point near a corner would take the tooltip
     usual = page.viewport_size
     assert usual
-    for width in (usual["width"], 320):  # at 320 px the drawings are wider than their boxes
+    for width in (usual["width"], 320):  # at 320 px the heat map is wider than its box
         page.set_viewport_size({"width": width, "height": usual["height"]})
-        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        page.goto(BASE + "concepts/compressor-efficiency.html")
+        widget = page.locator("#cmwRoot.cmw-ready")
+        expect(widget).to_be_visible()
+        page.evaluate("document.fonts.ready")
+        tip, slider = widget.locator(".cmw-tip"), widget.get_by_role("slider")
+        measured = 0
+        for temperature in range(-30, 26, 5):
+            slider.fill(str(temperature))
+            # Five speeds at the low edge of the data, in its middle and at the high edge; then the peak.
+            inside = widget.locator(".cmw-table").first.locator("tbody td:last-child").all_text_contents()
+            assert len(inside) == 16 and inside[:15] == ["yes"] * 15, (temperature, inside)
+            # The measured points shown are in a table of their own. Some temperatures have none within 2.5 K.
+            shown = widget.locator(".cmw-pt").count()
+            assert widget.locator(".cmw-table:nth-of-type(2) tbody tr").count() == shown, (temperature, shown)
+            measured += shown
+            label, frame = (
+                widget.locator(name).evaluate("mark => mark.getBoundingClientRect().toJSON()")
+                for name in (".cmw-peak text", ".cmw-heat .cmw-frame")
+            )
+            assert frame["left"] - 1 <= label["left"] and label["right"] <= frame["right"] + 1, (width, temperature)
+        assert measured > 100, measured  # of the 134 points
+        slider.fill("0")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+        widget.get_by_role("checkbox").uncheck()  # a measured point near a corner would take the tooltip
         text = widget.locator(".cmw-status").inner_text()
         found = re.search(r"([\d.]+)–([\d.]+) at .*N (\d+)–(\d+) rev/s", text)
         assert found, text
         low, high, slow, fast = map(float, found.groups())
         domain = widget.locator(".cmw-heat .cmw-domain")
-        domain.scroll_into_view_if_needed()
+        domain.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
         box = domain.bounding_box()
         assert box
         for x, y, ratio, speed in (
@@ -2011,11 +2031,13 @@ def compressor_map(page: Page) -> None:
             assert abs(r_p / ratio - 1) < 0.03 and abs(n - speed) < 2, (width, r_p, n, ratio, speed)
         for panel in widget.locator(".cmw-panel svg").all():
             edge = panel.locator(".cmw-domain-v").last
-            edge.scroll_into_view_if_needed()
+            edge.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
             box = edge.bounding_box()
             assert box
             r_p = reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)[0]
             assert abs(r_p / high - 1) < 0.03, (width, r_p, high)
+        widget.get_by_role("radio").first.press("ArrowRight")
+        expect(tip).to_be_hidden()  # it read another quantity
     page.set_viewport_size(usual)
     for quantity in ("eta_ov", "eta_v", "f_loss"):
         widget.locator(f'input[value="{quantity}"]').check(force=True)
@@ -2482,7 +2504,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         line_breaks(page, root)
         late_charts(page)
         operating_map(page, root)
-        compressor_map(page)
+        compressor_map(page, mobile)
         failure_reasons(page)
         validation(page, root)
         catalogue_filters(page)

@@ -104,8 +104,8 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
    - `node` missing (3 and 4): skip with the reason **unless** `CI` is set, then fail. (GitHub-hosted Ubuntu runners
      ship `node`.)
 
-`scripts/check_docs_ui.py` (`compressor_map`) looks at the drawn widget at each width: the table, the tooltips and
-the colour bar.
+`scripts/check_docs_ui.py` (`compressor_map`) looks at the drawn widget at each width: the tables, the tooltips by mouse
+and by touch, the label of the peak and the colour bar.
 
 ## Widget conventions (from the compressor-map deck rules, 2026-11-23)
 
@@ -120,6 +120,9 @@ the colour bar.
   (`D3_BUILD.md`); it lacks `contours` and the colour interpolators. Either extend the bundle by the
   documented procedure or draw those parts without D3.
 - Width: works from 320 px to the content column; no horizontal page scroll.
+- The tables under the drawings hold what the pointer reads, for a reader without one: the map at the edges and the
+  middle of the domain for every drawn speed, and the measured points near the slider's temperature with their
+  residuals. The map is evaluated at the coordinates the table prints.
 
 ## Out of scope for #253
 

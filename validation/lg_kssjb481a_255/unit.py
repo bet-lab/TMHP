@@ -4,8 +4,8 @@ Source of the setup: betlab-papers/ashp-enex-analysis
 ``analysis/code/run_ashp_benchmark.py`` (commit 0641b75), which produced the
 baseline table of issue #255. The constants and the scoring rules are copied
 here, not imported, so that this study does not depend on a checkout of the
-manuscript repository; only the extracted catalogue CSV is read from there
-(``CATALOG_CSV``, or ``$LG_KSSJB481A_CATALOG``).
+manuscript repository; only the extracted catalogue CSV is read from there.
+The CSV is not in this repository: ``$LG_KSSJB481A_CATALOG`` names it.
 
 Scoring (as the benchmark and the parity harness):
 
@@ -35,13 +35,6 @@ import pandas as pd
 from CoolProp.HumidAirProp import HAPropsSI
 
 from tmhp import AirSourceHeatPump
-
-CATALOG_CSV = Path(
-    os.environ.get(
-        "LG_KSSJB481A_CATALOG",
-        "/home/habin/papers/01_active/ashp-enex-analysis/analysis/references/lg_kssjb481a_catalog.csv",
-    )
-)
 
 KBTUH_TO_W = 293.07107
 CFM_TO_M3S = 4.71947443e-4
@@ -76,9 +69,20 @@ def outdoor_rh(t_db_c: float, t_wb_c: float) -> float:
     return float(min(1.0, HAPropsSI("R", "T", t + 273.15, "P", P_ATM, "W", max(w, 1e-6))))
 
 
+def catalogue_csv() -> Path:
+    """The catalogue CSV named by ``$LG_KSSJB481A_CATALOG``; ``FileNotFoundError`` when it is unset."""
+    path = os.environ.get("LG_KSSJB481A_CATALOG")
+    if not path:
+        raise FileNotFoundError(
+            "set LG_KSSJB481A_CATALOG to the path of lg_kssjb481a_catalog.csv, the catalogue extracted in "
+            "betlab-papers/ashp-enex-analysis (analysis/references/); it is not in this repository."
+        )
+    return Path(path)
+
+
 def load_catalogue(table: str = "rated") -> pd.DataFrame:
     """Rated (or maximum) rows inside the outdoor operating range, in the benchmark's order."""
-    cat = pd.read_csv(CATALOG_CSV)
+    cat = pd.read_csv(catalogue_csv())
     cat = cat[cat["in_operating_range"] & (cat["table"] == table)].reset_index(drop=True)
     cat["COP_cat"] = cat["TC_kW"] / cat["PI_kW"]
     cat["RH_out"] = [

@@ -76,7 +76,7 @@ def main() -> None:
         ax.grid(True, alpha=0.25, linewidth=GRIDLINE)
 
     out = static_path("dynamic_24h_timeseries.svg").with_suffix("")
-    finalize(fig, out, margin="3%")
+    finalize(fig, out)
     plt.close(fig)
     record_figure(
         "dynamic_24h_timeseries",

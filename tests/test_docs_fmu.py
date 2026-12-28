@@ -12,6 +12,7 @@ from zipfile import ZipFile
 import numpy as np
 import pytest
 
+from ._docs_figures import flat, quotes, sentence
 from ._expected_warnings import ENVELOPE_BELOW_SET_POINT
 from ._fmu_build import PYTHONFMU3_PLATFORMS_WITH_BINARIES, simulation_obstacle
 from .test_docs_first_run import DOCS, _examples
@@ -27,8 +28,18 @@ def test_fmu_commands_export_only_the_adapter_and_simulate_on_supported_hosts(tm
     from fmpy.validation import validate_fmu
 
     guide = (DOCS / "integrations/fmu.rst").read_text(encoding="utf-8")
-    builds = [block for block in _examples(guide, "bash") if " build " in block]
+    commands = [block for block in _examples(guide, "bash") if " build " in block]
+    builds = [block for block in commands if "<folder>" not in block]
     assert len(builds) == 2
+    (without_clone,) = [block for block in commands if "<folder>" in block]
+    folder, *commands_without_clone = without_clone.splitlines()
+    interpreter, *arguments = shlex.split(folder)
+    assert interpreter == "python"
+    printed = subprocess.run([sys.executable, *arguments], check=True, capture_output=True, text=True).stdout.strip()
+    assert {"fmu.py", "fmu3.py"} <= {file.name for file in Path(printed).iterdir()}
+    assert commands_without_clone == [
+        build.removeprefix("uv run --no-sync ").replace("src/tmhp/integrations", "<folder>") for build in builds
+    ]
     monkeypatch.chdir(tmp_path)
     marker = tmp_path / "unrelated.txt"
     marker.write_text("A build must not package other files from this directory.", encoding="utf-8")
@@ -66,4 +77,15 @@ def test_fmu_commands_export_only_the_adapter_and_simulate_on_supported_hosts(tm
             "converged",
         }
         assert all(np.isfinite(result[name]).all() for name in result.dtype.names)
-        assert result["Q_ref_tank"].max() > 0
+        end, tank = sentence(flat(guide), "Each archive that runs ends at {} s with the tank at {} °C.")
+        quotes(end, result["time"][-1], "end of the run [s]")
+        quotes(tank, result["T_tank_w"][-1], "tank temperature at the end [°C]")
+        # The averages: the third step holds the switch-off at the upper set point.
+        mean, running = sentence(
+            flat(guide),
+            "In the third step of the run above, the tank reaches its upper set point and the heat pump stops: "
+            "``Q_ref_tank`` is {} W, although the heat pump delivers {} W while it runs.",
+        )
+        quotes(mean, result["Q_ref_tank"][3], "heat of the third step [W]")
+        quotes(running, result["Q_ref_tank"][2], "heat of a step without a stop [W]")
+        assert result["hp_is_on"][3] and not result["hp_is_on"][4]

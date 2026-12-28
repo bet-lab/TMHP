@@ -1,6 +1,6 @@
 """Tables and figures of the wet-coil study (:mod:`.wet`), from ``results/wet/points.csv``.
 
-    uv run --project /home/habin/TMHP python validation/lg_kssjb481a_255/wet_figures.py WET_TAG OUT_DIR
+    PYTHONPATH=. uv run python validation/lg_kssjb481a_255/wet_figures.py WET_TAG OUT_DIR
 
 Standalone (reads CSVs only), so it can run against main's ``tmhp.compressor_plots``
 (the #258 style). ``WET_TAG``: the wet configuration to show (``wet_A``, ``wet_C`` ...).

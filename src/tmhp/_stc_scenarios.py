@@ -446,8 +446,10 @@ class STCScenario:
                 - \\dot X_{stc,pump,w,out} - \\dot X_{l,stc}
 
         with step-average flows (``dV_stc`` is the run share times the loop
-        flow). The preheat placement needs no tank correction: its preheated
-        inflow is the tank inlet ``T_tank_w_in``.
+        flow). The loss ``X_l_stc`` leaves at ``T_stc`` while the loop runs and
+        at ``T_stc_stag`` for the rest of the step, when the idle collector
+        loses all it absorbs. The preheat placement needs no tank correction:
+        its preheated inflow is the tank inlet ``T_tank_w_in``.
         """
         from .thermodynamics import calc_exergy_flow
 
@@ -465,7 +467,12 @@ class STCScenario:
         df["X_stc_pump_w_out [W]"] = calc_exergy_flow(G_stc, T_stc_pump_w_out_K, T0_K)
         E_pump = df["E_stc_pump [W]"].fillna(0)
         df["X_stc_pump [W]"] = E_pump
-        df["X_l_stc [W]"] = df["Q_l_stc [W]"].fillna(0) * (1 - T0_K / T_stc_K.replace(0, np.nan))
+        Q_l_idle = (1.0 - df["stc_runtime_fraction [-]"]) * df["Q_sol_stc [W]"].fillna(0)
+        # No stagnation temperature is reported for a collector without loss: it is infinite.
+        T0_over_T_stag = (T0_K / cu.C2K(df["T_stc_stag [°C]"])).fillna(0)
+        df["X_l_stc [W]"] = (df["Q_l_stc [W]"].fillna(0) - Q_l_idle) * (
+            1 - T0_K / T_stc_K.replace(0, np.nan)
+        ) + Q_l_idle * (1 - T0_over_T_stag)
 
         active = (
             df["stc_active [-]"].fillna(False).astype(bool)

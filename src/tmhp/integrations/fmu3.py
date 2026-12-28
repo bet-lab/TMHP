@@ -47,9 +47,16 @@ from pythonfmu3 import (
     String,
 )
 
-from tmhp import AirSourceHeatPumpBoiler
-from tmhp.dynamic_context import DynamicState
-from tmhp.integrations import _fmi_common
+# Imported as part of a package, the adapter uses that package's own classes, also in a copy of TMHP under another
+# name (#351). As an FMU's script it is a top-level module without a package and takes the installed tmhp.
+if __package__:
+    from .. import AirSourceHeatPumpBoiler
+    from ..dynamic_context import DynamicState
+    from . import _fmi_common
+else:
+    from tmhp import AirSourceHeatPumpBoiler
+    from tmhp.dynamic_context import DynamicState
+    from tmhp.integrations import _fmi_common
 
 # PythonFMU ends the embedded Python from an exit handler; keep scipy's _uarray error type alive through it (#315).
 _fmi_common.keep_uarray_error_type_alive()

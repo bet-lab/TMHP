@@ -1,0 +1,6 @@
+{
+"inputs": "7d61d9719a0cb3c6",
+"maps": ["operating-map-ashp","operating-map-gshp","operating-map-ashpb","operating-map-gshpb","operating-map-wshpb"],
+"start": "ASHPB",
+"table": {"title":"The edges of the map","columns":["Machine","Source [°C]","Smallest duty [kW]","Largest duty [kW]","Held by","COP at nameplate"],"digits":[null,0,null,null,null,2]}
+}

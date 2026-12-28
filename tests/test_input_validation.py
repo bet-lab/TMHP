@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 import warnings
+from functools import partial
 
 import numpy as np
 import pytest
@@ -21,6 +22,7 @@ import pytest
 import tmhp
 from tmhp import _validation as v
 from tmhp.compressor_efficiency import CompressorMapScale
+from tmhp.configuration import build_model
 from tmhp.gshp_empirical import GroundSourceHeatPumpEmpirical
 from tmhp.hybrid_tank import HybridStratifiedTank
 from tmhp.stratified_tank import StratifiedTank
@@ -155,6 +157,39 @@ def test_valid_but_suspicious_water_temperatures_warn_instead_of_raise():
         ASHPB(ref="R32", T_sup_w=45.0, T_mix_w_out=40.0)
     with pytest.warns(UserWarning, match="can never reach"):
         ASHPB(ref="R32", T_mix_w_out=70.0)
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        ASHPB,
+        GSHPB,
+        WSHPB,
+        ASHP,
+        GSHP,
+        partial(tmhp.ASHPB_STC_tank, stc=SolarThermalCollector()),
+        partial(tmhp.GSHPB_STC_ground, stc=SolarThermalCollector()),
+        partial(tmhp.ASHPB_PV_ESS, pv=PhotovoltaicSystem()),
+        partial(build_model, ASHP),
+    ],
+    ids=lambda build: getattr(build, "__name__", None) or build.func.__name__,
+)
+def test_a_nameplate_that_looks_like_kilowatts_warns_once(build):
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        build(hp_capacity=8.0)
+    told = [w for w in caught if "hp_capacity is in watts" in str(w.message)]
+    assert [w.category for w in told] == [UserWarning]
+    assert "for 8 kW give 8000" in str(told[0].message)
+    assert told[0].filename == __file__
+
+
+def test_the_nameplate_warning_starts_below_300_W():
+    for watts, warned in ((299.0, True), (300.0, False)):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            v.validate_ctor("ASHP", {"hp_capacity": watts})
+        assert bool(caught) is warned
 
 
 def test_empty_operating_window_and_a_compressor_scale_stay_valid():

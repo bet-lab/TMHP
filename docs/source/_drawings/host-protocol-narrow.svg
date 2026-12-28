@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 366">
+  <rect class="dw-box" x="1" y="1" width="340" height="54" rx="4"/>
+  <text class="dw-text dw-strong" x="171" y="24" text-anchor="middle">Scenario</text>
+  <text class="dw-small" x="171" y="43" text-anchor="middle">inputs of every step</text>
+
+  <path class="dw-line" d="M81 55V78"/>
+  <path class="dw-line" d="M261 55V78"/>
+  <path class="dw-head is-ink" d="M81 87L76 78H86Z"/>
+  <path class="dw-head is-ink" d="M261 87L256 78H266Z"/>
+
+  <rect class="dw-box" x="1" y="88" width="160" height="72" rx="4"/>
+  <text class="dw-text dw-strong" x="81" y="112" text-anchor="middle">Host program</text>
+  <text class="dw-small" x="81" y="133" text-anchor="middle">runs the FMU</text>
+
+  <rect class="dw-box" x="181" y="88" width="160" height="72" rx="4"/>
+  <text class="dw-text dw-strong" x="261" y="112" text-anchor="middle">Python, same commit</text>
+  <text class="dw-small" x="261" y="131" text-anchor="middle">runs the class</text>
+  <text class="dw-small" x="261" y="147" text-anchor="middle">inside the FMU</text>
+
+  <path class="dw-line" d="M81 160V200"/>
+  <path class="dw-line" d="M261 160V200"/>
+  <path class="dw-head is-ink" d="M81 209L76 200H86Z"/>
+  <path class="dw-head is-ink" d="M261 209L256 200H266Z"/>
+  <text class="dw-small" x="92" y="185">outputs</text>
+  <text class="dw-small" x="250" y="185" text-anchor="end">reference</text>
+
+  <rect class="dw-box" x="1" y="210" width="340" height="54" rx="4"/>
+  <text class="dw-text dw-strong" x="171" y="233" text-anchor="middle">Comparator</text>
+  <text class="dw-small" x="171" y="252" text-anchor="middle">within 1e-9</text>
+
+  <path class="dw-line" d="M171 264V301"/>
+  <path class="dw-head is-ink" d="M171 310L166 301H176Z"/>
+  <rect class="dw-box" x="1" y="311" width="340" height="54" rx="4"/>
+  <text class="dw-text dw-strong" x="171" y="334" text-anchor="middle">Receipt</text>
+  <text class="dw-small" x="171" y="353" text-anchor="middle">levels L0 to L4</text>
+</svg>

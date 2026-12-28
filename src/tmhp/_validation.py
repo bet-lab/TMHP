@@ -34,7 +34,8 @@ meaning, do not block what is merely rare:
   :class:`UserWarning` (``T_sup_w >= T_mix_w_out``: the mains water is already at
   or above the delivery set point, so the mixing valve has nothing to mix;
   ``T_mix_w_out`` above the tank's upper set point). The model still computes a
-  consistent answer for them, so they must not be blocked. Warnings are only
+  consistent answer for them, so they must not be blocked. So is a nameplate
+  below :data:`KILOWATT_SLIP_W`, which looks like kilowatts. Warnings are only
   emitted from constructors: the steady/dynamic entry points run per time step
   and a per-step warning would flood the log.
 * A configuration the model would silently answer for something else is an
@@ -59,6 +60,8 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 import numpy as np
+
+from ._deprecated_arguments import _stacklevel_outside_package
 
 # --------------------------------------------------------------------------
 # Physical ranges (see module docstring for the reasoning)
@@ -586,6 +589,10 @@ _ORDERINGS: tuple[tuple[str, str], ...] = (
 )
 
 
+#: What a (start, end) window of the day must be; shared with the draw entries of :mod:`tmhp.dhw`.
+WINDOW_ORDER = "a window with start_hour <= end_hour (a window crossing midnight must be split in two)"
+
+
 def _check_hp_on_schedule(value: Any) -> None:
     """Operating windows ``[(start_h, end_h), ...]`` with ``0 <= start <= end <= 24``.
 
@@ -606,11 +613,7 @@ def _check_hp_on_schedule(value: Any) -> None:
         start = check_range(f"hp_on_schedule[{i}] start", start, 0.0, 24.0)
         end = check_range(f"hp_on_schedule[{i}] end", end, 0.0, 24.0)
         if start > end:
-            raise _fail(
-                f"hp_on_schedule[{i}]",
-                "a window with start_hour <= end_hour (a window crossing midnight must be split in two)",
-                window,
-            )
+            raise _fail(f"hp_on_schedule[{i}]", WINDOW_ORDER, window)
 
 
 def _check_approach_bounds(value: Any) -> None:
@@ -641,6 +644,21 @@ def _warn_suspicious_pair(args: Mapping[str, Any]) -> None:
             f"T_tank_w_upper_bound={_fmt(upper)} degC: the tank can never reach it",
             UserWarning,
             stacklevel=4,
+        )
+
+
+#: Heat rates below this [W] are read as kilowatts typed for watts: no unit of
+#: this library's kind (building heat pumps and water heaters) is that small.
+KILOWATT_SLIP_W = 300.0
+
+
+def _warn_capacity_in_kilowatts(hp_capacity: float) -> None:
+    if hp_capacity < KILOWATT_SLIP_W:
+        warnings.warn(
+            f"hp_capacity is in watts, got {_fmt(hp_capacity)}: a nameplate below {KILOWATT_SLIP_W:g} W looks like "
+            f"kilowatts (for {hp_capacity:g} kW give {1000.0 * hp_capacity:g})",
+            UserWarning,
+            stacklevel=_stacklevel_outside_package(),
         )
 
 
@@ -719,6 +737,8 @@ def validate_ctor(scope: str, args: Mapping[str, Any]) -> None:
         _check_subcritical_delivery(args)
         _check_nodal_tank_flows(args)
         _warn_suspicious_pair(args)
+    if scope in ("ASHP", "ASHPB", "GSHP", "GSHPB", "WSHPB"):
+        _warn_capacity_in_kilowatts(float(args["hp_capacity"]))
 
 
 # --------------------------------------------------------------------------

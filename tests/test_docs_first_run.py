@@ -1,11 +1,14 @@
 """Execute the first-run and model-picker snippets as a reader would copy them."""
 
+import math
 import re
 import textwrap
 import warnings
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
+from scripts.visualization import first_cycle
 
 from tmhp import OperatingLimitWarning
 
@@ -104,6 +107,28 @@ def test_quick_start_reports_seven_states_and_checks_tank_heat(capsys):
     assert row["m_dot_ref [kg/s]"] * (row["h_ref_cmp_out [J/kg]"] - row["h_ref_exp_in [J/kg]"]) == pytest.approx(
         row["Q_ref_tank [W]"]
     )
+
+
+@pytest.mark.parametrize("name", first_cycle.SIZES)
+def test_the_drawing_of_the_quick_start_shows_the_printed_states(name, capsys):
+    """Each point stands where its row of the table puts it: enthalpy across, the logarithm of the pressure upwards."""
+    row = _first_point()["result"]
+    capsys.readouterr()
+    root = ElementTree.fromstring((DOCS / f"_drawings/{name}.svg").read_text(encoding="utf-8"))
+    points = [
+        (float(node.get("cx")), float(node.get("cy"))) for node in root.iter("{http://www.w3.org/2000/svg}circle")
+    ]
+    words = [node.text for node in root.iter("{http://www.w3.org/2000/svg}text")]
+    guide = (DOCS / "getting-started/quickstart.rst").read_text(encoding="utf-8")
+    rows = [line.rsplit(maxsplit=4)[0] for line in _examples(guide, "text")[1].splitlines()[1:]]
+    assert rows == list(first_cycle.ROWS) == [word for word in words if word in first_cycle.ROWS]
+    h = [row[f"h_ref_{key} [J/kg]"] for key in first_cycle.ROWS.values()]
+    p = [math.log(row[f"P_ref_{key} [Pa]"]) for key in first_cycle.ROWS.values()]
+    drawn_again = "the states have moved: run `uv run python -m scripts.visualization.first_cycle`"
+    for (x, y), at, level in zip(points, h, p, strict=True):
+        across, up = (at - h[4]) / (h[1] - h[4]), (level - p[0]) / (p[1] - p[0])
+        assert x == pytest.approx(points[4][0] + across * (points[1][0] - points[4][0]), abs=0.15), drawn_again
+        assert y == pytest.approx(points[0][1] + up * (points[1][1] - points[0][1]), abs=0.15), drawn_again
 
 
 def test_quick_start_reduces_exchanger_conductance_at_fixed_duty(capsys):

@@ -111,8 +111,8 @@ except ModuleNotFoundError:  # pragma: no cover - exercised where EnergyPlus is 
             self.api: Any = None
 
 
-from tmhp import AirSourceHeatPumpBoiler
-from tmhp.integrations import _fmi_common
+from .. import AirSourceHeatPumpBoiler
+from . import _fmi_common
 
 # --- Configuration (read once at import) ------------------------------------
 REF = os.environ.get("TMHP_ASHPB_REF", "R290")

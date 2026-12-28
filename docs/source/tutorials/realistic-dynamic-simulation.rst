@@ -31,10 +31,8 @@ At **07:00** the morning draw peaks, but the tank can supply it with
 the compressor off. The first evening start is at **18:11**. The warmer
 outdoor air lets the boiler deliver similar heat with less electricity.
 
-The default thermostat requests 60–65 °C. For R32 the 65 °C condensing
-limit and the 7.01 K heat exchanger approach shift the effective tank
-band to **53–58 °C**. The constructor warns about this adjustment.
-See :ref:`time-step-and-thermostat` for the controls.
+The dashed band lies below the default 60–65 °C, because the condensing limit
+of R32 caps the tank; :ref:`time-step-and-thermostat` gives the rule.
 
 The code below reproduces the 100 L day. The **High demand** comparison
 uses peaks of 12 and 8 L/min at 07:00 and 20:00. It starts at 50 °C

@@ -9,5 +9,19 @@ updates:
     groups:
       python-dependencies:
         patterns: ["*"]
+    ignore:
+      # Pinned by constraint-dependencies in pyproject.toml: 8.1.0 changes the predictions.
+      - dependency-name: "coolprop"
     commit-message:
       prefix: "chore(deps)"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "09:00"
+      timezone: "Asia/Seoul"
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "chore(ci)"

@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from . import calc_util as cu
+from ._validation import WINDOW_ORDER, _fail, check_positive, check_range
 from .constants import c_w, rho_w
 from .operating_limits import OperatingLimitWarning
 
@@ -211,6 +212,14 @@ def _schedule_seconds(time_str: str) -> float:
     return hours * cu.h2s + minutes * cu.m2s + seconds
 
 
+def _entry_seconds(name: str, start: str, end: str) -> tuple[float, float]:
+    """Start and end of a schedule entry in seconds from midnight; an entry across midnight is refused."""
+    start_s, end_s = _schedule_seconds(start), _schedule_seconds(end)
+    if start_s > end_s:
+        raise _fail(name, WINDOW_ORDER, (start, end))
+    return start_s, end_s
+
+
 def make_dhw_schedule_from_Annex_42_profile(
     flow_rate_array: np.ndarray, df_time_step: int, simulation_time_step: int
 ) -> list[tuple[str, str, float]]:
@@ -286,7 +295,8 @@ def calc_total_water_use_from_schedule(
     ----------
     schedule : list[tuple[str, str, float]]
         Schedule list. Each item is (start_str, end_str, ratio) with times
-        in hours, hours:minutes or hours:minutes:seconds.
+        in hours, hours:minutes or hours:minutes:seconds. An entry that
+        crosses midnight must be split in two (:class:`ValueError`).
     peak_load_m3s : float
         Peak load water flow rate [m3/s].
     info : bool, optional
@@ -301,9 +311,9 @@ def calc_total_water_use_from_schedule(
     """
 
     total_m3 = 0.0
-    for start, end, frac in schedule:
-        dt_s = _schedule_seconds(end) - _schedule_seconds(start)
-        total_m3 += peak_load_m3s * frac * dt_s
+    for i, (start, end, frac) in enumerate(schedule):
+        start_s, end_s = _entry_seconds(f"schedule[{i}]", start, end)
+        total_m3 += peak_load_m3s * frac * (end_s - start_s)
 
     if info:
         if info_unit == "L":
@@ -387,30 +397,76 @@ def calc_cold_water_temp(df: pd.DataFrame, target_date_str: str, *, latitude: fl
     return (T_mains_F - 32.0) * 5.0 / 9.0
 
 
-def build_dhw_usage_ratio(entries: list[tuple[str, str, float]], t_array: np.ndarray) -> np.ndarray:
+def build_dhw_usage_ratio(
+    entries: list[tuple[str, str, float]], t_array: np.ndarray, dt_s: float | None = None
+) -> np.ndarray:
     """Build schedule ratio array from schedule entries for each timestep.
+
+    Give ``dt_s`` for the draw of a dynamic run: each value is then the mean
+    over the step that starts at ``t_array``, so the drawn volume does not
+    depend on the step length. Without it each value is the fraction at the
+    instant ``t_array``, and an entry between two step starts is missed.
+
+    Where entries overlap, the largest fraction counts.
 
     Parameters
     ----------
     entries : list[tuple[str, str, float]]
         Schedule entry list. Each item is (start_str, end_str, frac) with
-        times in hours, hours:minutes or hours:minutes:seconds.
+        times in hours, hours:minutes or hours:minutes:seconds. An entry that
+        crosses midnight must be split in two.
     t_array : np.ndarray
         Array of time seconds from start of day.
+    dt_s : float, optional
+        Step length [s]. The entries are then one day, repeated every 24 h.
 
     Returns
     -------
     np.ndarray
         Array of fractions corresponding to ``t_array``.
+
+    Raises
+    ------
+    ValueError
+        If an entry ends before it starts, or, with ``dt_s``, lies outside
+        0-24 h; if ``dt_s`` is not positive.
+
+    Examples
+    --------
+    A quarter-hour draw in hourly steps:
+
+    >>> t = np.arange(24) * 3600.0
+    >>> float(build_dhw_usage_ratio([("07:10", "07:25", 1.0)], t, dt_s=3600)[7])
+    0.25
     """
+    windows = [(*_entry_seconds(f"entries[{i}]", start, end), frac) for i, (start, end, frac) in enumerate(entries)]
+    if dt_s is None:
+        ratio = np.zeros_like(t_array, dtype=float)
+        for s_sec, e_sec, frac in windows:
+            mask = (t_array >= s_sec) & (t_array < e_sec)
+            ratio[mask] = np.maximum(ratio[mask], frac)
+        return ratio
 
-    ratio = np.zeros_like(t_array, dtype=float)
+    dt_s = check_positive("dt_s", dt_s)
+    for i, (s_sec, e_sec, _) in enumerate(windows):
+        check_range(f"entries[{i}] start", s_sec / cu.h2s, 0.0, 24.0)
+        check_range(f"entries[{i}] end", e_sec / cu.h2s, 0.0, 24.0)
+    # Times are whole microseconds from here on, which floats add and subtract exactly: 8.2 h is otherwise not the end
+    # of the step that ends there, nor is the start of a step of 3600/7 s the end of the entry beside it.
+    day = 1e6 * cu.d2s
+    windows = [(round(s_sec * 1e6), round(e_sec * 1e6), frac) for s_sec, e_sec, frac in windows]
+    # The fraction is constant between edges, so its integral is linear there.
+    edges = np.unique([0.0, day, *(float(edge) for start, end, _ in windows for edge in (start, end))])
+    fractions = np.zeros(len(edges) - 1)
+    for start, end, frac in windows:
+        inside = (edges[:-1] >= start) & (edges[:-1] < end)
+        fractions[inside] = np.maximum(fractions[inside], frac)
+    cumulative = np.append(0.0, np.cumsum(fractions * np.diff(edges)))
 
-    for start, end, frac in entries:
-        s_sec = _schedule_seconds(start)
-        e_sec = _schedule_seconds(end)
-
-        mask = (t_array >= s_sec) & (t_array < e_sec)
-        ratio[mask] = np.maximum(ratio[mask], frac)
-
-    return ratio
+    # Whole days and the time of day are subtracted apart, so that a step without a draw is exactly zero on every
+    # day. A sum over all days first would leave its rounding there, a draw of either sign.
+    t_start = np.asarray(t_array, dtype=float)
+    first_day, first = np.divmod(np.rint(t_start * 1e6), day)
+    last_day, last = np.divmod(np.rint((t_start + dt_s) * 1e6), day)
+    within_day = np.interp(last, edges, cumulative) - np.interp(first, edges, cumulative)
+    return np.asarray(((last_day - first_day) * cumulative[-1] + within_day) / (dt_s * 1e6))

@@ -16,10 +16,8 @@ A-7/W55?" before a simulation is set up::
 
 The check is a method and not part of construction because it solves the
 cycle at every condition: an air-source model is built in a few milliseconds,
-and solving its standard conditions takes a few tenths of a second, 30 to 140
-times as long (the measured times are in the documentation, *Failure
-reasons*). The constructor's own
-set-point check (a boiler's upper tank set point above what its compressor
+and solving its standard conditions takes a few tenths of a second. The
+constructor's own set-point check (a boiler's upper tank set point above what its compressor
 envelope reaches) looks at the settings; this method solves operating points.
 
 Conditions
@@ -88,6 +86,7 @@ from typing import Any
 import pandas as pd
 
 from . import operating_limits
+from ._model_lock import model_lock
 from .constants import c_w
 
 __all__ = [
@@ -563,7 +562,8 @@ def operating_range(
         if spec.boiler and condition.mode != "heating":
             raise ValueError(f"{type(model).__name__} heats water only; condition {condition.name!r} is cooling")
     offset = None if sink_offset_K is None else float(sink_offset_K)
-    rows = [_solve(model, spec, condition, offset) for condition in chosen]
+    with model_lock(model):  # a copy taken in the middle of another thread's solve would carry its state
+        rows = [_solve(model, spec, condition, offset) for condition in chosen]
     table = pd.DataFrame(rows, columns=list(COLUMNS))
     for column in _TEXT_COLUMNS:  # a missing label is None in every row, not NaN in some
         table[column] = pd.Series([row[column] for row in rows], index=table.index, dtype=object)

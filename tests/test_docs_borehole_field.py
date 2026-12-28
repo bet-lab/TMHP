@@ -10,6 +10,7 @@ ground response turns this red.
 from __future__ import annotations
 
 import inspect
+import json
 import math
 import re
 import sys
@@ -33,10 +34,19 @@ from .test_docs_examples import REPO_ROOT, _find_block, _rst_python_blocks
 
 PAGE = REPO_ROOT / "docs/source/tutorials/borehole-field.rst"
 TEXT = PAGE.read_text(encoding="utf-8")
+DRAWINGS = [REPO_ROOT / f"docs/source/_drawings/borehole-field{form}.svg" for form in ("", "-narrow")]
 BLOCKS = _rst_python_blocks(PAGE)
 MODELS = (GroundSourceHeatPumpBoiler, GroundSourceHeatPump)
 #: The message of the 80 W/m check of a boiler field.
 OVERLOADED = r"the rated source-side heat \(.*\) is .* W per metre of the .* m field, above .* W/m"
+
+
+def _drawn(svg: str) -> dict[str, float]:
+    """The lengths [m] a drawing of the field writes beside their arguments."""
+    found = re.findall(r'<tspan class="dw-code dw-strong">(\w+)</tspan><tspan[^>]*>([\d.]+) (mm|m)</tspan>', svg)
+    lengths = {name: float(number) * (0.001 if unit == "mm" else 1.0) for name, number, unit in found}
+    assert {name: float(n) * (0.001 if u == "mm" else 1.0) for name, n, u in reversed(found)} == lengths
+    return lengths
 
 
 def _rated_load(model: Any) -> float:
@@ -165,33 +175,31 @@ def test_a_described_field_and_the_argument_table() -> None:
     model = namespace["model"]
     assert (model.N_1, model.N_2) == (3, 1)  # "three boreholes in a row"
 
-    rows = table(TEXT, "Field arguments of GSHPB and GSHP")
-    assert rows.pop("Argument") == ["Unit", "Default", "Meaning"]
+    fold = TEXT[TEXT.index("The thermal arguments and their defaults") : TEXT.index("Once you give any of")]
+    rows = table(re.sub(r"^   ", "", fold, flags=re.MULTILINE), "Thermal arguments of the field")
+    assert rows.pop("Argument") == ["Default", "Meaning"]
     signatures = {cls: inspect.signature(cls).parameters for cls in MODELS}
-    for label, (_unit, default, _meaning) in rows.items():
-        names = re.findall(r"``(\w+)``", label)
-        assert names, label
+    defaults = {label.strip("`"): default.split()[0] for label, (default, _meaning) in rows.items()}
+    # The lengths stand in the drawing, in m or mm.
+    for path in DRAWINGS:
+        lengths = _drawn(path.read_text(encoding="utf-8"))
+        assert set(lengths) == {"B", "D_b", "H_b", "r_b", "D_s", "r_out", "r_in"}, path.name
+        assert lengths.pop("H_b") == GroundSourceHeatPumpBoiler().H_b
+        assert f"GSHP: {GroundSourceHeatPump().H_b:g} m" in path.read_text(encoding="utf-8")
         for cls in MODELS:
-            assert all(name in signatures[cls] for name in names), (cls.__name__, label)
-        if default in ("sized from ``hp_capacity``", "computed"):
-            for cls in MODELS:
-                assert all(signatures[cls][name].default is None for name in names), (cls.__name__, label)
-        elif label == "``H_b``":
-            boiler, space = re.fullmatch(r"(\d+) \(GSHP: (\d+)\)", default).groups()
-            for cls in MODELS:
-                assert signatures[cls]["H_b"].default is None, cls.__name__
-            states(boiler, GroundSourceHeatPumpBoiler().H_b, "GSHPB depth")
-            states(space, GroundSourceHeatPump().H_b, "GSHP depth")
-        else:
-            cells = default.split(", ") if len(names) > 1 else [default]
-            assert len(cells) == len(names), label
-            for name, cell in zip(names, cells, strict=True):
-                for cls in MODELS:
-                    states(cell, signatures[cls][name].default, f"{cls.__name__}.{name}")
-    # Every field argument of the example is in the table.
+            assert signatures[cls]["H_b"].default is None, cls.__name__
+            for name, length in lengths.items():
+                assert signatures[cls][name].default == pytest.approx(length), (path.name, cls.__name__, name)
+    for name, default in defaults.items():
+        for cls in MODELS:
+            if default == "computed":
+                assert signatures[cls][name].default is None, (cls.__name__, name)
+            else:
+                states(default, signatures[cls][name].default, f"{cls.__name__}.{name}")
+    # Every field argument of the example is in the table or in the drawing.
     block = _find_block(BLOCKS, "hp_capacity=12_000")
     given = set(re.findall(r"^\s+(\w+)=", block, flags=re.MULTILINE)) - {"hp_capacity"}
-    listed = {name for label in rows for name in re.findall(r"``(\w+)``", label)}
+    listed = {*defaults, "N_1", "N_2", *_drawn(DRAWINGS[0].read_text(encoding="utf-8"))}
     assert given <= listed, given - listed
 
     # "a side you leave out has 1 borehole, and a depth you leave out is 200 m."
@@ -239,28 +247,19 @@ def test_a_field_too_small_for_the_machine_warns() -> None:
     assert quoted == list(found.groups())
 
 
-def test_three_fields_over_four_weeks(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_three_fields_over_four_weeks() -> None:
     """The comparison table, the sentences that read it, and what the runs must show for those sentences."""
-    runs: dict[float, pd.DataFrame] = {}
-    analyze = GroundSourceHeatPumpBoiler.analyze_dynamic
-
-    def keep(self: GroundSourceHeatPumpBoiler, *args: Any, **kwargs: Any) -> pd.DataFrame:
-        runs[self.H_b] = analyze(self, *args, **kwargs)
-        return runs[self.H_b]
-
-    monkeypatch.setattr(GroundSourceHeatPumpBoiler, "analyze_dynamic", keep)
-    with pytest.warns(UserWarning, match=OVERLOADED):  # "the 60 m borehole of the previous section, which warns again"
+    with pytest.warns(UserWarning, match=OVERLOADED):  # "one of 60 m, which is short enough to warn"
         namespace = _run("summary = {}")
     summary, dt_s, draw, in_use = (namespace[name] for name in ("summary", "dt_s", "draw", "in_use"))
+    runs: dict[float, pd.DataFrame] = namespace["runs"]
 
     default, middle, small = sentence(
         TEXT,
-        "for four weeks: the default {} m borehole, one of {} m and the {} m borehole of the previous section,",
+        "for four weeks: the default {} m borehole, one of {} m and one of {} m, which is short enough to warn.",
     )
     states(default, GroundSourceHeatPumpBoiler().H_b, "default depth")
     assert GroundSourceHeatPumpBoiler().n_boreholes == 1
-    (previous,) = re.findall(r"small = GroundSourceHeatPumpBoiler\(N_1=1, N_2=1, H_b=([\d.]+)\)", TEXT)
-    states(small, value(previous), "the field of the previous section")
     assert sorted(runs) == sorted(value(depth) for depth in (default, middle, small))
 
     capacity, flow, hours = sentence(
@@ -280,17 +279,25 @@ def test_three_fields_over_four_weeks(monkeypatch: pytest.MonkeyPatch) -> None:
             quotes(cell, summary[field][result], f"{field}: {result}")
 
     by_depth = {float(re.search(r"(\d+) m$", field).group(1)): summary[field] for field in fields}
+    for depth, run in runs.items():
+        by_depth[depth] |= {
+            "Wall after 1 week [°C]": run["T_bhe [°C]"].iloc[7 * 24 - 1],
+            "Wall after 4 weeks [°C]": run["T_bhe [°C]"].iloc[-1],
+            "Coldest loop fluid [°C]": run["T_bhe_f_in_running [°C]"].min(),
+        }
     longest, half, shortest = (by_depth[d] for d in (200.0, 100.0, 60.0))
-    # "Heat to the tank is the same on every field", and nothing was cut short.
+    # "The tank gets the same heat from every field", and nothing was cut short.
     for depth, run in runs.items():
         assert run["Q_dhw_unmet [W]"].sum() == pytest.approx(0.0, abs=1e-9), depth
         assert not (run["capacity_binding"] == "source_fluid_freezing").any(), depth
         assert by_depth[depth]["Heat to the tank [kWh]"] == pytest.approx(longest["Heat to the tank [kWh]"], rel=1e-9)
-    more_half, more_short = sentence(TEXT, "the electricity: {} % more on 100 m and {} % more on 60 m than on 200 m.")
+    more_half, more_short = sentence(
+        TEXT, "The field changes the electricity: {} % more on 100 m and {} % more on 60 m than on 200 m."
+    )
     quotes(more_half, (half["Electricity [kWh]"] / longest["Electricity [kWh]"] - 1.0) * 100.0, "100 m electricity")
     quotes(more_short, (shortest["Electricity [kWh]"] / longest["Electricity [kWh]"] - 1.0) * 100.0, "60 m electricity")
 
-    (ground,) = sentence(TEXT, "It starts at ``Ts`` ({} °C)")
+    (ground,) = sentence(TEXT, "starts at ``Ts`` ({} °C) and falls")
     Ts = GroundSourceHeatPumpBoiler().Ts
     states(ground, Ts, "undisturbed ground")
     for depth, values in by_depth.items():
@@ -304,8 +311,8 @@ def test_three_fields_over_four_weeks(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "each metre carries nearly twice the heat" in re.sub(r"\s+", " ", TEXT)
     ratio = (Ts - half["Wall after 4 weeks [°C]"]) / (Ts - longest["Wall after 4 weeks [°C]"])
     assert 1.75 <= ratio < 2.0, ratio
-    # "a short field loses twice, with a colder wall and a larger drop from the wall to the fluid. The colder source
-    # lowers the COP."
+    # "The liquid loses twice on a short field: the wall is colder, and the drop from the wall to the liquid grows",
+    # "so the COP falls".
     drops = []
     for depth in (200.0, 100.0, 60.0):
         run = runs[depth]
@@ -320,3 +327,20 @@ def test_three_fields_over_four_weeks(monkeypatch: pytest.MonkeyPatch) -> None:
     quotes(limit, fluid.limit_C, "operating limit of the default loop liquid")
     assert fluid.name == f"MEG-{glycol}%"
     assert shortest["Coldest loop fluid [°C]"] > fluid.limit_C
+
+    # The chart shows the same three runs day by day.
+    drawn = json.loads((REPO_ROOT / "docs/source/_static/data/figures/borehole-fields.json").read_text("utf-8"))
+    wall, liquid = (panel["series"] for panel in drawn["panels"])
+    for depth, on_wall, in_loop in zip(sorted(runs), wall, liquid, strict=True):
+        assert on_wall["name"] == in_loop["name"] == f"{depth:.0f} m"
+        assert on_wall["values"] == pytest.approx([Ts, *runs[depth]["T_bhe [°C]"].iloc[23::24]], abs=0.006)
+        assert min(in_loop["values"]) == pytest.approx(by_depth[depth]["Coldest loop fluid [°C]"], abs=0.006)
+    quoted = sentence(
+        TEXT,
+        "The wall falls from {} °C to {}, {} and {} °C, most of it in the first days. The coldest loop liquid reaches "
+        "{}, {} and {} °C, above its limit of {} °C.",
+    )
+    ends = [by_depth[d]["Wall after 4 weeks [°C]"] for d in (200.0, 100.0, 60.0)]
+    lows = [by_depth[d]["Coldest loop fluid [°C]"] for d in (200.0, 100.0, 60.0)]
+    for figure, number in zip(quoted, [Ts, *ends, *lows, fluid.limit_C], strict=True):
+        quotes(figure, number, "description of the chart")

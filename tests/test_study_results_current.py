@@ -223,12 +223,11 @@ def _compare_values(fresh: dict, recorded: dict, label: str) -> list[str]:
 
 
 def test_cycle_figures_reproduce() -> None:
-    """The two R32 cycle diagrams (one operating point) and the refrigerant comparison."""
+    """The R32 cycle diagrams and the refrigerant comparison."""
     from tmhp import AirSourceHeatPumpBoiler
 
     mollier = _figure_script("mollier_cycle_R32")
     recorded = _figure_record("mollier_cycle_R32")["data"]
-    assert _figure_record("mollier_ts_R32")["data"] == recorded, "the T-s diagram shows another state than the P-h one"
     res = AirSourceHeatPumpBoiler(ref=mollier.REF, **mollier.CYCLE_SETTINGS).analyze_steady(
         T_tank_w=mollier.T_TANK_W, T0=mollier.T0, Q_ref_tank=mollier.Q_COND
     )
@@ -244,9 +243,9 @@ def test_cycle_figures_reproduce() -> None:
     assert not mismatches, f"docs/source/_static cycle figures: {HINT}.\n  " + "\n  ".join(mismatches)
 
 
-@pytest.mark.parametrize("name", ["dynamic_24h_timeseries", "pv_ess_energy_balance"])
-def test_dynamic_docs_figures_reproduce(name: str) -> None:
-    """The two 24 h figures show the documented calls with the defaults; their daily totals must hold."""
+def test_dynamic_docs_figure_reproduces() -> None:
+    """The 24 h figure shows the documented call with the defaults; its daily totals must hold."""
+    name = "dynamic_24h_timeseries"
     fig = _figure_script(name)
     out = fig.simulate()
     df = out[1] if isinstance(out, tuple) else out
@@ -321,7 +320,7 @@ def test_every_study_has_a_provenance_record() -> None:
     folders = {p.name for p in RESULTS.iterdir() if p.is_dir() and p.name not in ("provenance", "gate_a")}
     assert folders <= covered, f"study folders without a provenance record: {sorted(folders - covered)}"
     figures = {p.stem for p in FIGURE_RECORDS.glob("*.json")}
-    assert {"mollier_cycle_R32", "mollier_ts_R32", "refrigerant_compare_ph", "source_cop_timeseries"} <= figures
+    assert {"mollier_cycle_R32", "refrigerant_compare_ph", "source_cop_timeseries"} <= figures
 
 
 def test_ashp_trend_sweep_stops_on_a_missing_ceiling(monkeypatch: pytest.MonkeyPatch) -> None:

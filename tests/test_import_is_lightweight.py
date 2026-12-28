@@ -59,8 +59,8 @@ def test_mollier_diagram_names_stay_importable_and_draw_loads_plotting_lazily():
     """Plotting imports stay lazy, and drawing offsets the suction label from its state point."""
     out = _run(
         "import sys, tmhp\n"
-        "from tmhp.mollier_diagram import plot_ph_diagram\n"
-        "assert callable(tmhp.plot_th_diagram) and callable(tmhp.visualization.plot_ts_diagram)\n"
+        "from tmhp.mollier_diagram import plot_ph_diagram, plot_th_diagram\n"
+        "assert callable(plot_th_diagram) and callable(tmhp.visualization.plot_ts_diagram)\n"
         "assert 'matplotlib' not in sys.modules\n"
         "import matplotlib\n"
         "matplotlib.use('Agg')\n"

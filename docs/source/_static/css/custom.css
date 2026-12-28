@@ -324,6 +324,10 @@ html[data-color-mode="dark"] {
     --rx-gray-a12:  rgba(255, 255, 255, 0.929);
 }
 
+/* A link within a page jumps. The theme scrolls there smoothly, but it also moves its table of contents on the
+ * way, and that ends the scroll half way to a target in a fold. */
+html { scroll-behavior: auto; }
+
 /* Shibuya's tree uses a vertical rule for the nesting level. Keep the
  * active link in the text column, including wrapped chapter names. */
 .globaltoc li.toctree-l2.current { border-color: transparent; }
@@ -362,6 +366,22 @@ html[data-color-mode="dark"] {
     white-space: nowrap;
 }
 .sy-breadcrumbs li:not(:last-child) { flex-shrink: 0; }
+/* A phone has room for the section and the page. The section gives way first. */
+@media (max-width: 600px) {
+    .sy-breadcrumbs ol { font-size: .8125rem; }
+    .sy-breadcrumbs li:not(:nth-last-child(-n + 2)) { display: none; }
+    .sy-breadcrumbs li:nth-last-child(2) {
+        display: flex;
+        flex-shrink: 1;
+        min-width: 0;
+    }
+    .sy-breadcrumbs li:nth-last-child(2) a {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .sy-breadcrumbs li:last-child { flex-shrink: 0; max-width: calc(100% - 4.5rem); }
+}
 
 @media (min-width: 768px) and (max-width: 1024px) {
     .sy-head-links { padding: 0 .65rem; }
@@ -410,6 +430,8 @@ pre.literal-block {
  * don't accidentally retype the sidebar / right toc / breadcrumbs.
  * ------------------------------------------------------------------------- */
 
+/* The link of a heading takes no room, or it would run to a line of its own after a full one. */
+.yue :is(h1, h2, h3, h4, h5, h6) > a.headerlink { position: absolute; }
 .yue h1 {
     font-size: var(--rx-fs-8);          /* 35px */
     line-height: var(--rx-lh-8);        /* 40px */
@@ -521,19 +543,23 @@ pre.literal-block {
         padding: 2rem .65rem .75rem;
     }
     .yue .code-block-caption + div > .highlight > pre { padding-top: .75rem; }
-    .yue h1 { font-size: 1.85rem; line-height: 1.15; text-wrap: balance; }
+    .yue h1 { font-size: 1.85rem; line-height: 1.15; }
     .yue h2 { font-size: 1.33rem; line-height: 1.3; }
     .yue dl.field-list > dd > ul.simple > li > p > strong:first-child {
         display: inline;
         margin: 0;
     }
     .yue dl.py .sig .pre { white-space: normal; overflow-wrap: anywhere; }
+    .yue dl.py > dt.sig { padding-inline-start: 2rem; text-indent: -1.5rem; }
+    .yue dl.py > dt.sig + dd { margin-inline-start: 1.1rem; }
     .yue .table-wrapper th, .yue .table-wrapper td { padding: .5rem .55rem; }
 }
 
-/* Keep the seven state rows aligned when a phone or zoom narrows the page. */
+/* Printed output is set in columns: it scrolls sideways where a phone or zoom narrows the page. */
+.yue .highlight-text div.highlight > pre,
 .yue .cycle-state-output div.highlight > pre {
     white-space: pre;
+    overflow-wrap: normal;
     overflow-x: auto;
 }
 @media (max-width: 359px) {
@@ -547,6 +573,12 @@ pre.literal-block {
     padding: 0.1em 0.35em;
     border-radius: 3px;
 }
+
+/* Lines break by sense. A quantity stays whole (`_ext/line_breaks.py`), a heading or a cell divides into even lines,
+ * and a paragraph does not end on one word where the browser can avoid it. */
+.yue :is(p, li, dd, figcaption) { text-wrap-style: pretty; }
+.yue :is(h1, h2, h3, h4, th, td, summary),
+.yue :is(th, td) > p { text-wrap-style: balance; }
 
 /* ---------------------------------------------------------------------------
  * Admonitions
@@ -584,6 +616,12 @@ table.docutils td,
 table.docutils th {
     padding: 0.45em 0.75em;
 }
+
+/* A row reads from its first line, however tall one of its cells is. */
+.yue tbody td { vertical-align: top; }
+
+/* A column of numbers (_ext/number_columns.py), with its heading. */
+.yue :is(th, td).number { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Validation table: tighten numeric columns and right-align numbers so the
  * per-point grid is scannable instead of zig-zagging. */
@@ -826,11 +864,12 @@ figure img,
 body:has(.figure-viewer[open], .cmdk-modal[open]) { overflow: hidden; }
 @media print { .figure-controls, .figure-viewer[open] { display: none; } }
 
-/* Dropdowns use a uniform border and background for each severity. */
-/* The validation per-point table sits inside a dropdown — give it room. */
+/* Dropdowns use a uniform border and background for each severity. The text of an open one stands under its title. */
 details.sd-dropdown[open] .sd-summary-content {
-    padding: 0.5rem 0.25rem;
+    padding: .15rem .85rem .85rem;
 }
+.yue details.sd-dropdown[open] .sd-summary-content > :first-child { margin-top: 0; }
+.yue details.sd-dropdown[open] .sd-summary-content > :last-child { margin-bottom: 0; }
 
 /* Restrained card chrome — no shadow, tight radius, modest spacing. */
 .sd-dropdown.sd-card {
@@ -840,6 +879,9 @@ details.sd-dropdown[open] .sd-summary-content {
     border: 1px solid var(--dropdown-border, var(--rx-hairline));
     overflow: hidden;
 }
+
+/* sphinx-design takes the border off a closed one and draws it on the summary, which has none here. */
+.yue details.sd-dropdown.sd-card:not(.key-more) { border: 1px solid var(--dropdown-border, var(--rx-hairline)); }
 
 /* Summary (the always-visible header bar). */
 .sd-dropdown > summary.sd-card-header {
@@ -872,10 +914,7 @@ details.sd-dropdown[open] .sd-summary-content {
     opacity: 0.6;
 }
 
-.sd-dropdown[open] > .sd-card-body {
-    background: var(--dropdown-bg, transparent) !important;
-    padding: 0.85rem 0.95rem;
-}
+.sd-dropdown[open] > .sd-card-body { background: var(--dropdown-bg, transparent) !important; }
 
 /* Per-severity tokens — Radix step-3 (subtle bg) + step-6 (border) +
  * step-9 (icon). The same scale powers dark mode
@@ -951,6 +990,10 @@ details.sd-dropdown[open] .sd-summary-content {
     display: none;
 }
 
+/* A name that needs a second line continues further in, so that the line does not look like the next entry. */
+.localtoc a > code.literal { font-size: .86em; padding-inline: 0; }
+.localtoc a:has(> code:first-child) { display: block; padding-inline-start: .8rem; text-indent: -.8rem; }
+
 /* ---------------------------------------------------------------------------
  * API signatures
  * ------------------------------------------------------------------------- */
@@ -976,6 +1019,73 @@ details.sd-dropdown[open] .sd-summary-content {
     font-weight: 500;
     opacity: 0.85;
 }
+
+/* The link to the source ends the signature instead of taking a line of its own, and the anchor link takes no room.
+ * A long signature may break after its bracket, before a break inside a name. */
+.yue dl.py > dt.sig > a.internal::before { content: none; }
+.yue dl.py > dt.sig > a.internal { margin-inline-start: .5rem; }
+.yue dl.py > dt.sig > a.headerlink { position: absolute; }
+.yue dl.py > dt.sig > .sig-name + .sig-paren::after { content: "\200b"; }
+
+/* An entry shows its signature and its first paragraph; the rest is folded (_ext/api_folds.py). */
+.yue .api-module { margin-block: -.35rem .5rem; font-size: .9rem; }
+.yue .api-module code.literal, .yue .api-module code .pre { padding: 0; background: none; color: var(--rx-ink-muted); }
+.yue .api-fold { margin-block: 0; }
+.yue dl.py > dd > p:has(+ .api-fold), .yue section > p:has(+ .api-fold) { margin-bottom: 0; }
+.yue .api-fold + .api-fold { margin-top: .1rem; }
+.yue .api-fold > summary {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    padding: .3rem .4rem .3rem 1.15rem;
+    border-radius: var(--rx-radius-2);
+    color: var(--rx-ink-muted);
+    font-size: .85rem;
+    line-height: 1.5;
+    list-style: none;
+    cursor: pointer;
+}
+.yue .api-fold > summary::-webkit-details-marker { display: none; }
+.yue .api-fold > summary::before {
+    content: "";
+    position: absolute;
+    inset: .8em auto auto .25rem;
+    width: .4rem;
+    height: .4rem;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(-45deg);
+}
+.yue .api-fold[open] > summary::before { transform: translateY(-.1rem) rotate(45deg); }
+.yue .api-fold > summary:hover { color: var(--rx-ink); background: var(--sy-c-surface); }
+.yue .api-fold > summary strong { color: var(--rx-ink); font-weight: var(--rx-fw-semibold); }
+.yue .api-fold > summary code {
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: .95em;
+    font-weight: var(--rx-fw-regular);
+    margin-inline-start: .35rem;
+}
+.yue .api-fold > dl.field-list > dt { text-transform: uppercase; font-size: .76rem; }
+.yue .api-fold > dl.py:has(> dd:empty) { margin-block: 0; }
+.yue .open-folds {
+    min-height: 2.25rem;
+    padding: .3rem .8rem;
+    border: 1px solid var(--rx-hairline);
+    border-radius: var(--rx-radius-3);
+    background: transparent;
+    color: var(--rx-ink);
+    font-size: .85rem;
+    cursor: pointer;
+}
+.yue .open-folds:hover { background: var(--sy-c-surface); }
+@media (pointer: coarse) {
+    .yue .api-fold > summary { padding-block: .6rem; }
+    .yue .api-fold > summary::before { top: 1.1em; }
+    .yue .open-folds { min-height: 2.75rem; }
+}
+@media print { .yue .open-folds { display: none; } }
 
 /* ---------------------------------------------------------------------------
  * API field-list (Parameters / Returns / Raises)
@@ -1132,32 +1242,6 @@ footer.sy-foot { display: none; }
     }
 }
 
-/* --- Tabs (⑤) --- */
-/* sphinx-design tabs reskin to match Radix-DNA accent.
- *
- * The directive's `:class: composition-tabs` lands ON the `.sd-tab-set`
- * div itself (not as a wrapper), so `.composition-tabs.sd-tab-set` is
- * the selector — not `.composition-tabs .sd-tab-set`. The radio inputs
- * sphinx-design emits do not carry the `sd-tab-input` class — they're
- * plain `<input type="radio">`, so the active-state selector targets
- * `input[type="radio"]:checked + label.sd-tab-label`.
- */
-.composition-tabs.sd-tab-set { border-bottom: 1px solid var(--rx-hairline); }
-.composition-tabs > label.sd-tab-label {
-    padding: var(--rx-space-2) var(--rx-space-4);
-    font-size: var(--rx-fs-2);
-    color: var(--rx-ink-muted);
-    border-bottom: 2px solid transparent;
-    transition: color 120ms ease, border-color 120ms ease;
-}
-.composition-tabs > label.sd-tab-label:hover { color: var(--rx-ink); }
-.composition-tabs > input[type="radio"]:checked + label.sd-tab-label {
-    color: var(--rx-accent-11);
-    border-bottom-color: var(--rx-accent-9);
-    font-weight: var(--rx-fw-medium);
-}
-.composition-tabs > .sd-tab-content { padding: var(--rx-space-4) 0; }
-
 /* --- Glossary popover (⑥) --- */
 .glossary {
     /* Slightly heavier dash than 1 px so the underline reads as
@@ -1301,12 +1385,6 @@ nav.toc a.is-active,
     font-weight: 600;
     min-width: 0;
 }
-.key-filters {
-    display: grid;
-    grid-template-columns: minmax(9rem, 2fr) repeat(2, minmax(7.5rem, 1fr)) max-content;
-    gap: .7rem;
-    align-items: end;
-}
 .reference-lookup :is(input, select) {
     display: block;
     width: 100%;
@@ -1336,21 +1414,6 @@ nav.toc a.is-active,
     font-size: .875rem;
     margin-top: .6rem;
 }
-.key-matches:not(:empty) {
-    margin-top: .6rem;
-    max-height: min(52vh, 32rem);
-    overflow-y: auto;
-    padding: .18rem;
-}
-.key-matches details {
-    padding: .55rem .8rem;
-    background: var(--rx-gray-1);
-    margin: 0;
-}
-.key-matches details + details { border-top: 1px solid var(--rx-hairline); }
-.key-matches summary { cursor: pointer; color: var(--rx-accent-11); overflow-wrap: anywhere; }
-.key-matches details p { margin-block: .45rem; }
-.key-matches details p:first-of-type { color: var(--rx-ink-muted); font-size: .875rem; }
 .yue .reason-result dl {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
@@ -1364,17 +1427,41 @@ nav.toc a.is-active,
     background-color: var(--rx-accent-3);
 }
 
+/* The entries of the failure reasons: a name, the models that report it, its meaning and what to do. */
+.yue :is(.failure-reason, .reduced-duty-limit) { margin-block: 1.9rem 0; }
+.yue :is(.failure-reason, .reduced-duty-limit) > h3 { margin-block: 0 .15rem; font-weight: 600; }
+.yue :is(.failure-reason, .reduced-duty-limit) > p { margin-block: 0 .45rem; }
+.yue :is(.failure-reason, .reduced-duty-limit) .reason-scope { font-size: .875rem; color: var(--rx-ink-muted); }
+.yue :is(.failure-reason, .reduced-duty-limit) > details { margin-block: .25rem 0; }
+.yue :is(.reason-scope, .reason-meaning, .reason-next, .reason-result dd) code { font-weight: 500; }
+
+/* The host matrix: a word per level, and a tint only where a host does not pass. */
+.yue .host-matrix :is(th, td):nth-child(n + 3):nth-child(-n + 7) { padding-inline: .3rem; text-align: center; }
+.yue .host-matrix th .level { display: block; font-size: .75rem; font-weight: 400; color: var(--rx-ink-muted); }
+.yue .host-matrix td:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yue .host-matrix td:has(.level-fail) { background-color: var(--rx-red-3); }
+.yue .host-matrix td:has(.level-blocked) { background-color: var(--rx-amber-3); }
+.yue .host-matrix .level-fail { font-weight: 600; color: var(--rx-red-11); }
+.yue .host-matrix .level-blocked { font-weight: 600; color: var(--rx-amber-11); }
+
 /* Respond to the article column, which can narrow when a sidebar appears. */
-/* Constructor tables: an argument's name, default and unit are never broken inside, so
+/* Tables of arguments: a name, a default and a unit are never broken inside, so
  * the automatic layout gives the meaning the rest of the width. */
-.yue table.constructor-parameters td:not(:last-child) :is(code, code .pre) {
+.yue table:is(.constructor-parameters, .deprecated-arguments) td:not(:last-child) :is(code, code .pre) {
     overflow-wrap: normal;
     white-space: nowrap;
 }
-.yue:has(.reference-lookup, .stackable-table) { container-type: inline-size; }
+.yue table:is(.constructor-parameters, .deprecated-arguments) td:not(:last-child) wbr { display: none; }
+.yue { container-type: inline-size; }
+
+/* The breaks between the words of a name (_ext/line_breaks.py). A column of a table is at least as wide as the
+ * longest word in it. In a stacked table a cell has the whole width, and only the name that heads it may need them. */
+.yue :is(th, td) code.literal { overflow-wrap: normal; }
+@container (min-width: 36.01rem) { .yue wbr.in-text { display: none; } }
+@container (min-width: 45.01rem) { .yue wbr.in-cell { display: none; } }
+@container (max-width: 45rem) { .yue .table-wrapper :is(th, td) { padding-inline: .55rem; } }
 @container (max-width: 36rem) {
-    .key-filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
-    .key-filters label:first-child { grid-column: 1 / -1; }
+    .yue .stackable-table td:not(:first-child) wbr.in-cell { display: none; }
     .yue .reference-lookup { padding: .75rem; }
     .yue .reason-result dl { display: block; }
     .yue .reason-result dt:not(:first-child) { margin-top: .7rem; }
@@ -1398,6 +1485,8 @@ nav.toc a.is-active,
         border: 0;
         text-align: left;
     }
+    .yue .table-wrapper .stackable-table td,
+    .yue .table-wrapper .stackable-table td > p { text-wrap-style: pretty; }
     .stackable-table td::before {
         display: block;
         content: attr(data-column);
@@ -1408,41 +1497,7 @@ nav.toc a.is-active,
     /* Keep the longest reason clear of the native select arrow. */
     #failure-reasons #reason-name { font-size: clamp(.8125rem, 5.1cqi, 1rem); }
     #failure-reasons h1 { line-height: 1.35; }
-    #failure-reasons :is(table.reason-index, table.limit-index) td > p:only-child {
-        margin: 0;
-    }
-    #failure-reasons :is(table.reason-index, table.limit-index) td:not(:first-child)::before {
-        display: inline;
-        margin-right: .5rem;
-    }
-    #failure-reasons :is(table.reason-index, table.limit-index) td:not(:first-child) > p:only-child {
-        display: inline;
-    }
 
-    /* Group each key with its model scope above the definition. */
-    #result-keys .stackable-table tr:has(> td[data-column="Where"]) {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        column-gap: .75rem;
-    }
-    #result-keys .stackable-table tr:has(> td[data-column="Where"]) td::before,
-    #result-keys #refrigerant-state-points .stackable-table td:first-child::before {
-        content: none;
-    }
-    #result-keys .stackable-table td[data-column="Where"] { color: var(--rx-ink-muted); }
-    #result-keys .stackable-table td[data-column="Where"] + td { flex-basis: 100%; }
-
-    /* Keep property names aligned under the state point. */
-    #result-keys #refrigerant-state-points .stackable-table td:first-child { font-weight: 600; }
-    #result-keys #refrigerant-state-points .stackable-table td:not(:first-child) {
-        display: grid;
-        grid-template-columns: min(7rem, 40%) minmax(0, 1fr);
-        column-gap: .5rem;
-        align-items: baseline;
-        padding-block: .1rem;
-    }
-    #result-keys .stackable-table td > p:only-child { margin: 0; }
     .yue .stackable-table caption { display: block; }
     .yue .table-wrapper .fan-flow-cop.stackable-table tbody tr {
         display: grid;
@@ -1460,7 +1515,131 @@ nav.toc a.is-active,
         margin-inline: auto;
         text-wrap: balance;
     }
+
+    /* The first cell heads its row, and the label of its column runs into it ("Request 200 W").
+     * A column of names needs no label, nor does the text beside a name in a table of two. */
+    .stackable-table td:first-child::before { display: inline; margin-inline-end: .4em; font-weight: 400; }
+    .yue .stackable-table td:first-child > p:first-child { display: inline; }
+    .yue .stackable-table:not(.key-index, .former-index) td:first-child { font-weight: 600; }
+    .stackable-table:is(.stack-term, .constructor-parameters) td:first-child::before,
+    .stack-term.stackable-table td:nth-child(2):last-child::before,
+    .constructor-parameters.stackable-table td:last-child::before { content: none; }
+
+    /* The default and the unit of an argument share a line above its meaning. */
+    .yue .table-wrapper .constructor-parameters.stackable-table td:is(:nth-child(2), :nth-child(3)) {
+        display: inline-block;
+        margin-inline-end: 1.2rem;
+    }
+    .yue .table-wrapper .constructor-parameters.stackable-table td:empty { display: none; }
+    .constructor-parameters.stackable-table td:is(:nth-child(2), :nth-child(3))::before {
+        display: inline;
+        margin-inline-end: .4em;
+        font-weight: 400;
+    }
+    .yue .constructor-parameters.stackable-table td:is(:nth-child(2), :nth-child(3)) > p { display: inline; }
+
+    /* The host, its path and the date take a line each; the five levels share one. */
+    .yue .table-wrapper .host-matrix.stackable-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: .15rem .25rem;
+    }
+    .yue .table-wrapper .host-matrix.stackable-table td:is(:nth-child(-n + 2), :last-child) { grid-column: 1 / -1; }
+    .yue .table-wrapper .host-matrix.stackable-table td:nth-child(n + 3):nth-child(-n + 7) {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: .25rem .1rem;
+        text-align: center;
+        overflow-wrap: normal;
+    }
+    .host-matrix.stackable-table td:nth-child(-n + 2)::before { content: none; }
+    .host-matrix.stackable-table td:nth-child(n + 3):nth-child(-n + 7)::before {
+        font-size: .72rem;
+        font-weight: 400;
+        line-height: 1.3;
+        text-wrap: balance;
+    }
+    .host-matrix.stackable-table td:last-child::before { display: inline; margin-inline-end: .4em; font-weight: 400; }
+    .yue .host-matrix.stackable-table td:first-child { font-weight: 600; }
+    .yue .host-matrix.stackable-table td > p { margin-block: 0; }
+    .yue .host-matrix.stackable-table td:last-child > p { display: inline; }
+
+    /* A name, a short value and a text: the first two share a line where they fit, the text runs under them. */
+    .yue .table-wrapper .stack-entry.stackable-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: .75rem;
+        align-items: baseline;
+    }
+    .yue .table-wrapper .stack-entry.stackable-table td { padding-block: .1rem; }
+    .yue .table-wrapper .stack-entry.stackable-table td:last-child { flex: 1 0 100%; }
+    .stack-entry.stackable-table td:not(:nth-child(2))::before { content: none; }
+    .stack-entry.stackable-table td:nth-child(2)::before {
+        display: inline;
+        margin-inline-end: .4em;
+        font-weight: 400;
+    }
+    .yue .stack-entry.stackable-table td > p { margin-block: 0; }
+    .yue .stack-entry.stackable-table td:nth-child(2) > p { display: inline; }
 }
 @media print {
     .reference-lookup, .model-navigation { display: none; }
+}
+
+/* The two buttons of the breadcrumb row are 16 px icons. The area that takes a tap is 44 px and reaches into the room
+ * around each, so that nothing moves. */
+.sy-breadcrumbs .js-menu { position: relative; }
+.sy-breadcrumbs .js-menu::after { content: ""; position: absolute; inset: -14px -12px -14px -16px; }
+.sy-breadcrumbs .js-menu[aria-controls="rside"]::after { inset: -14px -20px -14px -8px; }
+.rside-close::after { content: ""; position: absolute; inset: -6px; }
+
+/* The theme only moves a closed menu out of the window, where the Tab key still went through its links. */
+@media (max-width: 1023px) and (scripting: enabled) {
+    #lside:not([aria-hidden="false"]) { visibility: hidden; transition: transform .2s, visibility 0s .2s; }
+}
+@media (max-width: 1279px) and (scripting: enabled) {
+    #rside:not([aria-hidden="false"]) { visibility: hidden; transition: transform .2s, visibility 0s .2s; }
+}
+
+/* On a tablet the menu of the documentation is behind its button, as on a phone. The theme sets it beside the article
+ * from 768 px on, which left the article less room than a phone on its side has. It stays there without scripts. */
+@media (min-width: 768px) and (max-width: 1023px) and (scripting: enabled) {
+    .sy-breadcrumbs .md\:hidden { display: block; }
+    #lside {
+        position: fixed;
+        z-index: 18;
+        inset: var(--sy-s-offset-top) auto 0 0;
+        width: 300px;
+        overflow: auto;
+        background: var(--sy-c-background);
+        transform: translate(-100%);
+        transition: transform .2s;
+    }
+    #lside[aria-hidden="false"] { transform: none; }
+    .sy-lside .sy-lside-inner { position: static; }
+    #lside[aria-hidden="false"] + .lside-overlay {
+        position: fixed;
+        z-index: 16;
+        inset: var(--sy-s-offset-top) 0 0;
+        background-color: var(--sy-c-overlay);
+    }
+    .sy-main { width: 100%; margin-inline: auto; }
+}
+
+/* On paper the article takes the whole width, and what is folded on the screen is open. */
+@media print {
+    .sy-main { width: 100%; max-width: none; }
+    .sy-rside, .rside-overlay, .lside-overlay, .reading-progress { display: none; }
+    .yue details::details-content { content-visibility: visible; height: auto; }
+    .yue details > summary { break-after: avoid; }
+    /* Every tab, each under its name. */
+    .sd-tab-set { display: block; }
+    .sd-tab-set > .sd-tab-content { display: block; margin-bottom: 1rem; }
+    /* Paper does not scroll. */
+    .yue .highlight-text div.highlight > pre,
+    .yue .cycle-state-output div.highlight > pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .power-bar { print-color-adjust: exact; }
+    .sd-summary-state-marker { display: none !important; }
+    .tmhp-chart, .tmhp-drawing { break-inside: avoid; }
 }

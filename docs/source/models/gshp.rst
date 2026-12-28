@@ -21,6 +21,7 @@ the ASHP, and the test suite runs it at representative operating points (:doc:`/
    `Base usage`_
    `Inputs`_
    `Key results`_
+   `Operating range`_
    `Common failures`_
    :doc:`Model theory </concepts/models/gshp>`
    :doc:`API reference </api/models/gshp>`
@@ -68,6 +69,22 @@ In a dynamic run, follow the fluid leaving the borehole in
 
 See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
+
+Operating range
+===============
+
+.. chart:: operating-map
+   :data: operating-map-gshp
+   :name: gshp-operating-map
+   :alt: The duties the default 4 kW GSHP runs at, over the temperature of the liquid that arrives from the borefield, for heating a 20 °C room and for cooling a 27 °C room. In heating the smallest duty rises from 1.1 kW at 0 °C to 1.8 kW at 20 °C and the largest from 7.2 to 7.7 kW. In colder liquid the freezing limit lowers the largest duty, to 4.0 kW at −5 °C.
+
+   Steady results of the default 4 kW machine, over the temperature of the liquid that arrives from
+   the borefield. The line is the largest duty, with the limit that holds it; select its name for
+   the way past it. The dotted line is the nameplate duty.
+
+A request above the line is reduced to a duty that runs, and one below the coloured area leaves the
+unit off. For a machine of your own, ``operating_range()`` solves the
+:doc:`standard test conditions </tutorials/standard-conditions>`.
 
 Common failures
 ===============

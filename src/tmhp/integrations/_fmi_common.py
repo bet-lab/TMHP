@@ -86,7 +86,7 @@ def preset_kwargs(
     if not is_finite(dV_fan_a_rated) or float(dV_fan_a_rated) <= 0.0:
         raise ValueError("dV_fan_a_rated must be finite and > 0 when preset is specified")
 
-    from tmhp.equipment_presets import resolve_preset
+    from ..equipment_presets import resolve_preset
 
     return resolve_preset(preset)(
         ref,

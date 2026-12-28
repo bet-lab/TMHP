@@ -80,7 +80,7 @@ Follow a time series
 ====================
 
 Simulate six ten-minute steps. Draw water at 1 L/min in the middle two
-steps. The grouped fields now return pandas Series with the frame's index.
+steps. The grouped fields return pandas Series with the frame's index.
 
 .. code-block:: python
 
@@ -101,8 +101,44 @@ steps. The grouped fields now return pandas Series with the frame's index.
    if power is not None:
        print("Electricity (kWh)", power.sum() * dt / 3_600_000)
 
+.. chart:: run-chart
+   :data: configured-hour
+   :name: configured-hour-run
+   :alt: The tank warms from 50 to 65 °C in two steps, falls to 60.8 °C during the draw and stays there. The compressor delivers 9 kW in the first step, 5.5 kW on average in the second and nothing after that.
+
+   ``run.tank.temperature_C`` at the end of each step, and ``run.tank.heat_W`` and
+   ``run.performance.power_W`` averaged over it.
+
+The hour takes 0.80 kWh. The compressor reaches the upper limit of 65 °C partway
+through the second step and stops, so the average of that step is lower. The draw
+does not bring the tank down to 55 °C, and the compressor stays off.
+
 ``run.keys()`` lists all the original columns, including flags and
 model-specific quantities. The unit filter matches the entire bracketed
 unit, so ``"W"`` excludes ``"W/K"``. To see all temperatures together, use
 ``frame[list(run.keys(unit="°C"))]``. The last calculation integrates
 step-average electrical power in watts over the six steps.
+
+.. _parallel-runs:
+
+Run cases in parallel
+=====================
+
+Spread many cases over processes, for example with
+:class:`concurrent.futures.ProcessPoolExecutor`. A model can be sent to a
+worker process, and the results are those of a run in sequence. Start the
+workers while no thread solves a model: a process forked in the middle of a
+solve refuses that model with a ``RuntimeError``.
+
+Threads give no speed-up: the calculation is Python code, which runs in one
+thread at a time. They are safe with one model per thread, each with its own
+collector, PV array or battery. A model shared between threads solves one
+call at a time, so its other callers wait. Do not change a shared model's
+attributes while it solves.
+
+TMHP does not touch ``sys.stdout`` or the warning filters during a solve.
+pandas and SciPy can enter ``warnings.catch_warnings()``, and
+:func:`tmhp.calibrate_compressor` does. That call changes the filters of every
+thread unless Python runs with its context-aware warnings (3.14 and later), so
+where threads overlap a warning can be lost or a filter can stay changed.
+Processes are not affected.

@@ -213,7 +213,7 @@ def test_ceiling_of_fans_with_a_narrow_range_is_found_where_small_requests_have_
 
 
 def test_dry_lower_end_quoted_on_the_model_page(default):
-    # docs/source/concepts/models/ashp.rst, "This is the wet coil's behaviour only". Outdoor 0 degC.
+    # docs/source/concepts/models/ashp.rst, "Any room humidity switches to this treatment". Outdoor 0 degC.
     runs = default.analyze_steady(1200.0, 0.0, 27.0, verbose=False)
     assert runs["failure_reason"] == "none" and runs["capacity_clamped"] is None
     assert runs["Q_ref_iu [W]"] == pytest.approx(1200.0, rel=1e-9)

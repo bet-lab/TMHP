@@ -238,7 +238,7 @@ export function mount(root, data) {
     const R_AXIS = [1.4, Math.max(8, Math.ceil(ext.PR[1] + 0.3))];
     const measured = data.measured_points;
 
-    const state = { T: T_DEFAULT, q: "eta_ov", showMeasured: true, hoverR: null };
+    const state = { T: T_DEFAULT, q: "eta_ov", showMeasured: true, hoverR: null, heatAt: null };
 
     // Fixed per-quantity value ranges: in-domain values over the slider's
     // whole T_evap span, so colours and y axes keep their meaning as T moves.
@@ -356,6 +356,7 @@ export function mount(root, data) {
         marks.forEach((mark, k) => mark.classList.toggle("cmw-under", meets(under[k], x, y)));
     }
     function hideTip() {
+        state.heatAt = null;
         tip.style.display = "none";
         for (const read of heatBox.querySelectorAll(".cmw-read")) read.remove();
         for (const mark of heatBox.querySelectorAll(".cmw-under")) mark.classList.remove("cmw-under");
@@ -530,16 +531,16 @@ export function mount(root, data) {
 
         // hover
         const marks = [...shown.map((s) => s.mark), ...pg.children];
-        const onMove = (ev) => {
-            const [mx, my] = pointerIn(svg, ev);
+        const readAt = ([mx, my]) => {
             hideTip();
+            state.heatAt = [mx, my];
             let best = null, bd = 9 * 9;
             for (const s of shown) {
                 const d = (s.cx - mx) ** 2 + (s.cy - my) ** 2;
                 if (d < bd) { bd = d; best = s; }
             }
             if (best) {
-                const { p, cx, cy, v, mapV } = best;
+                const { p, cx, cy, v, mapV, mark } = best;
                 const res = Number.isFinite(v) && Number.isFinite(mapV) ? v - mapV : NaN;
                 el("svg:circle", { cx, cy, r: 8.5, class: "cmw-read cmw-read-back" }, svg);
                 el("svg:circle", { cx, cy, r: 8.5, class: "cmw-read" }, svg);
@@ -548,7 +549,7 @@ export function mount(root, data) {
                     + `r<sub>p</sub> ${fmt(p.PR, 2)} · N ${fmt(p.N_rps, 0)} rev/s<br>`
                     + `T<sub>evap</sub> ${fmt(p.T_evap_C, 2)} °C · T<sub>cond</sub> ${fmt(p.T_cond_C, 2)} °C<br>`
                     + escapeHtml(p.id),
-                    clientAt(svg, cx, cy), frame, marks,
+                    clientAt(svg, cx, cy), frame, marks.filter((other) => other !== mark),
                 );
                 return;
             }
@@ -562,10 +563,11 @@ export function mount(root, data) {
                 `r<sub>p</sub> ${fmt(r, 2)} · N ${fmt(N, 0)} rev/s<br>`
                 + QUANTITIES.map((k) => `${rich(SYMBOL[k])} ${k === q ? "<b>" + fmt(e[k]) + "</b>" : fmt(e[k])}`).join(" · ")
                 + (e.in_domain ? "" : `<div class="cmw-tip-out">Outside the measured data</div>`),
-                [ev.clientX, ev.clientY], frame, marks,
+                clientAt(svg, mx, my), frame, marks,
             );
         };
-        follow(svg, onMove, hideTip);
+        follow(svg, (ev) => readAt(pointerIn(svg, ev)), hideTip);
+        if (state.heatAt) readAt(state.heatAt);
 
         // legend
         heatLegend.innerHTML = "";
@@ -853,8 +855,8 @@ export function mount(root, data) {
             if (w !== lastW) { lastW = w; schedule(); }
         }).observe(root);
     }
-    // The label of the peak is measured in its font. A reading, which can bring in a font itself, is left standing.
-    document.fonts?.addEventListener("loadingdone", () => { if (tip.style.display !== "block") renderHeat(); });
+    // The label of the peak and a reading that stands are measured in their font.
+    document.fonts?.addEventListener("loadingdone", renderHeat);
     const themeChanged = () => {
         const d = isDarkPage();
         if (d !== dark) { dark = d; schedule(); }

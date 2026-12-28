@@ -112,8 +112,8 @@ pointer reads by mouse and by touch and where it is written, the label of the pe
 - Pressure ratio is written `r_p` (never PR or Π) in labels and text; speed `N`; evaporating temperature `T_evap`.
 - Axis label = `Name (symbol) [unit]`; dimensionless quantities get no `[-]`.
 - Colour roles: violet = a map of (r_p, N, T_evap) (η_v, η_ov); teal = a map of (r_p, N) (f_loss);
-  orange = outside the measured data range only; blue sequential = efficiency magnitude in a heatmap;
-  black/foreground diamond = the η_ov peak. Speed lines within one quantity are a single-hue ordinal ramp.
+  orange = outside the measured data range only, a darker one for text on the light theme;
+  blue sequential = efficiency magnitude in a heatmap; black/foreground diamond = the η_ov peak. Speed lines within one quantity are a single-hue ordinal ramp.
 - Measured points sit at their measured coordinates, never jittered.
 - Theme: Shibuya CSS variables (`--sy-c-*`) with fallbacks, as `cycle_widget.html`; light and dark both work.
 - No CDN. D3 comes from the self-hosted bundle `docs/source/_static/js/lib/d3.v7.custom.min.js`

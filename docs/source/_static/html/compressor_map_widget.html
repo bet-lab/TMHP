@@ -9,6 +9,7 @@
         --cmw-grid: color-mix(in srgb, var(--cmw-fg) 12%, transparent);
         --cmw-axis: color-mix(in srgb, var(--cmw-fg) 40%, transparent);
         --cmw-orange: #e8590c;
+        --cmw-orange-text: #c2410c; /* 5.2:1 on white, where the orange of the lines has 3.6:1 */
         --cmw-veil: var(--cmw-bg);
 
         position: relative;
@@ -30,6 +31,7 @@
     html.dark .cmw-root,
     html[data-color-mode="dark"] .cmw-root {
         --cmw-orange: #ff922b;
+        --cmw-orange-text: #ff922b;
     }
 
     .cmw-root *,
@@ -305,7 +307,7 @@
     }
 
     .cmw-root svg .cmw-cross-out {
-        fill: var(--cmw-orange);
+        fill: var(--cmw-orange-text);
     }
 
     /* The place the value is read at: a cross on the map, a ring around a measured point. */
@@ -472,7 +474,7 @@
     }
 
     .cmw-tip-out {
-        color: var(--cmw-orange);
+        color: var(--cmw-orange-text);
         font-weight: 600;
     }
 
@@ -521,7 +523,15 @@
     }
 
     .cmw-error {
-        color: var(--cmw-orange);
+        color: var(--cmw-orange-text);
+    }
+
+    /* The five lines of a measured point fit above or below it. */
+    @media (max-width: 359px) {
+        .cmw-tip {
+            font-size: 11px;
+            line-height: 1.35;
+        }
     }
 
     @media (max-width: 480px) {

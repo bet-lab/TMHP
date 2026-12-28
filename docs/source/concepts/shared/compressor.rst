@@ -228,8 +228,9 @@ The maps take the speed in rev/s and not as a share of ``rps_rated``. Two
 compressors that deliver the same duty at different speeds therefore differ in
 efficiency: the three of the chart deliver their 15 kW with a COP of 3.10, 3.07
 and 3.00, the smallest one with the highest.
-:doc:`/validation/compressor-maps` says what the maps were fitted to and where
-they are weak.
+:doc:`/concepts/compressor-efficiency` explains the form of the maps and lets
+you explore them, and :doc:`/validation/compressor-maps` says what they were
+fitted to and where they are weak.
 
 .. dropdown:: The heating of the suction gas inside the shell
 

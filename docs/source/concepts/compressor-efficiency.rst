@@ -1,3 +1,5 @@
+.. index:: ! compressor map, ! volumetric efficiency, ! overall efficiency
+
 =======================================
 How the compressor efficiency maps work
 =======================================
@@ -12,7 +14,8 @@ from the maps, where the maps come from, what form they have and why, and
 where they stop being trustworthy. An interactive explorer lets you look at
 the maps yourself, and the references lead back to the original measurements.
 The fit, its scores and its validation are recorded in
-:doc:`/validation/compressor-maps`.
+:doc:`/validation/compressor-maps`. How a capacity becomes a displacement and
+a rated speed is on :doc:`/concepts/shared/compressor`.
 
 What the cycle takes from the compressor
 ========================================
@@ -49,9 +52,10 @@ discharge pressure:
 The mass flow :math:`\dot m` sets the duty, :math:`E_\mathrm{cmp}` is the
 electrical input, and the discharge enthalpy :math:`h_\mathrm{out}`, and so
 the discharge temperature and the condenser duty, follows from the energy
-balance. The electrical input depends on :math:`\eta_{ov}` alone;
-:math:`f_{loss}` only decides how the input is split between the gas and the
-surroundings. No isentropic or electromechanical efficiency is defined: with
+balance. For a given mass flow between given states, the electrical input
+depends on :math:`\eta_{ov}` alone. At a given speed :math:`\eta_v` moves it
+too, through the mass flow. :math:`f_{loss}` only decides how the input is
+split between the gas and the surroundings. No isentropic or electromechanical efficiency is defined: with
 heat leaving the shell, the irreversibility of the compression cannot be told
 apart from the motor and inverter losses by what is measured outside the
 compressor. When the heat loss is large (:math:`f_{loss} > 1 - \eta_{ov}`),

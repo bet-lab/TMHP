@@ -1698,6 +1698,8 @@ def test_defaults_limits_quote_the_archive_and_the_library(summary: pd.DataFrame
     assert all(_stats(daikin[daikin["mode"] == m])[1] < 0 for m in ("cooling", "heating"))  # "cooling and heating"
     intro = re.sub(r"\s+", " ", _maps_section("Compressor map fit and scores", "="))
     assert f"bias of {w} % for the ASHPB units and {a} % for the" in intro
+    concept = re.sub(r"\s+", " ", _read("docs/source/concepts/compressor-efficiency.rst"))
+    assert f"{w} % for the ten scored air-to-water units (ASHPB) and {a} % for the five scored air-to-air" in concept
 
     # Over-compression: the map at a low and at a middle pressure ratio.
     low, mid = map_eta_ov(1.5, 70.0, 10.0), map_eta_ov(4.0, 70.0, 10.0)

@@ -135,6 +135,12 @@ function pointerIn(svg, ev) {
     return [p.x, p.y];
 }
 
+/** The place of a mark of the drawing in the window. */
+function clientAt(svg, x, y) {
+    const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM());
+    return [p.x, p.y];
+}
+
 /** Read an SVG under the pointer. A finger that lifts has not left: what it read stays until the next touch. */
 function follow(svg, read, leave) {
     svg.addEventListener("pointermove", read);
@@ -232,7 +238,7 @@ export function mount(root, data) {
     const R_AXIS = [1.4, Math.max(8, Math.ceil(ext.PR[1] + 0.3))];
     const measured = data.measured_points;
 
-    const state = { T: T_DEFAULT, q: "eta_ov", showMeasured: true, hoverR: null };
+    const state = { T: T_DEFAULT, q: "eta_ov", showMeasured: true, hoverR: null, heatAt: null };
 
     // Fixed per-quantity value ranges: in-domain values over the slider's
     // whole T_evap span, so colours and y axes keep their meaning as T moves.
@@ -310,8 +316,9 @@ export function mount(root, data) {
             el("div", { class: "cmw-panel-note" }, box).innerHTML =
                 "Dotted line at 1: η<sub>v</sub> has no upper bound and is used as it is above 1.";
         }
+        const values = el("div", { class: "cmw-values", "aria-hidden": "true" }, box);
         const plot = el("div", { class: "cmw-plot" }, box);
-        panels[q] = { box, plot, svg: null, x: null, y: null, m: null, cross: null };
+        panels[q] = { box, values, plot, svg: null, x: null, y: null, m: null, cross: null };
     }
 
     const details = el("details", { class: "cmw-details" }, root);
@@ -321,20 +328,39 @@ export function mount(root, data) {
     const tip = el("div", { class: "cmw-tip", "aria-hidden": "true" }, root);
 
     // ------------------------------------------------------------ tooltip
-    function showTip(html, clientX, clientY) {
+    /**
+     * Write beside a place [x, y] of the window, inside the frame of the drawing. The text has no box, so it takes the
+     * side with the fewest marks under it, and stays on its side while that is as good. The marks it still meets fade
+     * while it is there.
+     */
+    let side = 0;
+    function showTip(html, [cx, cy], frame, marks) {
         tip.innerHTML = html;
         tip.style.display = "block";
-        const box = root.getBoundingClientRect();
+        const box = root.getBoundingClientRect(), area = frame.getBoundingClientRect(), gap = 12, edge = 5;
+        tip.style.maxWidth = `${area.width - 2 * edge}px`;
         const w = tip.offsetWidth, h = tip.offsetHeight;
-        let x = clientX - box.left + 14;
-        let y = clientY - box.top + 14;
-        if (x + w > box.width - 4) x = clientX - box.left - w - 14;
-        if (x < 4) x = 4;
-        if (y + h > box.height - 4) y = clientY - box.top - h - 14;
-        tip.style.left = `${x}px`;
-        tip.style.top = `${Math.max(4, y)}px`;
+        const inside = (at, size, from, to) => Math.max(from + edge, Math.min(at, to - edge - size));
+        const under = marks.map((mark) => mark.getBoundingClientRect());
+        const meets = (r, x, y) => r.left < x + w && r.right > x && r.top < y + h && r.bottom > y;
+        const spots = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sy], i) => {
+            const x = inside(sx > 0 ? cx + gap : cx - gap - w, w, area.left, area.right);
+            const y = inside(sy > 0 ? cy + gap : cy - gap - h, h, area.top, area.bottom);
+            const covers = x < cx + 6 && x + w > cx - 6 && y < cy + 6 && y + h > cy - 6;
+            return { i, x, y, cost: (covers ? 100 : 0) + under.filter((r) => meets(r, x, y)).length - (i === side ? 0.5 : 0) };
+        });
+        const { i, x, y } = spots.reduce((a, b) => (b.cost < a.cost ? b : a));
+        side = i;
+        tip.style.left = `${x - box.left - root.clientLeft}px`;
+        tip.style.top = `${y - box.top - root.clientTop}px`;
+        marks.forEach((mark, k) => mark.classList.toggle("cmw-under", meets(under[k], x, y)));
     }
-    function hideTip() { tip.style.display = "none"; }
+    function hideTip() {
+        state.heatAt = null;
+        tip.style.display = "none";
+        for (const read of heatBox.querySelectorAll(".cmw-read")) read.remove();
+        for (const mark of heatBox.querySelectorAll(".cmw-under")) mark.classList.remove("cmw-under");
+    }
     /** Drop what the pointer read: the drawing changes, a touch starts elsewhere, or Escape is pressed. */
     function dismiss() { clearCross(); hideTip(); }
     document.addEventListener("pointerdown", dismiss, true);
@@ -362,9 +388,9 @@ export function mount(root, data) {
         }
         for (const v of opts.xTicks) {
             el("svg:line", { class: "cmw-gridline", x1: x(v), x2: x(v), y1: m.t, y2: H - m.b }, g);
-            el("svg:text", { x: x(v), y: H - m.b + 14, "text-anchor": "middle", text: String(v) }, g);
+            el("svg:text", { x: x(v), y: H - m.b + 14, "text-anchor": "middle", text: String(v), class: "cmw-axis-x" }, g);
         }
-        el("svg:rect", { class: "cmw-frame", x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b }, g);
+        const frame = el("svg:rect", { class: "cmw-frame", x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b }, g);
         const xl = el("svg:text", { class: "cmw-axis-label", x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle" }, g);
         svgRich(xl, "Pressure ratio (r_{p}), log scale");
         if (opts.yLabel) {
@@ -373,6 +399,7 @@ export function mount(root, data) {
             }, g);
             svgRich(yl, opts.yLabel);
         }
+        return frame;
     }
 
     // ------------------------------------------------------------ heatmap
@@ -454,11 +481,11 @@ export function mount(root, data) {
             el("svg:rect", { class: "cmw-veil", x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0 }, svg);
         }
 
-        drawAxes(svg, x, y, m, W, H, {
+        const frame = drawAxes(svg, x, y, m, W, H, {
             xTicks: xTicks(W), yTicks: [20, 40, 60, 80, 100, 120], yFmt: String, yLabel: "Speed (N) [rev/s]",
         });
 
-        // hover target under the measured points (their <title>s stay reachable)
+        // hover target under the measured points
         el("svg:rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent", "aria-hidden": "true" }, svg);
 
         // measured points (at their own coordinates)
@@ -470,13 +497,12 @@ export function mount(root, data) {
                 if (p.PR < R_AXIS[0] || p.PR > R_AXIS[1]) continue;
                 const v = p[q];
                 const cx = x(p.PR), cy = y(p.N_rps);
-                el("svg:circle", { cx, cy, r: 5.4, class: "cmw-ring" }, mg);
-                const c = el("svg:circle", {
+                const mark = el("svg:g", {}, mg);
+                el("svg:circle", { cx, cy, r: 5.4, class: "cmw-ring" }, mark);
+                el("svg:circle", {
                     cx, cy, r: 4.2, fill: Number.isFinite(v) ? rgbCss(colour(v)) : "none", class: "cmw-pt",
-                }, mg);
-                const mapV = evaluate(data, p.PR, p.N_rps, p.T_evap_C)[q];
-                el("svg:title", { text: `${p.id}: measured ${fmt(v)}, map ${fmt(mapV)}` }, c);
-                shown.push({ p, cx, cy, v, mapV });
+                }, mark);
+                shown.push({ p, cx, cy, v, mapV: evaluate(data, p.PR, p.N_rps, p.T_evap_C)[q], mark });
             }
         }
 
@@ -504,38 +530,44 @@ export function mount(root, data) {
         for (const t of labels) t.setAttribute("x", px + 9 - shift);
 
         // hover
-        const onMove = (ev) => {
-            const [mx, my] = pointerIn(svg, ev);
+        const marks = [...shown.map((s) => s.mark), ...pg.children];
+        const readAt = ([mx, my]) => {
+            hideTip();
+            state.heatAt = [mx, my];
             let best = null, bd = 9 * 9;
             for (const s of shown) {
                 const d = (s.cx - mx) ** 2 + (s.cy - my) ** 2;
                 if (d < bd) { bd = d; best = s; }
             }
             if (best) {
-                const { p, v, mapV } = best;
+                const { p, cx, cy, v, mapV, mark } = best;
                 const res = Number.isFinite(v) && Number.isFinite(mapV) ? v - mapV : NaN;
+                el("svg:circle", { cx, cy, r: 8.5, class: "cmw-read cmw-read-back" }, svg);
+                el("svg:circle", { cx, cy, r: 8.5, class: "cmw-read" }, svg);
                 showTip(
-                    `<b>${escapeHtml(p.id)}</b> (measured)<br>`
-                    + `T<sub>evap</sub> ${fmt(p.T_evap_C, 2)} °C · T<sub>cond</sub> ${fmt(p.T_cond_C, 2)} °C<br>`
+                    `${rich(SYMBOL[q])} measured <b>${fmt(v)}</b>, map ${fmt(mapV)} (${fmtSigned(res)})<br>`
                     + `r<sub>p</sub> ${fmt(p.PR, 2)} · N ${fmt(p.N_rps, 0)} rev/s<br>`
-                    + `${rich(SYMBOL[q])}: measured <b>${fmt(v)}</b> · map ${fmt(mapV)}<br>`
-                    + `measured − map <b>${fmtSigned(res)}</b>`
-                    + `<div class="cmw-tip-note">Map evaluated at the point's own T<sub>evap</sub>.</div>`,
-                    ev.clientX, ev.clientY,
+                    + `T<sub>evap</sub> ${fmt(p.T_evap_C, 2)} °C · T<sub>cond</sub> ${fmt(p.T_cond_C, 2)} °C<br>`
+                    + escapeHtml(p.id),
+                    clientAt(svg, cx, cy), frame, marks.filter((other) => other !== mark),
                 );
                 return;
             }
-            if (mx < m.l || mx > W - m.r || my < m.t || my > H - m.b) { hideTip(); return; }
+            if (mx < m.l || mx > W - m.r || my < m.t || my > H - m.b) return;
             const r = x.invert(mx), N = y.invert(my);
             const e = evaluate(data, r, N, T);
+            const cross = `M${mx - 6},${my}h12M${mx},${my - 6}v12`;
+            el("svg:path", { d: cross, class: "cmw-read cmw-read-back" }, svg);
+            el("svg:path", { d: cross, class: "cmw-read" }, svg);
             showTip(
-                `r<sub>p</sub> ${fmt(r, 2)} · N ${fmt(N, 0)} rev/s · T<sub>evap</sub> ${fmtT(T)} °C<br>`
+                `r<sub>p</sub> ${fmt(r, 2)} · N ${fmt(N, 0)} rev/s<br>`
                 + QUANTITIES.map((k) => `${rich(SYMBOL[k])} ${k === q ? "<b>" + fmt(e[k]) + "</b>" : fmt(e[k])}`).join(" · ")
                 + (e.in_domain ? "" : `<div class="cmw-tip-out">Outside the measured data</div>`),
-                ev.clientX, ev.clientY,
+                clientAt(svg, mx, my), frame, marks,
             );
         };
-        follow(svg, onMove, hideTip);
+        follow(svg, (ev) => readAt(pointerIn(svg, ev)), hideTip);
+        if (state.heatAt) readAt(state.heatAt);
 
         // legend
         heatLegend.innerHTML = "";
@@ -681,43 +713,61 @@ export function mount(root, data) {
                 if (mx < m.l || mx > W - m.r) { dismiss(); return; }
                 state.hoverR = x.invert(mx);
                 drawCross();
-                const r = state.hoverR;
-                const inside = rr && r >= rr[0] && r <= rr[1];
-                const rows = SPEEDS.map((N, i) => {
-                    const v = evaluate(data, r, N, T)[q];
-                    return `<span class="cmw-tip-sw" style="background:${ramp[i]}"></span>N ${N}: <b>${fmt(v)}</b>`;
-                }).join("<br>");
-                showTip(
-                    `${rich(SYMBOL[q])} at r<sub>p</sub> ${fmt(r, 2)}, T<sub>evap</sub> ${fmtT(T)} °C<br>${rows}`
-                    + (inside ? "" : `<div class="cmw-tip-out">Outside the measured data</div>`),
-                    ev.clientX, ev.clientY,
-                );
             };
             follow(svg, onMove, dismiss);
         }
-        if (state.hoverR !== null) drawCross();
+        if (state.hoverR !== null) drawCross(); else writeValues();
     }
 
     function clearCross() {
         state.hoverR = null;
         for (const q of PANEL_ORDER) if (panels[q].cross) panels[q].cross.style.display = "none";
+        writeValues();
+        for (const number of grid.querySelectorAll(".cmw-under")) number.classList.remove("cmw-under");
     }
+
+    /** The value of each curve at the pressure ratio read, over its panel: in the drawing it would lie on the curves. */
+    function writeValues() {
+        for (const q of PANEL_ORDER) {
+            const { values, ramp } = panels[q];
+            if (!ramp) continue;
+            values.innerHTML = SPEEDS.map((N, i) => {
+                const v = state.hoverR === null ? null : evaluate(data, state.hoverR, N, state.T)[q];
+                return `<span style="border-color:${ramp[i]}">${N}<b>${fmt(v)}</b></span>`;
+            }).join("");
+        }
+    }
+
+    /** The line at the pressure ratio read, in all three panels. */
     function drawCross() {
-        const r = state.hoverR;
+        const r = state.hoverR, rr = rpRangeAt(data, state.T);
+        const outside = !rr || r < rr[0] || r > rr[1];
+        writeValues();
         for (const q of PANEL_ORDER) {
             const P = panels[q];
             if (!P.cross) continue;
             P.cross.innerHTML = "";
             P.cross.style.display = "";
-            const cx = P.x(r);
-            el("svg:line", { x1: cx, x2: cx, y1: P.m.t, y2: P.H - P.m.b, class: "cmw-cross-line" }, P.cross);
+            const cx = P.x(r), top = P.m.t, bottom = P.H - P.m.b;
+            el("svg:line", { x1: cx, x2: cx, y1: top, y2: bottom, class: "cmw-cross-line" }, P.cross);
             SPEEDS.forEach((N, i) => {
                 const v = evaluate(data, r, N, state.T)[q];
-                if (v === null) return;
-                const cy = P.y(v);
-                if (cy < P.m.t || cy > P.H - P.m.b) return;
+                const cy = v === null ? NaN : P.y(v);
+                if (!(cy >= top && cy <= bottom)) return;
                 el("svg:circle", { cx, cy, r: 3.2, fill: P.ramp[i], class: "cmw-cross-dot" }, P.cross);
             });
+            // The pressure ratio, in the row of the axis numbers.
+            const x = el("svg:text", {
+                y: bottom + 14, "text-anchor": "middle", class: `cmw-halo cmw-cross-at${outside ? " cmw-cross-out" : ""}`,
+            }, P.cross);
+            svgRich(x, `r_{p} ${fmt(r, 2)}${outside ? ", outside the data" : ""}`);
+            const half = x.getBBox().width / 2;
+            const middle = Math.max(P.m.l - 8 + half, Math.min(P.W - half, cx));
+            x.setAttribute("x", middle);
+            for (const number of P.svg.querySelectorAll(".cmw-axis-x")) {
+                const away = Math.abs(number.getAttribute("x") - middle) > half + number.getComputedTextLength() / 2 + 2;
+                number.classList.toggle("cmw-under", !away);
+            }
         }
     }
 
@@ -805,7 +855,8 @@ export function mount(root, data) {
             if (w !== lastW) { lastW = w; schedule(); }
         }).observe(root);
     }
-    document.fonts?.addEventListener("loadingdone", renderHeat);  // the label of the peak is measured in its font
+    // The label of the peak and a reading that stands are measured in their font.
+    document.fonts?.addEventListener("loadingdone", () => { renderHeat(); if (state.hoverR !== null) drawCross(); });
     const themeChanged = () => {
         const d = isDarkPage();
         if (d !== dark) { dark = d; schedule(); }

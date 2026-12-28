@@ -2039,15 +2039,17 @@ def compressor_map(page: Page, mobile: bool) -> None:
             assert abs(r_p / high - 1) < 0.03, (width, r_p, high)
         widget.get_by_role("radio").first.press("ArrowRight")
         expect(tip).to_be_hidden()  # it read another quantity
+        for quantity in ("eta_ov", "eta_v", "f_loss"):
+            choice = page.locator(f'.cmw-seg-item input[value="{quantity}"]')
+            choice.locator("..").click()  # the label: the input itself is not drawn
+            expect(choice).to_be_checked()
+            ticks = widget.locator(".cmw-colourbar svg text").evaluate_all(
+                "labels => labels.map(label => [Number(label.textContent), Number(label.getAttribute('x'))])"
+            )
+            (v0, x0), (v1, x1) = ticks[0], ticks[-1]
+            for value, x in ticks:
+                assert abs(x0 + (value - v0) * (x1 - x0) / (v1 - v0) - x) < 0.5, (quantity, ticks)
     page.set_viewport_size(usual)
-    for quantity in ("eta_ov", "eta_v", "f_loss"):
-        widget.locator(f'input[value="{quantity}"]').check(force=True)
-        ticks = widget.locator(".cmw-colourbar svg text").evaluate_all(
-            "labels => labels.map(label => [Number(label.textContent), Number(label.getAttribute('x'))])"
-        )
-        (v0, x0), (v1, x1) = ticks[0], ticks[-1]
-        for value, x in ticks:
-            assert abs(x0 + (value - v0) * (x1 - x0) / (v1 - v0) - x) < 0.5, (quantity, ticks)
 
 
 def failure_reasons(page: Page) -> None:

@@ -805,7 +805,7 @@ export function mount(root, data) {
             if (w !== lastW) { lastW = w; schedule(); }
         }).observe(root);
     }
-    document.fonts?.addEventListener("loadingdone", schedule);  // the label of the peak is measured in its font
+    document.fonts?.addEventListener("loadingdone", renderHeat);  // the label of the peak is measured in its font
     const themeChanged = () => {
         const d = isDarkPage();
         if (d !== dark) { dark = d; schedule(); }

@@ -187,9 +187,9 @@ Interactive map explorer
 Move the evaporating-temperature slider and watch :math:`\eta_v` and
 :math:`\eta_{ov}` shift while :math:`f_{loss}` stays put, then compare the
 maps with the measured points whose evaporating temperature lies within
-±2.5 K of the slider, drawn at their measured coordinates (the tooltip gives
-each point's residual against the map at its own temperature); the region
-outside the measured data is marked. The numbers shown are the raw map
+±2.5 K of the slider, drawn at their measured coordinates (pointing at one, or
+tapping it, gives its residual against the map at its own temperature); the
+region outside the measured data is marked. The numbers shown are the raw map
 values, before the range rule of the cycle (`Limits`_) is applied.
 
 .. raw:: html

@@ -104,8 +104,8 @@ written by Python `repr` round-trip (full precision). No NaN: a value that does 
    - `node` missing (3 and 4): skip with the reason **unless** `CI` is set, then fail. (GitHub-hosted Ubuntu runners
      ship `node`.)
 
-`scripts/check_docs_ui.py` (`compressor_map`) looks at the drawn widget at each width: the tables, the tooltips by mouse
-and by touch, the label of the peak and the colour bar.
+`scripts/check_docs_ui.py` (`compressor_map`) looks at the drawn widget at each width: the tables, what the
+pointer reads by mouse and by touch and where it is written, the label of the peak and the colour bar.
 
 ## Widget conventions (from the compressor-map deck rules, 2026-11-23)
 
@@ -120,6 +120,10 @@ and by touch, the label of the peak and the colour bar.
   (`D3_BUILD.md`); it lacks `contours` and the colour interpolators. Either extend the bundle by the
   documented procedure or draw those parts without D3.
 - Width: works from 320 px to the content column; no horizontal page scroll.
+- A reading never lays an opaque box over a drawing. In the heatmap it is text with a light edge around its letters,
+  inside the frame, on the side with the fewest measured points; the marks it still meets fade, and a cross or a ring
+  shows the place read. The values of the curves stand in a row over each panel, in all three at once, and the pressure
+  ratio read stands in the row of the axis numbers.
 - The tables under the drawings hold what the pointer reads, for a reader without one: the map at the edges and the
   middle of the domain for every drawn speed, and the measured points near the slider's temperature with their
   residuals. The first table evaluates the map at the coordinates it prints. The second evaluates it at the measured

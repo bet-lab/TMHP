@@ -1971,20 +1971,21 @@ def operating_map(page: Page, root: Path) -> None:
 
 def compressor_map(page: Page, mobile: bool) -> None:
     """The map explorer takes the edges of its data as inside, reads the place under the pointer also where the page
-    shrinks the drawing, keeps its labels in the drawing, and says in its tables what the pointer reads."""
+    shrinks the drawing, covers the drawing with no box, keeps its labels in it, and says in its tables what the
+    pointer reads."""
     from playwright.sync_api import expect
 
-    def reads(x: float, y: float) -> list[float]:
-        """The pressure ratio and, in the heat map, the speed the tooltip gives at a place of the window."""
+    def reads(x: float, y: float, text: Locator) -> list[float]:
+        """The pressure ratio and, in the heat map, the speed written at a place of the window."""
         page.keyboard.press("Escape")
-        expect(tip).to_be_hidden()
+        expect(text).to_be_hidden()
         if mobile:
             page.touchscreen.tap(x, y)  # the finger has lifted when the tooltip is read
         else:
             page.mouse.move(0, 0)
             page.mouse.move(x, y)
-        expect(tip).to_be_visible()
-        return [float(n) for n in re.findall(r"(?:r\s*p|N) (\d+(?:\.\d+)?)", tip.inner_text())]
+        expect(text).to_be_visible()
+        return [float(n) for n in re.findall(r"(?:r\s*p|N) (\d+(?:\.\d+)?)", text.text_content() or "")]
 
     usual = page.viewport_size
     assert usual
@@ -2028,15 +2029,26 @@ def compressor_map(page: Page, mobile: bool) -> None:
             (box["x"] + 1, box["y"] + 1, low, fast),
             (box["x"] + box["width"] - 1, box["y"] + box["height"] - 1, high, slow),
         ):
-            r_p, n = reads(x, y)
+            r_p, n = reads(x, y, tip)
             assert abs(r_p / ratio - 1) < 0.03 and abs(n - speed) < 2, (width, r_p, n, ratio, speed)
+            text_box, area = tip.bounding_box(), widget.locator(".cmw-heat .cmw-frame").bounding_box()
+            assert text_box and area
+            for side, size in (("x", "width"), ("y", "height")):
+                assert area[side] <= text_box[side], (width, text_box, area)
+                assert text_box[side] + text_box[size] <= area[side] + area[size], (width, text_box, area)
+        assert tip.evaluate("text => getComputedStyle(text).backgroundColor") == "rgba(0, 0, 0, 0)"
+        values = widget.locator(".cmw-values b")
         for panel in widget.locator(".cmw-panel svg").all():
             edge = panel.locator(".cmw-domain-v").last
             edge.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
             box = edge.bounding_box()
             assert box
-            r_p = reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)[0]
+            r_p = reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, panel.locator(".cmw-cross-at"))[0]
             assert abs(r_p / high - 1) < 0.03, (width, r_p, high)
+            expect(tip).to_be_hidden()  # the values of the curves stand over the panels, five in each
+            assert [0 < float(value) < 1.2 for value in values.all_text_contents()] == [True] * 15, (width, r_p)
+        page.keyboard.press("Escape")
+        expect(values).to_have_text(["—"] * 15)
         widget.get_by_role("radio").first.press("ArrowRight")
         expect(tip).to_be_hidden()  # it read another quantity
         for quantity in ("eta_ov", "eta_v", "f_loss"):

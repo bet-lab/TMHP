@@ -6,7 +6,7 @@
   "upper_c": 63.19217199163833,
   "volume_l": 100.0,
   "starts": 9,
-  "limited_steps": 419,
+  "limited_min": 53.3,
   "off_steps": 42,
   "unmet_kwh": 0.0,
   "totals": {
@@ -20649,7 +20649,7 @@
     "upper_c": 63.19217199163833,
     "volume_l": 1293.42019,
     "starts": 4,
-    "limited_steps": 442,
+    "limited_min": 200.6,
     "off_steps": 0,
     "unmet_kwh": 0.0,
     "totals": {

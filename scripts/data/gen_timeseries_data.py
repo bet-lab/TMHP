@@ -117,7 +117,9 @@ def _export_day(day: Day) -> dict:
         "upper_c": boiler.T_tank_w_upper_bound,
         "volume_l": round(float(day.draw_m3s.sum()) * DT_S * 1_000, 6),
         "starts": int(df["hp_starts [-]"].sum()),
-        "limited_steps": limits["limited_steps [-]"],
+        "limited_min": round(
+            float(df["runtime_fraction [-]"].where(df["capacity_clamped"] == "max").sum()) * DT_S / 60, 1
+        ),
         "off_steps": limits["off_steps [-]"],
         "unmet_kwh": service["Q_dhw_unmet [kWh]"],
         "totals": daily_totals(df),

@@ -102,7 +102,7 @@
         day.lower_c.toFixed(0) + "–" + day.upper_c.toFixed(0) + " °C");
       write("#day-energy", total.Q_ref_tank_kWh.toFixed(2) + " kWh heat · " +
         total.E_tot_kWh.toFixed(2) + " kWh electric · COP " + total.cop_sys_day.toFixed(2));
-      write("#day-diagnostics", day.starts + " starts · " + day.limited_steps + " min reduced · " +
+      write("#day-diagnostics", day.starts + " starts · " + day.limited_min.toFixed(0) + " min at reduced duty · " +
         day.off_steps + " min called but off · " + day.unmet_kwh.toFixed(2) + " kWh unmet");
       stack.replaceChildren();
       readouts = tracks.map(track => trace(day, track));

@@ -161,6 +161,13 @@ def test_the_path_of_the_charge(page: str) -> None:
     # Withheld in the coldest air: the end of the plain stop. At 7 degC the set point ends the charge.
     assert rows[0][1] == pytest.approx(rows[0][0], abs=1e-2) and rows[0][2] is None
     assert rows[7][1] == pytest.approx(charge_path.BOILER["T_tank_w_upper_bound"], abs=0.01)
+    # A charge that the speed floor ends is at the smallest duty there; one the plain stop ends, at the nameplate.
+    ends = {tuple(s["when"]): s["y"][0] for s in _figure("charge-path")["series"] if s["name"] == "End of the charge"}
+    for place, T0 in enumerate(charge_path.OUTDOOR_C):
+        if T0 != 0:
+            assert ends[place, 0] == pytest.approx(_value(nameplate), abs=0.01), T0
+        if T0 in (15, 35):
+            assert ends[place, 1] == pytest.approx(rows[T0][2], abs=0.01), T0
     table = _table(page, "Charging limit of the 15 kW R32 ASHPB")
     _quotes(table["35 °C"][1].removesuffix(" °C"), rows[35][1], "the charging limit at 35 degC")
 
@@ -271,6 +278,26 @@ def test_the_r32_charge_in_cold_air(page: str) -> None:
     assert run["run_s"] == 0.0 == run["heat_kWh"] and run["failures"] == {"discharge_temp_above_max"}
 
 
+def test_the_r32_charge_in_cold_air_with_the_dry_coil(page: str) -> None:
+    """The hour of the charge at the edges of the table that three steps at the stop give."""
+    rows, units, _ = _verdict_table(page)
+    ((held, unit),) = [
+        (cell, unit)
+        for cell, unit in zip(rows['withheld, ``"discharge_temperature"``'], units, strict=True)
+        if cell != "none"
+    ]
+    assert unit["ref"] == "R32"
+    ((coldest, *_, warmest),) = _degrees(held)
+    model = _boiler(**unit)
+    cut_out = condensing_tank_cutout(model)
+    for T0 in (coldest, warmest):
+        run = _hour(_boiler(**unit), 60.0, 50.0, float(T0))
+        assert run["T_max"] == pytest.approx(cut_out, abs=0.005) and run["withheld"] == {"discharge_temperature"}, T0
+    assert _hour(_boiler(**unit), 60.0, 50.0, warmest + 1.0)["T_max"] > cut_out + 2.0
+    colder = _hour(_boiler(**unit), 60.0, 50.0, coldest - 1.0)
+    assert colder["T_max"] < cut_out - 0.5 and colder["failures"] == {"discharge_temp_above_max"}
+
+
 def test_the_electricity_of_one_long_step(page: str) -> None:
     """Charges from 50 degC that run on the limit, in one step of an hour against 60 s steps."""
     start, long, least, most, short, more, hot, lower, upper = _read(
@@ -329,7 +356,7 @@ def test_the_chart_says_what_the_per_degree_tables_say(page: str) -> None:
     _, _, _, verdicts, _ = _air_table(page)
     tables = {f"ASHPB, {ref}": verdicts[ref] for ref in ("R290", "R32")}
     # The dry coil's table charges from below the cut-out: where no cycle gets there it has the ``failure_reason``, the
-    # chart, from above the cut-out, what withholds the charging.
+    # chart, from above the cut-out, what withholds the charging. At the ends of its bars the model says the same.
     rows, _, _ = _verdict_table(page)
     not_reached: dict[str, set[int]] = {}
     for column, ref in enumerate(("R290", "R32")):
@@ -347,7 +374,10 @@ def test_the_chart_says_what_the_per_degree_tables_say(page: str) -> None:
             if name in tables:
                 (found,) = [v for v, ranges in tables[name].items() if any(a <= degree <= b for a, b in ranges)]
                 if degree in not_reached.get(name, ()):
-                    assert reason is not None and found is not None, (name, degree)
+                    assert found is not None, (name, degree)
+                    if reason != degrees.get(degree - 1) or reason != degrees.get(degree + 1):
+                        ask = charge_verdicts.machine(tmhp.AirSourceHeatPumpBoiler, **charge_verdicts.AIR_UNITS[name])
+                        assert reason == ask(degree), (name, degree)
                 else:
                     assert reason == found, (name, degree)
             else:

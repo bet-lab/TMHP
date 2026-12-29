@@ -57,7 +57,9 @@ The measurements behind a change are in its issue or pull request, not here.
   that reaches the limit often solves more cycles, because the end of the
   charge depends on the source temperature. `condensing_limit_control="stop"`
   gives the earlier runs. The stratified and hybrid tanks of GSHPB keep
-  `"stop"`.
+  `"stop"`. `tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`
+  takes a fifth argument, `solve`, which the function `steady_cycle` of that
+  module returns.
 - `condensing_limit_control="reduce_duty"` charges at outdoor temperatures at
   which it was withheld ([#227](https://github.com/bet-lab/TMHP/issues/227)):
   the 15 kW R32 ASHPB at 84 % humidity at 2, 3 and 5 °C, and R410A at −9, −7

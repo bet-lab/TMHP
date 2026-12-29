@@ -144,11 +144,11 @@ the sum by the step duration once. A row's ``cop_sys [-]`` is defined
 only while the compressor runs. The cumulative ratio stays constant
 while the unit is off.
 
-In 347 minutes the compressor runs at the condensing limit
-(``capacity_binding="condensing_temperature"``), and in 72 minutes of the cold
-morning its discharge temperature reaches ``T_dis_max``
-(``"discharge_temperature"``). In 42 other minutes the thermostat calls for
-heat and no duty stays below that limit: the unit is off with
+In 347 of the one-minute steps the compressor runs at the condensing limit
+(``capacity_binding="condensing_temperature"``), in most of them for a part of
+the minute, and in 72 steps of the cold morning its discharge temperature
+reaches ``T_dis_max`` (``"discharge_temperature"``). In 42 other steps the
+thermostat calls for heat and no duty stays below that limit: the unit is off with
 ``failure_reason="discharge_temp_above_max"``, and the next step tries again.
 The other 1,398 rows report ``"none"``. The tank still meets the entire
 hot-water request, so unmet DHW heat is 0 kWh.

@@ -72,7 +72,10 @@ def test_widget_matches_every_minute_of_the_example(payload: dict, tutorial: dic
     assert data["limit"].fillna("").tolist() == df["capacity_binding"].fillna("").tolist()
     # The default charges on at the condensing limit; in the cold morning the discharge limit holds the duty or
     # stops the unit.
-    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 419
+    assert df.attrs["operating_limits"]["limited_steps [-]"] == 419
+    # The time at reduced duty is not the number of steps with one: in most of them the compressor runs a part.
+    reduced = df["runtime_fraction [-]"][df["capacity_clamped"] == "max"]
+    assert payload["limited_min"] == pytest.approx(reduced.sum(), abs=0.051) and reduced.sum() < 60.0
     assert set(df["capacity_binding"].dropna()) == {"condensing_temperature", "discharge_temperature"}
     assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 42
     assert set(df["failure_reason"]) == {"none", "discharge_temp_above_max"}
@@ -134,10 +137,12 @@ def test_the_page_tells_the_day_the_code_runs(tutorial: dict) -> None:
     # The rows that count as limited: the hold at the stop carries the binding on a row without heat too.
     bindings = df.attrs["operating_limits"]["limited_bindings"]
     limited = {name: row["steps [-]"] for name, row in bindings.items()}
-    assert f"In {limited['condensing_temperature']} minutes the compressor runs at the condensing limit" in flat
-    assert f"in {limited['discharge_temperature']} minutes of the cold morning its discharge" in flat
+    assert f"In {limited['condensing_temperature']} of the one-minute steps the compressor runs at the" in flat
+    held = run[(df["capacity_binding"] == "condensing_temperature") & (run > 0.0)]
+    assert (held < 1.0).mean() > 0.5 and "in most of them for a part of the minute" in flat
+    assert f"in {limited['discharge_temperature']} steps of the cold morning its discharge" in flat
     assert df.index[df["capacity_binding"] == "discharge_temperature"].max() < 720
-    assert f"In {off} other minutes the thermostat calls" in flat
+    assert f"In {off} other steps the thermostat calls" in flat
     assert f"The other {len(df) - off:,} rows report" in flat
 
 

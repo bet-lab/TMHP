@@ -125,7 +125,7 @@ def build() -> dict[str, Any]:
     limits: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
     rows = []
-    ways = ("with a dry suction", "with a cooled suction")
+    ways = ("Dry suction", "Cooled suction")
     for i, ref in enumerate(REFRIGERANTS):
         models = [tmhp.AirSourceHeatPumpBoiler(ref=ref, x_suction_min=floor) for floor in SUCTION.values()]
         limit = models[0].T_dis_max

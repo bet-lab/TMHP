@@ -310,6 +310,7 @@ SOUGHT = {
     "part load": "validation/part-load",
     "COP": "results/result-keys",
     "compressor": "concepts/shared/compressor",
+    "efficiency map": "concepts/compressor-efficiency",
     "FMU": "integrations/fmu",
     "EnergyPlus": "integrations/energyplus-python",
 }
@@ -598,6 +599,7 @@ RENAMED_HEADINGS = (
     ("validation/part-load.html", "two-different-curves", "What the curves show"),
     ("validation/part-load.html", "panel-a-fixed-temperatures", "What the curves show"),
     ("validation/part-load.html", "panel-b-the-certification-trajectory", "Against certified units"),
+    ("validation/compressor-maps.html", "compressor-efficiency-maps", "Compressor map fit and scores"),
     ("api/models/ashpb.html", "air-source-boiler-api-ashpb", "ASHPB API"),
     ("api/models/gshpb.html", "ground-source-boiler-api-gshpb", "GSHPB API"),
     ("api/models/wshpb.html", "water-source-boiler-api-wshpb", "WSHPB API"),
@@ -1967,6 +1969,176 @@ def operating_map(page: Page, root: Path) -> None:
     expect(page).to_have_url(BASE + "results/operating-limits.html#binding-compressor")
 
 
+def compressor_map(page: Page, mobile: bool) -> None:
+    """The map explorer takes the edges of its data as inside, reads the place under the pointer also where the page
+    shrinks the drawing, covers the drawing with no box, keeps its labels in it, and says in its tables what the
+    pointer reads."""
+    from playwright.sync_api import expect
+
+    def reads(x: float, y: float, text: Locator) -> list[float]:
+        """The pressure ratio and, in the heat map, the speed written at a place of the window."""
+        page.keyboard.press("Escape")
+        expect(text).to_be_hidden()
+        if mobile:
+            page.touchscreen.tap(x, y)  # the finger has lifted when the tooltip is read
+        else:
+            page.mouse.move(0, 0)
+            page.mouse.move(x, y)
+        expect(text).to_be_visible()
+        return [float(n) for n in re.findall(r"(?:r\s*p|N) (\d+(?:\.\d+)?)", text.text_content() or "")]
+
+    usual = page.viewport_size
+    assert usual
+    for width in (usual["width"], 320):  # at 320 px the heat map is wider than its box
+        page.set_viewport_size({"width": width, "height": usual["height"]})
+        page.goto(BASE + "concepts/compressor-efficiency.html")
+        widget = page.locator("#cmwRoot.cmw-ready")
+        expect(widget).to_be_visible()
+        page.evaluate("document.fonts.ready")
+        tip, slider = widget.locator(".cmw-tip"), widget.get_by_role("slider")
+        measured = 0
+        for temperature in range(-30, 26, 5):
+            slider.fill(str(temperature))
+            # Five speeds at the low edge of the data, in its middle and at the high edge; then the peak.
+            inside = widget.locator(".cmw-table").first.locator("tbody td:last-child").all_text_contents()
+            assert len(inside) == 16 and inside[:15] == ["yes"] * 15, (temperature, inside)
+            # The measured points shown are in a table of their own. Some temperatures have none within 2.5 K.
+            shown = widget.locator(".cmw-pt").count()
+            assert widget.locator(".cmw-table:nth-of-type(2) tbody tr").count() == shown, (temperature, shown)
+            measured += shown
+            frame, *label = widget.locator(".cmw-heat .cmw-frame, .cmw-peak text").evaluate_all(
+                "marks => marks.map(mark => { const box = mark.getBoundingClientRect(); return [box.left, box.right]; })"
+            )
+            for left, right in label:  # one line, or two where a phone has no room
+                assert frame[0] - 1 <= left and right <= frame[1] + 1, (width, temperature, frame, label)
+            assert label
+        assert measured > 100, measured  # of the 134 points
+        slider.fill("0")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+
+        # A measured point: the reading is its row of the table, clear of the point, and fades the points it lies over.
+        slider.fill("-30")
+        rows = widget.locator(".cmw-table").last.locator("tbody tr").all()
+        assert len(rows) == widget.locator(".cmw-pt").count() > 10
+        widget.locator(".cmw-heat").evaluate("mark => mark.scrollIntoView({ block: 'center' })")
+        for row, point in zip(rows, widget.locator(".cmw-pt").all(), strict=True):
+            box = point.bounding_box()
+            assert box
+            reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, tip)
+            found = re.search(r"measured (\S+), map (\S+) \((\S+)\)", tip.inner_text())
+            assert found and list(found.groups()) == row.locator("td").all_text_contents()[3:], (
+                width,
+                tip.inner_text(),
+            )
+            assert point.evaluate("mark => !mark.closest('.cmw-under')"), (width, tip.inner_text())
+            under = tip.evaluate("""text => {
+                const t = text.getBoundingClientRect();
+                return [...document.querySelectorAll('.cmw-measured > g')].map(mark => {
+                    const m = mark.getBoundingClientRect();
+                    return [Math.min(t.right - m.left, m.right - t.left, t.bottom - m.top, m.bottom - t.top),
+                            Number(getComputedStyle(mark).opacity) < 0.5];
+                });
+            }""")
+            # How far each point reaches into the text; one that only touches it may go either way.
+            assert all(faded == (depth > 0) for depth, faded in under if abs(depth) > 1), (
+                width,
+                tip.inner_text(),
+                under,
+            )
+        # A font that arrives can move the drawing: the map is drawn again, and the reading at its place in it.
+        text = tip.inner_text()
+        moved = widget.locator(".cmw-heat").evaluate("""heat => {
+            const top = selector => document.querySelector(selector).getBoundingClientRect().top;
+            const depth = () => top('.cmw-tip') - top('.cmw-heat .cmw-frame'), before = depth();
+            const arrives = margin => {
+                heat.style.marginTop = margin;
+                document.fonts.dispatchEvent(new Event('loadingdone'));
+                return depth() - before;
+            };
+            return [arrives('18px'), arrives('')];
+        }""")
+        assert all(abs(by) < 1 for by in moved), (width, moved)
+        expect(tip).to_have_text(text, use_inner_text=True)
+        expect(widget.locator(".cmw-read")).to_have_count(2)
+        slider.fill("0")
+
+        widget.get_by_role("checkbox").uncheck()  # a measured point near a corner would take the tooltip
+        text = widget.locator(".cmw-status").inner_text()
+        found = re.search(r"([\d.]+)–([\d.]+) at .*N (\d+)–(\d+) rev/s", text)
+        assert found, text
+        low, high, slow, fast = map(float, found.groups())
+        domain = widget.locator(".cmw-heat .cmw-domain")
+        domain.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
+        box = domain.bounding_box()
+        assert box
+        for x, y, ratio, speed in (
+            (box["x"] + 1, box["y"] + 1, low, fast),
+            (box["x"] + box["width"] - 1, box["y"] + box["height"] - 1, high, slow),
+        ):
+            r_p, n = reads(x, y, tip)
+            assert abs(r_p / ratio - 1) < 0.03 and abs(n - speed) < 2, (width, r_p, n, ratio, speed)
+            text_box, area = tip.bounding_box(), widget.locator(".cmw-heat .cmw-frame").bounding_box()
+            assert text_box and area
+            for side, size in (("x", "width"), ("y", "height")):
+                assert area[side] <= text_box[side], (width, text_box, area)
+                assert text_box[side] + text_box[size] <= area[side] + area[size], (width, text_box, area)
+        assert tip.evaluate("text => getComputedStyle(text).backgroundColor") == "rgba(0, 0, 0, 0)"
+        values = widget.locator(".cmw-values b")
+        table = widget.locator(".cmw-table").first
+        symbols = table.locator("thead th").all_text_contents()
+        at_high = [row.locator("td").all_text_contents() for row in table.locator("tbody tr").all()[10:15]]
+        expected = [
+            float(row[symbols.index(title[title.index("(") + 1 : -1])])
+            for title in widget.locator(".cmw-panel-title").all_text_contents()
+            for row in at_high
+        ]
+        for panel in widget.locator(".cmw-panel .cmw-plot svg").all():
+            edge = panel.locator(".cmw-domain-v").last
+            edge.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
+            box = edge.bounding_box()
+            assert box
+            r_p = reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, panel.locator(".cmw-cross-at"))[0]
+            assert abs(r_p / high - 1) < 0.03, (width, r_p, high)
+            expect(tip).to_be_hidden()  # the values of the curves stand over the panels, five in each
+            shown_values = [float(value) for value in values.all_text_contents()]
+            assert all(abs(a - b) < 0.01 for a, b in zip(shown_values, expected, strict=True)), (shown_values, expected)
+            # The pressure ratio stands under the frame, inside the drawing, and no number of the axis shows through it.
+            # It is measured in its font: one that arrives puts it back in its place.
+            place, bottom, edges, numbers = panel.evaluate("""drawing => {
+                drawing.querySelector('.cmw-cross-at').setAttribute('x', 0);
+                document.fonts.dispatchEvent(new Event('loadingdone'));
+                const box = mark => mark.getBoundingClientRect(), at = box(drawing.querySelector('.cmw-cross-at'));
+                return [[at.left, at.right, at.top], box(drawing.querySelector('.cmw-frame')).bottom,
+                        [box(drawing).left, box(drawing).right],
+                        [...drawing.querySelectorAll('.cmw-axis-x')].filter(n => getComputedStyle(n).visibility === 'visible')
+                            .map(n => [box(n).left, box(n).right])];
+            }""")
+            assert place[2] >= bottom - 2 and numbers, (width, place, bottom, numbers)
+            assert edges[0] - 1 <= place[0] and place[1] <= edges[1] + 1, (width, place, edges)
+            assert all(right <= place[0] or left >= place[1] for left, right in numbers), (width, place, numbers)
+        page.keyboard.press("Escape")
+        expect(values).to_have_text(["—"] * 15)
+        expect(widget.locator(".cmw-under")).to_have_count(0)
+        domain.evaluate("mark => mark.scrollIntoView({ block: 'center' })")
+        box = domain.bounding_box()
+        assert box
+        reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, tip)
+        widget.get_by_role("radio").first.press("ArrowRight")
+        expect(tip).to_be_hidden()  # it read another quantity
+        expect(widget.locator(".cmw-read, .cmw-under")).to_have_count(0)
+        for quantity in ("eta_ov", "eta_v", "f_loss"):
+            choice = page.locator(f'.cmw-seg-item input[value="{quantity}"]')
+            choice.locator("..").click()  # the label: the input itself is not drawn
+            expect(choice).to_be_checked()
+            ticks = widget.locator(".cmw-colourbar svg text").evaluate_all(
+                "labels => labels.map(label => [Number(label.textContent), Number(label.getAttribute('x'))])"
+            )
+            (v0, x0), (v1, x1) = ticks[0], ticks[-1]
+            for value, x in ticks:
+                assert abs(x0 + (value - v0) * (x1 - x0) / (v1 - v0) - x) < 0.5, (quantity, ticks)
+    page.set_viewport_size(usual)
+
+
 def failure_reasons(page: Page) -> None:
     """Keep the reason, its explanation and the link to its entry in sync with browser history."""
     from playwright.sync_api import expect
@@ -2422,6 +2594,7 @@ def check(browser: Browser, root: Path, width: int) -> None:
         line_breaks(page, root)
         late_charts(page)
         operating_map(page, root)
+        compressor_map(page, mobile)
         failure_reasons(page)
         validation(page, root)
         catalogue_filters(page)

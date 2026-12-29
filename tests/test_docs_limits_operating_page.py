@@ -1727,7 +1727,7 @@ def test_an_air_source_case_of_the_list(charging: str, item: str, index: int) ->
     _quotes(knee_kW, cycle["Q_ref_tank [W]"] / 1000.0, "duty the cycle delivers at the knee")
     # The compressor runs to the nameplate cut-out and holds the tank there.
     _quotes(tank, float(df["T_tank_w [°C]"].max()), f"tank, {dt:g} s steps")
-    assert float(df["T_tank_w [°C]"].max()) == pytest.approx(condensing_tank_cutout(model), abs=0.01)
+    assert float(df["T_tank_w [°C]"].max()) == pytest.approx(condensing_tank_cutout(model), abs=0.005)
     assert "condensing_limit" in set(df["hp_stop_reason"].dropna())
     _quotes(heat, _kwh(df, "Q_ref_tank [W]", dt), f"heat, {dt:g} s steps")
     _quotes(electricity, _kwh(df, "E_tot [W]", dt), f"electricity, {dt:g} s steps")

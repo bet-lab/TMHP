@@ -34,29 +34,41 @@ LIMITS = {
 
 @dataclass(frozen=True)
 class Point:
-    """One tank temperature: the state of the compressor, and the step that holds the limit.
+    """One tank temperature: the state of the compressor, and the steps taken there.
 
-    The steps are 0 none, 1 less superheat, 2 wet suction, 3 a smaller duty, 4 off.
+    ``cooling`` is how far the suction is cooled: 0 not at all, 1 less superheat, 2 wet. A smaller duty is a step of
+    its own, because another limit can hold it whatever the suction is.
     """
 
     tank: float
-    step: int
+    runs: bool
+    cooling: int
     discharge: float
     superheat: float
     quality: float
     kW: float
     held: str | None
 
+    @property
+    def state(self) -> tuple[bool, int, bool]:
+        """What changes from one step to the next."""
+        return self.runs, self.cooling, self.held is not None
+
+    def taken(self, step: int) -> bool:
+        """Whether step 1 (less superheat), 2 (wet suction) or 3 (a smaller duty) is taken here."""
+        return self.held is not None if step == 3 else self.cooling >= step
+
 
 def solve(model: tmhp.AirSourceHeatPumpBoiler, outdoor: float, tank: float) -> Point:
     row = model.analyze_steady(T_tank_w=tank, T0=outdoor, Q_ref_tank=REQUEST_W)
     kW = float(row["Q_ref_tank [W]"]) / 1000
     if not row["hp_is_on"] or row["failure_reason"] != "none":
-        return Point(tank, 4, *[float("nan")] * 3, 0.0, str(row["failure_reason"]))
+        return Point(tank, False, 0, *[float("nan")] * 3, 0.0, None)
     quality = float(row["quality_ref_cmp_in [-]"])
     held = str(row["capacity_binding"]) if row["capacity_clamped"] == "max" else None
-    step = 3 if held else 2 if quality < 1 else 1 if row["discharge_control"] else 0
-    return Point(tank, step, float(row["T_ref_cmp_out [°C]"]), float(row["dT_ref_superheat [K]"]), quality, kW, held)
+    cooling = 2 if quality < 1 else 1 if row["discharge_control"] else 0
+    gas, superheat = float(row["T_ref_cmp_out [°C]"]), float(row["dT_ref_superheat [K]"])
+    return Point(tank, True, cooling, gas, superheat, quality, kW, held)
 
 
 def warm(model: tmhp.AirSourceHeatPumpBoiler, outdoor: float) -> list[Point]:
@@ -66,16 +78,16 @@ def warm(model: tmhp.AirSourceHeatPumpBoiler, outdoor: float) -> list[Point]:
     points = [coarse[0]]
     for upper in coarse[1:]:
         lower = points[-1]
-        while lower.step != upper.step:
+        while lower.state != upper.state:
             a, b = lower, upper
             while b.tank - a.tank > EDGE_K:
                 middle = solve(model, outdoor, (a.tank + b.tank) / 2)
-                a, b = (middle, b) if middle.step == lower.step else (a, middle)
+                a, b = (middle, b) if middle.state == lower.state else (a, middle)
             points += [a, b] if a is not lower else [b]
             lower = b
         points.append(upper)
     points = sorted({point.tank: point for point in points}.values(), key=lambda point: point.tank)
-    off = next((i for i, point in enumerate(points) if point.step == 4), len(points))
+    off = next((i for i, point in enumerate(points) if not point.runs), len(points))
     return points[:off]
 
 
@@ -97,7 +109,7 @@ def free(ref: str, outdoor: float) -> tuple[list[float], list[float]]:
     tank = TANK_C[0]
     while tank <= TANK_C[1]:
         point = solve(model, outdoor, tank)
-        if point.step == 4 or point.discharge > TOP_C:
+        if not point.runs or point.discharge > TOP_C:
             break
         tanks.append(tank)
         values.append(point.discharge)
@@ -166,7 +178,7 @@ def build() -> dict[str, Any]:
                 )
                 starts = {}
                 for step in (1, 2, 3):
-                    inside = [point.tank for point in points if point.step == step]
+                    inside = [point.tank for point in points if point.taken(step)]
                     if inside:
                         starts[step] = inside[0]
                         if inside[0] > TANK_C[0]:
@@ -194,7 +206,7 @@ def build() -> dict[str, Any]:
                 )
     return {
         "x": {"name": "Tank water", "unit": "°C", "digits": 0, "domain": list(TANK_C), "ticks": [20, 30, 40, 50, 60]},
-        "at": 45,
+        "at": 38,
         "choices": [
             {"name": "Refrigerant", "options": list(REFRIGERANTS), "at": 1},
             {"name": "Outdoor air", "options": ["0 °C", "−15 °C"], "at": 1},

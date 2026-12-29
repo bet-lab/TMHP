@@ -170,7 +170,7 @@ def test_no_solve_enters_catch_warnings_or_redirects_stdout(monkeypatch: pytest.
     watch(warnings, "catch_warnings")
     watch(contextlib, "redirect_stdout")
     air = tmhp.AirSourceHeatPumpBoiler()
-    assert air.analyze_steady(65.0, -20.0, 20000.0)["capacity_clamped"] == "max"
+    assert air.analyze_steady(65.0, -10.0, 20000.0)["capacity_clamped"] == "max"
     ground = tmhp.GroundSourceHeatPumpBoiler()  # its constructor builds the borehole's dynamic response
     assert ground.analyze_steady(65.0, -6.0, 15000.0, -6.0)["capacity_binding"] == "source_fluid_freezing"
     ground.analyze_dynamic(1200, 600, 40.0, np.zeros(2), np.zeros(2))  # solves the tank balance

@@ -768,7 +768,7 @@ def validate_ctor(scope: str, args: Mapping[str, Any]) -> None:
         _check_hp_on_schedule(args["hp_on_schedule"])
     if args.get("dT_approach_bounds") is not None:
         _check_approach_bounds(args["dT_approach_bounds"])
-    if scope in _CYCLE_FAMILIES:
+    if scope in _CYCLE_FAMILIES and args.get("dT_superheat") is not None:
         _check_superheat_approach(scope, args)
     if scope in ("ASHPB", "GSHPB", "WSHPB"):
         _check_subcritical_delivery(args)

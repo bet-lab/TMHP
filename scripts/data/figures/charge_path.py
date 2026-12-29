@@ -13,7 +13,7 @@ from tmhp.compressor_envelope import condensing_tank_cutout, condensing_tank_rea
 
 #: R32, because its limit lies inside the usual tank temperatures.
 BOILER: dict[str, Any] = {"ref": "R32", "T_tank_w_lower_bound": 60.0, "T_tank_w_upper_bound": 63.0}
-OUTDOOR_C = (-3, 7, 15, 35)
+OUTDOOR_C = (0, 7, 15, 35)
 CONTROLS = ("stop", "reduce_duty")
 START_C, STEP_S, MINUTES = 52.0, 15, 15
 TOP_KW = 17.5

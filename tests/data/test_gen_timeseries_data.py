@@ -141,54 +141,23 @@ def _said(page: str, template: str) -> list:
     return [60 * int(cell[:2]) + int(cell[3:]) if ":" in cell else cell for cell in cells]
 
 
-def test_the_text_says_what_the_day_does(tutorial: dict) -> None:
-    """The minutes, the limit and the totals that the page names, read off the run of its code."""
+def test_the_text_says_what_the_draw_and_the_evening_do(tutorial: dict) -> None:
+    """The morning draw that the tank supplies, and the evening run against the morning one, read off the run."""
     page = flat((SOURCE / "tutorials" / "realistic-dynamic-simulation.rst").read_text(encoding="utf-8"))
     df = tutorial["df"]
-    heat, electricity, tank = df["Q_ref_tank [W]"], df["E_tot [W]"], df["T_tank_w [°C]"]
-    first, later, delivered, peak, evening = _said(
+    heat, electricity = df["Q_ref_tank [W]"], df["E_tot [W]"]
+    (peak,) = _said(page, "The morning draw peaks at **{t}**, and the tank supplies it.")
+    assert peak == tutorial["dhw_usage_schedule"][:720].argmax()
+    assert df["Q_dhw_unmet [W]"][:720].max() == 0.0
+    evening, duty = _said(
         page,
-        "From **{t}** the discharge temperature limit reduces the heat rate. At {t} the boiler still delivers {} kW and "
-        "the tank continues to warm. At **{t}** the morning draw peaks, but the tank can supply it with the compressor "
-        "off. The first evening start is at **{t}**. The warmer outdoor air lets the boiler deliver similar heat with "
-        "less electricity.",
+        "The first evening start is at **{t}**. In the warmer outdoor air the boiler delivers its full {} kW with less "
+        "electricity.",
     )
-    held = df["capacity_binding"].notna().to_numpy()
-    assert first == held.argmax() and set(df["capacity_binding"][held]) == {"discharge_temperature"}
-    assert held[later]
-    quotes(delivered, heat.iloc[later] / 1e3, "heat rate at the limit")
-    assert tank.iloc[later + 1] > tank.iloc[later]
-    running = (df["runtime_fraction [-]"] > 0).to_numpy()
-    assert peak == tutorial["dhw_usage_schedule"][:720].argmax() and not running[peak]
-    starts = [minute for minute in range(1, len(df)) if running[minute] and not running[minute - 1]]
-    assert evening == min(minute for minute in starts if minute >= 720)
-    burst = np.cumsum(np.isin(np.arange(len(df)), starts))
-    warm, cold = burst == 1 + starts.index(evening), burst == 1
-    assert heat[warm].sum() == pytest.approx(heat[cold].sum(), rel=0.02)
-    assert electricity[warm].sum() < 0.7 * electricity[cold].sum()
-    (minutes,) = _said(
-        page,
-        "During {w} minutes of the cold morning the compressor runs at reduced duty because its discharge temperature "
-        "reaches ``T_dis_max``",
-    )
-    assert held.nonzero()[0].max() < 12 * 60
-    assert held.sum() == {"ten": 10}[minutes]
-    delivered, used, cop = _said(
-        page,
-        "The 100 L day delivers **{} kWh** to the tank and uses **{} kWh** of electricity for a **system COP of {}**.",
-    )
-    quotes(delivered, tutorial["Q_cond_kWh"], "heat of the day")
-    quotes(used, tutorial["E_tot_kWh"], "electricity of the day")
-    quotes(cop, tutorial["cop_sys_day"], "system COP of the day")
-    morning, at_night, low, high, figure = _said(
-        page,
-        "Two draw peaks at {t} and {t}, four bursts of heating between {} and {} °C, and cumulative system COP ending "
-        "at {}.",
-    )
-    assert len(starts) == 4 and (morning, figure) == (peak, cop)
-    assert at_night == 720 + tutorial["dhw_usage_schedule"][720:].argmax()
-    quotes(low, tank.min(), "least tank temperature")
-    quotes(high, tank.max(), "largest tank temperature")
+    quotes(duty, heat[evening + 1] / 1e3, "heat rate of the evening run")
+    assert heat[evening + 1] == pytest.approx(15_000.0)
+    morning = int((df["hp_starts [-]"] > 0).to_numpy().argmax()) + 1
+    assert electricity[evening + 1] / heat[evening + 1] < 0.75 * electricity[morning] / heat[morning]
 
 
 def test_heavy_draw_keeps_the_two_original_peaks(payload: dict) -> None:

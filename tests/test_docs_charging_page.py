@@ -158,7 +158,7 @@ def test_the_path_of_the_charge(page: str) -> None:
     _quotes(floor, smallest, "the smallest duty")
     assert _boiler(ref="R32").hp_capacity == 1000.0 * _value(nameplate)
     # Withheld in the coldest air: the end of the plain stop. At 7 degC the set point ends the charge.
-    assert rows[-3][1] == pytest.approx(rows[-3][0], abs=1e-2) and rows[-3][2] is None
+    assert rows[0][1] == pytest.approx(rows[0][0], abs=1e-2) and rows[0][2] is None
     assert rows[7][1] == pytest.approx(charge_path.BOILER["T_tank_w_upper_bound"], abs=0.01)
     table = _table(page, "Charging limit of the 15 kW R32 ASHPB")
     _quotes(table["35 °C"][1].removesuffix(" °C"), rows[35][1], "the charging limit at 35 degC")

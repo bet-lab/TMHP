@@ -509,7 +509,9 @@ are, so the call for heat stands and is not met until the source changes.
    ``failure_reason == "pr_above_max"`` and no ``reduced_duty_withheld``; a tank above it, where
    the compressor stays off while the call stands, has ``reduced_duty_withheld == "pr_above_max"``.
    (For the R32 unit at −19 °C it is ``"discharge_temp_above_max"``: the check starts at a tank colder
-   than the stop, where that limit refuses the cycle first.)
+   than the stop, where that limit refuses the cycle first.) At −3 and −2 °C the R32 unit's first cycle of
+   the check still runs, held below the nameplate duty, and for a tank above the stop the key is
+   ``"discharge_temperature"``.
 
    .. list-table:: The 8 kW R290 WSHPB and GSHPB
       :name: charging-verdicts-wshpb-gshpb

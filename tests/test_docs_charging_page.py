@@ -585,3 +585,22 @@ def test_where_no_cycle_runs_the_tank_side_of_the_stop_decides_the_label(page: s
             if other:
                 met.add(T0)
     assert met == {other_T0}
+
+
+def test_a_check_that_starts_below_the_stop_names_the_limit_it_meets_there(page: str) -> None:
+    """The dry-coil R32 unit where no cycle runs at the stop and one runs, held, at the colder tank the check starts at."""
+    *degrees, ref, key = _read(
+        page,
+        "At {} and {} °C the {w} unit's first cycle of the check still runs, held below the nameplate duty, and for a tank "
+        'above the stop the key is ``"{w}"``.',
+    )
+    rows, units, _ = _verdict_table(page)
+    (column,) = [i for i, unit in enumerate(units) if unit["ref"] == ref]
+    model, (no_run,) = _boiler(**units[column]), _degrees(rows['no run (``"discharge_temp_above_max"``)'][column])
+    cutout = condensing_tank_cutout(model)
+    named = {}
+    for T0 in no_run[-3:]:
+        df = model.analyze_dynamic(180.0, 60.0, cutout + 0.5, np.zeros(3), np.full(3, float(T0)))
+        assert df["Q_ref_tank [W]"].sum() == 0.0, T0
+        (named[T0],) = set(df["reduced_duty_withheld"].dropna())
+    assert [T0 for T0, value in named.items() if value == key] == [_whole(T0) for T0 in degrees] == no_run[-2:]

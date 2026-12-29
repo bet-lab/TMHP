@@ -830,7 +830,7 @@ def smallest_duty_on_condensing_limit(
     of the stored water (:data:`tmhp.dynamic_context.T_WATER_BOIL_C`, the
     upper end of the tank temperatures the models accept). A refrigerant
     whose limit lies high enough (R600a with ``T_cond_max`` above about
-    101 °C, in outdoor air of 12 °C) meets its smallest duty above 100 °C; the
+    101.5 °C, in outdoor air of 12 °C) meets its smallest duty above 100 °C; the
     duty returned is then the one at 100 °C, the tank temperature it gives
     (``T_reach - duty / K_tank_hx``) is above the boiling point, and the
     boiling cut-out, not the condensing limit, ends the charge.

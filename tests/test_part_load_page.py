@@ -300,6 +300,19 @@ def _shape(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
     }
 
 
+def test_every_curve_peaks_above_the_speed_floor_and_ends_on_it(figure, sweep: pd.DataFrame) -> None:
+    """The end of each curve is the compressor at its lowest speed with the outdoor fan at its smallest airflow."""
+    for t_outdoor, lwt in CONDITIONS:
+        curve, shape = _curve(sweep, t_outdoor, lwt), _shape(sweep, t_outdoor, lwt)
+        assert not shape["peak_is_floor"] and shape["falls_after_peak"], (t_outdoor, lwt)
+        # The least duty a request below the end names moves with the entering water of that request.
+        assert curve["below"] == pytest.approx(curve["q_min"], rel=3e-3), (t_outdoor, lwt)
+        model = figure._model()
+        end, _ = figure.solve_at_leaving_water(model, t_outdoor, lwt, curve["q_floor_request"], figure.WATER_FLOW_KG_S)
+        assert end["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=2e-3), (t_outdoor, lwt)
+        assert end["dV_ou_a [m3/s]"] <= model.dV_fan_a_min * 1.01, (t_outdoor, lwt)
+
+
 def _smallest_approach_pct(figure, t_outdoor: float, lwt: float, fractions: tuple[float, ...]) -> tuple[float, float]:
     """The largest of the sweep's shares of the maximum at which the outdoor coil runs at the smallest approach the
     superheat admits [%], and that approach [K]; every smaller share given runs there too."""

@@ -110,11 +110,11 @@ def test_two_threads_in_one_heat_pump_get_the_sequential_results(cooled: dict[st
     expected = [solve(tmhp.AirSourceHeatPump(**cooled), T0) for T0 in outdoor]
     assert all(row["discharge_control"] == bool(cooled) for row in expected)
     shared = tmhp.AirSourceHeatPump(**cooled)
-    settings = (shared.dT_superheat, shared._x_suction)
+    settings = (shared.dT_superheat, shared._superheat_held, shared._x_suction)
     with ThreadPoolExecutor(2) as pool:
         rows = list(pool.map(lambda T0: solve(shared, T0), outdoor))
     pd.testing.assert_frame_equal(pd.DataFrame(rows), pd.DataFrame(expected), check_exact=True)
-    assert (shared.dT_superheat, shared._x_suction) == settings
+    assert (shared.dT_superheat, shared._superheat_held, shared._x_suction) == settings
 
 
 def test_two_threads_in_one_solar_boiler_get_the_sequential_runs() -> None:

@@ -1905,16 +1905,23 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
             return value is None and shown == "–"
         return abs(float(digits) - value) <= 0.501 * 10.0 ** -len(digits.partition(".")[2])
 
-    def spans(words: str, at: float, runs: list[dict[str, Any]], top: float) -> bool:
-        """Whether a sentence gives the least and the largest duty at a temperature; the axis can end below the largest."""
-        place = f" At {at:.0f} °C it runs ".replace("-", "−")
-        if not runs:
+    def spans(words: str, column: dict[str, Any], top: float) -> bool:
+        """Whether a sentence gives the least and the largest duty at a temperature; the axis can end below the largest.
+
+        Where no request is met, a larger one can still come down to a duty the machine runs at.
+        """
+        place = f" At {column['at']:.0f} °C it runs ".replace("-", "−")
+        runs, held = column["runs"], [kW for less in column["held"] for kW in less["kW"]]
+        if not runs and not held:
             return words == place + "at no duty."
-        least, largest = runs[0]["kW"][0], runs[-1]["kW"][1]
+        least, largest = (runs[0]["kW"][0], runs[-1]["kW"][1]) if runs else (min(held), max(held))
+        only = re.fullmatch(r"at ([\d.]+) kW only\.", words.removeprefix(place))
+        if only:
+            return says(only[1], least) and says(only[1], largest)
         found = re.fullmatch(r"from ([\d.]+) to (at least )?([\d.]+) kW\.", words.removeprefix(place))
-        return bool(found and says(found[1], least) and says(found[3], largest)) and bool(found[2]) == (
-            largest > 0.998 * top
-        )
+        if not found or found[1] == found[3]:
+            return False
+        return says(found[1], least) and says(found[3], largest) and bool(found[2]) == (largest > 0.998 * top)
 
     machines, cases = chart.locator(".tc-choice").first, chart.locator(".tc-choice").last
     solved = {machine["name"]: machine for machine in data["machines"]}
@@ -1928,6 +1935,7 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
             whole = [column for column in case["columns"] if column["at"] == int(column["at"])]
             chosen = [whole[round(share * (len(whole) - 1))] for share in (0, 0.05, 0.1, 0.16, 0.5, 1)]
             chosen += [column for column in whole if column["at"] in {point["at"] for point in case.get("points", [])}]
+            chosen += [column for column in whole if column["held"] and not column["runs"]][:1]
             for column, texts in zip(chosen, chart.evaluate(READINGS, [item["at"] for item in chosen]), strict=True):
                 assert len(texts) == round(machine["top"] / machine["step"])
                 for step, (asked, *shown, words, across, up) in enumerate(texts, 1):
@@ -1936,7 +1944,7 @@ def map_readings(chart: Locator, data: dict[str, Any]) -> None:
                     where = (name, case["name"], column["at"], asked, shown, words, sentence, values, up)
                     assert says(asked, request) and words.startswith(sentence), where
                     assert all(says(*pair) for pair in zip(shown, values, strict=True)), where
-                    assert spans(words.removeprefix(sentence), column["at"], column["runs"], machine["top"]), where
+                    assert spans(words.removeprefix(sentence), column, machine["top"]), where
                     spoken = f"{machine['source']} {column['at']:.0f} °C, request {asked}: ".replace("-", "−") + words
                     assert across == up == spoken + ("" if values[1] is None else f" COP {shown[1]}"), where
 

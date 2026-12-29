@@ -56,7 +56,7 @@ the *knee* of the path, is then below the cut-out, and the duty starts to fall a
 
    With the default frost correction (``DefrostModel(coil_temperature="evaporating")``) the line can
    lie below what ``analyze_steady`` delivers
-   (R290 15 kW, −3 °C outdoor, the middle of the stretch at 70.10 °C: 8,586 W on the line, where
+   (R290 15 kW, −3 °C outdoor, the middle of the stretch at 70.09 °C: 8,586 W on the line, where
    ``analyze_steady`` asked for 15 kW delivers 8,732 W and asked for 8,700 W delivers all of it).
 
 The same charge over time
@@ -334,7 +334,7 @@ While the call for heat stands at the charging limit, the compressor does one of
         - 1.112 kWh of heat, 6 starts
       * - 600 s
         - 1.117 kWh of heat, 2 starts
-        - 1.107 kWh of heat, 6 starts
+        - 1.106 kWh of heat, 6 starts
       * - 3600 s
         - 1.052 kWh of heat, 2 starts
         - 1.051 kWh of heat, 6 starts

@@ -1,7 +1,9 @@
 """The numbers of the compressor and the discharge-limit pages are those of the library and of their charts.
 
-``docs/source/concepts/shared/compressor.rst`` sizes the default machines and
-``docs/source/concepts/shared/discharge-limit.rst`` follows an ASHPB whose tank warms. A quoted
+``docs/source/concepts/shared/compressor.rst`` sizes the default machines,
+``docs/source/concepts/shared/discharge-limit.rst`` follows an ASHPB whose tank warms and
+``docs/source/concepts/compressor-efficiency.rst`` explains the default compressor maps (its COP biases are
+held by ``tests/test_validation_docs_alignment.py``). A quoted
 figure passes if it is a rounding of the value (:mod:`tests._docs_figures`). The charts' own files are
 kept current by ``tests/test_docs_figures.py``; a few of their points are solved again here.
 """
@@ -184,3 +186,38 @@ def test_the_wettest_point_of_a_unit_has_its_highest_bias() -> None:
         assert wettest.pr_cmp == points.pr_cmp.max()
         assert wettest.name == (points.cop_pred / points.cop_target).idxmax()
         quotes(cell, 100.0 * (wettest.cop_pred / wettest.cop_target - 1.0), f"bias of {unit}")
+
+
+def test_the_maps_page_quotes_the_library_and_its_archive() -> None:
+    from tmhp.compressor_efficiency import COEFFICIENT_VERSION, DOMAIN, map_eta_ov, map_eta_v
+
+    page = (DOCS / "concepts" / "compressor-efficiency.rst").read_text(encoding="utf-8")
+    assert set(re.findall(r"ossorio-r290-[\w-]*\d", page)) == {COEFFICIENT_VERSION}
+    archive = DOCS.parents[1] / "validation" / "coefficients" / COEFFICIENT_VERSION
+    maps = json.loads((archive / "coefficients.json").read_text(encoding="utf-8"))["maps"]
+    scores = sentence(
+        page,
+        "the 10-fold cross-validated RMSE is {} for :math:`\\eta_v`, {} for :math:`\\eta_{ov}` and {} for :math:`f_{loss}`",
+    )
+    for cell, name in zip(scores, ("eta_v", "eta_ov", "f_loss"), strict=True):
+        quotes(cell, maps[name]["cv_rmse"], name)
+
+    slow, fast, *hull = sentence(
+        page,
+        "The measured points span {} to {} rev/s and a convex hull in pressure ratio and evaporating temperature that "
+        "reaches :math:`r_p` {} to {} and :math:`T_\\mathrm{evap}` {} to {} °C.",
+    )
+    ratios, temperatures = zip(*DOMAIN.hull_PR_Te.vertices, strict=True)
+    limits = (*DOMAIN.rps_range, min(ratios), max(ratios), min(temperatures), max(temperatures))
+    for cell, limit in zip((slow, fast, *hull), limits, strict=True):
+        quotes(cell, limit, "data domain")
+
+    cold, warm = sentence(
+        page,
+        "at :math:`r_p` = 3 and 70 rev/s the map's :math:`\\eta_{ov}` rises from {} to {} between "
+        ":math:`T_\\mathrm{evap}` = −10 and 15 °C",
+    )
+    quotes(cold, map_eta_ov(3.0, 70.0, -10.0), "eta_ov at -10 °C")
+    quotes(warm, map_eta_ov(3.0, 70.0, 15.0), "eta_ov at 15 °C")
+    (above_one,) = sentence(page, "({} at :math:`r_p` = 1.5, :math:`T_\\mathrm{evap}` = 20 °C and 70 rev/s)")
+    quotes(above_one, map_eta_v(1.5, 70.0, 20.0), "eta_v above one")

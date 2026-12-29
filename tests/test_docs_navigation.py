@@ -467,6 +467,7 @@ LABELLED_RENAMES = {
     ("validation/part-load", "two-different-curves"): "what-the-curves-show",
     ("validation/part-load", "panel-a-fixed-temperatures"): "what-the-curves-show",
     ("validation/part-load", "panel-b-the-certification-trajectory"): "against-certified-units",
+    ("validation/compressor-maps", "compressor-efficiency-maps"): "compressor-map-fit-and-scores",
     ("concepts/shared/frost", "the-averaged-row"): "what-the-row-reports",
     ("concepts/models/gshpb", "stc-to-ground-loop"): "solar-heat-to-the-ground-loop",
     ("concepts/models/gshpb", "stc-routed-between-tank-and-ground"): "solar-heat-routed-between-tank-and-ground",

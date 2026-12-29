@@ -54,8 +54,9 @@
     }
     if (key === "cop") {
       const totals = rows.filter(r => r.cop_running !== null);
-      path(svg, totals.map((r, i) => (i ? "L" : "M") + r.t_min + " " + y(r.cop_running)).join(""), "day-running");
+      // The dots of a long run touch: the line of the cumulative ratio is drawn over them.
       path(svg, rows.filter(r => r.cop !== null).map(r => "M" + r.t_min + " " + y(r.cop) + "h0.01").join(""), "day-cycle");
+      path(svg, totals.map((r, i) => (i ? "L" : "M") + r.t_min + " " + y(r.cop_running)).join(""), "day-running");
     } else {
       path(svg, rows.map((r, i) => (i ? "L" : "M") + i + " " + y(r[key])).join(""));
     }
@@ -102,8 +103,9 @@
         day.lower_c.toFixed(0) + "–" + day.upper_c.toFixed(0) + " °C");
       write("#day-energy", total.Q_ref_tank_kWh.toFixed(2) + " kWh heat · " +
         total.E_tot_kWh.toFixed(2) + " kWh electric · COP " + total.cop_sys_day.toFixed(2));
-      write("#day-diagnostics", day.starts + " starts · " + day.limited_min.toFixed(0) + " min at reduced duty · " +
-        day.off_steps + " min called but off · " + day.unmet_kwh.toFixed(2) + " kWh unmet");
+      const counts = [day.starts + " starts", day.limited_min.toFixed(0) + " min at reduced duty",
+        day.off_steps + " min called but off", day.unmet_kwh.toFixed(2) + " kWh unmet"];
+      write("#day-diagnostics", counts.map(count => count.replaceAll(" ", "\u00a0")).join(" · "));
       stack.replaceChildren();
       readouts = tracks.map(track => trace(day, track));
       select(slider.valueAsNumber);

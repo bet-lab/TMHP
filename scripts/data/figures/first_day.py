@@ -33,7 +33,7 @@ def build() -> dict[str, Any]:
             "clock": True,
             "at": round(starts[1] / hours),
         },
-        "events": [{"at": starts[1], "label": "Second start", "left": True}],
+        "events": [{"at": starts[1], "label": "Second start", "low": True}],
         "panels": [
             {
                 "name": "Tank water",

@@ -69,11 +69,48 @@ def test_widget_matches_every_minute_of_the_example(payload: dict, tutorial: dic
     ):
         np.testing.assert_allclose(data[key], df[column] / scale, atol=1e-6, err_msg=key)
     assert data["limit"].fillna("").tolist() == df["capacity_binding"].fillna("").tolist()
-    # Ten minutes held by the discharge limit (four by the condensing limit before the dry suction of #357).
-    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 10
+    # In the cold morning the discharge limit reduces the duty for 15 minutes and stops the unit for 63 (ten and
+    # none before the superheat was held, #373).
+    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 15
     assert set(df["capacity_binding"].dropna()) == {"discharge_temperature"}
-    assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 0
+    assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 63
+    assert set(df["failure_reason"]) == {"none", "discharge_temp_above_max"}
     assert payload["unmet_kwh"] == 0
+
+
+def test_the_page_tells_the_day_the_code_runs(tutorial: dict) -> None:
+    """The times, duties and totals in the running text are those of the run."""
+    df = tutorial["df"].reset_index(drop=True)
+    flat = " ".join((SOURCE / "tutorials" / "realistic-dynamic-simulation.rst").read_text(encoding="utf-8").split())
+
+    def clock(minute: int) -> str:
+        return f"{minute // 60:02d}:{minute % 60:02d}"
+
+    started = df.index[df["hp_starts [-]"] > 0]
+    morning = started[started < 720]
+    assert f"starts {len(started)} times, {len(morning)} of them in the cold morning" in flat
+    first, noon = int(morning[0]), df.index < 720
+    last = int(df.index[noon & (df["runtime_fraction [-]"] > 0)][-1])
+    heat = df["Q_ref_tank [W]"] / 1000.0
+    outdoor = f"{tutorial['T0_schedule'][first]:.1f}".replace("-", "−")
+    assert f"At **{clock(first)}** the boiler starts in outdoor air of {outdoor} °C" in flat
+    assert (
+        f"{heat[first + 1]:.1f} kW in the first full minute, {heat[first + 3]:.1f} kW at {clock(first + 3)}. "
+        f"With the tank at {df['T_tank_w [°C]'][first + 3]:.1f} °C no duty"
+    ) in flat
+    assert df["failure_reason"][first + 4] == "discharge_temp_above_max"
+    assert f"Until **{clock(last)}** it runs a minute at a time" in flat
+    evening = started[started >= 720]
+    assert f"The first evening start is at **{clock(int(evening[0]))}**" in flat
+    assert heat[df.index >= 720].max() == pytest.approx(15.0) and "its full 15 kW" in flat
+    assert (
+        f"delivers **{tutorial['Q_cond_kWh']:.2f} kWh** to the tank and uses **{tutorial['E_tot_kWh']:.2f} kWh** of "
+        f"electricity for a **system COP of {tutorial['cop_sys_day']:.2f}**"
+    ) in flat
+    off = int((df["failure_reason"] != "none").sum())
+    limited = int(df["capacity_binding"].notna().sum())
+    assert f"In {limited} minutes of the cold morning" in flat and f"In {off} others" in flat
+    assert f"The other {len(df) - off:,} rows report" in flat
 
 
 def test_running_system_cop_counts_auxiliaries_and_is_undefined_until_start(payload: dict, tutorial: dict) -> None:

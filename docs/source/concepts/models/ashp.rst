@@ -125,21 +125,23 @@ widest approach the search admits (``dT_approach_bounds``).
    search tried delivers more than the request at the minimum speed, the unit is
    off with ``"compressor_min_speed"`` (:mod:`tmhp.min_capacity`). Another limit
    that refuses the request gives its own reason, such as
-   ``"discharge_temp_above_max"`` or ``"hx_not_converged"``.
+   ``"discharge_temp_above_max"`` or ``"hx_not_converged"``. With R32 the default
+   4 kW unit is off for the discharge temperature, whatever the request, at −25 °C
+   outdoors and a 25 °C room.
 
    The smallest requests run at wider approaches, with a coil turned down to its
    fan's smallest airflow, and their COP is lower: the default unit at 7/20 °C
    heating runs 1.2 kW at a COP of 5.48 with the outdoor fan at 0.118 m³/s, near
-   its smallest airflow of 0.092 m³/s, against 5.78 at 1.4 kW; at 35/27 °C
+   its smallest airflow of 0.092 m³/s, against 5.55 at 1.4 kW; at 35/27 °C
    cooling it runs 1.0 kW at 3.45 with the indoor fan at 0.036 m³/s, near its
    smallest airflow of 0.035 m³/s, against 4.76 at 1.4 kW.
 
    ``Q_min [W]`` of an off row is the least heat the search found at the minimum
    speed. It is a diagnostic, not a threshold: the default 4 kW unit at −25 °C
-   outdoor and a 24 °C room runs every duty from 0.42 kW up to its ceiling of
-   2.35 kW, a smaller request is off with
+   outdoor and a 24 °C room runs every duty from 0.39 kW up to its ceiling of
+   1.52 kW, a smaller request is off with
    ``failure_reason == "compressor_min_speed"``, and that off row reports
-   ``Q_min [W]`` as 0.42 kW. ``Q_min [W]`` is NaN on every other row. With frost
+   ``Q_min [W]`` as 0.39 kW. ``Q_min [W]`` is NaN on every other row. With frost
    on the outdoor coil it is a mean over frosting and defrost.
 
 .. dropdown:: How the largest heat is found
@@ -563,6 +565,11 @@ each fan where the total is least. The search stops within 0.1 W of that input.
   half load, because it draws little against what it saves.
 - **The outdoor fan** slows with the load (0.61 to 0.43 m³/s from nameplate to
   half load in cooling).
+- **The coil that evaporates**, outdoor in heating and indoor in cooling, runs at
+  least 5.5 K from its air by default, because the suction superheat needs it
+  (:ref:`fixed-superheat`). A lightly loaded coil could carry its duty at less. The
+  unit runs it at 5.5 K with less air instead, and at the fan's smallest airflow with
+  area to spare.
 
 A real unit runs its indoor fan at the step its user selects and its outdoor
 fan on a controller's map. The result is therefore close to the best the fans
@@ -581,17 +588,17 @@ can do, not a prediction of a controller:
      - Heating 4 kW
    * - Least power (the model)
      - 5.19
-     - 5.53
+     - 5.47
      - 3.89
      - 4.64
    * - Indoor fan held at 70 % of its largest flow
      - 4.91
-     - 5.30
+     - 5.23
      - 3.26
      - 4.10
    * - Indoor fan held at 50 %
      - 4.36
-     - 4.84
+     - 4.77
      - 2.60
      - 3.50
    * - Both fans held at their largest flow
@@ -602,7 +609,7 @@ can do, not a prediction of a controller:
 
 The unit is the default 4 kW one, cooling a 27 °C room at 35 °C outdoors and
 heating a 20 °C room at 7 °C outdoors. With the indoor flow at half, the COP is
-16 % and 12 % lower at half load and 33 % and 25 % lower at nameplate load. At
+16 % and 13 % lower at half load and 33 % and 25 % lower at nameplate load. At
 half the flow the unit no longer carries its nameplate either: its coil takes
 3.87 kW in cooling and gives 3.95 kW in heating (refrigerant side), and the
 last two figures of that row are at those duties.
@@ -627,13 +634,16 @@ setting that is used.
    knows the room airflow of each hour needs one model for each airflow.
 
    The search runs the indoor fan at its largest flow, 0.232 m³/s, in three of
-   the four cases of the table. In heating at 2 kW it stops at 0.229 m³/s, where
+   the four cases of the table. In heating at 2 kW it stops at 0.231 m³/s, where
    the total input is within 0.1 W of the input at the largest flow. Holding
-   both fans at full flow costs 5 % and 9 % at half load, where the outdoor fan
-   draws more than the compressor saves, and at most 1.3 % at nameplate load.
+   both fans at full flow costs 5 % and 13 % at half load, where the outdoor fan
+   draws more than the compressor saves, and at most 1.7 % at nameplate load.
 
-   Where no point carries the duty, the search ranks by the shortfall instead,
-   and on the minimum speed by the input per unit of heat.
+   Where no point carries the duty, the search ranks by the shortfall instead, or,
+   at the minimum speed, by the heat delivered beyond the duty. A duty met at the
+   minimum speed is met along a line of approach pairs. The search solves for the
+   least input along that line, to 0.02 K of the condenser approach, which leaves
+   less than 0.03 % of the input.
 
 .. dropdown:: Fan power from a catalogue
 
@@ -704,11 +714,12 @@ conditions).
    For the default unit against the same model with standard air of 15 °C
    (1.225 kg/m³) on both coils:
 
-   - **Heating.** The outdoor coil gains air mass in the cold (below 0 °C the
-     evaporating temperature is 0.1 to 0.2 K higher at nameplate capacity) and
-     the indoor coil loses 1.7 % at a 20 °C room (the condensing temperature is
-     0.2 K higher). The two nearly cancel: the COP is 0.3 % lower at
-     7 °C / 20 °C at nameplate capacity and at most 0.4 % higher down to −15 °C.
+   - **Heating.** The outdoor coil gains air mass in the cold (at −7 to −15 °C the
+     evaporating temperature is 0.2 K higher at nameplate capacity; at half load it is
+     the lowest one the superheat needs, with either air) and the indoor coil loses
+     1.7 % at a 20 °C room (the condensing temperature is 0.2 K higher). The two nearly
+     cancel: from 7 to −15 °C the COP at nameplate capacity is between 0.3 % lower and
+     0.4 % higher, and at half load it is up to 0.2 % lower.
    - **Cooling.** Both coils move warm, lighter air. At 35 °C outdoors and a
      27 °C room the evaporating temperature at nameplate capacity is 0.5 K lower
      and the COP 2.3 % lower (1.4 % at half load). At a 30 °C room and 45 °C
@@ -834,7 +845,7 @@ hold, with the unmet load on the basis of the room:
    (3,977 W for 4 kW at 7/20 °C). In heating with frost the row is the mean over
    frosting and defrost, and that mean equals the request (the default 4 kW unit
    asked for 3 kW of sensible heating in a 20 °C room at 0 °C outdoor and 85 %
-   outdoor humidity: a coil heat of 2,981 W and an electrical input of 851 W,
+   outdoor humidity: a coil heat of 2,981 W and an electrical input of 855 W,
    both means).
 
    ``Q_room_sensible [W]`` matches the request to 1e-6 of it on a dry coil whose

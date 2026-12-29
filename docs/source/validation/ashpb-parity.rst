@@ -32,12 +32,12 @@ Read each result with the properties of the compressor maps in
 
 .. dropdown:: The bias in figures, and what the adjustment follows
 
-    The bias is +5.8 % over the 63 points at +7 °C outdoor and above, where the
+    The bias is +5.7 % over the 63 points at +7 °C outdoor and above, where the
     coil does not frost, −2.0 % at +2 °C, −2.8 % at −7 °C and −6.4 % below
     −7 °C. The machines without injection run +7.5 % frost-free, −1.6 % at
     +2 °C, −0.7 % at −7 °C and −5.0 % below −7 °C. The machines with injection
     run +2.9 %, −2.5 %, −5.7 % and −8.2 % in the same four groups. The frost-free
-    figure is +2.2 % at +7 °C but +9.6 % over the 27 points at +25 °C and +20.4 %
+    figure is +2.1 % at +7 °C but +9.5 % over the 27 points at +25 °C and +20.4 %
     over the three at +16 °C.
 
     The adjustment is evaluated at the evaporating temperature of each operating
@@ -50,33 +50,31 @@ Read each result with the properties of the compressor maps in
 Points that are not evaluated
 =============================
 
-**24 ASHPB points are not evaluated: on 17 the model falls short of the published
-duty by more than 1 %** (``capacity_short``), **and on 7 it does not run.** The COP
+**24 ASHPB points are not evaluated: on 13 the model falls short of the published
+duty by more than 1 %** (``capacity_short``), **and on 11 it does not run.** The COP
 of a short point belongs to a smaller operating point and is not compared with the
 catalogue's full-load COP.
 
-- Three short points run at the 120 rev/s speed ceiling and deliver 96 to 98 % of
+- Three short points run at the 120 rev/s speed ceiling and deliver 94 to 98 % of
   the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and 65 °C leaving water. All
   three meet the published duty with the frost and defrost adjustment switched off:
   the mean over frosting and defrost needs a larger frost-free duty than the ceiling
   allows.
-- Ten are held at 57 to 85 % of the duty by the discharge-temperature limit
-  (``capacity_binding == "discharge_temperature"``): the three WH-MXC units at
-  −15 °C outdoor with 45 °C leaving water and at −7 °C with 55 and 60 °C, and the
-  Samsung unit at −10 °C with 50 °C.
-- The other four are the Samsung unit at 65 °C leaving water, held at 77 to 88 %
+- Six are held at 58 to 85 % of the duty by the discharge-temperature limit
+  (``capacity_binding == "discharge_temperature"``): WH-MXC12 and WH-MXC16 at
+  −15 °C outdoor with 45 °C leaving water, the three WH-MXC units at −7 °C with 55 °C,
+  and the Samsung unit at −10 °C with 50 °C.
+- The other four are the Samsung unit at 65 °C leaving water, held at 76 to 88 %
   of the duty by the 65 °C condensing limit of R32
   (``capacity_binding == "condensing_temperature"``).
-- Of the seven points that do not run, six are the three WH-MXC units at −15 °C
-  outdoor with 55 and 60 °C leaving water, above ``T_dis_max`` at every duty the
-  search tries, and one is the Samsung unit at −10 °C with 65 °C, which condenses
-  above the limit from about 78 % of the published duty up and discharges above
-  ``T_dis_max`` at every smaller duty the search tries. All seven report
-  ``discharge_temp_above_max``.
+- The eleven points that do not run discharge above ``T_dis_max`` at every duty the
+  search tries (``discharge_temp_above_max``): the three WH-MXC units at −15 °C outdoor
+  with 55 and 60 °C leaving water and at −7 °C with 60 °C, WH-MXC09 at −15 °C with 45 °C,
+  and the Samsung unit at −10 °C with 65 °C.
 
 Every scored ASHPB point runs with the suction dry at the set superheat
-(``dT_ref_superheat [K]``), the default. :ref:`suction-cooling-option` gives the
-same points with ``x_suction_min=0.9``.
+(``dT_ref_superheat [K]``), the default (:ref:`fixed-superheat`).
+:ref:`suction-cooling-option` gives the same points with ``x_suction_min=0.9``.
 
 
 Each unit
@@ -234,7 +232,7 @@ Capacity
 
 Averaged over all points, the units deliver 93.20 % of the published duty.
 Compressor speed binds three of the ASHPB points, the discharge-temperature
-limit binds ten, and the condensing temperature limit binds four. The seven
+limit binds six, and the condensing temperature limit binds four. The eleven
 points that do not run count as a ratio of 0.
 
 .. dropdown:: Capacity scores and the probe for the maximum
@@ -255,12 +253,12 @@ points that do not run count as a ratio of 0.
           - No estimate
         * - ASHPB
           - Scored
-          - 17 / 153
-          - 93.20 %
+          - 13 / 153
+          - 91.27 %
           - 0.00 %
-          - 58 (119.05 %)
+          - 54 (122.18 %)
           - 84 (150 %)
-          - 11
+          - 15
 
     For the headroom, the probe requests 1.5 times the published duty at the
     same outdoor temperature, entering water temperature and water flow. The

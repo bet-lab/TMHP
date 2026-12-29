@@ -9,8 +9,8 @@
    "rating_standard": "EN 14511",
    "units": 5,
    "points": 360,
-   "cop_MAPE_pct": 12.308467183649277,
-   "cop_bias_pct": -11.791393838641351,
+   "cop_MAPE_pct": 12.285139331790424,
+   "cop_bias_pct": -11.94211128341686,
    "meets_target": false
   },
   {
@@ -18,8 +18,8 @@
    "rating_standard": "unknown",
    "units": 10,
    "points": 129,
-   "cop_MAPE_pct": 6.318213891805649,
-   "cop_bias_pct": 1.1110757651752594,
+   "cop_MAPE_pct": 6.3382064799285995,
+   "cop_bias_pct": 1.0680695603640984,
    "meets_target": true
   }
  ]

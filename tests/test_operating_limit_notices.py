@@ -206,7 +206,7 @@ def test_frosted_request_reports_the_callers_duty_not_the_frost_free_one(machine
 
 # family, call, capacity_binding, delivered key
 LIMITED_CASES = [
-    ("ASHPB", dict(T_tank_w=55.0, T0=-5.0, Q_ref_tank=15000.0), "discharge_temperature", "Q_ref_tank [W]"),
+    ("ASHPB", dict(T_tank_w=55.0, T0=-2.0, Q_ref_tank=15000.0), "discharge_temperature", "Q_ref_tank [W]"),
     ("GSHPB", dict(T_tank_w=35.0, T_source=5.0, Q_ref_tank=8000.0), "source_fluid_freezing", "Q_ref_tank [W]"),
     ("WSHPB", dict(T_tank_w=35.0, T_source=5.0, Q_ref_tank=8000.0), "source_fluid_freezing", "Q_ref_tank [W]"),
     # The 1-20 K approach box of the earlier machine binds before the compressor does; in the present

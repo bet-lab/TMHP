@@ -310,7 +310,7 @@ smaller duty, or the row is off and says why (:doc:`/results/failure-reasons`).
     **Displacement.** R600a has a low pressure and needs a large
     displacement. On the 45 cm³ of
     an R32 machine, ``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
-    9,395 W of its 15 kW at the speeds the search samples from ``rps_min``,
+    9,226 W of its 15 kW at the speeds the search samples from ``rps_min``,
     15 rev/s, to 150 rev/s. With ``rps_max=250`` it reaches 15 kW at
     205.2 rev/s and builds. The default displacement follows the refrigerant: a machine
     with 203 cm³/rev for R600a builds too.

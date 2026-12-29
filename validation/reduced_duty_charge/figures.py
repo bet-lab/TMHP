@@ -8,7 +8,7 @@ R32 15 kW ASHPB (the #226 example): one hour from 50 degC, set points 60-62 degC
   condensing limit (tank 57.9 degC) and on the limit at the end of the charge (tank 62 degC).
 - ``figures/timeseries.csv``: the two runs the first figure draws.
 - ``figures/reduce_duty_window.png``: the duty against the tank temperature, where the stretch on
-  the limit starts (the nameplate duty) and ends (the speed floor's duty at -7, 15 and 35 degC).
+  the limit starts (the nameplate duty) and ends (the speed floor's duty at 5, 15 and 35 degC).
 
 Run from the repository root::
 
@@ -289,7 +289,9 @@ def main() -> None:
         smallest_duty_on_condensing_limit,
     )
 
-    T0_WINDOW = (-7.0, 15.0, 35.0)  # outdoor temperatures whose stop is marked [degC]
+    # Outdoor temperatures whose stop is marked [degC]. Below about 0 degC the discharge temperature of this R32
+    # unit reaches its limit before the condensing temperature does, and no charge runs on the condensing limit.
+    T0_WINDOW = (5.0, 15.0, 35.0)
     SIZE_C = ("13cm", "7.6cm")
     T_reach, K = condensing_tank_reach(mr), float(mr.K_tank_hx)
     T_knee = condensing_tank_cutout(mr)
@@ -332,7 +334,9 @@ def main() -> None:
             color=TXT_HL,
         )
     ax.annotate(
-        "감속 끝(정지): 하한 열량이 상한에 닿는 탱크 온도\n외기 −7 / 15 / 35 °C에서 "
+        "감속 끝(정지): 하한 열량이 상한에 닿는 탱크 온도\n외기 "
+        + " / ".join(f"{t:g}" for t in T0_WINDOW)
+        + " °C에서 "
         + " / ".join(f"{stops[t][1]:.1f}" for t in T0_WINDOW)
         + " °C",
         xy=(stops[15.0][1], stops[15.0][0] / 1e3),

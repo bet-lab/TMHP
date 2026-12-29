@@ -97,7 +97,10 @@ def test_coupled_energy_balance_and_determinism(cls):
     a = _run(model, ratio=0.8)
     assert a["converged"], a["failure_reason"]
     assert a["hx_feasible"] and a["approach_solver_success"]
-    assert a["Q_HX_available [W]"] == pytest.approx(a["Q_ref_required [W]"], abs=0.05)
+    # This evaporator is large for the duty: it runs at the smallest approach that superheats
+    # the vapour by dT_superheat, with area to spare.
+    assert a["ground_approach [K]"] == model.dT_superheat + model.dT_hx_min
+    assert a["Q_HX_available [W]"] > 1.5 * a["Q_ref_required [W]"]
     assert a["T_bhe [°C]"] == pytest.approx(16, abs=1e-5)
     mass = a["dV_bhe_f [m3/s]"] * rho_w
     assert a["m_dot_borehole [kg/s]"] == pytest.approx(mass / 4)
@@ -167,18 +170,17 @@ def test_fan_power_changes_both_search_and_final_flow_selection():
 @pytest.mark.parametrize(
     "cls,expected",
     [
-        # GSHP: E_tot 387.158 W with the indoor coil on 15 °C standard air; the room
-        # air it draws is lighter, the fan moves 1.7 % more volume (#96).
-        (GroundSourceHeatPump, (261.6148755000496, 91.50563034769912, 387.75611746653277)),
-        # GSHPB: 655.308 W / 746.814 W at commit 4197de8, with a 3 K suction
-        # superheat on a 2.37 K evaporator approach (suction 0.6 K above the
-        # entering ground fluid, #96 C11). The superheat is now capped at the
-        # approach less dT_hx_min (1.87 K), which lowers the compressor power.
-        (GroundSourceHeatPumpBoiler, (654.6375361045748, 91.50563034769912, 746.1431664522739)),
+        # The evaporators could carry the duty at an approach of 2.7 K (GSHP) and 2.4 K
+        # (GSHPB). Up to #357 they ran there with the superheat reduced to that approach
+        # less dT_hx_min, on 261.615 W and 654.638 W of compressor power. The superheat is
+        # now the 5 K given, which takes an approach of 5.5 K (#373).
+        # GSHP: the fan is that of the room air the indoor coil draws (#96).
+        (GroundSourceHeatPump, (293.52585231759804, 91.50563034769912, 435.90996878527426)),
+        (GroundSourceHeatPumpBoiler, (729.1543264497384, 91.50563034769912, 820.6599567974375)),
     ],
 )
 def test_constant_flow_regression_before_total_power_policy(cls, expected):
-    # GSHP: recorded from commit 4197de8 with this fixture's unchanged component physics.
+    # The pump power is the one recorded from commit 4197de8 with this fixture's component physics.
     # The recorded compressors, in the quantities of #274 (the same machines):
     # GSHP eta_v 1, eta_ov 0.8, f_loss 0 (was eta_cmp_isen=0.8 with eta_v=1, eta_em=1);
     # GSHPB eta_v 0.95 - 0.05 PR, eta_ov 0.684, f_loss 0.145
@@ -302,7 +304,10 @@ def test_dynamic_hx_uses_current_wall_and_selected_flow(cls):
         outlet = row.get("T_bhe_f_out_running [°C]", row["T_bhe_f_out [°C]"])
         source = outlet + row["E_pmp [W]"] / fraction / (mass * c_w)
         available = calc_phase_change_hx_capacity(row["UA_ground [W/K]"], mass, c_w, source, row["T_ref_evap_sat [°C]"])
-        assert available == pytest.approx(row["Q_ref_required [W]"], abs=0.1)
+        assert available == pytest.approx(row["Q_HX_available [W]"], abs=0.1)
+        # The approach is measured from the fluid after the pump, at the wall and flow of the step.
+        assert source - row["T_ref_evap_sat [°C]"] == pytest.approx(row["ground_approach [K]"], abs=1e-3)
+        assert available >= row["Q_ref_required [W]"]
 
 
 @pytest.mark.parametrize("cls", [GroundSourceHeatPump, GroundSourceHeatPumpBoiler])

@@ -182,6 +182,7 @@ def _capacity_probe(mode, *, binding="cycle", other=80.0, ceiling_error=False, c
     hp = object.__new__(AirSourceHeatPump)
     hp._last_pr_event = None
     hp.ref = "R32"  # the finished row reports the condenser's dew point for its refrigerant
+    hp.T_dis_max = None  # no discharge limit for the search to answer with a lower superheat
     hp._optimize_operation = lambda **_: SimpleNamespace(x=[5.0, 5.0], fun=OBJ_INFEASIBLE, success=True)
 
     def max_capacity(**_):
@@ -258,6 +259,7 @@ def test_incomplete_or_unneeded_ceiling_keeps_original_failure(parameters):
         (0, -1000, True, False),
         (0, 1000, False, False),
         (1, 1000, True, False),
+        (-1, 1000, True, False),  # area to spare counts as a balance only at the smallest approach
         (0, 1000, True, True),
     ],
 )
@@ -265,12 +267,15 @@ def test_boiler_final_balance_is_checked_again_after_the_root(cls, side, error, 
     hp = object.__new__(cls)
     hp.hp_capacity = 8000.0
     hp.T_dis_max = None  # the stub states carry no discharge temperature
+    # The root is searched from the smallest approach the superheat admits, 5.5 K; it lies at 10 K.
+    hp.dT_superheat, hp.dT_hx_min, hp._evaporator_floor = 5.0, 0.5, None
 
     def calc_state(*args, **inputs):
         final = bool(args)
         return {
             "converged_rps": converged if final else True,
-            "source_hx_residual [W]": error if final else inputs[f"dT_ref_{side}"] - 10,
+            # Duty needed less duty transferable: it falls with the approach.
+            "source_hx_residual [W]": error if final else 10 - inputs[f"dT_ref_{side}"],
             f"Q_ref_{side} [W]": required if final else 1000,
             # A running state: the solver also checks it is an operating point.
             "hp_is_on": True,

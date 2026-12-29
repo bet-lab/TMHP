@@ -177,9 +177,12 @@ How it works
 
    The search compares the objective over a coarse grid of flows, the limits, and the rated flow if
    it lies between them, and then refines the best one. At each flow the GSHP solver also minimises the
-   power over the indoor approach. The ground approach is found between 1 and 20 K so that the
+   power over the indoor approach. The ground approach is found so that the
    exchanger carries the duty of the cycle within 0.01 W or a relative 1e-5, and the source temperature
-   closes within 1e-5 K. An operating point the cycle cannot run is never used to bracket a solution.
+   closes within 1e-5 K. It lies between 1 and 20 K in cooling. In heating the lower end is the
+   smallest approach the superheat admits, 5.5 K by default, and there the exchanger may have area to
+   spare (:ref:`fixed-superheat`). An operating point the cycle cannot run is never used to bracket a
+   solution.
    The result is checked against sweeps of the flow. It is not a proof of a global minimum where the
    feasible flows form separate ranges.
 

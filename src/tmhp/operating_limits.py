@@ -341,6 +341,27 @@ def silenced() -> Iterator[None]:
         _SCOPE.reset(token)
 
 
+@contextlib.contextmanager
+def own_notes() -> Iterator[Callable[[], None]]:
+    """Keep the notes (:func:`note_refusal`) of the block apart until the caller takes them.
+
+    For a search that solves a request more than once and keeps one of the
+    solves: calling the yielded function adds the notes of that solve to the
+    scope the block is in, and those of the others are dropped.
+    """
+    outer, scope = _SCOPE.get(), _Scope()
+
+    def keep() -> None:
+        if outer is not None:
+            outer.notes.extend(scope.notes)
+
+    token = _SCOPE.set(scope if outer is not None else None)
+    try:
+        yield keep
+    finally:
+        _SCOPE.reset(token)
+
+
 def note_refusal(reason: str, duty: float = math.nan, value: float | None = None, detail: str | None = None) -> None:
     """Leave what a solve knows about the point it refuses for the warning of the call it belongs to.
 

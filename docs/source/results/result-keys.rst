@@ -572,7 +572,8 @@ Values of the running machine. On an off row speeds and flows are 0 and efficien
     * - ``dT_ref_superheat [K]``
 
         all models
-      - Suction superheat the cycle ran at: the set value ``dT_superheat``, capped at the evaporator approach minus ``dT_hx_min`` and never below 0 K. Smaller where ``discharge_control`` is true, and 0 with a wet suction.
+      - Suction superheat the cycle ran at: the set value ``dT_superheat`` (:ref:`fixed-superheat`). Smaller
+        only where ``discharge_control`` is true, and 0 with a wet suction.
     * - ``quality_ref_cmp_in [-]``
 
         all models
@@ -763,7 +764,8 @@ or ``E_tot``.
     * - ``UA_ou [W/K]``
 
         steady only: ASHPB
-      - Outdoor-coil conductance at this airflow.
+      - Outdoor-coil conductance at this airflow. Where the coil has area to spare
+        (:ref:`fixed-superheat`), that of the area in use; ``NTU_ou`` and ``epsilon_ou`` likewise.
     * - ``NTU_ou [-]``
 
         steady only: ASHPB
@@ -962,11 +964,15 @@ reuses these names for its source-water coil.
     * - ``ground_balance``
 
         GSHP
-      - ``"equality"`` when the ground-side heat exchanger carries exactly the duty; ``"slack_floor"`` when the pressure-ratio floor leaves it oversized.
+      - ``"equality"`` when the ground-side heat exchanger carries exactly the duty; ``"slack_bound"`` when it
+        has area to spare at the smallest approach, in heating the one the superheat admits
+        (:ref:`fixed-superheat`); ``"slack_floor"`` when the pressure-ratio floor leaves it oversized in
+        cooling.
     * - ``Q_HX_available [W]``
 
         GSHP, GSHPB
-      - Heat the ground-side heat exchanger transfers at the solved approach (running machine).
+      - Heat the ground-side heat exchanger can transfer at the solved approach (running machine): the duty,
+        or more where it has area to spare (:ref:`fixed-superheat`).
     * - ``Q_ref_required [W]``
 
         GSHP, GSHPB
@@ -974,7 +980,7 @@ reuses these names for its source-water coil.
     * - ``hx_capacity_margin [W]``
 
         GSHP, GSHPB
-      - ``Q_HX_available − Q_ref_required``; 0 when balanced.
+      - ``Q_HX_available − Q_ref_required``; 0 when balanced, positive where the exchanger has area to spare.
     * - ``hx_capacity_ratio``
 
         GSHP, GSHPB
@@ -982,11 +988,16 @@ reuses these names for its source-water coil.
     * - ``hx_feasible``
 
         GSHP, GSHPB
-      - The ground-side heat exchanger balance closed (margin within tolerance).
+      - The ground-side heat exchanger carries the duty: the margin is within tolerance of 0, or positive at
+        the smallest approach the superheat admits.
     * - ``source_hx_residual [W]``
 
         GSHP, GSHPB, WSHPB
-      - Closure residual of the source-side heat exchanger (ground loop, source water): the refrigerant duty minus the heat the exchanger carries at the solved approach, ≈ 0 on a solved point (GSHP in cooling: the ground-side condenser). The pair of ``tank_hx_residual [W]``.
+      - Closure residual of the source-side heat exchanger (ground loop, source water): the refrigerant duty
+        minus the heat the whole exchanger could carry at the solved approach, ≈ 0 on a solved point (GSHP in
+        cooling: the ground-side condenser). Negative where the evaporator runs with area to spare at the
+        smallest approach the superheat admits (:ref:`fixed-superheat`); the row's heat flows are the cycle's
+        there too. The pair of ``tank_hx_residual [W]``.
     * - ``pump_speed_ratio``
 
         GSHP, GSHPB
@@ -1025,7 +1036,8 @@ reuses these names for its source-water coil.
     * - ``approach_at_bound``
 
         GSHP, GSHPB
-      - The solved ground approach sits on a bound of its search band.
+      - The solved ground approach sits on a bound of its search band; in heating the lower bound is the
+        smallest approach the superheat admits.
     * - ``flow_optimizer_success``
 
         GSHP, GSHPB

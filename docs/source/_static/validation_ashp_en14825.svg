@@ -378,10 +378,10 @@ L 61.440508 44.336838
     <text style="font-size: 7px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="33.757795" y="11.007874" transform="rotate(-0 33.757795 11.007874)">Heating, average climate</text>
    </g>
    <g id="line2d_43">
-    <path d="M 196.163045 107.360868 
-L 133.415562 84.72035 
-L 98.350792 57.557813 
-L 61.440508 40.796054 
+    <path d="M 196.163045 109.214743 
+L 133.415562 90.787288 
+L 98.350792 63.795085 
+L 61.440508 47.448002 
 " clip-path="url(#p6792cf26f7)" style="fill: none; stroke: #4c6ef5; stroke-width: 1.8; stroke-linecap: square"/>
     <defs>
      <path id="m7b31aabd62" d="M 0 4.9 
@@ -397,10 +397,10 @@ z
 " style="stroke: #4c6ef5; stroke-width: 0.6"/>
     </defs>
     <g clip-path="url(#p6792cf26f7)">
-     <use xlink:href="#m7b31aabd62" x="196.163045" y="107.360868" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
-     <use xlink:href="#m7b31aabd62" x="133.415562" y="84.72035" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
-     <use xlink:href="#m7b31aabd62" x="98.350792" y="57.557813" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
-     <use xlink:href="#m7b31aabd62" x="61.440508" y="40.796054" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
+     <use xlink:href="#m7b31aabd62" x="196.163045" y="109.214743" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
+     <use xlink:href="#m7b31aabd62" x="133.415562" y="90.787288" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
+     <use xlink:href="#m7b31aabd62" x="98.350792" y="63.795085" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
+     <use xlink:href="#m7b31aabd62" x="61.440508" y="47.448002" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
     </g>
    </g>
    <g id="legend_1">
@@ -796,16 +796,16 @@ L 311.692233 56.315065
     <text style="font-size: 7px; font-family: 'Roboto', 'Inter', 'Paperlogy', 'Noto Sans CJK KR', 'Pretendard', 'Noto Sans Math', 'Noto Sans Symbols', 'Noto Sans Symbols 2', sans-serif; text-anchor: start" x="272.936435" y="11.007874" transform="rotate(-0 272.936435 11.007874)">Cooling, average climate</text>
    </g>
    <g id="line2d_90">
-    <path d="M 457.487855 138.546878 
-L 409.504486 127.58369 
-L 359.675602 115.133646 
-L 311.692233 114.07654 
+    <path d="M 457.487855 139.401762 
+L 409.504486 128.633829 
+L 359.675602 115.70414 
+L 311.692233 114.165398 
 " clip-path="url(#p6dcd6c8cd9)" style="fill: none; stroke: #4c6ef5; stroke-width: 1.8; stroke-linecap: square"/>
     <g clip-path="url(#p6dcd6c8cd9)">
-     <use xlink:href="#m7b31aabd62" x="457.487855" y="138.546878" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
-     <use xlink:href="#m7b31aabd62" x="409.504486" y="127.58369" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
-     <use xlink:href="#m7b31aabd62" x="359.675602" y="115.133646" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
-     <use xlink:href="#m7b31aabd62" x="311.692233" y="114.07654" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
+     <use xlink:href="#m7b31aabd62" x="457.487855" y="139.401762" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
+     <use xlink:href="#m7b31aabd62" x="409.504486" y="128.633829" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
+     <use xlink:href="#m7b31aabd62" x="359.675602" y="115.70414" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
+     <use xlink:href="#m7b31aabd62" x="311.692233" y="114.165398" style="fill: #ffffff; stroke: #4c6ef5; stroke-width: 0.6"/>
     </g>
    </g>
    <g id="legend_2">

@@ -79,7 +79,7 @@ moves the two Fujitsu units from −1.9 % to +1.8 % and from +6.6 % to +12.6 %.
 **③ Maximum-capacity tables, heating half.** Fujitsu's heating grid is
 published at maximum capacity, with the compressor pinned at full speed
 where its efficiency is worst. The harness asks for that same duty and the
-model meets it well below its speed ceiling (median 72 and 75 rev/s of
+model meets it well below its speed ceiling (median 73 and 75 rev/s of
 120). Because the two operating points differ, the comparison flatters
 the model.
 
@@ -228,7 +228,7 @@ deliver 164 to 167 % of it.
           - 0 / 360
           - 100.00 %
           - 100.00 %
-          - 360 (164.06 %)
+          - 360 (164.03 %)
           - 0
           - 0
         * - ASHP

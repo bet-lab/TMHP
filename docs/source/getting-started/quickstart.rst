@@ -32,12 +32,12 @@ Temperatures are in °C and heat rates in watts.
 .. code-block:: text
 
    Suction 4.50 °C
-   Discharge 78.82 °C
-   System COP 2.49
+   Discharge 81.14 °C
+   System COP 2.41
    Heat to tank 8.00 kW
 
 R290 leaves the compressor hot enough to heat the tank. The compressor
-and outdoor fan draw **3.21 kW** together (``result["E_tot [W]"]`` in watts).
+and outdoor fan draw **3.32 kW** together (``result["E_tot [W]"]`` in watts).
 System COP is the heat delivered to the tank divided by that electrical
 input. Both rates include the effects of frost and defrost by default.
 For compressor power alone, read ``result["E_cmp [W]"]``.
@@ -84,8 +84,8 @@ enthalpy **h** (kJ/kg) and specific entropy **s** (kJ/(kg·K)).
 
 The condenser rows mark saturated vapour and saturated liquid. The last
 row marks saturated vapour in the evaporator. Across the expansion valve,
-pressure falls from **2.092 to 0.488 MPa** while enthalpy stays at
-**353.51 kJ/kg**. This is isenthalpic expansion.
+pressure falls from **2.097 to 0.467 MPa** while enthalpy stays at
+**353.50 kJ/kg**. This is isenthalpic expansion.
 
 .. dropdown:: Print all seven states from the same result
 
@@ -158,8 +158,8 @@ request with just this change.
    print(f"System COP {trial_cop:.2f}")
 
 At lower conductance the exchanger needs a larger temperature difference
-to deliver the same heat. Discharge temperature rises to **79.49 °C**
-and system COP falls to **2.47**.
+to deliver the same heat. Discharge temperature rises to **81.86 °C**
+and system COP falls to **2.39**.
 
 Swapping the refrigerant
 ========================

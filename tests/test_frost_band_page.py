@@ -238,6 +238,18 @@ def test_page_sentence_on_the_resistance_heat(page: str, season: pd.DataFrame) -
         _quotes(figure, 100.0 * row.backup_kWh / row.load_kWh, f"frost.rst, resistance heat at {site}")
         classes = by_class.query("site == @site and humidity == 'dew_point' and band == '3'").set_index("class")
         assert classes.backup_kWh[["2 to 5", "5 to 16"]].sum() > 0.5 * row.backup_kWh, site
+    # In Fairbanks (the last site of the loop) the discharge limit takes the coldest hours.
+    held, stopped, share, T_class = _sentence(
+        page,
+        "in Fairbanks the discharge limit begins to hold the unit (R32) below the load at {} °C and stops it from "
+        "{} °C down, and resistance heat carries {} % of the load below {} °C.",
+    )
+    coldest = classes.loc[f"below {_value(T_class):g}"]
+    _quotes(share, 100.0 * coldest.backup_kWh / coldest.load_kWh, "frost.rst, resistance heat in the coldest hours")
+    bins = pd.read_csv(study.WEATHER_BINS).query("site == 'fairbanks' and humidity == 'dew_point'")
+    at = {T: study.bin_results(bins[bins.T_out_C == T], "fairbanks", "3") for T in (-23.0, -24.0, -28.0, -29.0)}
+    assert _value(held) == -24.0 and at[-23.0].backup_kWh.max() < 1e-9 < at[-24.0].backup_kWh.max()
+    assert _value(stopped) == -29.0 and at[-28.0].hp_heat_kWh.min() > 0.0 == at[-29.0].hp_heat_kWh.max()
 
 
 def test_page_sentence_on_the_two_readings_in_cold_air(page: str) -> None:

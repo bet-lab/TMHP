@@ -120,8 +120,8 @@ def test_c6_ashpb_discharge_temperature_limit():
     expect((not is_reported_running(r)) or T_dis <= limit, f"T_cmp_out={T_dis:.3f} °C reported as success")
 
 
-# C11 fixed: the GSHPB/WSHPB suction superheat is capped at the evaporator approach
-# less dT_hx_min (it was +1.6 K above the source fluid here).
+# C11 fixed: the GSHPB/WSHPB evaporator approach is never less than dT_superheat + dT_hx_min,
+# so the suction stays below the source fluid (it was +1.6 K above it here).
 def test_c11_wshpb_suction_not_hotter_than_source():
     # The speed-floor point discharges above the R32 limit and is refused by the
     # compressor envelope; the defect is in the suction state, so look at it with

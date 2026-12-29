@@ -155,7 +155,7 @@ the default.
       - 11 for every family.
       - The pressure ratio of a single-stage scroll. It binds at high lift
         inside the discharge limit: the default 15 kW ASHPB with R290, asked
-        for 15 kW at −20 °C outdoor against a 65 °C tank, is held at 5.72 kW by
+        for 15 kW at −20 °C outdoor against a 60 °C tank, is held at 3.19 kW by
         it.
     * - ``T_cond_max``
       - ``"auto"``: by refrigerant (:ref:`next section
@@ -180,8 +180,8 @@ the default.
     120 rev/s is the top of variable-speed scroll and rotary ranges and a
     property of the compressor, not of the nameplate
     (:func:`tmhp.compressor_envelope.default_rps_max`); the scored catalogues
-    run at up to 2.12 × their rated speed (WH-WXG09ME8 at −15 °C outdoor and
-    65 °C leaving water, 74.5 rev/s). A machine rated above 80 rev/s keeps
+    run at up to 2.16 × their rated speed (WH-WXG09ME8 at −15 °C outdoor and
+    65 °C leaving water, 76.1 rev/s). A machine rated above 80 rev/s keeps
     1.5 × its rated speed, the catalogue maximum-to-rated capacity ratio. No
     default machine is rated that high: the fastest is the GSHPB, rated at
     B0/W55 at 66.6 rev/s with its default R290 and 71.8 rev/s with R134a, so
@@ -402,10 +402,9 @@ Discharge-temperature control
 -----------------------------
 
 By default the suction gas stays dry, and nothing but the duty is lowered to hold
-``T_dis_max``. The limit is reached at the set superheat ``dT_superheat`` (5 K),
-capped at the evaporator approach minus ``dT_hx_min`` and never below 0 K. A point
-above it runs at a smaller duty, or the unit is off with
-``failure_reason == "discharge_temp_above_max"``.
+``T_dis_max``. The limit is reached at the set superheat ``dT_superheat``, 5 K
+(:ref:`fixed-superheat`). A point above it runs at a smaller duty, or the unit is off
+with ``failure_reason == "discharge_temp_above_max"``.
 
 With ``x_suction_min`` below 1 the model cools the suction first, as some units
 do: it takes away superheat, then lets the suction go wet down to that quality,
@@ -419,9 +418,9 @@ points that the limit holds back with the defaults.
 
 A dynamic step solves its cycle once, at one tank temperature, so the limit is not
 followed inside the step, and a long step can heat a tank past the temperature at
-which the limit refuses every duty. Charged for one hour from 40 °C at −15 °C
+which the limit refuses every duty. Charged for one hour from 40 °C at −10 °C
 outdoor, the default 15 kW R32 boiler reaches 57.8 °C in one 3600 s step and
-47.3 °C in 60 s steps.
+47.0 °C in 60 s steps.
 
 Efficiency outside the map data
 -------------------------------

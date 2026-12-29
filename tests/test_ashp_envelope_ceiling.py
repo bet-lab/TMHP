@@ -96,16 +96,16 @@ def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_a_smaller_duty_th
     2.0 kW has no operating point here although 3.0 kW has one. The unit runs
     at the smaller duty its search finds, as the water-heating models do, and
     names the limit. The search is a ladder and a bisection, not a search of
-    every duty: here it lands no lower than 1.05 kW, a duty that runs as asked,
+    every duty: here it lands no lower than 845 W, a duty that runs as asked,
     to the 0.1 % the search resolves.
 
     The shape is constructed: the compressor maps of 2026-11-21 do not
     produce it (#222), so the compressor is given (:func:`_mid_speed_dip`), and the outdoor fan is held at its largest
-    airflow so that the duty fixes the evaporating temperature and with it
-    the compressor speed (a fan free to slow reaches full speed at a colder
-    evaporator at any of these duties). With the suction dry (#357) the
-    discharge reaches the 150 degC limit at about 1.056 kW and stays above it
-    up to about 2.95 kW.
+    airflow (a fan free to slow reaches full speed at a colder evaporator at
+    any of these duties). The evaporating temperature stays at the outdoor air
+    less the 3.5 K the 3 K superheat needs (#373), so the duty fixes the compressor
+    speed: the discharge reaches the 150 degC limit at about 849 W and stays
+    above it up to between 2.8 and 3.0 kW.
     """
     hp = build(
         AirSourceHeatPump,
@@ -122,8 +122,8 @@ def test_a_duty_the_envelope_refuses_below_the_ceiling_runs_at_a_smaller_duty_th
     assert out["hp_is_on"] and out["failure_reason"] == "none"
     assert out["capacity_clamped"] == "max" and out["capacity_binding"] == BINDING_DISCHARGE
     assert out["Q_ref_iu [W]"] < request
-    # 1.05 kW still runs as asked, so the delivered duty is not below it (the duty search resolves 0.1 %).
-    feasible = _solve(hp, -1050.0, **COLD)
+    # 845 W still runs as asked, so the delivered duty is not below it (the duty search resolves 0.1 %).
+    feasible = _solve(hp, -845.0, **COLD)
     assert feasible["failure_reason"] == "none" and feasible["capacity_clamped"] is None
     assert out["Q_ref_iu [W]"] >= (1.0 - 1e-3) * feasible["Q_ref_iu [W]"]
     assert out["T_ref_cmp_out [°C]"] <= hp.T_dis_max + DISCHARGE_TOL_K
@@ -245,28 +245,29 @@ def test_a_condition_without_any_operating_point_names_the_limit_at_the_least_li
 def test_the_search_is_not_left_on_the_flat_stretch_at_the_discharge_limit():
     """R410A, -25 degC / 20 degC: 1,131 W was returned at 2.25 kW where 929 W delivers the same heat.
 
-    Under the discharge-temperature control (on by default then) the input
-    hardly depends on the outdoor approach, and the refinement stopped there
-    with the outdoor fan at a quarter of its airflow -- or not, from one duty
-    to the next: 1,149 W at 2,300 W and 958 W at 2,304 W.
+    Under the discharge-temperature control the input hardly depends on the
+    outdoor approach, and the refinement stopped there with the outdoor fan at
+    a quarter of its airflow -- or not, from one duty to the next: 1,149 W at
+    2,300 W and 958 W at 2,304 W.
 
     On the compressor maps of 2026-11-21 (#222) R410A discharges at 95 degC
     there, far from its limit; the scenario is R32 at -25 degC / 26 degC,
-    where the least input runs at the 150 degC limit across these duties.
-    With the suction dry (#357) the least input at 2.25 kW is 1,084 W with
-    the outdoor fan at 86 % of its airflow; the best point on a 0.25 K grid
-    of approaches takes 1,103 W. With the control (``x_suction_min=0.9``) it
-    is 1,069 W, with the fan at 62 % of its airflow.
+    where the least input runs at the 150 degC limit across these duties, with
+    0.74 to 0.06 K of superheat. Without the control the unit delivers 1.5 kW
+    there: with the 3 K superheat (#373) a larger duty discharges hotter.
     """
-    hp = AirSourceHeatPump(ref="R32", defrost=None)
+    hp = AirSourceHeatPump(ref="R32", defrost=None, x_suction_min=0.9)
+    dry = _solve(AirSourceHeatPump(ref="R32", defrost=None), -2250.0, T0=-25.0, T_a_room=26.0)
+    assert dry["capacity_binding"] == BINDING_DISCHARGE and dry["Q_ref_iu [W]"] < 1550.0
     power = []
     for duty in (2200.0, 2250.0, 2300.0, 2304.0):
         out = _solve(hp, -duty, T0=-25.0, T_a_room=26.0)
         assert out["capacity_clamped"] is None and out["Q_ref_iu [W]"] == pytest.approx(duty, rel=1e-9)
         assert out["T_ref_cmp_out [°C]"] == pytest.approx(hp.T_dis_max, abs=DISCHARGE_TOL_K)
         assert out["dV_ou_a [m3/s]"] > 0.6 * hp.dV_ou_fan_a_max
+        assert 0.0 < out["dT_ref_superheat [K]"] < 0.75
         power.append(out["E_tot [W]"])
-    assert power[1] < 1090.0
+    assert power[1] < 1070.0
     # More heat costs more, and 4 W more heat costs about 2 W.
     assert power[0] < power[1] < power[2] < power[3]
     assert power[3] - power[2] < 5.0

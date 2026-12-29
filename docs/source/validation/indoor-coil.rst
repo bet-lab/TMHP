@@ -115,7 +115,7 @@ from the catalogue. They are shown but not scored.
     low at the other: +4.6 % where the published ratio is below 0.75, −18.6 % at
     0.95 and above, and the correlation of the bias with the ratio goes from
     *r* = −0.76 to −0.93. By unit the dry coil runs from −20.5 % (2.0 kW) to
-    −7.0 % (5.0 kW) and the wet coil from −17.0 % to +10.4 %: closer to the
+    −7.0 % (5.0 kW) and the wet coil from −17.0 % to +10.5 %: closer to the
     catalogue for four units, further from it for the largest.
 
     The dry coil therefore holds the cooling results of :doc:`ashp-parity` low,
@@ -145,7 +145,7 @@ from the catalogue. They are shown but not scored.
     capacity is the net one. Over the wet rows the room therefore receives 20.5
     W (0.63 %) less than published on average, and more than 1 % less on 1 row.
     With the request raised until the net delivery is the published capacity
-    (20.5 W more on average) the COP is 0.21 % lower: the bias is −15.9 % dry
+    (20.5 W more on average) the COP is 0.20 % lower: the bias is −15.9 % dry
     and −6.0 % wet, on all 180 rows, and nothing above turns on the difference.
     The coil temperature a published ratio implies is computed with that ratio
     taken as the coil's own; putting the ratio on the coil's boundary with the
@@ -310,10 +310,10 @@ to solve a heating conductance from.
     difference between the model's and the published sensible heat ratio falls
     from 0.048 to 0.005. The COP bias goes from −5.8 % to −8.7 % and the mean
     absolute error from 10.8 % to 9.9 %: the mean moves away from the catalogue,
-    the rows towards it. By unit the bias runs from −17.0 % (2.0 kW) to +10.4 %
+    the rows towards it. By unit the bias runs from −17.0 % (2.0 kW) to +10.5 %
     (5.0 kW) with the default conductance and from −15.8 % to +1.0 % with the
     solved one, so the spread of the unit biases narrows from 27.4 to 16.9 points,
-    by 38 %. The two smaller units stay 14 to 16 % low, and none of the
+    by 39 %. The two smaller units stay 14 to 16 % low, and none of the
     conductances the study runs brings them to the catalogue: over a scan of 10
     conductances from half to a hundred times the default one, with every row at
     the conductance that gives it its highest COP, their bias is −12.7 % and
@@ -350,13 +350,13 @@ to solve a heating conductance from.
 
     The indoor coil is the condenser in heating, and the heating
     grids publish no ratio to solve a conductance from. With the conductance of
-    the cooling ratio the heating bias goes from −8.0 % to −11.1 %, and 7 rows of
+    the cooling ratio the heating bias goes from −8.3 % to −11.4 %, and 7 rows of
     the two largest units fall short of the published capacity. By unit it runs
-    from −11.3 % (2.0 kW) to −5.3 % (5.0 kW) with the default conductance, and
-    from −9.4 % to −15.2 % with the solved one: closer for the two units whose
+    from −11.6 % (2.0 kW) to −5.8 % (5.0 kW) with the default conductance, and
+    from −9.7 % to −15.9 % with the solved one: closer for the two units whose
     conductance rises, further for the three whose conductance falls. Over the
-    scan, with every row at its best conductance, the heating bias is −4.2 %,
-    between −5.9 % and −3.1 % by unit.
+    scan, with every row at its best conductance, the heating bias is −4.5 %,
+    between −6.1 % and −3.3 % by unit.
 
 .. dropdown:: Five candidate rules, and each as the default
 
@@ -374,19 +374,19 @@ to solve a heating conductance from.
     Each rule, fitted on the five units, is run in place of the default on the
     two paths of the parity results. With one conductance for every size the
     cooling rows with the dry coil go from −15.6 % to −20.3 % and the heating
-    rows from −8.0 % to −11.0 %; over the two together the bias goes from −11.8 %
-    to −15.7 % and the mean absolute error from 12.3 % to 16.1 %, with 358 of
-    the 360 rows scored. The five rules end between −15.0 % and −16.2 %. On the
+    rows from −8.3 % to −11.4 %; over the two together the bias goes from −11.9 %
+    to −15.8 % and the mean absolute error from 12.3 % to 16.1 %, with 358 of
+    the 360 rows scored. The five rules end between −15.1 % and −16.3 %. On the
     wet cooling path the same rule moves the bias from −5.8 % to −8.2 % (mean
     absolute error 10.8 % to 10.3 %). No rule replaces the default. On these five
     units every rule lowers both parity paths. Over the scan, with every row at
     the conductance that gives it its highest COP, the dry-coil cooling rows are
-    still −10.1 % and the heating rows −4.2 %, low for every unit: none of the
+    still −10.1 % and the heating rows −4.5 %, low for every unit: none of the
     conductances run brings those results to the catalogue, and a rule that
     lowers the conductance of the larger units moves them further from it. That
     figure is a bound over the conductances of the scan, not over every
     conductance. A row's COP is not always highest at the largest one (it is not
-    on 8 of the 180 rows of a path at most), and from five times the default
+    on 7 of the 180 rows of a path at most), and from five times the default
     conductance up the bias at a single conductance is within 0.01 point of the
     figure.
 

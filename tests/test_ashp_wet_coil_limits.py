@@ -94,9 +94,11 @@ def test_wet_coil_approach_stays_inside_the_admitted_range(weak):
     with weak._solving_with_room_humidity(0.8, 27.0, cooling=True):
         # A duty four times the capacity: the scaled approach (122 K) is far outside any air state.
         assert weak._wet_coil_approach(hi, 4.0, 1.0, 27.0) == hi
-        assert weak._wet_coil_approach(10.0, 1e-3, 1.0, 27.0) == lo
+        # The indoor coil evaporates here: no approach below the one its superheat needs (#373).
+        smallest = weak.dT_superheat + weak.dT_hx_min
+        assert weak._wet_coil_approach(10.0, 1e-3, 1.0, 27.0) == smallest > lo
         inside = weak._wet_coil_approach(10.0, 1.2, 1.0, 27.0)
-        assert lo < inside < hi
+        assert smallest < inside < hi
         assert weak._wet_coil_drive(inside, 27.0) == pytest.approx(1.2 * weak._wet_coil_drive(10.0, 27.0), rel=1e-12)
     with weak._solving_with_room_humidity(0.0, 27.0, cooling=True):
         assert weak._wet_coil_approach(hi, 4.0, 1.0, 27.0) == 4.0 * hi  # the dry expression, cut by the caller

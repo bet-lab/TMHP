@@ -34,6 +34,16 @@ Average climate only (``climate`` 3-4). The low-temperature application
 the application, not a fixed flow temperature -- reading them as fixed would
 put three of the four points at the wrong boundary condition.
 
+Outdoor-air units only
+----------------------
+The population is the reference for the outdoor-air boiler, so only
+certificates of ``Type`` "Outdoor Air/Water" are read
+(:data:`AIR_TO_WATER_TYPE`). The same ``temperature`` codes are declared by
+brine and water source units, which EN 14825 tests at one source temperature
+at all four points -- their COP at A is far above an outdoor-air unit's -- and
+by a few exhaust-air and hybrid units. Until #411 those 1,173 records were in
+the population.
+
 Air-to-air
 ----------
 Those ``temperature`` selectors are what kept air-to-air out of the reference
@@ -42,8 +52,8 @@ heating and 10 for cooling, so every one of them was dropped and the shipped
 ``keymark_en14825_declared.csv`` contains no Air/Air row. Pass
 ``--family air-to-air`` to read them instead, into a separate pair of files.
 
-That population is 19 models from 3 manufacturers, against 9,162 models from
-169 manufacturers for air-to-water. It is a reference, not a reference
+That population is 19 models from 3 manufacturers, against 8,555 models from
+166 manufacturers for air-to-water. It is a reference, not a reference
 *distribution* -- small enough that a p10-p90 band would be meaningless, which
 is why the summary also carries ``cop_min`` / ``cop_max``.
 
@@ -84,6 +94,8 @@ POINTS = {
 #: ``temperature`` codes for the two applications, before hplib's remapping.
 APPLICATION = {"low": {4, 6}, "medium": {5, 7}}
 AVERAGE_CLIMATE = {3, 4}
+#: ``Type`` of the certificates in the air-to-water population (#411).
+AIR_TO_WATER_TYPE = "Outdoor Air/Water"
 
 # ----------------------------------------------------------------------------
 # Air-to-air
@@ -143,9 +155,9 @@ def _read_certificate(
 ) -> list[dict]:
     """One certificate file may hold several models; split on ``title`` rows.
 
-    The keyword arguments select the equipment family. Their defaults reproduce
-    the air-to-water extraction exactly; :func:`build` passes the air-to-air set
-    when asked for it.
+    The keyword arguments select the equipment family; :func:`build` passes the
+    set of the family it is asked for. The defaults are the test points and the
+    applications of the air-to-water extraction, for every ``Type``.
 
     ``applications`` maps an application name to the ``temperature`` codes that
     select it, ``points_for`` gives the test-point code map per application,
@@ -241,7 +253,7 @@ def build(family: str = "air-to-water") -> pd.DataFrame:
             "`input/csv` directory, copied under validation/evidence/data/hplib/."
         )
     if family == "air-to-water":
-        kwargs: dict = {}
+        kwargs: dict = {"type_prefix": AIR_TO_WATER_TYPE}
     elif family == "air-to-air":
         kwargs = {
             "applications": A2A_APPLICATION,

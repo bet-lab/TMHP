@@ -5,7 +5,7 @@ temperatures together, so a trajectory through them is ``COP = f(PLR, T_out)``,
 not a fixed-boundary modulation test (that is ``validation.fixed_boundary_plr``).
 This package groups the two certification-trend products:
 
-``air_to_water``  the 18,106-row Keymark air-to-water baseline, p10-p90 band,
+``air_to_water``  the 16,933-row Keymark outdoor-air/water baseline, p10-p90 band,
                   four-variant coefficient ablation -- implemented in
                   ``validation.analysis.en14825_trend`` (kept in place because
                   the documentation and figure scripts point there).

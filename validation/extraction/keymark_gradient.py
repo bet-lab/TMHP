@@ -3,8 +3,8 @@
 ``tests/test_compressor_efficiency_defaults.py`` asks whether the model's
 COP(D)/COP(A) -- the gain from the coldest to the lightest EN 14825 test point
 -- lands inside what certified machines declare. The per-model extraction that
-answers it (``validation/data/keymark_en14825_declared.csv``, 18,106 rows,
-3.5 MB) is regenerable but stays out of the repository, so that test never ran
+answers it (``validation/data/keymark_en14825_declared.csv``, 16,933 rows,
+3.3 MB) is regenerable but stays out of the repository, so that test never ran
 in CI or in a fresh clone. This module keeps the part the test needs: quantiles
 of the per-model ratio ``cop_D / cop_A`` for each application, in a file small
 enough to commit, together with a provenance record that says which corpus the
@@ -19,7 +19,7 @@ Source
 Heat Pump Keymark declared values, republished by hplib (Forschungszentrum
 Juelich, MIT licence, doi:10.5281/zenodo.5521597), ``input/csv`` at commit
 ``125c2ef6``. The extraction rules are those of
-:mod:`validation.extraction.keymark_declared` (average climate, the two
+:mod:`validation.extraction.keymark_declared` (outdoor-air units, average climate, the two
 EN 14825 applications, all four test points present and plausible).
 
 Run
@@ -126,7 +126,7 @@ def main() -> None:
             "licence": "MIT (software and bundled documents); the CSV data are CC BY 4.0 in the hplib release",
         },
         "csv_input": fingerprint,
-        "selection": "EN 14825 average climate; low (temperature 4/6) and medium (5/7) application; points A-D complete, COP in (1, 15), heat output > 0",
+        "selection": f"Type {keymark_declared.AIR_TO_WATER_TYPE}; EN 14825 average climate; low (temperature 4/6) and medium (5/7) application; points A-D complete, COP in (1, 15), heat output > 0",
         "declared_records": int(len(declared)),
         "declared_models": int(declared.title.nunique()),
         # The per-model table these ratios come from; ``keymark_declared`` writes the same bytes to the untracked

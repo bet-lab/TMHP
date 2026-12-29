@@ -18,8 +18,8 @@ committed numbers. `manifest.json`'s `src_tmhp_tree` is the tree the results cam
 from; it may lag `src/tmhp` as long as that rerun still matches, and
 `scripts/regen-validation.sh --parity-only` (about 12 s) moves it forward.
 The certified A→D gradient the part-load tests compare with is committed as
-`data/keymark_en14825_gradient.csv` (quantiles of COP(D)/COP(A) over the Heat
-Pump Keymark population, from hplib `125c2ef6`) with its provenance in
+`data/keymark_en14825_gradient.csv` (quantiles of COP(D)/COP(A) over the
+outdoor-air/water units of the Heat Pump Keymark, from hplib `125c2ef6`) with its provenance in
 `data/provenance/keymark_en14825_gradient.json`; rebuild both with
 `python -m validation.extraction.keymark_gradient`. Other result folders under `results/`
 and `data/` are one-off studies. Each carries a provenance record

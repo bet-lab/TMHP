@@ -1816,7 +1816,7 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         "the medium-temperature one"
     ) in flat
     assert (
-        f"of the {int(reference.n[('low', 'A')]):,} certified low-temperature records and 98.7 % of the "
+        f"of the {int(reference.n[('low', 'A')]):,} certified low-temperature records and 99.5 % of the "
         f"{int(reference.n[('medium', 'A')]):,} medium-temperature ones"
     ) in flat
     # The limit of the criterion stays stated: a description without speed dependence met it in every run.
@@ -1834,30 +1834,30 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         assert len(frozen) == 30 and bool(frozen.C3_gradient.all())
         assert frozen.index.equals(shipped.set_index(key).sort_index().index)
 
-    # Level: since the frost correction at the evaporating temperature (#280) nineteen runs pass, and every miss
-    # is point B below the certified p10.
+    # Level: against the certified outdoor-air units (#411) twenty-one runs pass, and every miss is point B
+    # below the certified p10.
     flags = outside("defaults")
     inside = (flags == 0).all(axis=1)
-    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 19
-    assert "**The level passes in nineteen of the thirty runs.** Nineteen runs have all four points inside" in flat
+    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 21
+    assert "**The level passes in twenty-one of the thirty runs.** Twenty-one runs have all four points inside" in flat
     missed = ~inside
     assert ((flags.drop(columns="B") == 0).all(axis=None)) and (flags.B <= 0).all()
     assert (missed == (flags.B < 0)).all()
     low_missed, medium_missed = by_application(missed)
-    assert (low_missed, medium_missed) == (8, 3)
+    assert (low_missed, medium_missed) == (6, 3)
     assert (
-        "In the other eleven, eight of the low-temperature application and three of the medium-temperature one, "
+        "In the other nine, six of the low-temperature application and three of the medium-temperature one, "
         "point B is below the 10th percentile; no other point of any run is outside the band"
     ) in flat
     by_refrigerant = missed.groupby(level=["refrigerant", "application"]).sum()
     assert by_refrigerant[("R410A", "low")] == by_refrigerant[("R410A", "medium")] == 3
     assert by_refrigerant[("R290", "low")] == by_refrigerant[("R290", "medium")] == 0
-    assert (by_refrigerant[("R32", "low")], by_refrigerant[("R32", "medium")]) == (5, 0)
+    assert (by_refrigerant[("R32", "low")], by_refrigerant[("R32", "medium")]) == (3, 0)
     runs = missed.groupby(level=["refrigerant", "application"]).size()
-    assert runs[("R32", "low")] == runs[("R32", "medium")] == 9  # "five of the nine"
+    assert runs[("R32", "low")] == runs[("R32", "medium")] == 9  # "three of the nine"
     assert (
         "The R410A runs miss in both applications, all six of them, and the R290 runs in neither; the R32 runs "
-        "miss in five of the nine low-temperature runs and in none of the medium-temperature ones"
+        "miss in three of the nine low-temperature runs and in none of the medium-temperature ones"
     ) in flat
 
     def percentiles(frame: pd.DataFrame, application: str) -> str:
@@ -2014,13 +2014,23 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
     flags = _defaults_outside_band(without)
     above_a = _defaults_count(flags.A > 0)
     passing = int((flags == 0).all(axis=1).sum())
-    # A run that fails fails at point A (one medium-temperature run also at B), never below the p10.
+    above_b = _defaults_count(flags.B > 0)
+    # A run that fails fails at point A (some medium-temperature runs also at B), never below the p10.
     assert passing + above_a[0] + above_a[1] == 30 and not (flags < 0).to_numpy().any()
+    assert (above_a[0], above_b[0], passing) == (15, 0, 1)
     assert (
-        f"{_NUMBER_WORDS[above_a[0]]} of the 15 low-temperature runs and {_NUMBER_WORDS[above_a[1]]} of the 15 "
-        "medium-temperature runs are above the 90th percentile at point A" in flat
+        f"all 15 low-temperature runs and {_NUMBER_WORDS[above_a[1]]} of the 15 medium-temperature runs are above "
+        f"the 90th percentile at point A ({_NUMBER_WORDS[above_b[1]]} of the {_NUMBER_WORDS[above_a[1]]} also at "
+        "point B); the one other run passes" in flat
     )
-    assert f"the other {passing} runs pass" in flat
+    declared = REPO_ROOT / "validation" / "data" / "keymark_en14825_declared.csv"
+    if declared.exists():  # the per-model table is not committed
+        records = pd.read_csv(declared)
+        places = []
+        for application in ("low", "medium"):
+            certified, run = records[records.application == application], without.loc[(application, 9.0, "R32", 0.667)]
+            places.append(" / ".join(f"{100 * (certified[f'cop_{p}'] < run[p]).mean():.0f}" for p in "ABCD"))
+        assert f"the same R32 trajectories sit at {places[0]} and {places[1]}," in flat
     medians = (without.D / without.A).groupby(level="application").median()
     assert f"without it the two medians are {medians['low']:.2f} and {medians['medium']:.2f}" in flat
     flags = _defaults_outside_band(correlation)

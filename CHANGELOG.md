@@ -50,6 +50,15 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- The certified units the ASHPB is compared with at the part-load points of
+  EN 14825 are outdoor-air units only
+  ([#411](https://github.com/bet-lab/TMHP/issues/411)). The sample also held
+  1,128 records of brine and water source units, which are tested at a constant
+  source temperature, and 45 of exhaust-air and hybrid units; 16,933 of 18,106
+  remain. On the pages *Part-load behaviour* and *Compressor maps* the certified
+  percentiles change, and 21 of the 30 cases have all four points inside the
+  10th to 90th percentile instead of 19. The other nine miss at point B (+2 °C)
+  as before. No model result changes.
 - Two threads that solve one model object get the results of a run in sequence
   ([#289](https://github.com/bet-lab/TMHP/issues/289),
   [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The

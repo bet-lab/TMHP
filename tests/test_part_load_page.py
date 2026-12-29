@@ -579,13 +579,15 @@ def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.Da
         assert band.at[point, "cop_p10"] <= cop[point] <= band.at[point, "cop_p90"], point
     text = _flat(page)
     assert "rises monotonically A → D and sits inside the certified band at all four points" in text
-    for point in "ACD":
+    for point in "CD":
         assert band.at[point, "cop_p25"] < cop[point] < band.at[point, "cop_median"], point
+    # Against outdoor-air units alone (#411) A sits just above the median.
+    assert band.at["A", "cop_median"] < cop["A"] < band.at["A", "cop_median"] + 0.03 < band.at["A", "cop_p75"]
     # Since the frost correction at the evaporating temperature (#280) B sits just above the 10th percentile.
-    assert band.at["B", "cop_p10"] <= cop["B"] < band.at["B", "cop_p10"] + 0.01 < band.at["B", "cop_p25"]
+    assert band.at["B", "cop_p10"] <= cop["B"] < band.at["B", "cop_p10"] + 0.03 < band.at["B", "cop_p25"]
     assert (
-        "The model sits between the 25th percentile and the median at A, C and D, and just above the 10th "
-        "percentile at B"
+        "The model sits just above the median at A, just above the 10th percentile at B, and between the 25th "
+        "percentile and the median at C and D"
     ) in text
     # C and D deliver more than the point asks for; A and B modulate to it.
     assert not trajectory.loc[["A", "B"], "clamped"].any()
@@ -593,7 +595,7 @@ def test_trajectory_claims_hold(page: str, trajectory: pd.DataFrame, band: pd.Da
 
 
 def test_trajectory_check_counts_quote_the_study(page: str) -> None:
-    """'the defaults pass that shape check in 30 and the level check ... in 19', as the committed verdict has it."""
+    """'the defaults pass that shape check in 30 and the level check ... in 21', as the committed verdict has it."""
     verdict = pd.read_csv(REPO_ROOT / "validation" / "data" / "en14825_trend_verdict.csv")
     defaults = verdict[verdict.variant == "defaults"]
     text = _flat(page)
@@ -606,13 +608,13 @@ def test_trajectory_check_counts_quote_the_study(page: str) -> None:
     ) in text
     # The shape check of the page is the study's D/A criterion, and the level check every point inside.
     assert (defaults.C2_level == (defaults.points_inside == 4)).all()
-    # "in each of the other eleven, point B is below its 10th percentile" (#280).
+    # "in each of the other nine, point B is below its 10th percentile" (#280, #411).
     missed = defaults[~defaults.C2_level]
-    assert len(missed) == 11 and (missed.points_inside == 3).all() and (missed.pct_B < 10.0).all()
+    assert len(missed) == 9 and (missed.points_inside == 3).all() and (missed.pct_B < 10.0).all()
     assert ((missed[["pct_A", "pct_C", "pct_D"]] >= 10.0) & (missed[["pct_A", "pct_C", "pct_D"]] <= 90.0)).all(
         axis=None
     )
-    assert "in each of the other eleven, point B is below its 10th percentile" in text
+    assert "in each of the other nine, point B is below its 10th percentile" in text
 
 
 # ---------------------------------------------------------------------------

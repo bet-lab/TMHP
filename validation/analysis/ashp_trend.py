@@ -25,7 +25,7 @@ The reference
 Keymark air-to-air declarations that the air-to-water filter used to drop:
 19 models, 3 manufacturers, heating and cooling.
 
-That is a reference, not a reference *distribution*. Against the 9,162 models
+That is a reference, not a reference *distribution*. Against the 8,555 models
 behind the air-to-water band it is three orders of magnitude thinner, and
 percentiles over 19 values describe the sample rather than the population. So
 the verdict here scores only what a sample that small can support -- the shape

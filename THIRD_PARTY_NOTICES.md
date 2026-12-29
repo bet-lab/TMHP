@@ -73,7 +73,7 @@ manufacturer and model, and statistics computed from the records:
 
 | Path | Relation |
 | --- | --- |
-| `validation/data/keymark_en14825_summary.csv`, `validation/data/keymark_en14825_gradient.csv` | Quantiles of the declared COP of the air-to-water population, and of its COP(D)/COP(A) ratio. |
+| `validation/data/keymark_en14825_summary.csv`, `validation/data/keymark_en14825_gradient.csv` | Quantiles of the declared COP of the outdoor-air/water units, and of its COP(D)/COP(A) ratio. |
 | `validation/data/keymark_a2a_declared.csv`, `validation/data/keymark_a2a_summary.csv` | Declared EN 14825 heating and cooling values of the air-to-air certificates (38 rows), and their statistics. |
 | `validation/data/auxiliary_power/keymark_pto_air_to_water.csv`, `validation/data/auxiliary_power/keymark_pto_air_to_air.csv` | Rated capacity and input, design load and the powers in thermostat-off, standby, off and crankcase-heater mode, one row for each certified model (8,676 and 19 rows). |
 

@@ -14,15 +14,15 @@
  "csv_input": {
   "files": 2634,
   "bytes": 78663865,
-  "name_sha256_digest": "508f818b7cca2155469bc002a5674983d24d9a444ebec6fb6611fcc5c83c652e"
+  "name_sha256_digest": "50fe8520e7a006c2be0a1209f57f569f8ef09dea1ba55cf81ca0ac7f809a45d6"
  },
- "selection": "EN 14825 average climate; low (temperature 4/6) and medium (5/7) application; points A-D complete, COP in (1, 15), heat output > 0",
- "declared_records": 18106,
- "declared_models": 9162,
- "declared_table_sha256": "d8578b9ae2ab3159984fe751f14c9e0df35eb5470a9aa3c2627df696837877db",
+ "selection": "Type Outdoor Air/Water; EN 14825 average climate; low (temperature 4/6) and medium (5/7) application; points A-D complete, COP in (1, 15), heat output > 0",
+ "declared_records": 16933,
+ "declared_models": 8555,
+ "declared_table_sha256": "d44d22a301fd8427f1b1070f8f281307c93cbcd6267d957789b854d090392632",
  "outputs": [
   "validation/data/keymark_en14825_gradient.csv"
  ],
- "output_sha256": "8fc84803f7d9f9128dd8c0b6628a9a222528b8ed1b74cb09bd0984e9b97fa13f",
- "run_at": "2026-11-15T07:57:18+00:00"
+ "output_sha256": "b2a1fc28f68e11d5b410cf7b9dcb0b92b1742fe13a2de296a974a83a1f1271b0",
+ "run_at": "2026-12-29T03:29:06+00:00"
 }

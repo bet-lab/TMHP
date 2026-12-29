@@ -12,6 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import pytest  # noqa: E402
 from validation.auxiliary_power import pto_proxy  # noqa: E402
+from validation.extraction import keymark_declared  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TABLES = ("keymark_pto_air_to_air.csv", "keymark_pto_air_to_water.csv")
@@ -139,3 +140,29 @@ def test_the_lg_figures_are_drawn_from_the_committed_results(tmp_path: Path, mon
     assert [s.k_ov for s in fitted] == [chosen["kappa_ov"]]
     expected = {"head_map.png", "head_stages.png"} | {f"head_parity_{segment}.png" for segment in figures.SEGMENTS}
     assert {path.name for path in (results / "figures").iterdir()} == expected
+
+
+def _declared_file(path: Path, system_type: str) -> None:
+    """One certificate that declares the four EN 14825 points of the low-temperature application."""
+    lines = ["varName,value,temperature,climate", "Manufacturer,Maker,,", f"Type,{system_type},,"]
+    lines.append(f"title,{path.stem},,")
+    for p_code, cop_code, _, _ in keymark_declared.POINTS.values():
+        lines += [f"{p_code},5,4,3", f"{cop_code},4,4,3"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def test_the_air_to_water_population_is_outdoor_air_units_only(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every other type declares the same codes, at a source that is not the outdoor air (#411)."""
+    types = (
+        "Outdoor Air/Water",
+        "Brine/Water",
+        "Brine/Water and Water/Water",
+        "Water/Water",
+        "Exhaust Air/Water",
+        "Hybrid Air/Water",
+    )
+    for i, system_type in enumerate(types):
+        _declared_file(tmp_path / f"unit{i}.csv", system_type)
+    monkeypatch.setattr(keymark_declared, "CSV_DIR", tmp_path)
+
+    assert keymark_declared.build().title.tolist() == ["unit0"]

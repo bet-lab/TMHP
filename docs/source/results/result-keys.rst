@@ -290,14 +290,16 @@ was answered.
            :class-container: key-more
 
            On a step in which the compressor envelope stopped the run, or kept it at the duty that holds the water around the
-           coil at the envelope stop, while the thermostat called (or a minimum run time held it). The envelope stop is the tank
-           temperature at which the nameplate duty would condense above ``T_cond_max``. The row's heat and power are the step
-           means.
+           coil at its stop, while the thermostat called (or a minimum run time held it). The stop is the end of the
+           reduced-duty charge; with ``condensing_limit_control="stop"``, and where the reduced duty is withheld, it is
+           the tank temperature at which the nameplate duty would condense above ``T_cond_max``. The row's heat and power
+           are the step means.
     * - ``reduced_duty_fraction [-]``
 
         dynamic only: ASHPB, GSHPB, WSHPB with reduced-duty charging
-      - With ``condensing_limit_control="reduce_duty"``: share of the step the compressor ran at reduced duty on the
-        condensing limit, a part of ``runtime_fraction [-]``. 0 on a step that did not.
+      - Share of the step the compressor ran at reduced duty on the condensing limit, a part of ``runtime_fraction [-]``.
+        0 on a step that did not. A boiler that always stops at the limit has neither this key nor the next: one with
+        ``condensing_limit_control="stop"``, or a GSHPB with a stratified or hybrid tank.
 
         .. dropdown:: What such a row reports
            :class-container: key-more
@@ -308,17 +310,17 @@ was answered.
     * - ``reduced_duty_withheld``
 
         dynamic only: ASHPB, GSHPB, WSHPB with reduced-duty charging
-      - With ``condensing_limit_control="reduce_duty"``: why a step that ended on the condensing limit
+      - Why a step that ended on the condensing limit
         (``hp_stop_reason == "condensing_limit"``) did not go on at reduced duty. ``None`` on every other row, a stop at
         the boiling point included.
 
         .. dropdown:: What each value says
            :class-container: key-more
 
-           Reduced-duty charging applies where the condensing limit governs the whole stretch from the nameplate cut-out to the
-           charging limit; that is checked once per source state, with three cycles
-           (:ref:`reduced-duty charging <reduced-duty-charging>`). Elsewhere the step is solved exactly as ``"stop"`` solves it,
-           and this key names what withheld the charging:
+           Reduced-duty charging applies where the condensing limit governs the whole stretch from the tank
+           temperature at which it leaves the nameplate duty to the charging limit; that is checked once per
+           source state, with three cycles (:ref:`reduced-duty charging <reduced-duty-charging>`). Elsewhere
+           the step is solved exactly as ``"stop"`` solves it, and this key names what withheld the charging:
 
            - the ``capacity_binding`` of the cycle that was held below the limit's duty, for example
              ``"source_fluid_freezing"``, ``"pressure_ratio"``, ``"outdoor_coil"``, ``"discharge_temperature"`` or

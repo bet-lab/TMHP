@@ -86,21 +86,29 @@ the constructor lowers the set points to that temperature and warns.
       print(round(gshpb.ground_flow_ref_lpm, 1))   # 46.1 L/min
       print(round(gshpb.E_pmp))                    # 256 W
 
-.. dropdown:: The stop temperature with other refrigerants, and charging past it
+.. dropdown:: The hottest tank with other refrigerants
 
    The cycle condenses at the tank temperature plus the approach of the tank heat exchanger,
    ``hp_capacity / K_tank_hx`` (7.0 K for the default machine), where ``K_tank_hx`` is the heat the
    exchanger carries per kelvin between the tank water and the condensing refrigerant. The hottest tank
-   the nameplate duty can heat is therefore ``T_cond_max`` less this approach: 57.9 °C for R410A,
-   58.0 °C for R32 and 54.2 °C for R407C, whose lower bound then moves from 55 to 44.2 °C to stay 10 K
-   below the upper one. With ``ref="R410A"`` give ``T_tank_w_upper_bound=57`` or lower; 60 is cut back
-   to 57.9 °C with an ``OperatingLimitWarning``. ``T_tank_w_setpoints_requested`` keeps the values you
-   asked for.
+   the nameplate duty can heat, the *cut-out*, is therefore ``T_cond_max`` less this approach: 57.9 °C
+   for R410A, 58.0 °C for R32 and 54.2 °C for R407C.
 
-   ``condensing_limit_control="reduce_duty"`` models an inverter unit, which charges on past this
-   temperature at the duty the limit leaves (:ref:`Charging at the condensing limit
-   <reduced-duty-charging>`). It is for the lumped tank. The multi-node tanks keep the stop, and the
-   constructor refuses the combination.
+   With the lumped tank a dynamic run charges on past the cut-out at the duty the limit leaves, as an
+   inverter unit does (:ref:`Charging at the condensing limit <reduced-duty-charging>`). The constructor
+   lowers an upper set point above the end of that charge to it, with an ``OperatingLimitWarning``: the
+   default machine is capped at 62.8 °C for R410A, 62.7 °C for R32 and 58.8 °C for R407C, and the lower
+   set point stays at 55 °C. With ``ref="R410A"`` give ``T_tank_w_upper_bound=62`` or lower.
+   ``T_tank_w_setpoints_requested`` keeps the values you asked for.
+
+   The cap is evaluated with the fluid from the ground at ``Ts``. Where another limit withholds the
+   reduced duty with that fluid, it is the cut-out. Each step applies the end of the charge that the
+   ground, as the step finds it, gives.
+
+   ``condensing_limit_control="stop"`` models a fixed-speed unit: the charge ends at the cut-out, and the
+   set points are capped there. For R407C the lower one then moves from 55 to 44.2 °C to stay 10 K below
+   the upper one. The multi-node tanks always stop. Their coil has its own cut-out
+   (:doc:`/concepts/shared/tank`), and the constructor refuses ``"reduce_duty"`` with them.
 
 .. dropdown:: When the constructor warns
 
@@ -109,7 +117,7 @@ the constructor lowers the set points to that temperature and warns.
    - a field you describe carries more than 80 W/m at the rated point;
    - the default flow is laminar in the U-tubes (``Re < 2300``), as with many boreholes on a small
      machine or with a viscous mixture (:doc:`/concepts/shared/loop-liquid`);
-   - ``T_tank_w_upper_bound`` lies above the stop temperature, or so high that the refrigerant has no
+   - ``T_tank_w_upper_bound`` lies above the end of the charge, or so high that the refrigerant has no
      cycle there: at or above its critical temperature less the approach of the tank heat exchanger.
 
    Older names of some arguments are listed under :ref:`Deprecated arguments

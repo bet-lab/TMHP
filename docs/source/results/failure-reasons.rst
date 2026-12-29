@@ -275,10 +275,10 @@ The meaning and the advice are the words of the warnings
       critical point, the request is ``cycle_invalid``.
 
       In a dynamic run the thermostat normally stops the heat pump before the
-      limit, because an upper set point above the envelope is capped at
-      construction. A called step past that cut-out (a stratified tank whose
-      coil-side water is hotter than the sensor, or a minimum run time) runs
-      at the reduced duty or is an off row with this reason.
+      limit, because an upper set point above the end of the charge is capped
+      there at construction (:doc:`/results/operating-limits`). A called step
+      past it, such as a stratified tank whose coil-side water is hotter than
+      the sensor, runs at the reduced duty or is an off row with this reason.
       ``T_cond_max=None`` removes the limit for a sensitivity study.
 
 .. _liquid-source-families-gshp-gshpb-wshpb:

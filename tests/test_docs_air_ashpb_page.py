@@ -479,10 +479,15 @@ def test_the_chart_of_the_plate(page: str) -> None:
 
 
 def test_the_cut_out_and_the_lowered_set_points(page: str) -> None:
-    below, r290, lower, upper, r32, low, high = _read(
+    below, r290, lower, upper, r32 = _read(
         page,
-        "The plate puts it {} K below that limit: at {} °C for the default R290 unit, which keeps its {}–{} °C, and at {} "
-        "°C with R32, where the constructor lowers the set points to {}–{} °C and warns.",
+        "The plate puts it {} K below the limit: at {} °C for the default R290 unit, which keeps its {}–{} °C, and at {} "
+        "°C with R32.",
+    )
+    T0, reached, low, high = _read(
+        page,
+        "With R32 at {} °C outdoor that takes the tank to {} °C, so the constructor lowers the set points to {}–{} °C and "
+        "warns.",
     )
     default, warned = _boiler_warned()
     assert not warned and default.ref == "R290"
@@ -492,6 +497,7 @@ def test_the_cut_out_and_the_lowered_set_points(page: str) -> None:
     other, warned = _boiler_warned(ref="R32")
     assert warned
     _quotes(r32, condensing_tank_cutout(other), "ashpb.rst, cut-out with R32")
+    assert other.charge_limit_reference_C == _value(T0) and reached == high
     _quotes(low, other.T_tank_w_lower_bound, "ashpb.rst, lower set point with R32")
     _quotes(high, other.T_tank_w_upper_bound, "ashpb.rst, upper set point with R32")
 

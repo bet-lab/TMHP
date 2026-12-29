@@ -11,7 +11,8 @@ Each test reads its sentence off the page (:mod:`tests._docs_figures`) and check
 * the default indoor airflow, how far the refrigerant stands from the room air at it, and the ceiling of the default
   ASHP (``validation/defaults.rst``);
 * the heat and the input of the GSHP across the indoor approaches at the highest speed (``gshp.rst``);
-* where the water-source boiler's reduced-duty cap is evaluated (``wshpb.rst``);
+* where the water-source boiler's reduced-duty cap is evaluated, and what it is where the reduced duty is withheld
+  there (``wshpb.rst``);
 * the reduced-duty line and stop on a frosting outdoor coil (``condensing-limit-charging.rst``, ``frost.rst``);
 * the duty searches, which need not reach the largest duty that runs (``results/failure-reasons.rst``,
   ``results/operating-limits.rst``, ``concepts/shared/discharge-limit.rst``, ``ashp.rst``).
@@ -43,6 +44,7 @@ from tmhp._opt_utils import OBJ_CAPACITY_LIMITED, OBJ_INFEASIBLE
 from tmhp.compressor_envelope import (
     _REDUCTION_LADDER,
     _REDUCTION_REL_TOL,
+    condensing_tank_cutout,
     condensing_tank_reach,
     smallest_duty_on_condensing_limit,
     steady_smallest_duty,
@@ -474,7 +476,59 @@ def test_the_ground_source_heat_at_the_highest_speed_over_the_airflows(
 # WSHPB: where the reduced-duty cap is evaluated
 # ---------------------------------------------------------------------------
 
-WSHPB_CAP = "has its set points capped for one source temperature: that of ``Ts``, also when you pass a schedule."
+WSHPB_CAP = (
+    "the constructor caps the set points at the end of that charge for one source temperature: that of ``Ts``, also when "
+    "you pass a schedule."
+)
+
+
+WSHPB_COLD_CAP = (
+    "With ``Ts`` at {} °C or colder the freezing limit of the loop water withholds the reduced duty, and the cap is the "
+    "*cut-out*, the tank temperature at which the nameplate duty meets the condensing limit. That cap holds in the whole "
+    "run, so for warmer water in ``T_source_w_schedule`` give a ``Ts`` typical of it."
+)
+WSHPB_COIL_APPROACH = (
+    "The loop liquid is colder than the source water by the coil's approach. With ``Ts`` just above {} °C, up to {} °C "
+    "with R290 and {} °C with R32, the higher cap therefore stands although steps on water at ``Ts`` are withheld, and "
+    "the tank is held at the cut-out."
+)
+#: The charging page says the same of the cap.
+WITHHELD_CAP = (
+    "Where the reduced duty is withheld at that reference (*Where it applies*), as for the WSHPB with ``Ts`` at {} °C or "
+    'colder, the cap is the nameplate cut-out, and the unit charges as with ``"stop"`` on every source, warmer ones '
+    "included."
+)
+
+
+def test_the_water_source_cap_is_the_cut_out_where_the_loop_liquid_at_Ts_withholds_the_charge() -> None:
+    (coldest,) = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COLD_CAP)
+    assert sentence(_page("concepts", "shared", "condensing-limit-charging.rst"), WITHHELD_CAP) == [coldest]
+    for ref, asked in (("R290", 72.0), ("R32", 65.0)):
+        for Ts, capped in ((value(coldest) - 2.0, True), (value(coldest), True), (value(coldest) + 1.0, False)):
+            model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, T_tank_w_upper_bound=asked)
+            above = model.T_tank_w_upper_bound - condensing_tank_cutout(model)
+            assert above == pytest.approx(0.0, abs=1e-9) if capped else above > 3.0, (ref, Ts)
+
+
+def test_the_water_just_above_that_Ts_on_which_steps_are_withheld_below_the_higher_cap() -> None:
+    """The figure is the warmest such water: 0.05 K below it the steps are withheld, 0.05 K above it they charge on."""
+    coldest, warmest_r290, warmest_r32 = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COIL_APPROACH)
+    assert [coldest] == sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COLD_CAP)
+    for warmest, ref, asked in ((warmest_r290, "R290", 72.0), (warmest_r32, "R32", 65.0)):
+        for Ts, held in ((value(warmest) - 0.05, True), (value(warmest) + 0.05, False)):
+            band = dict(T_tank_w_lower_bound=asked - 2.0, T_tank_w_upper_bound=asked)  # called from the start
+            model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, **band)
+            cut_out = condensing_tank_cutout(model)
+            assert model.T_tank_w_upper_bound > cut_out + 3.0, (ref, Ts)
+            n = 6
+            df = _quiet(model.analyze_dynamic, n * 600.0, 600.0, cut_out - 1.0, np.zeros(n), np.full(n, 10.0))
+            withheld = df["reduced_duty_withheld"].dropna()
+            hottest = df["T_tank_w [°C]"].max()
+            if held:
+                assert set(withheld) == {"source_fluid_freezing"}, (ref, Ts)
+                assert hottest == pytest.approx(cut_out, abs=0.01), (ref, Ts)
+            else:
+                assert withheld.empty and hottest > cut_out + 1.0, (ref, Ts)
 
 
 def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
@@ -508,11 +562,12 @@ def test_the_water_source_cap_is_evaluated_with_the_loop_liquid_at_Ts() -> None:
 
 #: The charging page: the two lines, and where the charge ends on each.
 LINES_AND_ENDS = (
-    'With the default frost correction (``DefrostModel(coil_temperature="evaporating")``) that line can lie below '
+    'With the default frost correction (``DefrostModel(coil_temperature="evaporating")``) the line can lie below '
     "what ``analyze_steady`` delivers",
-    "The charging limit is the tank temperature at which that duty meets the line of *The limit as a duty*: "
-    "``T_reach − Q_min / K_tank_hx`` without frost, ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting "
-    "coil's line",
+    "The charge ends at the hottest tank at which the compressor runs at the duty of the line of *The limit as a duty* "
+    "(:func:`tmhp.compressor_envelope.smallest_duty_on_condensing_limit`). With ``Q_min`` for the duty there, that is "
+    "``T_reach − Q_min / K_tank_hx`` without frost and ``T_reach − (Q_min + Q_defrost) / (m K_tank_hx)`` on a frosting "
+    "coil's line.",
 )
 FROST_STATE = (
     "the line is straight only with one frost state. So the line holds one frost correction and one defrost heat "

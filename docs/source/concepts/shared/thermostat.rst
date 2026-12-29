@@ -65,7 +65,7 @@ The bounds of the band
 
 An ASHPB asks for 60 and 65 °C as its lower and upper bounds, a GSHPB and a WSHPB
 for 55 and 65 °C. The condensing limit of a refrigerant can lower them: with R32
-the bounds are 53 and 58 °C on the ASHPB, 55 and 58 °C on the other two. Read
+the bounds are 60 and 63 °C on the ASHPB, 55 and 63 °C on the other two. Read
 ``T_tank_w_lower_bound`` and ``T_tank_w_upper_bound`` on the boiler for the
 effective values.
 
@@ -94,58 +94,54 @@ the tank overshoots it by up to ``hp_capacity * min_on_time_s / C_tank``.
 The envelope stop
 =================
 
-The three boilers also stop the compressor inside the step at their
-*envelope stop*: the tank temperature at which the nameplate duty would
-condense above ``T_cond_max``, that is the saturation temperature at the
-condensing-limit pressure (the bubble point for a blend) less the tank
-heat-exchanger approach ``hp_capacity / K_tank_hx``. The approach is
-7.01 K, so the stop is 67.99 °C for the default R290 boilers
-(``T_cond_max`` 75 °C) and 57.99 °C for an R32 ASHPB (65 °C).
-With the default ``condensing_limit_control="stop"``, a requested upper set
-point above the stop is capped there (see :ref:`GSHPB default sizing <gshpb-defaults>`); the
-default 65 °C of the R290 GSHPB and WSHPB lies below it.
+The three boilers also have an *envelope stop*: the tank temperature at which the nameplate duty would
+condense above ``T_cond_max``, that is the saturation temperature at the condensing-limit pressure (the
+bubble point for a blend) less the tank heat-exchanger approach ``hp_capacity / K_tank_hx``. The approach
+is 7.01 K, so the stop is 67.99 °C for the default R290 boilers (``T_cond_max`` 75 °C) and 57.99 °C for
+an R32 ASHPB (65 °C).
 
-The stop matters when a minimum run time would carry the run past it, and the
-protection stop outranks the minimum run time. Without the stop, a minimum
-run would carry the tank past it by an amount that depends on the step.
+With ``condensing_limit_control="stop"`` (a fixed-speed unit) a charge ends there. So it does in the
+``"stratified"`` and ``"hybrid"`` tanks of the GSHPB. By default the mixed tank charges on past it at a
+reduced duty (next section), and its charge ends at a hotter tank. An upper set point above the end of
+the charge is capped there (see :ref:`GSHPB default sizing <gshpb-defaults>`); the default 65 °C of the
+R290 GSHPB and WSHPB lies below it with either option.
+
+The end of the charge matters when a minimum run time would carry the run past it: this protection stop
+outranks the minimum run time. Without a stop, a minimum run would carry the tank past it by an amount
+that depends on the step.
 
 .. dropdown:: A minimum run time of 30 minutes, with three step lengths
 
-   With
-   ``min_on_time_s=1800``, a 2 h run from 50 °C with no draw and a 7 °C
-   source (outdoor air for the ASHPB) stops the
-   compressor once, in a ``condensing_limit`` stop and not in a
-   ``condensing_temp_above_max`` step, with 60, 300 and 600 s steps alike:
-   the default R290 GSHPB and WSHPB at 67.99 °C, an R32 ASHPB at 57.99 °C,
-   the tank peaking within 0.03 K below the stop.
+   With ``min_on_time_s=1800``, a 2 h run from 50 °C with no draw (7 °C outdoor air for the ASHPB,
+   ground and source water at the default 16 °C) stops the compressor once, in a ``condensing_limit``
+   stop and not in a ``condensing_temp_above_max`` step, with 60, 300 and 600 s steps alike: the default
+   R290 GSHPB and WSHPB within 0.1 K of 73.0 °C, an R32 ASHPB within 0.1 K of 63.2 °C. With ``"stop"``
+   they stop at 67.99 °C and 57.99 °C, the tank peaking within 0.03 K below the stop.
 
-The stop also acts in a ``"stratified"`` or ``"hybrid"`` tank whose coil water is
-hotter than the tank mean the thermostat reads (a coil in the top node):
-there the stop is
-the run time at the nameplate duty after which the water around the coil
-gets to the envelope stop, found on trial steps of the node model. While
-the thermostat still calls at the stop, the compressor holds the water at
-it (it runs the share of the step that delivers the heat the water loses,
-one start), instead of failing step after step; a lumped tank called at
-its envelope stop is held there against its losses the same way. Such a
-step is a normal stop: ``failure_reason`` stays ``"none"`` and
-``hp_stop_reason`` is ``"condensing_limit"``.
+The envelope stop also acts in a ``"stratified"`` or ``"hybrid"`` tank whose coil water is hotter than
+the tank mean the thermostat reads (a coil in the top node): there the stop is the run time at the
+nameplate duty after which the water around the coil gets to the envelope stop, found on trial steps of
+the node model. While the thermostat still calls at the stop, the compressor holds the water at it (it
+runs the share of the step that delivers the heat the water loses, one start), instead of failing step
+after step; a mixed tank called at the end of its charge is held there against its losses the same way.
+Such a step is a normal stop: ``failure_reason`` stays ``"none"`` and ``hp_stop_reason`` is
+``"condensing_limit"``.
 
 Charging past the stop at a reduced duty
 ========================================
 
-An inverter unit does not stop at that temperature: it slows its compressor
-and keeps charging at the duty the limit leaves. Build the boiler with
-``condensing_limit_control="reduce_duty"`` to model it (lumped tanks): the
-run then goes on past the envelope stop, the tank approaching the limit as a
-first-order lag that is solved inside the step, and ends where the limit
-leaves less than the compressor's smallest continuous duty (or at 100 °C,
-``hp_stop_reason == "boiling_limit"``, if that comes first).
+An inverter unit does not stop at the envelope stop: it slows its compressor
+and keeps charging at the duty the limit leaves. That is the default,
+``condensing_limit_control="reduce_duty"``. The run goes on past the envelope
+stop, the tank approaching the limit as a first-order lag that is solved
+inside the step, and ends where the limit leaves less than the smallest duty
+the compressor runs at (or at 100 °C, ``hp_stop_reason == "boiling_limit"``,
+if that comes first).
 
 This applies in the source states in which the condensing limit governs that
 whole stretch. In the others (a cold source that brings in the pressure-ratio
 ceiling, the freezing limit, a discharge-temperature limit or a low speed
-ceiling), the step is the one ``"stop"`` solves, and ``reduced_duty_withheld``
+ceiling) the charge ends at the envelope stop, and ``reduced_duty_withheld``
 says why. Its value is ``"cycle"`` where a cycle did not run as required and
 gave no name. One of the causes of that is a limit that the check of the source
 state did not see, and with such a limit the charge depends on the step size.

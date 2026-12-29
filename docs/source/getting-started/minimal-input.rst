@@ -327,9 +327,11 @@ What follows the refrigerant
     * - Discharge limit ``T_dis_max``
       - 150 °C for R32, 135 °C for every other refrigerant
     * - Highest tank set point (boilers)
-      - ``T_cond_max`` less 7.0 K at the nameplate duty: 58 °C for R32, 68 °C for
-        R290. A higher ``T_tank_w_upper_bound`` is lowered to it with a
-        ``UserWarning``
+      - ``T_cond_max`` less the tank heat-exchanger approach at the smallest duty
+        the compressor runs at: 63 °C for R32, 73 °C for R290. A higher
+        ``T_tank_w_upper_bound`` is lowered to it with a ``UserWarning``. The
+        layered tanks of the GSHPB, and ``condensing_limit_control="stop"``, end
+        at the approach of the nameplate duty, 7.0 K: 58 °C and 68 °C
 
 :doc:`/tutorials/swap-refrigerant` compares the fluids in one machine, and
 :doc:`/results/operating-limits` explains the limits.

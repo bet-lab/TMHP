@@ -110,6 +110,8 @@ def test_the_points_with_the_suction_cooled(points: pd.DataFrame, monkeypatch: p
     bound = points[
         points.capacity_binding.eq("discharge_temperature") | points.failure_reason.eq("discharge_temp_above_max")
     ]
+    # ``"stop"``: the cap of the set points then takes no steady solve, so the first one recorded is the scored one.
+    settings = {"x_suction_min": 0.9, "condensing_limit_control": "stop"}
     solves: list[dict] = []
     solve = parity_run.AirSourceHeatPumpBoiler.analyze_steady
 
@@ -124,9 +126,7 @@ def test_the_points_with_the_suction_cooled(points: pd.DataFrame, monkeypatch: p
         (catalogue,) = load_all(slug)
         for point in (p for p in catalogue.points if p.id in set(group.point_id)):
             solves.clear()
-            rows.append(
-                parity_run.run_catalog(dataclasses.replace(catalogue, points=(point,)), {"x_suction_min": 0.9}).iloc[0]
-            )
+            rows.append(parity_run.run_catalog(dataclasses.replace(catalogue, points=(point,)), settings).iloc[0])
             assert solves[0]["discharge_control"] is True  # the scored solve; the capacity probe follows it
             quality.append(solves[0]["quality_ref_cmp_in [-]"])
     cooled = pd.DataFrame(rows).assign(quality=quality)

@@ -204,4 +204,4 @@ def test_quick_start_explains_which_refrigerants_shift_the_thermostat():
         assert row["Q_ref_tank [W]"] == pytest.approx(8000)
     default = AirSourceHeatPumpBoiler()
     assert (default.T_tank_w_lower_bound, default.T_tank_w_upper_bound) == (60, 65)
-    assert "R290 and\nR134a keep the 60–65 °C range." in section
+    assert "R290 and R134a keep the 60–65 °C range." in " ".join(section.split())

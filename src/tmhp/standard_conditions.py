@@ -86,6 +86,7 @@ from typing import Any
 import pandas as pd
 
 from . import operating_limits
+from ._model_lock import model_lock
 from .constants import c_w
 
 __all__ = [
@@ -561,7 +562,8 @@ def operating_range(
         if spec.boiler and condition.mode != "heating":
             raise ValueError(f"{type(model).__name__} heats water only; condition {condition.name!r} is cooling")
     offset = None if sink_offset_K is None else float(sink_offset_K)
-    rows = [_solve(model, spec, condition, offset) for condition in chosen]
+    with model_lock(model):  # a copy taken in the middle of another thread's solve would carry its state
+        rows = [_solve(model, spec, condition, offset) for condition in chosen]
     table = pd.DataFrame(rows, columns=list(COLUMNS))
     for column in _TEXT_COLUMNS:  # a missing label is None in every row, not NaN in some
         table[column] = pd.Series([row[column] for row in rows], index=table.index, dtype=object)

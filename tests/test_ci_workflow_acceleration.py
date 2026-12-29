@@ -8,9 +8,10 @@ in *which job runs under which condition* can.
 import argparse
 import json
 import os
+import re
 import shlex
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from textwrap import dedent
 from typing import Any
@@ -149,11 +150,27 @@ COMPAT_PATHS = {
 }
 
 
-def test_compat_workflow_triggers_and_pins() -> None:
-    """The host compatibility jobs run on integration changes, monthly and by hand, with pinned actions.
+@pytest.mark.parametrize("path", sorted((REPO_ROOT / ".github/workflows").glob("*.yml")), ids=lambda path: path.name)
+def test_workflows_pin_their_actions_and_limit_the_token(path: Path) -> None:
+    """The jobs run the code and the dependencies of a pull request, and only the deployment writes to the repository."""
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    deploys = path.name == "docs.yml"
+    assert loaded["permissions"] == {"contents": "write" if deploys else "read"}
+    for name, job in loaded["jobs"].items():
+        assert "permissions" not in job, name
+        for step in job["steps"]:
+            if "uses" not in step:
+                continue
+            action, ref = step["uses"].split("@", 1)
+            assert re.fullmatch(r"[0-9a-f]{40}", ref), (name, step["uses"])
+            if deploys and action == "actions/checkout":  # the build must not find the token in .git/config
+                assert step["with"]["persist-credentials"] is False
 
-    They are informational: no job may hide a failure with ``continue-on-error``, and every action is
-    pinned to a full commit SHA like the other workflows.
+
+def test_compat_workflow_triggers() -> None:
+    """The host compatibility jobs run on integration changes, monthly and by hand.
+
+    They are informational: no job may hide a failure with ``continue-on-error``.
     """
     text = _read(".github/workflows/compat.yml")
     loaded = yaml.safe_load(text)
@@ -167,9 +184,6 @@ def test_compat_workflow_triggers_and_pins() -> None:
         assert "continue-on-error" not in job, name
         for step in job["steps"]:
             assert "continue-on-error" not in step, (name, step.get("name"))
-            if "uses" in step:
-                ref = step["uses"].split("@", 1)[1]
-                assert len(ref) == 40 and all(c in "0123456789abcdef" for c in ref), (name, step["uses"])
 
 
 @pytest.mark.parametrize("job_name", ["openmodelica", "simulink"])
@@ -312,32 +326,55 @@ def test_local_ci_script_never_drops_the_integrations_extra() -> None:
 
 
 def test_pytest_matrix_is_gated_by_the_scope_job() -> None:
+    """The versions are selected for pull requests only, and the tests always run elsewhere.
+
+    ``!cancelled()``: without a status function GitHub skips a job whose needed job was skipped, as the
+    selector is on every other event. ``result == 'success'``: a pull request whose selection failed is red
+    through the selector and runs no tests. ``!= 'false'``: an empty output never skips the tests.
+    """
     workflow = _workflow()
     scope, test = workflow["jobs"]["test-scope"], workflow["jobs"]["test"]
 
-    assert scope["outputs"]["run-matrix"] == "${{ steps.changed-files.outputs.run-matrix }}"
+    assert scope["if"] == "github.event_name == 'pull_request'"
+    for name in ("run-matrix", "python-versions"):
+        assert scope["outputs"][name] == f"${{{{ steps.changed-files.outputs.{name} }}}}"
     assert _as_list(test["needs"]) == ["test-scope"]
-    assert test["if"] == "needs.test-scope.outputs.run-matrix == 'true'"
-    (checkout,) = [step for step in _steps(scope) if str(step.get("uses", "")).startswith("actions/checkout@")]
-    assert checkout["if"] == "github.event_name == 'pull_request'"
-    assert checkout["with"]["fetch-depth"] == 2
+    assert " ".join(test["if"].split()) == (
+        "!cancelled() && (github.event_name != 'pull_request' || "
+        "(needs.test-scope.result == 'success' && needs.test-scope.outputs.run-matrix != 'false'))"
+    )
+    checkout, select = _steps(scope)
+    assert set(select) == {"name", "id", "shell", "run"}  # an "if" would leave the outputs empty
+    assert select["shell"] == "bash"  # as the fixtures below run it
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert "if" not in checkout
+    # The merge commit, its first parent and no file contents: the fixtures below clone the same way.
+    assert checkout["with"] == {
+        "fetch-depth": 2,
+        "sparse-checkout": "/.github/workflows/tests.yml",
+        "sparse-checkout-cone-mode": False,
+    }
+    for name, job in workflow["jobs"].items():  # it would report a failed selection or test as a success
+        for part in (job, *_steps(job)):
+            assert "continue-on-error" not in part, (name, part.get("name"))
 
 
 def test_matrix_covers_every_supported_python_and_the_classifiers_agree() -> None:
-    assert (
-        _job("test")["strategy"]["matrix"]["python-version"]
-        == "${{ fromJSON(needs.test-scope.outputs.python-versions) }}"
+    """Outside pull requests, and without a selected list, the matrix runs every version the package names."""
+    full, pair = re.findall(r"='(\[[^']*\])'", _scope_script())
+    assert _job("test")["strategy"]["matrix"]["python-version"] == (
+        "${{ fromJSON(github.event_name == 'pull_request' && needs.test-scope.outputs.python-versions || "
+        f"'{full}') }}}}"
     )
-    assert _job("test-scope")["outputs"]["python-versions"] == "${{ steps.changed-files.outputs.python-versions }}"
-    versions = json.loads(_scope_script().split("versions='", 1)[1].split("'", 1)[0])
+    versions = json.loads(full)
     pyproject = _read("pyproject.toml")
 
     assert _job("test")["strategy"]["fail-fast"] is False
     assert versions == sorted(versions, key=lambda v: tuple(map(int, v.split("."))))
     assert "3.12" in versions  # the canonical version that collects coverage
     assert "3.14" in versions
-    for version in versions:
-        assert f'"Programming Language :: Python :: {version}"' in pyproject, version
+    assert versions == re.findall(r'"Programming Language :: Python :: (\d+\.\d+)"', pyproject)
+    assert json.loads(pair) == [versions[0], versions[-1]]
 
 
 def test_matrix_pins_uv_interpreter_and_checks_the_actual_version() -> None:
@@ -358,52 +395,46 @@ def _scope_script() -> str:
 
 
 FULL = 'python-versions=["3.12","3.13","3.14"]\nrun-matrix=true'
-ORDINARY = 'python-versions=["3.12","3.14"]\nrun-matrix=true'
+PAIR = 'python-versions=["3.12","3.14"]\nrun-matrix=true'
 LICENSE_ONLY = FULL.replace("true", "false")
 
-# (changed path, event, exact pytest matrix decision)
+# (path a pull request adds, exact pytest matrix decision)
 SCOPE_CASES = (
     # Everything pytest reads or imports triggers the matrix on a PR.
-    ("README.md", "pull_request", ORDINARY),
-    ("THIRD_PARTY_NOTICES.md", "pull_request", ORDINARY),
-    (".github/migration-notes.txt", "pull_request", FULL),
-    ("examples/result_columns.csv.gz", "pull_request", FULL),
-    ("notebooks/example.ipynb", "pull_request", FULL),
-    ("new-area/future-input", "pull_request", FULL),
-    ("LICENSE/reference.md", "pull_request", FULL),
-    ("src/unusual\nfilename.py", "pull_request", FULL),
-    ("src/tmhp/fixture.py", "pull_request", FULL),
-    ("tests/test_fixture.py", "pull_request", ORDINARY),
-    ("scripts/fixture.py", "pull_request", FULL),
-    ("pyproject.toml", "pull_request", FULL),
-    ("uv.lock", "pull_request", FULL),
-    (".github/workflows/tests.yml", "pull_request", FULL),
+    ("README.md", PAIR),
+    ("THIRD_PARTY_NOTICES.md", PAIR),
+    (".github/migration-notes.txt", FULL),
+    ("examples/result_columns.csv.gz", FULL),
+    ("notebooks/example.ipynb", FULL),
+    ("new-area/future-input", FULL),
+    ("LICENSE/reference.md", FULL),
+    ("src/unusual\nfilename.py", FULL),
+    ("src/tmhp/fixture.py", FULL),
+    ("tests/test_fixture.py", PAIR),
+    ("scripts/fixture.py", FULL),
+    ("pyproject.toml", FULL),
+    ("uv.lock", FULL),
+    (".github/workflows/tests.yml", FULL),
     # test_ci_workflow_acceleration.py reads every workflow (hosted-runner guard).
-    (".github/workflows/docs.yml", "pull_request", FULL),
+    (".github/workflows/docs.yml", FULL),
     # tests/test_docs_alignment.py, test_docs_examples.py read docs/;
     # test_validation_docs_alignment.py reads validation/results/.
-    ("docs/source/index.rst", "pull_request", ORDINARY),
-    ("docs/source/guide/page.rst", "pull_request", ORDINARY),
-    ("validation/results/summary.csv", "pull_request", FULL),
-    ("validation/parity/run.py", "pull_request", FULL),
-    ("tests/compat/test_nested.py", "pull_request", ORDINARY),
-    ("docs/requirements.txt", "pull_request", FULL),
-    ("docs/source/conf.py", "pull_request", ORDINARY),
-    ("docs/source/_static/plot.svg", "pull_request", ORDINARY),
-    ("docs/source/_static/widgets/plot.js", "pull_request", ORDINARY),
-    ("scripts/check_docs_ui.py", "pull_request", ORDINARY),
-    ("CHANGELOG.md", "pull_request", ORDINARY),
-    ("tests/data/fixture.csv.gz", "pull_request", ORDINARY),
-    ("tests/unknown.bin", "pull_request", FULL),
-    (".github/dependabot.yml", "pull_request", FULL),
-    ("README.md", "workflow_dispatch", FULL),
-    ("README.md", "schedule", FULL),
-    ("README.md", "release", FULL),
-    # Only the root license is exempt on a PR.
-    ("LICENSE", "pull_request", LICENSE_ONLY),
-    # Trusted pushes always run it.
-    ("LICENSE", "push", FULL),
-    ("docs/another.rst", "push", FULL),
+    ("docs/source/index.rst", PAIR),
+    ("docs/source/guide/page.rst", PAIR),
+    ("validation/results/summary.csv", FULL),
+    ("validation/parity/run.py", FULL),
+    ("tests/compat/test_nested.py", PAIR),
+    ("docs/requirements.txt", FULL),
+    ("docs/source/conf.py", PAIR),
+    ("docs/source/_static/plot.svg", PAIR),
+    ("docs/source/_static/widgets/plot.js", PAIR),
+    ("scripts/check_docs_ui.py", PAIR),
+    ("CHANGELOG.md", PAIR),
+    ("tests/data/fixture.csv.gz", PAIR),
+    ("tests/unknown.bin", FULL),
+    (".github/dependabot.yml", FULL),
+    # Only the root license is exempt.
+    ("LICENSE", LICENSE_ONLY),
 )
 
 
@@ -438,27 +469,26 @@ def scope_git(tmp_path: Path, scope_environment: dict[str, str]) -> Callable[...
     return git
 
 
-def _run_scope(tmp_path: Path, environment: dict[str, str], event: str) -> tuple[int, str]:
+def _run_scope(tmp_path: Path, environment: dict[str, str]) -> tuple[int, str]:
     """Run the workflow step and return its exit status and emitted matrix decision."""
     output = tmp_path / "output"
     output.write_text("", encoding="utf-8")
     result = subprocess.run(
         ["bash", "-c", _scope_script()],
         cwd=tmp_path,
-        env={**environment, "GITHUB_EVENT_NAME": event, "GITHUB_OUTPUT": str(output)},
+        env={**environment, "GITHUB_OUTPUT": str(output)},
         capture_output=True,
         text=True,
     )
     return result.returncode, output.read_text(encoding="utf-8").strip()
 
 
-@pytest.mark.parametrize(("relative", "event", "expected"), SCOPE_CASES, ids=[f"{e}:{r}" for r, e, _ in SCOPE_CASES])
+@pytest.mark.parametrize(("relative", "expected"), SCOPE_CASES, ids=[relative for relative, _ in SCOPE_CASES])
 def test_matrix_scope_selects_tests_for_changed_paths(
     tmp_path: Path,
     scope_environment: dict[str, str],
     scope_git: Callable[..., None],
     relative: str,
-    event: str,
     expected: str,
 ) -> None:
     """Exercise the real scope shell so no input of the tests can bypass the PR matrix."""
@@ -481,7 +511,7 @@ def test_matrix_scope_selects_tests_for_changed_paths(
     scope_git("commit", "-qm", "base advanced")
     scope_git("merge", "--no-ff", "-qm", "PR merge", "pr")
 
-    assert _run_scope(tmp_path, scope_environment, event) == (0, expected)
+    assert _run_scope(tmp_path, scope_environment) == (0, expected)
 
 
 def test_matrix_scope_runs_when_a_test_input_is_renamed_to_the_license(
@@ -497,7 +527,7 @@ def test_matrix_scope_runs_when_a_test_input_is_renamed_to_the_license(
     scope_git("checkout", "-q", "base")
     scope_git("merge", "--no-ff", "-qm", "PR merge", "pr")
 
-    assert _run_scope(tmp_path, scope_environment, "pull_request") == (0, ORDINARY)
+    assert _run_scope(tmp_path, scope_environment) == (0, PAIR)
 
 
 def test_move_from_the_core_to_docs_keeps_all_versions(
@@ -513,7 +543,7 @@ def test_move_from_the_core_to_docs_keeps_all_versions(
     scope_git("commit", "-qm", "move core")
     scope_git("checkout", "-q", "base")
     scope_git("merge", "--no-ff", "-qm", "PR merge", "pr")
-    assert _run_scope(tmp_path, scope_environment, "pull_request") == (0, FULL)
+    assert _run_scope(tmp_path, scope_environment) == (0, FULL)
 
 
 def test_matrix_scope_fails_when_the_merge_base_parent_is_missing(
@@ -522,6 +552,282 @@ def test_matrix_scope_fails_when_the_merge_base_parent_is_missing(
     """A Git comparison error cannot emit a decision to skip pytest."""
     scope_git("commit", "--allow-empty", "-qm", "no parent")
 
-    status, output = _run_scope(tmp_path, scope_environment, "pull_request")
+    status, output = _run_scope(tmp_path, scope_environment)
     assert status != 0
     assert not output
+
+
+MODULE = "from __future__ import annotations\n\nGAIN = 1\n"
+#: A diff with the usual context shows neither the version check nor, in the hunk header, a line that names it.
+CHECK = "import sys\n\nNEW = sys.version_info >= (3, 14)\nLOSS = 0\n" + 9 * "\n" + "GAIN = 1\n"
+
+
+class _Link(str):
+    """The target of a symbolic link."""
+
+
+class _Executable(str):
+    """The content of an executable file."""
+
+
+#: A file before and after a pull request; None where it does not exist.
+Change = tuple[str | None, str | None]
+EDIT: Change = (MODULE, MODULE.replace("1", "2"))
+NEW: Change = (None, MODULE)
+GONE: Change = (MODULE, None)
+CHECK_KEPT: Change = (CHECK, CHECK.replace("GAIN = 1", "GAIN = 2"))
+
+SOURCE = {"src/tmhp/pump.py": EDIT}
+TEST, PAGE = "tests/test_pump.py", "docs/guide/page.rst"
+CHECKED = ("src/tmhp/tank.py", TEST, PAGE, "README.md")
+ODD_NAMES = ("new\nline", "two words", "quo\"te's", "-dash", "é", "$(exit 3)", "back\\slash", "star*")
+#: Tests and pages about hosts, packaging, releases or CI, some with capitals.
+ENVIRONMENT_FILES = (
+    *("tests/test_compat_layer.py", "tests/test_deprecated_names.py", "tests/test_versions.py"),
+    *("tests/test_docs_integration_setup.py", "tests/test_FMU_adapter.py", "tests/test_fmi_common.py"),
+    *("tests/test_energyplus_plugin.py", "tests/test_geolink.py", "tests/test_workflow_guard.py"),
+    *("tests/test_ci_catalogues.py", "tests/test_docs_dev_checks.py", "tests/test_docs_build_speed.py"),
+    *("tests/test_packaging.py", "tests/test_release_notes.py", "tests/test_runtime.py", "tests/test_runner.py"),
+    *("tests/test_dependencies.py", "tests/test_import_graph.py", "tests/test_repo_hygiene.py"),
+    *("tests/test_actions_ci.py", "tests/test_py313.py", "tests/test_pyversion.py", "docs/source/ci.rst"),
+    *("tests/test_python313.py", "tests/test_py_313.py", "tests/test_cp313.py"),
+    "docs/python-3.13.rst",
+    *("docs/source/integrations/overview.rst", "docs/source/compat.rst", "docs/source/Installation.rst"),
+    *("docs/source/dev-checks.rst", "docs/source/release-notes.md", "docs/source/versions.rst"),
+    *("docs/source/fmu.rst", "docs/source/fmi.rst", "docs/source/energyplus.rst", "docs/source/geolink.md"),
+    "docs/source/deprecated.rst",
+)
+#: Lines whose meaning depends on the interpreter or on the installed packages.
+CHECK_LINES = (
+    *("NEW = version_info >= (3, 14)", "NEW = sys.hexversion >= 0x030E0000", "NEW = sys.version >= '3.14'"),
+    *("NEW = python_version_tuple()", "NEW = sys.implementation.name", "NEW = platform.python_implementation()"),
+    *("from sys import flags", "from platform import machine", "from typing_extensions import override"),
+    *("import annotationlib", "import importlib.metadata", "import importlib.util", "from importlib import util"),
+    *("from importlib import resources, metadata", "FOUND = find_spec('fmpy')", "FRAME = sys._getframe(1)"),
+    *("NEW = hasattr(np, 'trapezoid')", "@warnings.deprecated('')", "from warnings import deprecated"),
+    *("except ImportError:", "except ModuleNotFoundError:", "except AttributeError:"),
+    *("except(KeyError, AttributeError):", "except* AttributeError:", "with suppress(KeyError, AttributeError):"),
+    *("NEW = np.__version__ >= '2'", "NEW = sysconfig.get_config_var('VERSION')", "from packaging import version"),
+    *("import packaging.version", "pytest.importorskip('fmpy', minversion='0.3')"),
+    *("import sys as runtime", "import math, sys", "import platform", "NEW = getattr(typing, 'TypeIs', None)"),
+    *(
+        "NEW = getattr(math, 'fma', lambda x, y, z: x * y + z)",
+        "NEW = getattr(\n    os, 'fchmod', None)",
+        "NEW = getattr(os.path, 'splitroot', None)",
+    ),
+    *(
+        "NEW = getattr(os,\n    'process_cpu_count', os.cpu_count)",
+        "NEW = getattr(os, 'process_cpu_count'\n    , None)",
+        "NEW = getattr(builtins, 'PythonFinalizationError', None)",
+        "NEW = getattr(builtins,\n    'PythonFinalizationError', None)",
+        "NEW = getattr(builtins,  # Python 3.13\n    'PythonFinalizationError', None)",
+        "NEW = getattr(  # Python 3.13\n    os, 'process_cpu_count', None)",
+        "NEW = getattr(os,  # Prefer process_cpu_count()\n    'process_cpu_count', os.cpu_count)",
+    ),
+    *("NEW = getattr(np, 'trapezoid', None)", 'pytest.importorskip("compression.zstd")', "pytest.importorskip(name)"),
+    # Names that only begin like a package every CI job has.
+    *('pytest.importorskip("gettext")', "pytest.importorskip('fmpy_extra')", 'pytest.importorskip("pythonfmu4")'),
+    *('pytest.importorskip("geopandas")', 'pytest.importorskip("pytest_cov")', 'pytest.importorskip("pygments")'),
+    'importorskip("fmpy"); importorskip("tomli"); importorskip("pygfunction")',
+    'pytest.importorskip("pythonfmu3" if NEW else "compression")',
+    'pytest.importorskip("fmpy" if a else "pyfmi" if b else "pythonfmu")',
+    *(
+        f'pytest.importorskip("fmpy" if {new} else "pythonfmu")'
+        for new in ("hasattr(typing, 'TypeIs')", "version_info[1]")
+    ),
+)
+#: Every CI job installs these packages, so the tests that need them run on each version.
+INSTALLED = (
+    *('"fmpy"', "'pygfunction'", '"pythonfmu"', '"pythonfmu3"'),
+    '"pythonfmu3" if module.endswith("fmu3") else "pythonfmu"',
+)
+
+#: (the files a pull request changes, exact pytest matrix decision)
+CHANGE_CASES: list[tuple[dict[str, Change], str]] = [
+    # Edits of ordinary modules, alone and with the unit tests and the prose that go with them.
+    (SOURCE, PAIR),
+    ({**SOURCE, "src/tmhp/water_tank2.py": EDIT, "src/tmhp/_private.py": EDIT}, PAIR),
+    *(({**SOURCE, path: EDIT}, PAIR) for path in (TEST, PAGE, "docs/page.md", "README.md", "CHANGELOG.md")),
+    *(({**SOURCE, path: NEW}, PAIR) for path in (TEST, PAGE, "docs/page.md", "THIRD_PARTY_NOTICES.md")),
+    # "ci" and "version" count as words, not as parts of others.
+    ({**SOURCE, "tests/test_circulator.py": EDIT, "tests/test_unit_conversion.py": NEW}, PAIR),
+    ({**SOURCE, TEST: EDIT, "tests/test_new.py": NEW, PAGE: EDIT, "docs/new.md": NEW, "CHANGELOG.md": EDIT}, PAIR),
+    # Without model code the paths decide, whatever the files contain and however they change.
+    ({PAGE: CHECK_KEPT, TEST: CHECK_KEPT, "tests/conftest.py": EDIT, "docs/conf.py": EDIT}, PAIR),
+    ({TEST: GONE}, PAIR),
+    *(({"LICENSE": EDIT, path: EDIT}, PAIR) for path in (PAGE, "CHANGELOG.md")),
+    ({"LICENSE": EDIT}, LICENSE_ONLY),
+    # Model code with a file that is no companion, or with a change of one that is no plain edit.
+    *(
+        ({**SOURCE, path: EDIT}, FULL)
+        for path in (
+            *("LICENSE", "tests/conftest.py", "tests/_helper.py", "tests/__init__.py", "tests/compat/test_host.py"),
+            *("tests/invariants/test_nested.py", "tests/data/fixture.csv.gz", "tests/energyplus/plant.idf"),
+            *("tests/test_two words.py", "docs/new\nline.rst", "docs/conf.py", "docs/Makefile", "docs/data.json"),
+            *("docs/plot.svg", "docs/plot.js", "scripts/check_docs_ui.py", "uv.lock", "validation/run.py"),
+            *(".github/workflows/tests.yml", "src/tmhp/integrations/fmu.py", *ENVIRONMENT_FILES),
+        )
+    ),
+    ({**SOURCE, "LICENSE": EDIT, TEST: EDIT}, FULL),
+    *(({**SOURCE, path: GONE}, FULL) for path in (TEST, PAGE, "CHANGELOG.md")),
+    ({**SOURCE, TEST: GONE, "tests/test_circulator.py": NEW}, FULL),
+    ({**SOURCE, TEST: (MODULE, _Executable(MODULE))}, FULL),
+    ({**SOURCE, TEST: (None, _Executable(MODULE))}, FULL),
+    ({**SOURCE, PAGE: (MODULE, _Link("other.rst"))}, FULL),
+    ({**SOURCE, "CHANGELOG.md": (MODULE, _Link("README.md"))}, FULL),
+    # Files in src/ that are no ordinary module.
+    *(
+        ({path: EDIT}, FULL)
+        for path in (
+            *("src/tmhp/__init__.py", "src/tmhp/_deprecated_names.py", "src/tmhp/array_Compat.py"),
+            *("src/tmhp/fmu_adapter.py", "src/tmhp/geolink.py", "src/tmhp/python313.py"),
+            *("src/tmhp/version_table.py", "src/tmhp/py.typed", "src/tmhp/stub.pyi", "src/tmhp/data/table.py"),
+            *("src/tmhp/integrations/fmu.py", "src/other/pump.py", *(f"src/tmhp/{name}.py" for name in ODD_NAMES)),
+        )
+    ),
+    # Changes of a module that are no edit of a regular file.
+    *(({"src/tmhp/pump.py": change}, FULL) for change in (NEW, GONE)),
+    ({"src/tmhp/pump.py": GONE, "src/tmhp/circulator.py": NEW}, FULL),
+    ({"src/tmhp/pump.py": GONE, "docs/pump.rst": NEW}, FULL),
+    ({"src/tmhp/pump.py": (MODULE, _Link("tank.py"))}, FULL),
+    ({"src/tmhp/pump.py": (_Link("fan.py"), _Link("tank.py"))}, FULL),
+    ({"src/tmhp/pump.py": (MODULE, _Executable(MODULE))}, FULL),
+    ({"src/tmhp/pump.py": (_Executable(MODULE), _Executable(EDIT[1]))}, FULL),
+    # An unusual name leaves a page documentation.
+    *(({f"docs/{name}.rst": EDIT}, PAIR) for name in ODD_NAMES),
+    # A version check in a module, a test, a page or the README, whose examples the tests run: added, removed, or kept with the edit on another line.
+    *(({**SOURCE, path: (MODULE, CHECK)}, FULL) for path in CHECKED),
+    *(({**SOURCE, path: (CHECK, MODULE)}, FULL) for path in CHECKED),
+    *(({**SOURCE, path: CHECK_KEPT}, FULL) for path in CHECKED),
+    ({"src/tmhp/pump.py": CHECK_KEPT}, FULL),
+    # An attribute that hides the text of a file from ``git diff`` does not hide its version check.
+    ({"src/tmhp/pump.py": CHECK_KEPT, ".gitattributes": ("*.py -diff\n", "*.py -diff\n")}, FULL),
+    ({**SOURCE, "tests/test_new.py": (None, CHECK)}, FULL),
+    # A binary file under the name of a page.
+    ({**SOURCE, "docs/guide.md": (None, "Guide\0\n")}, FULL),
+    ({**SOURCE, "docs/guide.md": ("Guide\0\n", "Guide\n")}, FULL),
+    *(({**SOURCE, TEST: (MODULE, f"{MODULE}{line}\n")}, FULL) for line in CHECK_LINES),
+    # The changelog names errors and versions without depending on them, and so does other prose. The library's
+    # own deprecations and a test that expects an error do not depend on the interpreter either.
+    ({**SOURCE, "CHANGELOG.md": (MODULE, "- `sys.version_info`, ImportError\n")}, PAIR),
+    ({**SOURCE, PAGE: (None, "any other exception (``KeyError``, ``AttributeError``), compatible with 0.1\n")}, PAIR),
+    ({"src/tmhp/pump.py": (MODULE, "import importlib\n# Deprecated in 0.1.0\nraise AttributeError(name)\n")}, PAIR),
+    ({"src/tmhp/pump.py": (MODULE, "from tmhp import system\nx = getattr(opt, 'success', False)\n")}, PAIR),
+    ({**SOURCE, TEST: (None, "assert issubclass(getattr(builtins, base), Exception)\n")}, PAIR),
+    ({**SOURCE, TEST: (None, "import_module('a')\npytest.raises(AttributeError)\n")}, PAIR),
+    ({**SOURCE, TEST: (None, "; ".join(f"pytest.importorskip({name})" for name in INSTALLED) + "\n")}, PAIR),
+    # A pull request whose changes the base already has.
+    ({}, FULL),
+]
+
+
+def _merge_changes(root: Path, git: Callable[..., None], changes: Mapping[str, Change]) -> None:
+    """Check out the merge of a pull request that makes the changes, onto a base that has moved on.
+
+    What the base alone changed is no part of the pull request; it would select every version.
+    """
+
+    def commit(side: int) -> None:
+        """Commit the files as they are before (0) or after (1) the changes."""
+        for relative, contents in changes.items():
+            path, content = root / relative, contents[side]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.unlink(missing_ok=True)
+            if isinstance(content, _Link):
+                path.symlink_to(content)
+            elif content is not None:
+                path.write_text(content, encoding="utf-8")
+                path.chmod(0o755 if isinstance(content, _Executable) else 0o644)
+        git("add", "-A")
+        git("commit", "--allow-empty", "-qm", "after" if side else "before")
+
+    commit(0)
+    git("checkout", "-qb", "pr")
+    commit(1)
+    git("checkout", "-q", "base")
+    (root / "pyproject.toml").write_text("base change\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "base advanced")
+    git("merge", "--no-ff", "-qm", "PR merge", "pr")
+
+
+@pytest.mark.parametrize(("changes", "expected"), CHANGE_CASES, ids=[" + ".join(c) or "empty" for c, _ in CHANGE_CASES])
+def test_matrix_scope_selects_versions_for_a_change(
+    tmp_path: Path,
+    scope_environment: dict[str, str],
+    scope_git: Callable[..., None],
+    changes: dict[str, Change],
+    expected: str,
+) -> None:
+    """Edits of ordinary modules run two versions with their unit tests and prose, and three with anything else."""
+    _merge_changes(tmp_path, scope_git, changes)
+    assert _run_scope(tmp_path, scope_environment) == (0, expected)
+
+
+@pytest.mark.parametrize("tool", ["grep", "sed", "tr"])
+def test_matrix_scope_fails_when_the_search_for_version_checks_fails(
+    tmp_path: Path, scope_environment: dict[str, str], scope_git: Callable[..., None], tool: str
+) -> None:
+    """An error (for grep exit 2) is not the answer that no file has a version check (for grep exit 1)."""
+    _merge_changes(tmp_path, scope_git, SOURCE)
+    broken = tmp_path / "bin" / tool
+    broken.parent.mkdir()
+    broken.write_text("#!/bin/sh\nexit 2\n", encoding="utf-8")
+    broken.chmod(0o755)
+
+    path = f"{broken.parent}{os.pathsep}{os.environ['PATH']}"
+    status, output = _run_scope(tmp_path, {**scope_environment, "PATH": path})
+    assert status != 0
+    assert not output
+
+
+#: No two contents are the same, so each needs fetching.
+MANY: dict[str, Change] = {
+    **{f"src/tmhp/tank{n}.py": (f"GAIN = 1{n}\n", f"GAIN = 2{n}\n") for n in range(4)},
+    **{f"tests/test_tank{n}.py": (None, f"GAIN = 3{n}\n") for n in range(4)},
+}
+
+
+@pytest.mark.parametrize(
+    ("changes", "remote", "expected", "fetches"),
+    [
+        ({**SOURCE, **MANY, PAGE: EDIT, "CHANGELOG.md": EDIT}, True, (0, PAIR), 1),
+        ({**SOURCE, **MANY, TEST: CHECK_KEPT}, True, (0, FULL), 1),
+        ({**SOURCE, TEST: EDIT}, False, None, None),
+        # The paths alone decide these, so no content is read.
+        ({PAGE: CHECK_KEPT, TEST: CHECK_KEPT}, False, (0, PAIR), 0),
+        ({"LICENSE": EDIT}, False, (0, LICENSE_ONLY), 0),
+        *(({**SOURCE, path: EDIT}, False, (0, FULL), 0) for path in ("uv.lock", "LICENSE", "tests/conftest.py")),
+        ({**SOURCE, "src/tmhp/fmu_adapter.py": EDIT}, False, (0, FULL), 0),
+    ],
+    ids=[
+        *("companions", "check", "no-remote", "docs+tests", "license"),
+        *("with-lock", "with-license", "with-conftest", "with-adapter"),
+    ],
+)
+def test_matrix_scope_fetches_the_contents_it_reads_at_once(
+    tmp_path: Path,
+    scope_environment: dict[str, str],
+    scope_git: Callable[..., None],
+    changes: dict[str, Change],
+    remote: bool,
+    expected: tuple[int, str] | None,
+    fetches: int | None,
+) -> None:
+    """The workflow's checkout leaves the contents on the server. Without them the step fails and decides nothing."""
+    clone, trace = tmp_path / "clone", tmp_path / "trace"
+    _merge_changes(tmp_path, scope_git, changes)
+    scope_git("config", "uploadpack.allowFilter", "true")
+    scope_git("config", "uploadpack.allowAnySHA1InWant", "true")
+    scope_git("clone", "-q", "--no-checkout", "--depth=2", "--filter=blob:none", tmp_path.as_uri(), str(clone))
+    if not remote:
+        (tmp_path / ".git").rename(tmp_path / "gone")
+
+    status, output = _run_scope(clone, {**scope_environment, "GIT_TRACE2_EVENT": str(trace)})
+    if expected is None:
+        assert status != 0
+        assert not output
+        return  # how often Git tries again depends on its version
+    assert (status, output) == expected
+    events = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines()]
+    assert sum(event["event"] == "start" and "fetch" in event["argv"] for event in events) == fetches

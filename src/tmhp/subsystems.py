@@ -958,6 +958,8 @@ def route_pv_ess(
     eta_inv: float,
     dt: float,
     T0_K: float,
+    runtime_fraction: float | None = 1.0,
+    E_load_off: float = 0.0,
 ) -> dict:
     """Route one step of PV power to the load, the battery, the dump and the grid.
 
@@ -967,6 +969,15 @@ def route_pv_ess(
     The system has no grid export: DC power that neither the load nor the
     battery can take is **dumped** (``E_dump``).
 
+    A heat pump that ran part of the step drew its power in that part only.
+    The step is then routed in three stretches, idle, run, idle, each against
+    its own load, and the powers returned are the averages over the step. The
+    array serves the run no longer than the run lasts, so the split does not
+    depend on the length of the step as it would with the averaged load. The
+    run is one piece in the middle, wherever in the step the heat pump ran and
+    however often it started: either end would favour the battery's charge or
+    its discharge at a limit of its state of charge.
+
     Parameters
     ----------
     pv_result : dict
@@ -974,25 +985,33 @@ def route_pv_ess(
     ess : EnergyStorageSystem
         Battery; its state of charge is advanced by this call.
     E_load : float
-        AC electric load of the system this step [W] (``E_tot``).
+        AC electric load of the system, averaged over the step [W] (``E_tot``).
     eta_inv : float
         Inverter DC→AC efficiency, ``0 < eta_inv <= 1``.
     dt : float
         Time step [s].
     T0_K : float
         Dead-state temperature [K].
+    runtime_fraction : float or None
+        Share of the step the heat pump ran (``runtime_fraction [-]``). At 1,
+        at 0 and where it is unknown (None or NaN) ``E_load`` is taken as even
+        over the step.
+    E_load_off : float
+        The part of ``E_load`` that is drawn while the heat pump rests too [W]
+        (a UV lamp).
 
     Returns
     -------
     dict
-        Powers [W] — DC unless noted:
+        Powers averaged over the step [W] — DC unless noted:
         ``E_pv_to_inv`` (PV power sent to the inverter),
         ``E_ess_chg`` / ``E_ess_dis`` (battery terminals),
         ``E_dc_to_inv`` (``E_pv_to_inv + E_ess_dis``),
         ``E_inv_out`` (AC out of the inverter, ``eta_inv * E_dc_to_inv``),
         ``E_grid_import`` (AC), ``E_dump``,
         losses ``Q_l_ctrl``, ``Q_l_inv``, ``Q_l_ess`` and ``ess_result``
-        (the raw dict of the battery call).
+        (the dict of the battery call, with the state of charge at the end of
+        the step).
 
     Notes
     -----
@@ -1010,8 +1029,20 @@ def route_pv_ess(
     ``eta_ctrl`` (charge controller) acts between ``E_pv_out`` and
     ``E_ctrl_out``; ``eta_inv`` acts on the DC power that reaches the inverter
     (PV direct plus battery discharge); ``eta_ess_chg`` / ``eta_ess_dis`` act
-    inside the battery.
+    inside the battery. A step with a run in it can both charge and discharge
+    the battery.
     """
+    if runtime_fraction is not None and 0.0 < runtime_fraction < 1.0:
+        E_off = min(max(float(E_load_off), 0.0), max(float(E_load), 0.0))
+        E_on = E_off + (float(E_load) - E_off) / runtime_fraction
+        idle = 0.5 * (1.0 - runtime_fraction)
+        return _average_stretches(
+            [
+                (share, route_pv_ess(pv_result, ess, E, eta_inv, share * dt, T0_K))
+                for share, E in ((idle, E_off), (runtime_fraction, E_on), (idle, E_off))
+            ]
+        )
+
     eta_inv = check_efficiency("eta_inv", eta_inv)
     E_ctrl_out: float = pv_result["E_ctrl_out"]
     E_load = max(float(E_load), 0.0)
@@ -1060,6 +1091,17 @@ def route_pv_ess(
         "Q_l_ess": ess_r["Q_l_ess"],
         "ess_result": ess_r,
     }
+
+
+def _average_stretches(stretches: list[tuple[float, dict]]) -> dict:
+    """Step averages of the routing of consecutive stretches, given as (share of the step, routing)."""
+
+    def average(rows: list[dict]) -> dict:
+        return {key: sum(share * row[key] for (share, _), row in zip(stretches, rows, strict=True)) for key in rows[0]}
+
+    routes = [{key: value for key, value in route.items() if key != "ess_result"} for _, route in stretches]
+    batteries = [route["ess_result"] for _, route in stretches]
+    return {**average(routes), "ess_result": {**average(batteries), "SOC_ess": batteries[-1]["SOC_ess"]}}
 
 
 def stc_result_columns(stc_result: dict, T_stc_w_in_K: float, dV_stc: float, fraction: float = 1.0) -> dict:

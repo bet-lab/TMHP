@@ -1,3 +1,5 @@
+.. index:: ! tank temperature, ! hot-water tank, ! tank stratification
+
 .. _tank-balance:
 
 ==============

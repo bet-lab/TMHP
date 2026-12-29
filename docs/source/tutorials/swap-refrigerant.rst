@@ -1,3 +1,5 @@
+.. index:: ! refrigerant, ! GWP
+
 ====================
 Compare refrigerants
 ====================

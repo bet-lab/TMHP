@@ -238,7 +238,6 @@ from __future__ import annotations
 
 import contextlib
 import inspect
-import io
 import math
 import warnings
 from collections.abc import Callable, Mapping
@@ -249,6 +248,7 @@ from scipy.optimize import brentq
 
 from . import calc_util as cu
 from ._capacity_binding import BINDING_CONDENSING as _BINDING_CONDENSING
+from ._opt_utils import quiet_floating_point
 from .compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
 from .compressor_speed import CAPACITY_CLAMPED_MAX
 from .dynamic_context import DUTY_MATCH_RTOL, T_WATER_BOIL_C
@@ -758,8 +758,7 @@ def smallest_continuous_duty(
         return None
 
     def quiet(q: float) -> dict:
-        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
-            warnings.simplefilter("ignore")
+        with quiet_floating_point():
             out = solve(q)
         return out if isinstance(out, dict) else {}
 
@@ -844,8 +843,7 @@ def steady_smallest_duty(model: Any, **source: Any) -> Callable[[float], float |
     probe = _REDUCTION_LADDER[-1] * float(model.hp_capacity)
 
     def solve(T_tank_w: float, q: float) -> dict:
-        with silenced(), warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
-            warnings.simplefilter("ignore")
+        with silenced(), quiet_floating_point():
             row = model.analyze_steady(T_tank_w=T_tank_w, Q_ref_tank=q, **source)
         return row if isinstance(row, dict) else {}
 
@@ -984,8 +982,7 @@ def condensing_stretch(
     def other_limit(T: float) -> str | None:
         """What but the condensing limit governs the cycle asked for the limit's duty at ``T`` (``None``: nothing)."""
         duty = K * (T_zero_C - T)
-        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
-            warnings.simplefilter("ignore")
+        with quiet_floating_point():
             out = solve(T, duty)
         result: Mapping[str, Any] = out if isinstance(out, Mapping) else {}
         if not _running(result):
@@ -1982,8 +1979,7 @@ def reduce_duty_within_envelope(
     T_refused = float(getattr(model, "_condensing_refused_C", math.nan))
 
     def quiet(q: float) -> dict:
-        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
-            warnings.simplefilter("ignore")
+        with quiet_floating_point():
             out = solve(q)
         return out if isinstance(out, dict) else {}
 
@@ -2098,8 +2094,7 @@ def raise_duty_within_envelope(
         return result
 
     def trial(q: float) -> tuple[dict | None, dict]:
-        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
-            warnings.simplefilter("ignore")
+        with quiet_floating_point():
             out = solve(q)
         out = out if isinstance(out, dict) else {}
         return (out if _running(out) else None), out
@@ -2174,8 +2169,7 @@ def _condensing_limit_binds(model: Any, result: Mapping[str, Any], solve_again: 
     ceiling = _delivered(result, "Q_max [W]")
     limit, model.T_cond_max = model.T_cond_max, None
     try:
-        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
-            warnings.simplefilter("ignore")
+        with quiet_floating_point():
             free = solve_again()
     except (ValueError, RuntimeError, ArithmeticError):
         return False

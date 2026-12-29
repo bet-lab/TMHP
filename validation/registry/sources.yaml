@@ -473,7 +473,7 @@ documents:
     sha256: "730ef78a78b85f8de38274d5478c9c5f872007b155239b76c9a31b7c7cb2d4d7"
 
   - path: compressor_maps/papers/ossorio_navarroperis_2023_ate.pdf
-    title: "Testing of variable-speed scroll compressors and their inverters for the development of empirical correlations"
+    title: "Testing of variable-speed scroll compressors and their inverters for the evaluation of compact energy consumption models"
     publisher: "Applied Thermal Engineering 230, 120725 (CC BY)"
     document_id: "doi:10.1016/j.applthermaleng.2023.120725"
     rating_condition: "Table 2 compressor set (A: R290 46 cm3 70 Hz nominal; B: R410A 44.5 cm3 60 Hz; C: Cuevas R134a 54.25 cm3 50 Hz)"
@@ -551,7 +551,7 @@ documents:
 
   - path: data/ossorio2023/1-s2.0-S1359431123007548-mmc2.xlsx
     title: "Inverter efficiency measurements, supplementary data mmc2"
-    publisher: "Applied Thermal Engineering 233, 120725 (CC BY)"
+    publisher: "Applied Thermal Engineering 230, 120725 (CC BY)"
     document_id: "doi:10.1016/j.applthermaleng.2023.120725"
     rating_condition: "drive efficiency vs output frequency, 15-110 Hz, three inverters"
     used_by: "compressor_speed_losses"

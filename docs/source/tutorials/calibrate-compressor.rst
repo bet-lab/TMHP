@@ -84,7 +84,8 @@ the table cannot locate stays at its identity and is reported
 ``"unidentified"``; one fitted in a stage that was not adopted is reported
 ``"not_adopted"`` with its estimate. Rows the default model cannot solve (a
 duty above its ceiling, a duty without an operating point) are left out before
-the fit and listed in ``cal.excluded``; a row a candidate cannot solve counts
+the fit and listed in ``cal.excluded``; if it solves none, a ``ValueError``
+gives the reasons. A row a candidate cannot solve counts
 with a fixed residual (:data:`~tmhp.compressor_calibration.FAIL_RESIDUAL`).
 Diagnostics -- a discharge below the isentropic one with the shell loss it
 implies, maps read outside their data -- are reported per row and never

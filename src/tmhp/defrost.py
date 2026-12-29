@@ -140,8 +140,9 @@ options of earlier releases remain:
 
       t_{frac} &= \\frac{\\max(0, \\Delta\\omega)}{\\max(0, \\Delta\\omega) + 0.01446}
 
-      \\text{capacity multiplier} &= (1 - 0.125\\,s)(1 - t_{frac}), \\qquad
-      \\text{power multiplier} = (1 - 0.046\\,s)(1 - t_{frac})
+      \\text{capacity multiplier} &= (1 - 0.125\\,s)(1 - t_{frac})
+
+      \\text{power multiplier} &= (1 - 0.046\\,s)(1 - t_{frac})
 
   No measurement fixes the width; 3 K (:data:`FROST_POINT_BAND_K`) was the
   default before #280. The band ends at 0 degC whatever its width, and a coil

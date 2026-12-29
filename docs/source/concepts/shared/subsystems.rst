@@ -43,11 +43,23 @@ The sun enters a run as two series of step averages in W/m²: ``I_DN_schedule``,
 ``I_dH_schedule``, the **diffuse-horizontal** irradiance. Collector and array turn them
 to their own plane, so they are not to be added up beforehand. Measured
 global-horizontal data are split first with :func:`tmhp.weather.decompose_ghi_to_poa`,
-whose ``dni`` and ``dhi`` columns are these two series.
+whose ``dni`` and ``dhi`` columns are these two series. It reads times without a time
+zone as local time in its ``tz``, and takes the sun at the index times. Averages over an
+interval therefore go in with the index at the middle of the interval; for hourly
+averages stamped at the start of the hour (``"-30min"`` when stamped at its end):
 
-Set ``start_time`` to the first timestamp of the weather data, at local midnight, and
-``latitude``, ``longitude`` and ``utc_offset_h`` to the site: the position of the sun
-follows from them. The default is Seoul at 00:00 on 20 March.
+.. code-block:: python
+
+   import pandas as pd
+   from tmhp.weather import decompose_ghi_to_poa
+
+   hours = pd.date_range("2026-03-20 09:00", periods=4, freq="h")  # local time, Seoul
+   ghi = pd.Series([520.0, 670.0, 750.0, 760.0], index=hours)      # hourly averages [W/m²]
+   poa = decompose_ghi_to_poa(ghi.shift(freq="30min"), 37.57, 126.98, tilt=35.0, azimuth=180.0)
+
+Set ``start_time`` to the beginning of the first interval of the weather data, at local
+midnight, and ``latitude``, ``longitude`` and ``utc_offset_h`` to the site: the position
+of the sun follows from them. The default is Seoul at 00:00 on 20 March.
 
 .. dropdown:: The collector equation, its default coefficients, and the clock
 
@@ -233,14 +245,15 @@ Solar power and a battery
 .. chart:: run-chart
    :data: pv-battery-day
    :name: ashpb-pv-ess-balance
-   :alt: A clear day of an ASHPB with a 10 m² array, for a battery of 8 kWh and one of 1 kWh. The array delivers 8.9 kWh, nearly all of it while the boiler is off. The large battery stores 8.1 kWh and serves most of the evening run. The small one is full before 10:00, and 6.8 kWh are discarded.
+   :alt: A clear day of an ASHPB with a 10 m² array, for a battery of 8 kWh and one of 1 kWh. The array delivers 8.9 kWh, nearly all of it while the boiler is off. The large battery stores 8.2 kWh and serves most of the evening run. The small one is full before 10:00, and 6.8 kWh are discarded.
 
    A clear day of an ASHPB with a 10 m² array and two draws, at 7:00 and 20:00. The
    array is far weaker than the running boiler and works while the boiler
    rests, so the battery decides how much of its power is used. The 1 kWh battery is the
    default.
 
-At each step the array serves the boiler first. What it has left charges the battery, and
+The array serves the boiler first: the running heat pump for the part of the step it runs,
+and a UV lamp for the whole step. What it has left charges the battery, and
 what the battery cannot take is discarded (``E_dump [W]``): **nothing is sold to the
 grid**. When the array is short, the battery discharges, and the grid supplies the
 rest. Every loss is a result, so each step closes, in W:

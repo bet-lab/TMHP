@@ -40,12 +40,28 @@ CI runs Ruff and mypy on Python 3.12.
    uv run mypy src/tmhp
 
 The test matrix runs on Python 3.12 through 3.14 for main pushes, monthly
-runs, manual runs and releases. Pull requests confined to the root README,
-changelog, third-party notices, the documentation tree ``docs/``, its UI checker,
-Python files and data fixtures under ``tests/`` and the root license run Python 3.12 and 3.14.
-A change to the root license alone skips pytest. All other changes,
-including dependencies, workflows, model code, validation data and
-unrecognized paths, run all three versions.
+runs, manual runs and releases. For a pull request, a job that runs only
+there selects the versions from the changed files. Two kinds of pull
+request run Python 3.12 and 3.14:
+
+- Changes confined to the root README, changelog, third-party notices, the
+  documentation tree ``docs/``, its UI checker, Python files and data
+  fixtures under ``tests/`` and the root license. A change to the root
+  license alone skips pytest.
+- Edits of existing modules directly in ``src/tmhp/``, alone or with new or
+  edited unit tests (``tests/test_*.py``), ``.rst`` and ``.md`` pages under
+  ``docs/``, the README, the changelog and the third-party notices. None of
+  the changed modules, tests and pages, nor the README, may contain code
+  that depends on the Python version or on installed packages, such as
+  ``sys.version_info`` or ``except ImportError``. Files whose name or
+  folder points to such code or to CI, such as ``version``, ``fmu`` or
+  ``integrations``, do not qualify.
+
+All other pull requests run all three versions: for example those that
+change dependencies, workflows, integrations, validation data or
+unrecognized paths, that add, move or delete a module, or that combine
+model code with any other file. If a pull request that ran two versions
+breaks only Python 3.13, the run on ``main`` after the merge fails.
 
 Each job first checks that the package imports with its runtime
 dependencies alone. It then installs
@@ -69,10 +85,30 @@ coverage.
    COVERAGE_CORE=sysmon uv run pytest -q -n auto --dist loadgroup \
        --cov=tmhp --cov-report=term --cov-report=xml --cov-fail-under=88
 
+Tag a version
+=============
+
+The third number rises with each version. The second rises instead when a
+version adds a major feature or removes a deprecated name.
+
+1. In ``CHANGELOG.md``, give the *Unreleased* section the number and the date
+   and start a new one above it. Add the hash of the closed section to
+   ``TAGGED_VERSIONS`` in ``tests/test_docs_alignment.py``.
+2. Set the number in ``pyproject.toml`` and, with the date, in
+   ``CITATION.cff``, and run ``uv lock``.
+3. Merge this, tag the merge commit, such as ``v0.1.1``, and publish a GitHub
+   release from the tag, which runs the tests again.
+4. Set ``pyproject.toml`` to the next number with ``.dev0`` and run
+   ``uv lock``.
+
+A branch from before the tag puts its changelog entry into the closed section.
+Move the entry up to *Unreleased* before you merge it.
+
 Review dependency updates
 =========================
 
-Dependabot groups uv updates in a monthly pull request for manual review.
+Each month, Dependabot opens one pull request with uv updates and one with
+updates of the workflow actions, for manual review.
 Keep the lock and the CoolProp 7.2.0 reproduction constraint until a
 reviewed change explains any effect on the published results. Each year,
 review the Python 3.12 minimum against upstream support, wheel availability

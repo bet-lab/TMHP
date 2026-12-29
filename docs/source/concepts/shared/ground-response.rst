@@ -274,9 +274,9 @@ How it works
 
    .. math::
 
-      \bar T_{out,run} = T_s - \sum_{i<n} \Delta q_i\, \bar K(t_n - t_i;\, f \Delta t)
-          - (q'_{run} - q'_{n-1})\, \bar K(0;\, f \Delta t)
-          - q'_{run} \left(R_b^* - \frac{H}{2 \dot m c_p}\right),
+      \bar T_{out,run} = T_s &- \sum_{i<n} \Delta q_i\, \bar K(t_n - t_i;\, f \Delta t)
+          - (q'_{run} - q'_{n-1})\, \bar K(0;\, f \Delta t) \\
+          &- q'_{run} \left(R_b^* - \frac{H}{2 \dot m c_p}\right),
 
    with :math:`\bar K(\tau; w)` the mean of the kernel over :math:`[\tau, \tau +
    w]`. The running fluid is then continuous in :math:`f`: it tends to the fluid

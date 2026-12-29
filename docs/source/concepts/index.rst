@@ -31,6 +31,13 @@ room. For help interpreting a simulation, see :doc:`/results/index`.
         Subcritical vs supercritical operation, why CoolProp is the
         backing dependency, and how to swap refrigerants safely.
 
+    .. grid-item-card:: How the compressor efficiency maps work
+        :link: compressor-efficiency
+        :link-type: doc
+
+        What the cycle takes from the compressor, the form of the
+        default maps, and an interactive map explorer.
+
     .. grid-item-card:: Scope and limits
         :link: scope-and-limits
         :link-type: doc
@@ -56,6 +63,7 @@ Theory by model
     why-physics-based
     cycle-architecture
     refrigerant-and-coolprop
+    compressor-efficiency
     scope-and-limits
     models/ashpb
     models/gshpb

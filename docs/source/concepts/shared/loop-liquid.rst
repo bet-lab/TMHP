@@ -1,3 +1,5 @@
+.. index:: ! glycol, ! antifreeze, ! brine
+
 .. _source-fluid:
 
 ===========

@@ -12,7 +12,7 @@ module paths ``tmhp.<module>`` and ``tmhp.<module>.<name>``, for example
 ``from tmhp.subsystems import SolarThermalCollector``. Other names that
 ``tmhp`` still answers at the top level, such as ``tmhp.K2C`` for
 ``tmhp.calc_util.K2C``, raise a ``DeprecationWarning`` that gives the module
-path. They are removed in the release after 0.1.0.
+path. They are removed in version 0.2.0.
 
 Model classes
 =============

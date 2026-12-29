@@ -3,8 +3,8 @@ r"""Does the default compressor coefficient set produce an EN 14825 trend?
 The part-load question has a certified answer. EN 14825 lowers the required
 duty and the flow temperature together across four test points, Heat Pump
 Keymark publishes the measured COP at each of them, and
-``validation.extraction.keymark_declared`` has already read 18,106 of those
-certificates off the register. So the modelled trajectory can be scored rather
+``validation.extraction.keymark_declared`` has already read 16,933 of those
+records of outdoor-air units off the register. So the modelled trajectory can be scored rather
 than eyeballed.
 
 Three criteria, each a property of the certified population rather than a

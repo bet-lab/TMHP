@@ -176,25 +176,26 @@ Against certified units
 EN 14825 rates a unit at four points, A to D, and lowers the flow temperature
 with the load: 34, 30, 27 and 24 °C for underfloor heating. The load and the
 temperature lift fall together, so COP climbs all the way to the lightest point.
-**97.3 %** of the certified units declare a higher COP at D than at C.
+**99.0 %** of the certified units declare a higher COP at D than at C.
 
 .. chart:: xy-chart
     :data: part-load-certified
     :name: part-load-certified-chart
     :alt: Upper plot, COP at the four points of EN 14825. The model rises from 2.99 at A to 7.47 at D, inside the middle 80 % of the certified units. Lower plot, the heat the unit delivers against the heat the point asks for. At D it delivers 3.31 kW where 0.90 kW is required.
 
-    The 9 kW R32 ASHPB sized for a design load of 6 kW, against 9,062 certified
+    The 9 kW R32 ASHPB sized for a design load of 6 kW, against 8,459 certified
     units. The grey area spans the 10th to the 90th percentile. Average climate,
     low-temperature application.
 
 The modelled trajectory rises monotonically A → D and sits inside the certified
-band at all four points. The model sits between the 25th percentile and the
-median at A, C and D, and just above the 10th percentile at B. The certified
-data were not used to fit the compressor maps or to choose their form.
+band at all four points. The model sits just above the median at A, just above
+the 10th percentile at B, and between the 25th percentile and the median at C
+and D. The certified data were not used to fit the compressor maps or to choose
+their form.
 
 At C and D the unit cannot modulate down to the load of the test point and
 delivers more, 3.31 kW where 0.90 kW is required at D. Certified units do the
-same: 55 % of the certified records, over the low- and the medium-temperature
+same: 56 % of the certified records, over the low- and the medium-temperature
 application, declare a *higher* heat output at D than at C, which is the sign of
 a unit at its speed floor.
 
@@ -202,12 +203,14 @@ a unit at its speed floor.
 
     Heat Pump Keymark is European third-party certification: an accredited
     laboratory measures to the standard and the declared values are published.
-    The chart reads the 9,062 records of the low-temperature application, one for
-    each unit, and the COP of 96.9 % of them rises at every single step from A to
-    D. With the medium-temperature application the source holds 18,106 records of
-    9,162 models from 169 manufacturers. 94 % of the records are of units that
-    take their heat from air, and the others take it from brine or water. "W35"
-    and "W55" name an *application* and not a fixed flow temperature.
+    The chart reads the 8,459 records of the low-temperature application, one for
+    each unit, and the COP of 98.8 % of them rises at every single step from A to
+    D. With the medium-temperature application the source holds 16,933 records of
+    8,555 models from 166 manufacturers. All of them are of units that take their
+    heat from the outdoor air (certificate type "Outdoor Air/Water"). Brine and
+    water source units are left out: EN 14825 tests them at the same source
+    temperature at all four points. So are the few exhaust-air and hybrid units.
+    "W35" and "W55" name an *application* and not a fixed flow temperature.
 
     The percentiles are ``validation/data/keymark_en14825_summary.csv``.
     Rebuilding them with
@@ -224,7 +227,7 @@ a unit at its speed floor.
     check counts the number of cases whose COP(D)/COP(A) lies inside the
     certified population's p10–p90. On the study's 30 cases the defaults pass
     that shape check in 30 and the level check (every point inside its p10–p90)
-    in 19; in each of the other eleven, point B is below its 10th percentile.
+    in 21; in each of the other nine, point B is below its 10th percentile.
     Points C and D have no operating point in any of the cases and are compared
     with the unit at its lowest step, as on this page. Neither check, nor the
     certified population, was used to fit the compressor maps or to choose their
@@ -238,7 +241,7 @@ a unit at its speed floor.
     frost-free.
 
     Without the frost and defrost adjustment the same trajectory reads 3.41 at
-    A, above the 90th percentile (3.35), and 4.71 at B. With the EnergyPlus
+    A, above the 90th percentile (3.25), and 4.71 at B. With the EnergyPlus
     adjustment at its estimated coil temperature
     (``coil_temperature="correlation"``: from the outdoor air alone, whatever
     the load) it reads 2.92 at A and 3.79 at B, below the 10th percentile at B:

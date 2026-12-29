@@ -45,7 +45,7 @@ temperature as it lowers the load, so its four test points are a different curve
 from panel (a): both the duty and the lift fall together. Heat Pump Keymark
 publishes the measured result for thousands of machines, and the modelled
 trajectory has to sit inside that band and rise the same way. The band here is
-the p10-p90 of 9,062 certified air-to-water records, read straight from the
+the p10-p90 of 8,459 certified outdoor-air/water records, read straight from the
 certificates by ``validation.extraction.keymark_declared``.
 
 Panel (b) is the one that decides whether the trend is right. Panel (a) shows

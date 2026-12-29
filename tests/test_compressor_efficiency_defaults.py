@@ -175,7 +175,7 @@ def test_en14825_trajectory_cop_rises_monotonically() -> None:
 #: rules) by ``validation.extraction.keymark_gradient``. The band is read from
 #: this file rather than pinned in the test, so the test states the certified
 #: population instead of a number that would drift from it silently. The
-#: 18,106-row per-model table it comes from stays untracked (3.5 MB).
+#: 16,933-row per-model table it comes from stays untracked (3.3 MB).
 KEYMARK_GRADIENT = REPO / "validation" / "data" / "keymark_en14825_gradient.csv"
 KEYMARK_GRADIENT_PROVENANCE = REPO / "validation" / "data" / "provenance" / "keymark_en14825_gradient.json"
 KEYMARK_DECLARED = REPO / "validation" / "data" / "keymark_en14825_declared.csv"
@@ -202,6 +202,7 @@ def test_committed_gradient_band_is_the_one_its_provenance_describes() -> None:
     )
     assert len(record["source"]["commit"]) == 40
     assert (record["csv_input"]["files"], record["csv_input"]["bytes"]) == (2634, 78663865)
+    assert record["selection"].startswith("Type Outdoor Air/Water;")  # no brine or water source unit (#411)
 
     gradient = pd.read_csv(KEYMARK_GRADIENT).set_index("application")
     summary = pd.read_csv(REPO / "validation" / "data" / "keymark_en14825_summary.csv")

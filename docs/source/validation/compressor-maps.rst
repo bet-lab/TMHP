@@ -323,29 +323,29 @@ adds to it nor takes from it.
 
 **The shape passes.** Across fifteen combinations of capacity, refrigerant
 and sizing ratio the modelled COP rises at every step A → D in all fifteen
-runs of each application (96.9 % of the 9,062 certified low-temperature
-records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
+runs of each application (98.8 % of the 8,459 certified low-temperature
+records and 99.5 % of the 8,474 medium-temperature ones do the same), and the
 A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
-2.50 modelled against 2.63 certified for the low-temperature application and
-2.96 against 2.86 for the medium-temperature one. Frost lowers point A and so
+2.50 modelled against 2.66 certified for the low-temperature application and
+2.96 against 2.90 for the medium-temperature one. Frost lowers point A and so
 steepens both; without it the two medians are 2.19 and 2.61. The gradient
 criterion is not a sharp one: a compressor description with no speed
 dependence at all, its efficiencies frozen at their rated point, met it in
 every run, so a pass does not show that the compressor's dependence on speed
 is right.
 
-**The level passes in nineteen of the thirty runs.** Nineteen runs have all
-four points inside the certified p10–p90. In the other eleven, eight of the
+**The level passes in twenty-one of the thirty runs.** Twenty-one runs have all
+four points inside the certified p10–p90. In the other nine, six of the
 low-temperature application and three of the medium-temperature one, point B
 is below the 10th percentile; no other point of any run is outside the band.
 The R410A runs miss in both applications, all six of them, and the R290 runs
-in neither; the R32 runs miss in five of the nine low-temperature runs and
+in neither; the R32 runs miss in three of the nine low-temperature runs and
 in none of the medium-temperature ones. Point B, at +2 °C outdoor, is where
 the frost correction weighs most (see the frost paragraph below). Read as
 percentiles of the certified population, the R32 9 kW low-temperature
 trajectory (design load two thirds of the nameplate) sits at the
-49 / 10 / 28 / 36th percentile at points A / B / C / D, and the
-medium-temperature one at 47 / 17 / 70 / 64. Nothing was adjusted to improve
+53 / 11 / 26 / 33rd percentile at points A / B / C / D, and the
+medium-temperature one at 50 / 18 / 71 / 64. Nothing was adjusted to improve
 this count.
 
 The part-load points are the ones the compressor runs slowly at. At A it
@@ -357,10 +357,10 @@ level at B, C and D therefore rests on the maps followed below their data
 
 Certified COP is measured with defrost, and what the model does about frost
 decides this criterion as much as the compressor does. Without any adjustment
-the same R32 trajectories sit at 92 / 70 / 28 / 36 and 87 / 83 / 70 / 64,
-and fourteen of the 15 low-temperature runs and two of the 15
-medium-temperature runs are above the 90th percentile at point A (one of the
-two also at point B); the other 14 runs pass. With
+the same R32 trajectories sit at 99 / 75 / 26 / 33 and 93 / 88 / 71 / 64,
+and all 15 low-temperature runs and fourteen of the 15
+medium-temperature runs are above the 90th percentile at point A (six of the
+fourteen also at point B); the one other run passes. With
 the EnergyPlus adjustment at its estimated coil temperature
 (``coil_temperature="correlation"``: from the outdoor air alone, whatever
 the load) point B is below the 10th percentile in all 30 runs, no
@@ -368,7 +368,7 @@ run passing. The adjustment is evaluated at the evaporating temperature of
 the operating point (:ref:`the coil temperature <ashp-frost-coil>`; no
 constant added): point A keeps 0.77 to 0.89 of the correlation's correction
 and point B 0.56 to 0.66 of it, and point B is below the 10th percentile in
-11 of the 30 runs.
+9 of the 30 runs.
 
 Reproduce both halves with::
 

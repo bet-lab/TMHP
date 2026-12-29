@@ -148,7 +148,7 @@ def test_the_table_of_the_steps_agrees_with_the_curves() -> None:
     """A step is in the table wherever its curve takes it, also where another limit holds the duty from the start."""
     chart = _figure("discharge-steps")
     rows = iter(chart["table"]["rows"])
-    quality = {tuple(item["when"]): item["y"] for item in chart["series"] if item["name"] == "Suction quality"}
+    quality = {tuple(item["when"]): item["y"] for item in chart["series"] if item["name"] == "2 Suction quality"}
     for when in ((i, j, k) for i in range(3) for j in range(2) for k in range(2)):
         name, *_, less, wet, smaller, held, _ = next(rows)
         assert (wet is not None) == (min(quality[when]) < 0.9995), (name, when)

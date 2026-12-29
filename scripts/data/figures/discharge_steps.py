@@ -125,6 +125,7 @@ def build() -> dict[str, Any]:
     limits: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
     rows = []
+    ways = ("with a dry suction", "with a cooled suction")
     for i, ref in enumerate(REFRIGERANTS):
         models = [tmhp.AirSourceHeatPumpBoiler(ref=ref, x_suction_min=floor) for floor in SUCTION.values()]
         limit = models[0].T_dis_max
@@ -150,9 +151,10 @@ def build() -> dict[str, Any]:
                 for panel, (name, role, values, digits) in enumerate(
                     (
                         ("Discharge gas", "heat", [p.discharge for p in points], 1),
-                        ("Suction superheat", "ink", [p.superheat for p in points], 2),
-                        ("Suction quality", "ink", [p.quality for p in points], 3),
-                        ("Heat delivered", "ink", [p.kW for p in points], 2),
+                        # A curve alone in its panel has the name of the panel, which the chart then writes once.
+                        ("1 Suction superheat", "ink", [p.superheat for p in points], 2),
+                        ("2 Suction quality", "ink", [p.quality for p in points], 3),
+                        (ways[k], "ink", [p.kW for p in points], 2),
                     )
                 ):
                     line = {
@@ -167,7 +169,7 @@ def build() -> dict[str, Any]:
                 other = runs[1 - k]
                 series.append(
                     {
-                        "name": "with a cooled suction" if k == 0 else "with a dry suction",
+                        "name": ways[1 - k],
                         "role": "context",
                         "dash": True,
                         "panel": 3,

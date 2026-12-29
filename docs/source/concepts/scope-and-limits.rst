@@ -66,7 +66,7 @@ ground- and water-source models have the same cycle, but no unit data has been c
       - 6.3 %
     * - ASHP (air-to-air)
       - 5
-      - −11.8 %
+      - −11.9 %
       - 12.3 %
     * - GSHP, GSHPB, WSHPB
       - none

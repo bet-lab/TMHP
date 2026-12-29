@@ -264,7 +264,7 @@ both; a value you give is never split.
 
 The values were not chosen by catalogue COP. Against the earlier conductances
 the comparison of :doc:`index` under-predicts the ASHP units more, a COP bias of
-−11.8 % where it was −9.6 %, and the ASHPB bias moves from +1.0 % to +1.1 %.
+−11.9 % where it was −10.0 %, and the ASHPB bias moves from +0.9 % to +1.1 %.
 
 The conductance arguments of earlier releases (``UA_ou_rated``, ``UA_iu_rated``,
 ``UA_tank_hx`` …) still work. A value you give them is used as given, with a

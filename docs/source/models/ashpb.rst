@@ -72,7 +72,7 @@ Operating range
 .. chart:: operating-map
    :data: operating-map-ashpb
    :name: ashpb-operating-map
-   :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.9 kW at −15 °C to 8.1 kW at 35 °C, and the largest from 15.8 kW to over 40 kW. Requests below the smallest duty are off.
+   :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.8 kW at −15 °C to 8.1 kW at 35 °C, and the largest from 15.8 kW to over 40 kW. Requests below the smallest duty are off.
 
    Steady results of the default 15 kW machine. The line is the largest duty, with the limit that
    holds it; select its name for the way past it. The step at 5 °C is the frost correction, which

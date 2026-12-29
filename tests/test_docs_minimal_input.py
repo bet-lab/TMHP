@@ -147,7 +147,8 @@ def test_the_defaults_that_do_not_follow_the_capacity(machines: dict[str, Any]) 
     tap, mains = sentence(rows["Hot water and mains"], "{} °C at the tap, {} °C mains")
     states(mains, ashpb.T_tank_w_in, "mains")
     states(tap, ashpb.T_mix_w_out, "tap")
-    assert rows["Superheat and subcooling"] == "5 K and 3 K (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)"
+    given = rows["Superheat and subcooling"].partition(". ")[0]
+    assert given == "5 K and 3 K (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)"
     for machine, subcooling in ((ashp, 3), (gshpb, 3), (gshp, 5), (ashpb, 5), (wshpb, 5)):
         assert (machine.dT_superheat, machine.dT_subcool) == (5, subcooling)
 

@@ -67,13 +67,13 @@ enthalpy **h** (kJ/kg) and specific entropy **s** (kJ/(kg·K)).
    :class: cycle-state-output
 
    Point          T     P      h     s
-   Suction     4.50 0.488 582.12 2.394
-   Discharge  78.82 2.092 677.02 2.468
-   Cond. vap  59.42 2.092 627.09 2.322
-   Cond. liq  59.42 2.092 366.27 1.537
-   Valve in   55.50 2.092 353.51 1.499
-   Valve out   0.95 0.488 353.51 1.560
-   Evap. vap   0.95 0.488 575.91 2.371
+   Suction     4.50 0.467 583.00 2.404
+   Discharge  81.14 2.097 682.45 2.483
+   Cond. vap  59.55 2.097 627.15 2.322
+   Cond. liq  59.55 2.097 366.69 1.539
+   Valve in   55.50 2.097 353.50 1.499
+   Valve out  -0.50 0.467 353.50 1.563
+   Evap. vap  -0.50 0.467 574.31 2.373
 
 .. drawing:: first-cycle
    :name: first-cycle-drawing

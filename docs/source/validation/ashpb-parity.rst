@@ -10,7 +10,7 @@ where the coil frosts, high in warm air.
 .. chart:: xy-chart
     :data: parity-ashpb
     :name: parity-ashpb-chart
-    :alt: COP bias of the ASHPB points against the outdoor temperature. For all units the mean is −6.9 % at −15 °C, −2.8 % at −7 °C, −2.0 % at 2 °C, +2.2 % at 7 °C and +9.6 % at 25 °C. Without the frost adjustment it is +19.4 % at 2 °C. A switch shows the units with and without injection.
+    :alt: COP bias of the ASHPB points against the outdoor temperature. For all units the mean is −7.0 % at −15 °C, −2.9 % at −7 °C, −2.0 % at 2 °C, +2.1 % at 7 °C and +9.5 % at 25 °C. Without the frost adjustment it is +19.3 % at 2 °C. A switch shows the units with and without injection.
 
     Each dot is one catalogue point. The lines are the means at the outdoor
     temperatures at which nearly all units are rated. The dashed line is the same
@@ -23,7 +23,7 @@ where the coil frosts, high in warm air.
   humidity of 0.84, since the catalogues state none. At +25 °C that air holds
   three times the water it holds at +7 °C, and the latent heat it gives up on the
   coil raises the evaporating temperature and the COP.
-- **The machines with injection run lower than the others in the cold**: −9.8 %
+- **The machines with injection run lower than the others in the cold**: −10.1 %
   against −5.0 % at −15 °C. The single-stage cycle does not represent the
   injection.
 
@@ -33,10 +33,10 @@ Read each result with the properties of the compressor maps in
 .. dropdown:: The bias in figures, and what the adjustment follows
 
     The bias is +5.7 % over the 63 points at +7 °C outdoor and above, where the
-    coil does not frost, −2.0 % at +2 °C, −2.8 % at −7 °C and −6.4 % below
-    −7 °C. The machines without injection run +7.5 % frost-free, −1.6 % at
+    coil does not frost, −2.0 % at +2 °C, −2.9 % at −7 °C and −6.5 % below
+    −7 °C. The machines without injection run +7.5 % frost-free, −1.7 % at
     +2 °C, −0.7 % at −7 °C and −5.0 % below −7 °C. The machines with injection
-    run +2.9 %, −2.5 %, −5.7 % and −8.2 % in the same four groups. The frost-free
+    run +2.9 %, −2.6 %, −5.8 % and −8.4 % in the same four groups. The frost-free
     figure is +2.1 % at +7 °C but +9.5 % over the 27 points at +25 °C and +20.4 %
     over the three at +16 °C.
 
@@ -138,21 +138,21 @@ Every unit runs on the same maps:
       - rotary
       - none
     * - WH-WXG09ME8
-      - 9.4 %
-      - −5.5 %
+      - 9.5 %
+      - −5.6 %
       - 15 / 15
       - R290
       - scroll
       - vapor
     * - WH-WXG12ME8
-      - 4.1 %
-      - −1.9 %
+      - 4.2 %
+      - −2.1 %
       - 15 / 15
       - R290
       - scroll
       - vapor
     * - WH-WXG16ME8
-      - 5.1 %
+      - 5.0 %
       - +4.9 %
       - 12 / 15
       - R290
@@ -230,7 +230,7 @@ rather than corrected for.
 Capacity
 ========
 
-Averaged over all points, the units deliver 93.20 % of the published duty.
+Averaged over all points, the units deliver 91.27 % of the published duty.
 Compressor speed binds three of the ASHPB points, the discharge-temperature
 limit binds six, and the condensing temperature limit binds four. The eleven
 points that do not run count as a ratio of 0.

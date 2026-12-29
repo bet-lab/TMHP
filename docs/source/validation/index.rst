@@ -53,7 +53,7 @@ points err to the same side.
 .. chart:: range-chart
     :data: parity-groups
     :name: parity-groups-chart
-    :alt: COP bias and mean absolute error of each group. ASHPB +1.1 and 6.3 %, without injection +2.7 and 6.7 %, with injection −1.3 and 5.8 %. ASHP, Daikin −11.8 and 12.3 %, in cooling −15.6 and 15.6 %, in heating −8.0 and 9.0 %. ASHP, Fujitsu, not scored, +13.9 and 21.6 %.
+    :alt: COP bias and mean absolute error of each group. ASHPB +1.1 and 6.3 %, without injection +2.7 and 6.7 %, with injection −1.4 and 5.8 %. ASHP, Daikin −11.9 and 12.3 %, in cooling −15.6 and 15.6 %, in heating −8.3 and 9.0 %. ASHP, Fujitsu, not scored, +13.9 and 21.6 %.
 
     COP error of the default model against the catalogues. The ten ASHPB units are
     split by the injection circuit of the compressor, the five Daikin units by

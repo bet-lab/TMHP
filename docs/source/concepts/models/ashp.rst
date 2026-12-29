@@ -452,9 +452,9 @@ What a row with a wet indoor coil does not contain:
      ``"hx_not_converged"``, although a duty in between would run.
    - **A request under the ceiling can fall short.** The row then has
      ``capacity_clamped == "max"`` and an unmet duty although ``max_capacity``
-     reports more. A 2.5 kW unit with its outdoor fan held at the largest flow,
-     at 43 °C outdoor and a saturated 35 °C room, has a ceiling of 5,723 W and
-     runs a request 0.2 % under it at 4,339 W.
+     reports more. A 4 kW unit with its outdoor fan held at the largest flow,
+     at 42 °C outdoor and a saturated 27 °C room, has a ceiling of 8,285 W and
+     runs a request 0.2 % under it at 6,550 W.
 
    Leave the fan a range of airflows to avoid both. The default smallest airflow
    is 15 % of the largest.
@@ -603,9 +603,9 @@ can do, not a prediction of a controller:
      - 3.50
    * - Both fans held at their largest flow
      - 4.93
-     - 5.03
+     - 4.76
      - 3.89
-     - 4.57
+     - 4.56
 
 The unit is the default 4 kW one, cooling a 27 °C room at 35 °C outdoors and
 heating a 20 °C room at 7 °C outdoors. With the indoor flow at half, the COP is
@@ -747,7 +747,7 @@ conditions).
    the volume flow. The fan laws make the power at a fixed volume flow
    proportional to the air density, which is not applied. Applied, it would add
    16 % to the outdoor fan's power at −25 °C and take 6 % off it at 35 °C, which
-   is about 0.5 % and 0.4 % of the total input.
+   is about 0.2 % and 0.4 % of the total input.
 
 .. _ashp-sensible-request:
 
@@ -863,8 +863,8 @@ hold, with the unmet load on the basis of the room:
      is met at one of the duties that have it.
    - **With the outdoor fan held at one airflow**, the operating point can pass
      from one indoor airflow to another between two neighbouring duties. A 4 kW
-     unit at 35 °C outdoor and a 35 °C room at 60 % takes 1,571 W at a coil heat
-     of 3,370 W and 2,394 W at 3,375 W. A request between the two gets the lower
+     unit at 30 °C outdoor and a 35 °C room at 50 % takes 2,251 W at a coil heat
+     of 3,957 W and 3,152 W at 3,958 W. A request between the two gets the lower
      row and the difference as ``Q_unmet [W]``.
    - **With a wet coil** the sensible heat can step by slightly more than the
      tolerance from one duty to the next. A request inside the step gets the

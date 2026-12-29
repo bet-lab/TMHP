@@ -439,7 +439,7 @@ def test_an_off_row_at_the_floor_names_the_compressor(page: str, r32_boiler) -> 
             floor_binding,
         )
     # A small duty refused by the discharge limit is no speed-floor row: it names that limit as its reason.
-    refused = _steady(r32_boiler, T_tank_w=55.0, T0=-24.0, Q_ref_tank=1000.0)
+    refused = _steady(r32_boiler, T_tank_w=55.0, T0=-15.0, Q_ref_tank=1000.0)
     assert refused["failure_reason"] == "discharge_temp_above_max" and refused["capacity_clamped"] is None
 
 
@@ -2293,17 +2293,17 @@ def test_what_qualifying_adds_in_warm_air(charging: str) -> None:
 #: ``"same"`` (it did not) -- and what its rows name: the ``reduced_duty_withheld`` of the steps at the cut-out, or,
 #: where the cut-out did not act, the ``failure_reason`` of the steps that are off.
 _WITHHELD = [
-    ("ASHPB R32", 3.0, "between", "condensing_temperature"),  # the frost correction
-    ("ASHPB R32", -3.0, "between", "discharge_temperature"),
-    ("ASHPB R290", -14.0, "most", "outdoor_coil"),
+    ("ASHPB R32", 5.0, "between", "condensing_temperature"),  # the frost correction
+    ("ASHPB R32", 3.0, "between", "discharge_temp_above_max"),  # no cycle at the stop of the stretch
+    ("ASHPB R32", -1.0, "between", "discharge_temperature"),
+    ("ASHPB R290", -13.0, "most", "pressure_ratio"),
     ("ASHPB R290", -16.0, "between", "pressure_ratio"),
     ("WSHPB R290", 5.0, "between", "source_fluid_freezing"),
     ("WSHPB R290", 4.0, "least", "source_fluid_freezing"),
-    ("ASHPB R32", -23.0, "same", "discharge_temp_above_max"),  # off below the cut-out; at the knee, pr_above_max
+    ("ASHPB R32", -2.0, "same", "discharge_temp_above_max"),  # the warmest degree without a cycle at the knee
+    ("ASHPB R32", -18.0, "same", "discharge_temp_above_max"),
+    ("ASHPB R32", -23.0, "same", "pr_above_max"),
     ("ASHPB R290", -21.0, "same", "pr_above_max"),
-    ("ASHPB R32", -7.0, "between", "discharge_temp_above_max"),  # the warmest degree: the tank gets to the cut-out
-    ("ASHPB R32", -8.0, "same", "discharge_temp_above_max"),  # and stops below it in the next
-    ("ASHPB R32", -22.0, "same", "discharge_temp_above_max"),
     ("WSHPB R290", 3.0, "same", "source_fluid_freezing"),  # no cycle at all
     ("WSHPB R290", 2.0, "same", "source_fluid_freezing"),
 ]

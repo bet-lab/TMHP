@@ -220,7 +220,7 @@ the 5.0 kW unit it is 2.3 times the implied value.
 .. chart:: xy-chart
     :data: indoor-coil-scan
     :name: indoor-coil-scan-chart
-    :alt: COP bias against the indoor conductance as a multiple of the default. For all five units together the wet-coil cooling bias goes from −12.3 % at half the default to −3.1 % at ten times it, the dry-coil bias from −29.1 to −10.1 % and the heating bias from −17.2 to −4.2 %. All curves are flat above three times the default.
+    :alt: COP bias against the indoor conductance as a multiple of the default. For all five units together the wet-coil cooling bias goes from −12.3 % at half the default to −3.1 % at ten times it, the dry-coil bias from −29.1 to −10.1 % and the heating bias from −17.6 to −4.5 %. All curves are flat above three times the default.
 
     COP bias of the Daikin units at multiples of the default indoor conductance.
     The switch shows one unit at a time.

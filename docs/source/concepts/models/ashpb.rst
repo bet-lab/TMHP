@@ -141,7 +141,7 @@ default, ``"stop"``.
 Where another limit or the frost correction acts first, the reduced duty is *withheld*: the charge goes
 no further than the cut-out, and where it gets there ``reduced_duty_withheld`` names the reason. At the
 default outdoor humidity this is so with the default R290 in outdoor air from −13 °C down, and with R32
-in air up to 5 °C.
+in air up to 5 °C, except near 4 °C.
 :ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge, the temperatures at
 which it is withheld, and what to weigh before choosing the option.
 
@@ -184,7 +184,7 @@ The row of such a request says so:
    the least floor delivery the only operating points are such turned-down coils, and the COP
    falls. The default 15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a 45
    °C tank: the least floor delivery is 3.95 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
-   fan at 0.26 m³/s, against 3.69 at 4.4 kW with the fan at 0.78 m³/s.
+   fan at 0.26 m³/s, against 3.54 at 4.4 kW with the fan at 0.39 m³/s.
 
 .. dropdown:: Hot water in cold air with R32: the discharge temperature ends the range
 
@@ -218,7 +218,7 @@ moves the maps to another compressor (:doc:`/tutorials/calibrate-compressor` fit
 
    The default compressor is measured between 30 and 110 rev/s and in a limited range of pressure ratio
    and evaporating temperature; the machine runs from 15 to 120 rev/s and up to a pressure ratio of 11.
-   Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (29 rev/s) and at its
+   Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (30 rev/s) and at its
    nameplate 15 kW in −15 °C air (115 rev/s). There the maps are followed as
    they are, and a steady row says ``efficiency_extrapolated``. Without calibration the defaults come
    close to the air-to-water catalogues of :doc:`/validation/index` on average (COP bias +1.1 %: low
@@ -279,7 +279,7 @@ Wet outdoor coil
 
 By default the coil is wet, as on the ASHP (:ref:`ashp-wet-outdoor-coil`): it takes water out of the air
 as well as heat, and the latent heat lets it carry its duty at a warmer evaporating temperature or a
-smaller airflow. Here that is worth 4 % of the electricity:
+smaller airflow. Here that is worth 1 % of the electricity:
 
 .. code-block:: python
 
@@ -292,8 +292,8 @@ smaller airflow. Here that is worth 4 % of the electricity:
 
 .. code-block:: text
 
-   Wet coil: 967 W latent, COP 2.89
-   Dry coil: 0 W latent, COP 2.78
+   Wet coil: 1,261 W latent, COP 2.75
+   Dry coil: 0 W latent, COP 2.71
 
 The humidity is that of the frost correction: ``RH_out`` of the call or ``RH_out_schedule`` of the run,
 else 84 %. A real fin surface is warmer than the evaporating refrigerant and takes out less water, so
@@ -316,26 +316,26 @@ destruction, because the air side carries only the temperature change.
         - dry coil
         - wet coil (default)
       * - ``T_ref_evap_sat [°C]``
-        - −2.20
-        - −1.67
+        - −3.50
+        - −3.50
       * - ``dV_ou_a [m3/s]``
-        - 1.114
-        - 0.972
+        - 0.789
+        - 0.514
       * - ``E_ou_fan [W]``
-        - 108.1
-        - 70.2
+        - 44.0
+        - 15.1
       * - ``E_tot [W]``
-        - 2,161
-        - 2,075
+        - 2,211
+        - 2,182
       * - ``cop_sys [-]``
-        - 2.777
-        - 2.891
+        - 2.713
+        - 2.749
       * - ``Q_ou_sensible`` / ``Q_ou_latent [W]``
-        - 4,250 / 0
-        - 3,323 / 967
+        - 4,151 / 0
+        - 2,891 / 1,261
       * - ``w_ou_a_in`` → ``w_ou_a_out [g/kg]``
         - 3.68 → 3.68
-        - 3.68 → 3.40
+        - 3.68 → 3.00
 
 Frost and defrost
 =================

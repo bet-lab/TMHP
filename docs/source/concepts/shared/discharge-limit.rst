@@ -11,7 +11,7 @@ suction gas first and keep more of the duty. An option of the models describes t
 .. chart:: xy-chart
    :data: discharge-steps
    :name: discharge-steps-chart
-   :alt: Discharge temperature, suction superheat, suction quality and heat delivered of the 15 kW ASHPB over the tank temperature. With R32 at −15 °C outdoor air and a dry suction, the default, the discharge gas reaches 150 °C at a tank of 32 °C. From there the duty falls, and above 48 °C the unit is off. With a cooled suction the superheat falls to zero between 32 and 36 °C, the suction quality falls up to 57 °C, then the duty falls, and above 64 °C the unit is off.
+   :alt: Discharge temperature, suction superheat, suction quality and heat delivered of the 15 kW ASHPB over the tank temperature. With R32 at −15 °C outdoor air and a dry suction, the default, the discharge gas reaches 150 °C at a tank of 32 °C. From there the duty falls, and above 41 °C the unit is off. With a cooled suction the superheat falls to zero between 32 and 36 °C, the suction quality falls up to 57 °C, then the duty falls, and above 64 °C the unit is off.
 
    The default 15 kW ASHPB (air-to-water), asked for 15 kW while its tank warms,
    with each of three refrigerants. The dashed line beside the heat delivered is the

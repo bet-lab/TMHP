@@ -242,20 +242,16 @@ def test_what_the_curves_show_quotes_the_chart(page: str) -> None:
         f"temperature matters more: the peak is {peak('35', '7')[0]:.2f} with water at 35 °C and "
         f"{peak('55', '7')[0]:.2f} at 55 °C"
     ) in text, HINT
-    held = [curves["Leaving 45 °C", "-15 °C"], curves["Leaving 55 °C", "-7 °C"]]
-    floors = [curve["x"][0] for curve in curves.values() if curve not in held]
+    floors = [curve["x"][0] for curve in curves.values()]
     lost = [100 * (1 - curve["y"][0] / curve["y"][1]) for curve in curves.values()]
     assert max(curve["x"][1] - curve["x"][0] for curve in curves.values()) <= 3.1
-    assert (
-        f"The smallest load is {min(floors):.0f} to {max(floors):.0f} % of the maximum, or {held[0]['x'][0]:.0f} and "
-        f"{held[1]['x'][0]:.0f} % in the two cold cases of the next point."
-    ) in text, HINT
-    assert f"which costs {min(lost):.0f} to {max(lost):.0f} % of the COP over the last few percent" in text, HINT
+    assert f"The smallest load is {min(floors):.0f} to {max(floors):.0f} % of the maximum." in text, HINT
+    assert f"which costs up to {max(lost):.0f} % of the COP over the last few percent" in text, HINT
 
 
 def test_the_discharge_limit_ends_the_curves_in_cold_air(page: str, sweep: pd.DataFrame, figure) -> None:
-    """The maximum is the top speed's at +7 °C, and the discharge limit's in cold air: below the rated duty at two
-    conditions of the chart, and none at the one it has no curve for."""
+    """The maximum is the top speed's at +7 °C and the discharge limit's in cold air, and the unit has no duty at the
+    three conditions the chart has no curve for."""
     curves, text = _curves("part-load"), _flat(page)
     w35, w45, cold = (_curve(sweep, t, lwt) for t, lwt in CONDITIONS)
     assert w35["top_rps"] == w45["top_rps"] == pytest.approx(120.0)
@@ -265,21 +261,19 @@ def test_the_discharge_limit_ends_the_curves_in_cold_air(page: str, sweep: pd.Da
         f"rev/s, before the top speed, and the maximum is {cold['q_max'] / 1000:.1f} kW."
     ) in text, HINT
     assert figure.NEXT_REQUEST == 1.02
-    most = {(row[0], row[1].replace("−", "-")): row[3] for row in _chart("part-load")["table"]["rows"]}
-    low, high = most["Leaving 45 °C", "-15 °C"], most["Leaving 55 °C", "-7 °C"]
-    assert low < NAMEPLATE_W / 1000 and high < NAMEPLATE_W / 1000
-    assert sorted(most.values())[:2] == [low, high]
-    assert (
-        f"At -15 °C outside with water at 45 °C, and at -7 °C with water at 55 °C, the maximum is {low:.1f} and "
-        f"{high:.1f} kW, less than the rated 9 kW."
-    ) in text, HINT
+    assert f"At -7 °C outside with water at 45 °C the maximum is reached at {cold['top_rps']:.0f} rev/s." in text, HINT
     waters, outdoors = {water for water, _ in curves}, {outdoor for _, outdoor in curves}
-    assert {(w, t) for w in waters for t in outdoors} - set(curves) == {("Leaving 55 °C", "-15 °C")}
+    none = {("Leaving 45 °C", "-15 °C"), ("Leaving 55 °C", "-7 °C"), ("Leaving 55 °C", "-15 °C")}
+    assert {(w, t) for w in waters for t in outdoors} - set(curves) == none
     model = figure._model()
-    for duty in (1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0, 9000.0):
-        row, _ = figure.solve_at_leaving_water(model, -15.0, 55.0, duty, figure.WATER_FLOW_KG_S)
-        assert row["failure_reason"] == "discharge_temp_above_max", (duty, HINT)
-    assert "At -15 °C with water at 55 °C the gas is above its limit at every load" in text
+    for T0, water in ((-15.0, 45.0), (-7.0, 55.0), (-15.0, 55.0)):
+        for duty in (1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0, 9000.0):
+            row, _ = figure.solve_at_leaving_water(model, T0, water, duty, figure.WATER_FLOW_KG_S)
+            assert row["failure_reason"] == "discharge_temp_above_max", (T0, water, duty, HINT)
+    assert (
+        "At -15 °C with water at 45 °C, and at -7 and -15 °C with water at 55 °C, the gas is above its limit at every "
+        "load"
+    ) in text
 
 
 def _shape(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
@@ -334,7 +328,7 @@ def test_the_peak_and_the_smallest_approach_of_the_outdoor_coil(page: str, figur
     assert (
         "The peak of each curve lies at or below the load at which the outdoor coil has come down to the smallest "
         f"approach its superheat admits, {held[0][1]:.1f} K (:ref:`fixed-superheat`). With 35 and 45 °C water at 7 °C "
-        f"and 45 °C water at −7 °C it holds this approach from {held[0][0]:.0f} %, {held[1][0]:.0f} % and "
+        f"and 45 °C water at -7 °C it holds this approach from {held[0][0]:.0f} %, {held[1][0]:.0f} % and "
         f"{held[2][0]:.0f} % of the maximum down."
     ) in _flat(page), (held, HINT)
 
@@ -645,15 +639,17 @@ def test_trajectory_claims_hold(page: str, figure, trajectory: pd.DataFrame, ban
     assert list(cop.index) == ["A", "B", "C", "D"]
     assert cop.is_monotonic_increasing, cop.to_dict()
     text = _flat(page)
-    assert "rises monotonically A → D. It sits inside the certified band at A, C and D and below it at B." in text
-    for point in "AD":
-        assert band.at[point, "cop_p25"] < cop[point] < band.at[point, "cop_median"], point
-    assert band.at["C", "cop_p10"] < cop["C"] < band.at["C", "cop_p25"]
     short = band.at["B", "cop_p10"] - cop["B"]
     assert short > 0.0
     assert (
-        "The model sits between the 25th percentile and the median at A and D, between the 10th and the 25th "
-        f"percentile at C, and {short:.2f} below the 10th percentile at B"
+        f"rises monotonically A → D. It sits inside the certified band at A, C and D and below it at B, by {short:.2f}."
+    ) in text
+    for point in "AD":
+        assert band.at[point, "cop_p25"] < cop[point] < band.at[point, "cop_median"], point
+    assert band.at["C", "cop_p10"] < cop["C"] < band.at["C", "cop_p25"]
+    assert (
+        "The model is between the 25th percentile and the median at A and D and between the 10th and the 25th percentile "
+        "at C."
     ) in text
     model = figure._model()
     least = model.dT_superheat + model.dT_hx_min

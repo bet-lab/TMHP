@@ -114,10 +114,10 @@ fault.
      - 2.296 kWh
    * - Electricity
      - 0.416 kWh
-     - 0.712 kWh
+     - 0.716 kWh
    * - Heat over electricity
      - 3.38
-     - 3.22
+     - 3.21
 
 Where the charge ends
 =====================
@@ -300,16 +300,16 @@ Where it applies
 ================
 
 The charge can follow the condensing limit only where that limit is the one in force. In cold air
-another limit holds the compressor below the nameplate duty before the cut-out is reached: for the
-R290 unit the outdoor coil at its largest airflow and then the pressure ratio, for the R32 unit, from
-0 °C down, the discharge temperature. Colder still no cycle runs. Just above freezing the frost
-correction leaves the R290 cycle a fraction of a percent short of the nameplate duty, which has the
-same effect.
+another limit holds the compressor below the nameplate duty: for the R290 unit the pressure ratio, from
+−13 °C down, and for the R32 unit the discharge temperature, from 3 °C down. Colder still no cycle runs.
+Just above freezing the frost correction can leave the cycle a fraction of a percent short of the
+nameplate duty, which has the same effect: it withholds the R32 unit at 5 °C and, with the dry coil, the
+R290 unit from 0 to 5 °C.
 
 .. chart:: range-chart
    :data: charge-verdicts
    :name: charge-verdicts-chart
-   :alt: Source temperatures from −30 to 20 °C at which six boilers charge on at reduced duty. The default ASHPB does from 5 °C up and from −13 to 0 °C with R290, and from 6 °C up with R32. The frost correction withholds it between the two R290 ranges and at 4 and 5 °C with R32, other limits in colder air. With the dry coil the R290 gap is wider, and R32 charges on from 7 °C up. The WSHPB does from 6 °C source water up, the GSHPB at every ground temperature from 3 °C.
+   :alt: Source temperatures from −30 to 20 °C at which six boilers charge on at reduced duty. The default ASHPB does from −12 °C up with R290, and at 4 °C and from 6 °C up with R32. The frost correction withholds it at 5 °C with R32, other limits in colder air. With the dry coil the frost correction also withholds R290 from 0 to 5 °C, and R32 charges on from 7 °C up. The WSHPB does from 6 °C source water up, the GSHPB at every ground temperature from 3 °C.
 
    Whether a charge goes on past the cut-out, at each whole degree of the source: the outdoor air of the
    15 kW ASHPB, at the default humidity, the source water of the 8 kW WSHPB, the undisturbed ground of
@@ -478,10 +478,6 @@ changes.
    ``failure_reason == "pr_above_max"`` and no ``reduced_duty_withheld``; a tank above it, where
    the compressor stays off while the call stands, has ``reduced_duty_withheld == "pr_above_max"``.
 
-   The chart above asks a tank just above the stop, this table one just below it. For the R32 unit
-   the two differ at −23 °C: below the stop its discharge temperature refuses every duty, above it
-   the pressure ratio does.
-
    .. list-table:: The 8 kW R290 WSHPB and GSHPB
       :name: charging-verdicts-wshpb-gshpb
       :header-rows: 1
@@ -522,7 +518,7 @@ changes.
    and ends the hour 3.2 K warmer with 0.56 kWh more. Where it is withheld the run differs from
    that ``"stop"`` model only by the band it keeps. Where the compressor gets to the cut-out the
    call stands, and the compressor holds the tank there instead of letting it cool: 0.01 to 0.04
-   kWh more. Where it does not (``"pr_above_max"``, ``"discharge_temp_above_max"`` at −8 °C and
+   kWh more. Where it does not (``"pr_above_max"``, ``"discharge_temp_above_max"`` at −2 °C and
    colder, and source water at 3 °C and colder), the two runs differ by less than 0.0001 kWh in
    heat and in electricity.
 
@@ -598,7 +594,7 @@ changes.
    the cycle delivers the condensing limit's 8,000, 5,118 and 2,237 W, and the stretch qualifies.
 
    Between the knee and the middle the discharge limit holds the cycle below that duty (seen at the
-   points the steps solved, 69.35 to 70.26 °C; ``capacity_binding == "discharge_temperature"``).
+   points the steps solved, 69.31 to 70.15 °C; ``capacity_binding == "discharge_temperature"``).
    With 60 s steps the first step's stretch on the limit has its mean at 69.41 °C, is asked for
    6,377 W and delivers 5,381 W, and the step is withheld (``reduced_duty_withheld == "cycle"``,
    the row of ``"stop"`` with the same band: the compressor stays off above the nameplate cut-out).
@@ -707,8 +703,8 @@ the condensing pressure stands at its limit. The option takes that as a continuo
 the limit itself. Before you choose it, weigh:
 
 - **A cold spell can break the charge.** The default 15 kW R290 unit with set points of 70 and 72 °C,
-  one hour from 60 °C, takes the tank to 72.00 °C at −13 °C outdoor. At −14 °C it stops at 67.99 °C,
-  because the outdoor coil then holds the compressor.
+  one hour from 60 °C, takes the tank to 72.00 °C at −12 °C outdoor. At −13 °C it stops at 67.99 °C,
+  because the pressure ratio then holds the compressor.
 - **The end is not a catalogue figure.** It has not been compared with the highest leaving water
   temperatures that manufacturers publish by outdoor temperature.
 - **Neither option has a booster heater.** Real units heat a tank above the heat pump's reach with an
@@ -790,7 +786,7 @@ Electricity
 
 A step that spends time on the limit solves one more cycle, at the mean tank temperature of that
 stretch and the duty the limit leaves there, and takes its power for the whole stretch. In the four
-charges from 50 °C measured below, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.
+charges from 50 °C measured below, 3600 s steps give 0.1 to 0.5 % less electricity than 60 s steps.
 The difference is larger in hot air with the dry coil: 1.9 % for the R32 unit at 35 °C outdoor with
 set points of 60 and 63 °C.
 
@@ -808,7 +804,7 @@ set points of 60 and 63 °C.
    Its error is the curvature of the power over the duty (the power is close to linear in it:
    0.33–0.35 W per W from 15 to 5 kW for the R32 unit at 15 °C outdoor) times the spread of the duty inside
    one step. Measured on a whole charge from 50 °C, 3600 s against 60 s steps: −0.14 % (ASHPB R32 at 15
-   °C outdoor), −0.36 % (ASHPB R290 with a frosting coil at 0 °C), −0.56 % (GSHPB R290), −0.39 %
+   °C outdoor), −0.32 % (ASHPB R290 with a frosting coil at 0 °C), −0.51 % (GSHPB R290), −0.33 %
    (WSHPB R290).
 
    A step that does not reach the cut-out is solved exactly as with ``"stop"``. One that does costs

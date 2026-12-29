@@ -487,9 +487,9 @@ def test_index_prose_states_the_unevaluated_points_and_the_strata(points: pd.Dat
     assert set(zip(off.unit, off.t_source_C, off.t_sink_C, strict=True)) == expected_off
     assert set(off.failure_reason) == {"discharge_temp_above_max"} and len(off) == 11
     assert (
-        "The eleven points that do not run discharge above ``T_dis_max`` at every duty the search tries: the three "
-        "WH-MXC units at -15 °C outdoor with 55 and 60 °C leaving water and at -7 °C with 60 °C, WH-MXC09 at -15 °C "
-        "with 45 °C, and the Samsung unit at -10 °C with 65 °C. All eleven report ``discharge_temp_above_max``."
+        "The eleven points that do not run discharge above ``T_dis_max`` at every duty the search tries "
+        "(``discharge_temp_above_max``): the three WH-MXC units at -15 °C outdoor with 55 and 60 °C leaving water and "
+        "at -7 °C with 60 °C, WH-MXC09 at -15 °C with 45 °C, and the Samsung unit at -10 °C with 65 °C."
     ) in text
     air = points[points.model_class == "ASHP"]
     assert air.usable.all()
@@ -1016,7 +1016,7 @@ def test_defaults_page_states_the_bias_of_the_comparison(points: pd.DataFrame) -
     ashp, ashpb = (_signed(_stats(points[select(points)])[1]).replace("-", "−") for select in (_daikin, _ashpb))
     flat = re.sub(r"\s+", " ", _read(DEFAULTS_PAGE))
     assert re.search(
-        rf"a COP bias of {re.escape(ashp)} % where it was −\d\.\d %, and the ASHPB bias moves from \+\d\.\d % to "
+        rf"a COP bias of {re.escape(ashp)} % where it was −\d+\.\d %, and the ASHPB bias moves from \+\d\.\d % to "
         rf"{re.escape(ashpb)} %\.",
         flat,
     ), (ashp, ashpb)

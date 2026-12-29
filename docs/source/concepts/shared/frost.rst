@@ -18,14 +18,14 @@ is.
 .. chart:: xy-chart
    :data: frost-cop
    :name: frost-cop-chart
-   :alt: System COP over the outdoor temperature with and without frost, and the share of time in defrost. At 2 °C and 84 % humidity the ASHP falls from 4.50 to 3.69 and spends 5.0 % of the time defrosting; the ASHPB falls from 3.25 to 2.85 with 3.4 %. Above 5 °C the curves are one.
+   :alt: System COP over the outdoor temperature with and without frost, and the share of time in defrost. At 2 °C and 84 % humidity the ASHP falls from 4.49 to 3.67 and spends 5.6 % of the time defrosting; the ASHPB falls from 3.21 to 2.77 with 5.6 %. Above 5 °C the curves are one.
 
    The default 4 kW ASHP delivering 3 kW to a 20 °C room and the default 15 kW
    ASHPB delivering 8 kW to a 45 °C tank. The filled gap is what frost and
    defrost cost.
 
 The COP with frost hardly depends on the humidity: at 2 °C the ASHP's is 3.77 at
-50 % humidity and 3.66 at 95 %. A coil that collects no frost at all still
+50 % humidity and 3.58 at 95 %. A coil that collects no frost at all still
 carries the fixed losses of the adjustment (:ref:`ashp-frost-dry`), and in humid
 air the wet coil runs warmer, which makes up for part of the frost. The step at
 5 °C is the limit above which nothing is corrected.
@@ -251,16 +251,16 @@ What the row reports
    EnergyPlus' multipliers set the delivered heat and the power, and nothing else.
    Frost lowers the heat by more than the power, so the coil takes up less than the
    delivered-heat factor times its frost-free heat. The default ASHPB delivering
-   5 kW to a 50 °C tank at 0 °C and 90 % takes up 3,367 W: 3,444 W while it heats,
-   less 77 W that the defrost gives back to the coil.
+   5 kW to a 50 °C tank at 0 °C and 90 % takes up 3,180 W: 3,377 W while it heats,
+   less 197 W that the defrost gives back to the coil.
 
    On such a row ``Q_ref_ou`` is therefore smaller than ``m_dot_ref`` times the
-   enthalpy difference across the evaporator, 3,554 W here: the state points and the
+   enthalpy difference across the evaporator, 3,468 W here: the state points and the
    flow are not those of a frosted coil.
 
    The exergy balance makes the same choice. The compressor destroys its shell loss
    and what the entropy gain of the gas is worth, and the work the flow does not
-   carry, 187 W here, is destroyed at the outdoor coil: it is in ``Xc_ou_hx [W]``,
+   carry, 288 W here, is destroyed at the outdoor coil: it is in ``Xc_ou_hx [W]``,
    not in ``Xc_cmp [W]``.
 
 .. _ashp-frost:
@@ -293,8 +293,8 @@ ASHP: heating a room under frost
         - −7 °C
         - −15 °C
       * - 3 kW
-        - 3.69
-        - 3.52
+        - 3.67
+        - 3.51
         - 3.01
         - 2.53
       * - 2 kW
@@ -383,12 +383,12 @@ ASHPB: charging a tank under frost
          - −7 °C
          - −15 °C
        * - System COP, frost-free
-         - 3.65
-         - 3.41
-         - 3.25
-         - 3.11
-         - 2.65
-         - 2.23
+         - 3.61
+         - 3.37
+         - 3.21
+         - 3.06
+         - 2.61
+         - 2.19
        * - System COP, with frost and defrost
          - 3.61
          - 2.90
@@ -471,7 +471,7 @@ At −5 °C and 50 % relative humidity the air cannot deposit on the coil of the
 default ASHP delivering 2 kW: its frost point, −12.9 °C, is below the coil at
 −10.5 °C. The correction still applies its COP multiplier of 0.917, with a defrost
 time of 0.01 % of the runtime. The cycle then runs at the larger frost-free duty
-that mean needs, so the system COP falls further: 3.56 against 3.96 frost-free.
+that mean needs, so the system COP falls further: 3.56 against 3.95 frost-free.
 
 ``DefrostModel(frost_point_band_K=3.0)`` ends the correction where the frost does.
 Air whose frost point is at or below the coil is not corrected, and the unit above
@@ -655,16 +655,16 @@ of zero switches the whole fixed loss on at the frost point.
         - 6 K
       * - Denver, CO (5B, cool and dry)
         - 5,509 (117)
-        - 2.75 / 2.78
-        - +3.5 % / +4.0 %
-        - +0.8 % / +1.0 %
-        - −1.2 % / −1.1 %
+        - 2.74 / 2.75
+        - +2.7 % / +3.2 %
+        - +0.7 % / +0.7 %
+        - −1.0 % / −1.1 %
       * - Helena, MT (6B, cold and dry)
         - 6,624 (459)
-        - 2.52 / 2.54
-        - +2.6 % / +3.4 %
-        - +1.0 % / +1.4 %
-        - −1.5 % / −1.3 %
+        - 2.47 / 2.49
+        - +1.6 % / +2.1 %
+        - +0.7 % / +1.1 %
+        - −1.3 % / −1.5 %
       * - Fairbanks, AK (8, subarctic)
         - 7,441 (2,926)
         - 2.09 / 2.12

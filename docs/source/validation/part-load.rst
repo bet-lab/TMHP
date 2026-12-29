@@ -31,19 +31,19 @@ What the curves show
   7 °C outside, COP is 3.10 at the maximum heat and 3.80 at 36 % of it. At a
   smaller load the heat exchangers are large for the heat they pass, so the
   evaporating and condensing temperatures move closer together. In colder air
-  the peak lies at a higher load: at −7 °C, 44 % of the maximum.
+  the peak lies at a higher load: at −7 °C, 56 % of the maximum.
 - **Around the peak the curve is flat.** In the same case COP stays within 5 %
-  of its peak from 14 to 68 % of the maximum. The water temperature matters
-  more: the peak is 4.76 with water at 35 °C and 3.08 at 55 °C.
+  of its peak from 16 to 68 % of the maximum. The water temperature matters
+  more: the peak is 4.75 with water at 35 °C and 3.08 at 55 °C.
 - **The unit stops at its speed floor.** The smallest load is 12 to 13 % of the
-  maximum, or 21 and 23 % in the two cold cases of the next point. The compressor
-  is at its lowest speed there and the outdoor fan at its smallest airflow, which
-  costs 4 to 11 % of the COP over the last few percent of the load. The unit is off for any smaller request.
-- **Hot water in cold air narrows the range.** The discharge gas is then at its
-  limit before the compressor is at its top speed. At −15 °C outside with water
-  at 45 °C, and at −7 °C with water at 55 °C, the maximum is 6.2 and 6.7 kW, less
-  than the rated 9 kW. At −15 °C with water at 55 °C the gas is above its limit
-  at every load, so the unit does not run and has no curve.
+  maximum. The compressor is at its lowest speed there and the outdoor fan at its
+  smallest airflow, which costs up to 8 % of the COP over the last few percent of
+  the load. The unit is off for any smaller request.
+- **Hot water in cold air ends the range.** The discharge gas is at its limit
+  before the compressor is at its top speed. At −7 °C outside with water at 45 °C
+  the maximum is reached at 115 rev/s. At −15 °C with water at 45 °C, and at −7 and
+  −15 °C with water at 55 °C, the gas is above its limit at every load, so the
+  unit does not run and has no curve.
 
 The rated capacity, or nameplate, is not the top of the range. At the three
 conditions 7 °C air with 35 °C water, 7/45 °C and −7/45 °C, 9 kW is 46 %, 46 %
@@ -116,7 +116,7 @@ the rated 9 kW.
     rev/s), 2.74 at 75 % of it and 2.41 at the speed floor (19 % of the nameplate):
     within 2 % of its nameplate-duty value down to 53 % of the nameplate, and 11 % under
     it at the end of the curve. With the adjustment the curve
-    rises 4.6 % from the nameplate duty to 75 % of it, against 0.8 % without,
+    rises 4.5 % from the nameplate duty to 75 % of it, against 0.8 % without,
     and ends at the floor 9.3 % under its nameplate-duty value, against 11.4 %
     under it without. The low-load end is where the compressor maps are
     extrapolated: at the floor the frosted point runs at 15 rev/s and a pressure
@@ -196,7 +196,7 @@ temperature lift fall together, so COP climbs all the way to the lightest point.
 .. chart:: xy-chart
     :data: part-load-certified
     :name: part-load-certified-chart
-    :alt: Upper plot, COP at the four points of EN 14825. The model rises from 2.99 at A to 7.48 at D, inside the middle 80 % of the certified units. Lower plot, the heat the unit delivers against the heat the point asks for. At D it delivers 3.31 kW where 0.90 kW is required.
+    :alt: Upper plot, COP at the four points of EN 14825. The model rises from 2.97 at A to 7.23 at D, inside the middle 80 % of the certified units. Lower plot, the heat the unit delivers against the heat the point asks for. At D it delivers 3.31 kW where 0.90 kW is required.
 
     The 9 kW R32 ASHPB sized for a design load of 6 kW, against 9,062 certified
     units. The grey area spans the 10th to the 90th percentile. Average climate,
@@ -251,7 +251,7 @@ a unit at its speed floor.
 
     Points A and B carry the frost and defrost adjustment at the evaporating
     temperature of their operating points (:ref:`ashpb-frost`). At B the 3.24 kW
-    is the mean over frosting and defrost of a machine that delivers 3.82 kW
+    is the mean over frosting and defrost of a machine that delivers 3.95 kW
     frost-free.
 
     Without the frost and defrost adjustment the same trajectory reads 3.39 at

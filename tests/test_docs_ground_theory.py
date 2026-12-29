@@ -379,7 +379,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     # The sentence above the table repeats two of its cells.
     lowest, higher, at = _sentence(gshp_page, "and the COP falls ({} against {} at {} kW).")
     assert at == "2"
-    assert (lowest, higher) == (rows["1 065 W (just above ``Q_min``)"][2], rows["2 000 W"][2])
+    assert (lowest, higher) == (rows["960 W (just above ``Q_min``)"][2], rows["2 000 W"][2])
 
 
 def test_gshp_t0_is_the_reference_temperature(gshp_page: str, gshp: GroundSourceHeatPump) -> None:

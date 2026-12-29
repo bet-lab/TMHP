@@ -210,7 +210,7 @@ fields for four weeks: the default 200 m borehole, one of 100 m and one of
 .. chart:: run-chart
    :data: borehole-fields
    :name: borehole-fields-run
-   :alt: Four weeks on boreholes of 200, 100 and 60 m. The wall falls from 16 °C to 13.3, 10.9 and 8.2 °C, most of it in the first days. The coldest loop liquid reaches 7.7, 1.8 and −5.1 °C, above its limit of −8 °C.
+   :alt: Four weeks on boreholes of 200, 100 and 60 m. The wall falls from 16 °C to 13.3, 10.9 and 8.2 °C, most of it in the first days. The coldest loop liquid reaches 7.7, 1.8 and −5.0 °C, above its limit of −8 °C.
 
    Day by day, the wall temperature at midnight and the lowest temperature of the
    liquid that leaves the heat pump while it runs.
@@ -239,7 +239,7 @@ fields for four weeks: the default 200 m borehole, one of 100 m and one of
     * - COP [-]
       - 2.71
       - 2.47
-      - 2.23
+      - 2.22
 
 The tank gets the same heat from every field, because the thermostat charges it at
 ``hp_capacity`` whatever the ground gives. The field changes the electricity:

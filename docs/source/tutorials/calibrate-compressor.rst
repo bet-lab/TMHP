@@ -41,7 +41,7 @@ ceiling's. A published discharge temperature
 
 One scale describes the whole machine, so it moves the points together. It
 removes the mean deviation and leaves most of the scatter: the mean absolute
-deviation of the R410A unit goes from 3.9 to 3.4 % and of the R290 unit from 5.1
+deviation of the R410A unit goes from 3.9 to 3.4 % and of the R290 unit from 5.0
 to 2.7 %. The two are the units whose calibration passes the adoption rule below;
 the other eight of the :ref:`calibrated catalogues <validation-calibrated-parity>`
 keep the default maps.

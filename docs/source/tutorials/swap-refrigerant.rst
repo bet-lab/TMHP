@@ -41,7 +41,7 @@ A request that needs a higher condensing temperature returns
 
 Ammonia also has the hottest discharge gas. With the suction dry, as by default,
 its machine is stopped by the discharge limit ``T_dis_max`` (135 °C) before that:
-it heats a tank to 57 °C in outdoor air of 20 °C and to 45 °C at 7 °C, not to the
+it heats a tank to 54 °C in outdoor air of 20 °C and to 40 °C at 7 °C, not to the
 63 °C of the chart. Cooling the suction with ``x_suction_min=0.9`` takes it there at
 20 °C (:doc:`/concepts/shared/discharge-limit`).
 
@@ -195,35 +195,35 @@ affected.
       - R410A
       - R134a
     * - Evaporating temperature [°C]
-      - 1.0
-      - 0.9
-      - 1.1
-      - 1.0
+      - −0.5
+      - −0.5
+      - −0.5
+      - −0.5
     * - Condensing temperature [°C]
-      - 59.4
-      - 59.4
-      - 59.5
-      - 59.4
+      - 59.6
+      - 59.6
+      - 59.6
+      - 59.6
     * - Evaporating pressure [MPa]
-      - 0.84
-      - 0.49
-      - 0.83
-      - 0.30
+      - 0.80
+      - 0.47
+      - 0.79
+      - 0.29
     * - Condensing pressure [MPa]
-      - 3.88
-      - 2.09
-      - 3.79
+      - 3.89
+      - 2.10
+      - 3.81
       - 1.66
     * - Compressor power [kW]
-      - 3.19
-      - 3.10
+      - 3.40
+      - 3.29
+      - 3.56
       - 3.34
-      - 3.13
     * - System COP [-]
-      - 2.42
-      - 2.49
-      - 2.32
-      - 2.47
+      - 2.33
+      - 2.41
+      - 2.23
+      - 2.38
 
 .. _the-cycles-side-by-side:
 .. _compare-two-cycle-diagrams:
@@ -237,7 +237,7 @@ Reading the result
   R32, and R134a at the lowest of the four. The compressor and the pipes of a
   real machine are built for one of these, so a sweep compares four machines,
   not one machine with four fluids in it.
-- **The COP changes a little.** The best and the worst are 7 % apart here.
+- **The COP changes a little.** The best and the worst are 8 % apart here.
   Another outdoor or water temperature can change the order, so compare the
   candidates over your own schedule as well
   (:doc:`realistic-dynamic-simulation`). ``cop_sys`` includes the fan and the

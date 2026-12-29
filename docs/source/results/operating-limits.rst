@@ -11,7 +11,7 @@ held it there; if no such duty is found, it leaves the machine off as well.
 .. chart:: operating-map
    :data: operating-map
    :name: operating-map-chart
-   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 10.1 kW at −25 °C to 22.6 kW at 5 °C and there steps to 29.0 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.5 to 8.1 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
+   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 4.7 kW at −25 °C to 22.6 kW at 5 °C and there steps to 29.0 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.4 to 8.1 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
 
    Steady results of the default machines. The line is the largest duty, with
    the limit that holds it; select its name for the way past it. The step at
@@ -31,8 +31,8 @@ down.
 The reduced duty is found by a search, which need not reach the largest duty
 that runs. Against a 65 °C tank at 5 °C outdoors the default ASHPB meets a
 request of 17 kW in full, and one of 20 kW is reduced to 15.2 kW. The search
-can also find none: at −22 °C a request of 20 kW is reduced to 2.6 kW, and one
-of 40 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
+can also find none: at −17 °C a request of 30 kW is reduced to 4.1 kW, and one
+of 60 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
 
 .. list-table::
     :class: stack-narrow

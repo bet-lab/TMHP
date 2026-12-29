@@ -64,7 +64,7 @@ the largest one that runs.
 .. chart:: xy-chart
    :data: request-and-delivery
    :name: request-and-delivery-chart
-   :alt: Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.1 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW.
+   :alt: Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.0 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW.
 
    An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
    delivers 8,979 W at ``rps_max`` (120 rev/s) for a request of 12, 20 or

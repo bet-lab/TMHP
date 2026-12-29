@@ -73,9 +73,16 @@ def test_widget_matches_every_minute_of_the_example(payload: dict, tutorial: dic
     # The default charges on at the condensing limit; in the cold morning the discharge limit holds the duty or
     # stops the unit.
     assert df.attrs["operating_limits"]["limited_steps [-]"] == 419
-    # The time at reduced duty is not the number of steps with one: in most of them the compressor runs a part.
-    reduced = df["runtime_fraction [-]"][df["capacity_clamped"] == "max"]
-    assert payload["limited_min"] == pytest.approx(reduced.sum(), abs=0.051) and reduced.sum() < 60.0
+    # The time at reduced duty is not the number of steps with one. A step on the condensing limit starts at the
+    # full duty and counts for its part on the limit; a step the discharge limit holds counts for its whole run.
+    run, clamped = df["runtime_fraction [-]"], df["capacity_clamped"] == "max"
+    on_limit = clamped & (df["capacity_binding"] == "condensing_temperature")
+    part, held = df["reduced_duty_fraction [-]"], clamped & ~on_limit
+    assert (part[~on_limit] == 0.0).all() and (part[on_limit] <= run[on_limit] + 1e-12).all()
+    assert part[on_limit].sum() < run[on_limit].sum() - 1.0  # minutes at the full duty before the limit
+    duty = df["Q_ref_tank [W]"][held] / run[held]
+    assert (duty < 0.9 * tutorial["ashpb"].hp_capacity).all()
+    assert payload["limited_min"] == pytest.approx(part[on_limit].sum() + run[held].sum(), abs=0.051)
     assert set(df["capacity_binding"].dropna()) == {"condensing_temperature", "discharge_temperature"}
     assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 42
     assert set(df["failure_reason"]) == {"none", "discharge_temp_above_max"}
@@ -137,12 +144,14 @@ def test_the_page_tells_the_day_the_code_runs(tutorial: dict) -> None:
     # The rows that count as limited: the hold at the stop carries the binding on a row without heat too.
     bindings = df.attrs["operating_limits"]["limited_bindings"]
     limited = {name: row["steps [-]"] for name, row in bindings.items()}
-    assert f"In {limited['condensing_temperature']} of the one-minute steps the compressor runs at the" in flat
+    assert sum(limited.values()) == df.attrs["operating_limits"]["limited_steps [-]"]
+    assert f"The summary counts {sum(limited.values())} one-minute steps that deliver less than the duty" in flat
+    assert f"In {limited['condensing_temperature']} of them the condensing limit holds the compressor" in flat
     held = run[(df["capacity_binding"] == "condensing_temperature") & (run > 0.0)]
-    assert (held < 1.0).mean() > 0.5 and "in most of them for a part of the minute" in flat
-    assert f"in {limited['discharge_temperature']} steps of the cold morning its discharge" in flat
+    assert (held < 1.0).mean() > 0.5 and "runs for only a part of the minute in most of them" in flat
+    assert f"In the other {limited['discharge_temperature']}, in the cold morning, the discharge temperature" in flat
     assert df.index[df["capacity_binding"] == "discharge_temperature"].max() < 720
-    assert f"In {off} other steps the thermostat calls" in flat
+    assert f"In {off} more steps the thermostat calls" in flat
     assert f"The other {len(df) - off:,} rows report" in flat
 
 

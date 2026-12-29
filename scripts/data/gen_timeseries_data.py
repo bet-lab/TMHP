@@ -81,6 +81,17 @@ def daily_totals(df: pd.DataFrame) -> dict:
     }
 
 
+def reduced_duty_minutes(df: pd.DataFrame) -> float:
+    """Minutes the compressor runs below the duty asked for, whichever limit holds it.
+
+    A step on the condensing limit starts at the full duty and gives the part run on the limit. A step another
+    limit holds runs at one duty, so its whole run counts.
+    """
+    other = (df["capacity_clamped"] == "max") & (df["capacity_binding"] != "condensing_temperature")
+    fraction = df["reduced_duty_fraction [-]"].sum() + df["runtime_fraction [-]"].where(other).sum()
+    return float(fraction) * DT_S / 60
+
+
 def _export_day(day: Day) -> dict:
     """Convert each result row to display units, retaining missing COPs as JSON nulls."""
     boiler, df = simulate(day)
@@ -117,9 +128,7 @@ def _export_day(day: Day) -> dict:
         "upper_c": boiler.T_tank_w_upper_bound,
         "volume_l": round(float(day.draw_m3s.sum()) * DT_S * 1_000, 6),
         "starts": int(df["hp_starts [-]"].sum()),
-        "limited_min": round(
-            float(df["runtime_fraction [-]"].where(df["capacity_clamped"] == "max").sum()) * DT_S / 60, 1
-        ),
+        "limited_min": round(reduced_duty_minutes(df), 1),
         "off_steps": limits["off_steps [-]"],
         "unmet_kwh": service["Q_dhw_unmet [kWh]"],
         "totals": daily_totals(df),

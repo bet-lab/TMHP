@@ -187,15 +187,19 @@ The measurements behind a change are in its issue or pull request, not here.
     exchanger serves both roles, under an old name too. `UA_ou_evap_rated` or
     `UA_ground_evap_rated` given alone therefore now sets the condensing role
     as well, where it set only the evaporating role before. For example, a 4 kW
-    ASHP given only `UA_ou_evap_rated=500` cools 3 kW at 35 °C outdoors and
-    27 °C indoors with a system COP of 4.198 instead of 4.605; the new defaults
-    alone give 4.527.
+    ASHP with `dT_superheat=3`, the former default, that is given only
+    `UA_ou_evap_rated=500` cools 3 kW at 35 °C outdoors and 27 °C indoors with a
+    system COP of 4.198 instead of 4.605; the new defaults alone give 4.527.
 
 ### Removed
 
 - `X_SUCTION_MIN`, `X_SUCTION_MIN_DEFAULT` and `default_x_suction_min` of
   `tmhp.compressor_envelope`: the default of `x_suction_min` is the same for
   every refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357)).
+- `discharge_controlled` of `tmhp.compressor_envelope`: the decorator
+  `envelope_checked` takes its place, and `resolve_x_suction_min` no longer
+  takes the refrigerant
+  ([#357](https://github.com/bet-lab/TMHP/issues/357)).
 
 ### Fixed
 

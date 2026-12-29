@@ -144,6 +144,18 @@ def test_the_steps_are_described_with_the_numbers_of_the_chart() -> None:
     assert wetter["T_ref_cmp_out [°C]"] == pytest.approx(value(limit), abs=0.05)
 
 
+def test_the_table_of_the_steps_agrees_with_the_curves() -> None:
+    """A step is in the table wherever its curve takes it, also where another limit holds the duty from the start."""
+    chart = _figure("discharge-steps")
+    rows = iter(chart["table"]["rows"])
+    quality = {tuple(item["when"]): item["y"] for item in chart["series"] if item["name"] == "Suction quality"}
+    for when in ((i, j, k) for i in range(3) for j in range(2) for k in range(2)):
+        name, *_, less, wet, smaller, held, _ = next(rows)
+        assert (wet is not None) == (min(quality[when]) < 0.9995), (name, when)
+        assert wet is None or less <= wet, (name, when)
+        assert (smaller is None) == (held is None), (name, when)
+
+
 def test_the_refrigerants_that_reach_their_limit() -> None:
     page, chart = _page("discharge-limit"), _figure("discharge-steps")
     rows = {tuple(row[:3]): row[3:] for row in chart["table"]["rows"]}

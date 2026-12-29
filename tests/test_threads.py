@@ -99,19 +99,22 @@ def test_a_warning_of_a_step_points_at_the_line_that_asked_for_it() -> None:
     assert [warning.filename for warning in told if str(warning.message) == TANK_BOILING_WARNING] == [__file__]
 
 
-def test_two_threads_in_one_heat_pump_get_the_sequential_results() -> None:
+@pytest.mark.parametrize("cooled", [{}, {"x_suction_min": 0.9, "T_dis_max": 80.0}], ids=["dry", "cooled suction"])
+def test_two_threads_in_one_heat_pump_get_the_sequential_results(cooled: dict[str, float]) -> None:
+    """The control of the discharge temperature sets the suction on the model while it looks for the state it needs."""
     outdoor = [-12.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0]
 
     def solve(model: tmhp.AirSourceHeatPump, T0: float) -> dict:
         return model.analyze_steady(-3000.0, T0, 20.0)
 
-    expected = [solve(tmhp.AirSourceHeatPump(), T0) for T0 in outdoor]
-    shared = tmhp.AirSourceHeatPump()
-    settings = (shared.dT_superheat, shared._x_suction)
+    expected = [solve(tmhp.AirSourceHeatPump(**cooled), T0) for T0 in outdoor]
+    assert all(row["discharge_control"] == bool(cooled) for row in expected)
+    shared = tmhp.AirSourceHeatPump(**cooled)
+    settings = (shared.dT_superheat, shared._superheat_held, shared._x_suction)
     with ThreadPoolExecutor(2) as pool:
         rows = list(pool.map(lambda T0: solve(shared, T0), outdoor))
     pd.testing.assert_frame_equal(pd.DataFrame(rows), pd.DataFrame(expected), check_exact=True)
-    assert (shared.dT_superheat, shared._x_suction) == settings
+    assert (shared.dT_superheat, shared._superheat_held, shared._x_suction) == settings
 
 
 def test_two_threads_in_one_solar_boiler_get_the_sequential_runs() -> None:

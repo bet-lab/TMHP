@@ -1,9 +1,9 @@
-"""Fit the compressor scale factors to a heat pump's catalogue (#189).
+"""Fit the overall-efficiency factor ``k_ov`` to a heat pump's catalogue (#189, #441).
 
 A model's compressor is the default maps of :mod:`tmhp.compressor_efficiency`
 under a :class:`~tmhp.compressor_efficiency.CompressorMapScale` (#274). This
-module finds the scale that makes a model follow a product's published
-operating points, and reports which factors the catalogue actually locates::
+module finds the ``k_ov`` that makes a model follow a product's published
+operating points::
 
     from tmhp import AirSourceHeatPumpBoiler, calibrate_compressor
 
@@ -13,82 +13,77 @@ operating points, and reports which factors the catalogue actually locates::
     cal = calibrate_compressor(make_model, table_df, columns={"T0": "air_C", "T_w_out": "water_C", "Q": "Q_W", "cop": "COP"})
     model = make_model(cal.scale)           # or AirSourceHeatPumpBoiler(..., compressor_scale=cal.scale)
 
-Catalogue tables (``table``)
-    ``"duty"``
-        Each row is a published duty ``Q`` [W] at an outdoor air ``T0`` [°C]
-        and a leaving water ``T_w_out`` [°C], with its ``cop``. The model is
-        solved at that duty with the EN 14511 water boundary (the water enters
-        the standard's rise below ``T_w_out``, at the flow that carries ``Q``
-        at that rise; :func:`tmhp.standard_conditions.en14511_condenser_water`),
-        as the validation harness and the EnergyPlus plugin do. A row the
-        model delivers more than 1 % short of ``Q``, or does not run at
-        because no operating point delivers ``Q`` (``"compressor_min_speed"``:
-        the compressor delivers more at its minimum speed), is infeasible for
-        that candidate.
-    ``"max_capacity"``
-        Each row is the unit's maximum capacity ``Q`` at ``T0`` / ``T_w_out``,
-        with its ``cop``. The model is asked for 1.5 ``Q`` at the same water
-        boundary and must stop at its ceiling (``capacity_clamped == "max"``);
-        the delivered heat is compared with ``Q`` as well as the COP. A row at
-        which the model meets the whole request has no ceiling below it and is
-        infeasible for that candidate.
+The catalogue
+    One row per operating point: outdoor air ``T0`` [°C], leaving water
+    ``T_w_out`` [°C], heating capacity ``Q`` [W] and ``cop``. The model is
+    solved at that capacity with the EN 14511 water boundary (the water enters
+    the standard's rise below ``T_w_out``, at the flow that carries ``Q`` at
+    that rise; :func:`tmhp.standard_conditions.en14511_condenser_water`), as
+    the validation harness and the EnergyPlus plugin do. A row the model
+    delivers more than 1 % short of ``Q``, or does not run at because no
+    operating point delivers ``Q`` (``"compressor_min_speed"``: the compressor
+    delivers more at its minimum speed), has no result.
 
-    Optional columns: ``T_dis`` [°C], the published discharge temperature,
-    and ``rps`` [rev/s], the published compressor speed at the row.
+What is fitted
+    ``k_ov`` alone. It multiplies ``1/eta_ov - 1``, the electricity beyond the
+    isentropic work as a share of that work, by one number at every operating
+    point: the contours of the ``eta_ov`` map stay where they are and their
+    values change. The other factors stay at their identities. At a given
+    capacity ``eta_v`` changes the speed and hardly the COP, and a heating COP
+    does not separate ``f_loss`` from ``eta_ov``.
 
-Residuals (one row may give several)
-    ``ln(COP_model / COP_catalogue)``; with ``T_dis``,
-    ``(T_dis,model - T_dis,catalogue) / discharge_scale_K``; with ``rps``,
-    ``ln(N_model / N_catalogue)``; for a ``"max_capacity"`` table,
-    ``ln(Q_model / Q_catalogue)``. A row a candidate cannot solve gives
-    :data:`FAIL_RESIDUAL` in each of its residuals and is counted; rows the
-    default model itself cannot solve are left out of the fit before it starts
-    and listed in :attr:`CompressorCalibration.excluded` with their reason. A
-    table with no other rows raises :class:`ValueError`.
+COP as a function of ``k_ov``
+    For 1 kg of refrigerant let ``w`` be the isentropic work, ``x`` the default
+    map's ``1/eta_ov - 1``, ``q`` the heat taken from the outdoor air and
+    ``e_fan`` the fan's electricity. Then ::
 
-Factors and what identifies them
-    ``k_ov`` is always free. ``k_v`` is free only when the table gives the
-    speed (``rps``) or is a ``"max_capacity"`` table: at a fixed duty the
-    volumetric efficiency changes the speed, not the COP. ``k_f`` is free only
-    when the adapter says the table separates it from ``k_ov``: for a boiler
-    table that is a ``T_dis`` column (the heat-loss share moves the discharge
-    temperature; a heating COP sees ``eta_ov`` and ``f_loss`` together). A
-    factor that is never free stays at its identity and is reported
-    ``"unidentified"``.
+        electricity = w + k_ov w x + e_fan
+        heat        = q + (1 - f_loss) (w + k_ov w x)
 
-Stages (:data:`DEFAULT_STAGES`, nested; each refits all its free factors)
-    ``L0`` ``k_ov`` (and ``k_v``) → ``L1`` + ``k_f`` → ``M1`` + ``delta_N``
-    → ``M2`` + ``w_N`` → ``M3`` + ``delta_r``, ``w_r``. A stage starts from the
-    last adopted one and is judged against it. A rejected stage that adds only
-    level factors does not end the sequence: ``k_ov`` alone may fail where
-    ``k_ov`` with ``k_f`` passes (a discharge temperature pulls ``k_ov`` to a
-    bound until ``k_f`` is free), and a rejected ``L1`` that adds ``k_f`` alone
-    fixes ``k_f`` at 1. The first rejected shape stage ends the sequence; the
-    later stages are fitted for the record and not adopted.
+    Both are straight lines in ``k_ov``, and the COP is one divided by the
+    other. Divided by the constant term of the electricity it reads ::
 
-Adoption rule (:class:`AdoptionRule`, provisional until #272)
-    A stage is adopted when, against the last adopted stage, (1) its k-fold
-    cross-validated RMSE of the residuals drops by at least ``min_cv_gain``
-    (relative), (2) each new factor's interval at ``ci_level`` excludes the
-    factor's identity, (3) no two free factors correlate beyond ``max_corr``,
-    and (4) no new factor rests on its search bound. Intervals and
-    correlations come from the linearised covariance at the optimum,
-    ``s² (JᵀJ)⁻¹`` with ``s² = Σr²/(m − p)`` and the Student-t quantile on
-    ``m − p`` degrees of freedom, computed in the internal coordinates
-    (logarithm of a factor, scaled shift) and mapped back. Read the interval
-    as a measure of how flat the error valley is, not as a probability: the
-    residuals of a catalogue are mostly the model's systematic gap, not
-    random scatter.
+        COP = (a + b k_ov) / (1 + g k_ov)
 
-Diagnostics (never reject a row or a candidate)
-    Per row at the chosen scale: the discharge below the isentropic one
-    (``f_loss > 1 - eta_ov``) with the shell loss ``Q_cmp_loss``, the maps read
-    outside their data (``efficiency_extrapolated``, ``eta_ov`` at the
-    transformed coordinates), and per factor whether it rests on a bound.
+    The frost correction keeps this form. A full cycle also moves its
+    temperatures a little when ``k_ov`` changes, so ``a``, ``b`` and ``g`` are
+    not computed from the enthalpies of one cycle: each row's curve passes
+    through three full cycles, which hold that effect.
 
-Limitation (#275): ``k_ov`` and ``k_f`` move independently, so the shell heat
-loss is not tied to the overall efficiency; a calibration can reach a machine
-whose discharge lies below the isentropic one.
+The fit
+    1. Solve every row with the full cycle at three values of ``k_ov``
+       (:data:`START_VALUES`); they give the row's ``a``, ``b`` and ``g``.
+    2. Take the ``k_ov`` with the smallest sum of
+       ``ln(COP_model / COP_catalogue)**2`` over the rows, the COPs read from
+       the curves.
+    3. Solve every row with the full cycle at this ``k_ov`` and put it in place
+       of the nearest of the three values. Repeat 2 and 3 until ``k_ov`` moves
+       by less than :data:`K_OV_TOLERANCE`.
+
+    The start values therefore do not decide the result, and every reported COP
+    is of a full cycle. One pass, so four cycles per row, is usually enough when
+    ``k_ov`` lies between the start values.
+
+    The logarithm weighs a model that is a factor too high like one that is the
+    same factor too low, and gives the same ``k_ov`` for the electricity as for
+    the COP, since at a given capacity one is the inverse of the other. Every
+    row counts the same.
+
+What is reported
+    :attr:`CompressorCalibration.points` lists the COP error of every row before
+    and after the fit. One factor moves all rows together, so some rows can end
+    further off; they are listed, not limited. ``error_held_out`` is the error
+    of a row at the ``k_ov`` fitted without it (five folds). A row without a
+    result at one of the values solved is left out of the fit and listed in
+    :attr:`CompressorCalibration.excluded` with that ``k_ov`` and the reason.
+
+    Diagnostics never reject a row: the discharge below the isentropic one
+    (``f_loss > 1 - eta_ov``) with the shell loss ``Q_cmp_loss``, and the maps
+    read outside their data (``efficiency_extrapolated``).
+
+Limitation (#275): ``k_ov`` leaves ``f_loss`` alone, so the shell heat loss is
+not tied to the overall efficiency; a calibration can reach a machine whose
+discharge lies below the isentropic one.
 """
 
 from __future__ import annotations
@@ -97,7 +92,7 @@ import math
 import warnings
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 import numpy as np
@@ -109,100 +104,41 @@ from .operating_limits import OperatingLimitWarning
 from .standard_conditions import en14511_condenser_water
 
 __all__ = [
-    "DEFAULT_BOUNDS",
-    "DEFAULT_STAGES",
-    "FAIL_RESIDUAL",
-    "FACTORS",
-    "AdoptionRule",
+    "K_OV_LIMITS",
+    "K_OV_TOLERANCE",
+    "START_VALUES",
     "BoilerCatalogue",
     "CalibrationVersionError",
     "CatalogueAdapter",
     "CataloguePoint",
     "CompressorCalibration",
-    "FactorEstimate",
     "PointOutcome",
-    "StageRecord",
     "calibrate_compressor",
 ]
 
-#: The seven factors, in the order of :class:`CompressorMapScale`.
-FACTORS = ("k_v", "k_ov", "k_f", "delta_N", "w_N", "delta_r", "w_r")
+#: The ``k_ov`` values every row is first solved at: 1, and a factor of 1.35 either side of it. Of the
+#: spacings ``validation/calibration/method.py`` tries it is the widest that loses no catalogue row.
+START_VALUES: tuple[float, float, float] = (1.0 / 1.35, 1.0, 1.35)
+#: Search limits of ``k_ov``: they take the best point of the default ``eta_ov`` map at an evaporating
+#: temperature of 0 °C, 0.66, to 0.87 and to 0.39.
+K_OV_LIMITS: tuple[float, float] = (0.3, 3.0)
+#: Relative change of ``k_ov`` below which the fit stops.
+K_OV_TOLERANCE = 1e-3
 
-#: Residual of each quantity of a row the candidate cannot solve (about a factor e^0.5 = 1.65 off).
-FAIL_RESIDUAL = 0.5
+#: Passes after which the fit stops in any case.
+_MAX_PASSES = 10
+#: Folds of the held-out errors, and the seed of their split.
+_N_FOLDS = 5
+_FOLD_SEED = 0
 
-#: Search bounds in factor units. ``k_f`` <= 4 keeps the default ``f_loss`` (<= 0.244) below one;
-#: ``delta_r`` <= 1 keeps ``PR - delta_r`` positive down to a pressure ratio of 1.
-DEFAULT_BOUNDS: dict[str, tuple[float, float]] = {
-    "k_v": (0.7, 1.3),
-    "k_ov": (0.3, 3.0),
-    "k_f": (0.2, 4.0),
-    "delta_N": (-35.0, 35.0),
-    "w_N": (0.4, 2.5),
-    "delta_r": (-2.0, 1.0),
-    "w_r": (0.4, 2.5),
-}
-
-#: Internal coordinates: every factor O(1) and its identity at z = 0.
-_LOG_FACTORS = frozenset({"k_v", "k_ov", "k_f", "w_N", "w_r"})
-_SHIFT_UNIT = {"delta_N": 10.0, "delta_r": 0.5}
-_IDENTITY = CompressorMapScale().as_dict()
-
-#: ``(label, factors)``: the nested stages; a factor the table cannot identify is dropped from each.
-DEFAULT_STAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("L0", ("k_v", "k_ov")),
-    ("L1", ("k_v", "k_ov", "k_f")),
-    ("M1", ("k_v", "k_ov", "k_f", "delta_N")),
-    ("M2", ("k_v", "k_ov", "k_f", "delta_N", "w_N")),
-    ("M3", ("k_v", "k_ov", "k_f", "delta_N", "w_N", "delta_r", "w_r")),
-)
-
-#: Factors whose rejected stage fixes them at identity without ending the sequence.
-_OPTIONAL = frozenset({"k_f"})
-#: The level factors: a rejected stage that adds only these does not end the sequence.
-_LEVEL = frozenset({"k_v", "k_ov", "k_f"})
-
-#: Extra starts for a shift factor the first time it is free (internal units of the shift).
-_SHIFT_STARTS = {"delta_N": (-12.0, 12.0), "delta_r": (-0.4, 0.4)}
-
-_REQUIRED_COLUMNS = ("T0", "T_w_out", "Q", "cop")
-_OPTIONAL_COLUMNS = ("T_dis", "rps")
-_TABLES = ("duty", "max_capacity")
-#: The request of a ``"max_capacity"`` row, as a multiple of its published capacity.
-MAX_REQUEST_FACTOR = 1.5
-#: Shortfall of the published duty beyond which a ``"duty"`` row is infeasible.
+_COLUMNS = ("T0", "T_w_out", "Q", "cop")
+#: Shortfall of the published capacity beyond which a row has no result.
 CAPACITY_SHORT_TOL = 0.01
-_SCHEMA = 1
+_SCHEMA = 2
 
 
 class CalibrationVersionError(ValueError):
     """A saved calibration was fitted on other default maps than the library's."""
-
-
-def _to_z(name: str, value: float) -> float:
-    return math.log(value) if name in _LOG_FACTORS else value / _SHIFT_UNIT[name]
-
-
-def _from_z(name: str, z: float) -> float:
-    return math.exp(z) if name in _LOG_FACTORS else z * _SHIFT_UNIT[name]
-
-
-def _limit_from_z(name: str, z: float, upper: bool) -> float:
-    """An interval limit in factor units; an undefined or unrepresentable limit is unbounded.
-
-    A weakly constrained factor can give a standard error so large that ``exp`` of
-    the limit overflows, or a NaN from an ill-conditioned covariance. Either is an
-    interval that does not bound the factor, so it is returned as unbounded and the
-    factor is not identified (it contains the identity value).
-    """
-    if math.isfinite(z):
-        try:
-            return _from_z(name, z)
-        except OverflowError:
-            pass
-    if upper:
-        return math.inf
-    return 0.0 if name in _LOG_FACTORS else -math.inf
 
 
 # ---------------------------------------------------------------- catalogue
@@ -210,17 +146,12 @@ def _limit_from_z(name: str, z: float, upper: bool) -> float:
 
 @dataclass(frozen=True)
 class CataloguePoint:
-    """One catalogue row: outdoor air ``T0`` [°C], leaving water ``T_w_out`` [°C], duty ``Q`` [W], ``cop``.
-
-    ``T_dis`` [°C] and ``rps`` [rev/s] are NaN when the table does not give them.
-    """
+    """One catalogue row: outdoor air ``T0`` [°C], leaving water ``T_w_out`` [°C], capacity ``Q`` [W], ``cop``."""
 
     T0: float
     T_w_out: float
     Q: float
     cop: float
-    T_dis: float = math.nan
-    rps: float = math.nan
 
 
 @dataclass(frozen=True)
@@ -255,16 +186,13 @@ class CatalogueAdapter(Protocol):
         """A label recorded with the calibration."""
         ...
 
-    def solve(self, model: Any, point: CataloguePoint, table: str) -> PointOutcome:
-        """The model at ``point`` for a table of kind ``table``; never raises for an infeasible point."""
-        ...
-
-    def f_loss_identifiable(self, points: Sequence[CataloguePoint]) -> bool:
-        """Whether the rows separate ``k_f`` from ``k_ov``."""
+    def solve(self, model: Any, point: CataloguePoint) -> PointOutcome:
+        """The model at ``point``; never raises for a point without a result."""
         ...
 
 
 def _number(result: Mapping[str, Any], key: str) -> float:
+    """The finite number a result row holds under ``key``, or NaN."""
     try:
         value = float(result[key])
     except (KeyError, TypeError, ValueError):
@@ -278,19 +206,19 @@ class BoilerCatalogue:
 
     The boundary is the validation harness's and the EnergyPlus plugin's: the
     water enters the standard's rise below the leaving temperature, at the
-    flow that carries the published duty at that rise.
+    flow that carries the published capacity at that rise.
     """
 
     name: str = "AirSourceHeatPumpBoiler (EN 14511)"
 
-    def solve(self, model: Any, point: CataloguePoint, table: str) -> PointOutcome:
+    def solve(self, model: Any, point: CataloguePoint) -> PointOutcome:
+        """The steady state at the row's capacity; without a result where the model cannot deliver it."""
         if not (math.isfinite(point.Q) and point.Q > 0):
             return PointOutcome(False, "invalid_duty")
         T_entering, m_dot_w = en14511_condenser_water(point.T_w_out, point.Q)
-        request = point.Q * (MAX_REQUEST_FACTOR if table == "max_capacity" else 1.0)
         try:
             result = model.analyze_steady(
-                T_tank_w=T_entering, T0=point.T0, Q_ref_tank=request, m_dot_w=m_dot_w, return_dict=True
+                T_tank_w=T_entering, T0=point.T0, Q_ref_tank=point.Q, m_dot_w=m_dot_w, return_dict=True
             )
         except (InvalidCompressorEfficiency, ValueError, ArithmeticError) as exc:
             return PointOutcome(False, f"error: {type(exc).__name__}")
@@ -301,12 +229,8 @@ class BoilerCatalogue:
         cop = _number(result, "cop_sys [-]")
         if not (math.isfinite(cop) and cop > 0 and math.isfinite(delivered)):
             return PointOutcome(False, "no_cop")
-        if table == "max_capacity":
-            if result.get("capacity_clamped") != "max":
-                return PointOutcome(False, "no_ceiling_below_request")
-        else:
-            if delivered < point.Q * (1.0 - CAPACITY_SHORT_TOL):
-                return PointOutcome(False, "capacity_short")
+        if delivered < point.Q * (1.0 - CAPACITY_SHORT_TOL):
+            return PointOutcome(False, "capacity_short")
         return PointOutcome(
             True,
             cop=cop,
@@ -322,25 +246,21 @@ class BoilerCatalogue:
             extrapolated=bool(result.get("efficiency_extrapolated", False)),
         )
 
-    def f_loss_identifiable(self, points: Sequence[CataloguePoint]) -> bool:
-        return any(math.isfinite(p.T_dis) for p in points)
-
 
 def _read_points(points: pd.DataFrame, columns: Mapping[str, str] | None) -> list[CataloguePoint]:
-    mapping = {name: name for name in (*_REQUIRED_COLUMNS, *_OPTIONAL_COLUMNS)}
+    """The rows of the table, its columns named by ``columns``; ``ValueError`` for a table that cannot be read."""
+    mapping = {name: name for name in _COLUMNS}
     if columns:
         unknown = set(columns) - set(mapping)
         if unknown:
             raise ValueError(f"unknown catalogue quantities {sorted(unknown)}; known: {sorted(mapping)}")
         mapping.update(columns)
-    missing = [q for q in _REQUIRED_COLUMNS if mapping[q] not in points.columns]
+    missing = [q for q in _COLUMNS if mapping[q] not in points.columns]
     if missing:
         raise ValueError(f"the catalogue has no column for {missing} (columns= maps a quantity to a column)")
     out: list[CataloguePoint] = []
     for _, row in points.iterrows():
-        values = {q: float(row[mapping[q]]) for q in _REQUIRED_COLUMNS}
-        for q in _OPTIONAL_COLUMNS:
-            values[q] = float(row[mapping[q]]) if mapping[q] in points.columns else math.nan
+        values = {q: float(row[mapping[q]]) for q in _COLUMNS}
         if not (math.isfinite(values["cop"]) and values["cop"] > 0):
             raise ValueError(f"catalogue row {len(out)}: cop must be positive, got {values['cop']!r}")
         out.append(CataloguePoint(**values))
@@ -349,246 +269,81 @@ def _read_points(points: pd.DataFrame, columns: Mapping[str, str] | None) -> lis
     return out
 
 
-# ---------------------------------------------------------------- evaluation
+def _kilowatt_hint(rows: Sequence[CataloguePoint]) -> str:
+    """What to say of a table whose capacities all look like kilowatts; empty for any other table."""
+    largest = max((abs(p.Q) for p in rows if math.isfinite(p.Q)), default=math.inf)
+    if not 0 < largest < KILOWATT_SLIP_W:
+        return ""
+    return f"Q is in watts, and the largest in the catalogue is {largest:g}: it looks like kilowatts"
 
 
-class _Evaluator:
-    """Solves the catalogue rows for a scale; one new model per distinct scale, outcomes cached."""
-
-    def __init__(
-        self,
-        make_model: Callable[[CompressorMapScale], Any],
-        adapter: CatalogueAdapter,
-        points: Sequence[CataloguePoint],
-        table: str,
-        discharge_scale_K: float,
-    ) -> None:
-        self.make_model = make_model
-        self.adapter = adapter
-        self.points = list(points)
-        self.table = table
-        self.discharge_scale_K = discharge_scale_K
-        self.use_T_dis = any(math.isfinite(p.T_dis) for p in self.points)
-        self.use_rps = any(math.isfinite(p.rps) for p in self.points)
-        self._models: dict[CompressorMapScale, Any] = {}
-        self._outcomes: dict[tuple[CompressorMapScale, int], PointOutcome] = {}
-        self.cycle_evaluations = 0
-
-    @property
-    def candidates(self) -> int:
-        return len(self._models)
-
-    def outcome(self, scale: CompressorMapScale, i: int) -> PointOutcome:
-        key = (scale, i)
-        hit = self._outcomes.get(key)
-        if hit is not None:
-            return hit
-        model = self._models.get(scale)
-        if model is None:
-            try:
-                model = self.make_model(scale)
-            except (InvalidCompressorEfficiency, ValueError, ArithmeticError) as exc:
-                model = exc  # the scaled machine has no rated point: every row infeasible
-            self._models[scale] = model
-        if isinstance(model, Exception):
-            out = PointOutcome(False, f"no_model: {type(model).__name__}: {model}")
-        else:
-            self.cycle_evaluations += 1
-            out = self.adapter.solve(model, self.points[i], self.table)
-        self._outcomes[key] = out
-        return out
-
-    def row_residuals(self, scale: CompressorMapScale, i: int) -> np.ndarray:
-        p, o = self.points[i], self.outcome(scale, i)
-        parts: list[float] = []
-        parts.append(math.log(o.cop / p.cop) if o.feasible else FAIL_RESIDUAL)
-        if self.table == "max_capacity":
-            parts.append(math.log(o.Q / p.Q) if o.feasible else FAIL_RESIDUAL)
-        if self.use_T_dis and math.isfinite(p.T_dis):
-            ok = o.feasible and math.isfinite(o.T_dis)
-            parts.append((o.T_dis - p.T_dis) / self.discharge_scale_K if ok else FAIL_RESIDUAL)
-        if self.use_rps and math.isfinite(p.rps):
-            ok = o.feasible and math.isfinite(o.rps) and o.rps > 0
-            parts.append(math.log(o.rps / p.rps) if ok else FAIL_RESIDUAL)
-        return np.array(parts)
-
-    def residuals(self, scale: CompressorMapScale, rows: Sequence[int] | np.ndarray) -> np.ndarray:
-        return np.concatenate([self.row_residuals(scale, i) for i in rows]) if len(rows) else np.zeros(0)
+# ---------------------------------------------------------------- COP curves
 
 
-# ---------------------------------------------------------------- fitting
+def cop_curves(k_ov: Sequence[float], cop: np.ndarray) -> np.ndarray:
+    """``a``, ``b`` and ``g`` of each row's ``COP = (a + b k_ov) / (1 + g k_ov)`` (one row of the result each).
+
+    ``cop`` has a row per operating point and a column for each of the three
+    values of ``k_ov``; the curve passes through the three COPs. A row whose
+    COPs no such curve joins gives a non-finite ``g``.
+    """
+    k1, k2, k3 = k_ov
+    c1, c2, c3 = cop.T
+    low, high = (c2 - c1) / (k2 - k1), (c3 - c2) / (k3 - k2)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        g = np.where(low == high, 0.0, (high - low) / (k1 * low - k3 * high))
+        b = low + g * (c1 + k2 * low)
+        a = c1 + (c1 * g - b) * k1
+    return np.column_stack([a, b, g])
 
 
-@dataclass(frozen=True)
-class AdoptionRule:
-    """When a stage is adopted (see the module docstring); provisional until #272."""
-
-    min_cv_gain: float = 0.10
-    ci_level: float = 0.95
-    max_corr: float = 0.95
-    #: A new factor within this share of its search range (internal units) from a bound rests on it.
-    bound_tol: float = 0.01
-    n_folds: int = 5
-    seed: int = 0
-    #: Residual RMSE at or below which a stage is not improved upon (the catalogue is already met).
-    rmse_floor: float = 1e-4
+def curve_cop(curves: np.ndarray, k_ov: float) -> np.ndarray:
+    """The COP each curve of :func:`cop_curves` gives at ``k_ov``."""
+    a, b, g = curves.T
+    return np.asarray((a + b * k_ov) / (1.0 + g * k_ov))
 
 
-@dataclass
-class _Fit:
-    names: tuple[str, ...]
-    scale: CompressorMapScale
-    rmse: float
-    residuals: np.ndarray
-    jac: np.ndarray
+def positive_curves(curves: np.ndarray) -> np.ndarray:
+    """Whether each curve gives a positive COP all over :data:`K_OV_LIMITS`.
+
+    Numerator and denominator are straight lines, so their values at the two
+    limits decide.
+    """
+    a, b, g = curves.T
+    with np.errstate(invalid="ignore"):
+        return np.all([(a + b * k > 0) & (1.0 + g * k > 0) for k in K_OV_LIMITS], axis=0) & np.isfinite(curves).all(1)
 
 
-def _scale_with(base: CompressorMapScale, names: Sequence[str], z: np.ndarray) -> CompressorMapScale:
-    return replace(base, **{n: _from_z(n, float(v)) for n, v in zip(names, z, strict=True)})
+def best_k_ov(curves: np.ndarray, cop: np.ndarray) -> float:
+    """The ``k_ov`` within :data:`K_OV_LIMITS` with the smallest sum of ``ln(COP_curve / cop)**2`` over the rows."""
+    from scipy.optimize import minimize_scalar
 
+    def loss(ln_k: float) -> float:
+        return float(np.sum(np.log(curve_cop(curves, math.exp(ln_k)) / cop) ** 2))
 
-def _fit(
-    ev: _Evaluator,
-    names: tuple[str, ...],
-    start: CompressorMapScale,
-    rows: Sequence[int] | np.ndarray,
-    bounds: Mapping[str, tuple[float, float]],
-    extra_starts: Sequence[CompressorMapScale] = (),
-) -> _Fit:
-    """Bounded trust-region least squares from ``start`` and any ``extra_starts``; the lowest RMSE wins."""
-    from scipy.optimize import least_squares
-
-    lo = np.array([_to_z(n, bounds[n][0]) for n in names])
-    hi = np.array([_to_z(n, bounds[n][1]) for n in names])
-    best: _Fit | None = None
-    for s in (start, *extra_starts):
-        z0 = np.clip([_to_z(n, getattr(s, n)) for n in names], lo + 1e-9, hi - 1e-9)
-
-        def fun(z: np.ndarray, s: CompressorMapScale = s) -> np.ndarray:
-            return ev.residuals(_scale_with(s, names, z), rows)
-
-        sol = least_squares(fun, z0, bounds=(lo, hi), method="trf", diff_step=0.02, max_nfev=60, xtol=1e-4, ftol=1e-5)
-        scale = _scale_with(s, names, sol.x)
-        r = fun(sol.x)
-        cand = _Fit(names, scale, float(np.sqrt(np.mean(r**2))), r, np.asarray(sol.jac))
-        if best is None or cand.rmse < best.rmse:
-            best = cand
-    assert best is not None
-    return best
+    # Every curve falls with k_ov, so the sum has one minimum unless rows contradict each other by a factor of two.
+    limits = [math.log(k) for k in K_OV_LIMITS]
+    return math.exp(minimize_scalar(loss, bounds=limits, method="bounded", options={"xatol": 1e-9}).x)
 
 
 def _folds(n: int, k: int, seed: int) -> list[np.ndarray]:
+    """``range(n)`` split at random into ``k`` parts of equal size (within one), each sorted; at least two parts."""
     k = max(2, min(k, n))
     order = np.random.default_rng(seed).permutation(n)
     return [np.sort(order[i::k]) for i in range(k)]
 
 
-def _cross_validate(
-    ev: _Evaluator,
-    names: tuple[str, ...],
-    full: CompressorMapScale,
-    rows: np.ndarray,
-    rule: AdoptionRule,
-    bounds: Mapping[str, tuple[float, float]],
-) -> tuple[float, float]:
-    """K-fold CV of a stage, each fold warm-started from the all-rows optimum: (RMSE of residuals, COP MAPE)."""
-    held: list[np.ndarray] = []
-    ape: list[float] = []
-    for test in _folds(len(rows), rule.n_folds, rule.seed):
-        train = np.delete(rows, test)
-        fitted = _fit(ev, names, full, train, bounds).scale
-        held.append(ev.residuals(fitted, rows[test]))
-        for i in rows[test]:
-            o = ev.outcome(fitted, int(i))
-            ape.append(abs(o.cop / ev.points[i].cop - 1.0) if o.feasible else math.nan)
-    r = np.concatenate(held)
-    return float(np.sqrt(np.mean(r**2))), float(np.nanmean(ape)) if np.isfinite(ape).any() else math.nan
-
-
-def _identification(
-    fit: _Fit, new: Sequence[str], rule: AdoptionRule, bounds: Mapping[str, tuple[float, float]]
-) -> dict[str, Any]:
-    """Intervals, largest correlation and bound contacts from the Jacobian at the optimum."""
-    from scipy.stats import t as student_t
-
-    J = fit.jac
-    m, p = J.shape
-    dof = max(m - p, 1)
-    s2 = float(fit.residuals @ fit.residuals) / dof
-    out: dict[str, Any] = {"ci": {}, "max_corr": math.nan, "at_bound": [], "ok": False, "reason": ""}
-    try:
-        cov = np.linalg.inv(J.T @ J) * s2
-    except np.linalg.LinAlgError:
-        out["reason"] = "singular JᵀJ"
-        return out
-    sd = np.sqrt(np.clip(np.diag(cov), 0.0, None))
-    if not np.all(np.isfinite(sd)):
-        out["reason"] = "non-finite standard error"
-    if p > 1 and np.all(sd > 0):
-        corr = cov / np.outer(sd, sd)
-        out["max_corr"] = float(np.max(np.abs(corr - np.eye(p))))
-    else:
-        out["max_corr"] = 0.0 if p == 1 else 1.0
-    q = float(student_t.ppf(0.5 + rule.ci_level / 2.0, dof))
-    ok = out["max_corr"] <= rule.max_corr
-    for j, n in enumerate(fit.names):
-        z = _to_z(n, getattr(fit.scale, n))
-        lo, hi = _limit_from_z(n, z - q * sd[j], upper=False), _limit_from_z(n, z + q * sd[j], upper=True)
-        out["ci"][n] = (lo, hi)
-        if n in new:
-            ok &= not (lo <= _IDENTITY[n] <= hi)
-            zlo, zhi = _to_z(n, bounds[n][0]), _to_z(n, bounds[n][1])
-            if min(z - zlo, zhi - z) <= rule.bound_tol * (zhi - zlo):
-                out["at_bound"].append(n)
-    ok &= not out["at_bound"]
-    out["ok"] = bool(ok)
+def held_out_cop(curves: np.ndarray, cop: np.ndarray) -> np.ndarray:
+    """The COP of each row at the ``k_ov`` fitted without it (five folds); NaN for a table of one row."""
+    out = np.full(len(cop), math.nan)
+    if len(cop) > 1:
+        for test in _folds(len(cop), _N_FOLDS, _FOLD_SEED):
+            rest = np.delete(np.arange(len(cop)), test)
+            out[test] = curve_cop(curves[test], best_k_ov(curves[rest], cop[rest]))
     return out
 
 
-# ---------------------------------------------------------------- results
-
-
-@dataclass(frozen=True)
-class FactorEstimate:
-    """One factor: the ``value`` the calibrated model uses and how it was reached.
-
-    ``status``: ``"adopted"`` (free in the adopted stage), ``"not_adopted"``
-    (fitted in a stage that was not adopted; the model keeps its identity) or
-    ``"unidentified"`` (the table cannot locate it; never fitted). ``estimate``
-    and ``ci`` are from the last stage that fitted it, or None.
-    """
-
-    value: float
-    status: str
-    estimate: float | None = None
-    ci: tuple[float, float] | None = None
-    stage: str | None = None
-    at_bound: bool = False
-
-
-@dataclass(frozen=True)
-class StageRecord:
-    """One fitted stage: free factors, fitted scale, scores and the adoption decision."""
-
-    label: str
-    free: tuple[str, ...]
-    scale: dict[str, float]
-    rmse_fit: float
-    mape_fit: float
-    rmse_cv: float | None
-    mape_cv: float | None
-    cv_gain: float | None
-    max_corr: float | None
-    ci: dict[str, tuple[float, float]]
-    at_bound: tuple[str, ...]
-    infeasible_rows: int
-    adopted: bool
-    reason: str
-
-
-def _mape(ev: _Evaluator, scale: CompressorMapScale, rows: Sequence[int] | np.ndarray) -> float:
-    ape = [abs(ev.outcome(scale, i).cop / ev.points[i].cop - 1.0) for i in rows if ev.outcome(scale, i).feasible]
-    return float(np.mean(ape)) if ape else math.nan
+# ---------------------------------------------------------------- result
 
 
 @dataclass
@@ -596,52 +351,49 @@ class CompressorCalibration:
     """The result of :func:`calibrate_compressor`.
 
     :attr:`scale` is what a model takes (``compressor_scale=cal.scale``).
-    :attr:`points` has one row per catalogue row: the catalogue values, the
-    default model's (``*_default``) and the calibrated model's (``*_cal``)
-    predictions, whether each solved, and the diagnostics
-    (``below_isentropic``, ``Q_cmp_loss``, ``extrapolated``) at the
-    calibrated scale. ``excluded`` lists the rows left out before the fit
-    (the default model cannot solve them) with the reason.
+    :attr:`points` has one row per catalogue row: the catalogue values, whether
+    the row was fitted, the COP of the default model (``cop_default``) and of
+    the calibrated one (``cop_cal``), the relative COP errors
+    ``error_default``, ``error_cal`` and ``error_held_out`` (0.05 = 5 % above
+    the catalogue), and what the two models give there. :attr:`excluded` lists
+    the rows left out of the fit, the ``k_ov`` at which each has no result, and
+    why.
     """
 
     scale: CompressorMapScale
-    factors: dict[str, FactorEstimate]
-    stages: list[StageRecord]
     points: pd.DataFrame
     excluded: list[dict[str, Any]]
-    table: str
     adapter: str
-    rule: AdoptionRule
+    #: The ``k_ov`` of each pass; the last is the fitted one.
+    passes: tuple[float, ...]
+    #: Whether another pass would move ``k_ov`` by less than :data:`K_OV_TOLERANCE`.
+    converged: bool
+    #: Full cycles solved, over all rows and values of ``k_ov``.
+    cycle_evaluations: int
     coefficient_version: str = COEFFICIENT_VERSION
-    trace: dict[str, int] = field(default_factory=dict)
 
     @property
-    def adopted_stage(self) -> str:
-        """Label of the last adopted stage (``"default"`` when none was)."""
-        adopted = [s.label for s in self.stages if s.adopted]
-        return adopted[-1] if adopted else "default"
+    def k_ov(self) -> float:
+        """The fitted factor (``scale.k_ov``)."""
+        return self.scale.k_ov
 
-    def stage_scores(self):
-        """The stages as :class:`tmhp.compressor_plots.StageScore` (the default maps first)."""
-        from .compressor_plots import StageScore
+    @property
+    def at_limit(self) -> bool:
+        """Whether ``k_ov`` rests on one of its search limits (:data:`K_OV_LIMITS`)."""
+        low, high = K_OV_LIMITS
+        return self.k_ov <= low * (1.0 + K_OV_TOLERANCE) or self.k_ov >= high * (1.0 - K_OV_TOLERANCE)
 
-        return [
-            StageScore(s.label, s.rmse_fit, s.mape_fit, s.rmse_cv, s.mape_cv, s.adopted)
-            for s in self.stages
-            if math.isfinite(s.rmse_fit)
-        ]
-
-    def plot_stages(self, *, title: str | None = None):
-        """:func:`tmhp.compressor_plots.plot_calibration_stages` of this calibration."""
-        from .compressor_plots import plot_calibration_stages
-
-        return plot_calibration_stages(self.stage_scores(), title=title)
+    @property
+    def mean_abs_error(self) -> dict[str, float]:
+        """Mean absolute COP error of the fitted rows: ``"default"``, ``"cal"`` and ``"held_out"`` (0.05 = 5 %)."""
+        rows = self.points[self.points["fitted"].astype(bool)]
+        return {name: float(rows[f"error_{name}"].abs().mean()) for name in ("default", "cal", "held_out")}
 
     def plot_parity(self, *, title: str | None = None):
         """:func:`tmhp.compressor_plots.plot_cop_parity`: default maps against the calibrated scale."""
         from .compressor_plots import plot_cop_parity
 
-        df = self.points[self.points["fitted"]]
+        df = self.points[self.points["fitted"].astype(bool)]
         return plot_cop_parity(df["cop"], df["cop_default"], df["cop_cal"], title=title)
 
     def plot_map(self, quantity: str = "eta_ov", **kwargs):
@@ -670,15 +422,13 @@ class CompressorCalibration:
             {
                 "schema": _SCHEMA,
                 "coefficient_version": self.coefficient_version,
-                "table": self.table,
                 "adapter": self.adapter,
-                "rule": asdict(self.rule),
                 "scale": self.scale.as_dict(),
-                "factors": {k: asdict(v) for k, v in self.factors.items()},
-                "stages": [asdict(s) for s in self.stages],
+                "passes": self.passes,
+                "converged": self.converged,
                 "points": self.points.to_dict(orient="list"),
                 "excluded": self.excluded,
-                "trace": self.trace,
+                "cycle_evaluations": self.cycle_evaluations,
             }
         )
         return record
@@ -687,9 +437,10 @@ class CompressorCalibration:
     def from_dict(cls, data: Mapping[str, Any]) -> CompressorCalibration:
         """Read :meth:`to_dict` back; :class:`CalibrationVersionError` if the default maps have changed since.
 
-        The factors scale one set of default maps: on other maps the same
-        numbers describe another machine, so a record of other maps is refused
-        rather than applied.
+        The factor scales one set of default maps: on other maps the same number
+        describes another machine, so a record of other maps is refused rather
+        than applied. So is a record of another layout (``ValueError``); fitting
+        the catalogue again takes about a second.
         """
         version = data.get("coefficient_version")
         if version != COEFFICIENT_VERSION:
@@ -698,56 +449,19 @@ class CompressorCalibration:
                 "Fit the catalogue again."
             )
         if data.get("schema") != _SCHEMA:
-            raise ValueError(f"unknown calibration record schema {data.get('schema')!r}")
-
-        def num(v: Any) -> float:
-            return math.nan if v is None else float(v)
-
-        def opt(v: Any) -> float | None:
-            return None if v is None else float(v)
-
-        factors = {}
-        for k, v in data["factors"].items():
-            ci = v.get("ci")
-            factors[k] = FactorEstimate(
-                value=float(v["value"]),
-                status=v["status"],
-                estimate=opt(v.get("estimate")),
-                ci=None if ci is None else (num(ci[0]), num(ci[1])),
-                stage=v.get("stage"),
-                at_bound=bool(v.get("at_bound", False)),
+            raise ValueError(
+                f"calibration record of schema {data.get('schema')!r}; the library reads {_SCHEMA}. "
+                "Fit the catalogue again."
             )
-        stages = [
-            StageRecord(
-                label=s["label"],
-                free=tuple(s["free"]),
-                scale={k: float(v) for k, v in s["scale"].items()},
-                rmse_fit=num(s["rmse_fit"]),
-                mape_fit=num(s["mape_fit"]),
-                rmse_cv=opt(s["rmse_cv"]),
-                mape_cv=opt(s["mape_cv"]),
-                cv_gain=opt(s["cv_gain"]),
-                max_corr=opt(s["max_corr"]),
-                ci={k: (num(c[0]), num(c[1])) for k, c in s["ci"].items()},
-                at_bound=tuple(s["at_bound"]),
-                infeasible_rows=int(s["infeasible_rows"]),
-                adopted=bool(s["adopted"]),
-                reason=s["reason"],
-            )
-            for s in data["stages"]
-        ]
-        points = pd.DataFrame({k: [np.nan if v is None else v for v in col] for k, col in data["points"].items()})
         return cls(
             scale=CompressorMapScale(**data["scale"]),
-            factors=factors,
-            stages=stages,
-            points=points,
+            points=pd.DataFrame({k: [np.nan if v is None else v for v in col] for k, col in data["points"].items()}),
             excluded=list(data["excluded"]),
-            table=data["table"],
             adapter=data["adapter"],
-            rule=AdoptionRule(**data["rule"]),
+            passes=tuple(float(k) for k in data["passes"]),
+            converged=bool(data["converged"]),
+            cycle_evaluations=int(data["cycle_evaluations"]),
             coefficient_version=version,
-            trace=dict(data.get("trace", {})),
         )
 
 
@@ -759,224 +473,122 @@ def calibrate_compressor(
     points: pd.DataFrame,
     *,
     columns: Mapping[str, str] | None = None,
-    table: str = "duty",
     adapter: CatalogueAdapter | None = None,
-    stages: Sequence[tuple[str, Sequence[str]]] = DEFAULT_STAGES,
-    rule: AdoptionRule | None = None,
-    bounds: Mapping[str, tuple[float, float]] | None = None,
-    discharge_scale_K: float = 50.0,
 ) -> CompressorCalibration:
-    """Fit the scale factors of the default compressor maps to a catalogue (see the module docstring).
+    """Fit ``k_ov`` of the default compressor maps to a catalogue (see the module docstring).
 
     Parameters
     ----------
     make_model
         ``make_model(scale)`` builds a NEW model with ``compressor_scale=scale``
-        (called once per candidate scale; a model is never changed in place).
+        (called once per value of ``k_ov``; a model is never changed in place).
     points
         The catalogue, one row per operating point.
     columns
-        Maps the quantities ``T0``, ``T_w_out``, ``Q``, ``cop`` (required) and
-        ``T_dis``, ``rps`` (optional) to column names of ``points``; a quantity
-        not mapped is read from the column of its own name.
-    table
-        ``"duty"`` or ``"max_capacity"``.
+        Maps the quantities ``T0``, ``T_w_out``, ``Q`` and ``cop`` to column
+        names of ``points``; a quantity not mapped is read from the column of
+        its own name.
     adapter
         How a row is solved; :class:`BoilerCatalogue` by default.
-    stages
-        ``(label, factors)`` pairs, nested; :data:`DEFAULT_STAGES`.
-    rule
-        :class:`AdoptionRule`; the provisional default until #272.
-    bounds
-        Search bounds per factor, over :data:`DEFAULT_BOUNDS`.
-    discharge_scale_K
-        A discharge-temperature error of this many kelvin weighs like a COP
-        off by a factor e (50 K: 1 K weighs like 2 % of COP).
 
     Raises
     ------
     ValueError
-        For an invalid argument or table, and when the default model solves no
-        row of the catalogue: there is nothing to fit.
+        For a table that cannot be read, and when no row has a result at every
+        value of ``k_ov`` solved: there is nothing to fit.
 
     Warns
     -----
     UserWarning
-        When every ``Q`` is below 300 W, which looks like kilowatts.
+        When every ``Q`` is below 300 W, which looks like kilowatts, when
+        ``k_ov`` ends on one of its search limits, and when it still moves after
+        the last pass.
     """
-    if table not in _TABLES:
-        raise ValueError(f"table must be one of {_TABLES}, got {table!r}")
-    if not (math.isfinite(discharge_scale_K) and discharge_scale_K > 0):
-        raise ValueError(f"discharge_scale_K must be positive, got {discharge_scale_K!r}")
-    rule = rule or AdoptionRule()
     solver: CatalogueAdapter = adapter if adapter is not None else BoilerCatalogue()
-    all_bounds = dict(DEFAULT_BOUNDS)
-    if bounds:
-        unknown = set(bounds) - set(FACTORS)
-        if unknown:
-            raise ValueError(f"unknown factors in bounds: {sorted(unknown)}")
-        all_bounds.update(bounds)
-    for name, (lo, hi) in all_bounds.items():
-        if not lo < _IDENTITY[name] < hi:
-            raise ValueError(f"the bounds of {name} must enclose its identity {_IDENTITY[name]}, got {(lo, hi)}")
-    stage_list = [(label, tuple(names)) for label, names in stages]
-    for label, names in stage_list:
-        unknown = set(names) - set(FACTORS)
-        if unknown:
-            raise ValueError(f"stage {label}: unknown factors {sorted(unknown)}")
-
     rows = _read_points(points, columns)
     with warnings.catch_warnings():
-        # the search visits many machines at their limits; each candidate's rows record their own state
+        # the fit visits machines at their limits; the outcome of each row records its own state
         warnings.simplefilter("ignore", OperatingLimitWarning)
-        return _calibrate(make_model, rows, table, solver, stage_list, rule, all_bounds, discharge_scale_K)
+        cal = _calibrate(make_model, rows, solver)
+    hint = _kilowatt_hint(rows)
+    if hint:
+        warnings.warn(hint, UserWarning, stacklevel=2)
+    if cal.at_limit:
+        warnings.warn(
+            f"k_ov ends on its search limit ({cal.k_ov:.3g}): the catalogue is further from the model than k_ov between "
+            f"{K_OV_LIMITS[0]:g} and {K_OV_LIMITS[1]:g} reaches",
+            UserWarning,
+            stacklevel=2,
+        )
+    if not cal.converged:
+        warnings.warn(
+            f"k_ov still moves after {len(cal.passes)} passes: {', '.join(f'{k:.4g}' for k in cal.passes)}",
+            UserWarning,
+            stacklevel=2,
+        )
+    return cal
 
 
-def _kilowatt_hint(rows: Sequence[CataloguePoint]) -> str:
-    """What to say of a table whose duties all look like kilowatts; empty for any other table."""
-    largest = max((abs(p.Q) for p in rows if math.isfinite(p.Q)), default=math.inf)
-    if not 0 < largest < KILOWATT_SLIP_W:
-        return ""
-    return f"Q is in watts, and the largest in the catalogue is {largest:g}: it looks like kilowatts"
+def _solve_rows(
+    make_model: Callable[[CompressorMapScale], Any], rows: Sequence[CataloguePoint], adapter: CatalogueAdapter, k: float
+) -> list[PointOutcome]:
+    """Every row on a new model at ``k_ov = k``; a model that cannot be built has no result at any row."""
+    try:
+        model = make_model(CompressorMapScale(k_ov=k))
+    except (InvalidCompressorEfficiency, ValueError, ArithmeticError) as exc:
+        return [PointOutcome(False, f"no_model: {type(exc).__name__}: {exc}")] * len(rows)
+    return [adapter.solve(model, p) for p in rows]
+
+
+def _why_excluded(solved: Mapping[float, Sequence[PointOutcome]], i: int) -> dict[str, Any]:
+    """The first ``k_ov`` at which row ``i`` has no result, the default model's 1 before the others, and why."""
+    for k in sorted(solved, key=lambda k: k != 1.0):
+        if not solved[k][i].feasible:
+            return {"row": i, "k_ov": k, "reason": solved[k][i].reason}
+    return {"row": i, "k_ov": None, "reason": "no_cop_curve"}
 
 
 def _calibrate(
-    make_model: Callable[[CompressorMapScale], Any],
-    rows: list[CataloguePoint],
-    table: str,
-    adapter: CatalogueAdapter,
-    stage_list: list[tuple[str, tuple[str, ...]]],
-    rule: AdoptionRule,
-    all_bounds: dict[str, tuple[float, float]],
-    discharge_scale_K: float,
+    make_model: Callable[[CompressorMapScale], Any], rows: list[CataloguePoint], adapter: CatalogueAdapter
 ) -> CompressorCalibration:
-    ev = _Evaluator(make_model, adapter, rows, table, discharge_scale_K)
-    identity = CompressorMapScale()
+    """The fit of the module docstring; ``ValueError`` when no row can be fitted."""
+    cop = np.array([p.cop for p in rows])
+    values = list(START_VALUES)
+    solved = {k: _solve_rows(make_model, rows, adapter, k) for k in values}
 
-    identifiable = {"k_ov", "delta_N", "w_N", "delta_r", "w_r"}
-    if table == "max_capacity" or ev.use_rps:
-        identifiable.add("k_v")
-    if adapter.f_loss_identifiable(rows):
-        identifiable.add("k_f")
-
-    base = [ev.outcome(identity, i) for i in range(len(rows))]
-    fitted_rows = np.array([i for i, o in enumerate(base) if o.feasible], dtype=int)
-    excluded = [{"row": i, "reason": o.reason} for i, o in enumerate(base) if not o.feasible]
-
-    hint = _kilowatt_hint(rows)
-    if not len(fitted_rows):
-        counts = Counter(o.reason for o in base)
-        reasons = ", ".join(f"{reason} ({n})" for reason, n in counts.most_common())
-        raise ValueError(
-            f"the default model solves none of the {len(rows)} catalogue rows: {reasons}"
-            + (f". {hint}" if hint else "")
-        )
-    if hint:
-        warnings.warn(hint, UserWarning, stacklevel=3)
-
-    records: list[StageRecord] = []
-    r0 = ev.residuals(identity, fitted_rows)
-    rmse0 = float(np.sqrt(np.mean(r0**2))) if r0.size else math.nan
-    mape0 = _mape(ev, identity, fitted_rows)
-    records.append(
-        StageRecord(
-            "default", (), identity.as_dict(), rmse0, mape0, rmse0, mape0, None, None, {}, (), 0, True, "default maps"
-        )
-    )
-    last_cv: float = rmse0
-    last_scale: CompressorMapScale = identity
-    last_names: tuple[str, ...] = ()
-    stopped = False
-    dropped: set[str] = set()
-    seen: set[tuple[str, ...]] = set()
-    fitted_by: dict[str, tuple[str, float, tuple[float, float] | None, bool]] = {}
-    if len(fitted_rows) >= 2:
-        for label, wanted in stage_list:
-            names = tuple(n for n in wanted if n in identifiable and n not in dropped)
-            if not names or names in seen:
-                continue
-            seen.add(names)
-            new = tuple(n for n in names if n not in last_names)
-            starts = [replace(last_scale, **{n: v}) for n in new if n in _SHIFT_STARTS for v in _SHIFT_STARTS[n]]
-            fit = _fit(ev, names, last_scale, fitted_rows, all_bounds, starts)
-            ident = _identification(fit, new, rule, all_bounds)
-            if stopped:
-                cv, cv_mape = None, None
-            else:
-                cv, cv_mape = _cross_validate(ev, names, fit.scale, fitted_rows, rule, all_bounds)
-            gain = (last_cv - cv) / last_cv if (cv is not None and last_cv > 0) else None
-            met = last_cv <= rule.rmse_floor
-            adopted = (not stopped) and not met and gain is not None and gain >= rule.min_cv_gain and ident["ok"]
-            if stopped:
-                reason = "after a rejected stage (fitted for the record)"
-            elif met:
-                reason = f"the last adopted stage already meets the catalogue (CV RMSE {last_cv:.1e} <= {rule.rmse_floor:.0e})"
-            elif gain is None or gain < rule.min_cv_gain:
-                reason = f"CV gain {gain if gain is not None else math.nan:+.1%} < {rule.min_cv_gain:.0%}"
-            elif not ident["ok"]:
-                reason = (
-                    f"not identified: {ident['reason'] or ''} at bound {ident['at_bound']}, "
-                    f"max |rho| {ident['max_corr']:.2f}, intervals {ident['ci']}"
-                )
-            else:
-                reason = "adopted"
-            infeasible = sum(not ev.outcome(fit.scale, int(i)).feasible for i in fitted_rows)
-            records.append(
-                StageRecord(
-                    label,
-                    names,
-                    fit.scale.as_dict(),
-                    fit.rmse,
-                    _mape(ev, fit.scale, fitted_rows),
-                    cv,
-                    cv_mape,
-                    gain,
-                    ident["max_corr"],
-                    {k: (float(a), float(b)) for k, (a, b) in ident["ci"].items()},
-                    tuple(ident["at_bound"]),
-                    infeasible,
-                    adopted,
-                    reason,
-                )
+    def fit() -> tuple[np.ndarray, np.ndarray, float]:
+        """The rows with a result at every ``k_ov`` solved, their curves through the present three, the best ``k_ov``."""
+        curves = cop_curves(values, np.array([[o.cop for o in solved[k]] for k in values]).T)
+        solvable = np.all([[o.feasible for o in outcomes] for outcomes in solved.values()], axis=0)
+        used = np.flatnonzero(solvable & positive_curves(curves))
+        if not len(used):
+            counts = Counter(str(_why_excluded(solved, i)["reason"]) for i in range(len(rows)))
+            reasons = ", ".join(f"{reason} ({n})" for reason, n in counts.most_common())
+            hint = _kilowatt_hint(rows)
+            raise ValueError(
+                f"the model solves none of the {len(rows)} catalogue rows at every k_ov of "
+                f"{', '.join(f'{k:.3g}' for k in solved)}: {reasons}" + (f". {hint}" if hint else "")
             )
-            for n in names:
-                # adopted factors report their adopted stage; the others the stage that first tried them
-                if adopted or n not in fitted_by:
-                    ci = ident["ci"].get(n)
-                    fitted_by[n] = (
-                        label,
-                        float(getattr(fit.scale, n)),
-                        None if ci is None else (float(ci[0]), float(ci[1])),
-                        n in ident["at_bound"],
-                    )
-            if adopted:
-                assert cv is not None
-                last_cv, last_scale, last_names = cv, fit.scale, names
-            elif not stopped and set(new) and set(new) <= _OPTIONAL:
-                dropped |= set(new)
-                records[-1] = replace(records[-1], reason=records[-1].reason + f"; {', '.join(new)} fixed at identity")
-            elif not stopped and set(new) <= _LEVEL:
-                # a level stage that fails is refitted with more level factors in the next stage
-                records[-1] = replace(records[-1], reason=records[-1].reason + "; the next stage refits the levels")
-            else:
-                stopped = True
+        return used, curves[used], best_k_ov(curves[used], cop[used])
 
-    factors: dict[str, FactorEstimate] = {}
-    for n in FACTORS:
-        value = getattr(last_scale, n)
-        if n not in identifiable:
-            factors[n] = FactorEstimate(value, "unidentified")
-            continue
-        status = "adopted" if n in last_names else "not_adopted"
-        rec = fitted_by.get(n)
-        if rec is None:
-            factors[n] = FactorEstimate(value, status)
-        else:
-            factors[n] = FactorEstimate(value, status, rec[1], rec[2], rec[0], rec[3])
+    passes: list[float] = []
+    converged = False
+    _, _, refitted = fit()
+    while not converged and len(passes) < _MAX_PASSES:
+        k_ov = refitted
+        passes.append(k_ov)
+        if k_ov not in solved:
+            solved[k_ov] = _solve_rows(make_model, rows, adapter, k_ov)
+        values[min(range(3), key=lambda i: abs(math.log(values[i] / k_ov)))] = k_ov
+        used, curves, refitted = fit()
+        converged = abs(refitted / k_ov - 1.0) < K_OV_TOLERANCE
 
+    fitted = np.zeros(len(rows), dtype=bool)
+    fitted[used] = True
+    held_out = np.full(len(rows), math.nan)
+    held_out[used] = held_out_cop(curves, cop[used])
     frame = []
-    for i, p in enumerate(rows):
-        d, c = base[i], ev.outcome(last_scale, i)
+    for i, (p, d, c) in enumerate(zip(rows, solved[1.0], solved[k_ov], strict=True)):
         frame.append(
             {
                 "row": i,
@@ -984,18 +596,19 @@ def _calibrate(
                 "T_w_out": p.T_w_out,
                 "Q": p.Q,
                 "cop": p.cop,
-                "T_dis": p.T_dis,
-                "rps": p.rps,
-                "fitted": bool(d.feasible),
+                "fitted": bool(fitted[i]),
+                "cop_default": d.cop,
+                "cop_cal": c.cop,
+                "error_default": d.cop / p.cop - 1.0,
+                "error_cal": c.cop / p.cop - 1.0,
+                "error_held_out": held_out[i] / p.cop - 1.0,
                 "feasible_default": d.feasible,
                 "reason_default": d.reason,
-                "cop_default": d.cop,
                 "Q_default": d.Q,
                 "T_dis_default": d.T_dis,
                 "rps_default": d.rps,
                 "feasible_cal": c.feasible,
                 "reason_cal": c.reason,
-                "cop_cal": c.cop,
                 "Q_cal": c.Q,
                 "T_dis_cal": c.T_dis,
                 "rps_cal": c.rps,
@@ -1010,13 +623,11 @@ def _calibrate(
             }
         )
     return CompressorCalibration(
-        scale=last_scale,
-        factors=factors,
-        stages=records,
+        scale=CompressorMapScale(k_ov=k_ov),
         points=pd.DataFrame(frame),
-        excluded=excluded,
-        table=table,
+        excluded=[_why_excluded(solved, i) for i in range(len(rows)) if not fitted[i]],
         adapter=adapter.name,
-        rule=rule,
-        trace={"candidates": ev.candidates, "cycle_evaluations": ev.cycle_evaluations},
+        passes=tuple(passes),
+        converged=converged,
+        cycle_evaluations=len(solved) * len(rows),
     )

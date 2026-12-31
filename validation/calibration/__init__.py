@@ -1,1 +1,1 @@
-"""Calibrated parity of the air-to-water catalogues with :func:`tmhp.calibrate_compressor` (#189)."""
+"""Calibration of the air-to-water catalogues with :func:`tmhp.calibrate_compressor`, and the choices behind its fit."""

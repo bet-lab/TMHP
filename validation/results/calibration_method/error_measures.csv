@@ -1,0 +1,6 @@
+measure,error_fitted_pct,error_left_out_pct,k_ov_change_mean_pct,k_ov_change_min_pct,k_ov_change_max_pct
+"ln(COP ratio), squared",4.93734,5.38966,0,0,0
+"relative COP error, squared",4.94253,5.38967,2.25604,1.04155,5.62093
+"relative COP error, absolute",4.81424,5.55384,-0.071178,-10.2054,6.04739
+"COP difference, squared",5.31447,5.72002,9.60261,0.925289,24.5948
+"relative power error, squared",4.96545,5.41539,-2.18924,-5.10354,-1.03081

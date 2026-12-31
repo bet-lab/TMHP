@@ -28,6 +28,24 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- `calibrate_compressor` fits one factor, the level `k_ov` of the overall
+  efficiency, and always applies it
+  ([#441](https://github.com/bet-lab/TMHP/issues/441),
+  [#272](https://github.com/bet-lab/TMHP/issues/272)). It had fitted factors in
+  stages and kept a stage only under an adoption rule: seven of the ten
+  validated air-to-water units stayed on the default maps. The factor is now
+  the one with the smallest sum of squared `ln(COP_model / COP_catalogue)`,
+  found from about four full cycles per row, so a catalogue of 15 rows takes
+  about a second. A calibration gives another scale than before. The arguments
+  `table`, `stages`, `rule`, `bounds` and `discharge_scale_K` and the columns
+  `T_dis` and `rps` are removed, with `AdoptionRule`, `FactorEstimate`,
+  `StageRecord` and the constants of that fit and, of the result,
+  `adopted_stage`, `factors`, `stages`, `rule`, `table`, `trace`,
+  `stage_scores` and `plot_stages`. The result has `k_ov`, `mean_abs_error`,
+  `passes`, `converged`, `at_limit` and `cycle_evaluations`. The `solve` of a
+  catalogue adapter takes the model and the point only. A record saved by
+  0.1.0 is refused; fit the catalogue again. Results of a model without a
+  calibrated scale do not change.
 - `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
   the load of the running heat pump for `runtime_fraction [-]` of the step and
   against the load that remains (a UV lamp) for the rest, and report the

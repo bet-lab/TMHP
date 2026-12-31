@@ -47,7 +47,8 @@ ends (values beyond the fixed levels take the end colours).
   scaled maps as *after* and the default maps as *before*. The curve-fit
   ``GroundSourceHeatPumpEmpirical`` has no compressor map and no such method.
 * :func:`~tmhp.compressor_plots.plot_calibration_stages` -- COP RMSE and MAPE
-  after each calibration stage, fitted and cross-validated.
+  after each stage of a fit made in stages, fitted and cross-validated.
+  :func:`tmhp.calibrate_compressor` fits one factor and has no stages.
 * :func:`~tmhp.compressor_plots.plot_cop_parity` -- model against catalogue
   COP, before and after, with the error scores.
 

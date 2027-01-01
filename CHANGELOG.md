@@ -16,18 +16,19 @@ The measurements behind a change are in its issue or pull request, not here.
 
 - Every heat exchanger of ASHP, GSHP, ASHPB, GSHPB and WSHPB takes a
   rating-point LMTD [K], and its conductance is `UA = hp_capacity / LMTD`
-  ([#311](https://github.com/bet-lab/TMHP/issues/311)): `LMTD_ou_cond_rated`,
-  `LMTD_ou_evap_rated` and `LMTD_iu_rated` (ASHP); `LMTD_ground_cond_rated`,
-  `LMTD_ground_evap_rated` and `LMTD_iu_rated` (GSHP); `LMTD_tank_hx_rated`
-  (the three boilers) with `LMTD_ou_rated` (ASHPB), `LMTD_ground_rated` (GSHPB)
-  or `LMTD_water_rated` (WSHPB). A value given for only one role of the ASHP
-  outdoor coil or of the GSHP ground exchanger serves both roles. `build_model`
-  takes these names in its `heat_exchanger` group. A tank coil without
-  circulating water (`m_dot_w_rated=0`) has no default. A model raises
-  `ValueError` when an LMTD and a deprecated conductance are given for the same
-  exchanger and role. GSHP also raises it for any of its LMTD inputs given with
-  `UA_cond`, `UA_evap`, `UA_cond_design` or `UA_evap_design`, and for
-  `LMTD_ground_cond_rated` given with `ground_hx_ua_per_capacity`.
+  ([#311](https://github.com/bet-lab/TMHP/issues/311), merged 2027-01-01):
+  `LMTD_ou_cond_rated`, `LMTD_ou_evap_rated` and `LMTD_iu_rated` (ASHP);
+  `LMTD_ground_cond_rated`, `LMTD_ground_evap_rated` and `LMTD_iu_rated`
+  (GSHP); `LMTD_tank_hx_rated` (the three boilers) with `LMTD_ou_rated`
+  (ASHPB), `LMTD_ground_rated` (GSHPB) or `LMTD_water_rated` (WSHPB). A value
+  given for only one role of the ASHP outdoor coil or of the GSHP ground
+  exchanger serves both roles. `build_model` takes these names in its
+  `heat_exchanger` group. A tank coil without circulating water
+  (`m_dot_w_rated=0`) has no default. A model raises `ValueError` when an LMTD
+  and a deprecated conductance are given for the same exchanger and role. GSHP
+  also raises it for any of its LMTD inputs given with `UA_cond`, `UA_evap`,
+  `UA_cond_design` or `UA_evap_design`, and for `LMTD_ground_cond_rated` given
+  with `ground_hx_ua_per_capacity`.
 - `build_dhw_usage_ratio` takes the step length `dt_s` and returns the mean of
   each step, so the drawn volume no longer depends on the step
   ([#431](https://github.com/bet-lab/TMHP/pull/431), merged 2026-12-25). Read
@@ -43,40 +44,40 @@ The measurements behind a change are in its issue or pull request, not here.
 ### Changed
 
 - The suction superheat is `dT_superheat` at every operating point of every
-  model ([#373](https://github.com/bet-lab/TMHP/issues/373)). It was lowered
-  where the evaporator approach was below `dT_superheat + dT_hx_min` (5.5 K by
-  default), which happens at part load. Such a duty now runs at that smallest
-  approach, with a lower evaporating temperature, and the unit does not stop
-  for it. The heating COP at part load is lower: the default air-to-air unit
-  at 7/20 °C and 1600 W has 5.53, 2.8 % less than 5.69. Full load moves little,
-  and air-to-air cooling hardly at all. Air-source units reach their discharge
-  or pressure-ratio limit sooner in cold air: a 15 kW R32 boiler is off against
-  a 55 °C tank below −3 °C outdoor, where it ran down to −9 °C, and the default
-  air-to-air unit (R32) heating a 20 °C room is off below −28 °C, where it ran
-  down to −34 °C. GSHPB, WSHPB and GSHP run some small duties that were off. A
-  smaller `dT_superheat` comes closer to the former results; no setting
-  reproduces them exactly. The subcooling is still lowered where the condenser
-  approach does not admit it. The catalogue errors hardly move (air-to-air
-  heating bias −8.0 to −8.3 %, air-to-water +1.1 % as before), but the EN 14825
-  comparison is further off: at point B the 9 kW R32 boiler has a COP of 3.93,
-  where it had 4.14, and none of the 30 runs passes the check on the level of
-  the four COPs, where 20 did.
+  model ([#373](https://github.com/bet-lab/TMHP/issues/373), merged
+  2027-01-01). It was lowered where the evaporator approach was below
+  `dT_superheat + dT_hx_min` (5.5 K by default), which happens at part load.
+  Such a duty now runs at that smallest approach, with a lower evaporating
+  temperature, and the unit does not stop for it. The heating COP at part load
+  is lower: the default air-to-air unit at 7/20 °C and 1600 W has 5.53, 2.8 %
+  less than 5.69. Full load moves little, and air-to-air cooling hardly at all.
+  Air-source units reach their discharge or pressure-ratio limit sooner in cold
+  air: a 15 kW R32 boiler is off against a 55 °C tank below −3 °C outdoor,
+  where it ran down to −9 °C, and the default air-to-air unit (R32) heating a
+  20 °C room is off below −28 °C, where it ran down to −34 °C. GSHPB, WSHPB and
+  GSHP run some small duties that were off. A smaller `dT_superheat` comes
+  closer to the former results; no setting reproduces them exactly. The
+  subcooling is still lowered where the condenser approach does not admit it.
+  The catalogue errors hardly move (air-to-air heating bias −8.0 to −8.3 %,
+  air-to-water +1.1 % as before), but the EN 14825 comparison is further off:
+  at point B the 9 kW R32 boiler has a COP of 3.93, where it had 4.14, and none
+  of the 30 runs passes the check on the level of the four COPs, where 20 did.
 - **Breaking:** `failure_detail` no longer takes the value
   `"outdoor_coil_excess_at_min_airflow"`
-  ([#373](https://github.com/bet-lab/TMHP/issues/373)): an ASHPB outdoor coil
-  that could take more heat than the cycle at its smallest airflow runs with
-  area to spare. In the same state `source_hx_residual [W]` is negative,
-  `Q_HX_available [W]` exceeds `Q_ref_required [W]` with `hx_feasible` true,
-  `ground_balance` is `"slack_bound"` in heating, and `UA_ou [W/K]`,
-  `NTU_ou [-]` and `epsilon_ou [-]` are those of the area in use. A
-  `dT_superheat + dT_hx_min` that leaves no evaporator approach below the
-  largest one the models try raises `ValueError`.
+  ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01): an
+  ASHPB outdoor coil that could take more heat than the cycle at its smallest
+  airflow runs with area to spare. In the same state `source_hx_residual [W]`
+  is negative, `Q_HX_available [W]` exceeds `Q_ref_required [W]` with
+  `hx_feasible` true, `ground_balance` is `"slack_bound"` in heating, and
+  `UA_ou [W/K]`, `NTU_ou [-]` and `epsilon_ou [-]` are those of the area in
+  use. A `dT_superheat + dT_hx_min` that leaves no evaporator approach below
+  the largest one the models try raises `ValueError`.
 - **Breaking:** the suction is dry at the set superheat by default in every
-  model ([#357](https://github.com/bet-lab/TMHP/issues/357)). `x_suction_min`,
-  which was 0.9 and let the superheat fall and the suction turn wet to hold the
-  discharge temperature, defaults to 1.0 for every refrigerant, and 1.0,
-  `"auto"` and `None` leave the suction dry. A point whose discharge is above
-  `T_dis_max` then runs at a smaller duty
+  model ([#357](https://github.com/bet-lab/TMHP/issues/357), merged
+  2027-01-01). `x_suction_min`, which was 0.9 and let the superheat fall and
+  the suction turn wet to hold the discharge temperature, defaults to 1.0 for
+  every refrigerant, and 1.0, `"auto"` and `None` leave the suction dry. A
+  point whose discharge is above `T_dis_max` then runs at a smaller duty
   (`capacity_binding="discharge_temperature"`) or is off with
   `failure_reason="discharge_temp_above_max"`. R717 and R32 boilers lose most:
   asked for 15 kW, a 15 kW R717 unit is off against a 45 °C tank at 0 °C
@@ -87,32 +88,33 @@ The measurements behind a change are in its issue or pull request, not here.
   control off.
 - **Breaking:** the result key `x_ref_cmp_in [-]`, the vapour quality at the
   compressor suction, is `quality_ref_cmp_in [-]` in every model
-  ([#357](https://github.com/bet-lab/TMHP/issues/357)). The old name read like
-  the specific exergy `x_ref_cmp_in [J/kg]` and is not kept as an alias.
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01). The
+  old name read like the specific exergy `x_ref_cmp_in [J/kg]` and is not kept
+  as an alias.
 - `dT_superheat` defaults to 5 K in every model; ASHP and GSHPB had 3 K
-  ([#357](https://github.com/bet-lab/TMHP/issues/357)). `dT_superheat=3` gives
-  the former value.
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01).
+  `dT_superheat=3` gives the former value.
 - A boiler request that no smaller duty can meet either is off with
   `failure_reason="discharge_temp_above_max"` where the discharge temperature
-  refuses the smallest duty tried, whatever limit the request itself met
-  first, as it was for `"condensing_temp_above_max"`
-  ([#357](https://github.com/bet-lab/TMHP/issues/357)). Heat and power are
-  unchanged.
+  refuses the smallest duty tried, whatever limit the request itself met first,
+  as it was for `"condensing_temp_above_max"`
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01). Heat
+  and power are unchanged.
 - The default heat-exchanger conductance is `hp_capacity` over one rating-point
   LMTD per exchanger kind and refrigerant role, instead of following from a
   leaving-end approach temperature at the rated flow
-  ([#311](https://github.com/bet-lab/TMHP/issues/311)): outdoor coil 6.5 K
-  evaporating and 5.0 K condensing; wall-mounted indoor coil (ASHP) 6.5 K;
-  water-to-air indoor coil (GSHP) 7.5 K; plate condenser of the boilers 4.0 K;
-  source exchanger of the ground- and water-source models 5.0 K condensing and
-  6.5 K evaporating. A default conductance does not change with the rated flow
-  of the exchanger's fluid. The ASHP indoor coil's was already proportional to
-  the capacity, `0.16 × hp_capacity` (6.25 K). Results of a model left at its
-  defaults change. `default_input_estimates` records these defaults under the
-  LMTD argument's name (`LMTD_ou_cond_rated` instead of `UA_ou_rated`, and so
-  on), and `tmhp.equipment_presets.validated_rule_set()` returns
-  `LMTD_tank_hx_rated` and `LMTD_ou_rated`, for the same conductances, instead
-  of `UA_tank_hx` and `UA_ou_rated`.
+  ([#311](https://github.com/bet-lab/TMHP/issues/311), merged 2027-01-01):
+  outdoor coil 6.5 K evaporating and 5.0 K condensing; wall-mounted indoor coil
+  (ASHP) 6.5 K; water-to-air indoor coil (GSHP) 7.5 K; plate condenser of the
+  boilers 4.0 K; source exchanger of the ground- and water-source models 5.0 K
+  condensing and 6.5 K evaporating. A default conductance does not change with
+  the rated flow of the exchanger's fluid. The ASHP indoor coil's was already
+  proportional to the capacity, `0.16 × hp_capacity` (6.25 K). Results of a
+  model left at its defaults change. `default_input_estimates` records these
+  defaults under the LMTD argument's name (`LMTD_ou_cond_rated` instead of
+  `UA_ou_rated`, and so on), and `tmhp.equipment_presets.validated_rule_set()`
+  returns `LMTD_tank_hx_rated` and `LMTD_ou_rated`, for the same conductances,
+  instead of `UA_tank_hx` and `UA_ou_rated`.
 - `ASHPB_PV_ESS` and `GSHPB_PV_ESS` route the array power of a step against
   the load of the running heat pump for `runtime_fraction [-]` of the step and
   against the load that remains (a UV lamp) for the rest, and report the
@@ -136,9 +138,9 @@ The measurements behind a change are in its issue or pull request, not here.
 ### Deprecated
 
 - The heat-exchanger conductance inputs of the five models raise
-  `DeprecationWarning` ([#311](https://github.com/bet-lab/TMHP/issues/311)). A
-  conductance given is used as given. The replacements are the rating-point
-  LMTDs:
+  `DeprecationWarning` ([#311](https://github.com/bet-lab/TMHP/issues/311),
+  merged 2027-01-01). A conductance given is used as given. The replacements
+  are the rating-point LMTDs:
   - ASHP: `UA_ou_rated`, `UA_cond_rated` and `UA_cond_design` to
     `LMTD_ou_cond_rated` and `LMTD_ou_evap_rated`; `UA_ou_evap_rated` to
     `LMTD_ou_evap_rated`; `UA_iu_rated`, `UA_evap_rated` and `UA_evap_design`
@@ -165,22 +167,23 @@ The measurements behind a change are in its issue or pull request, not here.
 
 - `X_SUCTION_MIN`, `X_SUCTION_MIN_DEFAULT` and `default_x_suction_min` of
   `tmhp.compressor_envelope`: the default of `x_suction_min` is the same for
-  every refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357)).
+  every refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357), merged
+  2027-01-01).
 - `discharge_controlled` of `tmhp.compressor_envelope`: the decorator
   `envelope_checked` takes its place, and `resolve_x_suction_min` no longer
-  takes the refrigerant
-  ([#357](https://github.com/bet-lab/TMHP/issues/357)).
+  takes the refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357),
+  merged 2027-01-01).
 
 ### Fixed
 
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
-  ([#373](https://github.com/bet-lab/TMHP/issues/373)). The approach
-  temperatures that deliver such a request form a line, and the search now
-  solves along it. In a sweep of 100 air-to-air units, 38 of 2900 such
-  requests took 0.4 to 16 % more than the least input and 12 were reported
-  as off. A 7 kW R410A unit asked for 1610 W at 34/27 °C took 590 W; it
-  takes 510 W.
+  ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The
+  approach temperatures that deliver such a request form a line, and the search
+  now solves along it. In a sweep of 100 air-to-air units, 38 of 2900 such
+  requests took 0.4 to 16 % more than the least input and 12 were reported as
+  off. A 7 kW R410A unit asked for 1610 W at 34/27 °C took 590 W; it takes 510
+  W.
 - Two threads that solve one model object get the results of a run in sequence
   ([#289](https://github.com/bet-lab/TMHP/issues/289),
   [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The

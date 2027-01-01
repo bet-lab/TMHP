@@ -60,9 +60,10 @@ What is reported
     :attr:`CompressorCalibration.points` lists the COP error of every row before
     and after the fit. One factor moves all rows together, so some rows can end
     further off; they are listed, not limited. ``error_held_out`` is the error
-    of a row at the ``k_ov`` fitted to all others. A row without a result at one
-    of the values solved is left out of the fit and listed in
-    :attr:`CompressorCalibration.excluded` with that ``k_ov`` and the reason.
+    of a fitted row at the ``k_ov`` of the same fit to all other rows of the
+    table. A row without a result at one of the values solved is left out of the
+    fit and listed in :attr:`CompressorCalibration.excluded` with that ``k_ov``
+    and the reason.
 
     Diagnostics never reject a row: the discharge below the isentropic one
     (``f_loss > 1 - eta_ov``) with the shell loss ``Q_cmp_loss``, and the maps
@@ -180,8 +181,8 @@ class CatalogueAdapter(Protocol):
         ...
 
 
-def _number(result: Mapping[str, Any], key: str) -> float:
-    """The finite number a result row holds under ``key``, or NaN."""
+def _number(result: Mapping[str, Any] | pd.Series, key: str) -> float:
+    """The finite number a row holds under ``key``, or NaN."""
     try:
         value = float(result[key])
     except (KeyError, TypeError, ValueError):
@@ -204,8 +205,8 @@ class BoilerCatalogue:
         """The steady state at the row's capacity; without a result where the model cannot deliver it."""
         if not (math.isfinite(point.Q) and point.Q > 0):
             return PointOutcome(False, "invalid_duty")
-        T_entering, m_dot_w = en14511_condenser_water(point.T_w_out, point.Q)
         try:
+            T_entering, m_dot_w = en14511_condenser_water(point.T_w_out, point.Q)
             result = model.analyze_steady(
                 T_tank_w=T_entering, T0=point.T0, Q_ref_tank=point.Q, m_dot_w=m_dot_w, return_dict=True
             )
@@ -253,9 +254,12 @@ def _read_points(points: pd.DataFrame, columns: Mapping[str, str] | None) -> lis
         raise ValueError(f"the catalogue has no column for {missing} (columns= maps a quantity to a column)")
     out: list[CataloguePoint] = []
     for _, row in points.iterrows():
-        values = {q: float(row[mapping[q]]) for q in _COLUMNS}
-        if not (math.isfinite(values["cop"]) and values["cop"] > 0):
-            raise ValueError(f"catalogue row {len(out)}: cop must be positive, got {values['cop']!r}")
+        values = {q: _number(row, mapping[q]) for q in _COLUMNS}
+        unread = [q for q, value in values.items() if math.isnan(value)]
+        if unread:
+            raise ValueError(f"catalogue row {len(out)}: no number for {unread}")
+        if values["cop"] <= 0:
+            raise ValueError(f"catalogue row {len(out)}: cop must be positive, got {values['cop']:g}")
         out.append(CataloguePoint(**values))
     if not out:
         raise ValueError("the catalogue has no rows")
@@ -279,7 +283,8 @@ def cop_at(outcomes: Sequence[PointOutcome], k0: float, k_ov: float | np.ndarray
     ``outcomes`` are rows with a result. The array has a line per value of
     ``k_ov`` and a column per row.
     """
-    cop, power_share, heat_share = np.array([(o.cop, o.power_share, o.heat_share) for o in outcomes]).T
+    shares = np.array([(o.cop, o.power_share, o.heat_share) for o in outcomes], dtype=float)
+    cop, power_share, heat_share = shares.reshape(-1, 3).T
     z = np.reshape(k_ov, (-1, 1)) / k0 - 1.0
     cops: np.ndarray = cop * (1.0 + heat_share * z) / (1.0 + power_share * z)
     return cops
@@ -297,7 +302,8 @@ class CompressorCalibration:
     the row was fitted, the COP of the default model (``cop_default``) and of
     the calibrated one (``cop_cal``), the relative COP errors
     ``error_default``, ``error_cal`` and ``error_held_out`` (0.05 = 5 % above
-    the catalogue), and what the two models give there. :attr:`excluded` lists
+    the catalogue; NaN where the model has no result), and what the two models
+    give there. :attr:`excluded` lists
     the rows left out of the fit, the ``k_ov`` at which each has no result, and
     why.
     """
@@ -306,9 +312,9 @@ class CompressorCalibration:
     points: pd.DataFrame
     excluded: list[dict[str, Any]]
     adapter: str
-    #: The values of ``k_ov`` solved with the full cycle, in this order; the first is 1, the default maps.
+    #: The values of ``k_ov`` the fit solved with the full cycle, in this order; the first is 1, the default maps.
     passes: tuple[float, ...]
-    #: Full cycles solved: a row at a value of ``k_ov`` each.
+    #: Rows solved, each at one value of ``k_ov``: for the fit and for ``error_held_out``.
     cycle_evaluations: int
     coefficient_version: str = COEFFICIENT_VERSION
 
@@ -324,7 +330,10 @@ class CompressorCalibration:
 
     @property
     def mean_abs_error(self) -> dict[str, float]:
-        """Mean absolute COP error of the fitted rows: ``"default"``, ``"cal"`` and ``"held_out"`` (0.05 = 5 %)."""
+        """Mean absolute COP error of the fitted rows: ``"default"``, ``"cal"`` and ``"held_out"`` (0.05 = 5 %).
+
+        ``"held_out"`` is the mean of the rows with a result at the ``k_ov`` fitted without them.
+        """
         rows = self.points[self.points["fitted"].astype(bool)]
         return {name: float(rows[f"error_{name}"].abs().mean()) for name in ("default", "cal", "held_out")}
 
@@ -362,7 +371,7 @@ class CompressorCalibration:
                 "schema": _SCHEMA,
                 "coefficient_version": self.coefficient_version,
                 "adapter": self.adapter,
-                "scale": self.scale.as_dict(),
+                "k_ov": self.k_ov,
                 "passes": self.passes,
                 "points": self.points.to_dict(orient="list"),
                 "excluded": self.excluded,
@@ -392,7 +401,7 @@ class CompressorCalibration:
                 "Fit the catalogue again."
             )
         return cls(
-            scale=CompressorMapScale(**data["scale"]),
+            scale=CompressorMapScale(k_ov=float(data["k_ov"])),
             points=pd.DataFrame({k: [np.nan if v is None else v for v in col] for k, col in data["points"].items()}),
             excluded=list(data["excluded"]),
             adapter=data["adapter"],
@@ -431,9 +440,10 @@ def calibrate_compressor(
     Raises
     ------
     ValueError
-        For a table that cannot be read, and when no row has a result at every
-        value of ``k_ov`` solved, the default maps' 1 first: there is nothing to
-        fit.
+        For a table that cannot be read, when no row has a result at every value
+        of ``k_ov`` solved, the default maps' 1 first: there is nothing to fit,
+        and when the COPs do not change with ``k_ov``: ``make_model`` does not
+        use its ``scale``.
 
     Warns
     -----
@@ -452,8 +462,8 @@ def calibrate_compressor(
         warnings.warn(hint, UserWarning, stacklevel=2)
     if cal.at_limit:
         warnings.warn(
-            f"k_ov ends on its search limit ({cal.k_ov:.3g}): the catalogue is further from the model than k_ov between "
-            f"{K_OV_LIMITS[0]:g} and {K_OV_LIMITS[1]:g} reaches",
+            f"k_ov ends on its search limit {cal.k_ov:g}: a value outside {K_OV_LIMITS[0]:g} to {K_OV_LIMITS[1]:g} "
+            "may fit the catalogue better",
             UserWarning,
             stacklevel=2,
         )
@@ -486,38 +496,44 @@ def _calibrate(
 ) -> CompressorCalibration:
     """The fit of the module docstring; ``ValueError`` when no row can be fitted."""
     published = np.array([p.cop for p in rows])
-    solved: dict[float, list[PointOutcome]] = {}
+    solved: dict[float, list[PointOutcome]] = {}  # all rows at each k_ov asked for, shared by the fits below
 
-    def cops(k0: float, k_ov: float | np.ndarray) -> np.ndarray:
-        """:func:`cop_at` for the rows fitted, from their cycles at ``k0``."""
-        return cop_at([solved[k0][i] for i in used], k0, k_ov)
+    def mean_error(used: list[int], k0: float, k_ov: float | np.ndarray) -> np.ndarray:
+        """The mean absolute COP error of the rows ``used`` at each ``k_ov``, from their cycles at ``k0``."""
+        cops = cop_at([solved[k0][i] for i in used], k0, k_ov)
+        return np.asarray(np.abs(cops / published[used] - 1.0).mean(axis=1))
 
-    def mean_error(k0: float, k_ov: float | np.ndarray) -> np.ndarray:
-        """The mean absolute COP error of the rows fitted, at each ``k_ov``."""
-        return np.asarray(np.abs(cops(k0, k_ov) / published[used] - 1.0).mean(axis=1))
+    def fit(used: list[int]) -> tuple[float, list[float], list[int]]:
+        """Fit the rows ``used``: the ``k_ov`` (NaN if no row is left), the values solved and the rows left."""
+        passes: list[float] = []
+        k_ov = 1.0
+        while k_ov not in passes:  # the fit chooses from a finite number of values, so one comes again
+            passes.append(k_ov)
+            if k_ov not in solved:
+                solved[k_ov] = _solve_rows(make_model, rows, adapter, k_ov)
+            used = [i for i in used if solved[k_ov][i].feasible]
+            if not used:
+                return math.nan, passes, used
+            k_ov = float(_K_OV[mean_error(used, k_ov, _K_OV).argmin()])
+        return min(passes, key=lambda k: mean_error(used, k, k)[0]), passes, used
 
-    k_ov = 1.0
-    while k_ov not in solved:  # the fit chooses from a finite number of values, so one comes again
-        solved[k_ov] = _solve_rows(make_model, rows, adapter, k_ov)
-        excluded = _without_result(solved, len(rows))
-        used = sorted(set(range(len(rows))) - {lost["row"] for lost in excluded})
-        if not used:
-            counts = Counter(lost["reason"] for lost in excluded)
-            reasons = ", ".join(f"{reason} ({n})" for reason, n in counts.most_common())
-            hint = _kilowatt_hint(rows)
-            raise ValueError(
-                f"the model solves none of the {len(rows)} catalogue rows at k_ov "
-                f"{', '.join(f'{k:g}' for k in solved)}: {reasons}" + (f". {hint}" if hint else "")
-            )
-        k_ov = float(_K_OV[mean_error(k_ov, _K_OV).argmin()])
-    k_ov = min(solved, key=lambda k: mean_error(k, k)[0])
-
+    k_ov, passes, used = fit(list(range(len(rows))))
+    excluded = _without_result({k: solved[k] for k in passes}, len(rows))
+    if not used:
+        counts = Counter(lost["reason"] for lost in excluded)
+        reasons = ", ".join(f"{reason} ({n})" for reason, n in counts.most_common())
+        hint = _kilowatt_hint(rows)
+        raise ValueError(
+            f"the model solves none of the {len(rows)} catalogue rows at k_ov "
+            f"{', '.join(f'{k:g}' for k in passes)}: {reasons}" + (f". {hint}" if hint else "")
+        )
+    if len(passes) > 1 and all(solved[passes[1]][i].cop == solved[1.0][i].cop for i in used):
+        raise ValueError("the COPs do not change with k_ov: make_model(scale) must pass on compressor_scale=scale")
     held_out = np.full(len(rows), math.nan)
-    if len(used) > 1:
-        table = cops(k_ov, _K_OV)
-        error = np.abs(table / published[used] - 1.0)
-        others = error.sum(axis=1, keepdims=True) - error  # a column per row: the summed error of all others
-        held_out[used] = table[others.argmin(axis=0), np.arange(len(used))]
+    for i in used:
+        without, _, left = fit([j for j in range(len(rows)) if j != i])
+        if left:
+            held_out[i] = solved[without][i].cop
     frame = []
     for i, (p, d, c) in enumerate(zip(rows, solved[1.0], solved[k_ov], strict=True)):
         frame.append(
@@ -558,6 +574,6 @@ def _calibrate(
         points=pd.DataFrame(frame),
         excluded=excluded,
         adapter=adapter.name,
-        passes=tuple(solved),
+        passes=tuple(passes),
         cycle_evaluations=len(solved) * len(rows),
     )

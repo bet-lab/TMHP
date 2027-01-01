@@ -14,10 +14,10 @@ override), and writes to ``validation/results/calibration/``:
     the fitted ``k_ov``. Over the fitted rows, the COP errors [%] of the default
     maps (``default``) and of the fitted ones (``cal``): mean absolute
     (``mape``), mean (``bias``) and largest (``max``); ``held_out_mape_pct`` is
-    the mean absolute error of each row at the ``k_ov`` fitted to all others.
-    Then how many rows ended closer to the catalogue and how many further off,
-    how many values of ``k_ov`` the fit solved (``passes``) and how many full
-    cycles, and its seconds.
+    the mean absolute error of the rows, each at the ``k_ov`` of a fit to all
+    others. Then how many rows ended closer to the catalogue and how many further
+    off, how many values of ``k_ov`` the fit solved (``passes``), how many full
+    cycles with those for the rows held out, and the seconds of both.
 ``figures/``
     The fixed figures of :mod:`tmhp.compressor_plots`: per unit the COP parity
     and the ``eta_ov`` map before and after the fit, and the parity of all units.
@@ -50,8 +50,11 @@ FIGURES = OUT / "figures"
 
 
 def catalogues(slugs: list[str] | None = None) -> list[Catalog]:
-    """The adopted air-to-water catalogues, or those of them named by ``slugs``."""
+    """The adopted air-to-water catalogues, or those of them named by ``slugs``; ``ValueError`` for an unknown name."""
     cats = [c for c in load_all(include_hold=False) if c.model_class == "ASHPB"]
+    unknown = set(slugs or ()) - {c.slug for c in cats}
+    if unknown:
+        raise ValueError(f"no adopted air-to-water catalogue {sorted(unknown)}; known: {[c.slug for c in cats]}")
     return [c for c in cats if not slugs or c.slug in slugs]
 
 
@@ -189,7 +192,9 @@ def main(argv: list[str] | None = None) -> None:
             "catalogues": slugs,
         },
         "How far does one factor k_ov take the default maps towards each adopted air-to-water catalogue? (#189, #441)",
-        command="PYTHONPATH=. python -m validation.calibration.run --jobs 4",
+        command="PYTHONPATH=. python -m validation.calibration.run"
+        + (f" --unit {' '.join(a.unit)}" if a.unit else "")
+        + f" --jobs {a.jobs}",
         extra={"wall_seconds": round(time.perf_counter() - start, 1)},
     )
     print(f"wrote {OUT} in {time.perf_counter() - start:.0f} s")

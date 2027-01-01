@@ -68,35 +68,53 @@ def test_the_cops_of_the_default_maps_are_the_parity_results(cops: pd.DataFrame,
     ],
 )
 def test_the_search_is_that_of_a_loop(name: str, error: Callable[[np.ndarray, np.ndarray], float]) -> None:
-    """On a made-up unit the search takes the ``k_ov`` a loop over every value from 0.5 to 2 takes, without each row too.
+    """On a made-up unit the search takes the ``k_ov`` that a loop over every value takes, without each row too.
 
-    The COPs are straight lines in ``k_ov``, so those between the 16 values are known. A line of the table that the fit
-    does not use, and the last values, at which a row has no result, must not enter.
+    The COPs are straight lines in ``k_ov``, so those between the 16 values are known. Each row has a result up to a
+    ``k_ov`` of its own. All rows together ask for a ``k_ov`` beyond that of row 1 and end there; without row 1 the
+    search goes on, to a ``k_ov`` at which row 1 has no COP. A line of the table that the fit does not use must not enter.
     """
     rng = np.random.default_rng(3)
     at_0, fall = rng.uniform(4.0, 9.0, 8), rng.uniform(0.5, 2.0, 8)
-    table = (at_0[:, None] - fall[:, None] * np.array(study.K_OV)) * np.where(np.array(study.K_OV) > 1.85, np.nan, 1.0)
-    published = (at_0 - 1.2 * fall) * rng.uniform(0.9, 1.1, 8)
-    cops = pd.DataFrame(table, columns=[f"{k:g}" for k in study.K_OV]).assign(slug="unit", cop_catalogue=published)
+    last, k_ov = np.array([2.0, 1.3, 2.0, 0.6, 1.8, 2.0, 1.6, 2.0]), np.array(study.K_OV)
+    table = np.where(k_ov <= last[:, None], at_0[:, None] - fall[:, None] * k_ov, np.nan)
+    published = (at_0 - 1.5 * fall) * rng.uniform(0.95, 1.05, 8)
+    cops = pd.DataFrame(table, columns=[f"{k:g}" for k in k_ov]).assign(slug="unit", cop_catalogue=published)
     rows = [0, 1, 2, 4, 5, 6, 7]
     found = study.error_measures(cops, {"unit": np.array(rows)}).set_index("measure").loc[name]
 
     def best(used: list[int]) -> float:
-        """The ``k_ov`` from 0.5 to 1.8 with the smallest error of the rows ``used``."""
-        return min(np.arange(500, 1801) / 1000, key=lambda k: error((at_0 - k * fall)[used], published[used]))
+        """The ``k_ov`` with the smallest error of the rows ``used``, of those at which each has a result."""
+        values = np.arange(500, round(1000 * last[used].min()) + 1) / 1000
+        return min(values, key=lambda k: error((at_0 - k * fall)[used], published[used]))
 
-    def off(k_ov: float, used: list[int]) -> float:
-        """The mean absolute error of the rows ``used`` at ``k_ov`` [%]."""
-        return float(100.0 * np.mean(np.abs((at_0 - k_ov * fall)[used] / published[used] - 1.0)))
+    def off(k: float, used: list[int]) -> float:
+        """The mean absolute error of the rows ``used`` at ``k`` [%]."""
+        return float(100.0 * np.mean(np.abs((at_0 - k * fall)[used] / published[used] - 1.0)))
 
-    left_out = [best([other for other in rows if other != row]) for row in rows]
-    assert found["k_ov"] == best(rows) and len(set(left_out)) > 2
+    left_out = {row: best([other for other in rows if other != row]) for row in rows}
+    assert found["k_ov"] == best(rows) == 1.3 and len(set(left_out.values())) >= 2
     assert found["mape_default_pct"] == pytest.approx(off(1.0, rows))
     assert found["mape_fitted_pct"] == pytest.approx(off(best(rows), rows))
-    assert found["mape_left_out_pct"] == pytest.approx(
-        np.mean([off(k_ov, [row]) for k_ov, row in zip(left_out, rows, strict=True)])
-    )
-    assert found["k_ov_left_out_sd_pct"] == pytest.approx(100.0 * np.std(left_out) / best(rows))
+    with_cop = {row: k for row, k in left_out.items() if k <= last[row]}
+    assert set(left_out) - set(with_cop) == {1} and found["left_out_without_cop"] == 1
+    assert found["mape_left_out_pct"] == pytest.approx(np.mean([off(k, [row]) for row, k in with_cop.items()]))
+    assert found["k_ov_left_out_sd_pct"] == pytest.approx(100.0 * np.std(list(left_out.values())) / best(rows))
+
+
+def test_a_unit_without_a_result_has_no_cops_to_compare(cops: pd.DataFrame) -> None:
+    """The rows without a result at ``k_ov`` = 1 stay empty, also when a unit has no others."""
+    none = cops[cops["1"].isna()]
+    assert len(none) > 0 and np.isnan(study.from_one_cycle(none, np.array([0.8, 1.2]))).all()
+
+
+def test_a_name_that_is_no_catalogue_is_refused() -> None:
+    """A misspelled ``--unit`` stops the run before it writes a summary without the unit."""
+    from validation.calibration.run import catalogues
+
+    assert [c.slug for c in catalogues(["panasonic_wh_uq09he8"])] == ["panasonic_wh_uq09he8"]
+    with pytest.raises(ValueError, match=r"no adopted air-to-water catalogue \['panasonic_wh_uq9he8'\]; known: "):
+        catalogues(["panasonic_wh_uq09he8", "panasonic_wh_uq9he8"])
 
 
 def test_the_table_follows_from_the_committed_cops(cops: pd.DataFrame, measures: pd.DataFrame) -> None:

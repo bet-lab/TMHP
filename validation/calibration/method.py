@@ -17,10 +17,11 @@ and writes to ``validation/results/calibration_method/``:
     A line per unit and error a fit can make small (:data:`MEASURES`), over the
     rows that ``validation/results/calibration/`` fits: the ``k_ov`` with the
     smallest error, searched in the COPs of the full cycle alone (linear between
-    two values of :data:`K_OV`), and the MAPE [%] with the default maps, with
-    this ``k_ov`` (``fitted``) and of each row with the ``k_ov`` of all others
-    (``left_out``). ``k_ov_left_out_sd_pct`` is the standard deviation of the
-    latter ``k_ov`` [%].
+    two values of :data:`K_OV`) where each of the rows has one, and the MAPE [%]
+    with the default maps, with this ``k_ov`` (``fitted``) and of each row with
+    the ``k_ov`` of the same search in all others (``left_out``).
+    ``k_ov_left_out_sd_pct`` is the standard deviation of the latter ``k_ov``
+    [%] and ``left_out_without_cop`` the number of rows without a COP there.
 ``provenance.json``
     What produced the folder (:mod:`validation.study_provenance`).
 
@@ -102,24 +103,24 @@ def error_measures(cops: pd.DataFrame, fitted: dict[str, np.ndarray]) -> pd.Data
     for slug, rows in fitted.items():
         unit = cops[cops["slug"] == slug].iloc[rows]
         published = unit["cop_catalogue"].to_numpy(float)
+        # NaN for a row next to a value at which it has no result
         model = np.array([np.interp(grid, K_OV, cop) for cop in full_cycle(unit)]).T
-        solved = np.isfinite(model).all(axis=1)  # not next to a value at which one of the rows has no result
-        k_ov, model = grid[solved], model[solved]
         error = 100.0 * np.abs(model / published - 1.0)
         for name, measure in MEASURES.items():
             cost = measure(model, published)
-            total = cost.sum(axis=1)
-            best = total.argmin()
-            others = (total[:, None] - cost).argmin(axis=0)  # the best line without each of the rows
+            best = np.nanargmin(cost.sum(axis=1))
+            others = [np.nanargmin(np.delete(cost, i, axis=1).sum(axis=1)) for i in range(len(rows))]
+            left_out = error[others, np.arange(len(rows))]
             lines.append(
                 {
                     "slug": slug,
                     "measure": name,
-                    "k_ov": k_ov[best],
-                    "mape_default_pct": error[k_ov == 1.0].mean(),
+                    "k_ov": grid[best],
+                    "mape_default_pct": error[grid == 1.0].mean(),
                     "mape_fitted_pct": error[best].mean(),
-                    "mape_left_out_pct": error[others, np.arange(len(rows))].mean(),
-                    "k_ov_left_out_sd_pct": 100.0 * np.std(k_ov[others]) / k_ov[best],
+                    "mape_left_out_pct": np.nanmean(left_out),
+                    "k_ov_left_out_sd_pct": 100.0 * np.std(grid[others]) / grid[best],
+                    "left_out_without_cop": np.isnan(left_out).sum(),
                 }
             )
     return pd.DataFrame(lines)
@@ -160,7 +161,7 @@ def main(argv: list[str] | None = None) -> None:
             "rows of error_measures.csv": "those fitted in validation/results/calibration/",
         },
         "Does the fit find the k_ov that the full cycle alone gives, and which error should it make small? (#441)",
-        command="PYTHONPATH=. python -m validation.calibration.method --jobs 8",
+        command=f"PYTHONPATH=. python -m validation.calibration.method --jobs {a.jobs}",
     )
     print(f"wrote {OUT}")
 

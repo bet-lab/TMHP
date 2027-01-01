@@ -21,7 +21,7 @@ import pandas as pd
 import pytest
 
 import tmhp
-from tmhp.compressor_efficiency import DOMAIN, CompressorMapScale
+from tmhp.compressor_efficiency import DOMAIN
 from tmhp.compressor_envelope import (
     BINDING_DISCHARGE,
     BINDING_HEAT_EXCHANGER,
@@ -366,30 +366,6 @@ def test_efficiency_extrapolated_is_reported_by_every_family():
         assert r["efficiency_extrapolated"] is not DOMAIN.contains(pr, rps, rtol=1e-6)
         flags.append(r["efficiency_extrapolated"])
     assert True in flags and False in flags  # both sides of the hull are among the five points
-
-
-def test_a_scaled_eta_ov_is_flagged_at_its_scaled_coordinates():
-    """With the eta_ov peak moved 80 rev/s down, a point inside the measured speeds reads eta_ov above them."""
-    hp = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=15000.0)
-    r = _quiet(hp.analyze_steady, T_tank_w=50.0, T0=2.0, Q_ref_tank=10000.0)
-    assert _running(r) and r["efficiency_extrapolated"] is False
-    rps = r["cmp_rpm [rpm]"] / 60.0
-    moved = _quiet(
-        tmhp.AirSourceHeatPumpBoiler,
-        ref="R32",
-        hp_capacity=15000.0,
-        rps_rated=hp.rps_rated,
-        compressor_scale=CompressorMapScale(delta_N=-80.0),
-    )
-    m = _quiet(moved.analyze_steady, T_tank_w=50.0, T0=2.0, Q_ref_tank=10000.0)
-    assert _running(m)
-    m_rps = m["cmp_rpm [rpm]"] / 60.0
-    pr = m["P_ref_cmp_out [Pa]"] / m["P_ref_cmp_in [Pa]"]
-    assert DOMAIN.contains(pr, m_rps)  # inside the measured speeds at the point itself
-    assert moved.compressor_scale.eta_ov_coordinates(pr, m_rps)[1] == pytest.approx(m_rps + 80.0)
-    assert m_rps + 80.0 > DOMAIN.rps_range[1], m_rps  # eta_ov is read above them
-    assert m["efficiency_extrapolated"] is True
-    assert rps > 0.0
 
 
 def test_air_to_air_search_finds_the_narrow_band_left_by_the_discharge_limit():

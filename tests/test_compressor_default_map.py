@@ -1,7 +1,12 @@
-"""The default compressor efficiency maps (#217, #218): archive, forms, scale and data domain.
+"""The default compressor efficiency maps (#217, #442): archive, equations, comparison and data domain.
 
-The maps are fitted to 134 measured points of one R290 scroll (Ossorio's thesis, Appendix 1) and read the
-pressure ratio, the shaft speed and -- for ``eta_v`` and ``eta_ov`` -- the evaporating temperature.
+Ten constants fitted to 134 measured points of one R290 scroll (Ossorio's thesis, Appendix 1). With
+``n = N / (60 rev/s)``, the discharge pressure ``p_c`` [bar] and the isentropic compression work ``w`` of 1 m3 of
+suction gas [bar]::
+
+    w / eta_ov = c . [w, p_c, p_c / n, n^2]
+    eta_v      = c . [1, PR, PR / n]
+    f_loss     = c . [1, PR, PR / n]
 """
 
 from __future__ import annotations
@@ -10,6 +15,7 @@ import json
 import math
 from pathlib import Path
 
+import CoolProp.CoolProp as CP
 import numpy as np
 import pandas as pd
 import pytest
@@ -20,82 +26,89 @@ from tmhp.compressor_efficiency import (
     DOMAIN,
     IDENTITY_SCALE,
     CompressorMapScale,
+    compression_work,
     efficiency_extrapolated,
     map_eta_ov,
     map_eta_v,
     map_f_loss,
 )
+from tmhp.refrigerant import compression_state
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "validation" / "coefficients" / COEFFICIENT_VERSION
+BAR = 1e5
 
 
 def _archive() -> dict:
+    """What the fit script recorded."""
     return json.loads((ARCHIVE / "coefficients.json").read_text())
 
 
+def _points() -> pd.DataFrame:
+    """The 134 measured points, as the maps were fitted to them."""
+    return pd.read_csv(ARCHIVE / "points.csv")
+
+
+def _eta_ov_at(refrigerant: str, pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+    """The overall efficiency of a refrigerant at a pressure ratio, a speed and an evaporating temperature."""
+    P_discharge, work = compression_state(refrigerant, T_evap_C, pressure_ratio)
+    return map_eta_ov(work, P_discharge, rps)
+
+
+# --- the archive ------------------------------------------------------------------------------------------
+
+
 def test_the_generated_block_is_the_archive():
+    """The constants the library ships are those the fit script wrote."""
     from validation.compressor_maps.ossorio_te.emit import block_data
+    from validation.compressor_maps.ossorio_te.fit import N_REF_RPS
 
     data = block_data()
-    assert data["COEFFICIENT_VERSION"] == ce.COEFFICIENT_VERSION
-    assert data["MAP_COEFFICIENTS"] == ce.MAP_COEFFICIENTS
-    assert data["MAP_DOMAIN"] == ce.MAP_DOMAIN
-    assert data["MAP_TERMS"] == ce.MAP_TERMS
-    # N [rev/s] and T_e [C] enter as they are: no reference speed, no temperature scale (#247).
-    assert set(data) == {"COEFFICIENT_VERSION", "MAP_TERMS", "MAP_COEFFICIENTS", "MAP_DOMAIN"}
-    assert not hasattr(ce, "MAP_N_REF_RPS") and not hasattr(ce, "MAP_TE_SCALE_K")
+    assert data == {
+        "COEFFICIENT_VERSION": ce.COEFFICIENT_VERSION,
+        "MAP_COEFFICIENTS": ce.MAP_COEFFICIENTS,
+        "MAP_DOMAIN": ce.MAP_DOMAIN,
+        "MAP_TERMS": ce.MAP_TERMS,
+    }
+    assert ce.N_REF_RPS == N_REF_RPS == _archive()["N_ref_rps"]
 
 
-def test_each_map_has_the_pressure_ratio_basis_of_247():
-    """eta_v and f_loss are quadratic in PR, eta_ov cubic in ln PR; T_e in eta_v and eta_ov only (#247)."""
-    pr = ("1", "PR", "PR^2", "N", "N^2", "N PR")
-    ln_pr = ("1", "ln PR", "(ln PR)^2", "(ln PR)^3", "N", "N^2", "N ln PR")
-    expected = {"eta_v": (*pr, "T_e"), "f_loss": pr, "eta_ov": (*ln_pr, "T_e")}
-    assert expected == ce.MAP_TERMS
-    for quantity, terms in ce.MAP_TERMS.items():
-        assert len(ce.MAP_COEFFICIENTS[quantity]) == len(terms)
-
-
-def test_the_library_terms_are_the_fit_design_matrix():
-    """The library's basis and the fit script's design matrix give the same columns."""
-    from validation.compressor_maps.ossorio_te.fit import PR_BASIS, TE_TERM, basis
-
-    rng = np.random.default_rng(1)
-    for pr, rps, te in zip(rng.uniform(1.2, 9.0, 20), rng.uniform(20, 120, 20), rng.uniform(-30, 20, 20), strict=True):
-        for quantity, function in (("eta_v", map_eta_v), ("eta_ov", map_eta_ov), ("f_loss", map_f_loss)):
-            row = basis([pr], [rps], [te] if TE_TERM[quantity] else None, PR_BASIS[quantity])[0]
-            expected = float(row @ np.asarray(ce.MAP_COEFFICIENTS[quantity]))
-            args = (pr, rps, te) if TE_TERM[quantity] else (pr, rps)
-            assert function(*args) == pytest.approx(expected, rel=1e-12, abs=1e-14)
+def test_the_maps_have_the_ten_constants_of_442():
+    """The adopted equations and their constants, as the issue states them."""
+    assert ce.MAP_TERMS == {
+        "eta_ov": ("w", "p_c", "p_c/n", "n^2"),
+        "eta_v": ("1", "PR", "PR/n"),
+        "f_loss": ("1", "PR", "PR/n"),
+    }
+    assert ce.MAP_COEFFICIENTS["eta_ov"] == pytest.approx((0.5031, 0.2180, 0.1028, 0.7223), abs=5e-5)
+    assert ce.MAP_COEFFICIENTS["eta_v"] == pytest.approx((1.00753, -0.00928, -0.00564), abs=5e-6)
+    assert ce.MAP_COEFFICIENTS["f_loss"] == pytest.approx((0.09583, -0.00279, 0.00839), abs=5e-6)
 
 
 def test_the_archive_refits_from_the_measured_points():
-    """The archive's coefficients are the least-squares fit of its own derived points."""
+    """The archive's constants and errors are the least-squares fit of its own derived points."""
     from validation.compressor_maps.ossorio_te.fit import fit
 
-    points = pd.read_csv(ARCHIVE / "points.csv")
+    points = _points()
     assert len(points) == 134
     refit = fit(points)
     for quantity, entry in _archive()["maps"].items():
         assert refit[quantity]["coefficients"] == pytest.approx(entry["coefficients"], rel=1e-6, abs=1e-9)
-        assert refit[quantity]["rmse"] == pytest.approx(entry["rmse"], rel=1e-6)
+        for error in ("rmse", "left_out_rmse", "max_abs_error"):
+            assert refit[quantity][error] == pytest.approx(entry[error], rel=1e-6), (quantity, error)
 
 
-def test_the_maps_reproduce_their_points_to_the_archived_error():
-    points = pd.read_csv(ARCHIVE / "points.csv")
-    archive = _archive()["maps"]
-    pred = {
-        "eta_v": [map_eta_v(r.PR, r.N_rps, r.T_evap_C) for r in points.itertuples()],
-        "eta_ov": [map_eta_ov(r.PR, r.N_rps, r.T_evap_C) for r in points.itertuples()],
-        "f_loss": [map_f_loss(r.PR, r.N_rps) for r in points.itertuples()],
-    }
-    for quantity, values in pred.items():
-        rmse = float(np.sqrt(np.mean((np.asarray(values) - points[quantity]) ** 2)))
-        assert rmse == pytest.approx(archive[quantity]["rmse"], rel=1e-9)
-    # the documented sizes: the evaporating-temperature term is what brings eta_ov to about 0.02
-    assert archive["eta_ov"]["cv_rmse"] < 0.025 and archive["eta_v"]["cv_rmse"] < 0.01
-    assert archive["f_loss"]["cv_rmse"] < 0.014  # 0.0149 as a cubic in ln PR, 0.0129 as a quadratic in PR (#247)
+def test_no_change_of_a_constant_lowers_the_error_of_a_map():
+    """The weighted fit of ``w / eta_ov`` gives, to 1 %, the least error of ``eta_ov`` itself that four constants can."""
+    from scipy.optimize import least_squares
+    from validation.compressor_maps.ossorio_te.fit import QUANTITIES, evaluate
+
+    points = _points()
+    for quantity in QUANTITIES:
+        measured, found = points[quantity].to_numpy(), np.asarray(ce.MAP_COEFFICIENTS[quantity])
+        best = least_squares(lambda c, q=quantity, y=measured: evaluate(points, q, c) - y, found)
+        least = float(np.sqrt(np.mean(best.fun**2)))
+        assert _archive()["maps"][quantity]["rmse"] < 1.01 * least, quantity
 
 
 def test_points_are_derived_as_the_author_tabulated_them():
@@ -105,36 +118,144 @@ def test_points_are_derived_as_the_author_tabulated_them():
     assert check["eta_ov_vs_author_max_abs"] < 0.009
 
 
-def test_the_identity_scale_evaluates_the_three_maps_as_they_are():
-    pr, rps = 3.2, 55.0
-    eta = IDENTITY_SCALE.evaluate(pr, rps, 268.15)  # -5 degC
-    assert eta.eta_v == map_eta_v(pr, rps, -5.0)
-    assert eta.eta_ov == map_eta_ov(pr, rps, -5.0)
-    assert eta.f_loss == map_f_loss(pr, rps)
+def test_the_comparison_with_the_constants_before_is_remade_by_its_script():
+    """The errors of the 21 constants and of these ten, on both data sets, are what the script gives now (#442)."""
+    from validation.compressor_maps.ossorio_te.compare import other_compressors, score
+
+    recorded = json.loads((ARCHIVE / "comparison.json").read_text())
+    others = other_compressors()
+    assert {name: len(points) for name, points in others.items()} == recorded["other_compressors"]
+    scores = score(_points(), others)
+    for quantity, forms in recorded["scores"].items():
+        assert set(scores[quantity]) == set(forms)
+        for form, entry in forms.items():
+            for key in ("constants", "rmse", "left_out_rmse", "other_compressors_mean"):
+                assert scores[quantity][form][key] == pytest.approx(entry[key], rel=1e-6), (quantity, form, key)
 
 
-def test_eta_ov_and_eta_v_rise_with_the_evaporating_temperature_and_f_loss_does_not_see_it():
-    """At one pressure ratio and speed, the measured eta_ov is lower at a low evaporating temperature."""
-    low, high = map_eta_ov(3.0, 70.0, -10.0), map_eta_ov(3.0, 70.0, 15.0)
-    assert 0.07 < high - low < 0.075  # 2.5 x 0.0287
-    assert map_eta_v(3.0, 70.0, 15.0) > map_eta_v(3.0, 70.0, -10.0)
-    assert IDENTITY_SCALE.evaluate(3.0, 70.0, 263.15).f_loss == IDENTITY_SCALE.evaluate(3.0, 70.0, 288.15).f_loss
+def test_the_overall_efficiency_map_is_the_better_one_on_both_data_sets():
+    """Why the four constants replaced the eight: smaller errors at left-out conditions and on other compressors."""
+    scores = json.loads((ARCHIVE / "comparison.json").read_text())["scores"]["eta_ov"]
+    before, adopted = scores["before"], scores["adopted"]
+    assert (before["constants"], adopted["constants"]) == (8, 4)
+    assert adopted["left_out_rmse"] < before["left_out_rmse"]
+    smaller = [adopted["other_compressors"][k] < v for k, v in before["other_compressors"].items()]
+    assert (sum(smaller), len(smaller)) == (10, 11)
+    # a term in the evaporating temperature does not help where it was not fitted
+    assert scores["adopted, with T_evap"]["left_out_rmse"] > adopted["left_out_rmse"]
+
+
+# --- the equations ----------------------------------------------------------------------------------------
+
+
+def test_the_library_evaluates_the_equations():
+    """The three functions are the equations of the module docstring, term by term."""
+    rng = np.random.default_rng(1)
+    for pr, rps, w, p_c in zip(
+        rng.uniform(1.2, 9, 20), rng.uniform(20, 120, 20), rng.uniform(1, 20, 20), rng.uniform(8, 45, 20), strict=True
+    ):
+        n = rps / 60.0
+        terms = {"w": w, "p_c": p_c, "p_c/n": p_c / n, "n^2": n**2, "1": 1.0, "PR": pr, "PR/n": pr / n}
+        total = {
+            quantity: sum(
+                c * terms[name] for c, name in zip(ce.MAP_COEFFICIENTS[quantity], ce.MAP_TERMS[quantity], strict=True)
+            )
+            for quantity in ce.QUANTITIES
+        }
+        assert map_eta_v(pr, rps) == pytest.approx(total["eta_v"], rel=1e-12)
+        assert map_f_loss(pr, rps) == pytest.approx(total["f_loss"], rel=1e-12)
+        assert map_eta_ov(w * BAR, p_c * BAR, rps) == pytest.approx(w / total["eta_ov"], rel=1e-12)
+
+
+def test_the_maps_reproduce_their_points_to_the_archived_error():
+    """Read through the library, the maps are as far from the measured points as the archive says."""
+    points, archive = _points(), _archive()["maps"]
+    pred = {
+        "eta_v": [map_eta_v(r.PR, r.N_rps) for r in points.itertuples()],
+        "eta_ov": [map_eta_ov(r.w_bar * BAR, r.p_cond_bar * BAR, r.N_rps) for r in points.itertuples()],
+        "f_loss": [map_f_loss(r.PR, r.N_rps) for r in points.itertuples()],
+    }
+    for quantity, values in pred.items():
+        rmse = float(np.sqrt(np.mean((np.asarray(values) - points[quantity]) ** 2)))
+        assert rmse == pytest.approx(archive[quantity]["rmse"], rel=1e-9)
+
+
+def test_the_compression_work_is_that_of_the_suction_gas_from_state_to_state():
+    """``w`` is the isentropic enthalpy rise of 1 m3 of suction gas; for an ideal gas it is the area v dP over v_1."""
+    P_discharge, work = compression_state("R32", 2.0, 3.0, 5.0)
+    P_1 = CP.PropsSI("P", "T", 275.15, "Q", 1, "R32")
+    h_1, s_1, rho_1 = (CP.PropsSI(k, "T", 280.15, "P", P_1, "R32") for k in "HSD")
+    h_2s = CP.PropsSI("H", "P", 3.0 * P_1, "S", s_1, "R32")
+    assert P_discharge == pytest.approx(3.0 * P_1, rel=1e-12)
+    assert work == compression_work(rho_1, h_1, h_2s) == rho_1 * (h_2s - h_1)
+    P = np.linspace(P_1, 3.0 * P_1, 2001)
+    v = 1.0 / np.array([CP.PropsSI("D", "P", p, "S", s_1, "R32") for p in P])
+    assert work == pytest.approx(rho_1 * float(np.trapezoid(v, P)), rel=1e-5)
+
+
+def test_a_state_above_the_critical_pressure_or_outside_coolprop_is_refused():
+    """There is no condensing temperature above the critical pressure, so the map is not read there."""
+    with pytest.raises(ValueError, match="critical pressure of R290"):
+        compression_state("R290", 0.0, 9.1)
+    assert compression_state("R290", 0.0, 8.9)[0] < CP.PropsSI("Pcrit", "R290")
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0, math.nan, math.inf])
+def test_an_undefined_argument_is_an_invalid_efficiency(bad):
+    """A pressure ratio, a speed, or a work that is no positive number has no map value, and nothing is divided by it."""
+    P_discharge, work = compression_state("R290", 0.0, 3.0)
+    for call in (
+        lambda: IDENTITY_SCALE.evaluate(bad, 60.0, P_discharge, work),
+        lambda: IDENTITY_SCALE.evaluate(3.0, bad, P_discharge, work),
+        lambda: IDENTITY_SCALE.evaluate(3.0, 60.0, P_discharge, bad),
+    ):
+        with pytest.raises(ce.InvalidCompressorEfficiency):
+            call()
+
+
+# --- what the maps say ------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("refrigerant", ["R290", "R32", "R410A"])
+def test_the_maps_stay_in_their_ranges_far_outside_the_data(refrigerant):
+    """Nothing is clipped, and nothing has to be: 0 < eta_ov < 1 at every condensing state, speed and lift."""
+    P_crit = CP.PropsSI("Pcrit", refrigerant)
+    lowest, highest = 1.0, 0.0
+    for T_evap_C in range(-30, 26, 5):
+        P_evap = CP.PropsSI("P", "T", T_evap_C + 273.15, "Q", 1, refrigerant)
+        for pr in np.geomspace(1.05, 12.0, 12):
+            if not pr * P_evap < P_crit:
+                continue
+            P_discharge, work = compression_state(refrigerant, float(T_evap_C), float(pr))
+            for rps in (10.0, 30.0, 60.0, 90.0, 120.0):
+                eta = IDENTITY_SCALE.evaluate(float(pr), rps, P_discharge, work)  # range-checked
+                lowest, highest = min(lowest, eta.eta_ov), max(highest, eta.eta_ov)
+                assert 0.4 < eta.eta_v < 1.0 and 0.09 < eta.f_loss < 0.7, (T_evap_C, pr, rps, eta)
+    assert 0.02 < lowest < 0.04 and 0.68 < highest < 0.77
+
+
+def test_eta_ov_depends_on_the_refrigerant_and_on_the_evaporating_temperature():
+    """At one pressure ratio and speed, only through the discharge pressure and the work of the suction gas."""
+    cold, warm = _eta_ov_at("R290", 3.0, 70.0, -10.0), _eta_ov_at("R290", 3.0, 70.0, 15.0)
+    assert 0.04 < warm - cold < 0.05
+    assert _eta_ov_at("R32", 3.0, 70.0, 0.0) > _eta_ov_at("R290", 3.0, 70.0, 0.0) + 0.05
 
 
 def test_overall_efficiency_peaks_inside_the_data_at_every_measured_speed():
-    pr = np.linspace(1.5, 10.0, 400)
+    """The map rises and falls with the pressure ratio within the measured range, at every speed of the tests."""
+    pr = np.linspace(1.5, 8.5, 200)
     for rps in (30.0, 50.0, 70.0, 90.0, 110.0):
-        values = [map_eta_ov(p, rps, 0.0) for p in pr]
+        values = [_eta_ov_at("R290", float(p), rps, 0.0) for p in pr]
         peak = pr[int(np.argmax(values))]
-        assert 3.0 < peak < 4.5, (rps, peak)
-        assert 0.6 < max(values) < 0.7
+        assert 2.5 < peak < 4.5, (rps, peak)
+        assert 0.59 < max(values) < 0.68, (rps, max(values))
 
 
 def test_the_data_domain_is_the_speed_range_and_the_pr_te_hull():
+    """The extrapolation flag follows the speeds and the pairs of pressure ratio and evaporating temperature measured."""
     domain = DOMAIN
-    points = pd.read_csv(ARCHIVE / "points.csv")
     assert domain.rps_range == (30.0, 110.0)
-    for r in points.itertuples():
+    for r in _points().itertuples():
         assert domain.contains(r.PR, r.N_rps, r.T_evap_C, rtol=1e-6), r.point_id
     assert efficiency_extrapolated(None, 3.0, 20.0, 0.0)  # below the measured speeds
     assert efficiency_extrapolated(None, 9.0, 60.0, 10.0)  # a lift the data reach only at low T_e
@@ -142,13 +263,8 @@ def test_the_data_domain_is_the_speed_range_and_the_pr_te_hull():
     assert not efficiency_extrapolated(None, 9.0, 60.0, -28.0)
 
 
-@pytest.mark.parametrize("bad", [0.0, -1.0, math.nan, math.inf])
-def test_an_undefined_pressure_ratio_is_an_invalid_efficiency(bad):
-    with pytest.raises(ce.InvalidCompressorEfficiency):
-        IDENTITY_SCALE.evaluate(bad, 60.0, 273.15)
-
-
 def test_every_family_runs_its_rated_point_inside_the_measured_speeds():
+    """A default machine is sized where the maps were measured."""
     from tmhp import (
         AirSourceHeatPump,
         AirSourceHeatPumpBoiler,

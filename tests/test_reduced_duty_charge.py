@@ -2288,7 +2288,7 @@ def test_a_boiling_stop_of_a_model_is_not_flagged_as_withheld():
 #: The dip is on eta_ov with the map's f_loss: eta_ov = (0.8 - 0.4 exp(-((N - 35) / 3)^2)) (1 - f_loss), the
 #: compressor this case was found with (until #274 an isentropic efficiency 0.8 - 0.4 exp(...) beside the maps).
 BETWEEN_COMPRESSOR = CompressorDouble(
-    eta_ov=lambda pr, rps, te: (0.8 - 0.4 * math.exp(-(((rps - 35.0) / 3.0) ** 2))) * (1.0 - map_f_loss(pr, rps))
+    eta_ov=lambda pr, rps: (0.8 - 0.4 * math.exp(-(((rps - 35.0) / 3.0) ** 2))) * (1.0 - map_f_loss(pr, rps))
 )
 BETWEEN_KW = dict(
     T_dis_max=97.0,

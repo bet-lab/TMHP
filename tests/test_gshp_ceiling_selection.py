@@ -122,7 +122,7 @@ def test_a_small_change_of_an_input_does_not_move_the_ceiling_to_another_airflow
     assert all(r["dV_iu_a [m3/s]"] == pytest.approx(flat_out_unit.dV_iu_fan_a_max, rel=1e-4) for r in rows)
 
 
-def _overall_efficiency_falling_with_the_ratio(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+def _overall_efficiency_falling_with_the_ratio(pressure_ratio: float, rps: float) -> float:
     """``0.63 (3 / PR)^0.5``: the work per kilogram, and with it the heat, grows with the lift."""
     return 0.63 * (3.0 / pressure_ratio) ** 0.5
 

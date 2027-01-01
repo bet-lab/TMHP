@@ -81,7 +81,7 @@ def test_a_request_above_a_duty_that_runs_is_served_at_a_ceiling(r32, r32_cold_c
     assert low["Q_ref_iu [W]"] < r32_cold_ceiling["Q_max [W]"] < 4000.0
 
 
-def _mid_speed_dip(pressure_ratio: float, rps: float, T_evap_C: float) -> float:
+def _mid_speed_dip(pressure_ratio: float, rps: float) -> float:
     """Overall efficiency lowest at mid speed: (0.35 at 35 rev/s, 0.55 at 15, 0.76 at 63) times 1 - f_loss.
 
     With the map's f_loss the discharge enthalpy is h_1 + (h_2s - h_1) / (0.35 + ...): the compressor this

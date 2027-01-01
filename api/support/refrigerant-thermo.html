@@ -36,7 +36,7 @@
 <meta name="description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, COP), compressor operating-envelope guards, COP correlations, and the compressor maps with their scale factors and cata..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T15:49:11+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -218,6 +218,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#module-tmhp.refrigerant">Refrigerant state points</a><ul>
 <li><a class="reference internal" href="#tmhp.refrigerant.calc_ref_state"><code class="docutils literal notranslate"><span class="pre">calc_<wbr />ref_<wbr />state()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.refrigerant.compression_state"><code class="docutils literal notranslate"><span class="pre">compression_<wbr />state()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.refrigerant.create_lmtd_constraints"><code class="docutils literal notranslate"><span class="pre">create_<wbr />lmtd_<wbr />constraints()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.refrigerant.find_ref_loop_optimal_operation"><code class="docutils literal notranslate"><span class="pre">find_<wbr />ref_<wbr />loop_<wbr />optimal_<wbr />operation()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.refrigerant.props_si"><code class="docutils literal notranslate"><span class="pre">props_<wbr />si()</span></code></a></li>
@@ -248,7 +249,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#scale-factors">Scale factors</a></li>
 <li><a class="reference internal" href="#rules">Rules</a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.QUANTITIES"><code class="docutils literal notranslate"><span class="pre">QUANTITIES</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_efficiency.ETA_OV_PEAK_RPS"><code class="docutils literal notranslate"><span class="pre">ETA_<wbr />OV_<wbr />PEAK_<wbr />RPS</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_efficiency.N_REF_RPS"><code class="docutils literal notranslate"><span class="pre">N_REF_<wbr />RPS</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.InvalidCompressorEfficiency"><code class="docutils literal notranslate"><span class="pre">Invalid<wbr />Compressor<wbr />Efficiency</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.HullDomain"><code class="docutils literal notranslate"><span class="pre">Hull<wbr />Domain</span></code></a><ul>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.HullDomain.vertices"><code class="docutils literal notranslate"><span class="pre">Hull<wbr />Domain.<wbr />vertices</span></code></a></li>
@@ -263,6 +264,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.MapDomain.__init__"><code class="docutils literal notranslate"><span class="pre">MapDomain.<wbr />__init__()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#tmhp.compressor_efficiency.compression_work"><code class="docutils literal notranslate"><span class="pre">compression_<wbr />work()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.map_eta_v"><code class="docutils literal notranslate"><span class="pre">map_<wbr />eta_<wbr />v()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.map_eta_ov"><code class="docutils literal notranslate"><span class="pre">map_<wbr />eta_<wbr />ov()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.map_f_loss"><code class="docutils literal notranslate"><span class="pre">map_<wbr />f_<wbr />loss()</span></code></a></li>
@@ -280,13 +282,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.k_v"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />k_v</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.k_ov"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />k_ov</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.k_f"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />k_f</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.delta_N"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />delta_N</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.w_N"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />w_N</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.delta_r"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />delta_r</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.w_r"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />w_r</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.is_identity"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />is_<wbr />identity</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.as_dict"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />as_<wbr />dict()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_ov_coordinates"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />eta_<wbr />ov_<wbr />coordinates()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_v"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />eta_<wbr />v()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_ov"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />eta_<wbr />ov()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.f_loss"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Map<wbr />Scale.<wbr />f_<wbr />loss()</span></code></a></li>
@@ -599,6 +596,36 @@ this function.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span></p>
+</dd>
+</dl>
+</details>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.refrigerant.compression_state">
+<span class="sig-name descname"><span class="pre">compression_<wbr/>state</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">refrigerant</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_C</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dT_superheat</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/refrigerant.html#compression_state"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.refrigerant.compression_state" title="Link to this definition">#</a></dt>
+<dd><p>Discharge pressure and isentropic compression work at an evaporating temperature and a pressure ratio.</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
+<p>Returns <code class="docutils literal notranslate"><span class="pre">(P_discharge,</span> <span class="pre">work)</span></code> [Pa]: what the default <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map
+(<a class="reference internal" href="#tmhp.compressor_efficiency.map_eta_ov" title="tmhp.compressor_efficiency.map_eta_ov"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>compressor_<wbr class="in-text"/>efficiency.<wbr class="in-text"/>map_<wbr class="in-text"/>eta_<wbr class="in-text"/>ov()</span></code></a>) reads besides the speed.
+The suction gas is superheated by <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code> [K] over the saturation
+temperature <code class="docutils literal notranslate"><span class="pre">T_evap_C</span></code> [degC]; a superheat too small for a flash is read
+as saturated vapour, as in <a class="reference internal" href="#tmhp.refrigerant.calc_ref_state" title="tmhp.refrigerant.calc_ref_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">calc_ref_state()</span></code></a>. Use it to read the map
+away from a solved cycle; a model takes the two from the cycle it solves.
+Raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for a negative superheat, where the discharge
+pressure is not below the critical pressure (no condensing temperature) or
+where CoolProp has no state.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>refrigerant</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
+<li><p><strong>T_evap_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>pressure_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>dT_superheat</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span></p>
 </dd>
 </dl>
 </details>
@@ -1035,47 +1062,47 @@ R290 scroll (Ossorio’s thesis, Appendix 1; the same tests as Compressor A of
 Ossorio &amp; Navarro-Peris 2023) with the electrical input as compressor plus
 inverter (#217, #218), where each quantity is computed from the measured
 states as defined above (<code class="docutils literal notranslate"><span class="pre">h_2</span></code> from the measured discharge temperature).
-Each is a polynomial in the pressure ratio <code class="docutils literal notranslate"><span class="pre">PR</span></code>, the speed <code class="docutils literal notranslate"><span class="pre">N</span></code> in rev/⁠s
-and, for <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> and <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>, the evaporating saturation temperature
-<code class="docutils literal notranslate"><span class="pre">T_e</span></code> in degrees C, both as they are (#247):</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">eta_v</span>  <span class="o">=</span> <span class="n">c</span> <span class="o">.</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="n">PR</span><span class="p">,</span> <span class="n">PR</span><span class="o">^</span><span class="mi">2</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">N</span><span class="o">^</span><span class="mi">2</span><span class="p">,</span> <span class="n">PR</span> <span class="n">N</span><span class="p">,</span> <span class="n">T_e</span><span class="p">]</span>
-</span><span data-line="2"><span class="n">f_loss</span> <span class="o">=</span> <span class="n">c</span> <span class="o">.</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="n">PR</span><span class="p">,</span> <span class="n">PR</span><span class="o">^</span><span class="mi">2</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">N</span><span class="o">^</span><span class="mi">2</span><span class="p">,</span> <span class="n">PR</span> <span class="n">N</span><span class="p">]</span>
-</span><span data-line="3"><span class="n">eta_ov</span> <span class="o">=</span> <span class="n">c</span> <span class="o">.</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="n">l</span><span class="p">,</span> <span class="n">l</span><span class="o">^</span><span class="mi">2</span><span class="p">,</span> <span class="n">l</span><span class="o">^</span><span class="mi">3</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">N</span><span class="o">^</span><span class="mi">2</span><span class="p">,</span> <span class="n">l</span> <span class="n">N</span><span class="p">,</span> <span class="n">T_e</span><span class="p">]</span>        <span class="n">l</span> <span class="o">=</span> <span class="n">ln</span> <span class="n">PR</span>
+They have ten constants (#442):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">w</span> <span class="o">/</span> <span class="n">eta_ov</span> <span class="o">=</span> <span class="n">c</span> <span class="o">.</span> <span class="p">[</span><span class="n">w</span><span class="p">,</span> <span class="n">p_c</span><span class="p">,</span> <span class="n">p_c</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span> <span class="n">n</span><span class="o">^</span><span class="mi">2</span><span class="p">]</span>
+</span><span data-line="2"><span class="n">eta_v</span>      <span class="o">=</span> <span class="n">c</span> <span class="o">.</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="n">PR</span><span class="p">,</span> <span class="n">PR</span> <span class="o">/</span> <span class="n">n</span><span class="p">]</span>
+</span><span data-line="3"><span class="n">f_loss</span>     <span class="o">=</span> <span class="n">c</span> <span class="o">.</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="n">PR</span><span class="p">,</span> <span class="n">PR</span> <span class="o">/</span> <span class="n">n</span><span class="p">]</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> is cubic in <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">PR</span></code> because the measured efficiency rises steeply
-at low pressure ratios and falls slowly at high ones; <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>
-need no logarithm. Which basis a map uses is recorded with its coefficients
-(<code class="docutils literal notranslate"><span class="pre">MAP_TERMS</span></code>). The evaporating temperature is there because the measured
-<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> differ at one pressure ratio and speed: at PR 3 and
-70 rev/⁠s the map’s <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> rises from 0.62 to 0.69 between T_e = -10 and
-15 degrees C. <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> does not (a T_e term leaves its error unchanged). The
-same maps serve every refrigerant and every machine. The fit, its data and its
-scores are archived in <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/&lt;COEFFICIENT_<wbr class="in-text"/>VERSION&gt;/</span></code>
-(README there); the constants between the <code class="docutils literal notranslate"><span class="pre">GENERATED</span></code> markers below are
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">PR</span></code></dt><dd><p>pressure ratio, discharge over suction pressure.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">n</span></code></dt><dd><p>speed over 60 rev/⁠s (<a class="reference internal" href="#tmhp.compressor_efficiency.N_REF_RPS" title="tmhp.compressor_efficiency.N_REF_RPS"><code class="xref py py-data docutils literal notranslate"><span class="pre">N_REF_RPS</span></code></a>).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">p_c</span></code></dt><dd><p>discharge pressure [bar].</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">w</span></code></dt><dd><p>isentropic compression work of 1 m3 of suction gas,
+<code class="docutils literal notranslate"><span class="pre">w</span> <span class="pre">=</span> <span class="pre">rho_1</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span></code> [bar; 1 bar = 100 kJ/⁠m3]
+(<a class="reference internal" href="#tmhp.compressor_efficiency.compression_work" title="tmhp.compressor_efficiency.compression_work"><code class="xref py py-func docutils literal notranslate"><span class="pre">compression_work()</span></code></a>). <code class="docutils literal notranslate"><span class="pre">w</span> <span class="pre">/</span> <span class="pre">eta_ov</span></code> is then the electrical input
+per 1 m3 of suction gas.</p>
+</dd>
+</dl>
+<p><code class="docutils literal notranslate"><span class="pre">eta_v</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> are the same for every refrigerant. <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> is
+not: at one pressure ratio and speed, <code class="docutils literal notranslate"><span class="pre">w</span></code> and <code class="docutils literal notranslate"><span class="pre">p_c</span></code> depend on the
+refrigerant and on the evaporating temperature, so a model evaluates the map
+with the suction state and the pressures of the cycle it solves. The same ten
+constants serve every refrigerant and every machine. The fit, its data and
+its scores are archived in <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/&lt;COEFFICIENT_<wbr class="in-text"/>VERSION&gt;/</span></code>
+(README there, with the comparison against the 21-constant polynomials these
+maps replace); the constants between the <code class="docutils literal notranslate"><span class="pre">GENERATED</span></code> markers below are
 emitted from that archive by <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>compressor_<wbr class="in-text"/>maps/<wbr class="in-text"/>ossorio_<wbr class="in-text"/>te/<wbr class="in-text"/>emit.py</span></code>.</p>
 </section>
 <section id="scale-factors">
 <h3>Scale factors<a class="headerlink" href="#scale-factors" title="Link to this heading">#</a></h3>
 <p>A model does not take efficiencies of its own: the maps are the same for
 every machine, and a target machine is followed by scaling them
-(<a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>, constructor argument <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>). The
-level factors scale each quantity; the shape factors move and stretch the
-<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map about its peak:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">eta_v</span><span class="s1">&#39;        = k_v eta_v(PR, N, T_e)</span>
-</span><span data-line="2"><span class="n">f_loss</span><span class="s1">&#39;       = k_f f_loss(PR, N)</span>
-</span><span data-line="3"><span class="mi">1</span><span class="o">/</span><span class="n">eta_ov</span><span class="s1">&#39; - 1 = k_ov (1/eta_ov(PR~, N~, T_e) - 1)</span>
-</span><span data-line="4"><span class="n">N</span><span class="o">~</span>  <span class="o">=</span> <span class="n">N</span><span class="o">*</span> <span class="o">+</span> <span class="p">(</span><span class="n">N</span> <span class="o">-</span> <span class="n">N</span><span class="o">*</span> <span class="o">-</span> <span class="n">delta_N</span><span class="p">)</span> <span class="o">/</span> <span class="n">w_N</span>
-</span><span data-line="5"><span class="n">PR</span><span class="o">~</span> <span class="o">=</span> <span class="n">PR</span><span class="o">*</span> <span class="p">((</span><span class="n">PR</span> <span class="o">-</span> <span class="n">delta_r</span><span class="p">)</span> <span class="o">/</span> <span class="n">PR</span><span class="o">*</span><span class="p">)</span> <span class="o">**</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">w_r</span><span class="p">)</span>
+(<a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>, constructor argument <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">eta_v</span><span class="s1">&#39;        = k_v eta_v</span>
+</span><span data-line="2"><span class="n">f_loss</span><span class="s1">&#39;       = k_f f_loss</span>
+</span><span data-line="3"><span class="mi">1</span><span class="o">/</span><span class="n">eta_ov</span><span class="s1">&#39; - 1 = k_ov (1/eta_ov - 1)</span>
 </span></pre></div>
 </div>
-<p>with <code class="docutils literal notranslate"><span class="pre">N*</span> <span class="pre">=</span> <span class="pre">70</span> <span class="pre">rev/s</span></code> and <code class="docutils literal notranslate"><span class="pre">PR*</span> <span class="pre">=</span> <span class="pre">3.79</span></code>, the peak of the default <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>
-map (rounded; <a class="reference internal" href="#tmhp.compressor_efficiency.ETA_OV_PEAK_RPS" title="tmhp.compressor_efficiency.ETA_OV_PEAK_RPS"><code class="xref py py-data docutils literal notranslate"><span class="pre">ETA_OV_PEAK_RPS</span></code></a>, <code class="xref py py-data docutils literal notranslate"><span class="pre">ETA_OV_PEAK_PR</span></code>). The peak moves
-by <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> in speed and by <code class="docutils literal notranslate"><span class="pre">delta_r</span></code> in pressure ratio (either may be
-negative); <code class="docutils literal notranslate"><span class="pre">w_N</span></code> and <code class="docutils literal notranslate"><span class="pre">w_r</span></code> stretch the map about the moved peak (<code class="docutils literal notranslate"><span class="pre">w</span> <span class="pre">&gt;</span> <span class="pre">1</span></code>
-wider). <code class="docutils literal notranslate"><span class="pre">w_r</span></code> stretches the ratio to the peak, which is a uniform stretch
-in <code class="docutils literal notranslate"><span class="pre">ln</span> <span class="pre">PR</span></code>, the coordinate of the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map. The defaults (all level
-factors 1, shifts 0, widths 1) give the maps as they are.</p>
+<p>Each factor is one number for all operating points; the default 1 gives the
+map as it is.</p>
 <p>Outside their data the maps are followed as they are – nothing is held or
 clamped there; the range rule below is the only bound.</p>
 </section>
@@ -1089,8 +1116,7 @@ is clipped.</p></li>
 <li><p>Data domain: the maps carry the domain of their fitting data
 (<a class="reference internal" href="#tmhp.compressor_efficiency.MapDomain" title="tmhp.compressor_efficiency.MapDomain"><code class="xref py py-class docutils literal notranslate"><span class="pre">MapDomain</span></code></a>): the speeds 30-⁠110 rev/⁠s and the convex (PR, T_e) hull
 of the measured points. It feeds the <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> flag of a
-result and nothing else (<a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.extrapolated" title="tmhp.compressor_efficiency.CompressorMapScale.extrapolated"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Compressor<wbr class="in-text"/>Map<wbr class="in-text"/>Scale.<wbr class="in-text"/>extrapolated()</span></code></a>); the
-<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map is checked at its transformed coordinates.</p></li>
+result and nothing else (<a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.extrapolated" title="tmhp.compressor_efficiency.CompressorMapScale.extrapolated"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Compressor<wbr class="in-text"/>Map<wbr class="in-text"/>Scale.<wbr class="in-text"/>extrapolated()</span></code></a>).</p></li>
 </ul>
 </section>
 </details>
@@ -1101,12 +1127,9 @@ result and nothing else (<a class="reference internal" href="#tmhp.compressor_ef
 </dd></dl>
 
 <dl class="py data">
-<dt class="sig sig-object py" id="tmhp.compressor_efficiency.ETA_OV_PEAK_RPS">
-<span class="sig-name descname"><span class="pre">ETA_<wbr/>OV_<wbr/>PEAK_<wbr/>RPS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">70.0</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.ETA_OV_PEAK_RPS" title="Link to this definition">#</a></dt>
-<dd><p>Speed [rev/⁠s] and pressure ratio of the peak of the default <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map,
-rounded (the exact grid peak is PR 3.786, 70.04 rev/⁠s, the same at every
-T_e because T_e enters the map as a plain additive term): the centre of the
-shape factors of <a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>.</p>
+<dt class="sig sig-object py" id="tmhp.compressor_efficiency.N_REF_RPS">
+<span class="sig-name descname"><span class="pre">N_REF_<wbr/>RPS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">60.0</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.N_REF_RPS" title="Link to this definition">#</a></dt>
+<dd><p>Speed [rev/⁠s] the maps divide by: <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">=</span> <span class="pre">N</span> <span class="pre">/</span> <span class="pre">N_REF_RPS</span></code>.</p>
 </dd></dl>
 
 <dl class="py exception">
@@ -1200,16 +1223,35 @@ are followed as they are (no hold, no clamp).</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="tmhp.compressor_efficiency.compression_work">
+<span class="sig-name descname"><span class="pre">compression_<wbr/>work</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rho_suction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h_suction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h_isentropic</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#compression_work"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.compression_work" title="Link to this definition">#</a></dt>
+<dd><p>Isentropic compression work of 1 m3 of suction gas, <code class="docutils literal notranslate"><span class="pre">w</span> <span class="pre">=</span> <span class="pre">rho_1</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span></code> [Pa = J/⁠m3].</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>rho_suction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>h_suction</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>h_isentropic</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
+</dd>
+</dl>
+</details>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.map_eta_v">
-<span class="sig-name descname"><span class="pre">map_<wbr/>eta_v</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#map_eta_v"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.map_eta_v" title="Link to this definition">#</a></dt>
-<dd><p>Volumetric efficiency <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">/</span> <span class="pre">(rho_1</span> <span class="pre">V</span> <span class="pre">N)</span></code> of the default map (T_e evaporating saturation temperature [C]).</p>
+<span class="sig-name descname"><span class="pre">map_<wbr/>eta_v</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#map_eta_v"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.map_eta_v" title="Link to this definition">#</a></dt>
+<dd><p>Volumetric efficiency <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">/</span> <span class="pre">(rho_1</span> <span class="pre">V</span> <span class="pre">N)</span></code> of the default map.</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>pressure_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>rps</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_evap_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1221,15 +1263,20 @@ are followed as they are (no hold, no clamp).</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.map_eta_ov">
-<span class="sig-name descname"><span class="pre">map_<wbr/>eta_ov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#map_eta_ov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.map_eta_ov" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">map_<wbr/>eta_ov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">work</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_discharge</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#map_eta_ov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.map_eta_ov" title="Link to this definition">#</a></dt>
 <dd><p>Overall efficiency <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">(h_2s</span> <span class="pre">-</span> <span class="pre">h_1)</span> <span class="pre">/</span> <span class="pre">E_cmp</span></code> of the default map, E_cmp the compressor + inverter input.</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
+<p><code class="docutils literal notranslate"><span class="pre">work</span></code> is <a class="reference internal" href="#tmhp.compressor_efficiency.compression_work" title="tmhp.compressor_efficiency.compression_work"><code class="xref py py-func docutils literal notranslate"><span class="pre">compression_work()</span></code></a> [Pa] and <code class="docutils literal notranslate"><span class="pre">P_discharge</span></code> the
+discharge pressure [Pa]. Without a positive work (a discharge pressure at
+or below the suction pressure) the map has no value
+(<a class="reference internal" href="#tmhp.compressor_efficiency.InvalidCompressorEfficiency" title="tmhp.compressor_efficiency.InvalidCompressorEfficiency"><code class="xref py py-class docutils literal notranslate"><span class="pre">InvalidCompressorEfficiency</span></code></a>). Between equal pressures the fluid
+properties can leave a work of round-off size; it counts as none.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>pressure_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>work</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>P_discharge</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>rps</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_evap_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1303,8 +1350,8 @@ are followed as they are (no hold, no clamp).</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">eta_v</span> <span class="pre">&gt;</span> <span class="pre">0</span></code> and finite, with no upper bound: it is a measured ratio,
 <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">/</span> <span class="pre">(rho_1</span> <span class="pre">V</span> <span class="pre">N)</span></code> with <code class="docutils literal notranslate"><span class="pre">rho_1</span></code> at the suction port, and the
 measured points of the default map reach 1.01 at a low pressure ratio and
-a warm evaporator (the map 1.018), so a value above one is an operating
-point, not an error.</p></li>
+a warm evaporator, so a value above one is an operating point, not an
+error.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;</span> <span class="pre">eta_ov</span> <span class="pre">&lt;=</span> <span class="pre">1</span></code>: no flow is compressed for nothing, and the hermetic
 compressors the maps describe take at least the isentropic work; a
 value above one is a map or scale outside what the model represents.</p></li>
@@ -1397,27 +1444,25 @@ keys, or with a non-finite share (an off row), is left as it is.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale">
-<span id="tmhp.compressor_efficiency.CompressorMapScale.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Compressor<wbr/>Map<wbr/>Scale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k_v</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_ov</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_f</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_N</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w_N</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale" title="Link to this definition">#</a></dt>
+<span id="tmhp.compressor_efficiency.CompressorMapScale.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Compressor<wbr/>Map<wbr/>Scale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale" title="Link to this definition">#</a></dt>
 <dd><p>Scale factors on the default compressor maps – the only way to change a model’s compressor.</p>
-<details class="api-fold"><summary>Parameters, 7 methods, 1 property and 7 attributes</summary>
-<p><code class="docutils literal notranslate"><span class="pre">k_v</span></code>, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> scale the level of <code class="docutils literal notranslate"><span class="pre">eta_v</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and
-<code class="docutils literal notranslate"><span class="pre">f_loss</span></code>; <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> [rev/⁠s] and <code class="docutils literal notranslate"><span class="pre">delta_r</span></code> [-] move the peak of the
-<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map (either may be negative) and <code class="docutils literal notranslate"><span class="pre">w_N</span></code> and <code class="docutils literal notranslate"><span class="pre">w_r</span></code> stretch it
-about the moved peak (see the module docstring for the formulas). The
-defaults give the maps as they are. <code class="docutils literal notranslate"><span class="pre">k_v</span></code>, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">w_N</span></code> and <code class="docutils literal notranslate"><span class="pre">w_r</span></code>
-must be positive and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> nonnegative (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> otherwise); a
-factor that puts a quantity outside its range at an operating point makes
-that point infeasible (<a class="reference internal" href="#tmhp.compressor_efficiency.check_efficiencies" title="tmhp.compressor_efficiency.check_efficiencies"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_efficiencies()</span></code></a>).</p>
+<details class="api-fold"><summary>Parameters, 6 methods, 1 property and 3 attributes</summary>
+<p><code class="docutils literal notranslate"><span class="pre">k_v</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> multiply <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code>; <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> multiplies
+<code class="docutils literal notranslate"><span class="pre">1/eta_ov</span> <span class="pre">-</span> <span class="pre">1</span></code>, the electrical input beyond the isentropic work over
+that work (see the module docstring for the formulas). The defaults give
+the maps as they are. <code class="docutils literal notranslate"><span class="pre">k_v</span></code> and <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> must be positive and <code class="docutils literal notranslate"><span class="pre">k_f</span></code>
+nonnegative (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code> otherwise); a factor that puts a quantity
+outside its range at an operating point makes that point infeasible
+(<a class="reference internal" href="#tmhp.compressor_efficiency.check_efficiencies" title="tmhp.compressor_efficiency.check_efficiencies"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_efficiencies()</span></code></a>).</p>
+<p>The factors <code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, <code class="docutils literal notranslate"><span class="pre">w_N</span></code>, <code class="docutils literal notranslate"><span class="pre">delta_r</span></code> and <code class="docutils literal notranslate"><span class="pre">w_r</span></code> of earlier
+releases are gone (#442): they moved and stretched the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map
+about its peak, a place the present map does not have as a constant.
+Passing one raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>k_v</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>k_ov</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>k_f</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>delta_N</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>w_N</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>delta_r</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>w_r</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>*args</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
+<li><p><strong>**kwargs</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -1436,26 +1481,6 @@ that point infeasible (<a class="reference internal" href="#tmhp.compressor_effi
 <span class="sig-name descname"><span class="pre">k_f</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.k_f" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.delta_N">
-<span class="sig-name descname"><span class="pre">delta_N</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.0</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.delta_N" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.w_N">
-<span class="sig-name descname"><span class="pre">w_N</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.w_N" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.delta_r">
-<span class="sig-name descname"><span class="pre">delta_r</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.0</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.delta_r" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.w_r">
-<span class="sig-name descname"><span class="pre">w_r</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.w_r" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
 <dl class="py property">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.is_identity">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">is_identity</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.is_identity" title="Link to this definition">#</a></dt>
@@ -1465,7 +1490,7 @@ that point infeasible (<a class="reference internal" href="#tmhp.compressor_effi
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.as_dict">
 <span class="sig-name descname"><span class="pre">as_dict</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.as_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.as_dict" title="Link to this definition">#</a></dt>
-<dd><p>The seven factors by name.</p>
+<dd><p>The three factors by name.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span></p>
@@ -1474,33 +1499,14 @@ that point infeasible (<a class="reference internal" href="#tmhp.compressor_effi
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.eta_ov_coordinates">
-<span class="sig-name descname"><span class="pre">eta_<wbr/>ov_<wbr/>coordinates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.eta_ov_coordinates"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_ov_coordinates" title="Link to this definition">#</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">(PR~,</span> <span class="pre">N~)</span></code>: where the default <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map is read for the point <code class="docutils literal notranslate"><span class="pre">(PR,</span> <span class="pre">N)</span></code>.</p>
-<p>Raises <a class="reference internal" href="#tmhp.compressor_efficiency.InvalidCompressorEfficiency" title="tmhp.compressor_efficiency.InvalidCompressorEfficiency"><code class="xref py py-class docutils literal notranslate"><span class="pre">InvalidCompressorEfficiency</span></code></a> when <code class="docutils literal notranslate"><span class="pre">PR</span> <span class="pre">-</span> <span class="pre">delta_r</span> <span class="pre">&lt;=</span> <span class="pre">0</span></code>.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>pressure_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rps</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.eta_v">
-<span class="sig-name descname"><span class="pre">eta_v</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.eta_v"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_v" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">eta_v</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.eta_v"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_v" title="Link to this definition">#</a></dt>
 <dd><p>Scaled volumetric efficiency (no range check).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>pressure_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>rps</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_evap_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1511,14 +1517,14 @@ that point infeasible (<a class="reference internal" href="#tmhp.compressor_effi
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.eta_ov">
-<span class="sig-name descname"><span class="pre">eta_ov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_C</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.eta_ov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_ov" title="Link to this definition">#</a></dt>
-<dd><p>Scaled overall efficiency (no range check).</p>
+<span class="sig-name descname"><span class="pre">eta_ov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">work</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_discharge</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.eta_ov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_ov" title="Link to this definition">#</a></dt>
+<dd><p>Scaled overall efficiency (no range check); arguments as <a class="reference internal" href="#tmhp.compressor_efficiency.map_eta_ov" title="tmhp.compressor_efficiency.map_eta_ov"><code class="xref py py-func docutils literal notranslate"><span class="pre">map_eta_ov()</span></code></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>pressure_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>work</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>P_discharge</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>rps</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_evap_C</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1546,14 +1552,18 @@ that point infeasible (<a class="reference internal" href="#tmhp.compressor_effi
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.evaluate">
-<span class="sig-name descname"><span class="pre">evaluate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.evaluate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.evaluate" title="Link to this definition">#</a></dt>
-<dd><p>The three quantities at <code class="docutils literal notranslate"><span class="pre">(PR,</span> <span class="pre">N,</span> <span class="pre">T_e)</span></code>, range-checked (<a class="reference internal" href="#tmhp.compressor_efficiency.check_efficiencies" title="tmhp.compressor_efficiency.check_efficiencies"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_efficiencies()</span></code></a>).</p>
+<span class="sig-name descname"><span class="pre">evaluate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">P_discharge</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">work</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.evaluate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.evaluate" title="Link to this definition">#</a></dt>
+<dd><p>The three quantities at one operating point, range-checked (<a class="reference internal" href="#tmhp.compressor_efficiency.check_efficiencies" title="tmhp.compressor_efficiency.check_efficiencies"><code class="xref py py-func docutils literal notranslate"><span class="pre">check_efficiencies()</span></code></a>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">pressure_<wbr/>ratio</span></code> [-], speed <code class="docutils literal notranslate"><span class="pre">rps</span></code> [rev/⁠s], discharge pressure
+<code class="docutils literal notranslate"><span class="pre">P_discharge</span></code> [Pa] and <code class="docutils literal notranslate"><span class="pre">work</span></code>, the isentropic compression work of
+1 m3 of suction gas [Pa] (<a class="reference internal" href="#tmhp.compressor_efficiency.compression_work" title="tmhp.compressor_efficiency.compression_work"><code class="xref py py-func docutils literal notranslate"><span class="pre">compression_work()</span></code></a>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>pressure_ratio</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>rps</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_evap_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>P_discharge</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>work</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1565,11 +1575,9 @@ that point infeasible (<a class="reference internal" href="#tmhp.compressor_effi
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.CompressorMapScale.extrapolated">
 <span class="sig-name descname"><span class="pre">extrapolated</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pressure_ratio</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap_C</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_efficiency.html#CompressorMapScale.extrapolated"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_efficiency.CompressorMapScale.extrapolated" title="Link to this definition">#</a></dt>
-<dd><p>Whether any of the three maps is read outside its fitting data at <code class="docutils literal notranslate"><span class="pre">(PR,</span> <span class="pre">N[,</span> <span class="pre">T_e])</span></code>.</p>
-<p><code class="docutils literal notranslate"><span class="pre">eta_v</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> are read at the point itself, <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> at its
-transformed coordinates (<a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.eta_ov_coordinates" title="tmhp.compressor_efficiency.CompressorMapScale.eta_ov_coordinates"><code class="xref py py-meth docutils literal notranslate"><span class="pre">eta_ov_coordinates()</span></code></a>). Without
-<code class="docutils literal notranslate"><span class="pre">T_evap_C</span></code> only the speed range is checked. <code class="docutils literal notranslate"><span class="pre">rtol</span></code> accepts a point
-that far outside, relatively.</p>
+<dd><p>Whether the maps are read outside their fitting data at <code class="docutils literal notranslate"><span class="pre">(PR,</span> <span class="pre">N[,</span> <span class="pre">T_e])</span></code>.</p>
+<p>Without <code class="docutils literal notranslate"><span class="pre">T_evap_C</span></code> only the speed range is checked. <code class="docutils literal notranslate"><span class="pre">rtol</span></code> accepts
+a point that far outside, relatively. The factors do not change it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1590,7 +1598,7 @@ that far outside, relatively.</p>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.compressor_efficiency.IDENTITY_SCALE">
-<span class="sig-name descname"><span class="pre">IDENTITY_<wbr/>SCALE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">CompressorMapScale(k_v=1.0,</span> <span class="pre">k_ov=1.0,</span> <span class="pre">k_f=1.0,</span> <span class="pre">delta_N=0.0,</span> <span class="pre">w_N=1.0,</span> <span class="pre">delta_r=0.0,</span> <span class="pre">w_r=1.0)</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.IDENTITY_SCALE" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">IDENTITY_<wbr/>SCALE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">CompressorMapScale(k_v=1.0,</span> <span class="pre">k_ov=1.0,</span> <span class="pre">k_f=1.0)</span></span><a class="headerlink" href="#tmhp.compressor_efficiency.IDENTITY_SCALE" title="Link to this definition">#</a></dt>
 <dd><p>The default maps as they are.</p>
 </dd></dl>
 
@@ -1730,8 +1738,8 @@ discharge lies below the isentropic one.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.K_OV_LIMITS">
 <span class="sig-name descname"><span class="pre">K_OV_<wbr/>LIMITS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(0.3,</span> <span class="pre">3.0)</span></span><a class="headerlink" href="#tmhp.compressor_calibration.K_OV_LIMITS" title="Link to this definition">#</a></dt>
-<dd><p>Search limits of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>: they take the best point of the default <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map at an evaporating
-temperature of 0 °C, 0.66, to 0.87 and to 0.39.</p>
+<dd><p>Search limits of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>: with R290 they take the best point of the default <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map at an
+evaporating temperature of 0 °C, 0.67, to 0.87 and to 0.40.</p>
 </dd></dl>
 
 <dl class="py class">
@@ -1851,7 +1859,7 @@ flow that carries the published capacity at that rise.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration">
-<span id="tmhp.compressor_calibration.CompressorCalibration.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Compressor<wbr/>Calibration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excluded</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">passes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cycle_evaluations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coefficient_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ossorio-r290-2026-11-30'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CompressorCalibration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration" title="Link to this definition">#</a></dt>
+<span id="tmhp.compressor_calibration.CompressorCalibration.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Compressor<wbr/>Calibration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excluded</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">passes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cycle_evaluations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coefficient_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ossorio-r290-2027-01-01'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CompressorCalibration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration" title="Link to this definition">#</a></dt>
 <dd><p>The result of <a class="reference internal" href="#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.compressor_calibration.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate_compressor()</span></code></a>.</p>
 <details class="api-fold"><summary>Parameters, 4 methods, 3 properties and 7 attributes</summary>
 <p><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.scale" title="tmhp.compressor_calibration.CompressorCalibration.scale"><code class="xref py py-attr docutils literal notranslate"><span class="pre">scale</span></code></a> is what a model takes (<code class="docutils literal notranslate"><span class="pre">compressor_scale=cal.scale</span></code>).
@@ -1910,7 +1918,7 @@ why.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.coefficient_version">
-<span class="sig-name descname"><span class="pre">coefficient_<wbr/>version</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ossorio-r290-2026-11-30'</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.coefficient_version" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">coefficient_<wbr/>version</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ossorio-r290-2027-01-01'</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.coefficient_version" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py property">
@@ -1947,6 +1955,8 @@ why.</p>
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.plot_map">
 <span class="sig-name descname"><span class="pre">plot_<wbr/>map</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">quantity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'eta_ov'</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CompressorCalibration.plot_map"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.plot_map" title="Link to this definition">#</a></dt>
 <dd><p><a class="reference internal" href="visualization.html#tmhp.compressor_plots.plot_compressor_map" title="tmhp.compressor_plots.plot_compressor_map"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>compressor_<wbr/>plots.<wbr/>plot_<wbr/>compressor_<wbr/>map()</span></code></a>: the default maps before, <a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.scale" title="tmhp.compressor_calibration.CompressorCalibration.scale"><code class="xref py py-attr docutils literal notranslate"><span class="pre">scale</span></code></a> after.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map depends on the refrigerant: give the unit’s
+(<code class="docutils literal notranslate"><span class="pre">refrigerant=&quot;R32&quot;</span></code>), or the map of R290 is drawn.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>quantity</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p>
@@ -2393,7 +2403,7 @@ speed itself is solved over <code class="docutils literal notranslate"><span cla
 range and (PR, T_e) hull, <a class="reference internal" href="#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>); the
 envelope sets no limit on an efficiency. Steady results carry
 <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> so a caller can see a point evaluated outside
-the data of a map (the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map at its scaled coordinates).</p>
+the data of the maps.</p>
 </dd>
 </dl>
 </details>
@@ -2835,7 +2845,7 @@ boiling cut-out, not the condensing limit, ends the charge.</p>
 <p>Above the tank temperature the returned duty gives the compressor does not
 run on the condensing limit. In the second case above it could run on at
 less than that limit’s duty, held by the discharge limit, for a few tenths
-of a kelvin (0.6 K for a 15 kW R32 ASHPB without frost at 1 °C outdoor);
+of a kelvin (0.8 K for a 15 kW R32 ASHPB without frost at -3.5 °C outdoor);
 the models do not follow that limit, and the charge ends at the temperature
 given. <code class="docutils literal notranslate"><span class="pre">None</span></code> without a condensing limit, or when no duty below the
 nameplate runs at the nameplate cut-out (there is then no reduced stretch:
@@ -3300,12 +3310,11 @@ machine should be given its real <code class="docutils literal notranslate"><spa
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.compressor_envelope.efficiency_extrapolated_at">
 <span class="sig-name descname"><span class="pre">efficiency_<wbr/>extrapolated_at</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">result</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#efficiency_extrapolated_at"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.efficiency_extrapolated_at" title="Link to this definition">#</a></dt>
-<dd><p>Whether the (scaled) compressor maps are evaluated outside their data at this state.</p>
+<dd><p>Whether the compressor maps are evaluated outside their data at this state.</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
 <p>Pressure ratio, speed and evaporating temperature are read from the result
 row (<code class="docutils literal notranslate"><span class="pre">P_ref_cmp_out</span> <span class="pre">/</span> <span class="pre">P_ref_cmp_in</span></code>, <code class="docutils literal notranslate"><span class="pre">cmp_rpm</span> <span class="pre">/</span> <span class="pre">60</span></code> and
-<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code>); the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map is checked at its transformed
-coordinates (<a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.extrapolated" title="tmhp.compressor_efficiency.CompressorMapScale.extrapolated"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extrapolated()</span></code></a>).
+<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span></code>); see <a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale.extrapolated" title="tmhp.compressor_efficiency.CompressorMapScale.extrapolated"><code class="xref py py-meth docutils literal notranslate"><span class="pre">extrapolated()</span></code></a>.
 False for a state that does not run.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>

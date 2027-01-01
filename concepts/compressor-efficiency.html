@@ -36,7 +36,7 @@
 <meta name="description" content="Every cycle-resolved model in TMHP needs to know how well its compressor works at the operating point it is trying: how much refrigerant the compressor moves, how much electricity it draws, and how..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T15:49:11+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -266,7 +266,7 @@ data-aria-dark="Switch to auto color mode">
 works at the operating point it is trying: how much refrigerant the
 compressor moves, how much electricity it draws, and how much of that
 electricity leaves the shell as heat. TMHP takes these from three default maps
-of one measured compressor, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> of
+of one measured compressor, version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2027-01-01</span></code> of
 <a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>. This page explains what the cycle takes
 from the maps, where the maps come from, what form they have and why, and
 where they stop being trustworthy. An interactive explorer lets you look at
@@ -276,10 +276,7 @@ The fit, its scores and its validation are recorded in
 a rated speed is on <a class="reference internal" href="shared/compressor.html"><span class="doc">Compressor</span></a>.</p>
 <section id="what-the-cycle-takes-from-the-compressor">
 <h2>What the cycle takes from the compressor<a class="headerlink" href="#what-the-cycle-takes-from-the-compressor" title="Link to this heading">#</a></h2>
-<p>The maps give three quantities of the compressor, each a function of the
-pressure ratio <span class="math notranslate nohighlight">\(r_p = P_\mathrm{cmp,out} / P_\mathrm{cmp,in}\)</span>, the shaft
-speed <span class="math notranslate nohighlight">\(N\)</span> [rev/⁠s] and, for the first two, the evaporating saturation
-temperature <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> [°C]:</p>
+<p>The maps give three quantities of the compressor:</p>
 <ul class="simple">
 <li><p><span class="math notranslate nohighlight">\(\eta_v\)</span>, the <strong>volumetric efficiency</strong>: the fraction of the swept
 volume that is actually delivered.</p></li>
@@ -288,6 +285,10 @@ of the flow divided by the electrical input.</p></li>
 <li><p><span class="math notranslate nohighlight">\(f_{loss}\)</span>, the <strong>heat-loss share</strong>: the share of the electrical
 input that leaves the compressor as heat instead of reaching the gas.</p></li>
 </ul>
+<p>All three depend on the pressure ratio
+<span class="math notranslate nohighlight">\(r_p = P_\mathrm{cmp,out} / P_\mathrm{cmp,in}\)</span> and the shaft speed
+<span class="math notranslate nohighlight">\(N\)</span> [rev/⁠s]. <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> also depends on the pressures and the
+refrigerant themselves (<a class="reference internal" href="#map-form-and-why">Map form and why</a>).</p>
 <p>The cycle closes the compressor with these three alone. With <span class="math notranslate nohighlight">\(V\)</span> the
 displacement per revolution, <span class="math notranslate nohighlight">\(\rho_\mathrm{in}\)</span> and
 <span class="math notranslate nohighlight">\(h_\mathrm{in}\)</span> the density and enthalpy at the compressor inlet, and
@@ -312,20 +313,20 @@ compressor. When the heat loss is large (<span class="math notranslate nohighlig
 <span class="math notranslate nohighlight">\(E_\mathrm{cmp}\)</span> is the power at the <strong>inverter input</strong>: the maps were
 fitted on the power of compressor and inverter together, and the library has
 no separate drive model (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>).</p>
-<figure class="align-default" id="id2">
+<figure class="align-default" id="id1">
 <img alt="Flow diagram from the cycle state through the three maps to the mass flow, electrical input, heat loss, discharge enthalpy and COP." src="../_images/cycle_use.svg" />
 <figcaption>
 <p><span class="caption-text">How the cycle uses the three maps at the operating point the solver
-tries. The maps are evaluated at its <span class="math notranslate nohighlight">\(r_p\)</span>, <span class="math notranslate nohighlight">\(N\)</span> and
-<span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> (<span class="math notranslate nohighlight">\(f_{loss}\)</span> at <span class="math notranslate nohighlight">\(r_p\)</span> and <span class="math notranslate nohighlight">\(N\)</span>).
+tries. <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span> are evaluated at its
+<span class="math notranslate nohighlight">\(r_p\)</span> and <span class="math notranslate nohighlight">\(N\)</span>, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> at its isentropic work
+<span class="math notranslate nohighlight">\(w\)</span>, its discharge pressure <span class="math notranslate nohighlight">\(p_c\)</span> and <span class="math notranslate nohighlight">\(N\)</span>.
 The speed <span class="math notranslate nohighlight">\(N\)</span> is changed until the duty meets the request;
-<span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> and the condensing temperature come from the
-heat-exchanger closure, which is not drawn. The figure writes the
-pressure ratio as PR, <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> as <span class="math notranslate nohighlight">\(T_e\)</span>, the
+the evaporating and condensing temperatures, <span class="math notranslate nohighlight">\(T_e\)</span> and
+<span class="math notranslate nohighlight">\(T_c\)</span>, come from the heat-exchanger closure, which is not drawn.
+The figure writes the pressure ratio as PR, the
 compressor inlet, discharge and isentropic-discharge states as 1, 2 and
-2s, and the expansion-valve inlet as 3; <span class="math notranslate nohighlight">\(T_c\)</span> and <span class="math notranslate nohighlight">\(p_c\)</span> are
-the condensing temperature and pressure, and <span class="math notranslate nohighlight">\(E_\mathrm{aux}\)</span> the
-fan and pump power.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
+2s, and the expansion-valve inlet as 3; <span class="math notranslate nohighlight">\(E_\mathrm{aux}\)</span> is the
+fan and pump power.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
@@ -356,78 +357,78 @@ f_{loss} = 1 - \frac{\dot m\,(h_\mathrm{out} - h_\mathrm{in})}{W}\]</div>
 compressor and inverter, and <span class="math notranslate nohighlight">\(h_\mathrm{out}\)</span> from the measured
 discharge temperature. The values of <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>
 agree with the author’s tabulated ones to 0.005 and 0.008. Each map is then
-fitted to the 134 values by least squares; the 10-fold cross-validated RMSE
-is 0.0080 for <span class="math notranslate nohighlight">\(\eta_v\)</span>, 0.0221 for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and 0.0129 for
-<span class="math notranslate nohighlight">\(f_{loss}\)</span>, in units of efficiency
+fitted to the 134 values by least squares. At a test condition left out of the
+fit the RMSE is 0.0171 for <span class="math notranslate nohighlight">\(\eta_v\)</span>, 0.0245 for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and
+0.0123 for <span class="math notranslate nohighlight">\(f_{loss}\)</span>, in units of efficiency
 (<a class="reference internal" href="../validation/compressor-maps.html#compressor-maps-fit"><span class="std std-ref">Fit of the maps to the 134 points (coefficients.json)</span></a>).</p>
 <p>The result is the coefficient set named by <code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span> <span class="pre">=</span>
-<span class="pre">&quot;ossorio-r290-2026-11-30&quot;</span></code>. Its data, fit, scores and figures are kept in
-the coefficient archive <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>30/</span></code>
+<span class="pre">&quot;ossorio-r290-2027-01-01&quot;</span></code>. Its data, fit, scores and figures are kept in
+the coefficient archive <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2027-<wbr class="in-text"/>01-<wbr class="in-text"/>01/</span></code>
 (see <a class="reference internal" href="#code-and-data">Code and data</a>), and the constants in the library module are emitted
 from it.</p>
-<figure class="align-default" id="id3">
-<img alt="Flow diagram from the 134 measured test points through CoolProp and per-point efficiencies to the three fitted maps." src="../_images/map_pipeline.svg" />
+<figure class="align-default" id="id2">
+<img alt="Nine panels with the overall efficiency, the volumetric efficiency and the heat-loss share over the pressure ratio at 30, 70 and 110 rev/s: the fitted maps as lines and the measured points coloured by evaporating temperature." src="../_images/map_slices.png" />
 <figcaption>
-<p><span class="caption-text">How the 134 measured points become the maps. Upper rows: measured mass
-flow, power and speed, with the CoolProp states from the measured
-temperatures, give the three quantities of each point (the fit
-targets). Lower rows: the measured evaporating and condensing
-temperatures and the speed give the terms <span class="math notranslate nohighlight">\(r_p\)</span> and
-<span class="math notranslate nohighlight">\(\ln r_p\)</span>, <span class="math notranslate nohighlight">\(N\)</span> [rev/⁠s] and <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> [°C] (the
-axes). Least squares joins the two. The figure writes the pressure ratio
-as PR and <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> as <span class="math notranslate nohighlight">\(T_e\)</span>.</span><a class="headerlink" href="#id3" title="Link to this image">#</a></p>
+<p><span class="caption-text">The maps against the measured points at 30, 70 and 110 rev/⁠s. The colour is
+the evaporating temperature <span class="math notranslate nohighlight">\(T_e\)</span>. <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> has one curve for
+each of three evaporating temperatures, drawn for R290 and dotted outside
+the data; <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span> have one curve for all of them.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="map-form-and-why">
 <h2>Map form and why<a class="headerlink" href="#map-form-and-why" title="Link to this heading">#</a></h2>
-<p>With the speed <span class="math notranslate nohighlight">\(N\)</span> in rev/⁠s and the evaporating saturation temperature
-<span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> in °C, each map is a polynomial with coefficients of
-its own, <span class="math notranslate nohighlight">\(c_0 \ldots c_6\)</span> for <span class="math notranslate nohighlight">\(\eta_v\)</span>, <span class="math notranslate nohighlight">\(c_0 \ldots c_7\)</span> for
-<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(c_0 \ldots c_5\)</span> for <span class="math notranslate nohighlight">\(f_{loss}\)</span>. With
-<span class="math notranslate nohighlight">\(l = \ln r_p\)</span>:</p>
+<p>The maps have ten constants <span class="math notranslate nohighlight">\(c\)</span> in all. With <span class="math notranslate nohighlight">\(n = N / (60\ \mathrm{rev/s})\)</span>:</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[ \begin{align}\begin{aligned}\eta_v = c_0 + c_1 r_p + c_2 r_p^2
-    + c_3 N + c_4 N^2 + c_5\, r_p N + c_6\, T_\mathrm{evap}\\\eta_{ov} = c_0 + c_1 l + c_2 l^2 + c_3 l^3
-    + c_4 N + c_5 N^2 + c_6\, l N + c_7\, T_\mathrm{evap}\\f_{loss} = c_0 + c_1 r_p + c_2 r_p^2
-    + c_3 N + c_4 N^2 + c_5\, r_p N\end{aligned}\end{align} \]</div>
+\[ \begin{align}\begin{aligned}\eta_{ov} = \frac{w}{c_0\, w + c_1\, p_c + c_2\, p_c / n + c_3\, n^2}\\\eta_v = c_0 + c_1\, r_p + c_2\, r_p / n\\f_{loss} = c_0 + c_1\, r_p + c_2\, r_p / n\end{aligned}\end{align} \]</div>
 </div>
-<p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is cubic in <span class="math notranslate nohighlight">\(\ln r_p\)</span> because the measured overall
-efficiency rises steeply at low pressure ratios and falls slowly at high ones;
-a quadratic in <span class="math notranslate nohighlight">\(r_p\)</span> leaves an error that leans with the pressure ratio.
-<span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span> need no logarithm: the quadratic in
-<span class="math notranslate nohighlight">\(r_p\)</span> does as well or better with one term fewer
-(<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>, “The maps”). Which basis a map uses is
-recorded with its coefficients (<code class="docutils literal notranslate"><span class="pre">MAP_TERMS</span></code>).</p>
-<p><span class="math notranslate nohighlight">\(N\)</span> and <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> enter as they are, with no reference
-speed and no scale: the speed is absolute, and nothing is read relative to the
-rated speed of a machine. Writing the maps for <span class="math notranslate nohighlight">\(N/70\)</span> or
-<span class="math notranslate nohighlight">\(T_\mathrm{evap}/10\)</span> would change only the coefficients, not the fitted
-function. The axes were chosen among four candidates scored against the
-134 points (<a class="reference external" href="https://github.com/bet-lab/TMHP/issues/218">#218</a>;
-<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>, “The comparison that chose the axes”).</p>
-<p>The evaporating temperature is in <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> because
-the measurements depend on it. At one pressure ratio and speed, the measured
-<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(\eta_v\)</span> differ with <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span>, and a
-map without the term leaves a residual that follows <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span>.
-Adding the term lowers the 10-fold cross-validated RMSE from 0.034 to 0.022
-for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and from 0.015 to 0.008 for <span class="math notranslate nohighlight">\(\eta_v\)</span>. The effect is
-not small: at <span class="math notranslate nohighlight">\(r_p\)</span> = 3 and 70 rev/⁠s the map’s <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>
-rises from 0.62 to 0.69 between <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> = −10 and 15 °C. The
-correlation of Ossorio et al. (2024), evaluated at the same condition from its
-published coefficients, rises from 0.60 to 0.70. <span class="math notranslate nohighlight">\(f_{loss}\)</span> has no such
-dependence: a <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> term changes its error by 0.0001, so it
-is left out.</p>
+<p>Each map has constants of its own. <span class="math notranslate nohighlight">\(p_c\)</span> is the discharge pressure in bar,
+and <span class="math notranslate nohighlight">\(w\)</span> is the work an isentropic compression of 1 m³ of suction gas takes:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[w = \rho_\mathrm{in}\,(h_{\mathrm{out},s} - h_\mathrm{in})\]</div>
+</div>
+<p>It is an energy per volume and has the unit of a pressure (1 bar = 100 kJ/⁠m³).</p>
+<p><strong>The overall efficiency is written as an input.</strong> <span class="math notranslate nohighlight">\(w / \eta_{ov}\)</span> is the
+electrical input per 1 m³ of suction gas, and the lower line of the fraction is
+that input as a sum of four terms. One term is proportional to <span class="math notranslate nohighlight">\(w\)</span>: with
+it alone <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> would be the same everywhere. The others are not: where
+the gas takes little work, at a low pressure ratio, they weigh more and
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> falls; the term in <span class="math notranslate nohighlight">\(1/n\)</span> grows towards low speed and the
+one in <span class="math notranslate nohighlight">\(n^2\)</span> towards high speed. Four constants are enough for that.
+The polynomial the library used before needed eight, and its error at a left-out
+condition and on other compressors was larger
+(<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>, “The comparison that chose the form”).</p>
+<p><strong>The pressures of the machine enter, not only their ratio.</strong> Two operating
+points with the same <span class="math notranslate nohighlight">\(r_p\)</span> and <span class="math notranslate nohighlight">\(N\)</span> have different <span class="math notranslate nohighlight">\(w\)</span> and
+<span class="math notranslate nohighlight">\(p_c\)</span> when the evaporating temperature or the refrigerant differs. At
+<span class="math notranslate nohighlight">\(r_p\)</span> = 3 and 70 rev/⁠s the map’s <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> for R290 rises from
+0.64 to 0.68 between <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> = −10 and 15 °C. The correlation of
+Ossorio et al. (2024), evaluated at the same condition from its published
+coefficients, rises from 0.60 to 0.70. At <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> = 0 °C the map
+gives R290 0.66 and R32 0.73. The map has no term in the temperature itself:
+adding one does not lower the error at a left-out condition.</p>
+<p><span class="math notranslate nohighlight">\(\eta_v\)</span> <strong>and</strong> <span class="math notranslate nohighlight">\(f_{loss}\)</span> <strong>stay simple.</strong> They depend on
+<span class="math notranslate nohighlight">\(r_p\)</span> and <span class="math notranslate nohighlight">\(N\)</span> alone. The measured <span class="math notranslate nohighlight">\(\eta_v\)</span> also rises with the
+evaporating temperature, which the figure above shows, and leaving that out
+doubles its error on this compressor, from 0.008 to 0.017. The COP at a given duty hardly
+changes with it, because the speed makes up for the flow, and on other
+compressors the error stays as it was.</p>
+<p>The speed is absolute: nothing is read relative to the rated speed of a machine.
+The 60 rev/⁠s only makes <span class="math notranslate nohighlight">\(n\)</span> close to one. Another value would change the
+constants and not the fitted function.</p>
 </section>
 <section id="interactive-map-explorer">
 <h2>Interactive map explorer<a class="headerlink" href="#interactive-map-explorer" title="Link to this heading">#</a></h2>
-<p>Move the evaporating-temperature slider and watch <span class="math notranslate nohighlight">\(\eta_v\)</span> and
-<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> shift while <span class="math notranslate nohighlight">\(f_{loss}\)</span> stays put, then compare the
+<p>Move the evaporating-temperature slider and watch <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> shift while
+<span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span> stay put, and change the refrigerant between
+R290 and R32. With R290 you can compare the
 maps with the measured points whose evaporating temperature lies within
 ±2.5 K of the slider, drawn at their measured coordinates (pointing at one, or
 tapping it, gives its residual against the map at its own temperature); the
-region outside the measured data is marked. The numbers shown are the raw map
+region outside the measured data is marked. <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is drawn for a
+suction superheat of 5 K, the default of the models. The numbers shown are the raw map
 values, before the range rule of the cycle (<a class="reference internal" href="#limits">Limits</a>) is applied.</p>
 <style>
     .cmw-root {
@@ -714,13 +715,6 @@ values, before the range rule of the cycle (<a class="reference internal" href="
         stroke-opacity: 0.75;
     }
 
-    .cmw-ref {
-        stroke: var(--cmw-fg);
-        stroke-opacity: 0.6;
-        stroke-width: 1.2;
-        stroke-dasharray: 1.5 3;
-    }
-
     .cmw-cross-line {
         stroke: var(--cmw-fg);
         stroke-opacity: 0.45;
@@ -781,11 +775,6 @@ values, before the range rule of the cycle (<a class="reference internal" href="
         margin: 4px 0 0;
     }
 
-    .cmw-panel-note {
-        font-size: 0.78em;
-        color: var(--cmw-muted);
-    }
-
     /* The curves' values at the pressure ratio read. The row is there before a reading, so the drawing does not move. */
     .cmw-values {
         display: grid;
@@ -832,10 +821,6 @@ values, before the range rule of the cycle (<a class="reference internal" href="
     .cmw-leg-label {
         font-weight: 600;
         color: var(--cmw-fg);
-    }
-
-    .cmw-leg-note {
-        flex-basis: 100%;
     }
 
     .cmw-cb-rect {
@@ -1006,7 +991,7 @@ values, before the range rule of the cycle (<a class="reference internal" href="
             ]);
             if (!response.ok) throw new Error("HTTP " + response.status);
             const data = await response.json();
-            if (data.schema !== 2) throw new Error("unexpected schema " + data.schema);
+            if (data.schema !== 3) throw new Error("unexpected schema " + data.schema);
             widget.mount(root, data);
         } catch (err) {
             root.innerHTML = "";
@@ -1029,24 +1014,28 @@ there, and the result only carries the flag <code class="docutils literal notran
 (<a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>). The flag is common at ordinary operating
 points, because the default speed floor is 15 rev/⁠s and the ceiling 120 rev/⁠s
 or more: part load below 30 rev/⁠s and full load above 110 rev/⁠s are outside
-the data.</p>
+the data. Towards low speed the maps fall fast and no measurement supports them
+there: at <span class="math notranslate nohighlight">\(r_p\)</span> = 3 and <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> = 0 °C the map’s
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> for R290 is 0.60 at 30 and 0.46 at 15 rev/⁠s. Against certified
+part-load data the modelled COP is too low there
+(<a class="reference internal" href="../validation/compressor-maps.html#compressor-maps-low-speed"><span class="std std-ref">speeds outside the data</span></a>).</p>
 <p><strong>Range rule of the cycle.</strong> Each evaluated quantity must lie in its range:
 <span class="math notranslate nohighlight">\(\eta_v &gt; 0\)</span>, <span class="math notranslate nohighlight">\(0 &lt; \eta_{ov} \le 1\)</span> and
 <span class="math notranslate nohighlight">\(0 \le f_{loss} &lt; 1\)</span>, all finite. A value outside makes the operating
 point infeasible (<code class="docutils literal notranslate"><span class="pre">InvalidCompressorEfficiency</span></code>); nothing is clipped.
-<span class="math notranslate nohighlight">\(\eta_v\)</span> has no upper bound: it is a measured ratio, and the default
-map passes one at a low pressure ratio and a warm evaporator (1.008 at
-<span class="math notranslate nohighlight">\(r_p\)</span> = 1.5, <span class="math notranslate nohighlight">\(T_\mathrm{evap}\)</span> = 20 °C and 70 rev/⁠s), where it is
-used as it is.</p>
+<span class="math notranslate nohighlight">\(\eta_v\)</span> has no upper bound: it is a measured ratio, and eight of the 134
+measured points lie above one. The default map stays below one at every pressure
+ratio and speed; a scale can take it higher.</p>
 <p><strong>One compressor for every machine.</strong> The maps describe one R290 scroll, and
 every default machine gets them, whatever its refrigerant, compressor type and
-capacity. The refrigerant enters through the fluid properties, not through the
-efficiencies. Applied without calibration, the defaults give a COP bias of
-+1.1 % for the ten scored air-to-water units (ASHPB) and −11.9 % for the five
+capacity. No constant depends on the refrigerant. It enters through the fluid
+properties: those of the cycle, and the <span class="math notranslate nohighlight">\(w\)</span> and <span class="math notranslate nohighlight">\(p_c\)</span> that
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> reads. Applied without calibration, the defaults give a COP bias of
++1.7 % for the ten scored air-to-water units (ASHPB) and −3.8 % for the five
 scored air-to-air units (ASHP), all rated to EN 14511, whose test conditions
 are in EN 14511-⁠2 (CEN, 2022a); see <a class="reference internal" href="../validation/index.html"><span class="doc">Validation</span></a>. The ASHPB mean
-is close because two errors offset: the COP runs low where the outdoor coil
-frosts and high in warm, humid air. Two air-to-air units rated to
+is close because errors offset: the machines without vapour injection run high
+and those with it low. Two air-to-air units rated to
 AHRI 210/240 are shown there but not scored. How much of the bias comes from
 the compressor was not separated. The part-load shape is checked separately
 against EN 14825 declarations (CEN, 2022b; <a class="reference internal" href="../validation/part-load.html"><span class="doc">Part-load behaviour</span></a>).
@@ -1057,9 +1046,8 @@ Neither standard is a source of the compressor data.</p>
 <p>A model takes no efficiencies of its own: the maps are the same for every
 machine, and a target machine is followed by scaling them. The constructor
 argument <code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code> takes a
-<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>, with level factors
-for the three quantities and factors that move and stretch the
-<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> map about its peak. <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> finds
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>, with one factor for
+each of the three quantities. <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> finds
 the level factor of <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, from a product’s published
 operating points (<a class="reference internal" href="../tutorials/calibrate-compressor.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrate the compressor to a catalogue</span></a>);
 <a class="reference internal" href="../validation/calibrated.html"><span class="doc">Calibrated parity</span></a> shows how the error changes when it is fitted to
@@ -1097,9 +1085,9 @@ points are in “Appendix 1: Compressor Data ‘scroll-R290’”, PDF pp. 244�
 <li><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr/>compressor_<wbr/>efficiency</span></code></a> — the maps, the data domain, the range
 rule and the scale factors
 (<a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/src/tmhp/compressor_efficiency.py">source</a>).</p></li>
-<li><p><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2026-11-30/README.md">Coefficient archive README</a>
+<li><p><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2027-01-01/README.md">Coefficient archive README</a>
 — the data, the fit, its scores, the figures and how to reproduce them.</p></li>
-<li><p><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2026-11-30/points.csv">points.csv</a>
+<li><p><a class="reference external" href="https://github.com/bet-lab/TMHP/blob/main/validation/coefficients/ossorio-r290-2027-01-01/points.csv">points.csv</a>
 — the 134 measured points with their three quantities, as fitted.</p></li>
 </ul>
 </section>

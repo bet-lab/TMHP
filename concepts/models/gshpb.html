@@ -36,7 +36,7 @@
 <meta name="description" content="The heats a hot-water tank with heat from boreholes. Its capacity and its refrigerant set the size of every other part. The ground answers each load with a lower temperature, so the source is a res..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -328,8 +328,8 @@ with water at 50 °C entering the condenser and at 55 °C leaving it.</p></td>
 </tbody>
 </table>
 </div>
-<p>At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.04: the
-condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.7 °C.</p>
+<p>At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.14: the
+condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.8 °C.</p>
 <p>The default refrigerant is R290, because the machine then charges its tank to the default upper set
 point of 65 °C at full capacity. It ends that charge condensing at 72.0 °C, 3.0 K inside the 75 °C
 limit of R290. A refrigerant with a lower <a class="reference internal" href="../../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a> stops earlier, and
@@ -358,7 +358,7 @@ for R410A, 58.0 °C for R32 and 54.2 °C for R407C.</p>
 <p class="sd-card-text">With the lumped tank a dynamic run charges on past the cut-out at the duty the limit leaves, as an
 inverter unit does (<a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a>). The constructor
 lowers an upper set point above the end of that charge to it, with an <code class="docutils literal notranslate"><span class="pre">OperatingLimitWarning</span></code>: the
-default machine is capped at 62.8 °C for R410A, 62.7 °C for R32 and 58.8 °C for R407C, and the lower
+default machine is capped at 62.6 °C for R410A, 62.6 °C for R32 and 58.7 °C for R407C, and the lower
 set point stays at 55 °C. With <code class="docutils literal notranslate"><span class="pre">ref=&quot;R410A&quot;</span></code> give <code class="docutils literal notranslate"><span class="pre">T_tank_w_upper_bound=62</span></code> or lower.
 <code class="docutils literal notranslate"><span class="pre">T_tank_<wbr class="in-text"/>w_<wbr class="in-text"/>setpoints_<wbr class="in-text"/>requested</span></code> keeps the values you asked for.</p>
 <p class="sd-card-text">The cap is evaluated with the fluid from the ground at <code class="docutils literal notranslate"><span class="pre">Ts</span></code>. Where another limit withholds the
@@ -394,7 +394,7 @@ below it, with <code class="docutils literal notranslate"><span class="pre">capa
 and <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> reports no part-time average: the row is off, with no heat, no power and a NaN COP.
 It has <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_min_speed&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;min&quot;</span></code>, and
 <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code> says how much the machine would have delivered. With liquid at 0 °C and a 35 °C tank the
-default machine delivers 1.90 kW at its lowest speed, so a request of 1 kW is not run.</p>
+default machine delivers 2.00 kW at its lowest speed, so a request of 1 kW is not run.</p>
 <p>A dynamic run does not meet this case: the thermostat asks for <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> whenever it calls, and the
 machine then runs for part of the step.</p>
 </section>

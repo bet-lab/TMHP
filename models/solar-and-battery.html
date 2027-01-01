@@ -37,7 +37,7 @@
 <meta name="description" content="Add a solar thermal collector, or a photovoltaic (PV) array with a battery, to an ASHPB (air-to-water) or a GSHPB. Each variant is a subclass of its base boiler: it takes the base boiler’s argument..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -441,7 +441,7 @@ with outdoor air at 5 °C and a tank that starts at 50 °C. At noon and at
 </span><span data-line="11">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">key</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">kwh</span><span class="p">(</span><span class="n">df</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> kWh&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>The boiler uses 5.20 kWh (<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>). The array produces 5.59 kWh
+<p>The boiler uses 5.25 kWh (<code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code>). The array produces 5.59 kWh
 (<code class="docutils literal notranslate"><span class="pre">E_pv_out</span> <span class="pre">[W]</span></code>), mostly while the heat pump is off: the heat pump runs
 at midnight to charge the cold tank, and during and just after the draws
 at noon and at 19:00. Only 0.20 kWh of the array output goes
@@ -449,14 +449,14 @@ straight to the inverter (<code class="docutils literal notranslate"><span class
 before noon and charges again in the afternoon; it covers the start of
 each draw and is empty before the draw ends. At noon it then gives the
 heat pump the little that the array charges between two runs. The grid
-supplies the remaining 3.41 kWh (<code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code>). There is no grid
+supplies the remaining 3.46 kWh (<code class="docutils literal notranslate"><span class="pre">E_grid_import</span> <span class="pre">[W]</span></code>). There is no grid
 export, so 2.92 kWh of array output is discarded (<code class="docutils literal notranslate"><span class="pre">E_dump</span> <span class="pre">[W]</span></code>).</p>
 <p>A step the heat pump runs part of is split at the run. The array and the
 battery serve the running load for the time it runs, taken as the middle of
 the step; for the rest of the step the array charges the battery. The row
 holds the averages, so one step can both charge and discharge the battery.
 In hourly steps, with the inputs averaged over each hour, the same day sends
-0.18 kWh straight to the inverter and takes 3.34 kWh from the grid. Two things
+0.18 kWh straight to the inverter and takes 3.40 kWh from the grid. Two things
 still differ. The draw spread over an hour changes when the heat pump runs and
 for how long, and the battery then follows the sun and the load of an hour
 instead of five minutes.</p>

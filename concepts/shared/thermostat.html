@@ -37,7 +37,7 @@
 <meta name="description" content="A 15 kW machine on the default 151 L tank fills the 5 K thermostat band in about 3.5 minutes. With any longer step the tank reaches a bound part-way through a step. The three boilers’ analyze_dynam..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -270,7 +270,7 @@ therefore follow the thermostat inside each step, and a row reports what
 the step added up to.</p>
 <section id="inside-one-step">
 <h2>Inside one step<a class="headerlink" href="#inside-one-step" title="Link to this heading">#</a></h2>
-<figure aria-label="The tank cools from 60.8 to 60 °C, the compressor lifts it to 65 °C in 5.4 minutes and stops, and the tank cools again. The row of a 15-minute step reports the same end temperature and the same average heat." class="tmhp-chart" data-chart="run-chart" data-src="../../_static/data/figures/one-step.json?v=7716dfa3" id="thermostat-one-step" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The same quarter hour in two step lengths</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The same quarter hour in two step lengths"><table><thead><tr><th scope="col">Over 15 minutes</th><th scope="col">180 steps of 5 s</th><th scope="col">One step of 900 s</th></tr></thead><tbody><tr><td>Tank at the end [°C]</td><td>60.99</td><td>60.99</td></tr><tr><td>Compressor on [min]</td><td>5.41</td><td>5.41</td></tr><tr><td>Heat to the tank [W]</td><td>5,412</td><td>5,412</td></tr><tr><td>Electricity [W]</td><td>2,717</td><td>2,717</td></tr></tbody></table></div></details><figcaption><p>A quarter hour of the default boiler at 5 °C outdoors with a draw of 3 L/⁠min,
+<figure aria-label="The tank cools from 60.8 to 60 °C, the compressor lifts it to 65 °C in 5.4 minutes and stops, and the tank cools again. The row of a 15-minute step reports the same end temperature and the same average heat." class="tmhp-chart" data-chart="run-chart" data-src="../../_static/data/figures/one-step.json?v=9758c613" id="thermostat-one-step" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The same quarter hour in two step lengths</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The same quarter hour in two step lengths"><table><thead><tr><th scope="col">Over 15 minutes</th><th scope="col">180 steps of 5 s</th><th scope="col">One step of 900 s</th></tr></thead><tbody><tr><td>Tank at the end [°C]</td><td>60.99</td><td>60.99</td></tr><tr><td>Compressor on [min]</td><td>5.41</td><td>5.41</td></tr><tr><td>Heat to the tank [W]</td><td>5,412</td><td>5,412</td></tr><tr><td>Electricity [W]</td><td>2,750</td><td>2,749</td></tr></tbody></table></div></details><figcaption><p>A quarter hour of the default boiler at 5 °C outdoors with a draw of 3 L/⁠min,
 solved in steps of 5 seconds. One step of 15 minutes ends at the same tank
 temperature, and its row holds the average of the heat.</p>
 </figcaption></figure>
@@ -356,7 +356,7 @@ that depends on the step.</p>
 <p class="sd-card-text">With <code class="docutils literal notranslate"><span class="pre">min_on_time_s=1800</span></code>, a 2 h run from 50 °C with no draw (7 °C outdoor air for the ASHPB,
 ground and source water at the default 16 °C) stops the compressor once, in a <code class="docutils literal notranslate"><span class="pre">condensing_limit</span></code>
 stop and not in a <code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> step, with 60, 300 and 600 s steps alike: the default
-R290 GSHPB and WSHPB within 0.1 K of 73.0 °C, an R32 ASHPB within 0.1 K of 63.2 °C. With <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>
+R290 GSHPB and WSHPB within 0.1 K of 72.85 °C, an R32 ASHPB within 0.1 K of 62.9 °C. With <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>
 they stop at 67.99 °C and 57.99 °C, the tank peaking within 0.03 K below the stop.</p>
 </div>
 </details><p>The envelope stop also acts in a <code class="docutils literal notranslate"><span class="pre">&quot;stratified&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;hybrid&quot;</span></code> tank whose coil water is hotter than

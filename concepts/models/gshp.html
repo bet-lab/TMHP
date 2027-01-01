@@ -36,7 +36,7 @@
 <meta name="description" content="A moves heat between a borefield and room air. For a requested heat rate Q_r_iu, positive for cooling and negative for heating, the model finds the refrigerant cycle that fits the loop liquid on on..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -346,8 +346,8 @@ borefield and the indoor airflow are sized from the capacity:</p>
 </div>
 <p>The indoor airflow grows more slowly than the capacity, so a larger machine has a lower
 COP at its rating point. In heating, with brine at 0 °C and a room at 20 °C, the COP is
-3.85 at 4 kW and 3.59 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
-is 5.64 and 5.03.</p>
+4.20 at 4 kW and 3.90 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
+is 6.08 and 5.54.</p>
 <p>A value you give replaces its default. Giving any one of <code class="docutils literal notranslate"><span class="pre">N_1</span></code>, <code class="docutils literal notranslate"><span class="pre">N_2</span></code> and <code class="docutils literal notranslate"><span class="pre">H_b</span></code>
 fixes the borefield, with 1, 1 and 100 m for the others; flow and pump power still
 follow the capacity. The conductance of each exchanger is the capacity over a rating-point
@@ -414,10 +414,10 @@ No standby power is added while the unit is off.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Four requests at the bottom of the range</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The least the speed floor delivers is about 0.96 kW in heating from a 0 °C
-borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-room): 24 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
-smallest airflow, and the COP falls (2.81 against 3.79 at 2 kW).</p>
+<p class="sd-card-text">The least the speed floor delivers is about 0.98 kW in heating from a 0 °C
+borehole wall and 1.14 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
+room): 25 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
+smallest airflow, and the COP falls (2.53 against 3.97 at 2 kW).</p>
 <div class="table-wrapper colwidths-given stack-narrow docutils container" id="gshp-heating-example">
 <table class="stack-narrow docutils align-default" id="gshp-heating-example">
 <caption><span class="caption-text">4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall</span><a class="headerlink" href="#gshp-heating-example" title="Link to this table">#</a></caption>
@@ -453,18 +453,18 @@ smallest airflow, and the COP falls (2.81 against 3.79 at 2 kW).</p>
 <td class="number"><p>0 W</p></td>
 <td class="number"><p>900 W</p></td>
 </tr>
-<tr class="row-even"><td><p>960 W (just above <code class="docutils literal notranslate"><span class="pre">Q_min</span></code>)</p></td>
-<td><p>960 W</p></td>
-<td class="number"><p>343 W</p></td>
-<td><p>2.81</p></td>
-<td class="number"><p>661 W</p></td>
+<tr class="row-even"><td><p>990 W (just above <code class="docutils literal notranslate"><span class="pre">Q_min</span></code>)</p></td>
+<td><p>990 W</p></td>
+<td class="number"><p>392 W</p></td>
+<td><p>2.53</p></td>
+<td class="number"><p>662 W</p></td>
 <td class="number"><p>0 W</p></td>
 </tr>
 <tr class="row-odd"><td><p>2 000 W</p></td>
 <td><p>2 000 W</p></td>
-<td class="number"><p>534 W</p></td>
-<td><p>3.79</p></td>
-<td class="number"><p>1 546 W</p></td>
+<td class="number"><p>510 W</p></td>
+<td><p>3.97</p></td>
+<td class="number"><p>1 568 W</p></td>
 <td class="number"><p>0 W</p></td>
 </tr>
 </tbody>
@@ -500,11 +500,11 @@ continuously at some flow runs there.</p>
 dynamic model of fluid, pipe and grout (<a class="reference internal" href="../shared/ground-response.html"><span class="doc">Ground response</span></a>).
 The dynamics matter for a machine that cycles:
 with 10 min on / 20 min off the fluid entering the heat pump is 3.1 K warmer in
-heating and 4.4 K cooler in cooling than the steady borehole gives
+heating and 4.3 K cooler in cooling than the steady borehole gives
 (<code class="docutils literal notranslate"><span class="pre">borehole_dynamics=False</span></code>).</p>
 <p>The loop liquid is 25 % ethylene glycol by default and is never colder than −8.0 °C, its
-freezing point plus 3 K. The default 4 kW machine has a system COP of 3.56 at nameplate
-from a 0 °C borehole wall, and its liquid leaves at −6.6 °C. A loop of water stops at
+freezing point plus 3 K. The default 4 kW machine has a system COP of 3.87 at nameplate
+from a 0 °C borehole wall, and its liquid leaves at −6.7 °C. A loop of water stops at
 3 °C and is off at that point (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;source_fluid_freezing&quot;</span></code>).
 <a class="reference internal" href="../shared/loop-liquid.html"><span class="doc">Loop liquid</span></a> has the other liquids and shows how the limit
 reduces the duty.</p>

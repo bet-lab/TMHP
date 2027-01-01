@@ -30,13 +30,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/validation/compressor-maps.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="The default compressor efficiencies are three maps of one compressor, version ossorio-r290-2026-11-30( tmhp.compressor_efficiency): a 46 cm³/rev R290 scroll, measured at 134 operating points. The s..." />
+<meta property="og:description" content="The default compressor efficiencies are three maps of one compressor, version ossorio-r290-2027-01-01( tmhp.compressor_efficiency): a 46 cm³/rev R290 scroll, measured at 134 operating points. The m..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
 <meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
-<meta name="description" content="The default compressor efficiencies are three maps of one compressor, version ossorio-r290-2026-11-30( tmhp.compressor_efficiency): a 46 cm³/rev R290 scroll, measured at 134 operating points. The s..." />
+<meta name="description" content="The default compressor efficiencies are three maps of one compressor, version ossorio-r290-2027-01-01( tmhp.compressor_efficiency): a 46 cm³/rev R290 scroll, measured at 134 operating points. The m..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -219,8 +219,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#what-is-modelled-and-where-each-loss-sits">What is modelled, and where each loss sits</a></li>
 <li><a class="reference internal" href="#the-maps">The maps</a></li>
 <li><a class="reference internal" href="#the-data">The data</a></li>
-<li><a class="reference internal" href="#why-the-evaporating-temperature">Why the evaporating temperature</a></li>
-<li><a class="reference internal" href="#the-comparison-that-chose-the-axes">The comparison that chose the axes</a></li>
+<li><a class="reference internal" href="#the-evaporating-temperature-and-the-refrigerant">The evaporating temperature and the refrigerant</a></li>
+<li><a class="reference internal" href="#the-comparison-that-chose-the-form">The comparison that chose the form</a></li>
 <li><a class="reference internal" href="#limits">Limits</a></li>
 <li><a class="reference internal" href="#does-the-map-survive-both-tests">Does the map survive both tests?</a></li>
 </ul>
@@ -260,27 +260,31 @@ data-aria-dark="Switch to auto color mode">
           <section id="compressor-map-fit-and-scores">
 <span id="compressor-efficiency-maps"></span><h1>Compressor map fit and scores<a class="headerlink" href="#compressor-map-fit-and-scores" title="Link to this heading">#</a></h1>
 <p>The default compressor efficiencies are three maps of one compressor, version
-<code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code> (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>): a
-46 cm³/⁠rev R290 scroll, measured at 134 operating points. The same maps serve
-every refrigerant and every compressor; the library has no compressor type to
+<code class="docutils literal notranslate"><span class="pre">ossorio-r290-2027-01-01</span></code> (<a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>): a
+46 cm³/⁠rev R290 scroll, measured at 134 operating points. The maps have ten
+constants in all, and the same ten serve every refrigerant and every
+compressor; the library has no compressor type to
 choose. To model a particular machine, calibrate the maps to its data
 (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>). This page says what the maps are,
-what they were fitted to, how their axes were chosen and where they are weak;
+what they were fitted to, how their form was chosen and where they are weak;
 <a class="reference internal" href="../concepts/compressor-efficiency.html"><span class="doc">How the compressor efficiency maps work</span></a> explains what the cycle takes from
 them, with an interactive explorer.
 The authority for every statement is the archive,
-<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>30/</span></code>, and its README.</p>
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2027-<wbr class="in-text"/>01-<wbr class="in-text"/>01/</span></code>, and its README.</p>
 <div class="warning admonition">
-<p class="admonition-title">Two things to know before the detail</p>
+<p class="admonition-title">Three things to know before the detail</p>
 <ul class="simple">
 <li><p>The maps describe <strong>one</strong> compressor, an R290 scroll. Every default
-machine is given its efficiencies, whatever the refrigerant and the
+machine is given these constants, whatever the refrigerant and the
 compressor of the machine (<a class="reference internal" href="#limits">Limits</a>).</p></li>
-<li><p>Uncalibrated, the defaults run <strong>low</strong> against the ASHP catalogues and
-come close to the ASHPB ones on average: a COP bias of +1.1 % for the
-ASHPB units and −11.9 % for the ASHP units (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>). The ASHPB
-mean is close because two errors offset: the COP runs low where the
-outdoor coil frosts and high in warm, humid air.</p></li>
+<li><p><strong>Below 30 rev/⁠s there are no data</strong>, and the modelled COP at part load
+runs low against certified units: at the +7 °C point of EN 14825 every
+run is below the certified 10th percentile. With the maps before these
+none was (<a class="reference internal" href="#does-the-map-survive-both-tests">Does the map survive both tests?</a>).</p></li>
+<li><p>Uncalibrated, the defaults give a COP bias of +1.7 % for the ASHPB units
+and −3.8 % for the ASHP units against their catalogues (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>).
+Both are balances of errors that go opposite ways, not a match of every
+unit.</p></li>
 </ul>
 </div>
 <section id="what-is-modelled-and-where-each-loss-sits">
@@ -321,75 +325,86 @@ and inverter losses by what is measured outside the compressor.
 model: the inverter loss is the one measured with this compressor. A
 model takes no efficiencies of its own; it can scale the maps
 (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, a <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>:
-level factors for the three quantities and factors that move and stretch the
-<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> map about its peak). The heat-loss share is not tied to the
-overall efficiency: scaling one leaves the other.</p>
+one factor for each of the three quantities). The heat-loss share is not tied to
+the overall efficiency: scaling one leaves the other.</p>
 </section>
 <section id="the-maps">
 <h2>The maps<a class="headerlink" href="#the-maps" title="Link to this heading">#</a></h2>
-<p>With the pressure ratio <span class="math notranslate nohighlight">\(PR\)</span>, <span class="math notranslate nohighlight">\(l = \ln PR\)</span>, the speed <span class="math notranslate nohighlight">\(N\)</span>
-in rev/⁠s and the evaporating saturation temperature <span class="math notranslate nohighlight">\(T_e\)</span> in °C, both
-as they are (no reference speed, no scale):</p>
+<p>With the pressure ratio <span class="math notranslate nohighlight">\(PR\)</span>, the speed <span class="math notranslate nohighlight">\(N\)</span> in rev/⁠s as
+<span class="math notranslate nohighlight">\(n = N / 60\)</span>, the discharge pressure <span class="math notranslate nohighlight">\(p_c\)</span> in bar and the isentropic
+compression work of 1 m³ of suction gas,
+<span class="math notranslate nohighlight">\(w = \rho_1\,(h_{2s} - h_1)\)</span>, in bar (1 bar = 100 kJ/⁠m³):</p>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[\eta_v = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N,\ T_e]\]</div>
+\[\frac{w}{\eta_{ov}} = c \cdot [w,\ p_c,\ p_c/n,\ n^2]\]</div>
 </div>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[f_{loss} = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N]\]</div>
+\[\eta_v = c \cdot [1,\ PR,\ PR/n]\]</div>
 </div>
 <div class="math-wrapper docutils container">
 <div class="math notranslate nohighlight">
-\[\eta_{ov} = c \cdot [1,\ l,\ l^2,\ l^3,\ N,\ N^2,\ l\,N,\ T_e]\]</div>
+\[f_{loss} = c \cdot [1,\ PR,\ PR/n]\]</div>
 </div>
-<p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is cubic in <span class="math notranslate nohighlight">\(\ln PR\)</span> because the measured overall
-efficiency rises steeply at low pressure ratios and falls slowly at high ones:
-a quadratic in <span class="math notranslate nohighlight">\(PR\)</span> leaves an error that leans with the pressure ratio
-and has 2.3 times the cross-validated error. <span class="math notranslate nohighlight">\(\eta_v\)</span> and
-<span class="math notranslate nohighlight">\(f_{loss}\)</span> need no logarithm: the quadratic in <span class="math notranslate nohighlight">\(PR\)</span> does as well
-or better with one term fewer (cross-validated RMSE 0.0080 against 0.0081 and
-0.0129 against 0.0149 for a cubic in <span class="math notranslate nohighlight">\(\ln PR\)</span>).</p>
-<p>Each map is fitted to the 134 points by least squares. The speed is absolute:
-no quantity is read relative to the rated speed of the machine. The coefficients are in the
-archive’s <code class="docutils literal notranslate"><span class="pre">coefficients.json</span></code>, and the constants of the library module are
-emitted from it.</p>
+<p><span class="math notranslate nohighlight">\(w/\eta_{ov}\)</span> is the electrical input per 1 m³ of suction gas. The map
+therefore gives the input as a sum of four terms, and <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is the
+isentropic work over that sum. The 60 rev/⁠s is a fixed number that makes
+<span class="math notranslate nohighlight">\(n\)</span> close to one: the speed is absolute, and no quantity is read relative
+to the rated speed of the machine.</p>
+<p><span class="math notranslate nohighlight">\(w\)</span> and <span class="math notranslate nohighlight">\(p_c\)</span> are those of the refrigerant in the machine. At one
+pressure ratio and speed <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> therefore differs between
+refrigerants and with the evaporating temperature, with the same four constants.
+<span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span> depend on the pressure ratio and the speed
+alone.</p>
+<p>Each map is fitted to the 134 points by least squares. The equation of
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is linear in its constants; each row is weighted by
+<span class="math notranslate nohighlight">\(\eta_{ov}^2 / w\)</span>, which makes the sum of squares that of the error of
+<span class="math notranslate nohighlight">\(\eta_{ov}\)</span> itself, to first order. The coefficients are in the archive’s
+<code class="docutils literal notranslate"><span class="pre">coefficients.json</span></code>, and the constants of the library module are emitted from it.</p>
 <div class="table-wrapper colwidths-given docutils container" id="compressor-maps-fit">
 <table class="docutils align-default" id="compressor-maps-fit">
 <caption><span class="caption-text">Fit of the maps to the 134 points (<code class="docutils literal notranslate"><span class="pre">coefficients.json</span></code>)</span><a class="headerlink" href="#compressor-maps-fit" title="Link to this table">#</a></caption>
 <colgroup>
-<col style="width: 25.0%" />
-<col style="width: 25.0%" />
-<col style="width: 25.0%" />
-<col style="width: 25.0%" />
+<col style="width: 20.0%" />
+<col style="width: 18.0%" />
+<col style="width: 18.0%" />
+<col style="width: 26.0%" />
+<col style="width: 18.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Map</p></th>
+<th class="head number"><p>Constants</p></th>
 <th class="head number"><p>RMSE</p></th>
-<th class="head number"><p>10-fold CV RMSE</p></th>
+<th class="head number"><p>RMSE at a left-out condition</p></th>
 <th class="head number"><p>Largest error</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\eta_v\)</span></p></td>
-<td class="number"><p>0.0074</p></td>
-<td class="number"><p>0.0080</p></td>
-<td class="number"><p>0.025</p></td>
+<td class="number"><p>3</p></td>
+<td class="number"><p>0.0158</p></td>
+<td class="number"><p>0.0171</p></td>
+<td class="number"><p>0.049</p></td>
 </tr>
 <tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span></p></td>
-<td class="number"><p>0.0206</p></td>
-<td class="number"><p>0.0221</p></td>
-<td class="number"><p>0.075</p></td>
+<td class="number"><p>4</p></td>
+<td class="number"><p>0.0236</p></td>
+<td class="number"><p>0.0245</p></td>
+<td class="number"><p>0.070</p></td>
 </tr>
 <tr class="row-even"><td><p><span class="math notranslate nohighlight">\(f_{loss}\)</span></p></td>
-<td class="number"><p>0.0122</p></td>
-<td class="number"><p>0.0129</p></td>
-<td class="number"><p>0.035</p></td>
+<td class="number"><p>3</p></td>
+<td class="number"><p>0.0118</p></td>
+<td class="number"><p>0.0123</p></td>
+<td class="number"><p>0.036</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Errors are in units of efficiency; the cross-validation leaves out a tenth of
-the points at a time.</p>
+<p>Errors are in units of efficiency. A test condition is one pair of evaporating
+and condensing temperatures; there are 27, all but one measured at five speeds.
+For the error at a left-out condition the maps are fitted without one
+condition and judged at it, for each condition in turn.</p>
 </section>
 <section id="the-data">
 <h2>The data<a class="headerlink" href="#the-data" title="Link to this heading">#</a></h2>
@@ -409,127 +424,169 @@ author’s tabulated values to 0.005 for <span class="math notranslate nohighlig
 Navarro-Peris (2024, Appl. Therm. Eng. 244:122666) were fitted to the same
 tests (133 points). Every input of the fit is committed.</p>
 </section>
-<section id="why-the-evaporating-temperature">
-<h2>Why the evaporating temperature<a class="headerlink" href="#why-the-evaporating-temperature" title="Link to this heading">#</a></h2>
-<p>The measured efficiencies depend on <span class="math notranslate nohighlight">\(T_e\)</span>. At one pressure ratio and
-speed the measured <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(\eta_v\)</span> differ with the
-evaporating temperature, and without the <span class="math notranslate nohighlight">\(T_e\)</span> term the residual
-follows it (<code class="docutils literal notranslate"><span class="pre">figures/te_residuals.png</span></code> of the archive). With the term the
-cross-validated RMSE falls from 0.034 to 0.022 for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and from
-0.015 to 0.008 for <span class="math notranslate nohighlight">\(\eta_v\)</span>.</p>
-<p>The 2024 correlation says the same. Its specific consumption carries
-<span class="math notranslate nohighlight">\((P_c + 6.70)/(P_e + 0.51)\)</span>, which is not the pressure ratio; at a
-pressure ratio of 3 and 70 rev/⁠s its <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> rises from 0.60 to 0.70
-between <span class="math notranslate nohighlight">\(T_e\)</span> = −10 and 15 °C. The map gives 0.62 and 0.69 there.</p>
-<p><span class="math notranslate nohighlight">\(f_{loss}\)</span> does not need the term: one changes its error by 0.0001.</p>
+<section id="the-evaporating-temperature-and-the-refrigerant">
+<span id="why-the-evaporating-temperature"></span><h2>The evaporating temperature and the refrigerant<a class="headerlink" href="#the-evaporating-temperature-and-the-refrigerant" title="Link to this heading">#</a></h2>
+<p>The measured <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> depends on the evaporating temperature
+<span class="math notranslate nohighlight">\(T_e\)</span>: at one pressure ratio and speed it is higher with a warmer
+evaporator. The map follows that without a term in <span class="math notranslate nohighlight">\(T_e\)</span>, because a warmer
+evaporator at the same pressure ratio means a higher discharge pressure and more
+work per 1 m³ of gas, while the term in <span class="math notranslate nohighlight">\(n^2\)</span> stays as it is. At a pressure
+ratio of 3 and 70 rev/⁠s the map gives R290 an <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> of 0.64 at
+<span class="math notranslate nohighlight">\(T_e\)</span> = −10 °C and 0.68 at 15 °C. A term in <span class="math notranslate nohighlight">\(T_e\)</span> does not lower the
+error at a left-out condition (0.0257 with it, 0.0245 without), so there is none.</p>
+<p>The same holds for the refrigerant. At a pressure ratio of 3, 70 rev/⁠s and
+<span class="math notranslate nohighlight">\(T_e\)</span> = 0 °C the map gives R290 0.66 and R32 0.73: R32 has the higher
+pressure and takes more work per 1 m³. That difference follows from the form of
+the map. The R290 data cannot test it; the sets of other compressors below can,
+because they include five other refrigerants.</p>
 </section>
-<section id="the-comparison-that-chose-the-axes">
-<h2>The comparison that chose the axes<a class="headerlink" href="#the-comparison-that-chose-the-axes" title="Link to this heading">#</a></h2>
-<p>Four candidates were compared (<code class="docutils literal notranslate"><span class="pre">comparison/</span></code> of
-<code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21/</span></code>, whose three maps are all cubic in
-<span class="math notranslate nohighlight">\(\ln PR\)</span>): a PR–N quadratic fitted to the 2024 correlations; (a) the
-PR–N form without <span class="math notranslate nohighlight">\(T_e\)</span>; (b) the same form with <span class="math notranslate nohighlight">\(T_e\)</span>, the form
-of the maps; and (c) a PR–N map on the terminal basis with the inverter of
-Ossorio &amp; Navarro-Peris (2023), Eq. 5. Each was scored against the 134 points
-and calibrated to the heating catalogue of the Fujitsu ASYG30LMTA (50 rows) in
-three steps: no calibration, then the level <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span>, then
-<span class="math notranslate nohighlight">\(\lambda_{ov}\)</span> and a shift of the peak (<span class="math notranslate nohighlight">\(\alpha_r\)</span>,
-<span class="math notranslate nohighlight">\(\alpha_N\)</span>). The calibration is not in the library.</p>
+<section id="the-comparison-that-chose-the-form">
+<span id="the-comparison-that-chose-the-axes"></span><h2>The comparison that chose the form<a class="headerlink" href="#the-comparison-that-chose-the-form" title="Link to this heading">#</a></h2>
+<p>Until these maps the library used polynomials with 21 constants: cubic in
+<span class="math notranslate nohighlight">\(\ln PR\)</span> with a term in <span class="math notranslate nohighlight">\(T_e\)</span> for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>, quadratic in
+<span class="math notranslate nohighlight">\(PR\)</span> for the two others, with a term in <span class="math notranslate nohighlight">\(T_e\)</span> for <span class="math notranslate nohighlight">\(\eta_v\)</span>.
+Each form was fitted to the 134 points and judged twice: at the left-out
+conditions, and on 11 sets of one other compressor with one refrigerant (5 sets
+for <span class="math notranslate nohighlight">\(f_{loss}\)</span>), where one level factor is fitted so that only the shape of
+the map is judged. The sets are measurements from AHRI AREP reports 11, 21, 26
+and 39, Cuevas &amp; Lebrun (2009), Ossorio et al. (2019) and Shao et al. (2004):
+scroll and rotary compressors with R32, R410A, R404A, R134a, R22 and R290, none
+with vapour injection.</p>
 <div class="table-wrapper colwidths-given docutils container" id="compressor-maps-axis-candidates">
 <table class="docutils align-default" id="compressor-maps-axis-candidates">
-<caption><span class="caption-text">Candidates for the axes (<code class="docutils literal notranslate"><span class="pre">comparison/scores.json</span></code>)</span><a class="headerlink" href="#compressor-maps-axis-candidates" title="Link to this table">#</a></caption>
+<caption><span class="caption-text">Candidates for the form (<code class="docutils literal notranslate"><span class="pre">comparison.json</span></code>)</span><a class="headerlink" href="#compressor-maps-axis-candidates" title="Link to this table">#</a></caption>
 <colgroup>
-<col style="width: 34.0%" />
-<col style="width: 30.0%" />
-<col style="width: 36.0%" />
+<col style="width: 12.0%" />
+<col style="width: 42.0%" />
+<col style="width: 14.0%" />
+<col style="width: 16.0%" />
+<col style="width: 16.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Candidate</p></th>
-<th class="head"><p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span> RMSE, 134 points (10-fold CV)</p></th>
-<th class="head"><p>Catalogue COP RMSE: none / <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span> / <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span> + shift</p></th>
+<tr class="row-odd"><th class="head"><p>Map</p></th>
+<th class="head"><p>Form</p></th>
+<th class="head number"><p>Constants</p></th>
+<th class="head number"><p>RMSE at a left-out condition</p></th>
+<th class="head"><p>Error on other compressors</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>PR–N quadratic of the 2024 correlations</p></td>
-<td><p>0.290 (inside its grid 0.046)</p></td>
-<td><p>1.228 / 0.979 / 0.695</p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span></p></td>
+<td><p>cubic in <span class="math notranslate nohighlight">\(\ln PR\)</span>, with <span class="math notranslate nohighlight">\(T_e\)</span> (before)</p></td>
+<td class="number"><p>8</p></td>
+<td class="number"><p>0.0255</p></td>
+<td><p>7.06 %</p></td>
 </tr>
-<tr class="row-odd"><td><ol class="loweralpha simple">
-<li><p>PR–N</p></li>
-</ol>
-</td>
-<td><p>0.033 (0.034)</p></td>
-<td><p>1.176 / 0.842 / 0.723</p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span></p></td>
+<td><p>the same without <span class="math notranslate nohighlight">\(T_e\)</span></p></td>
+<td class="number"><p>7</p></td>
+<td class="number"><p>0.0375</p></td>
+<td><p>6.31 %</p></td>
 </tr>
-<tr class="row-even"><td><ol class="loweralpha simple" start="2">
-<li><p>PR–N + <span class="math notranslate nohighlight">\(T_e\)</span>, chosen</p></li>
-</ol>
-</td>
-<td><p>0.021 (0.022)</p></td>
-<td><p>1.142 / 0.812 / 0.696</p></td>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span></p></td>
+<td><p><strong>chosen</strong></p></td>
+<td class="number"><p>4</p></td>
+<td class="number"><p>0.0245</p></td>
+<td><p>5.64 %</p></td>
 </tr>
-<tr class="row-odd"><td><ol class="loweralpha simple" start="3">
-<li><p>terminal + inverter</p></li>
-</ol>
-</td>
-<td><p>0.032 (0.032)</p></td>
-<td><p>1.164 / 0.833 / 0.735</p></td>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span></p></td>
+<td><p>chosen, with a term in <span class="math notranslate nohighlight">\(T_e\)</span></p></td>
+<td class="number"><p>5</p></td>
+<td class="number"><p>0.0257</p></td>
+<td><p>5.38 %</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(\eta_v\)</span></p></td>
+<td><p>quadratic in <span class="math notranslate nohighlight">\(PR\)</span>, with <span class="math notranslate nohighlight">\(T_e\)</span> (before)</p></td>
+<td class="number"><p>7</p></td>
+<td class="number"><p>0.0082</p></td>
+<td><p>4.65 %</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(\eta_v\)</span></p></td>
+<td><p><strong>chosen</strong></p></td>
+<td class="number"><p>3</p></td>
+<td class="number"><p>0.0171</p></td>
+<td><p>4.67 %</p></td>
+</tr>
+<tr class="row-even"><td><p><span class="math notranslate nohighlight">\(f_{loss}\)</span></p></td>
+<td><p>quadratic in <span class="math notranslate nohighlight">\(PR\)</span> (before)</p></td>
+<td class="number"><p>6</p></td>
+<td class="number"><p>0.0131</p></td>
+<td><p>0.0262</p></td>
+</tr>
+<tr class="row-odd"><td><p><span class="math notranslate nohighlight">\(f_{loss}\)</span></p></td>
+<td><p><strong>chosen</strong></p></td>
+<td class="number"><p>3</p></td>
+<td class="number"><p>0.0123</p></td>
+<td><p>0.0268</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The catalogue does not separate the candidates. All four end within 0.04 of
-each other, with the same residual pattern over the outdoor temperature. The
-axes were therefore chosen on the measured compressor, where (b) has the
-smallest error.</p>
-<p>The calibration also lifts <span class="math notranslate nohighlight">\(\lambda_{ov}\)</span> to 1.3–⁠1.7, which puts the
-discharge enthalpy below the isentropic one (<span class="math notranslate nohighlight">\(f_{loss} &gt; 1 - \eta_{ov}\)</span>)
-at 15 or 16 of the 50 rows. An inference, not
-a result of the comparison: a level that high is not a property of a
-compressor, so the calibration takes up gaps that are not the compressor’s
-(conductances, fans, frost and defrost, the power boundary of the catalogue).</p>
+<p>The error on other compressors is the mean over the sets: of the RMS of the
+logarithmic error for <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> and <span class="math notranslate nohighlight">\(\eta_v\)</span>, and of the RMSE for
+<span class="math notranslate nohighlight">\(f_{loss}\)</span>.</p>
+<ul class="simple">
+<li><p><span class="math notranslate nohighlight">\(\eta_{ov}\)</span>: half the constants and a smaller error in both tests. On the
+other compressors the error is smaller for 10 of the 11 sets; the exception is
+the R290 rotary compressor of Ossorio et al. (2019), 2.01 to 3.15 %.</p></li>
+<li><p><span class="math notranslate nohighlight">\(\eta_v\)</span>: the error on the R290 scroll doubles, and that on other
+compressors stays as it was. The COP at a given duty hardly depends on
+<span class="math notranslate nohighlight">\(\eta_v\)</span>, because the speed makes up for it.</p></li>
+<li><p><span class="math notranslate nohighlight">\(f_{loss}\)</span>: the same errors with half the constants.</p></li>
+</ul>
+<p>Every set starts at 30 rev/⁠s or above. The comparison says nothing about lower
+speeds (<a class="reference internal" href="#limits">Limits</a>).</p>
+<p>The earlier choices stay in their archives: why the axes were the pressure
+ratio, the absolute speed and <span class="math notranslate nohighlight">\(T_e\)</span> in <code class="docutils literal notranslate"><span class="pre">comparison/</span></code> of
+<code class="docutils literal notranslate"><span class="pre">ossorio-r290-te-2026-11-21/</span></code>, and why <span class="math notranslate nohighlight">\(\eta_v\)</span> and <span class="math notranslate nohighlight">\(f_{loss}\)</span>
+became quadratic in the README of <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30/</span></code>.</p>
 </section>
 <section id="limits">
 <h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
-<p><strong>One R290 scroll for every machine.</strong> The maps are one compressor’s, and
+<p><strong>One R290 scroll for every machine.</strong> The constants are one compressor’s, and
 they are applied unchanged to every refrigerant, every compressor and every
 capacity: to the rotary and swing compressors of most of the validation set
-and to R32, R410A and R134a as much as to R290. The refrigerant enters
-through the fluid properties, not through the efficiency. Nothing in the
-archive says how far another compressor sits from this one. Injection
-compressors are not modelled.</p>
-<p><strong>Uncalibrated, the defaults run low against the ASHP catalogues.</strong>
-Applied unchanged, the defaults give a COP bias of +1.1 % for the ten
-ASHPB units and −11.9 % for the five ASHP units, low in cooling
-and in heating (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>). The ASHPB mean is a balance, not a
-match: those units run low where the coil frosts and high in warm air, where
-the wet outdoor coil takes latent heat from air at the default relative
-humidity of 0.84. How much of either is the compressor was not separated.</p>
-<p><strong>Over-compression at a low pressure ratio.</strong> A scroll has a built-in volume
-ratio and over-compresses below it, so the maps fall steeply at a low
-pressure ratio: at 70 rev/⁠s and <span class="math notranslate nohighlight">\(T_e\)</span> = 10 °C, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is 0.46
-at a pressure ratio of 1.5 against 0.69 at 4. A rolling-piston rotary has no
-built-in volume ratio (an inference about other machines: the archive holds
-no rotary data). It bears on low-lift operation: cooling in mild weather, and
+and to R32, R410A and R134a as much as to R290. On the other measured
+compressors the shape of the <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> map is off by 5.64 % on average
+and by up to 9.3 %, after one level factor for each. Injection compressors are
+not modelled.</p>
+<p><strong>Uncalibrated, the defaults are right on average and not unit by unit.</strong>
+Applied unchanged, the defaults give a COP bias of +1.7 % for the ten
+ASHPB units and −3.8 % for the five ASHP units (<a class="reference internal" href="index.html"><span class="doc">Validation</span></a>). Neither is a
+match: the ASHPB units without injection run high and those with injection low,
+and the ASHP units run low in cooling and come out even in heating, where
+−15 °C reads high and −5 and 0 °C low. How much of either is the compressor was
+not separated.</p>
+<p><strong>Low pressure ratios.</strong> A scroll has a built-in volume
+ratio and over-compresses below it, and the maps fall towards a low
+pressure ratio: at 70 rev/⁠s and <span class="math notranslate nohighlight">\(T_e\)</span> = 10 °C, <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> of R290 is 0.50
+at a pressure ratio of 1.5 against 0.67 at 4. A rolling-piston rotary has no
+built-in volume ratio (an inference about other machines: this archive’s fit
+holds no rotary data). It bears on low-lift operation: cooling in mild weather, and
 low flow temperatures in mild weather.</p>
-<p><strong>Outside 30–⁠110 rev/⁠s the maps are extrapolated.</strong> The default speed floor is
+<p id="compressor-maps-low-speed"><strong>Outside 30–⁠110 rev/⁠s the maps are extrapolated.</strong> The default speed floor is
 15 rev/⁠s and the ceiling 120 rev/⁠s or more, so part load below 30 rev/⁠s and
 full load in cold weather above 110 rev/⁠s lie outside the data. The speed
-terms, a quadratic in <span class="math notranslate nohighlight">\(n\)</span>, are followed as they are, and
-<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> is set. At a pressure ratio of 3 and
-<span class="math notranslate nohighlight">\(T_e\)</span> = 0 °C the map’s <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> is 0.649 at 70 rev/⁠s, 0.616 at
-30 and 0.582 at 15 rev/⁠s, and 0.598 at 110 and 0.572 at 120 rev/⁠s. In a
+terms are followed as they are, and
+<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code> is set. Towards low speed <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> falls
+faster and faster, because one term grows with <span class="math notranslate nohighlight">\(1/n\)</span>. At a pressure ratio of 3 and
+<span class="math notranslate nohighlight">\(T_e\)</span> = 0 °C the map’s <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> for R290 is 0.664 at 70 rev/⁠s, 0.599 at
+30 and 0.456 at 15 rev/⁠s, and 0.592 at 110 and 0.567 at 120 rev/⁠s. The maps
+before these gave 0.616 at 30 and 0.582 at 15 rev/⁠s. In a
 machine, with frost left out, the default 9 kW R32 ASHPB at −7 °C
-outdoor air and 45 °C leaving water has a COP of 2.72 at full load, 2.74 at
-75 % load and 2.42 at its lowest step (20 % of the nameplate); at +7 °C and
-35 °C it has 4.66, 4.74 and 4.56 (31 %), with the wet outdoor coil at 84 %
-outdoor humidity (2.64, 2.69 and 2.41; 4.35, 4.48 and 4.56 with the dry coil).
+outdoor air and 45 °C leaving water has a COP of 2.96 at full load, 3.00 at
+75 % load and 2.18 at its lowest step (20 % of the nameplate); at +7 °C and
+35 °C it has 5.06, 5.01 and 3.97 (32 %).
 The lowest step is the most efficient operating point at the speed floor
 (<code class="xref py py-func docutils literal notranslate"><span class="pre">validation.<wbr class="in-text"/>floor.<wbr class="in-text"/>at_<wbr class="in-text"/>lowest_<wbr class="in-text"/>step()</span></code>).</p>
-<p><strong>The volumetric map passes one</strong> at a low pressure ratio and a warm
-evaporator (1.008 at a pressure ratio of 1.5, <span class="math notranslate nohighlight">\(T_e\)</span> = 20 °C and
-70 rev/⁠s). It is used as it is: <span class="math notranslate nohighlight">\(\eta_v\)</span> is a measured ratio with no
-upper bound.</p>
+<p>No measurement behind this page says which of the two is nearer below
+30 rev/⁠s: the lowest speed in every compressor set at hand is 30 rev/⁠s or
+more. Fitted without the 30 rev/⁠s rows, the present form reads 0.049 low at
+30 rev/⁠s and the earlier one 0.038 high. The certified part-load COP speaks
+against the present maps there (next section). Where part load decides the
+result, calibrate on part-load points of the machine, or compare with its
+certificate. The choice to follow the maps as they are is recorded in
+<a class="reference external" href="https://github.com/bet-lab/TMHP/issues/442">#442</a>.</p>
 </section>
 <section id="does-the-map-survive-both-tests">
 <h2>Does the map survive both tests?<a class="headerlink" href="#does-the-map-survive-both-tests" title="Link to this heading">#</a></h2>
@@ -573,11 +630,11 @@ application. <strong>(c)</strong> Both requirements at once.</span><a class="hea
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">defaults</span></code></p></td>
-<td><p>what TMHP uses by default: the maps <code class="docutils literal notranslate"><span class="pre">ossorio-<wbr class="in-cell"/>r290-<wbr class="in-cell"/>2026-<wbr class="in-cell"/>11-30</span></code>, the
+<td><p>what TMHP uses by default: the maps <code class="docutils literal notranslate"><span class="pre">ossorio-<wbr class="in-cell"/>r290-<wbr class="in-cell"/>2027-<wbr class="in-cell"/>01-01</span></code>, the
 same for every unit</p></td>
-<td><p>6.3 %</p></td>
-<td><p>+1.1 %</p></td>
-<td><p>733</p></td>
+<td><p>6.0 %</p></td>
+<td><p>+1.7 %</p></td>
+<td><p>742</p></td>
 </tr>
 </tbody>
 </table>
@@ -586,55 +643,63 @@ same for every unit</p></td>
 catalogues, shown but not scored, enter no headline statistic. The row is the
 ASHPB row of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a>: one compressor description on all ten units. A
 point at which the model cannot deliver the catalogue’s duty, or does not
-run, is not evaluated: of the 153 points of the ten units, 129 are evaluated
+run, is not evaluated: of the 153 points of the ten units, 138 are evaluated
 with the defaults. The row includes the ASHPB frost and defrost adjustment
 (<a class="reference internal" href="../concepts/shared/frost.html#ashpb-frost"><span class="std std-ref">ASHPB: charging a tank under frost</span></a>).</p>
-<p><strong>The compressor description carries most of the model.</strong> The default maps
-come to 6.34 % with a +1.07 % bias. The case for these maps is the
-compressor-level evidence of the previous subsections; this table neither
-adds to it nor takes from it.</p>
-<p><strong>The shape passes.</strong> Across fifteen combinations of capacity, refrigerant
+<p><strong>The catalogues speak for the maps, the certificates against them.</strong> The default
+maps come to 5.99 % with a +1.69 % bias on the catalogues, against 6.34 % with the maps
+before these, and a fit of one factor to a catalogue leaves a smaller error at
+the points it did not see (<a class="reference internal" href="calibrated.html"><span class="doc">Calibrated parity</span></a>). On the certified trajectory the
+present maps do worse than the earlier ones: 45 of the 120 points of the thirty
+runs lie inside the certified band against 90, and 16 runs pass the gradient
+criterion against all 30. Part load below 30 rev/⁠s, where the maps have no data, is
+what differs (<a class="reference internal" href="#limits">Limits</a>).</p>
+<p><strong>The shape passes in 16 of the thirty runs.</strong> Across fifteen combinations of capacity, refrigerant
 and sizing ratio the modelled COP rises at every step A → D in all fifteen
 runs of each application (96.9 % of the 9,062 certified low-temperature
-records and 98.7 % of the 9,044 medium-temperature ones do the same), and the
-A-to-D gradient lands inside the certified p10–p90 in all thirty runs: median
-2.45 modelled against 2.63 certified for the low-temperature application and
-2.92 against 2.86 for the medium-temperature one. Frost lowers point A and so
-steepens both; without it the two medians are 2.13 and 2.57. The gradient
+records and 98.7 % of the 9,044 medium-temperature ones do the same). The
+A-to-D gradient lands inside the certified p10–p90 in all 15 medium-temperature
+runs and in one of the 15 low-temperature runs; the other 14 rise too little.
+The median is 1.98 modelled against 2.63 certified for the low-temperature application and
+2.38 against 2.86 for the medium-temperature one. Frost lowers point A and so
+steepens both; without it the two medians are 1.74 and 2.09. The gradient
 criterion is not a sharp one: a compressor description with no speed
 dependence at all, its efficiencies frozen at their rated point, met it in
 every run, so a pass does not show that the compressor’s dependence on speed
 is right.</p>
-<p><strong>The level passes in none of the thirty runs.</strong> In every run point B
-is below the certified 10th percentile, by 0.11 to 0.32 in COP for the low-temperature
-application and by 0.02 to 0.26 for the medium-temperature one; no other point of any
-run is outside the band. Two things lower point B, at +2 °C outdoor. The frost
-correction weighs most there (see the frost paragraph below). And the outdoor coil is at
+<p><strong>The level passes in none of the thirty runs.</strong> Point A is inside the certified
+band in every run, and points B and C are below the certified 10th percentile in
+every run: in COP by 0.07 to 0.59 at B and 0.39 to 0.56 at C for the low-temperature
+application, and by 0.06 to 0.48 and 0.14 to 0.32 for the medium-temperature one.
+Point D is below it in 12 low-temperature and 3 medium-temperature runs, by at most
+0.15. Three things lower these points. The compressor turns below 30 rev/⁠s at all
+of them, where the <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> of the maps falls without data behind it. The frost
+correction weighs most at point B, at +2 °C outdoor (see the frost paragraph below). And
+the outdoor coil is at
 the smallest approach the superheat of the suction admits, 5.5 K
 (<a class="reference internal" href="../concepts/cycle-architecture.html#fixed-superheat"><span class="std std-ref">Superheat and subcooling</span></a>): the evaporating temperature does not rise further as the duty
 falls, although part of the coil area is then unused. The coil is at that approach at
-all four points of every run. Read as percentiles of the certified population, the R32 9 kW low-temperature trajectory (design load two thirds of the nameplate) sits at the 46 /
-5 / 18 / 27th percentile at points A / B / C / D, and the medium-temperature one at 39 /
-4 / 42 / 52. Nothing was adjusted to improve this count.</p>
+all four points of every run. Read as percentiles of the certified population, the R32 9 kW low-temperature trajectory (design load two thirds of the nameplate) sits at the 85 /
+6 / 2 / 9th percentile at points A / B / C / D, and the medium-temperature one at 75 /
+4 / 7 / 13. Nothing was adjusted to improve this count.</p>
 <p>The part-load points are the ones the compressor runs slowly at. At A it
-turns at 42 to 61 rev/⁠s; at B at 20 to 29, below the 30 rev/⁠s where the data
-of the maps start, in all 30 runs; at C and D at 15 to 16, the speed floor
+turns at 42 to 62 rev/⁠s; at B at 20 to 29, below the 30 rev/⁠s where the data
+of the maps start, in all 30 runs; at C and D at 15.5 to 15.7, next to the speed floor
 (the unit at its lowest step: both points ask for less than it delivers there). The
 level at B, C and D therefore rests on the maps followed below their data
 (<a class="reference internal" href="#limits">Limits</a>).</p>
 <p>Certified COP is measured with defrost, and what the model does about frost
-decides this criterion as much as the compressor does. Without any adjustment
-the same R32 trajectories sit at 92 / 53 / 18 / 27 and 86 / 70 / 42 / 52,
-and eleven of the 15 low-temperature runs and one of the 15
-medium-temperature runs are above the 90th percentile at point A, the only point outside
-the band; the other 18 runs pass. With the EnergyPlus adjustment at its estimated coil
+moves points A and B. Without any adjustment
+the same R32 trajectories sit at 94 / 27 / 2 / 9 and 94 / 36 / 7 / 13:
+all 15 low-temperature runs and 12 of the 15 medium-temperature runs are then above
+the 90th percentile at point A, point B is below the 10th in 11 of the thirty, and no
+run passes. With the EnergyPlus adjustment at its estimated coil
 temperature (<code class="docutils literal notranslate"><span class="pre">coil_<wbr class="in-text"/>temperature=<wbr class="in-text"/>&quot;correlation&quot;</span></code>: from the outdoor air alone, whatever
-the load) point B is below the 10th percentile in all 30 runs, no
+the load) points B and C are below the 10th percentile in all 30 runs, no
 run passing. The adjustment is evaluated at the evaporating temperature of
 the operating point (<a class="reference internal" href="../concepts/shared/frost.html#ashp-frost-coil"><span class="std std-ref">the coil temperature</span></a>; no
-constant added): point A keeps 0.89 of the correlation’s correction
-and point B 0.75 to 0.76 of it, and point B is below the 10th percentile in
-all 30 runs too.</p>
+constant added): point A keeps 0.88 to 0.90 of the correlation’s correction
+and point B 0.71 to 0.73 of it.</p>
 <p>Reproduce both halves with:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">en14825_seasonal_trend</span><span class="o">.</span><span class="n">air_to_water</span> <span class="o">--</span><span class="n">jobs</span> <span class="mi">6</span>
 </span><span data-line="2"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">scripts</span><span class="o">.</span><span class="n">validation</span><span class="o">.</span><span class="n">en14825_verdict_figure</span>

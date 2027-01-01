@@ -37,7 +37,7 @@
 <meta name="description" content="One argument, ref, changes the refrigerant of a model. The defaults that depend on the fluid follow it: the displacement of the compressor, its rated speed and the limits of the operating range. Th..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -266,10 +266,10 @@ TMHP runs, how hot each can make the water, and what one operating point looks
 like with four of them.</p>
 <section id="which-refrigerants-run">
 <span id="screening-criteria-summary"></span><span id="picking-by-application"></span><span id="refrigerant-catalogue"></span><span id="refrigerant-properties"></span><span id="reference-table"></span><h2>Which refrigerants run<a class="headerlink" href="#which-refrigerants-run" title="Link to this heading">#</a></h2>
-<figure aria-label="Condensing limits of nine refrigerants. R407C, R32 and R410A stop at 65 °C, R717 at 70, R1234yf and R290 at 75, R134a at 80, R1234ze(E) at 90 and R600a at 100 °C." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/refrigerant-limits.json?v=202d8e24" id="refrigerant-limits-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Limits in numbers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Limits in numbers"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Condensing limit [°C]</th><th scope="col">Highest tank set point [°C]</th><th scope="col">Critical temperature [°C]</th><th scope="col">Boiling point at 1 atm [°C]</th></tr></thead><tbody><tr><td>R32</td><td>65</td><td>63.2</td><td>78.1</td><td>−51.6</td></tr><tr><td>R407C</td><td>65</td><td>59.4</td><td>86.2</td><td>−43.6</td></tr><tr><td>R410A</td><td>65</td><td>63.2</td><td>71.3</td><td>−51.4</td></tr><tr><td>R717</td><td>70</td><td>63.0</td><td>132.4</td><td>−33.3</td></tr><tr><td>R1234yf</td><td>75</td><td>73.6</td><td>94.7</td><td>−29.5</td></tr><tr><td>R290</td><td>75</td><td>73.4</td><td>96.7</td><td>−42.1</td></tr><tr><td>R134a</td><td>80</td><td>78.5</td><td>101.1</td><td>−26.1</td></tr><tr><td>R1234ze(E)</td><td>90</td><td>88.7</td><td>109.4</td><td>−19.0</td></tr><tr><td>R600a</td><td>100</td><td>93.0</td><td>134.7</td><td>−11.8</td></tr></tbody></table></div></details><figcaption><p>The bar ends at the condensing limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, the highest condensing
+<figure aria-label="Condensing limits of nine refrigerants. R407C, R32 and R410A stop at 65 °C, R717 at 70, R1234yf and R290 at 75, R134a at 80, R1234ze(E) at 90 and R600a at 100 °C." class="tmhp-chart" data-chart="range-chart" data-src="../_static/data/figures/refrigerant-limits.json?v=d2496277" id="refrigerant-limits-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Limits in numbers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Limits in numbers"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Condensing limit [°C]</th><th scope="col">Highest tank set point [°C]</th><th scope="col">Critical temperature [°C]</th><th scope="col">Boiling point at 1 atm [°C]</th></tr></thead><tbody><tr><td>R32</td><td>65</td><td>62.9</td><td>78.1</td><td>−51.6</td></tr><tr><td>R407C</td><td>65</td><td>59.4</td><td>86.2</td><td>−43.6</td></tr><tr><td>R410A</td><td>65</td><td>63.2</td><td>71.3</td><td>−51.4</td></tr><tr><td>R717</td><td>70</td><td>63.0</td><td>132.4</td><td>−33.3</td></tr><tr><td>R1234yf</td><td>75</td><td>73.5</td><td>94.7</td><td>−29.5</td></tr><tr><td>R290</td><td>75</td><td>73.3</td><td>96.7</td><td>−42.1</td></tr><tr><td>R134a</td><td>80</td><td>78.6</td><td>101.1</td><td>−26.1</td></tr><tr><td>R1234ze(E)</td><td>90</td><td>88.8</td><td>109.4</td><td>−19.0</td></tr><tr><td>R600a</td><td>100</td><td>93.0</td><td>134.7</td><td>−11.8</td></tr></tbody></table></div></details><figcaption><p>The bar ends at the condensing limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>, the highest condensing
 temperature at which TMHP lets the compressor run by default. On the right is
 the highest set point the tank of the default 15 kW ASHPB can have. For most
-refrigerants it lies 1.3 to 1.8 K below the limit, the temperature difference
+refrigerants it lies 1.2 to 2.1 K below the limit, the temperature difference
 its heat exchanger needs at the smallest duty. R407C condenses over a range of
 temperatures and loses another 4 K. With R717 the discharge temperature and
 with R600a the pressure ratio rule out charging at a reduced duty, and 7 K
@@ -284,7 +284,7 @@ A request that needs a higher condensing temperature returns
 (<a class="reference internal" href="../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a>).</p>
 <p>Ammonia also has the hottest discharge gas. With the suction dry, as by default,
 its machine is stopped by the discharge limit <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> (135 °C) before that:
-it heats a tank to 54 °C in outdoor air of 20 °C and to 40 °C at 7 °C, not to the
+it heats a tank to 49 °C in outdoor air of 20 °C and to 41 °C at 7 °C, not to the
 63 °C of the chart. Cooling the suction with <code class="docutils literal notranslate"><span class="pre">x_suction_min=0.9</span></code> takes it there at
 20 °C (<a class="reference internal" href="../concepts/shared/discharge-limit.html"><span class="doc">Discharge limit and smaller duty</span></a>).</p>
 <p>What else separates them:</p>
@@ -498,16 +498,16 @@ affected.</p>
 <td><p>1.66</p></td>
 </tr>
 <tr class="row-even"><td><p>Compressor power [kW]</p></td>
-<td><p>3.40</p></td>
-<td><p>3.29</p></td>
+<td><p>3.30</p></td>
+<td><p>3.36</p></td>
 <td><p>3.56</p></td>
-<td><p>3.34</p></td>
+<td><p>3.45</p></td>
 </tr>
 <tr class="row-odd"><td><p>System COP [-]</p></td>
-<td><p>2.33</p></td>
 <td><p>2.41</p></td>
+<td><p>2.36</p></td>
 <td><p>2.23</p></td>
-<td><p>2.38</p></td>
+<td><p>2.30</p></td>
 </tr>
 </tbody>
 </table>
@@ -534,7 +534,7 @@ defrost; <code class="docutils literal notranslate"><span class="pre">cop_ref</s
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The four cycles on P–h diagrams</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <figure class="align-center" id="refrigerant-cycles">
-<span id="id1"></span><a class="reference internal image-reference" href="../_images/refrigerant_compare_ph.svg"><img alt="Four pressure–enthalpy cycles. System COP is 2.42 for R32, 2.49 for R290, 2.32 for R410A and 2.47 for R134a." src="../_images/refrigerant_compare_ph.svg" style="width: 100%;" />
+<span id="id1"></span><a class="reference internal image-reference" href="../_images/refrigerant_compare_ph.svg"><img alt="Four pressure–enthalpy cycles. System COP is 2.41 for R32, 2.36 for R290, 2.23 for R410A and 2.30 for R134a." src="../_images/refrigerant_compare_ph.svg" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">The four cycles of the sweep on one pressure scale. The upper horizontal

@@ -36,7 +36,7 @@
 <meta name="description" content="The heats a hot-water tank with heat from water whose temperature you give: a well, a lake, or the loop of another simulation. It is the ground-source boiler with water in place of the ground, and ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -334,14 +334,14 @@ the rated source heat (<code class="docutils literal notranslate"><span class="p
 <li><p><strong>Flow.</strong> <code class="docutils literal notranslate"><span class="pre">dV_b_f_lpm</span></code> is the flow that the rated source heat cools by 3 K.</p></li>
 <li><p><strong>Compressor.</strong> Its speed is solved at <a class="reference internal" href="../shared/compressor.html"><span class="doc">W10/W55</span></a>, with water at
 50 °C entering the condenser and at 55 °C leaving it. At W10/W35 the default machine has a cycle COP
-of 5.23.</p></li>
+of 5.41.</p></li>
 </ul>
 </section>
 <section id="where-the-machine-runs">
 <h2>Where the machine runs<a class="headerlink" href="#where-the-machine-runs" title="Link to this heading">#</a></h2>
 <p>The <a class="reference internal" href="../../models/wshpb.html#wshpb-operating-map"><span class="std std-ref">operating map</span></a> shows the smallest and the largest duty of the default
 machine over the temperature of the entering liquid. <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> does not run a request below the
-smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers 2.56 kW at its lowest speed,
+smallest: with liquid at 10 °C and a 35 °C tank the default machine delivers 2.69 kW at its lowest speed,
 which the off row gives in <code class="docutils literal notranslate"><span class="pre">Q_min</span> <span class="pre">[W]</span></code>. How such a row reads, and why a dynamic run does not meet the
 case, is the same as for the GSHPB (<a class="reference internal" href="gshpb.html#boiler-steady-min-capacity"><span class="std std-ref">Where the machine runs</span></a>).</p>
 <p>Against a hot tank the largest duty is the one the <a class="reference internal" href="../../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a> leaves. A
@@ -351,8 +351,8 @@ and the constructor caps the set points at the end of that charge for one source
 <p>With <code class="docutils literal notranslate"><span class="pre">Ts</span></code> at 5 °C or colder the freezing limit of the loop water withholds the reduced duty, and the
 cap is the <em>cut-out</em>, the tank temperature at which the nameplate duty meets the condensing limit. That
 cap holds in the whole run, so for warmer water in <code class="docutils literal notranslate"><span class="pre">T_source_w_schedule</span></code> give a <code class="docutils literal notranslate"><span class="pre">Ts</span></code> typical of it.
-The loop liquid is colder than the source water by the coil’s approach. With <code class="docutils literal notranslate"><span class="pre">Ts</span></code> just above 5 °C, up
-to 5.6 °C with R290 and 5.9 °C with R32, the higher cap therefore stands although steps on water at
+The loop liquid is colder than the source water by the coil’s approach. With <code class="docutils literal notranslate"><span class="pre">Ts</span></code> from 5.30 to 5.57 °C
+with R290, and from 5.63 to 5.95 °C with R32, the higher cap therefore stands although steps on water at
 <code class="docutils literal notranslate"><span class="pre">Ts</span></code> are withheld, and the tank is held at the cut-out.</p>
 </section>
 <section id="loop-liquid-and-its-freezing-limit">

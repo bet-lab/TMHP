@@ -37,7 +37,7 @@
 <meta name="description" content="Give a model a capacity and a refrigerant and it sizes its own heat exchangers, compressor and fans. This page gives the rule behind each size and how far a real machine can lie from it. A size you..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -308,9 +308,9 @@ manuals and test reports of many products. None is fitted to a unit of
 <td><p>2.7 % for a compressor of another family</p></td>
 </tr>
 <tr class="row-even"><td><p>Compressor efficiency</p></td>
-<td><p>Three measured maps, the same for every machine and refrigerant
+<td><p>Three measured maps, the same constants for every machine and refrigerant
 (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>)</p></td>
-<td><p>0.022 in the overall efficiency, for the compressor measured</p></td>
+<td><p>0.025 in the overall efficiency, for the compressor measured</p></td>
 </tr>
 <tr class="row-odd"><td><p>Compressor speed range</p></td>
 <td><p>15 to 120 rev/⁠s; the ceiling is 1.5 times the rated speed where that is
@@ -395,10 +395,10 @@ higher</p></td>
 <td><p>24.10</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated compressor speed [rev/⁠s]</p></td>
-<td><p>53.4</p></td>
-<td><p>54.3</p></td>
-<td><p>41.4</p></td>
-<td><p>63.3, 48.8</p></td>
+<td><p>53.6</p></td>
+<td><p>56.1</p></td>
+<td><p>41.3</p></td>
+<td><p>66.0, 50.1</p></td>
 </tr>
 <tr class="row-even"><td><p>Outdoor airflow [m³/⁠s]</p></td>
 <td><p>1.045</p></td>
@@ -451,9 +451,9 @@ Mitsubishi Electric SCI, 14 families)</p></td>
 <td><p>134 measured points of a 46 cm³/⁠rev R290 scroll at 30 to 110 rev/⁠s
 (<a class="reference external" href="https://doi.org/10.4995/Thesis/10251/203104">Ossorio’s PhD thesis</a>,
 Appendix 1; Compressor A of Ossorio &amp; Navarro-Peris, 2023), power of compressor and inverter together.
-10-fold cross-validated RMSE 0.0080 (<span class="math notranslate nohighlight">\(\eta_v\)</span>), 0.0221
-(<span class="math notranslate nohighlight">\(\eta_{ov}\)</span>) and 0.0129 (<span class="math notranslate nohighlight">\(f_{loss}\)</span>)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">validation/<wbr/>coefficients/<wbr/>ossorio-<wbr/>r290-<wbr/>2026-<wbr/>11-<wbr/>30/</span></code></p></td>
+RMSE at a condition left out of the fit 0.0171 (<span class="math notranslate nohighlight">\(\eta_v\)</span>),
+0.0245 (<span class="math notranslate nohighlight">\(\eta_{ov}\)</span>) and 0.0123 (<span class="math notranslate nohighlight">\(f_{loss}\)</span>)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">validation/<wbr/>coefficients/<wbr/>ossorio-<wbr/>r290-<wbr/>2027-<wbr/>01-<wbr/>01/</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Compressor speed range</p></td>
 <td><p>The ceiling is the upper end of the range manufacturers specify for
@@ -464,8 +464,8 @@ Floor and ceiling lie outside the efficiency data, 30 to 110 rev/⁠s</p></td>
 <tr class="row-even"><td><p>Pressure ratio</p></td>
 <td><p>The hardware limit of a single-stage scroll (self-unloading), kept
 as the bound for every compressor. A default split unit delivering
-its nameplate heating from −15 °C outdoor air reaches 6.1 to 6.8
-(6.3 to 7.0 with the dry outdoor coil); with R32 the
+its nameplate heating from −15 °C outdoor air reaches 6.1 to 6.9
+(6.3 to 7.1 with the dry outdoor coil); with R32 the
 discharge-temperature limit (150 °C; 135 °C for other refrigerants)
 usually binds first</p></td>
 <td><p><a class="reference internal" href="../api/support/refrigerant-thermo.html#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-cell"/>compressor_<wbr class="in-cell"/>envelope</span></code></a></p></td>
@@ -572,9 +572,10 @@ over-predicts a poor one</strong>. If you know the machine, pass its rating-poin
 (<code class="docutils literal notranslate"><span class="pre">LMTD_ou_cond_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">LMTD_ou_evap_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">LMTD_iu_rated</span></code>,
 <code class="docutils literal notranslate"><span class="pre">LMTD_tank_hx_rated</span></code>). One you pass for one role and not the other serves
 both; a value you give is never split.</p>
-<p>The values were not chosen by catalogue COP. Against the earlier conductances
-the comparison of <a class="reference internal" href="index.html"><span class="doc">Validation</span></a> under-predicts the ASHP units more, a COP bias of
-−11.9 % where it was −10.0 %, and the ASHPB bias moves from +0.9 % to +1.1 %.</p>
+<p>The values were not chosen by catalogue COP. With the compressor maps of the
+time, they moved the COP bias of the ASHP units in <a class="reference internal" href="index.html"><span class="doc">Validation</span></a> from −10.0 to
+−11.9 %, and that of the ASHPB units from +0.9 to +1.1 %. With the present maps
+the two biases are −3.8 % and +1.7 %.</p>
 <p>The conductance arguments of earlier releases (<code class="docutils literal notranslate"><span class="pre">UA_ou_rated</span></code>, <code class="docutils literal notranslate"><span class="pre">UA_iu_rated</span></code>,
 <code class="docutils literal notranslate"><span class="pre">UA_tank_hx</span></code> …) still work. A value you give them is used as given, with a
 <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code>.</p>
@@ -880,7 +881,7 @@ hardly moves the steady COP, because the model turns the compressor a little
 faster or slower. It does move the smallest duty the machine can deliver, which
 displacement and <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> fix together. If you know the displacement, pass
 <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code>.</p>
-<p>A GSHPB is rated at a high speed, 63.3 rev/⁠s in the table above and 71.8 with
+<p>A GSHPB is rated at a high speed, 66.0 rev/⁠s in the table above and 71.0 with
 R134a: its rating point, B0/W55, is harsher than the one catalogues use, so the
 compressor turns faster to deliver the nameplate. If you know the compressor of
 such a machine, pass <code class="docutils literal notranslate"><span class="pre">V_cmp_ref</span></code> and <code class="docutils literal notranslate"><span class="pre">rps_max</span></code>.</p>
@@ -1096,7 +1097,7 @@ the floor-standing units (a wall-mounted 15 kW unit condenses at 42 °C in a
 use. With it every default unit from 1.5 to 50 kW, of either indoor class
 and either rated duty, delivers its nameplate at both rating points. In
 mild weather the ceiling of the default 4 kW unit is 7.47 kW at
-7/20 °C, where a coil is at the edge of the search, and 6.54 kW at
+7/20 °C, where a coil is at the edge of the search, and 6.60 kW at
 35/27 °C, where the compressor sets it.</p>
 </div>
 </details></section>
@@ -1111,22 +1112,22 @@ under <code class="docutils literal notranslate"><span class="pre">validation/da
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Rebuild the compressor maps</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The default compressor maps are version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2026-11-30</span></code>
+<p class="sd-card-text">The default compressor maps are version <code class="docutils literal notranslate"><span class="pre">ossorio-r290-2027-01-01</span></code>
 (<code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>compressor_<wbr class="in-text"/>efficiency.<wbr class="in-text"/>COEFFICIENT_<wbr class="in-text"/>VERSION</span></code>).
-<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>30/</span></code> holds the measured
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>2027-<wbr class="in-text"/>01-<wbr class="in-text"/>01/</span></code> holds the measured
 points, the efficiencies computed from them, the fitted coefficients with
-their terms and scores, and a README. Three steps regenerate the archive, the
-constants of the library module and the figures:</p>
+their terms and scores, and a README. Four steps regenerate the archive, the
+constants of the library module, the comparison with the earlier form and
+the figures:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">fit</span>
 </span><span data-line="2"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">emit</span>
-</span><span data-line="3"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">figures</span>
+</span><span data-line="3"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">compare</span>
+</span><span data-line="4"><span class="n">uv</span> <span class="n">run</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">validation</span><span class="o">.</span><span class="n">compressor_maps</span><span class="o">.</span><span class="n">ossorio_te</span><span class="o">.</span><span class="n">figures</span>
 </span></pre></div>
 </div>
-<p class="sd-card-text">Every input they read is committed. The comparison that chose the axes is in
-<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>coefficients/<wbr class="in-text"/>ossorio-<wbr class="in-text"/>r290-<wbr class="in-text"/>te-<wbr class="in-text"/>2026-<wbr class="in-text"/>11-<wbr class="in-text"/>21/<wbr class="in-text"/>comparison/</span></code>. The
-heat-pump catalogue that entered it did not separate the candidates, so the
-choice was made on the measured compressor (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>, <em>The
-comparison that chose the axes</em>). The other folders under
+<p class="sd-card-text">Every input they read is committed. <code class="docutils literal notranslate"><span class="pre">comparison.json</span></code> of the same folder
+holds the comparison that chose the form (<a class="reference internal" href="compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>, <em>The
+comparison that chose the form</em>). The other folders under
 <code class="docutils literal notranslate"><span class="pre">validation/coefficients/</span></code> hold coefficient sets the library does not use.</p>
 </div>
 </details><div class="admonition seealso">

@@ -39,7 +39,7 @@
 <meta name="description" content="Look up a key of the dictionary analyze_steady returns or a column of the table analyze_dynamic returns. Keys of solar and battery variants Renamed keys Check a run in code Diagnose a failure How t..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -358,13 +358,13 @@ and speed describe the running machine.</p></li>
 <em>dynamic only</em> mean that the other method leaves the key out.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPump</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="n">row</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">9_000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=-</span><span class="mf">15.0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mf">20.0</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">row</span> <span class="o">=</span> <span class="n">AirSourceHeatPump</span><span class="p">()</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span><span class="n">Q_r_iu</span><span class="o">=-</span><span class="mi">9_000</span><span class="p">,</span> <span class="n">T0</span><span class="o">=-</span><span class="mf">25.0</span><span class="p">,</span> <span class="n">T_a_room</span><span class="o">=</span><span class="mf">20.0</span><span class="p">)</span>
 </span><span data-line="4">
 </span><span data-line="5"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;failure_reason&quot;</span><span class="p">]</span>      <span class="c1"># &quot;none&quot;: the unit runs</span>
 </span><span data-line="6"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;capacity_clamped&quot;</span><span class="p">]</span>    <span class="c1"># &quot;max&quot;: it delivers less than the 9 kW asked for</span>
 </span><span data-line="7"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;capacity_binding&quot;</span><span class="p">]</span>    <span class="c1"># &quot;discharge_temperature&quot;: the discharge limit stops it</span>
-</span><span data-line="8"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">]</span>        <span class="c1"># heat delivered, about 4.3 kW</span>
-</span><span data-line="9"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_unmet [W]&quot;</span><span class="p">]</span>         <span class="c1"># the rest of the request, about 4.7 kW</span>
+</span><span data-line="8"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_iu [W]&quot;</span><span class="p">]</span>        <span class="c1"># heat delivered, about 3.2 kW</span>
+</span><span data-line="9"><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_unmet [W]&quot;</span><span class="p">]</span>         <span class="c1"># the rest of the request, about 5.8 kW</span>
 </span></pre></div>
 </div>
 </section>
@@ -450,8 +450,8 @@ points: every speed below 30 rev/⁠s, which is most of part load with the 15 
 <span class="sd-summary-text">The range of the data</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The data cover the speeds 30–110 rev/⁠s and the convex hull of the measured points in pressure ratio and
 evaporating saturation temperature (<code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code>), which spans PR 1.44–12.67 and −30.2 to 25.1 °C.
-Outside it the maps are followed as they are, nothing is held. With shape factors in <code class="docutils literal notranslate"><span class="pre">compressor_<wbr class="in-cell"/>scale</span></code> the
-overall-efficiency map is checked at the transformed speed and pressure ratio.</p>
+Outside it the maps are followed as they are, nothing is held. The factors of
+<code class="docutils literal notranslate"><span class="pre">compressor_<wbr class="in-cell"/>scale</span></code> do not change the range.</p>
 </div>
 </details></td>
 </tr>

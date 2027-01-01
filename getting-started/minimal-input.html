@@ -37,7 +37,7 @@
 <meta name="description" content="You name the machine, its capacity and its refrigerant. TMHP chooses the rest: the compressor, the heat exchangers, the fans, the pump and the boreholes all follow the nameplate, so a 3 kW and a 30..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -346,7 +346,7 @@ Any of these values can be replaced by the one you know.</p>
 </span></pre></div>
 </div>
 <p>Each call returns a running point (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>) with a system
-COP of 4.52, 5.48, 3.16, 3.14 and 3.19 respectively. The keys of the result
+COP of 4.90, 5.84, 3.16, 3.13 and 3.18 respectively. The keys of the result
 are listed in <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>. A time series needs the same
 quantities as schedules; see <a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a day</span></a>.</p>
 </section>
@@ -383,7 +383,7 @@ ASHP</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <td><p>3.01 cm³ per kW with R32</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>49.1 rev/⁠s</p></td>
+<td><p>49.3 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
 <tr class="row-even"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
@@ -440,7 +440,7 @@ GSHP</label><div class="sd-tab-content docutils" id="sd-tab-item-1-content">
 <td><p>3.01 cm³ per kW with R32</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>39.8 rev/⁠s</p></td>
+<td><p>39.7 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
 <tr class="row-even"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
@@ -501,7 +501,7 @@ ASHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-2-content">
 <td><p>5.62 cm³ per kW with R290</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>56.8 rev/⁠s</p></td>
+<td><p>57.1 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
 <tr class="row-even"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated</span></code></p></td>
@@ -550,7 +550,7 @@ GSHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <td><p>5.62 cm³ per kW with R290</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>66.6 rev/⁠s</p></td>
+<td><p>67.0 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
 <tr class="row-even"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>rated</span></code></p></td>
@@ -603,7 +603,7 @@ WSHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-4-content">
 <td><p>5.62 cm³ per kW with R290</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>50.8 rev/⁠s</p></td>
+<td><p>50.9 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
 <tr class="row-even"><td><p>Source exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>water_<wbr class="in-cell"/>rated</span></code></p></td>
@@ -680,8 +680,8 @@ each size under the same name.</p>
 <tbody>
 <tr class="row-even"><td><p>Rated compressor speed</p></td>
 <td><p>Little changes: the displacement follows the fluid. Over R32, R290,
-R410A, R134a, R600a, R1234yf and R1234ze(E) it is 37–39 rev/⁠s for the
-default GSHP, 47 ASHP, 49–53 WSHPB, 55–61 ASHPB and 63–74 GSHPB</p></td>
+R410A, R134a, R600a, R1234yf and R1234ze(E) it is 36–39 rev/⁠s for the
+default GSHP, 47–48 ASHP, 50–52 WSHPB, 57–60 ASHPB and 66–71 GSHPB</p></td>
 </tr>
 <tr class="row-odd"><td><p>Condensing limit <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code></p></td>
 <td><p>65 °C for R32, 75 °C for R290; <a class="reference internal" href="../tutorials/swap-refrigerant.html#reference-table"><span class="std std-ref">the chart of all fluids</span></a></p></td>

@@ -36,7 +36,7 @@
 <meta name="description" content="For a worked example, see the ASHP guide. analyze_steady() analyze_dynamic() Result keys AirSourceHeatPump: tmhp.air_source_heat_pump Air source heat pump — physics-based cycle model with indoor un..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1006,12 +1006,10 @@ bisection on the duty closes on the limit above it
 humidity is searched further, <code class="xref py py-meth docutils literal notranslate"><span class="pre">_largest_<wbr class="in-text"/>deliverable_<wbr class="in-text"/>wet_<wbr class="in-text"/>duty()</span></code>).
 The search samples the duty, and the limits are not monotone in it, so
 a larger duty that runs can be missed.</p>
-<p>The ceiling is not the largest heat any approach pair delivers at
-<code class="docutils literal notranslate"><span class="pre">rps_max</span></code>. An adiabatic compressor turns its losses into delivered
-heat, so starving the outdoor coil of air (a lower evaporating
-pressure, a higher pressure ratio, a lower overall efficiency) can
-raise the heating duty a little while the COP collapses; no unit runs
-its fans that way.</p>
+<p>With less air over a coil the unit delivers no more heat at
+<code class="docutils literal notranslate"><span class="pre">rps_max</span></code>: the larger pressure ratio adds heat of compression, but
+the compressor moves less refrigerant, so the heating duty falls and
+the COP with it.</p>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>The answer is only as trustworthy as the compressor correlations at
@@ -1079,12 +1077,12 @@ are the same where the net sensible heat rises with the coil duty
 up to the ceiling, as it usually does. With a wet coil it can
 drop just below the ceiling, where the evaporating temperature
 reaches 0.01 degC: the condensate freezes from there on and the
-latent share steps up (10 kW unit, 15 degC outdoor, 27 degC room
-at 40 %: 12,431 W at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A
+latent share steps up (10 kW unit, 18 degC outdoor, 27 degC room
+at 40 %: 12,376 W at the 19.1 kW ceiling, 12,796 W at 18.9 kW). A
 unit with a fan held at one flow, too, can take more sensible
 heat at a smaller coil duty (4 kW unit, outdoor fan held, 15 degC
-outdoor, saturated 35 degC room: 2,518 W at the 12.9 kW ceiling,
-2,535 W at 12.8 kW). So it is not to be read as the largest
+outdoor, saturated 35 degC room: 2,581 W at the 13.2 kW ceiling,
+2,592 W at 13.1 kW). So it is not to be read as the largest
 sensible load a unit can meet.</p>
 </p>
 </dd>
@@ -1110,7 +1108,7 @@ request where it arrives there, else at this state
 its coil one approach temperature per duty. On the pressure-ratio
 floor, with both fans held, the duties that run in continuous
 operation can then be a window a fraction of a percent wide (4 kW
-unit, 8 degC outdoor, room 35 degC saturated: 13.71 to 13.74 kW),
+unit, 8 degC outdoor, room 35 degC saturated: 13.90 to 13.92 kW),
 or none. The searches sample the duty – a ladder and a
 bisection, to <code class="docutils literal notranslate"><span class="pre">rel_tol</span></code> here – and can miss a window narrower
 than the spacing of their samples. The result is then
@@ -1341,8 +1339,8 @@ the coil duty that was solved, to rounding: asked again for it as
 rows included). A unit with a fan held at one flow repeats it to the
 scatter of its own rows: its search can end on either of two
 operating points for duties one rounding apart (4 kW unit with the
-indoor fan held, 30/30 degC, 2,250.127 W: 339.1 W of input with
-24.8 W at the outdoor fan, or 340.2 W with 31.9 W).</p>
+indoor fan held, 30/30 degC, 2,250 W: 391.8 W of input with
+25.2 W at the outdoor fan, or 393.5 W with 33.9 W).</p>
 <p>The search ends without a match on</p>
 <ul class="simple">
 <li><p>a row at a limit: the coil duty asked for is delivered short
@@ -1371,8 +1369,8 @@ closest to the request from below, with what is missing in
 <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code>. A unit with its outdoor fan held at one flow can
 pass from one indoor airflow to another between two neighbouring
 coil duties, and its net sensible heat with it (4 kW unit, 30 degC
-outdoor, room 35 degC at 50 %: 2,251 W at a coil duty of 3,957 W,
-3,152 W at 3,958 W); a request between the two is answered with
+outdoor, room 35 degC at 50 %: 2,249 W at a coil duty of 3,953 W,
+3,139 W at 3,954 W); a request between the two is answered with
 the lower row.</p></li>
 </ul>
 </details>

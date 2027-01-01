@@ -37,7 +37,7 @@
 <meta name="description" content="analyze_steady answers for one moment. analyze_dynamic follows the same machine through a schedule: at every time step it solves the refrigerant cycle, then updates the tank the cycle heats. This p..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -263,7 +263,7 @@ data-aria-dark="Switch to auto color mode">
 <p><code class="docutils literal notranslate"><span class="pre">analyze_<wbr/>steady</span></code> answers for one moment. <code class="docutils literal notranslate"><span class="pre">analyze_dynamic</span></code> follows
 the same machine through a schedule: at every time step it solves the
 refrigerant cycle, then updates the tank the cycle heats. This page runs
-the simplest day there is, 24 hours at 5 °C outdoors with nobody using
+the simplest day there is, 24 hours at 7 °C outdoors with nobody using
 hot water, and reads the result.</p>
 <section id="minimum-viable-example">
 <h2>Minimum viable example<a class="headerlink" href="#minimum-viable-example" title="Link to this heading">#</a></h2>
@@ -281,7 +281,7 @@ For a ground or water source, or for heating and cooling a room,
 </span><span data-line="9"><span class="n">n_steps</span>               <span class="o">=</span> <span class="n">simulation_period_sec</span> <span class="o">//</span> <span class="n">dt_s</span>
 </span><span data-line="10">
 </span><span data-line="11"><span class="n">dhw_usage_schedule</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_steps</span><span class="p">)</span>  <span class="c1"># m³/s per step (no draw)</span>
-</span><span data-line="12"><span class="n">T0_schedule</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_steps</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">)</span>  <span class="c1"># outdoor 5 °C, flat</span>
+</span><span data-line="12"><span class="n">T0_schedule</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">n_steps</span><span class="p">,</span> <span class="mf">7.0</span><span class="p">)</span>  <span class="c1"># outdoor 7 °C, flat</span>
 </span><span data-line="13">
 </span><span data-line="14"><span class="n">df</span> <span class="o">=</span> <span class="n">ashpb</span><span class="o">.</span><span class="n">analyze_dynamic</span><span class="p">(</span>
 </span><span data-line="15">    <span class="n">simulation_period_sec</span> <span class="o">=</span> <span class="n">simulation_period_sec</span><span class="p">,</span>
@@ -292,16 +292,16 @@ For a ground or water source, or for heating and cooling a room,
 </span><span data-line="20"><span class="p">)</span>
 </span></pre></div>
 </div>
-<figure aria-label="Three short runs of the compressor in 24 hours. The first lifts the tank from 50 to 63 °C at once, the others start at 11:59 and 23:50 when the tank has cooled to 60 °C. The heat to the tank falls as the tank warms, in the second and third run from their start." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/first-day.json?v=892e66a0" id="first-day-run" role="group"><span id="id1"></span><div class="tc-view"></div><details class="tc-table"><summary>Hourly values</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Hourly values"><table><thead><tr><th scope="col">Hour</th><th scope="col">Tank at the end [°C]</th><th scope="col">Compressor on [min]</th><th scope="col">Heat [kWh]</th><th scope="col">Electricity [kWh]</th></tr></thead><tbody><tr><td>00:00</td><td>62.98</td><td>14.0</td><td>2.32</td><td>1.07</td></tr><tr><td>01:00</td><td>62.70</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>02:00</td><td>62.42</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>03:00</td><td>62.14</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>04:00</td><td>61.87</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>05:00</td><td>61.60</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>06:00</td><td>61.32</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>07:00</td><td>61.06</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>08:00</td><td>60.79</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>09:00</td><td>60.52</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>10:00</td><td>60.26</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>11:00</td><td>60.50</td><td>0.6</td><td>0.09</td><td>0.04</td></tr><tr><td>12:00</td><td>62.94</td><td>5.6</td><td>0.48</td><td>0.24</td></tr><tr><td>13:00</td><td>62.66</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>14:00</td><td>62.38</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>15:00</td><td>62.10</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>16:00</td><td>61.83</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>17:00</td><td>61.56</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>18:00</td><td>61.29</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>19:00</td><td>61.02</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>20:00</td><td>60.75</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>21:00</td><td>60.49</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>22:00</td><td>60.22</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>23:00</td><td>63.18</td><td>6.2</td><td>0.56</td><td>0.28</td></tr></tbody></table></div></details><figcaption><p>The run of the code above. The R32 condensing temperature limit caps the default
+<figure aria-label="Three short runs of the compressor in 24 hours. The first lifts the tank from 50 to 63 °C at once, the others start at 11:00 and 21:53 when the tank has cooled to 60 °C. The heat to the tank falls as the tank warms, in the second and third run from their start." class="tmhp-chart" data-chart="run-chart" data-src="../_static/data/figures/first-day.json?v=156e915a" id="first-day-run" role="group"><span id="id1"></span><div class="tc-view"></div><details class="tc-table"><summary>Hourly values</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Hourly values"><table><thead><tr><th scope="col">Hour</th><th scope="col">Tank at the end [°C]</th><th scope="col">Compressor on [min]</th><th scope="col">Heat [kWh]</th><th scope="col">Electricity [kWh]</th></tr></thead><tbody><tr><td>00:00</td><td>62.70</td><td>11.6</td><td>2.28</td><td>0.82</td></tr><tr><td>01:00</td><td>62.42</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>02:00</td><td>62.15</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>03:00</td><td>61.87</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>04:00</td><td>61.60</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>05:00</td><td>61.33</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>06:00</td><td>61.06</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>07:00</td><td>60.79</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>08:00</td><td>60.53</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>09:00</td><td>60.26</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>10:00</td><td>60.00</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>11:00</td><td>62.67</td><td>4.4</td><td>0.52</td><td>0.22</td></tr><tr><td>12:00</td><td>62.39</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>13:00</td><td>62.12</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>14:00</td><td>61.84</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>15:00</td><td>61.57</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>16:00</td><td>61.30</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>17:00</td><td>61.03</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>18:00</td><td>60.76</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>19:00</td><td>60.50</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>20:00</td><td>60.24</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>21:00</td><td>62.92</td><td>4.4</td><td>0.52</td><td>0.22</td></tr><tr><td>22:00</td><td>62.64</td><td>0.0</td><td>0.00</td><td>0.00</td></tr><tr><td>23:00</td><td>62.36</td><td>0.0</td><td>0.00</td><td>0.00</td></tr></tbody></table></div></details><figcaption><p>The run of the code above. The R32 condensing temperature limit caps the default
 60–⁠65 °C thermostat band at 60–⁠63 °C, shown by the dashed lines.</p>
 </figcaption></figure>
 <p>The tank starts below the lower line, so the compressor starts at once
-and stops 14.0 minutes later at 63 °C. Above about 56 °C the condensing limit
+and stops 11.6 minutes later at 63 °C. Above about 58 °C the condensing limit
 leaves less than the full 15 kW, and the compressor lowers its duty as the
 tank warms (<a class="reference internal" href="../concepts/shared/condensing-limit-charging.html"><span class="doc">Charging at the condensing limit</span></a>). Nobody draws
 water, and the tank loses only about 50 W through its wall. It takes until
-11:59 to cool to 60 °C, where the second run of the day begins. The third
-and last starts at 23:50.</p>
+11:00 to cool to 60 °C, where the second run of the day begins. The third
+and last starts at 21:53.</p>
 </section>
 <section id="what-the-result-contains">
 <h2>What the result contains<a class="headerlink" href="#what-the-result-contains" title="Link to this heading">#</a></h2>
@@ -337,7 +337,7 @@ time step. These columns describe the run above:</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span></code></p></td>
 <td><p>The limit that held the heat below what was asked, if one did.
 Here it is <code class="docutils literal notranslate"><span class="pre">condensing_<wbr class="in-cell"/>temperature</span></code> while the compressor heats
-the tank above 56 °C</p></td>
+the tank above 58 °C</p></td>
 </tr>
 </tbody>
 </table>

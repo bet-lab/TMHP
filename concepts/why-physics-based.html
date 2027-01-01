@@ -36,7 +36,7 @@
 <meta name="description" content="The name “Thermodynamic Models for Heat Pumps” describes what TMHP is — a library of thermodynamic cycle models. How those models are written is the part this page is about: every cycle is solved f..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T17:07:31+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -338,13 +338,13 @@ water, and recovers between draws. Both curves come out of the cycle,
 heat-exchanger, frost and borehole models; no coefficient is fitted to
 either machine.</p>
 <figure class="align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/source_cop_timeseries.svg"><img alt="Two stacked panels over 72 hours. Panel (a): outdoor air swinging between about -8 and +4 °C, and ground-loop fluid between about 12 and 15 °C. Panel (b): system COP of the air-source unit between about 2.1 and 2.6, and of the ground-source unit between about 3.4 and 3.6." src="../_images/source_cop_timeseries.svg" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/source_cop_timeseries.svg"><img alt="Two stacked panels over 72 hours. Panel (a): outdoor air swinging between about -8 and +4 °C, and ground-loop fluid between about 12.5 and 15.4 °C. Panel (b): system COP of the air-source unit between about 2.1 and 2.6, and of the ground-source unit between about 3.2 and 3.4." src="../_images/source_cop_timeseries.svg" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">Source temperature (a) and system COP at the same duty (b) of an
 air-source and a ground-source unit over three winter days. The
 load is hot water only and the ground starts near its undisturbed
-temperature, so the loop stays at 12–⁠15 °C: in midwinter, with a
+temperature, so the loop stays at 12.5–⁠15.4 °C: in midwinter, with a
 space-heating load drawing on the field, the loop runs colder than
 this. The outdoor air is a synthetic profile (a 5 K daily swing on
 a 3 K cold spell), and each COP is the steady state of the running
@@ -380,12 +380,14 @@ coefficients.</p>
 <tr class="row-odd"><td><p>Compressor work</p></td>
 <td><p>Three measured maps — volumetric efficiency η<sub>v</sub>,
 overall efficiency η<sub>ov</sub> (at the inverter input) and
-heat-loss share f<sub>loss</sub> — fitted to 134 measured points of
-one 46 cm³ R290 scroll compressor. η<sub>v</sub> and η<sub>ov</sub>
-are evaluated at pressure ratio, shaft speed and evaporating
-temperature, f<sub>loss</sub> at pressure ratio and shaft speed. No
+heat-loss share f<sub>loss</sub> — with ten constants in all, fitted
+to 134 measured points of one 46 cm³ R290 scroll compressor.
+η<sub>v</sub> and f<sub>loss</sub> are evaluated at pressure ratio
+and shaft speed, η<sub>ov</sub> at the isentropic work per m³ of
+suction gas, the discharge pressure and the shaft speed. No
 isentropic or electromechanical efficiency is defined. A specific
-machine is matched with <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">Compressor<wbr class="in-cell"/>Map<wbr class="in-cell"/>Scale</span></code></a> or
+machine is matched with
+<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">Compressor<wbr class="in-cell"/>Map<wbr class="in-cell"/>Scale</span></code></a> or
 <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate_<wbr class="in-cell"/>compressor()</span></code></a>.</p></td>
 </tr>
 <tr class="row-even"><td><p>Condenser / evaporator</p></td>

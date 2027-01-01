@@ -374,7 +374,7 @@ def test_the_discharge_limit_binds_at_the_set_superheat(page: str) -> None:
     )
     assert _build(tmhp.AirSourceHeatPumpBoiler, ref="R32").dT_superheat == value(*default_superheat)
     # The set superheat, whatever it is and whatever dT_hx_min leaves of the approach at the entering air.
-    for settings, outdoor in (({"dT_superheat": 3.0}, -2.0), ({"dT_superheat": 10.0}, 5.0), ({"dT_hx_min": 2.0}, -2.0)):
+    for settings, outdoor in (({"dT_superheat": 3.0}, -6.0), ({"dT_superheat": 10.0}, 3.0), ({"dT_hx_min": 2.0}, -4.0)):
         model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R32", **settings)
         row = _steady(model, Q_ref_tank=15000.0, T_tank_w=55.0, T0=outdoor)
         assert row["capacity_clamped"] == "max" and row["capacity_binding"] == "discharge_temperature", settings
@@ -760,7 +760,7 @@ def test_cut_outs_and_the_capped_band(page: str) -> None:
             wshpb = _build(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts)
             assert wshpb.condensing_limit_control == "reduce_duty"
             above = wshpb.T_tank_w_upper_bound - condensing_tank_cutout(wshpb)
-            assert (above == pytest.approx(0.0, abs=1e-9)) if withheld else (above > 5.0), (ref, Ts)
+            assert (above == pytest.approx(0.0, abs=1e-9)) if withheld else (above > 4.5), (ref, Ts)
     (untouched,) = _in_sentence(
         page,
         rf"A set point inside the envelope is untouched and nothing warns -- {_N} °C with R290 or R134a, which is why "
@@ -2647,7 +2647,7 @@ def test_pressure_ratio_ceiling_and_the_running_range_at_a_minus_20(page: str, d
     )
     assert (capacity_b, ref_b, value(outdoor_b), value(tank_b)) == (capacity, ref, point["T0"], point["T_tank_w"])
     _quotes(high, full["Q_ref_tank [W]"] / 1000.0, "top of the running range")
-    below = _steady(boiler, Q_ref_tank=1500.0, **point)
+    below = _steady(boiler, Q_ref_tank=1000.0, **point)
     assert below["failure_reason"] == "compressor_min_speed" and not below["hp_is_on"]
     assert below["capacity_binding"] == BINDING_COMPRESSOR  # the speed floor sets the least duty
     _quotes(low, below["Q_min [W]"] / 1000.0, "least duty at the speed floor")

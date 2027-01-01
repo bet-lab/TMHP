@@ -168,8 +168,8 @@ point you asked for, a reduced one, a time average or an off row.
 
            The data cover the speeds 30–110 rev/s and the convex hull of the measured points in pressure ratio and
            evaporating saturation temperature (``T_ref_evap_sat [°C]``), which spans PR 1.44–12.67 and −30.2 to 25.1 °C.
-           Outside it the maps are followed as they are, nothing is held. With shape factors in ``compressor_scale`` the
-           overall-efficiency map is checked at the transformed speed and pressure ratio.
+           Outside it the maps are followed as they are, nothing is held. The factors of
+           ``compressor_scale`` do not change the range.
     * - ``discharge_control``
 
         all models

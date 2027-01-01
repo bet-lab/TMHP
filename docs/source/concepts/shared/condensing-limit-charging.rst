@@ -165,7 +165,7 @@ While the call for heat stands at the charging limit, the compressor does one of
 - *It holds the tank there*, on for a share of each step (``runtime_fraction [-]``). The run counts one
   start for the whole hold.
 - *It rests and restarts*, if the boiler has a minimum rest time (``min_off_time_s``). Each restart is
-  a counted start.
+  a counted start. A ``"stratified"`` or ``"hybrid"`` tank is held at the limit all the same.
 - *It runs on*, if a draw takes more than the smallest duty. The tank cools until the limit leaves the
   duty the draw takes, and settles there.
 - *It waits*, if the tank is already warmer than the charging limit, because the source warmed or a

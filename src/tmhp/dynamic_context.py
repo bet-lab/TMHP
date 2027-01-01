@@ -2486,6 +2486,9 @@ def _resolve_duty_limited(
         if ended is None:
             return run, full_result
         reduced_result = ended
+    elif source_drop_K is not None and run.limit_stop:
+        # The stop of the condensing limit itself moves with a source that follows the run.
+        run = _hold_that_follows(run, kwargs, held_prev)
     q_delivered = delivered_tank_heat(reduced_result)
     if q_delivered > q_reduced:
         # The cycle has more than it was asked for (within the tolerance: the

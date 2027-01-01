@@ -1072,7 +1072,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             the tank at the cut-out while the call lasts, and a larger value stops the compressor there and starts it
             again once this time has passed, the call still lasts and the tank has cooled below the cut-out. Where it
             loses none, the compressor stops. With either option the same holds at the colder tank at which the
-            discharge temperature or the pressure ratio ends a charge (``hp_stop_reason``).
+            discharge temperature or the pressure ratio ends a charge (``hp_stop_reason``). A multi-node tank is held
+            at each of these limits while the call lasts, whatever this time is.
 
         Solar and battery subsystems
         ----------------------------

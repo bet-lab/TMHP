@@ -241,7 +241,9 @@ Demand side
   step, and a run ends with one ``DHWUnmetWarning`` (:ref:`hot-water-service`).
 - **One duty and one power for each step.** The thermostat switches inside a step, and an operating
   limit ends a run inside it, but the heat and the power of the run are those of the cycle at its mean
-  tank temperature. :ref:`time-step-and-thermostat` shows what that leaves and helps to choose the step.
+  tank temperature. In a step that reaches the condensing limit and charges on at a reduced duty they
+  are those of two cycles, one below the limit and one on it. :ref:`time-step-and-thermostat` shows
+  what that leaves and helps to choose the step.
 
 .. _refused-outside-models:
 

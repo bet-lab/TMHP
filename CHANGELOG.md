@@ -54,7 +54,8 @@ The measurements behind a change are in its issue or pull request, not here.
   instead of 58.0, 54.4, 44.8 and 40.8 °C. While the call stands the compressor
   holds the tank there, or rests for `min_off_time_s` and restarts, as at the
   condensing limit. `hp_stop_reason` has two new values, `"discharge_limit"`
-  and `"pressure_ratio_limit"`. Runs that reach neither limit are unchanged. A
+  and `"pressure_ratio_limit"`. Runs of ASHPB and WSHPB that reach neither
+  limit are unchanged, and so are those of GSHPB, except for the next entry. A
   run that reaches one solves more cycles.
 - `calibrate_compressor` fits one factor, the level `k_ov` of the overall
   efficiency, and always applies it
@@ -248,9 +249,12 @@ The measurements behind a change are in its issue or pull request, not here.
   that limit ([#362](https://github.com/bet-lab/TMHP/issues/362)). The duty was
   found for the run time of the nameplate duty, and the longer run at the
   smaller duty cooled the ground further. A step now repeats its cycle until the
-  run it was solved for is the run it gives. With a single 40 m borehole and a
-  limit of −7.97 °C, four weeks of hourly steps brought the liquid to −8.17 °C;
-  it now stays within 0.01 K of the limit, and the run delivers 0.4 % less heat.
+  ground it was solved for is the ground its run gives. With a single 40 m
+  borehole and a limit of −7.97 °C, four weeks of hourly steps brought the
+  liquid to −8.17 °C; it now stays within about 0.01 K of the limit, and the run
+  delivers 0.3 % less heat. Other GSHPB steps whose duty is below the nameplate,
+  as at the speed limit of the compressor, change slightly for the same reason:
+  by 0.06 % of the electricity in one measured case.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

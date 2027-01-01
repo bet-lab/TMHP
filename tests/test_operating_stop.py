@@ -30,7 +30,7 @@ import tmhp
 from tests._docs_figures import flat, quotes, value
 from tmhp import dynamic_context as dc
 from tmhp import ground_source_heat_pump_boiler as gshpb
-from tmhp._operating_stop import STOP_GRID_PER_K, OperatingStop, limit_behind
+from tmhp._operating_stop import STOP_GRID_PER_K, OperatingStop, cools_short_of, limit_behind
 from tmhp.compressor_envelope import (
     BINDING_DISCHARGE,
     CONDENSING_TEMP_ABOVE_MAX,
@@ -1040,6 +1040,29 @@ def test_the_search_is_told_how_far_the_liquid_is_above_its_freezing_limit(tank_
     m = _quiet(tmhp.GroundSourceHeatPumpBoiler, tank_model=tank_model, **COLD_FIELD)
     _charge(m, 900, 40.0, 5.0)
     assert spares and all(spare == liquid - m.source_fluid.limit_C for spare, liquid in spares)
+
+
+def test_a_tank_that_cools_towards_its_stop_and_does_not_reach_it_is_refused_and_not_stopped():
+    """An hour of 140 L on 20 m of borehole: the tank ends 0.003 K above its stop, off, and read as charged to it."""
+    limits = dict(T_dis_max=97.0, min_on_time_s=600.0, condensing_limit_control="stop")
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=-1.7, N_1=1, N_2=1, H_b=20.0, **limits, **BAND)
+    row = _charge(m, 3600, 51.1, 5.0, draw=np.array([3.9e-5])).iloc[0]
+    assert not row["hp_is_on"] and row["T_tank_w [°C]"] < 31.0
+    assert row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and not isinstance(row["hp_stop_reason"], str)
+
+
+def test_a_layered_tank_that_cools_towards_its_stop_is_refused_too():
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=-0.2, tank_model="hybrid", condenser_node=3)
+    row = _charge(m, 1800, 62.0, 5.0, draw=np.array([4.6e-5, 7.4e-5])).iloc[0]
+    assert not row["hp_is_on"] and row["T_tank_w [°C]"] < 42.0
+    assert row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and not isinstance(row["hp_stop_reason"], str)
+
+
+def test_a_tank_at_its_stop_is_told_from_one_that_cools_towards_it():
+    step = 1.0 / STOP_GRID_PER_K
+    assert cools_short_of(30.0, 50.0, 30.0 + 0.5 * step)
+    assert not cools_short_of(30.0, 50.0, 29.9)  # it gets there, and the compressor starts
+    assert not cools_short_of(30.0, 30.0 + step, 30.0 + 0.5 * step)  # a charge held or resting at its stop
 
 
 def test_a_run_near_the_freezing_limit_is_matched_closely_on_a_short_borehole():

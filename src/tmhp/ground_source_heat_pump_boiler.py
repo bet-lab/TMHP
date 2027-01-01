@@ -71,6 +71,7 @@ from ._operating_stop import (
     SEARCHED_REASONS,
     STOP_REASON_OF_LIMIT,
     OperatingStop,
+    cools_short_of,
     extrapolated_stop,
     limit_behind,
 )
@@ -3368,13 +3369,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return stop.refusal(T_C, lambda T: self._refusal_at(ctx, T, fraction))
 
         @functools.cache
-        def T_cold() -> float:
-            """Coldest water [°C] the coil could condense against in this step: at its start, or after a rest through it."""
+        def resting() -> tuple[float, float]:
+            """The water [°C] the coil could condense against at the start of this step, and after a rest through it."""
             ua, q = self._condenser_ua(), capacity
             free = dict(T_makeup=cu.K2C(ctx.T_sup_w_K), T_amb=cu.K2C(self.T_sur_K))
             drawn = self._settle_draw(ctx, ctx.T_sup_w_K, dt_s, free)["dV_tank_w_out"]
             ends = (tank.T, tank.preview(dt_s, draw_flow=drawn, **free)["T"])
-            return min(self._condensing_level(T, ua, q) for T in ends) - q / self.K_tank_hx
+            start, end = (self._condensing_level(T, ua, q) - q / self.K_tank_hx for T in ends)
+            return start, end
 
         def settled(
             stop_C: float | None, Q_first: float, fraction: float | None
@@ -3434,7 +3436,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 refused_by = limit_behind(cycle)
                 if refused_by not in SEARCHED_REASONS:
                     return ended(out)
-                T_runs, T_hot, reason = T_cold(), T_solved, refused_by
+                T_runs, T_hot, reason = min(resting()), T_solved, refused_by
                 if T_runs >= T_hot or refusal(T_runs, f) is not None:
                     return ended(self._nodal_start_cycle(out, refused_by, lambda: resolve(cutout, capacity, fraction)))
             if reason is None or reason not in SEARCHED_REASONS:
@@ -3450,7 +3452,12 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             self._coil_stop_reason = STOP_REASON_OF_LIMIT[limit]
             if duty <= 0.0:
                 duty = delivered_tank_heat(self._solve_cycle_at(ctx, stop_C, f))
-            return ended(settled(stop_C, duty, f))
+            stopped = ended(settled(stop_C, duty, f))
+            if not stopped.runs and cools_short_of(stop_C, *resting()):
+                self._coil_duty, self._coil_stop_reason = capacity, None
+                refused = self._solve_cycle_at(ctx, min(resting()), f)
+                return ended(resolve(cutout, source_fraction=f, solve_cycle=lambda T_C, fraction: refused))
+            return stopped
 
         first = whole_step(None)
         # One refused on the way from one ground to another is not yet the step for the last of them.
@@ -3906,10 +3913,12 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 ctx: StepContext = ctx,
                 scheduled: bool = scheduled,
                 step_args: dict = step_args,
+                **instead: Any,
             ) -> tuple[InStepRun, dict | None, float, float]:
                 """The step with the water around the coil stopped at ``stop_C``: run, cycle, tank and coil cut-out.
 
-                ``source_fraction``: the run time the ground is taken at, instead of the one the step gives.
+                ``source_fraction``: the run time the ground is taken at, instead of the one the step gives;
+                ``instead``: arguments of :func:`resolve_step_operation` in place of the step's own.
                 """
                 self._source_fraction = source_fraction
                 self._envelope_cutout = stop_C
@@ -3927,7 +3936,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     T_limit_C=T_limit_C,
                     run_limit_s=run_limit_s,
                     Q_hold=Q_hold,
-                    **step_args,
+                    **{**step_args, **instead},
                 )
                 return run, cycle_result, T_limit_C, run_limit_s
 

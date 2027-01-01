@@ -300,6 +300,16 @@ class OperatingStop:
         return lo / STOP_GRID_PER_K, reason
 
 
+def cools_short_of(T_stop_C: float, T_start_C: float, T_end_C: float) -> bool:
+    """Whether a tank that cools through a step without a run ends it above the stop, and was not there from the start.
+
+    The stop is known to a step of the grid, and the coldest tank of the step can lie between it and the next one. The
+    compressor is then off for want of a cycle, and has not stopped at the end of a charge. A tank that rests no more
+    than a grid step above its stop is at it.
+    """
+    return T_end_C > T_stop_C and T_start_C - T_stop_C > 1.0 / STOP_GRID_PER_K
+
+
 def extrapolated_stop(found_at: list[tuple[float, float]], f: float) -> float | None:
     """The stop [°C] to expect for a run time ``f``, from the stops found for others: where the search starts."""
     if not found_at:

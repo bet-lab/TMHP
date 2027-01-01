@@ -273,7 +273,7 @@ default 8 kW GSHPB (14.3 and 28.7 L/min with water); see :ref:`GSHP capacity def
 
 A rated value is not a limit. In a study that keeps the rated and the constant flow at 24 L/min and
 lets the model choose between 9.6 and 36 L/min, the conductance of the exchanger at 36 L/min is above
-the rated one if it follows the flow: 624 against 547 W/K for the default GSHP with water.
+the rated one if it follows the flow: 625 against 548 W/K for the default GSHP with water.
 
 .. dropdown:: Two controls at one flow
    :name: two-controls-at-one-flow

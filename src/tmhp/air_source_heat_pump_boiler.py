@@ -3616,6 +3616,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             call_start=call_start,
             running_prev=state.hp_running_prev,
             phase_age_s=state.hp_phase_age_s,
+            held_prev=state.hp_held_prev,
             scheduled=check_hp_schedule_active(ctx.hour_of_day, self.hp_on_schedule),
             T_lower=self.T_tank_w_lower_bound,
             T_upper=self.T_tank_w_upper_bound,
@@ -3723,6 +3724,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             dV_tank_w_out_prev=self.dV_tank_w_out,
             hp_running_prev=run.running_end,
             hp_phase_age_s=run.phase_age_end_s,
+            hp_held_prev=run.held,
             subsystem_state=collect_subsystem_state(state.subsystem_state, sub_states),
         )
         return new_state, r

@@ -1953,6 +1953,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         is_on_prev = False
         running_prev = False
         phase_age_s = math.inf
+        held_prev = False
         is_refilling = False
 
         self.T_bhe = self.Ts
@@ -2106,6 +2107,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 call_start=call_start,
                 running_prev=running_prev,
                 phase_age_s=phase_age_s,
+                held_prev=held_prev,
                 scheduled=check_hp_schedule_active(ctx.hour_of_day, self.hp_on_schedule),
                 T_lower=self.T_tank_w_lower_bound,
                 T_upper=self.T_tank_w_upper_bound,
@@ -2140,6 +2142,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             is_on_prev = run.call_end
             running_prev = run.running_end
             phase_age_s = run.phase_age_end_s
+            held_prev = run.held
             hp_is_on = bool(hp_result.get("hp_is_on", False))
 
             ctrl = ControlState(

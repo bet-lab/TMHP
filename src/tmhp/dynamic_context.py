@@ -12,11 +12,18 @@ import dataclasses
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, NamedTuple, Protocol, runtime_checkable
 
-from ._capacity_binding import BINDING_CONDENSING, DISCHARGE_TEMP_ABOVE_MAX, PR_ABOVE_MAX
+from ._capacity_binding import BINDING_CONDENSING, DISCHARGE_TEMP_ABOVE_MAX, PR_ABOVE_MAX, SOURCE_FLUID_FREEZING
 from ._deprecated_arguments import _stacklevel_outside_package
-from ._operating_stop import SEARCHED_REASONS, STOP_GRID_PER_K, STOP_REASON_OF_LIMIT, OperatingStop, limit_behind
+from ._operating_stop import (
+    SEARCHED_REASONS,
+    STOP_GRID_PER_K,
+    STOP_REASON_OF_LIMIT,
+    OperatingStop,
+    extrapolated_stop,
+    limit_behind,
+)
 from .constants import c_w, rho_w
 
 if TYPE_CHECKING:
@@ -197,6 +204,10 @@ class DynamicState:
         Time the compressor has been in its current running state (on or
         off) at the end of the previous step [s]; ``inf`` at the start of a
         run. Read by the minimum on/off time rules.
+    hp_held_prev : bool
+        Whether the compressor was holding the tank at a cut-out at the end
+        of the previous step. Where the source is colder now and the cut-out
+        with it, the hold goes on from the lower one: not another start.
     subsystem_state : dict[str, dict]
         State the subsystems carry from one step to the next, keyed by
         subsystem name (e.g. ``{"stc": {"pump_on": True, ...}}`` for the
@@ -216,6 +227,7 @@ class DynamicState:
     hp_running_prev: bool = False
     hp_phase_age_s: float = math.inf
     subsystem_state: dict = field(default_factory=dict)  # dict[str, dict]
+    hp_held_prev: bool = False
 
 
 # ------------------------------------------------------------------
@@ -606,6 +618,9 @@ class InStepRun:
         cut-out is the condensing limit's or the boiling point, which
         :func:`in_step_stop_reason` names. It labels the run and is not part
         of comparing two.
+    held : bool
+        The step ended with the compressor holding the tank at the cut-out of
+        its ``duty_limit``. It labels the run and is not part of comparing two.
     """
 
     runtime_fraction: float
@@ -627,6 +642,7 @@ class InStepRun:
     T_on_min_C: float | None = field(default=None, compare=False)
     T_on_max_C: float | None = field(default=None, compare=False)
     limit_stop_reason: str | None = field(default=None, compare=False)
+    held: bool = field(default=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -742,6 +758,7 @@ def simulate_thermostat_step(
     Q_hold: float = 0.0,
     duty_limit: DutyLimit | None = None,
     closing_heat: Callable[[float], float] | None = None,
+    close_every_hold: bool = False,
 ) -> InStepRun:
     """Resolve the on/off thermostat inside one step at its switching events.
 
@@ -855,6 +872,13 @@ def simulate_thermostat_step(
         ``free_heat`` (:func:`resolve_step_operation` passes the boiler's
         implicit tank residual). ``None``: the implicit balance of that line,
         ``dt (-P(T)) - C (T_start - T)``.
+    close_every_hold : bool
+        With ``closing_heat``: every hold that lasts to the end of the step
+        gets the heat that balance needs to end at the cut-out, also one the
+        compressor charged up to in the step. The free heat of a long charge
+        is not the straight line of ``free_heat`` (a mixing valve draws less
+        from a hotter tank), and a tank held by the line's heat ended the
+        step off the temperature it was held at.
 
     A stop or a blocked start either cut-out causes while the thermostat
     would have run sets ``limit_stop`` (with a ``duty_limit`` also
@@ -885,6 +909,7 @@ def simulate_thermostat_step(
             T_limit_C=T_limit_C,
             duty_limit=duty_limit,
             closing_heat=closing_heat,
+            close_every_hold=close_every_hold,
         )
     # The call's upper bound. The cut-out is never below it for a tank
     # whose coil water is the tank (it is the boiling point or the envelope
@@ -1102,6 +1127,7 @@ def _simulate_duty_limited_step(
     T_limit_C: float,
     duty_limit: DutyLimit,
     closing_heat: Callable[[float], float] | None = None,
+    close_every_hold: bool = False,
 ) -> InStepRun:
     """:func:`simulate_thermostat_step` for a compressor that reduces its duty on ``duty_limit``.
 
@@ -1196,6 +1222,15 @@ def _simulate_duty_limited_step(
     tank's free heat is a straight line (a tank with a subsystem whose heat is
     not linear in its temperature ends such a step off the cut-out by what the
     line misses, as it does with a compressor that stops).
+
+    With ``close_every_hold`` both of those are closed by ``closing_heat``
+    too: the on-time of a hold that lasts to the end of the step is what that
+    balance needs to end at the cut-out, less the heat the run gave before it,
+    from none to all of what is left of the step. An operating stop
+    (:class:`_StoppedStep`) asks for it. Its tank can come from far below in
+    one step, with a draw whose loss is not a straight line over that range:
+    15 kW R290 at -25 °C outdoor, an hour from 20 °C with 36 L of draw, ended
+    2.0 K below the stop it held.
     """
     T_hi = T_upper
     tol = bound_tolerance(T_lower, T_hi)
@@ -1345,6 +1380,11 @@ def _simulate_duty_limited_step(
                     # start) is that of a compressor below its cut-out, which
                     # the next step charges on from.
                     on = step
+            elif close_every_hold and closing_heat is not None and target is None:
+                given = q_on * on_time[0] + K * (T_zero * on_time[1] - on_T_integral[1])
+                needed = float(closing_heat(T_cut)) - given
+                if needed > 0.0 or given > 0.0:
+                    on = min(step, max(0.0, needed / q_cut))
             on_time[index] += on
             on_T_integral[index] += on * 0.5 * (tw + T_new)
             on_range = (min(on_range[0], tw, T_new), max(on_range[1], tw, T_new))
@@ -1442,6 +1482,7 @@ def _simulate_duty_limited_step(
         limit_stop_C=T_cut if limit_stop else None,
         T_on_min_C=on_range[0] if total > 0.0 else None,
         T_on_max_C=on_range[1] if total > 0.0 else None,
+        held=holding,
     )
 
 
@@ -1452,20 +1493,24 @@ that is more than this much colder [K] (see :func:`resolve_step_operation`).
 Where an operating limit refuses the mean, the temperature it lets go at is
 found instead (:mod:`tmhp._operating_stop`)."""
 
-RUN_TIME_TOL: float = 5e-3
-"""Part of the step by which the run time a cycle was solved for may differ
-from the run time it gives, for a source that follows the run
-(``source_follows_run`` of :func:`resolve_step_operation`). On a short
-borehole field at its freezing limit a run longer by a sixth of an hour-long
-step cools the loop by 0.2 K (#362); this much moves it by 0.006 K, inside the
-0.01 K the freezing limit is held to."""
+SOURCE_MATCH_TOL_K: float = 1.0 / STOP_GRID_PER_K
+"""How much the source of a step's run may differ from the source its cycle was solved for [K].
 
-#: Cycle solves that bring the run time of a step and its source together, at most.
+For a source that follows the run (``source_drop_K`` of
+:func:`resolve_step_operation`, a borehole field). The grid of the operating
+stop: a source this much colder moves the stop by about as much, so two runs
+closer than this can have the same stop."""
+
+FREEZE_MATCH_TOL_K: float = 0.002
+"""... and how much colder it may be where the cycle is held on the source's freezing limit [K].
+
+The duty is found for a liquid within ``FREEZE_TOL_K`` (0.01 K) of the limit,
+and the run that carries the duty cools it by no more than this besides."""
+
+#: Cycle solves that bring the run of a step and its source together, at most.
 _RUN_TIME_PASSES: int = 12
-#: ... after this many a cycle solved for a longer run than it gives is taken as it is.
-_RUN_TIME_PASSES_TO_AGREE: int = 4
-#: Searches for the operating stop of a step whose source follows the run, at most.
-_STOP_PASSES: int = 4
+#: Run time [part of the step] below which a source is not told from that of a step without a run.
+_RUN_TIME_MIN: float = 1e-4
 #: A duty limit no tank reaches: the events of a compressor with one duty that stops at ``T_limit_C``.
 _ONE_DUTY: DutyLimit = DutyLimit(T_zero_C=1.0e9, K=1.0)
 
@@ -1528,7 +1573,8 @@ def resolve_step_operation(
     rate_keys: tuple[str, ...] = (),
     operating_stop: OperatingStop | None = None,
     refusal_at: Callable[[float, float], str | None] | None = None,
-    source_follows_run: bool = False,
+    source_drop_K: Callable[[Mapping[str, Any], float, float], float] | None = None,
+    held_prev: bool = False,
 ) -> tuple[InStepRun, dict | None]:
     """Compressor operation in one step and the cycle it ran.
 
@@ -1587,17 +1633,21 @@ def resolve_step_operation(
     state and not on the step, so a charge ends at the same tank temperature
     whatever the step length. ``InStepRun.limit_stop_reason`` names the limit.
     A step in which no tank temperature it passes has a cycle stays off with
-    the ``failure_reason`` of its cycle.
+    the ``failure_reason`` of its cycle. ``held_prev``: the step before ended
+    with the compressor holding the tank at its stop; a stop that has moved
+    down since is the same hold, not another start.
 
-    **A source that follows the run** (``source_follows_run``; a borehole
-    field). The cycle of the second pass is solved against the source of the
-    first pass's run time. Where it delivers less than ``Q_request`` the
-    compressor runs longer than that, and the source of the longer run is
-    colder than the one the duty was found for. The cycle is then solved
-    again at the run it gave, until the run time it was solved for and the run
-    time it gives agree to :data:`RUN_TIME_TOL` of the step, so that a duty
-    held on a limit of the source (its freezing limit) is on that limit in
-    the step that runs it.
+    **A source that follows the run** (``source_drop_K``; a borehole field).
+    The cycle of the second pass is solved against the source of the first
+    pass's run time. Where it delivers less than ``Q_request`` the compressor
+    runs longer than that, and the source of the longer run is colder than
+    the one the duty was found for. ``source_drop_K(cycle, solved_for,
+    runs_for)`` is how much colder [K] the source of ``cycle`` is at the run
+    time ``runs_for`` than at ``solved_for``. Beyond
+    :data:`SOURCE_MATCH_TOL_K` (:data:`FREEZE_MATCH_TOL_K` for a cycle held on
+    the source's freezing limit) the step is solved for another run time,
+    until the run it gives is the run it was solved for
+    (:func:`match_run_time`). An operating stop is found for the same run time.
 
     **Reduced-duty charging** (``duty_line``, ``min_duty``,
     ``solve_cycle_at_duty``, ``rate_keys`` all given; a mixed tank). The
@@ -1811,7 +1861,8 @@ def resolve_step_operation(
                 at_duty,
                 rate_keys,
                 operating_stop,
-                source_follows_run,
+                source_drop_K,
+                held_prev,
             )
             if on_limit is not None:
                 return on_limit
@@ -1837,7 +1888,8 @@ def resolve_step_operation(
                 Q_hold=Q_hold,
                 operating_stop=operating_stop,
                 refusal_at=refusal_at,
-                source_follows_run=source_follows_run,
+                source_drop_K=source_drop_K,
+                held_prev=held_prev,
             )
             # Marked where the cut-out the charging would have gone past is the
             # one that acted; a stop at the boiling point is not one of those.
@@ -1866,14 +1918,15 @@ def resolve_step_operation(
             return None if delivered_tank_heat(cycle) > 0.0 else limit_behind(cycle)
 
         stopped_step = _StoppedStep(
-            {**kwargs, "closing_heat": closing_heat},
+            {**kwargs, "closing_heat": closing_heat, "close_every_hold": True},
             Q_request,
             solve_cycle,
             refusal_of_cycle if refusal_at is None else refusal_at,
             operating_stop,
-            source_follows_run,
+            source_drop_K,
             provisional,
             rest_end_C,
+            held_prev,
         )
         stopped = stopped_step.from_last_stop(T_eval)
         if stopped is not None:
@@ -1900,8 +1953,20 @@ def resolve_step_operation(
         if delivered_tank_heat(retry) > 0.0:
             cycle_result, q = retry, delivered_tank_heat(retry)
     run = events(q)
-    if source_follows_run:
-        run, cycle_result, solved_at = _follow_run_time(events, solve_cycle, run, cycle_result, solved_at)
+    if source_drop_K is not None and q > 0.0 and run.T_on_mean_C is not None:
+
+        def at_run_time(fraction: float) -> SourceTrial:
+            """The step with its cycle solved for the source of a run of ``fraction``, at the mean of the last run."""
+            nonlocal T_eval
+            at = (T_eval, fraction)
+            cycle = solve_cycle(*at)
+            its_run = events(delivered_tank_heat(cycle))
+            T_eval = T_eval if its_run.T_on_mean_C is None else its_run.T_on_mean_C
+            return SourceTrial(its_run.runtime_fraction, cycle, (its_run, cycle, at))
+
+        T_eval = run.T_on_mean_C
+        first = SourceTrial(run.runtime_fraction, cycle_result, (run, cycle_result, solved_at))
+        run, cycle_result, solved_at = match_run_time(at_run_time, solved_at[1], source_drop_K, first).step
         q = delivered_tank_heat(cycle_result)
     if stopped_step is not None and q > 0.0:
         stopped = stopped_step.ran_from(run, cycle_result, solved_at)
@@ -1942,40 +2007,100 @@ def resolve_step_operation(
     return run, cycle_result
 
 
-def _follow_run_time(
-    events: Callable[[float], InStepRun],
-    solve_cycle: Callable[[float, float], dict],
-    run: InStepRun,
-    cycle: dict,
-    solved_at: tuple[float, float],
-) -> tuple[InStepRun, dict, tuple[float, float]]:
-    """Bring the run time a cycle was solved for and the run time it gives together (``source_follows_run``).
+class SourceTrial(NamedTuple):
+    """A step solved with its cycle against the source of one run time, and the run time that gives."""
 
-    ``cycle`` was solved at ``solved_at`` (tank temperature [°C], part of the
-    step the compressor runs) and ``run = events(heat of cycle)``. A longer
-    run leaves the source colder and the cycle less duty, which lengthens the
-    run again: the repetition approaches the run that carries its own source
-    from one side. A run through the whole step settles it at once. Returns
-    the run, its cycle and where that was solved. A cycle with no operating
-    point at the run it would need is returned as what it is, and the
-    compressor is off in the step.
+    #: Part of the step the compressor then runs (0: no cycle runs).
+    runs_for: float
+    #: The cycle, for what it takes from the source; ``None`` where none was solved.
+    cycle: Mapping[str, Any] | None
+    #: The caller's own result for it.
+    step: Any
 
-    Some steps have no run that agrees with its cycle: a tank that starts
-    just below the upper bound reaches it, rests and restarts with a little
-    more duty, and runs through the step with a little less. The cycle of the
-    longer run is then the one taken, so that the source is never warmer in
-    the cycle than the run leaves it.
+    @property
+    def runs(self) -> bool:
+        return self.runs_for > 0.0 and self.cycle is not None and delivered_tank_heat(self.cycle) > 0.0
+
+
+def match_run_time(
+    solved_for: Callable[[float], SourceTrial],
+    fraction: float,
+    source_drop_K: Callable[[Mapping[str, Any], float, float], float],
+    first: SourceTrial | None = None,
+) -> SourceTrial:
+    """The step whose run leaves the source its cycle was solved for.
+
+    ``solved_for(f)`` solves the step against the source of a run of ``f`` of
+    the step and says how long the compressor then runs; ``first`` is that for
+    ``fraction``, if it is known. A longer run leaves a borehole field colder
+    and the cycle less duty, which lengthens the run again. The run time
+    sought is the one that gives itself. No run is shorter than nothing or
+    longer than the step, so there is one between 0 and 1 as far as the run
+    time varies continuously: the trials close on it from both sides, by
+    secants, and each is a whole step at its own source, so that any of them
+    is a step the compressor can run.
+
+    Some steps have none: a tank that starts just below the upper bound
+    reaches it, rests and restarts with a little more duty, and runs through
+    the step with a little less. The trial of the longer run is then taken, so
+    that the source is never warmer in the cycle than the run leaves it. Where
+    no cycle runs for the longer one it is the shorter, unless the source's
+    freezing limit refuses the longer: the source then carries no run of this
+    step, and the compressor stays off.
     """
-    for passes in range(_RUN_TIME_PASSES):
-        if delivered_tank_heat(cycle) <= 0.0 or run.T_on_mean_C is None:
+
+    def tolerance(trial: SourceTrial) -> float:
+        freezing = trial.cycle is not None and trial.cycle.get("capacity_binding") == SOURCE_FLUID_FREEZING
+        return FREEZE_MATCH_TOL_K if freezing else SOURCE_MATCH_TOL_K
+
+    def agrees(trial: SourceTrial, f: float) -> bool:
+        """Whether the run leaves the source the cycle was solved for."""
+        if not trial.runs:
+            return f <= _RUN_TIME_MIN
+        assert trial.cycle is not None
+        return -SOURCE_MATCH_TOL_K <= source_drop_K(trial.cycle, f, trial.runs_for) <= tolerance(trial)
+
+    f = min(1.0, max(_RUN_TIME_MIN, fraction))
+    trial = solved_for(f) if first is None else first
+    longer: tuple[float, float, SourceTrial] | None = None  # (run time solved for, how much longer it runs, trial) ...
+    shorter: tuple[float, float, SourceTrial] | None = None  # ... and one that runs for less than it was solved for
+    before: tuple[float, float] | None = None
+    for left in range(_RUN_TIME_PASSES - 1, -1, -1):
+        if agrees(trial, f):
+            return trial
+        miss = trial.runs_for - f
+        if miss > 0.0:
+            longer = (f, miss, trial)
+        else:
+            shorter = (f, miss, trial)
+        if longer is not None and shorter is not None:
+            (a, more, trial_a), (b, less, trial_b) = longer, shorter
+            assert trial_a.cycle is not None
+            width = abs(source_drop_K(trial_a.cycle, a, b))
+            if b - a <= _RUN_TIME_MIN or width <= min(tolerance(trial_a), tolerance(trial_b)):
+                break  # the run time jumps past its own source between the two
+            # The secant between them, or half-way where the shorter side does not run at all
+            # or the last trial did not bring the two at least half as close.
+            halve = not trial_b.runs or (before is not None and abs(miss) > 0.5 * abs(before[1]))
+            following = 0.5 * (a + b) if halve else a + (b - a) * more / (more - less)
+        else:
+            # From one side so far: on to the run it gives, and from the second trial on to where the secant ends.
+            slope = 0.0 if before is None or f == before[0] else (miss - before[1]) / (f - before[0])
+            step = -miss / slope if slope < 0.0 else miss
+            following = f + (step if step * miss > 0.0 else miss)
+        if not left:
             break
-        longer_by = run.runtime_fraction - solved_at[1]
-        if abs(longer_by) <= RUN_TIME_TOL or (longer_by < 0.0 and passes >= _RUN_TIME_PASSES_TO_AGREE):
-            break
-        solved_at = (run.T_on_mean_C, run.runtime_fraction)
-        cycle = solve_cycle(*solved_at)
-        run = events(delivered_tank_heat(cycle))
-    return run, cycle, solved_at
+        before = (f, miss)
+        f = min(1.0, max(_RUN_TIME_MIN, following))
+        trial = solved_for(f)
+    chosen = longer
+    if shorter is not None:
+        refused = (shorter[2].cycle or {}).get("failure_reason") == SOURCE_FLUID_FREEZING
+        chosen = shorter if longer is None or shorter[2].runs or refused else longer
+    if chosen is None or chosen[2] is trial:
+        return trial
+    # The caller's side of a trial (what a multi-node tank keeps of its coil) is that of the last one solved.
+    return solved_for(chosen[0])
 
 
 class _StoppedStep:
@@ -2005,18 +2130,20 @@ class _StoppedStep:
         solve_cycle: Callable[[float, float], dict],
         refusal_at: Callable[[float, float], str | None],
         stop: OperatingStop,
-        source_follows_run: bool,
+        source_drop_K: Callable[[Mapping[str, Any], float, float], float] | None,
         provisional: InStepRun,
         rest_end_C: Callable[[], float],
+        held_prev: bool,
     ) -> None:
         self._kwargs = kwargs
         self._Q_request = Q_request
         self._solve_cycle = solve_cycle
         self._refusal_at = refusal_at
         self._stop = stop
-        self._follows_run = source_follows_run
+        self._source_drop_K = source_drop_K
         self._provisional = provisional
         self._rest_end_C = rest_end_C
+        self._held_prev = held_prev
         self._hottest_C = kwargs["T_limit_C"] - 1.0 / STOP_GRID_PER_K
         self._runs_nowhere = False
 
@@ -2026,7 +2153,7 @@ class _StoppedStep:
         return min(math.inf if on_min is None else on_min, self._rest_end_C())
 
     def _at_run_time(self, fraction: float) -> None:
-        if self._follows_run:
+        if self._source_drop_K is not None:
             self._stop.at_source(("run time", fraction))
 
     def _refusal(self, T_C: float, fraction: float) -> str | None:
@@ -2053,13 +2180,14 @@ class _StoppedStep:
         if T_cold > near + TEMPERATURE_TOL_K or T_cold >= T_hot:
             return None
         fraction, q = self._provisional.runtime_fraction, self._Q_request
-        if self._follows_run:
+        if self._source_drop_K is not None:
             q = self._stop.last_duty_W or q
-            fraction = self._events_to(near)(q).runtime_fraction
+            fraction = max(_RUN_TIME_MIN, self._events_to(near)(q).runtime_fraction)
         if self._refusal(T_cold, fraction) is not None:
-            self._runs_nowhere = True
+            # A source that follows the run may carry a shorter one than this guess.
+            self._runs_nowhere = self._source_drop_K is None
             return None
-        return self._resolve(T_cold, T_hot, None, fraction, q, (T_cold, T_hot))
+        return self._resolve(fraction, q, T_cold, T_hot, None)
 
     def refused_at(self, solved_at: tuple[float, float], reason: str) -> tuple[InStepRun, dict | None] | None:
         """The step of a cycle refused at the run's mean ``solved_at`` (tank temperature [°C], run time) for ``reason``."""
@@ -2069,7 +2197,7 @@ class _StoppedStep:
         T_cold = self._coldest_C()
         if self._runs_nowhere or T_cold >= T_mean or self._refusal(T_cold, fraction) is not None:
             return None
-        return self._resolve(T_cold, T_mean, reason, fraction, self._Q_request, (T_cold, T_mean))
+        return self._resolve(fraction, self._Q_request, T_cold, T_mean, reason)
 
     def ran_from(
         self, run: InStepRun, cycle: Mapping[str, Any], solved_at: tuple[float, float]
@@ -2084,74 +2212,88 @@ class _StoppedStep:
         reason = self._refusal(T_hot, fraction)
         if reason is None or reason not in SEARCHED_REASONS:
             return None
-        q = delivered_tank_heat(cycle) if self._follows_run else self._Q_request
-        return self._resolve(T_mean, T_hot, reason, fraction, q, (T_mean, T_hot))
+        q = self._Q_request if self._source_drop_K is None else delivered_tank_heat(cycle)
+        return self._resolve(fraction, q, T_mean, T_hot, reason)
 
     def _resolve(
-        self,
-        T_runs: float,
-        T_refused: float,
-        reason: str | None,
-        fraction: float,
-        q: float,
-        within: tuple[float, float],
+        self, fraction: float, q: float, T_runs: float, T_refused: float, reason: str | None
     ) -> tuple[InStepRun, dict | None] | None:
         """The step with the stop between ``T_runs`` and ``T_refused`` [°C] as its cut-out.
 
         ``reason``: why the cycle is refused at ``T_refused``, ``None`` if that is still to be asked.
-        ``q`` [W]: the heat the events are first resolved with.
+        ``q`` [W]: the heat the events are first resolved with. All of it for a run of ``fraction`` of the step.
 
-        For a source that follows the run the stop is found for a run time and
-        the step it gives has another: it is then found again for that one,
-        anywhere ``within`` the temperatures of the step, until the two agree
-        (:data:`RUN_TIME_TOL`).
+        For a source that follows the run, another run time has another stop,
+        anywhere between the coldest and the hottest tank the step can have:
+        the stop, the run to it and its cycle are found for one run time, and
+        the run time is the one they give (:func:`match_run_time`).
         """
-        T_before = math.nan
-        for _ in range(_STOP_PASSES):
-            self._at_run_time(fraction)
-            found_for = fraction
-            found = self._stop.find(lambda T, f=found_for: self._refusal(T, f), T_runs, T_refused, reason)  # type: ignore[misc]
-            if found is None or found[1] not in STOP_REASON_OF_LIMIT:
-                return None
-            T_stop, limit = found
-            if T_stop == T_before:
-                break  # the run already resolved is the one this stop gives
-            T_before = T_stop
+        duty = q
+        found_at: list[tuple[float, float]] = []  # (run time, stop [°C]) of the trials so far
+
+        def solved_for(f: float) -> SourceTrial:
+            nonlocal duty
+            nothing = SourceTrial(0.0, None, None)
+            self._at_run_time(f)
+            if f == fraction:
+                span, near = (T_runs, T_refused, reason), None
+            else:
+                T_top = min(self._hottest_C, max(T_refused, self._provisional.T_on_max_C or T_refused))
+                span, near = (self._coldest_C(), T_top, None), extrapolated_stop(found_at, f)
+            low, high, why_high = span
+            found = self._stop.find(lambda T: self._refusal(T, f), low, high, why_high, near)
+            if found is None:
+                if f == fraction:
+                    return nothing
+                T_stop, limit = self._kwargs["T_limit_C"], None  # with this source it runs at every tank of the step
+            else:
+                T_stop, limit = found
+                if limit not in STOP_REASON_OF_LIMIT:
+                    return nothing
+                if f != fraction and T_stop <= span[0] and self._refusal(span[0], f) is not None:
+                    return nothing  # ... and with this one at none
+                found_at.append((f, T_stop))
             events = self._events_to(T_stop)
-            run = events(q)
-            if run.T_on_mean_C is None:
-                result = None
-                break
-            at = (run.T_on_mean_C, run.runtime_fraction)
-            result = self._solve_cycle(*at)
-            run = events(delivered_tank_heat(result))
-            if not self._follows_run:
-                break
-            run, result, at = _follow_run_time(events, self._solve_cycle, run, result, at)
-            fraction = at[1]
-            if abs(fraction - found_for) <= RUN_TIME_TOL:
-                break
-            q = delivered_tank_heat(result) or self._Q_request
-            (T_runs, T_refused), reason = within, limit
-        if result is not None:
-            self._stop.last_duty_W = delivered_tank_heat(result)
-        if run.limit_stop:
-            run = _hold_that_follows(run, self._kwargs)
+            run, cycle = events(duty), None
+            if run.T_on_mean_C is not None:
+                cycle = self._solve_cycle(run.T_on_mean_C, f)
+                run = events(delivered_tank_heat(cycle))
+                duty = delivered_tank_heat(cycle) or duty
+            return SourceTrial(run.runtime_fraction, cycle, (run, cycle, limit))
+
+        trial = solved_for(fraction)
+        if trial.step is None:
+            return None
+        if self._source_drop_K is not None:
+            matched = match_run_time(solved_for, fraction, self._source_drop_K, trial)
+            trial = trial if matched.step is None else matched
+        run, cycle, limit = trial.step
+        if trial.runs:
+            self._stop.last_duty_W = delivered_tank_heat(cycle)
+        if run.limit_stop and limit is not None:
+            run = _hold_that_follows(run, self._kwargs, self._held_prev)
             run = dataclasses.replace(run, limit_stop_reason=STOP_REASON_OF_LIMIT[limit])
-        return run, result
+        return run, cycle
 
 
-def _hold_that_follows(run: InStepRun, kwargs: Mapping[str, Any]) -> InStepRun:
+def _hold_that_follows(run: InStepRun, kwargs: Mapping[str, Any], held_prev: bool) -> InStepRun:
     """``run`` without the start of a compressor that was held at the stop and follows it down.
 
     Where the source is a little colder than in the step before, the stop is a
     little lower, and the tank starts the step above it: the compressor waits
     until the tank has cooled to it and holds it there again. Resolved step by
     step that is a rest and a start, in every step; in the boiler the stop
-    slides and the hold goes on. It counts as one only where the compressor
-    was off at the end of the step before, or has a minimum rest to take.
+    slides and the hold goes on. It counts as a start where the step before
+    did not end in a hold (``held_prev``: a compressor that ran below its stop
+    was running, and has stopped), and with a minimum rest to take.
     """
-    follows = kwargs["running_prev"] and run.running_end and not run.running_start and kwargs["min_off_time_s"] <= 0.0
+    follows = (
+        held_prev
+        and kwargs["running_prev"]
+        and run.running_end
+        and not run.running_start
+        and kwargs["min_off_time_s"] <= 0.0
+    )
     return dataclasses.replace(run, starts=0) if follows and run.starts == 1 else run
 
 
@@ -2164,7 +2306,8 @@ def _resolve_duty_limited(
     solve_cycle_at_duty: Callable[[float, float, float], dict],
     rate_keys: tuple[str, ...],
     operating_stop: OperatingStop | None = None,
-    source_follows_run: bool = False,
+    source_drop_K: Callable[[Mapping[str, Any], float, float], float] | None = None,
+    held_prev: bool = False,
 ) -> tuple[InStepRun, dict | None] | None:
     """A step that gets to the duty limit: its run and the mean cycle of its two stretches.
 
@@ -2201,6 +2344,15 @@ def _resolve_duty_limited(
     would count a stop and a start. A cycle that has less than asked keeps
     its own rates: the row's heat on the limit is the smaller of what its
     cycle delivers and what its events took.
+
+    With an ``operating_stop`` the charge on this limit may end where the
+    discharge temperature or the pressure ratio takes over: at the hottest
+    tank for which the cycle still delivers this limit's duty. That is looked
+    for where the cycle at the stretch's mean is held by one of them, and
+    where the one at the stretch's hottest tank is (asked only if the cycle at
+    the mean is not far from both). A source that follows the run
+    (``source_drop_K``) has another such tank for every run time; the run time
+    is then the one the step gives (:func:`match_run_time`).
     """
     floor = min_duty()
     if floor is None or not (math.isfinite(floor) and 0.0 <= floor < Q_request):
@@ -2275,54 +2427,65 @@ def _resolve_duty_limited(
         cycle = solve_cycle_at_duty(T_C, q, fraction)
         return None if delivers(cycle, q) else limit_behind(cycle)
 
-    stop_reason: str | None = None
-    for _ in range(_STOP_PASSES):
-        # Another limit that takes over on the stretch: at its mean, or (for a
-        # source this step's run decides, which the caller did not qualify the
-        # stretch for) at its hottest tank.
-        reason: str | None = None
-        T_runs, T_refused = limit.knee_C(q_full), T_mean
-        if not delivers(reduced_result, q_reduced):
-            reason = limit_behind(reduced_result)
-        elif operating_stop is not None and source_follows_run:
-            T_hot = T_mean if run.T_on_max_C is None else run.T_on_max_C
-            if T_hot > T_mean and not operating_stop.clear(reduced_result, T_hot - T_mean):
-                T_runs, T_refused, reason = T_mean, T_hot, why(T_hot, fraction)
-        if reason is None:
-            break
-        if operating_stop is None or reason not in STOP_REASON_OF_LIMIT:
+    # Another limit that takes over on the stretch: at its mean, or at its hottest tank.
+    T_knee = limit.knee_C(q_full)
+    T_hot = T_mean if run.T_on_max_C is None else run.T_on_max_C
+    span: tuple[float, float, str] | None = None
+    if not delivers(reduced_result, q_reduced):
+        span = (T_knee, T_mean, limit_behind(reduced_result))
+    elif operating_stop is not None and T_hot > T_mean and not operating_stop.clear(reduced_result, T_hot - T_mean):
+        reason = why(T_hot, fraction)
+        span = None if reason is None else (T_mean, T_hot, reason)
+    if span is not None:
+        if operating_stop is None or span[2] not in STOP_REASON_OF_LIMIT:
             # No operating point on the limit, or a limit a hotter tank does
             # not tighten holds the cycle off the duty the events integrated.
             return None
-        if T_refused == T_mean and why(T_runs, fraction) is not None:
+        if span[0] == T_knee and why(T_knee, fraction) is not None:
             return None  # it governs the stretch from its start
-        # The charge on this limit ends where the other one takes over.
-        operating_stop.at_source(("on the condensing limit", fraction))
+        stops, at, known = operating_stop.on_stretch(), operating_stop.key, span
+        found_at: list[tuple[float, float]] = []
 
-        def why_here(T_C: float, fraction: float = fraction) -> str | None:
-            return why(T_C, fraction)
+        def solved_for(f: float) -> SourceTrial:
+            """The step that ends where the other limit takes over, its stretch against the source of a run of ``f``."""
+            if source_drop_K is not None:
+                stops.at_source((at, f))
+            first = f == fraction
+            low, high, why_high = known if first else (T_knee, T_hot, None)
+            near = None if first else extrapolated_stop(found_at, f)
+            found = stops.find(lambda T: stops.refusal(T, lambda T_C: why(T_C, f)), low, high, why_high, near)
+            stop_C, reason = (T_WATER_BOIL_C, None) if found is None else found
+            if reason is not None and reason not in STOP_REASON_OF_LIMIT:
+                return SourceTrial(0.0, None, None)
+            if not first and stop_C <= T_knee:
+                return SourceTrial(0.0, None, None)
+            found_at.append((f, stop_C))
+            its_run = simulate_thermostat_step(
+                Q_on=q_full, **{**on_limit, "T_limit_C": stop_C, "close_every_hold": True}
+            )
+            f_full, f_reduced, q_reduced, load = stretches(its_run, q_full)
+            if its_run.T_on_mean_C is None or its_run.T_reduced_mean_C is None or f_reduced <= 0.0:
+                off = its_run.T_on_mean_C is None
+                return SourceTrial(0.0, None, (its_run, None, 0.0, 0.0, 0.0, reason) if off else None)
+            cycle = solve_cycle_at_duty(its_run.T_reduced_mean_C, q_reduced, f)
+            if not delivers(cycle, q_reduced):
+                return SourceTrial(0.0, None, None)
+            gives = equivalent_fraction(load, q_reduced)
+            return SourceTrial(gives, cycle, (its_run, cycle, f_full, f_reduced, q_reduced, reason))
 
-        found = operating_stop.find(why_here, T_runs, T_refused, reason)
-        if found is None or found[1] not in STOP_REASON_OF_LIMIT:
+        trial = solved_for(fraction)
+        if trial.step is None:
             return None
-        stop_reason = STOP_REASON_OF_LIMIT[found[1]]
-        on_limit["T_limit_C"] = found[0]
-        run = simulate_thermostat_step(Q_on=q_full, **on_limit)
-        if run.T_on_mean_C is None:
-            return dataclasses.replace(run, limit_stop_reason=stop_reason if run.limit_stop else None), full_result
-        f_full, f_reduced, q_reduced, load = stretches(run, q_full)
-        if f_reduced <= 0.0 or run.T_reduced_mean_C is None:
-            return None
-        T_mean = run.T_reduced_mean_C
-        fraction = equivalent_fraction(load, q_reduced)
-        reduced_result = solve_cycle_at_duty(T_mean, q_reduced, fraction)
-    else:
-        if not delivers(reduced_result, q_reduced):
-            return None
-    if stop_reason is not None and run.limit_stop:
-        run = dataclasses.replace(run, limit_stop_reason=stop_reason)
-    if source_follows_run and run.limit_stop:
-        run = _hold_that_follows(run, kwargs)
+        if source_drop_K is not None:
+            matched = match_run_time(solved_for, fraction, source_drop_K, trial)
+            trial = trial if matched.step is None else matched
+        run, ended, f_full, f_reduced, q_reduced, reason = trial.step
+        if run.limit_stop and reason is not None:
+            run = _hold_that_follows(run, kwargs, held_prev)
+            run = dataclasses.replace(run, limit_stop_reason=STOP_REASON_OF_LIMIT[reason])
+        if ended is None:
+            return run, full_result
+        reduced_result = ended
     q_delivered = delivered_tank_heat(reduced_result)
     if q_delivered > q_reduced:
         # The cycle has more than it was asked for (within the tolerance: the

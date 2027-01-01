@@ -97,6 +97,7 @@ class OperatingStop:
         self._moved = 0  # ... and how far it lay from the one before: where the next search starts
         #: Heat [W] of the cycle that ran to the last stop: the first guess of the run time of a charge held there.
         self.last_duty_W = 0.0
+        self._stretch: OperatingStop | None = None
         self._forget()
 
     def _forget(self) -> None:
@@ -114,6 +115,17 @@ class OperatingStop:
             self._key = key
             self._forget()
         return self
+
+    def on_stretch(self) -> OperatingStop:
+        """The finder for a charge that runs on along the condensing limit, for the same source state and limits.
+
+        There the question is another one -- whether the cycle delivers that
+        limit's duty, not whether any duty runs -- so what one of the two
+        finders has been shown says nothing to the other.
+        """
+        if self._stretch is None:
+            self._stretch = OperatingStop()
+        return self._stretch.within(*self._limits).at_source(self._key)
 
     def within(self, T_dis_max: float | None, PR_max: float | None) -> OperatingStop:
         """The same finder for these limits (``None``: no such limit): another pair drops what was known."""
@@ -156,6 +168,11 @@ class OperatingStop:
             self._refused_C, self._reason = tank_C, reason
 
     @property
+    def key(self) -> Hashable:
+        """The source state the finder was last asked for (:meth:`at_source`)."""
+        return self._key
+
+    @property
     def last_C(self) -> float | None:
         """The last stop found [°C], of this source state or an earlier one; ``None`` before the first."""
         return None if self._last is None else self._last / STOP_GRID_PER_K
@@ -171,7 +188,12 @@ class OperatingStop:
         return reason
 
     def find(
-        self, why: Callable[[float], str | None], T_runs_C: float, T_refused_C: float, reason: str | None
+        self,
+        why: Callable[[float], str | None],
+        T_runs_C: float,
+        T_refused_C: float,
+        reason: str | None,
+        near_C: float | None = None,
     ) -> tuple[float, str] | None:
         """The hottest grid temperature at which the cycle runs [°C], and what refuses the next one.
 
@@ -180,9 +202,10 @@ class OperatingStop:
         ``reason``; with ``reason`` ``None`` that is not known, and the answer
         is ``None`` if the cycle runs there too. The search starts where the
         stop would be if it moved on as it did last time (the source changes
-        little from step to step), goes on in doubling strides and closes by
-        halving the interval; the start changes the number of questions, not
-        the temperature.
+        little from step to step), or at ``near_C`` where the caller expects
+        it (another run time of the same step), goes on in doubling strides
+        and closes by halving the interval; the start changes the number of
+        questions, not the temperature.
         """
         lo = math.floor(T_runs_C * STOP_GRID_PER_K)
         hi = math.ceil(T_refused_C * STOP_GRID_PER_K)
@@ -190,9 +213,11 @@ class OperatingStop:
         def refused(k: int) -> str | None:
             return self.refusal(k / STOP_GRID_PER_K, why)
 
-        if self._last is not None:
-            k = min(max(self._last + self._moved, lo), hi - 1)
-            stride = max(1, abs(self._moved) // 4)
+        if near_C is not None or self._last is not None:
+            moved = self._moved if near_C is None else 0
+            start = math.floor(near_C * STOP_GRID_PER_K) if near_C is not None else (self._last or 0) + moved
+            k = min(max(start, lo), hi - 1)
+            stride = max(1, abs(moved) // 4)
             at_k = None if k == lo else refused(k)
             if at_k is None:
                 lo = k
@@ -221,6 +246,19 @@ class OperatingStop:
                 lo = k
             else:
                 hi, reason = k, at_k
-        self._moved = 0 if self._last is None else lo - self._last
+        if near_C is None:
+            self._moved = 0 if self._last is None else lo - self._last
         self._last = lo
         return lo / STOP_GRID_PER_K, reason
+
+
+def extrapolated_stop(found_at: list[tuple[float, float]], f: float) -> float | None:
+    """The stop [°C] to expect for a run time ``f``, from the stops found for others: where the search starts."""
+    if not found_at:
+        return None
+    f_last, T_last = found_at[-1]
+    others = [(g, T) for g, T in found_at if abs(g - f_last) > 1e-3]
+    if not others:
+        return T_last
+    g, T = others[-1]
+    return T_last + (T_last - T) * (f - f_last) / (f_last - g)

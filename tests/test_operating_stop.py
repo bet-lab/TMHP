@@ -6,8 +6,8 @@ hour-long step heated the tank past the limit (R290 at -25 degC outdoor: 62.0 de
 runs above 51.7 degC) and a minute-long one stopped before it. :mod:`tmhp._operating_stop` finds
 the hottest tank the cycle runs for, and every step length ends there.
 
-The freezing limit of a ground loop follows the run time of the step; :func:`_follow_run_time`
-brings the run a cycle was solved for and the run it gives together.
+A ground loop follows the run time of the step, and its freezing limit and the two stops with it;
+:func:`match_run_time` finds the run that leaves the ground its cycle was solved for.
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ from tmhp.compressor_envelope import (
     PR_ABOVE_MAX,
 )
 from tmhp.dynamic_context import STOP_DISCHARGE_LIMIT, STOP_PRESSURE_RATIO_LIMIT
+from tmhp.source_fluid import FREEZE_TOL_K
 
 STEPS = (3600, 900, 300, 60)
 GRID_K = 1.0 / STOP_GRID_PER_K
@@ -288,6 +289,86 @@ def test_a_day_of_draws_in_the_cold_does_not_depend_on_the_step():
     assert heats == pytest.approx([7.8636] * 3, rel=1e-3)
 
 
+@pytest.mark.parametrize("dt", [3600, 900])
+def test_a_tank_that_cools_to_its_stop_in_a_long_step_is_held_there(dt):
+    """R32 on a cold field from 57 degC with a draw: the stop depends on the run, and the run on the stop.
+
+    Found in turns the two did not settle: the hour ended without any heat and without a reason, at 47.9 degC.
+    """
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=-3.0, **BAND)
+    df = _charge(m, dt, 57.0, 5.0, draw=np.full(3600 // dt, 1e-5))
+    assert (df["hp_stop_reason"] == STOP_DISCHARGE_LIMIT).all() and int(df["hp_starts [-]"].sum()) == 1
+    assert df["T_tank_w [°C]"].iloc[-1] == pytest.approx(55.77, abs=0.1)
+    assert _heat_kWh(df, dt) == pytest.approx(0.932, rel=0.015)
+
+
+@pytest.mark.parametrize("dt", STEPS)
+def test_a_hold_ends_the_step_at_its_stop_whatever_the_draw(dt):
+    """An hour from 20 degC with 36 L of draw: the mixing valve takes less from a hotter tank, so its loss is no line.
+
+    Held by the heat of the straight line the hour-long step ended at 49.70 degC, 2 K below the stop it reported.
+    """
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, **BAND)
+    df = _charge(m, dt, 20.0, -25.0, draw=np.full(3600 // dt, 1e-5))
+    assert df["hp_stop_reason"].iloc[-1] == STOP_PRESSURE_RATIO_LIMIT
+    assert df["T_tank_w [°C]"].iloc[-1] == pytest.approx(51.71875, abs=1e-6)
+    assert _heat_kWh(df, dt) == pytest.approx(6.52, rel=0.02)
+
+
+def test_a_compressor_that_ran_below_its_stop_and_waits_for_it_has_started_again():
+    """The air turns from 7 to -25 degC: the stop falls below the tank, which cools to it for four minutes.
+
+    The step before ran through without a stop, so that is a rest and a start; only a hold slides with its stop.
+    """
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, **BAND)
+    df = _quiet(m.analyze_dynamic, 1800, 900, 45.0, np.array([7e-5, 1e-4]), np.array([7.0, -25.0]))
+    assert df["hp_starts [-]"].tolist() == [1, 1] and df["runtime_fraction [-]"].iloc[1] < 1.0
+    held = _quiet(m.analyze_dynamic, 7200, 3600, 50.0, np.full(2, 1e-5), np.array([-24.0, -25.0]))
+    assert (held["hp_stop_reason"] == STOP_PRESSURE_RATIO_LIMIT).all() and held["hp_starts [-]"].tolist() == [1, 0]
+
+
+@pytest.mark.parametrize("tank", ["stratified", "hybrid"])
+def test_a_multi_node_tank_holds_its_coil_at_the_stop_also_with_a_minimum_rest(tank):
+    """The rule of the condensing limit in these tanks (test_step_envelope_stop): a hold is one run."""
+    runs = []
+    for rest in (0.0, 7200.0):
+        options = dict(ref="R32", Ts=-3.0, tank_model=tank, min_off_time_s=rest, **BAND)
+        m = _quiet(tmhp.GroundSourceHeatPumpBoiler, **options)
+        runs.append(_charge(m, 3600, 40.0, 5.0, hours=2, draw=np.array([0.0, 1e-5])))
+    for df in runs:
+        assert (df["hp_stop_reason"] == STOP_DISCHARGE_LIMIT).all() and df["hp_starts [-]"].tolist() == [1, 0]
+        assert df["runtime_fraction [-]"].iloc[1] > 0.1
+    assert _heat_kWh(runs[1], 3600) == pytest.approx(_heat_kWh(runs[0], 3600), rel=1e-3)
+
+
+def test_a_coil_held_at_the_stop_condenses_at_one_temperature():
+    """A step that holds the coil's water from its start: its highest condensing temperature is the cycle's own.
+
+    Judged at the nameplate duty the highest was up to 1 K above the temperature the coil was held at.
+    """
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=-3.0, tank_model="stratified", **BAND)
+    df = _charge(m, 600, 57.0, 5.0, draw=np.full(6, 1e-5))
+    held = df.iloc[2:]
+    assert (held["hp_stop_reason"] == STOP_DISCHARGE_LIMIT).all()
+    assert held["T_ref_cond_sat_l_peak [°C]"].to_numpy() == pytest.approx(held["T_ref_cond_sat_l [°C]"].to_numpy())
+
+
+def test_a_coil_the_compressor_cannot_hold_at_the_stop_runs_below_it():
+    """A cold front reaches the coil: all the compressor has does not keep its water at the stop.
+
+    The duty is then that of the colder water the run passes through. Taken as a hold at the stop,
+    the second hour delivered 3.2 kWh instead of 5.2, and the two hours 21 % less than with 1 min steps.
+    """
+    heats = []
+    for dt in (3600, 900):
+        options = dict(ref="R32", Ts=-3.0, tank_model="stratified", condenser_node=3, **BAND)
+        m = _quiet(tmhp.GroundSourceHeatPumpBoiler, **options)
+        df = _charge(m, dt, 40.0, 5.0, hours=2, draw=np.full(7200 // dt, 5e-5))
+        assert int(df["hp_starts [-]"].sum()) == 1 and df["runtime_fraction [-]"].iloc[-1] > 0.98
+        heats.append(_heat_kWh(df, dt))
+    assert heats == pytest.approx([9.373] * 2, rel=1e-2)
+
+
 def test_another_limit_takes_over_on_the_condensing_limit_and_the_charge_ends_there():
     """A ground-source charge on the condensing limit that the discharge limit ends is not withheld (#401, 3).
 
@@ -323,7 +404,7 @@ def test_a_charge_away_from_both_limits_is_the_one_without_the_search(cls, optio
     inner = module.resolve_step_operation
 
     def without(**kwargs):
-        return inner(**{**kwargs, "operating_stop": None, "refusal_at": None, "source_follows_run": False})
+        return inner(**{**kwargs, "operating_stop": None, "refusal_at": None, "source_drop_K": None})
 
     for dt in (3600, 300):
         frames = []
@@ -377,17 +458,23 @@ def test_the_cut_out_between_two_steps_is_found_in_the_step_that_passes_it():
 # ---------------------------------------------------------------------------
 
 
+#: How much colder the source of these tests is at the end of a full step than without a run [K].
+DROP_K = 10.0
+
+
 def _follow(duty_of, **step):
     """One step of a 100 L tank whose cycle delivers ``duty_of(T_C, run time)`` [W]; the run, cycle and what was asked."""
     C, dt = 4.18e5, 3600.0
-    step = {"T_start_K": 273.15 + 40.0, "T_lower": 45.0, "T_upper": 50.0, "loss": 0.0, **step}
-    loss = step.pop("loss")
+    step = {"T_start_K": 273.15 + 40.0, "T_lower": 45.0, "T_upper": 50.0, "loss": 0.0, "binding": None, **step}
+    loss, binding = step.pop("loss"), step.pop("binding")
     asked = []
 
     def solve(T_C, fraction):
         asked.append((T_C, fraction))
         q = duty_of(T_C, fraction)
-        return {"Q_ref_tank [W]": q, "E_tot [W]": 1000.0, "hp_is_on": q > 0.0, "failure_reason": "none"}
+        reason = "none" if q > 0.0 else "source_fluid_freezing"
+        row = {"Q_ref_tank [W]": q, "E_tot [W]": 1000.0, "hp_is_on": q > 0.0, "failure_reason": reason}
+        return {**row, "capacity_binding": binding}
 
     T_start = step["T_start_K"]
     run, cycle = dc.resolve_step_operation(
@@ -402,20 +489,26 @@ def _follow(duty_of, **step):
         residual_free=lambda T_K: T_K - T_start + dt * loss / C,
         solve_cycle=solve,
         Q_request=8000.0,
-        source_follows_run=True,
+        source_drop_K=lambda cycle, solved_for, runs_for: DROP_K * (runs_for - solved_for),
         **step,
     )
     return run, cycle, asked
 
 
-def test_a_cycle_is_solved_for_the_run_time_it_gives():
-    """A duty that falls as the run cools its source: the run time asked for is the run time delivered."""
-    run, cycle, asked = _follow(lambda T, f: 6000.0 - 3000.0 * f)
-    assert len(asked) > 1
-    assert asked[-1][1] == pytest.approx(run.runtime_fraction, abs=dc.RUN_TIME_TOL)
+@pytest.mark.parametrize(
+    ("binding", "tolerance_K"), [(None, dc.SOURCE_MATCH_TOL_K), ("source_fluid_freezing", dc.FREEZE_MATCH_TOL_K)]
+)
+def test_a_cycle_is_solved_for_the_run_time_it_gives(binding, tolerance_K):
+    """A duty that falls as the run cools its source: the run time asked for is the run time delivered.
+
+    Closer where the cycle is on the source's freezing limit, which the longer run would pass.
+    """
+    run, cycle, asked = _follow(lambda T, f: 6000.0 - 3000.0 * f, binding=binding)
+    assert 1 < len(asked) <= 6
+    assert DROP_K * (run.runtime_fraction - asked[-1][1]) <= tolerance_K
     # 10 K of 4.18e5 J/K in the run: f (6000 - 3000 f) 3600 = 4.18e6
     f = 1.0 - math.sqrt(1.0 - 2.0 * 4.18e6 / (3600.0 * 6000.0))
-    assert run.runtime_fraction == pytest.approx(f, abs=dc.RUN_TIME_TOL)
+    assert run.runtime_fraction == pytest.approx(f, abs=2.0 * tolerance_K / DROP_K)
 
 
 def test_a_cycle_that_delivers_its_request_is_solved_once():
@@ -431,9 +524,49 @@ def test_a_step_between_two_runs_takes_the_cycle_of_the_longer():
     """
     step = dict(T_start_K=273.15 + 49.95, loss=7000.0)
     run, cycle, asked = _follow(lambda T, f: 7300.0 if f > 0.99 else 6500.0, **step)
-    assert len(asked) <= dc._RUN_TIME_PASSES
+    assert len(asked) <= dc._RUN_TIME_PASSES + 1
     assert asked[-1][1] >= run.runtime_fraction
     assert cycle is not None and cycle["Q_ref_tank [W]"] == 7300.0
+
+
+def _matched(run_time_given, fraction, drop_K=DROP_K, off=None):
+    """:func:`match_run_time` for a step that runs ``run_time_given(f)`` on the source of ``f``; its trial and the asked."""
+    asked = []
+
+    def solved_for(f):
+        asked.append(f)
+        given = run_time_given(f)
+        row = {"Q_ref_tank [W]": 1000.0, "hp_is_on": True, "failure_reason": "none"}
+        if given <= 0.0:
+            row = {"Q_ref_tank [W]": 0.0, "hp_is_on": False, "failure_reason": off}
+        return dc.SourceTrial(given, row, f)
+
+    trial = dc.match_run_time(solved_for, fraction, lambda cycle, a, b: drop_K * (b - a))
+    assert trial.step == asked[-1]  # what the caller kept of its last solve is that of the trial returned
+    return trial, asked
+
+
+@pytest.mark.parametrize("fraction", [0.02, 0.4, 0.95])
+def test_the_run_time_is_found_from_either_side(fraction):
+    """A longer run gives a longer one (less duty) or a shorter one (a lower stop): both close on the one it gives."""
+    for given, expected in (
+        (lambda f: 0.3 + 0.55 * f, 2.0 / 3.0),
+        (lambda f: 0.9 - 1.4 * f if f < 0.6 else 0.06, 0.375),
+    ):
+        trial, asked = _matched(given, fraction)
+        assert trial.step == pytest.approx(expected, abs=3e-3) and len(asked) <= 9
+
+
+def test_a_run_no_source_carries_is_off_at_its_freezing_limit_and_shortened_at_another():
+    """Beyond 0.5 of the step no cycle runs, below it the run would be longer than that."""
+
+    def given(f):
+        return 0.7 if f < 0.5 else 0.0
+
+    trial, _ = _matched(given, 0.2, off="source_fluid_freezing")
+    assert not trial.runs
+    trial, _ = _matched(given, 0.2, off="discharge_temp_above_max")
+    assert trial.runs and 0.49 < trial.step < 0.5
 
 
 def test_the_ground_loop_stays_at_its_freezing_limit_in_the_step_that_runs():
@@ -449,8 +582,19 @@ def test_the_ground_loop_stays_at_its_freezing_limit_in_the_step_that_runs():
     df = _charge(m, 3600, 55.0, 5.0, hours=n, draw=draw)
     coldest = df["T_bhe_f_in_running [°C]"]
     assert (df["capacity_binding"] == "source_fluid_freezing").sum() > 20
-    assert coldest.min() >= m.source_fluid.limit_C - 0.011
-    assert coldest.min() == pytest.approx(m.source_fluid.limit_C, abs=0.011)  # it runs at the limit, not short of it
+    assert coldest.min() >= m.source_fluid.limit_C - FREEZE_TOL_K - dc.FREEZE_MATCH_TOL_K
+    assert coldest.min() == pytest.approx(m.source_fluid.limit_C, abs=0.012)  # it runs at the limit, not short of it
+
+
+def test_a_shorter_borehole_keeps_the_same_limit():
+    """On 20 m an hour of run cools the loop by 18 K, so half a percent of the step is 0.09 K of it.
+
+    Judged by the run time alone (0.005 of the step) the loop was 0.06 K below its limit; on main 0.48 K.
+    """
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, N_1=1, N_2=1, H_b=20.0)
+    df = _charge(m, 3600, 55.0, 5.0, hours=7, draw=np.array([1, 2, 3, 4, 5, 1, 2]) * 1e-5)
+    assert df["capacity_binding"].iloc[-1] == "source_fluid_freezing" and df["runtime_fraction [-]"].iloc[-1] < 0.5
+    assert df["T_bhe_f_in_running [°C]"].min() >= m.source_fluid.limit_C - FREEZE_TOL_K - dc.FREEZE_MATCH_TOL_K
 
 
 def test_the_reasons_a_stop_can_have():

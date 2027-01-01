@@ -62,11 +62,12 @@ it with the folds of `fit.py` (`form_compare/scores.json`). 10-fold CV RMSE:
   ones. A polynomial in PR leaves an error that leans with the pressure ratio, and its CV error is 2.3 times
   that of the ln PR cubic, so `eta_ov` keeps the cubic.
 - **Electrical input:** for a given mass flow between given states it depends on `eta_ov` alone
-  (`E_cmp = m_dot (h_2s - h_1) / eta_ov`), and `eta_ov` is the earlier map, so this archive leaves it
-  unchanged there. At a given speed `eta_v` moves it too, through the mass flow. At a given duty it hardly
-  moves: at the 749 catalogue points that deliver the requested duty (17 units), the system power in the results
-  regenerated for #247 (commit `e7b540b8`) differs from the results before by a median 0.02 % and at most
-  0.5 %.
+  (`E_cmp = m_dot (h_2s - h_1) / eta_ov`), and `eta_ov` is the earlier map. This archive still moves it through
+  the speed. At a given speed the new `eta_v` changes the mass flow, and the input with it. At a given mass flow
+  it changes the speed, on which `eta_ov` depends: over the 134 measured conditions the input moves by a median
+  0.01 % and at most 0.3 %. At a given duty the change is as small: at the 749 catalogue points that deliver the
+  requested duty (17 units), the system power in the results regenerated for #247 (commit `e7b540b8`) differs
+  from the results before by a median 0.02 % and at most 0.5 %.
 
 Inside the data domain (6000 random points, `form_review.py`), against the earlier maps: `eta_v` moves by a
 median 0.0006 (largest 0.005), `f_loss` by a median 0.0016 (largest 0.017), and the gas's enthalpy rise over

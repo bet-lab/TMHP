@@ -128,7 +128,7 @@ The fit computes the COP at other values of ``k_ov`` from one full cycle per row
 without the short cut. It solves the rows of the same ten catalogues with the full
 cycle at 16 values of ``k_ov`` from 0.5 to 2 and searches the ``k_ov`` with the
 smallest error in these COPs, straight lines between them. The COPs computed from
-the cycle at 1 differ from these by 0.4 % on average and 3.5 % at most. The fit
+the cycle at 1 differ from these by 0.35 % on average and 3.5 % at most. The fit
 solves the cycle again at the ``k_ov`` it finds, so the search ends at the ``k_ov``
 of the table above within 0.008 on every unit, and at its error within 0.01
 percentage points.

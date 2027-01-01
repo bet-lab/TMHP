@@ -209,17 +209,23 @@ def test_page_table_and_sentences_of_the_season(page: str, season: pd.DataFrame)
     _quotes(high, max(spans["band"]), "frost.rst, largest effect of the band")
     least, most = _sentence(
         page,
-        "and dropping the band (the fixed losses in any air below 5 °C, the default) by {} to {} %",
+        "and dropping the band (the fixed losses in any air below 5 °C, the default) by {} to +{} %",
     )
     _quotes(least, min(spans["none"]), "frost.rst, least effect of dropping the band")
     _quotes(most, max(spans["none"]), "frost.rst, largest effect of dropping the band")
-    # "the default ... the most pessimistic of the four settings at every site and reading" (#280).
+    # The default takes the most electricity of the four settings (#280), but for one site and reading.
     assert DefrostModel().frost_point_band_K is None
-    for _, part in season.groupby(["site", "humidity"]):
-        assert part.set_index("band").electricity_kWh.idxmax() == "none"
-    assert "the default is the most pessimistic of the four settings at every site and reading" in re.sub(
-        r"\s+", " ", page
-    )
+    most_of_all = season.set_index("band").groupby(["site", "humidity"]).electricity_kWh.idxmax().to_dict()
+    assert most_of_all.pop(("fairbanks", "dew_point")) == "3" and set(most_of_all.values()) == {"none"}
+    assert (
+        "The default is the most pessimistic of the four settings at every site and reading but one: in Fairbanks, with "
+        "the dew-point reading, the hours between 2 and 5 °C make it a band of 3 K."
+    ) in re.sub(r"\s+", " ", page)
+    by_class = pd.read_csv(RESULTS / "seasonal_by_temperature.csv", dtype={"band": str})
+    mild = by_class.query("site == 'fairbanks' and humidity == 'dew_point' and `class` == '2 to 5'").set_index("band")
+    rest = season.query("site == 'fairbanks' and humidity == 'dew_point'").set_index("band").electricity_kWh
+    rest = rest - mild.electricity_kWh
+    assert rest.idxmax() == "none"
     readings = _sentence(page, "moves it by as much: {} % (Denver), {} % (Helena) and {} % (Fairbanks) with 3 K")
     for figure, value, site in zip(readings, spans["reading"], SITE_ROWS.values(), strict=True):
         _quotes(figure, value, f"frost.rst, effect of the humidity reading at {site}")
@@ -238,18 +244,27 @@ def test_page_sentence_on_the_resistance_heat(page: str, season: pd.DataFrame) -
         _quotes(figure, 100.0 * row.backup_kWh / row.load_kWh, f"frost.rst, resistance heat at {site}")
         classes = by_class.query("site == @site and humidity == 'dew_point' and band == '3'").set_index("class")
         assert classes.backup_kWh[["2 to 5", "5 to 16"]].sum() > 0.5 * row.backup_kWh, site
+        # Only in Fairbanks does it change with the band: the less correction, the more of the mild hours it carries.
+        across = season.query("site == @site and humidity == 'dew_point'").backup_kWh
+        assert (np.ptp(across) < 0.001 * across.mean()) == (site != "fairbanks"), site
+    mild = by_class.query("site == 'fairbanks' and humidity == 'dew_point' and `class` == '2 to 5'").set_index("band")
+    assert mild.backup_kWh[["none", "0", "3", "6"]].is_monotonic_increasing
+    assert "In Fairbanks it changes between 2 and 5 °C: the frost correction also lowers the least heat" in re.sub(
+        r"\s+", " ", page
+    )
     # In Fairbanks (the last site of the loop) the discharge limit takes the coldest hours.
     held, stopped, share, T_class = _sentence(
         page,
-        "in Fairbanks the discharge limit begins to hold the unit (R32) below the load at {} °C and stops it from "
-        "{} °C down, and resistance heat carries {} % of the load below {} °C.",
+        "in Fairbanks the discharge limit begins to hold the unit (R32) below the load at {} °C and stops it at "
+        "{} °C, the coldest hours of the year, and resistance heat carries {} % of the load below {} °C.",
     )
     coldest = classes.loc[f"below {_value(T_class):g}"]
     _quotes(share, 100.0 * coldest.backup_kWh / coldest.load_kWh, "frost.rst, resistance heat in the coldest hours")
     bins = pd.read_csv(study.WEATHER_BINS).query("site == 'fairbanks' and humidity == 'dew_point'")
-    at = {T: study.bin_results(bins[bins.T_out_C == T], "fairbanks", "3") for T in (-23.0, -24.0, -28.0, -29.0)}
-    assert _value(held) == -24.0 and at[-23.0].backup_kWh.max() < 1e-9 < at[-24.0].backup_kWh.max()
-    assert _value(stopped) == -29.0 and at[-28.0].hp_heat_kWh.min() > 0.0 == at[-29.0].hp_heat_kWh.max()
+    at = {T: study.bin_results(bins[bins.T_out_C == T], "fairbanks", "3") for T in (-26.0, -27.0, -37.0, -38.0)}
+    assert _value(held) == -27.0 and at[-26.0].backup_kWh.max() < 1e-9 < at[-27.0].backup_kWh.max()
+    assert _value(stopped) == -38.0 == bins.T_out_C.min()
+    assert at[-37.0].hp_heat_kWh.min() > 0.0 == at[-38.0].hp_heat_kWh.max()
 
 
 def test_page_sentence_on_the_two_readings_in_cold_air(page: str) -> None:

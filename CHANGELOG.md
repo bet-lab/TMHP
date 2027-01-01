@@ -43,6 +43,38 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- The default compressor maps have ten constants instead of 21, and the
+  refrigerant enters the overall efficiency
+  ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). They
+  are fitted to the same 134 measured points of the R290 scroll. The
+  overall efficiency now depends on the discharge pressure, the isentropic work
+  of 1 m³ of suction gas and the speed; the volumetric efficiency and the
+  heat-loss share on the pressure ratio and the speed. `COEFFICIENT_VERSION` is
+  `ossorio-r290-2027-01-01`, and a calibration saved on the earlier maps is
+  refused; fit the catalogue again. Every default result changes. The COP at the
+  catalogue points of the ten validated air-to-water units moves by −15 to +9 %
+  and that of the five Daikin air-to-air units by +4 to +14 %: their mean
+  absolute COP errors go from 6.3 to 6.0 % and from 12.3 to 7.4 %, and their mean
+  errors from +1.1 to +1.7 % and from −11.9 to −3.8 %. After a calibration the
+  error at catalogue points not used for it is 3.8 % on average, before 5.4 %.
+  **At part load the results are worse**: below 30 rev/s, where no measurement
+  exists, the overall efficiency is lower than it was (0.46 instead of 0.58 at
+  15 rev/s, a pressure ratio of 3 and 0 °C evaporating) and the discharge gas
+  hotter. Of the 120 points of the EN 14825 comparison 45 lie inside the
+  certified band, where 90 did, and 16 of its 30 runs pass the gradient
+  criterion, where all did.
+- **Breaking:** `map_eta_v` and `map_f_loss` take the pressure ratio and the
+  speed, and `map_eta_ov` the isentropic work per volume of suction gas [Pa], the
+  discharge pressure [Pa] and the speed
+  ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). None
+  takes the evaporating temperature. `CompressorMapScale` has the level factors
+  `k_v`, `k_ov` and `k_f` only: `delta_N`, `w_N`, `delta_r` and `w_r`, which
+  moved and stretched the overall-efficiency map, are removed, and its `evaluate`
+  takes the pressure ratio, the speed, the discharge pressure and the work.
+  `tmhp.refrigerant.compression_state` gives the last two for a refrigerant, an
+  evaporating temperature and a pressure ratio. `plot_compressor_map` and
+  `efficiency_grid` take the `refrigerant` the overall efficiency is drawn for:
+  that of a model, R290 for a scale or the default maps.
 - `calibrate_compressor` fits one factor, the level `k_ov` of the overall
   efficiency, and always applies it
   ([#441](https://github.com/bet-lab/TMHP/issues/441),

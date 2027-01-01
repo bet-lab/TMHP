@@ -25,96 +25,96 @@ builds. It writes the records, a summary and the fixed figures of
       - Mean
       - Largest
     * - WH-MXC09J3E8
-      - 10/15
-      - 0.914
-      - 6.43 → 5.59
-      - 6.49
-      - −3.98 → −1.70
-      - 12.9 → 10.9
+      - 12/15
+      - 0.907
+      - 3.44 → 2.45
+      - 2.51
+      - −3.20 → −0.74
+      - 10.4 → 7.0
     * - WH-MXC12J9E8
       - 10/15
-      - 1.033
-      - 4.60 → 4.33
-      - 4.52
-      - +1.41 → +0.56
-      - 9.5 → 8.6
+      - 1.136
+      - 4.37 → 2.45
+      - 2.83
+      - +4.37 → +0.99
+      - 10.3 → 7.0
     * - WH-MXC16J9E8
-      - 7/15
-      - 1.557
-      - 12.68 → 4.23
-      - 7.53
-      - +12.68 → −1.79
-      - 21.7 → 8.9
+      - 9/15
+      - 1.340
+      - 12.87 → 4.98
+      - 5.68
+      - +12.87 → +3.48
+      - 20.1 → 12.6
     * - WH-UQ09HE8
       - 15/15
-      - 0.888
-      - 3.88 → 3.45
-      - 4.11
-      - −2.88 → +0.04
-      - 9.7 → 9.8
+      - 0.963
+      - 2.71 → 2.56
+      - 2.85
+      - −1.15 → −0.21
+      - 9.8 → 8.7
     * - WH-UQ12HE8
-      - 14/15
-      - 1.125
-      - 4.57 → 3.84
-      - 4.08
-      - +1.76 → −1.24
-      - 11.0 → 8.9
+      - 15/15
+      - 1.156
+      - 4.38 → 2.52
+      - 2.55
+      - +3.65 → +0.01
+      - 8.1 → 5.3
     * - WH-UQ16HE8
-      - 16/18
-      - 1.407
-      - 9.45 → 6.49
-      - 7.19
-      - +8.74 → −1.21
-      - 22.9 → 12.3
+      - 17/18
+      - 1.333
+      - 8.71 → 3.76
+      - 4.12
+      - +8.28 → −0.15
+      - 20.2 → 9.6
     * - WH-WXG09ME8
       - 15/15
-      - 0.698
-      - 9.46 → 7.67
-      - 8.26
-      - −5.65 → +2.87
-      - 15.7 → 25.5
+      - 0.690
+      - 8.98 → 4.11
+      - 5.20
+      - −8.98 → +0.23
+      - 14.3 → 11.2
     * - WH-WXG12ME8
       - 15/15
-      - 0.928
-      - 4.25 → 3.79
-      - 3.85
-      - −2.08 → −0.25
-      - 11.2 → 9.6
+      - 0.905
+      - 3.96 → 2.63
+      - 2.68
+      - −3.94 → −1.47
+      - 11.6 → 9.6
     * - WH-WXG16ME8
-      - 12/15
-      - 1.107
-      - 5.03 → 3.82
-      - 3.96
-      - +4.92 → +2.33
-      - 19.1 → 16.1
+      - 14/15
+      - 1.058
+      - 4.53 → 4.10
+      - 4.78
+      - +1.75 → +0.34
+      - 12.9 → 11.1
     * - Samsung EHS Mono HT Quiet R32 14 kW
-      - 9/15
-      - 0.969
-      - 3.37 → 3.35
-      - 4.39
-      - −1.50 → −0.63
-      - 9.8 → 9.0
+      - 10/15
+      - 1.113
+      - 4.95 → 4.16
+      - 4.43
+      - +3.79 → +0.95
+      - 10.4 → 8.2
 
-The mean absolute error of the ten units falls from 6.37 to 4.66 % on average. It
+The mean absolute error of the ten units falls from 5.89 to 3.37 % on average. It
 rises for no unit, since it is the error the fit makes small. At rows held out,
 each predicted with the factor fitted to all other rows of its table, it is
-5.44 %. There it is larger than with the default maps on three units:
-WH-MXC09J3E8, WH-UQ09HE8 and the Samsung unit. On WH-MXC16J9E8 it is 7.53 %,
-against 4.23 % over the rows fitted: without one of four of its seven rows the fit
-keeps a further row, A2/W55, and ends at 1.355 instead of 1.557.
+3.76 %. There it is larger than with the default maps on two units:
+WH-UQ09HE8 and WH-WXG16ME8.
 
-One factor moves all rows of a unit in the same direction. Of the 123 rows
-fitted, 76 end closer to the catalogue, by 4.4 percentage points on average, and
-47 further off, by 3.2 on average and 12.6 at most. The rows more than 10 % off
-fall from 27 to 8.
+One factor moves all rows of a unit in the same direction. Of the 132 rows
+fitted, 96 end closer to the catalogue, by 4.1 percentage points on average, and
+36 further off, by 2.0 on average and 9.2 at most. The rows more than 10 % off
+fall from 25 to 3.
 
-Of the 153 rows 30 are left out. The default maps give no result for 24 of them,
-as in the parity tables. The other six have a result there and lose it at the
-larger ``k_ov`` of their unit: the discharge gas is hotter and reaches
+Of the 153 rows 21 are left out. The default maps give no result for 15 of them,
+as in the parity tables. The other six have a result there and lose it at a
+larger ``k_ov`` that the fit solves on its way: the discharge gas is hotter and reaches
 ``T_dis_max``, so the model delivers less than the published capacity
 (``capacity_short``) or does not run (``discharge_temp_above_max``). They are the
-A−7/W45, A2/W55 and A2/W60 rows of WH-MXC16J9E8, the A−15/W55 row of WH-UQ12HE8
-and the A−15/W50 and A−15/W55 rows of WH-UQ16HE8.
+A−15/W45 and A−7/W55 rows of WH-MXC12J9E8, the A−15/W45, A−7/W55 and A2/W60 rows
+of WH-MXC16J9E8 and the A−15/W55 row of WH-UQ16HE8. A row once left out stays out,
+also where the fit ends at a smaller ``k_ov`` at which it has a result again: the A−7/W55
+row of WH-MXC12J9E8 and the A2/W60 row of WH-MXC16J9E8.
 
 The ASHP (air-to-air) catalogues are not calibrated here: the harness has no
 calibration adapter for them.
@@ -130,17 +130,18 @@ The fit computes the COP at other values of ``k_ov`` from one full cycle per row
 without the short cut. It solves the rows of the same ten catalogues with the full
 cycle at 16 values of ``k_ov`` from 0.5 to 2 and searches the ``k_ov`` with the
 smallest error in these COPs, straight lines between them. The COPs computed from
-the cycle at 1 differ from these by 0.35 % on average and 3.5 % at most. The fit
+the cycle at 1 differ from these by 0.75 % on average and 5.5 % at most. The fit
 solves the cycle again at the ``k_ov`` it finds, so the search ends at the ``k_ov``
-of the table above within 0.008 on every unit, and at its error within 0.01
-percentage points.
+of the table above within 0.066 on every unit, and at its error within 0.07
+percentage points. The largest differences are those of WH-WXG09ME8 and
+WH-WXG16ME8, whose error hardly changes between the two values.
 
 The same search compares two errors a fit can make small: the mean absolute COP
 error in % of the catalogue's COP (MAPE), which the fit uses, and the root mean
 square of the COP difference (RMSE). It takes the rows fitted in the table above
-and the values of ``k_ov`` at which each of them has a result. For WH-UQ16HE8 these
-end at 1.4, where its RMSE still falls. The last column is the standard deviation
-of ``k_ov`` when each row in turn is held out, in % of ``k_ov``.
+and the values of ``k_ov`` at which each of them has a result. For Samsung EHS Mono
+HT Quiet R32 14 kW these end at 1.1, where its MAPE still falls. The last column is the
+standard deviation of ``k_ov`` when each row in turn is held out, in % of ``k_ov``.
 
 .. list-table:: Fits to the COPs of the full cycle, means of the ten units
     :name: validation-calibrated-measures
@@ -152,23 +153,23 @@ of ``k_ov`` when each row in turn is held out, in % of ``k_ov``.
       - MAPE, rows held out [%]
       - Spread of ``k_ov`` [%]
     * - MAPE
-      - 4.66
-      - 5.40
-      - 3.2
+      - 3.36
+      - 3.74
+      - 1.5
     * - RMSE
-      - 5.13
-      - 5.43
-      - 2.0
+      - 3.60
+      - 3.87
+      - 1.4
 
-Both predict the rows held out equally well. The straight lines of a row end at
-the last of the 16 values at which it has a result. For one row with the MAPE and
-two with the RMSE this is below the ``k_ov`` of the others, and they do not count.
+Both predict the rows held out almost equally well, and ``k_ov`` depends on single
+rows about as much with either. The straight lines of a row end at
+the last of the 16 values at which it has a result. For one row with the MAPE
+this is below the ``k_ov`` of the others, and it does not count.
 The fit uses the MAPE because it is the error these pages report, it counts a
 deviation in % the same at a low and at a high COP, and it cannot end above that
-of the default maps; with the RMSE it does on two of the ten units. Its drawback
-is that ``k_ov`` depends more on single rows. The spread is largest, 12 %, for
-WH-WXG09ME8: from 0.68 to 0.84 its MAPE changes by less than 0.25 percentage
-points.
+of the default maps; with the RMSE it does on two of the ten units. With the MAPE the
+spread is largest, 4.4 %, for WH-WXG09ME8: from 0.68 to 0.77 its MAPE changes by less
+than 0.14 percentage points.
 
 The COPs and the fits of every unit are in
 ``validation/results/calibration_method/``.

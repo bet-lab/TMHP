@@ -191,7 +191,7 @@ def test_a_row_whose_cops_follow_no_curve_is_left_out() -> None:
     class Kinked(Lines):
         def solve(self, model: CompressorMapScale, point: CataloguePoint) -> PointOutcome:
             out = super().solve(model, point)
-            return replace(out, cop=2.0 * out.cop) if point.T0 == -15.0 and model.k_ov > 1.3 else out
+            return replace(out, cop=2.0 * out.cop) if point.T0 == -15.0 and model.k_ov == START_VALUES[2] else out
 
     cal = fit_lines(lines_catalogue(1.1), Kinked())
     assert cal.excluded == [{"row": 0, "k_ov": None, "reason": "no_cop_curve"}]
@@ -335,7 +335,8 @@ def test_a_catalogue_in_kilowatts_is_refused_with_the_reasons() -> None:
 def test_a_catalogue_above_the_unit_is_refused_without_a_word_on_units() -> None:
     """Capacities the unit does not reach are no slip of the unit: the message gives the reason and the ``k_ov``."""
     table = catalogue().iloc[:2].assign(duty=60000.0)
-    message = r"none of the 2 catalogue rows at every k_ov of 0\.741, 1, 1\.35: capacity_short \(2\)$"
+    values = ", ".join(f"{k:g}" for k in START_VALUES)
+    message = rf"none of the 2 catalogue rows at every k_ov of {values}: capacity_short \(2\)$"
     with pytest.raises(ValueError, match=message):
         calibrate_compressor(make_model, table, columns=COLUMNS)
 
@@ -413,7 +414,7 @@ def test_the_fixed_figures_draw_a_calibration() -> None:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    cal = fit_lines(lines_catalogue(1.2), Lines(highest={-15.0: 1.3}))
+    cal = fit_lines(lines_catalogue(1.2), Lines(highest={-15.0: 1.25}))
     assert cal.points[["cop_default", "cop_cal"]].notna().all(axis=None) and len(cal.excluded) == 1
     parity = cal.plot_parity(title="Unit")
     assert [len(dots.get_offsets()) for ax in parity.axes for dots in ax.collections] == [4, 4]

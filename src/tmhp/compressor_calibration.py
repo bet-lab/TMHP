@@ -116,9 +116,9 @@ __all__ = [
     "calibrate_compressor",
 ]
 
-#: The ``k_ov`` values every row is first solved at: 1, and a factor of 1.35 either side of it. Of the
-#: spacings ``validation/calibration/method.py`` tries it is the widest that loses no catalogue row.
-START_VALUES: tuple[float, float, float] = (1.0 / 1.35, 1.0, 1.35)
+#: The ``k_ov`` values every row is first solved at. They do not decide the result: with steps from 0.05 to 0.35
+#: either side of 1 the fits of ten catalogues end at the same ``k_ov`` (``validation/calibration/method.py``).
+START_VALUES: tuple[float, float, float] = (0.7, 1.0, 1.3)
 #: Search limits of ``k_ov``: they take the best point of the default ``eta_ov`` map at an evaporating
 #: temperature of 0 °C, 0.66, to 0.87 and to 0.39.
 K_OV_LIMITS: tuple[float, float] = (0.3, 3.0)

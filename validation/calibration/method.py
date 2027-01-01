@@ -7,16 +7,20 @@
 any other value from the curve through the three, and takes the ``k_ov`` with
 the smallest sum of ``ln(COP_model / COP_catalogue)**2``. This study solves the
 ten adopted air-to-water catalogues with the full cycle at many values of
-``k_ov`` and writes to ``validation/results/calibration_method/``:
+``k_ov``, repeats their fits from other start values, and writes to
+``validation/results/calibration_method/``:
 
 ``cop_by_k_ov.csv``
     COP of the full cycle: a line per catalogue row, a column per ``k_ov``
     (empty where the row has no result).
+``k_ov_by_step.csv``
+    The library's whole fit from the start values ``1 - d, 1, 1 + d``: the
+    ``k_ov`` it ends at and the rows it fits, a line per unit and step ``d``.
 ``start_values.csv``
-    For each distance ``S`` of the three values ``1/S, 1, S``: the rows with a
-    result at ``k_ov = 1`` that get no curve, and how far the curves lie from
-    the full cycle at the 15 values of :data:`REFERENCE`, in % of the COP
-    (mean, 99th percentile, largest).
+    For each step ``d``: the rows fitted in the ten units together, the largest
+    change of a unit's ``k_ov`` from that of :data:`LIBRARY_STEP` [%], and how
+    far the curves through the three start values lie from the full cycle at
+    the 15 values of :data:`REFERENCE`, in % of the COP (mean, largest).
 ``error_measures.csv``
     For each of :data:`MEASURES`: the mean absolute COP error [%] of the rows
     ``k_ov`` is fitted to, the same of rows left out (:data:`SPLITS` random
@@ -25,8 +29,8 @@ ten adopted air-to-water catalogues with the full cycle at many values of
 ``provenance.json``
     What produced the folder (:mod:`validation.study_provenance`).
 
-:func:`start_values` and :func:`error_measures` compute the two tables from
-``cop_by_k_ov.csv`` alone, in under a second.
+:func:`start_values` and :func:`error_measures` compute the last two tables from
+the first two, in under a second.
 """
 
 from __future__ import annotations
@@ -36,11 +40,12 @@ import warnings
 from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
 
-from tmhp import CompressorMapScale
+from tmhp import CompressorMapScale, calibrate_compressor, compressor_calibration
 from tmhp.compressor_calibration import (
     K_OV_LIMITS,
     BoilerCatalogue,
@@ -49,18 +54,20 @@ from tmhp.compressor_calibration import (
     curve_cop,
     positive_curves,
 )
-from validation.calibration.run import catalogues
+from validation.calibration.run import catalogues, table
 from validation.parity.run import _build_model
 
 SCRIPT = "validation/calibration/method.py"
 OUT = Path(__file__).resolve().parents[1] / "results" / "calibration_method"
 
-#: Distances ``S`` tried for the start values ``1/S, 1, S``.
-SPACINGS = (1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5, 1.6, 1.7, 1.8, 2.0)
-#: The distance the library uses; the error measures are compared on its curves.
-LIBRARY_SPACING = 1.35
+#: Steps ``d`` tried for the start values ``1 - d, 1, 1 + d``.
+STEPS = (0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5)
+#: The step the library uses; the error measures are compared on its curves.
+LIBRARY_STEP = 0.3
 #: Values of ``k_ov`` at which a curve is compared with the full cycle.
 REFERENCE = tuple(round(float(k), 6) for k in np.geomspace(1 / 1.7, 1.7, 15))
+#: Two values further out, for the chart of the calibration tutorial.
+FURTHER = (1.6, 2.0)
 #: Random five-fold splits behind each held-out error.
 SPLITS = 10
 
@@ -74,9 +81,9 @@ MEASURES: dict[str, Callable[[np.ndarray, np.ndarray], np.ndarray]] = {
 }
 
 
-def three_values(spacing: float) -> tuple[float, float, float]:
-    """``1/S, 1, S`` as the columns of ``cop_by_k_ov.csv`` name them (six decimals)."""
-    return round(1.0 / spacing, 6), 1.0, spacing
+def three_values(step: float) -> tuple[float, float, float]:
+    """The start values ``1 - step, 1, 1 + step``, rounded as the columns of ``cop_by_k_ov.csv`` are named."""
+    return round(1.0 - step, 6), 1.0, round(1.0 + step, 6)
 
 
 def column(k_ov: float) -> str:
@@ -97,30 +104,41 @@ def solve_unit(slug: str, k_ov: tuple[float, ...], rows: list[int] | None = None
     return frame
 
 
-def curves_of(cops: pd.DataFrame, spacing: float) -> tuple[np.ndarray, np.ndarray]:
-    """The curves through ``1/S, 1, S`` and which rows have one that stays positive over :data:`K_OV_LIMITS`."""
-    k = three_values(spacing)
+def fit_from(slug: str, step: float) -> dict[str, str | float | int]:
+    """The line of ``k_ov_by_step.csv`` for one unit: :func:`tmhp.calibrate_compressor` started from ``step``.
+
+    The library has no argument for the start values, so its constant is replaced for this one fit.
+    """
+    warnings.simplefilter("ignore")
+    (catalog,) = catalogues([slug])
+    with mock.patch.object(compressor_calibration, "START_VALUES", three_values(step)):
+        cal = calibrate_compressor(lambda scale: _build_model(catalog, {"compressor_scale": scale}), table(catalog))
+    return {"slug": slug, "step": step, "k_ov": cal.k_ov, "rows_fitted": int(cal.points["fitted"].sum())}
+
+
+def curves_of(cops: pd.DataFrame, step: float) -> tuple[np.ndarray, np.ndarray]:
+    """The curves through ``1 - step, 1, 1 + step`` and which rows have one, positive all over :data:`K_OV_LIMITS`."""
+    k = three_values(step)
     curves = cop_curves(k, cops[[column(v) for v in k]].to_numpy(float))
     return curves, positive_curves(curves)
 
 
-def start_values(cops: pd.DataFrame) -> pd.DataFrame:
-    """``start_values.csv`` from ``cop_by_k_ov.csv``."""
-    solved_at_1 = cops[column(1.0)].notna().to_numpy()
+def start_values(cops: pd.DataFrame, fits: pd.DataFrame) -> pd.DataFrame:
+    """``start_values.csv`` from ``cop_by_k_ov.csv`` and ``k_ov_by_step.csv``."""
     reference = cops[[column(k) for k in REFERENCE]].to_numpy(float)
+    k_ov = fits.pivot(index="slug", columns="step", values="k_ov")
     rows = []
-    for spacing in SPACINGS:
-        curves, ok = curves_of(cops, spacing)
+    for step in STEPS:
+        curves, ok = curves_of(cops, step)
         curve = np.column_stack([curve_cop(curves[ok], k) for k in REFERENCE])
         difference = 100.0 * np.abs(curve / reference[ok] - 1.0)
         difference = difference[np.isfinite(difference)]
         rows.append(
             {
-                "spacing": spacing,
-                "rows": int(solved_at_1.sum()),
-                "rows_lost": int((solved_at_1 & ~ok).sum()),
+                "step": step,
+                "rows_fitted": int(fits.loc[fits["step"] == step, "rows_fitted"].sum()),
+                "k_ov_change_max_pct": 100.0 * (k_ov[step] / k_ov[LIBRARY_STEP] - 1.0).abs().max(),
                 "difference_mean_pct": difference.mean(),
-                "difference_p99_pct": np.percentile(difference, 99),
                 "difference_max_pct": difference.max(),
             }
         )
@@ -146,8 +164,8 @@ def _fit(cost: np.ndarray, error: np.ndarray) -> tuple[int, float, float]:
 
 
 def error_measures(cops: pd.DataFrame) -> pd.DataFrame:
-    """``error_measures.csv`` from ``cop_by_k_ov.csv``, on the curves of :data:`LIBRARY_SPACING`."""
-    curves, ok = curves_of(cops, LIBRARY_SPACING)
+    """``error_measures.csv`` from ``cop_by_k_ov.csv``, on the curves of :data:`LIBRARY_STEP`."""
+    curves, ok = curves_of(cops, LIBRARY_STEP)
     grid = np.geomspace(*K_OV_LIMITS, 4001)  # 0.06 % apart
     units = []
     for slug in cops["slug"].unique():
@@ -160,10 +178,10 @@ def error_measures(cops: pd.DataFrame) -> pd.DataFrame:
     }
     k_ov = {name: grid[[best for best, _, _ in fit]] for name, fit in fits.items()}
     logarithm = next(iter(MEASURES))
-    table = []
+    lines = []
     for name, fit in fits.items():
         change = 100.0 * (k_ov[name] / k_ov[logarithm] - 1.0)
-        table.append(
+        lines.append(
             {
                 "measure": name,
                 "error_fitted_pct": np.mean([fitted for _, fitted, _ in fit]),
@@ -173,33 +191,35 @@ def error_measures(cops: pd.DataFrame) -> pd.DataFrame:
                 "k_ov_change_max_pct": change.max(),
             }
         )
-    return pd.DataFrame(table)
+    return pd.DataFrame(lines)
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Solve the catalogues at every value of ``k_ov`` needed and write the folder."""
+    """Solve the catalogues at every value of ``k_ov`` needed, fit them from every step, and write the folder."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--jobs", type=int, default=8)
     a = ap.parse_args(argv)
-    values = tuple(sorted({*REFERENCE, *(k for spacing in SPACINGS for k in three_values(spacing))}))
+    values = tuple(sorted({*REFERENCE, *FURTHER, *(k for step in STEPS for k in three_values(step))}))
     slugs = [c.slug for c in catalogues()]
     # one task per unit and value: the units differ in rows and in cost per row
     tasks = [(slug, (k,)) for slug in slugs for k in values]
     with ProcessPoolExecutor(max_workers=max(1, a.jobs)) as pool:
         solved = list(pool.map(solve_unit, *zip(*tasks, strict=True), chunksize=4))
+        fitted = list(pool.map(fit_from, *zip(*((slug, step) for slug in slugs for step in STEPS), strict=True)))
     units = [solved[i * len(values) : (i + 1) * len(values)] for i in range(len(slugs))]
     cops = pd.concat(
         [pd.concat([parts[0], *(part.iloc[:, 3:] for part in parts[1:])], axis=1) for parts in units],
         ignore_index=True,
     )
     OUT.mkdir(parents=True, exist_ok=True)
-    cops.to_csv(OUT / "cop_by_k_ov.csv", index=False, float_format="%.10g")
-    cops = pd.read_csv(OUT / "cop_by_k_ov.csv")  # the tables follow from the file as written
-    written = [OUT / "cop_by_k_ov.csv"]
-    for name, table in (("start_values.csv", start_values(cops)), ("error_measures.csv", error_measures(cops))):
-        table.to_csv(OUT / name, index=False, float_format="%.6g")
+    written = [OUT / "cop_by_k_ov.csv", OUT / "k_ov_by_step.csv"]
+    for path, solved_table in zip(written, (cops, pd.DataFrame(fitted)), strict=True):
+        solved_table.to_csv(path, index=False, float_format="%.10g")
+    cops, fits = (pd.read_csv(path) for path in written)  # the two tables follow from the files as written
+    for name, result in (("start_values.csv", start_values(cops, fits)), ("error_measures.csv", error_measures(cops))):
+        result.to_csv(OUT / name, index=False, float_format="%.6g")
         written.append(OUT / name)
-        print(table.round(3).to_string(index=False), flush=True)
+        print(result.round(3).to_string(index=False), flush=True)
     from validation import study_provenance
 
     study_provenance.write(
@@ -211,6 +231,8 @@ def main(argv: list[str] | None = None) -> None:
             "row": "tmhp.compressor_calibration.BoilerCatalogue: the published capacity at the EN 14511 water boundary",
             "catalogues": slugs,
             "k_ov": list(values),
+            "fits": "tmhp.calibrate_compressor with START_VALUES = 1 - step, 1, 1 + step",
+            "steps": list(STEPS),
         },
         "Which start values and which error measure suit the one-factor calibration? (#441)",
         command="PYTHONPATH=. python -m validation.calibration.method --jobs 8",

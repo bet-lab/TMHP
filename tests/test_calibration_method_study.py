@@ -1,12 +1,13 @@
 """The choices behind the fit of ``k_ov`` (``validation/calibration/method.py``, #441).
 
-The study solves the ten air-to-water catalogues with the full cycle at 39 values of ``k_ov`` and compares, on
-those COPs, how far apart the three start values of the fit lie and which error it makes small
-(``validation/results/calibration_method/``). Checked here:
+The study solves the ten air-to-water catalogues with the full cycle at many values of ``k_ov``, repeats their fits
+from other start values, and compares the errors a fit can make small (``validation/results/calibration_method/``).
+Checked here:
 
-- a sample of the full cycles, rerun, and the default maps' COPs against the parity results;
-- both tables, recomputed from the committed COPs;
-- that :func:`tmhp.calibrate_compressor` uses what the study found;
+- a sample of the full cycles and of the fits, rerun;
+- the default maps' COPs against the parity results, and the library's own fits against the committed calibrations;
+- both tables, recomputed from the committed COPs and fits;
+- that the start values do not decide what :func:`tmhp.calibrate_compressor` returns;
 - the tables and sentences ``docs/source/validation/calibrated.rst`` takes from it.
 """
 
@@ -19,7 +20,7 @@ import pandas as pd
 import pytest
 from validation.calibration import method as study
 
-from tmhp.compressor_calibration import START_VALUES
+from tmhp.compressor_calibration import K_OV_TOLERANCE, START_VALUES
 
 from ._docs_figures import flat, quotes, sentence, table
 
@@ -36,9 +37,15 @@ def cops() -> pd.DataFrame:
 
 
 @pytest.fixture(scope="module")
+def fits() -> pd.DataFrame:
+    """The committed fits, by unit and step of the start values."""
+    return pd.read_csv(study.OUT / "k_ov_by_step.csv")
+
+
+@pytest.fixture(scope="module")
 def start() -> pd.DataFrame:
-    """The committed table of the start values, by the distance ``S``."""
-    return pd.read_csv(study.OUT / "start_values.csv").set_index("spacing")
+    """The committed table of the start values, by their step."""
+    return pd.read_csv(study.OUT / "start_values.csv").set_index("step")
 
 
 @pytest.fixture(scope="module")
@@ -54,7 +61,7 @@ def signed(number: float) -> str:
 
 def test_a_sample_of_the_full_cycles_reproduces(cops: pd.DataFrame) -> None:
     """Three rows of one unit at the three start values give the committed COPs."""
-    values, rows = study.three_values(study.LIBRARY_SPACING), [0, 7, 14]
+    values, rows = study.three_values(study.LIBRARY_STEP), [0, 7, 14]
     fresh = study.solve_unit("panasonic_wh_uq09he8", values, rows)
     committed = cops[cops["slug"] == "panasonic_wh_uq09he8"].set_index("row").loc[rows]
     for name in ("cop_catalogue", *(study.column(k) for k in values)):
@@ -71,22 +78,43 @@ def test_the_cops_of_the_default_maps_are_the_parity_results(cops: pd.DataFrame)
         np.testing.assert_allclose(ours, parity, rtol=1e-9, err_msg=f"{slug}: {HINT}")
 
 
-def test_both_tables_follow_from_the_committed_cops(
-    cops: pd.DataFrame, start: pd.DataFrame, measures: pd.DataFrame
+def test_a_sample_of_the_fits_reproduces(fits: pd.DataFrame) -> None:
+    """One unit fitted again from a narrow step, and from the widest, where it loses a row."""
+    unit = "panasonic_wh_mxc12j9e8"
+    committed = fits[fits["slug"] == unit].set_index("step")
+    assert committed.loc[0.1, "rows_fitted"] == 15 and committed.loc[0.5, "rows_fitted"] == 14
+    for step in (0.1, 0.5):
+        fresh = study.fit_from(unit, step)
+        assert fresh["k_ov"] == pytest.approx(committed.loc[step, "k_ov"], rel=1e-5), HINT
+        assert fresh["rows_fitted"] == committed.loc[step, "rows_fitted"], HINT
+
+
+def test_the_fits_from_the_library_step_are_the_committed_calibrations(fits: pd.DataFrame) -> None:
+    """From the library's own start values every unit ends at the ``k_ov`` of ``validation/results/calibration/``."""
+    summary = pd.read_csv(study.OUT.parent / "calibration" / "summary.csv").set_index("slug")
+    own = fits[fits["step"] == study.LIBRARY_STEP].set_index("slug")
+    assert own.index.tolist() == summary.index.tolist()
+    np.testing.assert_allclose(own["k_ov"], summary["k_ov"], rtol=1e-5, err_msg=HINT)
+    assert (own["rows_fitted"] == summary["fitted"]).all()
+
+
+def test_both_tables_follow_from_the_committed_cops_and_fits(
+    cops: pd.DataFrame, fits: pd.DataFrame, start: pd.DataFrame, measures: pd.DataFrame
 ) -> None:
-    """``start_values.csv`` and ``error_measures.csv`` are what the script computes from ``cop_by_k_ov.csv``."""
-    for fresh, committed in ((study.start_values(cops), start), (study.error_measures(cops), measures)):
+    """``start_values.csv`` and ``error_measures.csv`` are what the script computes from the other two files."""
+    for fresh, committed in ((study.start_values(cops, fits), start), (study.error_measures(cops), measures)):
         pd.testing.assert_frame_equal(fresh.set_index(committed.index.name), committed, check_dtype=False, rtol=1e-5)
 
 
-def test_the_library_starts_from_the_widest_values_that_lose_no_row(start: pd.DataFrame) -> None:
-    """:data:`START_VALUES` are 1/S, 1, S of the widest distance with a curve for every row; of the distances that
-    keep every row it also has the smallest differences from the full cycle."""
-    kept = start[start["rows_lost"] == 0]
-    assert kept.index.max() == study.LIBRARY_SPACING
-    np.testing.assert_allclose(START_VALUES, study.three_values(study.LIBRARY_SPACING), atol=1e-6)
-    differences = [f"difference_{which}_pct" for which in ("mean", "p99", "max")]
-    assert (kept[differences].idxmin() == study.LIBRARY_SPACING).all()
+def test_the_start_values_do_not_decide_the_result(fits: pd.DataFrame) -> None:
+    """From every step that leaves a unit the same rows its fit ends at the same ``k_ov``, within the tolerance of the
+    fit: :data:`START_VALUES`, the library's step, are one choice of many. ``k_ov`` moves only where a row drops out."""
+    assert study.three_values(study.LIBRARY_STEP) == START_VALUES
+    own = fits[fits["step"] == study.LIBRARY_STEP].set_index("slug")
+    change = (fits["k_ov"] / fits["slug"].map(own["k_ov"]) - 1.0).abs()
+    same_rows = fits["rows_fitted"] == fits["slug"].map(own["rows_fitted"])
+    assert (change[same_rows] < K_OV_TOLERANCE).all() and (change[~same_rows] > K_OV_TOLERANCE).all()
+    assert sorted(fits.loc[~same_rows, "step"].unique()) == [step for step in study.STEPS if step > 0.35]
 
 
 def test_the_logarithm_lies_between_the_relative_errors_of_cop_and_power(measures: pd.DataFrame) -> None:
@@ -96,37 +124,54 @@ def test_the_logarithm_lies_between_the_relative_errors_of_cop_and_power(measure
     assert measures.loc["relative power error, squared", "k_ov_change_max_pct"] < 0
 
 
-def test_the_page_prints_the_start_values(cops: pd.DataFrame, start: pd.DataFrame) -> None:
-    """validation/calibrated.rst: the distances it shows, and what it says about them and about the study's size."""
+def test_the_page_prints_the_start_values(cops: pd.DataFrame, fits: pd.DataFrame, start: pd.DataFrame) -> None:
+    """validation/calibrated.rst: the start values it shows, and what it says about them and about the study's size."""
     page = PAGE.read_text(encoding="utf-8")
-    shown = table(page, "Difference between the curve and the full cycle [%], by the distance of the start values")
-    assert shown.pop("S") == ["Mean", "99th percentile", "Largest", "Rows without a curve"]
-    assert len(shown) == 7 and f"{study.LIBRARY_SPACING:.2f}" in shown
-    for distance, cells in shown.items():
-        row = start.loc[float(distance)]
+    shown = table(page, "The fit from other start values")
+    assert shown.pop("Start values") == [
+        "Rows fitted",
+        "Largest change of ``k_ov`` [%]",
+        "Curve, mean [%]",
+        "Curve, largest [%]",
+    ]
+    steps = [round(float(values.split(", ")[-1]) - 1.0, 6) for values in shown]
+    assert list(shown) == [", ".join(f"{k:g}" for k in study.three_values(step)) for step in steps]
+    assert study.LIBRARY_STEP in steps and {0.1, 0.35, 0.4, 0.5} <= set(steps)
+    for step, cells in zip(steps, shown.values(), strict=True):
+        row = start.loc[step]
         assert cells == [
+            f"{row['rows_fitted']:.0f}",
+            "--" if step == study.LIBRARY_STEP else f"{row['k_ov_change_max_pct']:.2f}",
             f"{row['difference_mean_pct']:.3f}",
-            f"{row['difference_p99_pct']:.2f}",
             f"{row['difference_max_pct']:.2f}",
-            f"{row['rows_lost']:.0f}",
-        ], distance
+        ], step
     text = flat(page)
-    assert f"solves the rows of the same ten catalogues at {len(cops.columns) - len(KEYS)} values" in text
-    solved = int(cops[study.column(1.0)].notna().sum())
-    assert (start["rows"] == solved).all()
-    low, high = sentence(page, f"full cycle at {len(study.REFERENCE)} values of ``k_ov`` from {{}} to {{}}, in %")
+    assert f"solves the rows of the same ten catalogues at {len(cops.columns) - len(KEYS)} values of ``k_ov``" in text
+    assert f"The fit starts from {' and '.join(', '.join(f'{k:g}' for k in START_VALUES).rsplit(', ', 1))}." in text
+    low, high = sentence(page, f"at {len(study.REFERENCE)} values of ``k_ov`` from {{}} to {{}}.")
     quotes(low, study.REFERENCE[0], "lowest reference value")
     quotes(high, study.REFERENCE[-1], "highest reference value")
-    assert f"how many of the {solved} rows the default maps solve get no curve" in text
-    assert (
-        f"The library uses S = {study.LIBRARY_SPACING}. Of the {len(study.SPACINGS)} distances tried it is the widest "
-        "that gives every row a curve, and of those that do it has the smallest differences."
-    ) in text
-    # "With values far apart the model falls short of the published capacity of more rows at the largest of them."
-    wide = start.loc[study.LIBRARY_SPACING :, "rows_lost"]
-    assert wide.is_monotonic_increasing and wide.iloc[-1] > 0
-    solved_at_1 = cops[study.column(1.0)].notna()
-    assert (solved_at_1 & cops[study.column(2.0)].isna()).sum() == wide.iloc[-1]
+    widest, within = sentence(page, "for steps up to {} either side of 1 it ends within {} % of the same one.")
+    kept = start[start["rows_fitted"] == start.loc[study.LIBRARY_STEP, "rows_fitted"]]
+    assert float(widest) == kept.index.max() and kept.index.tolist() == [
+        s for s in study.STEPS if s <= kept.index.max()
+    ]
+    bound = kept["k_ov_change_max_pct"].max()
+    assert bound <= float(within) < bound + 0.01
+    # "From 1.4 on the model falls short of the capacity of ..., from 1.45 on also of ...": both are row 10.
+    first, unit, second, other = sentence(
+        page,
+        "From {} on the model falls short of the capacity of the A−15/W60 row of {}, and from {} on also of that of {}:",
+    )
+    for start_value, name in ((first, unit), (second, other)):
+        slug = "panasonic_" + name.lower().replace("-", "_")
+        row = cops[(cops["slug"] == slug) & (cops["row"] == 10)].iloc[0]
+        solved = [step for step in study.STEPS if np.isfinite(row[study.column(round(1.0 + step, 6))])]
+        assert float(start_value) == next(round(1.0 + s, 6) for s in study.STEPS if s > max(solved)), name
+        unit_fits = fits[fits["slug"] == slug].set_index("step")["rows_fitted"]
+        assert unit_fits[unit_fits < unit_fits[study.LIBRARY_STEP]].index.tolist() == [
+            s for s in study.STEPS if s > max(solved)
+        ], name
 
 
 def test_the_page_prints_the_error_measures(measures: pd.DataFrame) -> None:

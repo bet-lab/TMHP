@@ -17,6 +17,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -460,6 +461,20 @@ def test_one_number_that_repeats_is_no_ignored_scale(rounded: str, second: float
     assert getattr(seen[0], rounded) == getattr(seen[1], rounded)
 
 
+def test_one_row_that_does_not_move_is_no_ignored_scale() -> None:
+    """The scale is ignored when no row changes with it; a single row that stays as it is does not stop the fit."""
+
+    class OneFixed(Lines):
+        """:class:`Lines` with the row at 7 °C on the default maps whatever the scale."""
+
+        def solve(self, model: CompressorMapScale, point: CataloguePoint) -> PointOutcome:
+            """The outcome of the formula, at 7 °C that of ``k_ov`` = 1."""
+            return super().solve(CompressorMapScale() if point.T0 == 7.0 else model, point)
+
+    cal = fit_lines(lines_catalogue((1.2, 1.2, 1.2, 1.0, 1.2)), OneFixed())
+    assert cal.k_ov == 1.2 and cal.mean_abs_error["cal"] < 1e-12
+
+
 def test_the_fit_goes_on_until_a_value_comes_again() -> None:
     """A machine whose COP falls half as fast as its shares say is approached in small steps, and reached."""
     machine = Lines(factor=lambda k_ov: math.exp(0.12 * k_ov))
@@ -765,6 +780,20 @@ def test_the_committed_calibrations_are_of_the_present_model() -> None:
         for name, value in fresh.items():
             same = row[name] == pytest.approx(value, rel=1e-5) if isinstance(value, float) else row[name] == value
             assert same or (value == "" and pd.isna(row[name])), f"{catalog.slug} {name}: {HINT}"
+
+
+def test_the_summary_counts_only_the_fitted_rows() -> None:
+    """Three left-out rows have a result of the fitted model, and no count of ``summary.csv`` takes them in."""
+    from validation.calibration import run as study
+
+    machine = Lines(
+        highest={-15.0: 2.05, -7.0: 2.05, 2.0: 2.05}, diagnostics={"eta_ov": 0.6, "f_loss": 0.5, "extrapolated": True}
+    )
+    cal = fit_lines(lines_catalogue((2.2, 2.2, 2.2, 2.0, 2.0)), machine)
+    assert cal.points[["below_isentropic", "extrapolated"]].all(axis=None)
+    row = study.summarise(SimpleNamespace(slug="unit", name="Unit", refrigerant="R32"), cal)
+    counts = ("rows", "fitted", "rows_closer", "rows_further", "below_isentropic_rows", "extrapolated_rows")
+    assert [row[name] for name in counts] == [5, 2, 2, 0, 2, 2]
 
 
 class SolvedOnce(BoilerCatalogue):

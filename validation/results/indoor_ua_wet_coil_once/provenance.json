@@ -70,7 +70,7 @@
   "validation/results/indoor_ua_wet_coil_once/ua_from_shr_held.csv"
  ],
  "coefficient_version": "ossorio-r290-2027-01-01",
- "git_head": "a40a3dce8412d7848c15e83aa375e0995e85c0c1",
+ "git_head": "136b527be196e1cb6ec335b69a0ba29aa9559856",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -85,7 +85,7 @@
  "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2027-01-01T15:14:28+00:00",
- "study_script_blob": "6d6734f194123afa4ede79fbc08eae1072079587",
+ "run_at": "2027-01-01T15:51:39+00:00",
+ "study_script_blob": "c16d623c67b91d7546358d28451090f0b6e492c9",
  "study_script_uncommitted": false
 }

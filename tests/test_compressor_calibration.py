@@ -665,8 +665,10 @@ def test_a_committed_calibration_is_what_the_fit_gives() -> None:
     assert set(kept_more) == {(k_ov, kept)}
     words = {4: "four", 7: "seven"}
     assert (
-        f"Without one of {words[times]} of its {words[len(fitted)]} rows its fit keeps a further row, {kept}, and ends at "
-        f"{k_ov:.3f} instead of {cal.k_ov:.3f}."
+        f"On {catalog.name} it is {100.0 * cal.mean_abs_error['held_out']:.2f} %, against "
+        f"{100.0 * cal.mean_abs_error['cal']:.2f} % over the rows fitted: without one of {words[times]} of its "
+        f"{words[len(fitted)]} rows the fit keeps a further row, {kept}, and ends at {k_ov:.3f} instead of "
+        f"{cal.k_ov:.3f}."
     ) in flat(PAGE.read_text(encoding="utf-8"))
 
 
@@ -742,6 +744,7 @@ def test_the_calibrated_page_prints_the_committed_calibrations() -> None:
     points = {unit: study.read(slug).points for unit, slug in summary["slug"].items()}
     everything = pd.concat(points)
     fitted = everything[everything["fitted"].astype(bool)]
+    assert fitted["error_held_out"].notna().all()  # "each predicted"
     before, after = (100.0 * fitted[f"error_{which}"].abs() for which in ("default", "cal"))
     change = after - before
     closer, further = -change[change < 0], change[change > 0]

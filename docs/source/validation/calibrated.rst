@@ -28,35 +28,35 @@ builds. It writes the records, a summary and the fixed figures of
       - 10/15
       - 0.914
       - 6.43 → 5.59
-      - 6.50
+      - 6.49
       - −3.98 → −1.70
       - 12.9 → 10.9
     * - WH-MXC12J9E8
       - 10/15
       - 1.033
       - 4.60 → 4.33
-      - 4.50
+      - 4.52
       - +1.41 → +0.56
       - 9.5 → 8.6
     * - WH-MXC16J9E8
       - 7/15
       - 1.557
       - 12.68 → 4.23
-      - 4.80
+      - 7.53
       - +12.68 → −1.79
       - 21.7 → 8.9
     * - WH-UQ09HE8
       - 15/15
       - 0.888
       - 3.88 → 3.45
-      - 4.12
+      - 4.11
       - −2.88 → +0.04
       - 9.7 → 9.8
     * - WH-UQ12HE8
       - 14/15
       - 1.125
       - 4.57 → 3.84
-      - 4.07
+      - 4.08
       - +1.76 → −1.24
       - 11.0 → 8.9
     * - WH-UQ16HE8
@@ -70,7 +70,7 @@ builds. It writes the records, a summary and the fixed figures of
       - 15/15
       - 0.698
       - 9.46 → 7.67
-      - 8.23
+      - 8.26
       - −5.65 → +2.87
       - 15.7 → 25.5
     * - WH-WXG12ME8
@@ -91,15 +91,17 @@ builds. It writes the records, a summary and the fixed figures of
       - 9/15
       - 0.969
       - 3.37 → 3.35
-      - 4.41
+      - 4.39
       - −1.50 → −0.63
       - 9.8 → 9.0
 
 The mean absolute error of the ten units falls from 6.37 to 4.66 % on average. It
 rises for no unit, since it is the error the fit makes small. At rows held out,
 each predicted with the factor fitted to all other rows of its table, it is
-5.16 %. There it is larger than with the default maps on three units:
-WH-MXC09J3E8, WH-UQ09HE8 and the Samsung unit.
+5.44 %. There it is larger than with the default maps on three units:
+WH-MXC09J3E8, WH-UQ09HE8 and the Samsung unit. On WH-MXC16J9E8 it is 7.53 %,
+against 4.23 % over the rows fitted: without one of four of its seven rows the fit
+keeps a further row, A2/W55, and ends at 1.355 instead of 1.557.
 
 One factor moves all rows of a unit in the same direction. Of the 123 rows
 fitted, 76 end closer to the catalogue, by 4.4 percentage points on average, and
@@ -135,8 +137,10 @@ percentage points.
 
 The same search compares two errors a fit can make small: the mean absolute COP
 error in % of the catalogue's COP (MAPE), which the fit uses, and the root mean
-square of the COP difference (RMSE). The last column is the standard deviation of
-``k_ov`` when each row in turn is left out, in % of ``k_ov``.
+square of the COP difference (RMSE). It takes the rows fitted in the table above
+and the values of ``k_ov`` at which each of them has a result. For WH-UQ16HE8 these
+end at 1.4, where its RMSE still falls. The last column is the standard deviation
+of ``k_ov`` when each row in turn is held out, in % of ``k_ov``.
 
 .. list-table:: Fits to the COPs of the full cycle, means of the ten units
     :name: validation-calibrated-measures
@@ -149,21 +153,20 @@ square of the COP difference (RMSE). The last column is the standard deviation o
       - Spread of ``k_ov`` [%]
     * - MAPE
       - 4.66
-      - 5.44
+      - 5.40
       - 3.2
     * - RMSE
       - 5.13
-      - 5.51
-      - 1.8
+      - 5.43
+      - 2.0
 
-Both predict the rows held out equally well. The fit uses the MAPE because it is
-the error these pages report, it counts a deviation in % the same at a low and at
-a high COP, and it cannot end above that of the default maps; with the RMSE it
-does on two of the ten units. Its drawback is that ``k_ov`` depends more on single
-rows. The spread is largest, 12 %, for WH-WXG09ME8: from 0.68 to 0.84 its MAPE
-changes by less than 0.25 percentage points. The errors of the rows held out,
-5.44 % here and 5.16 % in the table above, differ mainly on this unit and on
-WH-MXC12J9E8.
+Both predict the rows held out equally well. One row with the MAPE and two with
+the RMSE have no COP at the ``k_ov`` of the others and do not count. The fit uses
+the MAPE because it is the error these pages report, it counts a deviation in %
+the same at a low and at a high COP, and it cannot end above that of the default
+maps; with the RMSE it does on two of the ten units. Its drawback is that ``k_ov``
+depends more on single rows. The spread is largest, 12 %, for WH-WXG09ME8: from
+0.68 to 0.84 its MAPE changes by less than 0.25 percentage points.
 
 The COPs and the fits of every unit are in
 ``validation/results/calibration_method/``.

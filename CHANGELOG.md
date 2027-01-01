@@ -48,10 +48,12 @@ The measurements behind a change are in its issue or pull request, not here.
   ([#441](https://github.com/bet-lab/TMHP/issues/441),
   [#272](https://github.com/bet-lab/TMHP/issues/272)). It had fitted factors in
   stages and kept a stage only under an adoption rule: most of the ten
-  validated air-to-water units stayed on the default maps. The factor is now
-  the one with the smallest mean absolute COP error, found from a few full
-  cycles per row (two to five on these units), so a catalogue of 15 rows takes
-  about a second. A calibration gives another scale than before. The arguments
+  validated air-to-water units stayed on the default maps. The fit now solves a
+  few values of the factor with the full cycle (two to five on these units) and
+  takes the one with the smallest mean absolute COP error, so a catalogue of 15
+  rows takes a second or two. A calibration gives another scale than before. A
+  table with a cell that holds no number raises `ValueError`, as does a
+  `make_model` that ignores its `scale`. The arguments
   `table`, `stages`, `rule`, `bounds` and `discharge_scale_K` and the columns
   `T_dis` and `rps` are removed, with `AdoptionRule`, `FactorEstimate`,
   `StageRecord` and the constants of that fit and, of the result,

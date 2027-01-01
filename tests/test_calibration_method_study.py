@@ -157,6 +157,25 @@ def test_the_page_describes_the_check(cops: pd.DataFrame, measures: pd.DataFrame
     assert 0.5 * float(error) < (full["mape_fitted_pct"] - summary["cal_mape_pct"]).abs().max() < float(error)
 
 
+def test_the_page_names_the_unit_whose_search_ends_too_early(
+    cops: pd.DataFrame, measures: pd.DataFrame, summary: pd.DataFrame
+) -> None:
+    """validation/calibrated.rst: on one unit the RMSE still falls at the last ``k_ov`` at which every row has a result."""
+    cut = {}
+    for slug, rows in study.rows_fitted().items():
+        unit = cops[cops["slug"] == slug].iloc[rows]
+        rmse = np.sqrt(((study.full_cycle(unit) - unit[["cop_catalogue"]].to_numpy()) ** 2).mean(axis=0))
+        end = np.flatnonzero(np.isfinite(rmse))[-1]
+        if study.K_OV[end] < study.K_OV[-1] and rmse[end] < rmse[end - 1]:
+            cut[slug] = study.K_OV[end]
+    ((slug, end),) = ((slug, end) for slug, end in cut.items() if measures.loc[("RMSE", slug), "k_ov"] == end)
+    (shown,) = sentence(
+        PAGE.read_text(encoding="utf-8"),
+        f"For {summary.loc[slug, 'unit']} these end at {{}}, where its RMSE still falls.",
+    )
+    assert float(shown) == end
+
+
 def test_the_page_prints_the_error_measures(cops: pd.DataFrame, measures: pd.DataFrame, summary: pd.DataFrame) -> None:
     """validation/calibrated.rst: every cell of the table of the two errors, and what the text reads from it."""
     page = PAGE.read_text(encoding="utf-8")
@@ -180,7 +199,12 @@ def test_the_page_prints_the_error_measures(cops: pd.DataFrame, measures: pd.Dat
         name: (rows["mape_fitted_pct"] > rows["mape_default_pct"]).sum() for name, rows in measures.groupby("measure")
     }
     assert above == {"MAPE": 0, "RMSE": 2} and "with the RMSE it does on two of the ten units" in flat(page)
-    # The unit whose k_ov depends most on single rows, and the two means of the rows held out.
+    # The errors held out that are missing, and the unit whose k_ov depends most on single rows.
+    missing = measures.groupby(level="measure")["left_out_without_cop"].sum()
+    assert missing.to_dict() == {"MAPE": 1, "RMSE": 2}
+    assert (
+        "One row with the MAPE and two with the RMSE have no COP at the ``k_ov`` of the others and do not count."
+    ) in flat(page)
     mape = measures.loc["MAPE"]
     slug = mape["k_ov_left_out_sd_pct"].idxmax()
     spread, low, high, width = sentence(
@@ -194,13 +218,3 @@ def test_the_page_prints_the_error_measures(cops: pd.DataFrame, measures: pd.Dat
     model = np.array([np.interp(k_ov, study.K_OV, cop) for cop in study.full_cycle(unit)])
     errors = 100.0 * np.abs(model / unit[["cop_catalogue"]].to_numpy() - 1.0).mean(axis=0)
     assert 0.9 * float(width) < np.ptp(errors) < float(width)
-    difference = mape["mape_left_out_pct"] - summary["held_out_mape_pct"]
-    first, second, third = difference.abs().sort_values(ascending=False).index[:3]
-    here, above_it = sentence(
-        page,
-        "The errors of the rows held out, {} % here and {} % in the table above, differ mainly on this unit and on "
-        f"{summary.loc[second, 'unit']}.",
-    )
-    quotes(here, mape["mape_left_out_pct"].mean(), "held out, full cycles")
-    quotes(above_it, summary["held_out_mape_pct"].mean(), "held out, library")
-    assert first == slug and difference[second] > 1.0 > 2.0 * abs(difference[third])

@@ -26,8 +26,8 @@ The outdoor air, the leaving water, the heating capacity and the COP of each
 operating point are all it needs. Each row is solved with ``analyze_steady`` at
 the EN 14511 water boundary -- the water enters the standard's rise below the
 leaving temperature, at the flow that carries the published capacity -- as the
-validation harness and the EnergyPlus plugin do. A catalogue of 15 rows takes
-about a second.
+validation harness and the EnergyPlus plugin do. A catalogue of 15 rows takes a
+second or two.
 
 .. chart:: xy-chart
    :data: calibration-points
@@ -138,8 +138,8 @@ Reading the result
 ``cal.points`` lists every catalogue row with its COP before and after the fit and
 the relative error of both. One factor moves all rows in the same direction, so
 some end further from the catalogue than they were; they are listed, not limited.
-``error_held_out`` is the error of a row at the ``k_ov`` fitted to all other rows:
-what to expect at an operating point the table does not have.
+``error_held_out`` is the error of a row at the ``k_ov`` of a second fit, to all
+other rows: what to expect at an operating point the table does not have.
 ``cal.mean_abs_error`` has the means of the three.
 
 A row the model does not solve at one of the values -- a capacity above its
@@ -147,10 +147,9 @@ ceiling, or one without an operating point -- is left out and listed in
 ``cal.excluded`` with that ``k_ov`` and the reason. A larger ``k_ov`` makes the
 discharge gas hotter, so the fit can lose a row that the default maps solve. If no
 row is left, a ``ValueError`` counts the reasons. A warning says when ``k_ov`` ends
-on a limit of its range, 0.3 to 3: the machine is then further from the default
-maps than one factor reaches. A discharge below the isentropic one, with the shell
-loss it implies, and maps read outside their data are reported per row and never
-reject one.
+on a limit of its range, 0.3 to 3, outside which a value may fit better. A
+discharge below the isentropic one, with the shell loss it implies, and maps read
+outside their data are reported per row and never reject one.
 
 ``cal.to_dict()`` is a JSON-safe record and
 :meth:`~tmhp.compressor_calibration.CompressorCalibration.from_dict` reads it

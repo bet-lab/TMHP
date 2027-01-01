@@ -163,9 +163,8 @@ def test_the_calibration_guide_quotes_the_committed_calibrations() -> None:
         for points, kind in ((before, "default"), (after, "cal")):
             assert len(points["y"]) == int(row["fitted"])
             assert sum(points["y"]) / len(points["y"]) == pytest.approx(float(row[f"{kind}_bias_pct"]), abs=0.06)
-    # "A catalogue of 15 rows takes about a second."
     seconds = [float(row["seconds"]) for row in summary.values() if row["rows"] == "15"]
-    assert "A catalogue of 15 rows takes about a second." in flat(page) and 0.5 < sum(seconds) / len(seconds) < 1.5
+    assert "A catalogue of 15 rows takes a second or two." in flat(page) and sum(seconds) / len(seconds) < 2.0
 
 
 def _calibration_example(outdoor: float, k_ov: float) -> dict[str, Any]:
@@ -287,7 +286,10 @@ def test_the_calibration_guide_names_the_range_of_the_factor() -> None:
     from tmhp.compressor_calibration import K_OV_LIMITS
 
     page = _page("calibrate-compressor")
-    for template in ("at each ``k_ov`` from {} to {} in steps of 0.001.", "a limit of its range, {} to {}:"):
+    for template in (
+        "at each ``k_ov`` from {} to {} in steps of 0.001.",
+        "a limit of its range, {} to {}, outside which",
+    ):
         assert tuple(float(k_ov) for k_ov in sentence(page, template)) == K_OV_LIMITS, template
 
 

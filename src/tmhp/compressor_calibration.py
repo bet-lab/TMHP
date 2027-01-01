@@ -387,7 +387,7 @@ class CompressorCalibration:
         The factor scales one set of default maps: on other maps the same number
         describes another machine, so a record of other maps is refused rather
         than applied. So is a record of another layout (``ValueError``); fitting
-        the catalogue again takes about a second.
+        the catalogue again takes a second or two.
         """
         version = data.get("coefficient_version")
         if version != COEFFICIENT_VERSION:

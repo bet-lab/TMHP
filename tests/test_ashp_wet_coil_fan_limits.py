@@ -67,15 +67,15 @@ def test_ceiling_of_a_unit_with_its_outdoor_fan_held_is_the_largest_duty_that_ru
     # more than its duty where the pressure-ratio floor holds the condensing temperature, and the
     # ceiling search took none of them for a duty that runs.
     # (14.18 kW on the efficiency models before #223; 13.68 kW, with 13.66 kW run on request, before the
-    # rating-point LMTD defaults of #311.)
+    # rating-point LMTD defaults of #311; 12.93 kW before the ten-constant maps, #442.)
     assert outdoor_held_ceiling["binding"] == "cycle"
-    assert outdoor_held_ceiling["Q_max [W]"] == pytest.approx(12931.44, rel=1.5e-3)
-    for duty in (4000.0, 12000.0, 12920.0):
+    assert outdoor_held_ceiling["Q_max [W]"] == pytest.approx(13180.85, rel=1.5e-3)
+    for duty in (4000.0, 12000.0, 13170.0):
         row = outdoor_held.analyze_steady(duty, **MILD_HOT_ROOM, verbose=False)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] is None, duty
         assert row["Q_ref_iu [W]"] == pytest.approx(duty, rel=1e-9)
     # The largest duty that runs on request is not above the ceiling (to the ceiling's tolerance).
-    assert outdoor_held_ceiling["Q_max [W]"] >= 12920.0 * (1.0 - 1e-3)
+    assert outdoor_held_ceiling["Q_max [W]"] >= 13170.0 * (1.0 - 1e-3)
 
 
 @pytest.mark.parametrize("request_W", [14000.0, 20000.0])
@@ -111,19 +111,20 @@ def indoor_held(default):
 
 
 def test_a_wet_request_a_held_indoor_fan_cannot_carry_is_off(indoor_held):
-    dry = indoor_held.analyze_steady(2100.0, **MILD, verbose=False)
+    # 2,100 W was the request before the ten-constant maps (#442), on which the wet coil carries it.
+    dry = indoor_held.analyze_steady(2000.0, **MILD, verbose=False)
     assert dry["failure_reason"] == "none" and dry["capacity_clamped"] is None
-    assert dry["Q_ref_iu [W]"] == pytest.approx(2100.0, rel=1e-9)
+    assert dry["Q_ref_iu [W]"] == pytest.approx(2000.0, rel=1e-9)
 
     # The wet coil at its one flow evaporates warm, and at the pressure-ratio floor above it the outdoor coil
     # rejects more than the cycle hands it even at its smallest airflow: no operating point, the unit off for
     # the coils.
-    row = indoor_held.analyze_steady(2100.0, **MILD, RH_room=1.0, verbose=False)
+    row = indoor_held.analyze_steady(2000.0, **MILD, RH_room=1.0, verbose=False)
     assert row["failure_reason"] == "hx_not_converged" and row["capacity_clamped"] is None
-    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(2100.0, rel=1e-12)
+    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(2000.0, rel=1e-12)
     assert math.isnan(row["Q_min [W]"])
 
-    # From about 2,200 W the outdoor coil closes. The indoor coil could carry more than these duties at the
+    # From about 2,100 W the outdoor coil closes. The indoor coil could carry more than these duties at the
     # approach its superheat needs (3.5 K here) and runs there with area to spare (#373): 2,250 W was refused.
     for load in (2250.0, 2500.0):
         above = indoor_held.analyze_steady(load, **MILD, RH_room=1.0, verbose=False)
@@ -163,8 +164,8 @@ def test_wet_requests_below_what_high_smallest_flows_allow_are_off(high_minimum)
     dry = high_minimum.analyze_steady(4000.0, **MILD_HOT_ROOM | {"RH_room": None}, verbose=False)
     assert dry["failure_reason"] == "none" and dry["Q_ref_iu [W]"] == pytest.approx(4000.0, rel=1e-9)
 
-    # Every duty up to about 8.1 kW is refused by the fans' smallest flows (8.4 kW before the
-    # rating-point LMTD defaults of #311).
+    # Every duty up to about 8.2 kW is refused by the fans' smallest flows (8.4 kW before the
+    # rating-point LMTD defaults of #311, 8.1 kW before the ten-constant maps, #442).
     for load in (4000.0, 8000.0):
         row = high_minimum.analyze_steady(load, **MILD_HOT_ROOM, verbose=False)
         assert row["failure_reason"] == "hx_not_converged" and row["capacity_clamped"] is None
@@ -211,8 +212,8 @@ def test_ceiling_of_a_unit_with_both_fans_held_is_the_top_of_its_band(both_held)
     # is at its widest approach. 0 W and "infeasible" were reported for the ceiling.
     ceiling = both_held.max_capacity(15.0, 35.0, mode="cooling", RH_room=1.0)
     assert ceiling["binding"] == "cycle"
-    # 13676.88 before the rating-point LMTD defaults (#311)
-    assert ceiling["Q_max [W]"] == pytest.approx(12925.57, rel=1.5e-3)
+    # 13676.88 before the rating-point LMTD defaults (#311); 12925.57 before the ten-constant maps (#442)
+    assert ceiling["Q_max [W]"] == pytest.approx(13179.97, rel=1.5e-3)
     below = both_held.analyze_steady(4000.0, **MILD_HOT_ROOM, verbose=False)
     assert below["failure_reason"] == "hx_not_converged" and below["capacity_clamped"] is None
     assert below["Q_ref_iu [W]"] == 0.0 and below["Q_unmet [W]"] == pytest.approx(4000.0, rel=1e-12)
@@ -237,8 +238,8 @@ def test_ceiling_of_fans_with_a_narrow_range_is_found_where_small_requests_have_
     )
     ceiling = stiff.max_capacity(-5.0, 21.0, mode="cooling", RH_room=1.0)
     # 9846.2 on the ln PR maps of ossorio-r290-te-2026-11-21 (#247); 9873.0 before the rating-point
-    # LMTD defaults (#311)
-    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(9920.26, rel=2e-3)
+    # LMTD defaults (#311); 9920.26 before the ten-constant maps (#442)
+    assert ceiling["binding"] == "compressor" and ceiling["Q_max [W]"] == pytest.approx(10050.75, rel=2e-3)
     row = stiff.analyze_steady(200.0, -5.0, 21.0, RH_room=1.0, verbose=False)
     assert row["failure_reason"] == "hx_not_converged" and row["Q_ref_iu [W]"] == 0.0
     above = stiff.analyze_steady(20000.0, -5.0, 21.0, RH_room=1.0, verbose=False)
@@ -319,10 +320,9 @@ def test_wet_ceiling_search_finds_a_band_between_a_rung_refused_from_below_and_o
 
 def test_ceiling_of_a_stiff_outdoor_fan_is_above_every_duty_that_runs_on_request():
     # A 10 kW unit whose outdoor fan runs at no less than 90 % of its largest flow, outdoor -10 degC,
-    # saturated 21 degC room: 17.4 to 20 kW end with the compressor flat out at the widest indoor
-    # approach (to 20.5 kW before the rating-point LMTD defaults of #311), and 22.5 kW runs at a
-    # narrower one. The top of the lower band was reported for the
-    # ceiling (18.24 kW on the efficiency models before #223, with 18.5 to 21 kW flat out).
+    # saturated 21 degC room: 18.0 to 20.1 kW end with the compressor flat out at the widest indoor
+    # approach (17.4 to 20 kW before the ten-constant maps, #442), and 22.5 kW runs at a narrower
+    # one. The top of the lower band was reported for the ceiling (18.24 kW on the efficiency models before #223, with 18.5 to 21 kW flat out).
     base = _build(hp_capacity=10000.0)
     stiff = _build(hp_capacity=10000.0, dV_ou_fan_a_min=0.9 * base.dV_ou_fan_a_max)
     room = dict(T0=-10.0, T_a_room=21.0, RH_room=1.0)
@@ -334,8 +334,8 @@ def test_ceiling_of_a_stiff_outdoor_fan_is_above_every_duty_that_runs_on_request
     above = stiff.analyze_steady(30000.0, **room, verbose=False)
     assert above["failure_reason"] == "none" and above["capacity_clamped"] == "max"
     # The ceiling to the 0.1 % it is searched to. The row's own search of the ceiling and the one of
-    # max_capacity both land on 23,523 W (23,527 W with rel_tol=1e-5) with the rating-point LMTD
-    # defaults (#311). Before them the row's landed 0.04 % above (23,225 against 23,216 W) since the
+    # max_capacity both land on 23,848 W (23,853 W with rel_tol=1e-5; 23,523 and 23,527 W before the
+    # ten-constant maps, #442). Before the rating-point LMTD defaults (#311) the row's landed 0.04 % above (23,225 against 23,216 W) since the
     # coil takes frost out below 0.01 degC with the heat of sublimation (#279); before that, both
     # were 23,209 W.
     assert above["Q_ref_iu [W]"] == pytest.approx(ceiling["Q_max [W]"], rel=1e-3)
@@ -402,16 +402,18 @@ def test_wet_ceiling_search_starts_from_what_the_refused_top_delivered(default):
     ("smallest", "capacity", "outdoor", "room", "inside", "top"),
     [
         # The top of the lower band was reported while the upper one ran on request: 12.82 kW
-        # against 15.4 to 16.4 kW on the efficiency models before #223. The bands are now 8.9 to
-        # 12.2 kW and 14.0 to 17.0 kW (9.1 to 12.2 and 14.3 to 16.2 kW, top 16151.5 W, on the ln PR
+        # against 15.4 to 16.4 kW on the efficiency models before #223. The bands are now 9.0 to
+        # 12.6 kW and 13.9 to 17.3 kW (9.1 to 12.2 and 14.3 to 16.2 kW, top 16151.5 W, on the ln PR
         # maps of ossorio-r290-te-2026-11-21, #247; 9.2 to 12.2 and 14.4 to 16.4 kW, top 16358.6 W,
-        # before the rating-point LMTD defaults of #311).
-        (0.85, 7000.0, -10.0, 21.0, 15800.0, 17033.02),
-        # 23.26 kW against 28.4 kW then. The bands are now 17.8 to 22.2 kW and 26.4 to 29.1 kW
+        # before the rating-point LMTD defaults of #311; 8.9 to 12.2 and 14.0 to 17.0 kW, top
+        # 17033.0 W, before the ten-constant maps, #442).
+        (0.85, 7000.0, -10.0, 21.0, 15800.0, 17263.34),
+        # 23.26 kW against 28.4 kW then. The bands are now 18.1 to 23.0 kW and 26.4 to 29.4 kW
         # (17.9 to 22.2 and 26.7 to 28.2 kW, top 28225.8 W, on the ln PR maps of
         # ossorio-r290-te-2026-11-21, #247; 18.0 to 22.2 and 26.7 to 28.6 kW, top 28608.8 W, before
-        # the rating-point LMTD defaults of #311).
-        (0.90, 12000.0, -10.0, 23.0, 27600.0, 29071.13),
+        # the rating-point LMTD defaults of #311; 17.8 to 22.2 and 26.4 to 29.1 kW, top 29071.1 W,
+        # before the ten-constant maps, #442).
+        (0.90, 12000.0, -10.0, 23.0, 27600.0, 29359.81),
     ],
 )
 def test_ceiling_of_a_stiff_outdoor_fan_is_the_top_of_its_upper_band(smallest, capacity, outdoor, room, inside, top):

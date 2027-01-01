@@ -83,9 +83,10 @@ def test_weak_coil_ceiling_is_found_at_any_humidity(weak, humidity):
 def test_weak_coil_ceiling_at_high_humidity_is_the_reviewed_figure(weak):
     # What the compressor delivers flat out: 7 322.25 W on the efficiency models before #223,
     # 7 131.47 W on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 7 126.78 W before the
-    # rating-point LMTD defaults of the outdoor coil (#311), 7 095.24 W before the 5 K suction superheat (#357).
+    # rating-point LMTD defaults of the outdoor coil (#311), 7 095.24 W before the 5 K suction superheat (#357),
+    # 7 095.46 W before the ten-constant maps (#442).
     ceiling = weak.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.8)
-    assert ceiling["Q_max [W]"] == pytest.approx(7095.46, abs=0.05)
+    assert ceiling["Q_max [W]"] == pytest.approx(7188.59, abs=0.05)
     assert 0.0 < ceiling["SHR_iu [-]"] < 1.0
 
 
@@ -126,9 +127,9 @@ def test_ceiling_is_above_every_duty_that_runs(large, large_ceiling):
     # 22.6 kW was reported with binding "cycle_invalid": the least-lift point of one
     # duty in the middle of the ladder was not found, and was taken for the ceiling
     # (29.69 kW then, on the efficiency models before #223; 28.83 kW before the rating-point LMTD
-    # defaults of #311).
+    # defaults of #311; 28.44 kW before the ten-constant maps, #442).
     assert large_ceiling["binding"] == "cycle"
-    assert large_ceiling["Q_max [W]"] == pytest.approx(28438.71, rel=2e-3)
+    assert large_ceiling["Q_max [W]"] == pytest.approx(28968.90, rel=2e-3)
     for duty in (22741.05, 26000.0, 0.999 * large_ceiling["Q_max [W]"]):
         row = large.analyze_steady(duty, **SATURATED_ROOM, verbose=False)
         assert row["failure_reason"] == "none" and row["capacity_clamped"] is None, duty
@@ -145,15 +146,16 @@ def test_request_above_the_ceiling_runs_at_it(large, large_ceiling):
 
 
 def test_least_lift_point_on_the_pressure_ratio_floor_is_found(large):
-    # The outdoor coil at its largest airflow is 5.5 % short of this duty at the condensing
+    # The outdoor coil at its largest airflow is 4.5 % short of this duty at the condensing
     # temperature the pressure-ratio floor holds (41.4 degC, 21.4 K above the outdoor air),
-    # whatever smaller approach is asked for: the approach that closes the coil is 22.7 K
-    # (3.8 % and 22.4 K before the rating-point LMTD defaults of #311).
+    # whatever smaller approach is asked for: the approach that closes the coil is 22.5 K
+    # (3.8 % and 22.4 K before the rating-point LMTD defaults of #311; 5.5 % and 22.7 K before the
+    # ten-constant maps, #442).
     with large._solving_with_room_humidity(1.0, 35.0, cooling=True):
         x, state, reason = large._largest_airflow_point(22741.05, 20.0, 35.0)
     assert reason is None and state is not None and x is not None
     assert state["Q_ref_iu [W]"] == pytest.approx(22741.05, rel=1e-9)
-    assert x[1] == pytest.approx(22.74, abs=0.1)
+    assert x[1] == pytest.approx(22.46, abs=0.1)
     assert state["pr_cmp [-]"] > large.PR_cycle_min
 
 
@@ -212,11 +214,12 @@ def test_wet_ceiling_search_takes_the_top_when_it_runs(large):
 # 4. Small requests the fans' minimum flows refuse on the pressure-ratio floor
 # ---------------------------------------------------------------------------
 
-#: Outdoor 10 degC: the dry coil runs down to about 1.06 kW (below that the speed floor delivers
-#: more at every approach), and with the wet coil the fans' smallest airflows refuse every duty
-#: below about 1.55 kW: the pressure ratio is on its floor, and the evaporating temperature that
-#: leaves room for the outdoor coil's smallest airflow makes the wet indoor coil carry more than
-#: such a duty at its own.
+#: Outdoor 10 degC: the dry coil runs down to about 1.07 kW (below that the speed floor delivers
+#: more at every approach), and with the wet coil in a room at 90 % the fans' smallest airflows
+#: refuse every duty below about 1.61 kW: the pressure ratio is on its floor, and the evaporating
+#: temperature that leaves room for the outdoor coil's smallest airflow makes the wet indoor coil
+#: carry more than such a duty at its own. The room of the first two tests was at 80 % before the
+#: ten-constant maps (#442); there the speed floor now refuses the small duties before the fans do.
 MILD = dict(T0=10.0, T_a_room=27.0)
 
 
@@ -227,11 +230,11 @@ def test_a_wet_request_the_fans_refuse_is_off_with_no_larger_duty_in_its_place(h
     assert hp.analyze_steady(1000.0, **MILD, verbose=False)["failure_reason"] == "compressor_min_speed"
 
     # The ordinary search has no point for the wet request, and names the fans' smallest airflows.
-    with hp._solving_with_room_humidity(0.8, MILD["T_a_room"], cooling=True):
+    with hp._solving_with_room_humidity(0.9, MILD["T_a_room"], cooling=True):
         refused = hp._optimize_operation(Q_r_iu=1200.0, **MILD)
     assert refused.least_lift_reason == hp._MIN_AIRFLOW
 
-    row = hp.analyze_steady(1200.0, **MILD, RH_room=0.8, verbose=False)
+    row = hp.analyze_steady(1200.0, **MILD, RH_room=0.9, verbose=False)
     # No operating point: the unit off, the coil the reason. No larger duty is run in its place.
     assert row["failure_reason"] == "hx_not_converged" and row["capacity_clamped"] is None
     assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(1200.0, rel=1e-12)
@@ -239,9 +242,9 @@ def test_a_wet_request_the_fans_refuse_is_off_with_no_larger_duty_in_its_place(h
 
 
 def test_a_wet_request_above_what_the_fans_refuse_runs(hp):
-    floor = hp.analyze_steady(1600.0, **MILD, RH_room=0.8, verbose=False)
+    floor = hp.analyze_steady(1650.0, **MILD, RH_room=0.9, verbose=False)
     assert floor["failure_reason"] == "none" and floor["capacity_clamped"] is None
-    assert floor["Q_ref_iu [W]"] == pytest.approx(1600.0, rel=1e-9)
+    assert floor["Q_ref_iu [W]"] == pytest.approx(1650.0, rel=1e-9)
     assert floor["pr_cmp [-]"] == pytest.approx(hp.PR_cycle_min, rel=1e-9)
     assert floor["Q_iu_latent [W]"] > 0.0 and floor["Q_unmet [W]"] == 0.0
 
@@ -272,7 +275,8 @@ def test_fans_that_leave_no_continuous_duty_are_named_as_a_coil_limit(stiff):
     # approach: no larger duty runs either, and the ceiling is 0 W. The row says a coil cannot
     # carry the duty inside its flow range -- not that the cycle or the search failed.
     # Outdoor -7 degC: with the smaller coils of the rating-point LMTD defaults (#311) duties up to
-    # 11.2 kW run at -5 degC, where none did before; from -7 degC down none runs again.
+    # 11.2 kW ran at -5 degC; on the ten-constant maps (#442) duties run down to -4 degC, and from
+    # -5 degC down none does.
     assert stiff.max_capacity(-7.0, 27.0, mode="cooling", RH_room=0.9)["Q_max [W]"] == 0.0
     for load in (200.0, 12000.0):
         row = stiff.analyze_steady(load, -7.0, 27.0, RH_room=0.9, verbose=False)
@@ -283,8 +287,8 @@ def test_fans_that_leave_no_continuous_duty_are_named_as_a_coil_limit(stiff):
 
 
 def test_stiff_fans_run_only_above_twice_the_nameplate(stiff):
-    # At 5 degC the coils first balance at about 9.03 kW (9.34 kW before the rating-point LMTD
-    # defaults of #311): a request below that has no operating point and is off for the coils; one
+    # At 5 degC the coils first balance at about 9.11 kW (9.34 kW before the rating-point LMTD
+    # defaults of #311, 9.03 kW before the ten-constant maps, #442): a request below that has no operating point and is off for the coils; one
     # above runs.
     running = stiff.analyze_steady(10000.0, 5.0, 27.0, RH_room=0.9, verbose=False)
     assert running["failure_reason"] == "none" and running["capacity_clamped"] is None

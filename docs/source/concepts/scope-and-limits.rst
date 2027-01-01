@@ -198,7 +198,7 @@ Air side
   takes one with ``request_basis="sensible"`` (:ref:`ashp-sensible-request`).
 - **Fans at the flow of least power.** Each operating point is the one of least total input that the fan
   limits allow, which is the favourable end of what a controller does. With the indoor flow of the default
-  4 kW ASHP held at half of its largest, the COP is 13 to 16 % lower at half load and 25 to 33 % lower at
+  4 kW ASHP held at half of its largest, the COP is 9 to 14 % lower at half load and 26 to 30 % lower at
   nameplate load, which the unit then falls 1 to 3 % short of (:ref:`ashp-fan-control`). Equal limits hold
   a fan at one flow, for example ``dV_iu_fan_a_min`` and ``dV_iu_fan_a_max``
   (:doc:`/concepts/shared/fans`).

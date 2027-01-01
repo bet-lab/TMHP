@@ -166,4 +166,5 @@ def test_a_floating_point_error_at_one_water_source_candidate_rejects_only_that_
     with np.errstate(invalid="raise"):
         row = _quiet(model.analyze_steady, T_tank_w=T_TANK, T_source=T_SOURCE, Q_ref_tank=Q_TANK, T0=T0)
     assert row["failure_reason"] == "none" and row["hp_is_on"]
-    assert row["Q_ref_tank [W]"] == pytest.approx(2563.92, abs=0.01)
+    # 2563.92 before the rating-point LMTD defaults (#311); 6 kW in full without the raised errors
+    assert row["Q_ref_tank [W]"] == pytest.approx(2561.97, abs=0.01)

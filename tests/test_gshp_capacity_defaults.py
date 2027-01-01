@@ -212,14 +212,16 @@ def test_rating_point_cop_depends_on_the_capacity_through_the_indoor_airflow_onl
         assert row["Q_ref_iu [W]"] == pytest.approx(cap, rel=1e-9)
         assert 2.5 < row["T_bhe_f_out [°C]"] - row["T_bhe_f_in [°C]"] < 3.5
         assert row["E_pmp [W]"] / cap == pytest.approx(75.0 / 3516.853)
-    # What is left between the sizes is the catalogue airflow (the test above): 4.02 at 3 kW,
-    # 3.94 at 4 kW, 3.58 at 30 kW, 3.52 at 100 kW with the default maps of #217 (4.13, 4.05, 3.69
-    # and 3.62 with the rotary-compressor models; 4.09, 4.05, 3.82 and 3.77 with the earlier
-    # compressor map: a ratio of 0.92, then 0.88, now 0.875).
+    # What is left between the sizes is the catalogue airflow (the test above): 3.90 at 3 kW,
+    # 3.85 at 4 kW, 3.59 at 30 kW, 3.54 at 100 kW with the rating-point LMTD defaults (#311), whose
+    # indoor-coil conductance is proportional to the capacity (4.02, 3.94, 3.58 and 3.52 with the
+    # default maps of #217, when it fell with the airflow per watt; 4.13, 4.05, 3.69 and 3.62 with the
+    # rotary-compressor models; 4.09, 4.05, 3.82 and 3.77 with the earlier compressor map: a ratio
+    # of 0.92, then 0.88, then 0.875, now 0.907).
     cops = [rows[cap]["cop_sys [-]"] for cap in CAPACITIES]
     assert cops == sorted(cops, reverse=True)
-    assert 0.85 < cops[-1] / cops[0] < 0.90
-    assert rows[4000.0]["cop_sys [-]"] == pytest.approx(3.937, rel=2e-3)
+    assert 0.88 < cops[-1] / cops[0] < 0.93
+    assert rows[4000.0]["cop_sys [-]"] == pytest.approx(3.854, rel=2e-3)
     assert 3.2 < rows[4000.0]["cop_sys [-]"] < 4.2
 
 

@@ -28,8 +28,6 @@ from tmhp._source_boiler import (
     close_source_temperature,
     default_borehole_grid,
     default_source_flow_lpm,
-    default_source_hx_UA,
-    default_tank_hx_UA,
 )
 from tmhp.constants import c_w
 
@@ -75,12 +73,11 @@ COLD_LOOP: dict[str, dict] = {"GSHPB": {}, "WSHPB": dict(source_fluid=ANTIFREEZE
 def test_defaults_scale_with_capacity(machines, family, capacity):
     m = machines[family, capacity]
     # The plate condenser at the rated circulation flow (5 K rise) and the source evaporator at the rated
-    # source flow, both from the approach archive: the leaving-approach law scales with the capacity when the
-    # duty and the flow do, so the conductance per watt is the same at every size.
+    # source flow, from their default rating-point LMTDs (4.0 K and 6.5 K, #311): UA = hp_capacity / LMTD, so
+    # the conductance per watt is the same at every size.
     assert m.m_dot_w_rated == pytest.approx(capacity / (c_w * 5.0))
-    assert m.UA_tank_hx == pytest.approx(default_tank_hx_UA(capacity, m.m_dot_w_rated).value)
-    C_source = m.dV_b_f_m3s * m.source_fluid.rho * m.source_fluid.cp
-    assert getattr(m, SOURCE_UA[family]) == pytest.approx(default_source_hx_UA(capacity, C_source).value)
+    assert m.UA_tank_hx == pytest.approx(capacity / 4.0)
+    assert getattr(m, SOURCE_UA[family]) == pytest.approx(capacity / 6.5)
     reference = machines[family, 8e3]
     assert m.UA_tank_hx / capacity == pytest.approx(reference.UA_tank_hx / 8e3)
     assert getattr(m, SOURCE_UA[family]) / capacity == pytest.approx(getattr(reference, SOURCE_UA[family]) / 8e3)

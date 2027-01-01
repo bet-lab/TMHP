@@ -3,29 +3,29 @@ ASHP parity
 ===========
 
 With the default inputs and compressor maps, the COP of the five Daikin units
-runs 9.3 % below their catalogues on average, in cooling more than in heating. The
-two Fujitsu units run high: their bias is +16.7 % (all 244).
+runs 11.5 % below their catalogues on average, in cooling more than in heating. The
+two Fujitsu units run high: their bias is +14.1 % (all 244).
 
 .. chart:: xy-chart
     :data: parity-ashp
     :name: parity-ashp-chart
-    :alt: COP bias of the Daikin points against the outdoor temperature. In heating the mean is +3.6 % at −15 °C, −8.1 % at −10 °C, −10.2 % at 0 °C and −4.5 % at 6 °C, and without the frost adjustment it is +17.1 % at −15 °C and +10.2 % at 0 °C. In cooling it stays between −13.5 and −12.3 % from 20 to 40 °C.
+    :alt: COP bias of the Daikin points against the outdoor temperature. In heating the mean is +1.9 % at −15 °C, −10.0 % at −10 °C, −12.7 % at 0 °C and −6.2 % at 6 °C, and without the frost adjustment it is +15.6 % at −15 °C and +8.4 % at 0 °C. In cooling it stays between −16.3 and −14.5 % from 20 to 40 °C.
 
     The 360 points of the five Daikin units: each dot is one point, the lines are
     the means. The dashed line is the same heating points without the frost and
     defrost adjustment.
 
-- **Daikin cooling runs low at every outdoor temperature**, from −13.5 % at
-  20 °C to −12.3 % at 40 °C outdoor. The dry indoor coil is part of the reason:
-  run with the room humidity of each row, the wet coil is at −3.1 % over the same
+- **Daikin cooling runs low at every outdoor temperature**, from −16.3 % at
+  20 °C to −14.5 % at 40 °C outdoor. The dry indoor coil is part of the reason:
+  run with the room humidity of each row, the wet coil is at −5.4 % over the same
   rows (:doc:`indoor-coil`).
 - **Daikin heating runs low at every outdoor temperature but the coldest.** The
   frost and defrost adjustment (:ref:`ASHP frost and defrost <ashp-frost>`) acts
   at 0 °C and below. Without it the same rows run high.
 - **The points divide by unit more than by condition.** At 0 °C the two smallest
-  units run 19 to 25 % low and the three larger ones 2 to 5 % low, though the
+  units run 22 to 28 % low and the three larger ones 4 to 8 % low, though the
   adjustment acts on all five. At the cooling rating point the three smallest
-  units, with the highest nameplate EER, sit 12 to 16 % low (①).
+  units, with the highest nameplate EER, sit 14 to 20 % low (①).
 
 **Every ASHP point is evaluated**: the 360 Daikin points are scored, and the 244
 Fujitsu points are shown but not scored. No unit of the set has a scroll without
@@ -57,15 +57,15 @@ properties of those maps in :ref:`validation-reading-the-residuals`.
 What the offset is made of
 ==========================
 
-The Fujitsu offset is large in heating, where 95 of the 100 Fujitsu heating
+The Fujitsu offset is large in heating, where 88 of the 100 Fujitsu heating
 points run high. Comparing each machine at its own **nominal** rating point,
 without a forced maximum output, separates three causes. Only the first is a
 property of the defaults.
 
 **① Residual hardware efficiency (about 20 points at the heating rating point).**
-At the nominal heating rating point Daikin lands between −5 and 0 % and Fujitsu
-at +19 to +20 %; at the cooling rating point Daikin spans −16 to −1 %, falling
-with nameplate EER, and Fujitsu +14 to +21 %. The two product lines are built to
+At the nominal heating rating point Daikin lands between −7 and −2 % and Fujitsu
+at +16 to +17 %; at the cooling rating point Daikin spans −20 to −3 %, falling
+with nameplate EER, and Fujitsu +10 to +18 %. The two product lines are built to
 different efficiency targets, and a rule written per kilowatt cannot tell which
 one it is looking at.
 
@@ -73,13 +73,13 @@ one it is looking at.
 dry indoor coil, which carries the whole published capacity as sensible heat. To
 move the same total heat it has to run colder than a coil that also condenses
 water, which lowers its COP. Within the Daikin set the bias of the 180 cooling
-points correlates with their sensible heat ratio at *r* = −0.73. The wet coil
-moves the two Fujitsu units from +0.4 % to +4.0 % and from +8.5 % to +14.4 %.
+points correlates with their sensible heat ratio at *r* = −0.76. The wet coil
+moves the two Fujitsu units from −1.7 % to +2.0 % and from +6.8 % to +12.8 %.
 
 **③ Maximum-capacity tables, heating half.** Fujitsu's heating grid is
 published at maximum capacity, with the compressor pinned at full speed
 where its efficiency is worst. The harness asks for that same duty and the
-model meets it well below its speed ceiling (median 71 and 74 rev/s of
+model meets it well below its speed ceiling (median 72 and 75 rev/s of
 120). Because the two operating points differ, the comparison flatters
 the model.
 
@@ -89,9 +89,9 @@ the model.
     whole residual were conductance, how much would it be?" — places each one
     against a population of coils. The population is 1,414 component coils
     rated under EN 328 and ENV 327, and the implied conductance is written as
-    a ``Q/x`` rule per watt of nameplate; the default itself is a leaving-end
-    approach temperature (:doc:`defaults`). The back-out is regenerated with
-    the model.
+    a ``Q/x`` rule per watt of nameplate; the default itself is a rating-point LMTD,
+    ``UA = hp_capacity / LMTD``, and its 5.0 K for the outdoor coil as a condenser is
+    the rule ``Q/5.0`` (:doc:`defaults`). The back-out is regenerated with the model.
 
     .. list-table::
         :header-rows: 1
@@ -136,9 +136,9 @@ the model.
     smallest, and the FTXM42A needs Q/2.7. Only the FTXM50A is inside (Q/4.5).
     Of the Fujitsu pair, the ASUH09LPAS is inside (Q/6.6) and the ASUH12LPAS
     behaves like a machine with less coil conductance per kilowatt than 90 % of
-    the population (Q/7.6 against Q/7.08). A median default under-predicts the
-    most efficient machines and over-predicts the Fujitsu pair, which is the
-    residual pattern above.
+    the population (Q/7.6 against Q/7.08). A default near the median of the band
+    (``Q/5.0``) under-predicts the most efficient machines and over-predicts the Fujitsu
+    pair, which is the residual pattern above.
 
     .. note::
 
@@ -162,11 +162,12 @@ the model.
 
 **Why the default is not moved.** Moving the default conductance would improve
 the numbers on this page for the machines at one end of the band at the cost of
-the other. The approach-temperature defaults are fixed from an archive of
-machine data and a hold-out rule before the parity results are read
-(:doc:`defaults`). Changing them afterwards to improve a parity plot would turn
-the validation into a calibration, so the spread is reported instead. To follow a particular machine, pass
-its own conductances (:doc:`defaults`).
+the other. The rating-point LMTD defaults are the earlier approach-temperature
+conductances, rounded to 0.5 K. Those were fixed from an archive of machine data
+and a hold-out rule before the parity results were read (:doc:`defaults`). Changing
+the defaults afterwards to improve a parity plot would turn the validation into a
+calibration, so the spread is reported instead. To follow a particular machine, pass
+its own rating-point LMTDs (:doc:`defaults`).
 
 .. dropdown:: What this set of units can and cannot separate
 
@@ -185,8 +186,8 @@ its own conductances (:doc:`defaults`).
     standard: all 360 R-32 points are Daikin's, rated to EN 14511, and all 244
     R-410A points are Fujitsu's, rated to AHRI 210/240. The ASHP panel therefore
     cannot separate a refrigerant effect in the offset above from the other two.
-    In the ASHPB set the three R-410A units sit at 3.6 to 8.8 % MAPE and the
-    seven R-32 and R-290 units at 3.0 to 12.1 % (:doc:`ashpb-parity`).
+    In the ASHPB set the three R-410A units sit at 3.9 to 8.9 % MAPE and the
+    seven R-32 and R-290 units at 3.1 to 12.7 % (:doc:`ashpb-parity`).
 
 
 What the indoor coil changes
@@ -194,7 +195,7 @@ What the indoor coil changes
 
 :doc:`/validation/indoor-coil` runs the cooling points with the wet indoor coil and
 with other indoor conductances. The wet coil brings the mean cooling bias from
-−12.8 to −3.1 %, and the units spread further apart. Neither the wet coil nor
+−15.3 to −5.4 %, and the units spread further apart. Neither the wet coil nor
 any conductance tested brings every unit to its catalogue.
 
 
@@ -204,7 +205,7 @@ Capacity
 ========
 
 Every ASHP point delivers its published duty, and on average the units could
-deliver 169 to 170 % of it.
+deliver 166 to 167 % of it.
 
 .. dropdown:: Capacity scores and the probe for the maximum
 
@@ -227,7 +228,7 @@ deliver 169 to 170 % of it.
           - 0 / 360
           - 100.00 %
           - 100.00 %
-          - 360 (168.88 %)
+          - 360 (166.07 %)
           - 0
           - 0
         * - ASHP
@@ -235,15 +236,15 @@ deliver 169 to 170 % of it.
           - 0 / 244
           - 100.00 %
           - 100.00 %
-          - 244 (169.52 %)
+          - 244 (166.71 %)
           - 0
           - 0
 
     The probe for the maximum uses
     :meth:`~tmhp.air_source_heat_pump.AirSourceHeatPump.max_capacity`.
 
-    All 360 scored ASHP points run without discharge control (10.1 % MAPE and
-    −9.3 % bias).
+    All 360 scored ASHP points run without discharge control (12.1 % MAPE and
+    −11.5 % bias).
 
 
 Citations

@@ -76,20 +76,37 @@ def test_each_tab_gives_the_sizes_and_the_rules_of_its_constructor(name: str, ma
     assert (machine.rps_min, machine.rps_max) == (15.0, 120.0)
 
 
+#: The conductance that follows from each rating-point LMTD.
+CONDUCTANCES = {
+    "LMTD_ou_cond_rated": "UA_ou_rated",
+    "LMTD_ou_evap_rated": "UA_ou_evap_rated",
+    "LMTD_ou_rated": "UA_ou_rated",
+    "LMTD_iu_rated": "UA_iu_rated",
+    "LMTD_ground_cond_rated": "UA_ground_rated",
+    "LMTD_ground_evap_rated": "UA_ground_evap_rated",
+    "LMTD_ground_rated": "UA_ground",
+    "LMTD_water_rated": "UA_water",
+    "LMTD_tank_hx_rated": "UA_tank_hx",
+}
+
+
 @pytest.mark.parametrize("name", ["ASHP", "GSHP", "ASHPB", "GSHPB", "WSHPB"])
-def test_the_approaches_are_the_ones_the_conductances_come_from(name: str, machines: dict[str, Any]) -> None:
-    found = 0
-    for label, (_, rule) in _sizes(name).items():
-        approach = re.search(NUMBER + r" K (above|below|from) the leaving", rule)
-        if not approach:
-            continue
-        found += 1
-        assumption = machines[name].default_input_estimates[label[2:-2]].assumptions[0]
-        assert f"leaving-end approach {approach.group(1)} K" in assumption, (label, assumption)
-        # The refrigerant is warmer than the fluid it condenses against and colder than the one it evaporates from.
-        if approach.group(2) != "from":
-            assert rule.startswith("Condenses" if approach.group(2) == "above" else "Evaporates")
-    assert found == {"ASHP": 2, "GSHP": 3}.get(name, 2)
+def test_an_exchanger_gives_the_conductance_that_follows_from_its_lmtd(name: str, machines: dict[str, Any]) -> None:
+    machine = machines[name]
+    rules = {label[2:-2]: rule for label, (_, rule) in _sizes(name).items() if "LMTD_" in label}
+    # Every exchanger of the machine is in its tab.
+    assert set(rules) == {argument for argument in CONDUCTANCES if hasattr(machine, argument)}
+    for argument, rule in rules.items():
+        figure = re.fullmatch(NUMBER + r" W/K(?: as (?:a condenser|an evaporator))?", rule).group(1)
+        quotes(figure, getattr(machine, CONDUCTANCES[argument]), f"{name}, {argument}")
+        assert getattr(machine, CONDUCTANCES[argument]) == pytest.approx(
+            machine.hp_capacity / getattr(machine, argument)
+        )
+        role = re.search(r"_(cond|evap)_", argument)
+        assert (role is None) == (" as " not in rule)
+        if role:
+            assert rule.endswith("a condenser" if role.group(1) == "cond" else "an evaporator")
+    assert "The conductance is ``hp_capacity`` over this LMTD" in flat(PAGE)
 
 
 def test_the_speed_range_widens_for_a_small_compressor(machines: dict[str, Any]) -> None:

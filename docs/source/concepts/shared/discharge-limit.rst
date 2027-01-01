@@ -11,7 +11,7 @@ tries runs either.
 .. chart:: xy-chart
    :data: discharge-steps
    :name: discharge-steps-chart
-   :alt: Discharge temperature, suction superheat, suction quality and heat delivered of the 15 kW ASHPB over the tank temperature. With R717 at 0 °C outdoor air the discharge gas stays at 135 °C: the superheat falls to zero between 25 and 28 °C, the suction quality falls to 0.9 up to 53 °C, then the duty falls, and above 62 °C the unit is off.
+   :alt: Discharge temperature, suction superheat, suction quality and heat delivered of the 15 kW ASHPB over the tank temperature. With R717 at 0 °C outdoor air the discharge gas stays at 135 °C: the superheat falls to zero between 26 and 28 °C, the suction quality falls to 0.9 up to 53 °C, then the duty falls, and above 62 °C the unit is off.
 
    The default 15 kW ASHPB (air-to-water), asked for 15 kW while its tank warms,
    with each of three refrigerants. Ammonia (R717) has the hottest discharge gas
@@ -63,12 +63,12 @@ for the other refrigerants, and ``x_suction_min`` is 0.9;
     print(row["discharge_control"])  # True
     print(row["T_ref_cmp_out [°C]"])  # 150.0
     print(row["dT_ref_superheat [K]"])  # 0.0
-    print(row["x_ref_cmp_in [-]"])  # 0.971
+    print(row["x_ref_cmp_in [-]"])  # 0.973
     print(row["Q_ref_tank [W]"])  # 15000
 
 Without the two suction steps (``x_suction_min=None``) the limit would cut the duty of
-this point to 7.2 kW. Without the limit (``T_dis_max=None``) its gas would leave the
-compressor at 171 °C.
+this point to 7.4 kW. Without the limit (``T_dis_max=None``) its gas would leave the
+compressor at 170 °C.
 
 Two assumptions limit what a controlled row can be used for:
 
@@ -81,7 +81,7 @@ Two assumptions limit what a controlled row can be used for:
   amount that is not known. This concerns full-duty points too. On the default
   boiler with R32 the control acts at full duty: it delivers its full 15 kW at A−7
   and A−10 against a 55 °C tank and at A−15 against a 50 °C tank, with suction
-  qualities of 0.971, 0.950 and 0.934. A−7 stands for outdoor air of −7 °C.
+  qualities of 0.973, 0.952 and 0.936. A−7 stands for outdoor air of −7 °C.
 
 .. dropdown:: What the literature says about the order, the floor and the penalty
 
@@ -136,19 +136,18 @@ Two assumptions limit what a controlled row can be used for:
 The control against the catalogues
 ==================================
 
-Discharge control acts on 18 of the 153 catalogue points of the scored ASHPB
-units. It
-reduces superheat alone on 2 points, including 1 with R410A. The 16 wet-suction
-points all use R32, with suction quality from 0.937 to 1.000. One wet-suction
-point falls short of its published duty and is not evaluated.
-The other 15 average +3.4 % COP bias against the catalogue. The 2 points with
-reduced superheat average −6.0 %, and the 128 scored points without control
-average +1.0 %. These groups cover different operating conditions and units,
+Discharge control acts on 17 of the 153 catalogue points of the scored ASHPB
+units. It reduces superheat alone on 3 points, none of them with R410A. The 14
+wet-suction points all use R32, with suction quality from 0.937 to 0.999. One
+wet-suction point falls short of its published duty and is not evaluated. The
+other 13 average +3.3 % COP bias against the catalogue. The 3 points with
+reduced superheat average +0.6 %, and the 129 scored points without control
+average +1.1 %. These groups cover different operating conditions and units,
 so their biases describe agreement with the catalogues at those points.
 
 Most of the wet-suction points belong to three Panasonic units. The wettest point of
 each, at −15 °C outdoors and 60 °C leaving water, also has the highest COP bias of its
-controlled points: +0.0 %, +18.1 % and +23.3 %. The missing
+controlled points: −0.1 %, +18.3 % and +23.8 %. The missing
 efficiency penalty would act in this direction, but the pressure ratio is highest at
 the same points, so the data do not separate the two.
 :doc:`/validation/ashpb-parity` (*Capacity*) has the errors by control state.
@@ -190,7 +189,7 @@ with the duty. Two consequences matter when you read a result:
 
 The range that runs can be narrow: the 15 kW R32 boiler at A−20 against a
 60 °C tank runs from about 1.7 kW, where its speed floor sets the least
-duty, to 4.45 kW, where the pressure-ratio ceiling holds it.
+duty, to 4.59 kW, where the pressure-ratio ceiling holds it.
 
 :doc:`/results/failure-reasons` lists the reasons and the order in which several
 limits are named, and :doc:`/results/operating-limits` the limits and how to change
@@ -228,7 +227,7 @@ them.
 
     A request with no cycle at all condenses at or above the critical point. It is
     reduced onto the condensing limit only: the R32 boiler at A10 against a 60 °C
-    tank runs at 10,701 W, condensing at 65.00 °C, for requests of 12 to 30 kW, and a
+    tank runs at 10,702 W, condensing at 65.00 °C, for requests of 12 to 30 kW, and a
     request of 40 kW, which has no cycle, ends just below the limit, at 10,375 W and
     64.85 °C.
 

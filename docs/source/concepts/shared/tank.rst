@@ -133,8 +133,8 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
 
 .. dropdown:: The heat each layer takes, and the temperature the cycle condenses at
 
-   ``K_tank_hx`` is the conductance of the tank heat exchanger at the circulation flow (1,141 W/K
-   for the default machine); it equals ``UA_tank_hx`` (1,999 W/K) only for a coil without
+   ``K_tank_hx`` is the conductance of the tank heat exchanger at the circulation flow (1,142 W/K
+   for the default machine); it equals ``UA_tank_hx`` (2,000 W/K) only for a coil without
    circulating water (``m_dot_w_rated=0``).
 
    The coil exchanges while the compressor runs. Over a step node ``i`` receives ``f·K_i·(T_end −
@@ -159,7 +159,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
    heated water exceeds.
 
    A long step therefore pays for the condenser its run had: a coil over the whole tank, 55 to 65
-   °C without a draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped tank
+   °C without a draw, takes 0.404 kWh at 60 s steps and 0.403 kWh at 600 s, as the lumped tank
    does.
 
 .. dropdown:: The cut-out at the coil
@@ -183,7 +183,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
    "condensing_limit"``), and the condensing temperature never needs to go above the limit.
 
    With a top coil, R290, over 6 h the heat delivered agrees from 60 s to 600 s steps (0.240 kWh),
-   and so does the electricity (0.0888 and 0.0887 kWh).
+   and so does the electricity (0.0889 and 0.0888 kWh).
 
    The condensing temperature a step ends on is not taken above the condensing limit. A step whose
    heat would need more is held instead: the heat goes to the coil's nodes below the envelope stop

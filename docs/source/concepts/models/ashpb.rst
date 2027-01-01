@@ -52,7 +52,7 @@ distance.
    The default 15 kW unit at half and at full duty against a tank at 50 °C, with an outdoor coil that
    does not frost.
 
-Three quantities set that distance. Give a flow or a conductance to describe another plate.
+Three quantities set that distance. Give a flow or a rating-point LMTD to describe another plate.
 
 .. list-table::
    :class: stack-narrow stack-term
@@ -68,13 +68,13 @@ Three quantities set that distance. Give a flow or a conductance to describe ano
        0.717 kg/s for the 15 kW default. ``analyze_steady(...,
        m_dot_w=...)`` solves one call at another flow. ``0`` selects a coil
        without circulating water, working against the tank temperature,
-       whose ``UA_tank_hx`` you give.
-   * - ``UA_tank_hx``
-     - 3,749 W/K for the 15 kW default
-     - Conductance of the plate at the rated circulation flow. The default
-       leaves 2.01 K between the condensing refrigerant and the leaving
-       water, as the plate condensers of air-to-water units do
-       (:doc:`/validation/defaults`).
+       whose ``LMTD_tank_hx_rated`` you give.
+   * - ``LMTD_tank_hx_rated``
+     - 4.0 K
+     - Rating-point LMTD of the plate at the rated circulation flow, where
+       it carries the nameplate (:doc:`/validation/defaults`). Its
+       conductance is ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``,
+       3,750 W/K for the 15 kW default. A smaller LMTD is a larger plate.
    * - ``K_tank_hx`` (property)
      - ``C_w (1 − exp(−UA_tank_hx / C_w))``, ``C_w = m_dot_w_rated · c_w``
      - Heat the plate carries per kelvin of condensing temperature above
@@ -93,9 +93,9 @@ water.
    call's circulation flow. That heat is the frost-free cycle's, ``Q_ref_tank_frost_free [W]``,
    which is ``Q_ref_tank`` where nothing frosts; the conductance is ``K_tank_hx`` at
    ``m_dot_w_rated`` and is recomputed for a call that gives ``m_dot_w``. The default unit
-   delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air condenses 9,516 W, 4.45 K above the
+   delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air condenses 9,500 W, 4.44 K above the
    tank water over 2,140 W/K (8 kW alone would give 3.74 K); with ``m_dot_w=0.2`` kg/s it condenses
-   9,471 W over 828 W/K, 11.44 K above.
+   9,456 W over 828 W/K, 11.42 K above.
 
 Tank
 ----
@@ -182,8 +182,8 @@ The row of such a request says so:
    temperature: a request that the most efficient floor approach delivers runs there. Just above
    the least floor delivery the only operating points are such turned-down coils, and the COP
    falls. The default 15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a 45
-   °C tank: the least floor delivery is 3.94 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
-   fan at 0.27 m³/s, against 3.68 at 4.4 kW with the fan at 0.78 m³/s.
+   °C tank: the least floor delivery is 3.95 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
+   fan at 0.26 m³/s, against 3.69 at 4.4 kW with the fan at 0.78 m³/s.
 
 .. dropdown:: Hot water in very cold air: a small duty can fail on the discharge temperature
 
@@ -192,7 +192,7 @@ The row of such a request says so:
    discharge temperature, which the falling efficiency drives above ``T_dis_max`` even with the
    discharge-temperature control used up. The default 15 kW unit with R32 against a 55 °C tank at
    −24 °C outdoors runs down to about 1.7 kW (15.7 rev/s, suction quality 0.90 at the 150 °C limit)
-   and no further; the pressure-ratio ceiling caps it at about 2.9 kW. A request refused from below
+   and no further; the pressure-ratio ceiling caps it at about 3.0 kW. A request refused from below
    has no operating point and is off with ``failure_reason == "discharge_temp_above_max"``; no
    larger duty is run in its place.
 
@@ -220,18 +220,18 @@ moves the maps to another compressor (:doc:`/tutorials/calibrate-compressor` fit
    Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (29 rev/s) and at its
    nameplate 15 kW in −15 °C air (115 rev/s). There the maps are followed as
    they are, and a steady row says ``efficiency_extrapolated``. Without calibration the defaults come
-   close to the air-to-water catalogues of :doc:`/validation/index` on average (COP bias +1.2 %: low
+   close to the air-to-water catalogues of :doc:`/validation/index` on average (COP bias +1.3 %: low
    where the coil frosts, high in warm, humid air).
 
 .. dropdown:: The rating points with 55 °C water, with R32
 
-   With R32 the default 15 kW unit runs at pressure ratios 7.40 and 9.68 in the A−7/W55 and
+   With R32 the default 15 kW unit runs at pressure ratios 7.34 and 9.61 in the A−7/W55 and
    A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water entering at 47 °C and
    leaving at 55 °C at the nameplate duty), and without the control (``T_dis_max=None``) it
-   discharges at 160 and 191 °C there. The discharge-temperature control holds ``T_dis_max`` (150
+   discharges at 160 and 190 °C there. The discharge-temperature control holds ``T_dis_max`` (150
    °C) by lowering the suction superheat and then letting the suction go wet down to
    ``x_suction_min`` (by default 0.9 for every refrigerant): at those two rows with a suction
-   quality of 0.994 and 0.936.
+   quality of 0.996 and 0.938.
 
    A request it cannot hold runs at the largest smaller duty that it can (``capacity_clamped ==
    "max"``), or is refused when there is none (see :doc:`/concepts/shared/discharge-limit`).
@@ -247,12 +247,15 @@ air, and a cubic metre of cold air is heavier than one of warm air (:ref:`ashp-a
 
    Fan electrical power follows the single-zone VAV part-load curve of PNNL-26917 (PRM Reference
    Manual, Table 50): a cubic in the ratio of the airflow to the rated airflow, with an electrical
-   floor of 10 % of the rated fan power. The coil's ``UA`` follows the airflow (``UA_ou_rated ·
-   (dV_ou_a / dV_fan_a_ref) ** n_ou``, ``n_ou`` 0.65), and its ε follows from that ``UA`` and the
-   heat capacity rate of the airflow the operating-point search chooses. The rated fan power
-   ``E_fan_rated`` is the rated flow times ``dP_fan_rated`` over ``eta_fan_rated`` (60 Pa and 0.6),
-   or a catalogue fan power given as ``E_fan_rated`` itself (the two ways together are refused). At
-   the rated flow the default curve draws 0.998 of it.
+   floor of 10 % of the rated fan power. The rated fan power ``E_fan_rated`` is the rated flow times
+   ``dP_fan_rated`` over ``eta_fan_rated`` (60 Pa and 0.6), or a catalogue fan power given as
+   ``E_fan_rated`` itself (the two ways together are refused). At the rated flow the default curve
+   draws 0.998 of it.
+
+   The conductance of the coil at its rated airflow is ``UA_ou_rated = hp_capacity / LMTD_ou_rated``,
+   from the rating-point LMTD of the coil (``LMTD_ou_rated``, 6.5 K by default). It follows the
+   airflow as ``(dV_ou_a / dV_fan_a_ref) ** n_ou`` with ``n_ou`` 0.65, and the ε of the coil follows
+   from it and the heat capacity rate of the airflow the operating-point search chooses.
 
 .. dropdown:: What the air density changes
 
@@ -288,8 +291,8 @@ smaller airflow. Here that is worth 4 % of the electricity:
 
 .. code-block:: text
 
-   Wet coil: 989 W latent, COP 2.88
-   Dry coil: 0 W latent, COP 2.76
+   Wet coil: 967 W latent, COP 2.89
+   Dry coil: 0 W latent, COP 2.78
 
 The humidity is that of the frost correction: ``RH_out`` of the call or ``RH_out_schedule`` of the run,
 else 84 %. A real fin surface is warmer than the evaporating refrigerant and takes out less water, so
@@ -299,8 +302,8 @@ destruction, because the air side carries only the temperature change.
 .. dropdown:: The wet and the dry coil side by side
 
    The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and defrost (each coil
-   frosts at its own evaporating temperature, so the multipliers differ: capacity 0.843 dry and
-   0.852 wet, power 0.919 and 0.928):
+   frosts at its own evaporating temperature, so the multipliers differ: capacity 0.844 dry and
+   0.853 wet, power 0.921 and 0.930):
 
    .. list-table::
       :class: stack-narrow stack-term
@@ -311,23 +314,23 @@ destruction, because the air side carries only the temperature change.
         - dry coil
         - wet coil (default)
       * - ``T_ref_evap_sat [°C]``
-        - −2.32
-        - −1.74
+        - −2.20
+        - −1.67
       * - ``dV_ou_a [m3/s]``
-        - 1.117
-        - 0.976
+        - 1.114
+        - 0.972
       * - ``E_ou_fan [W]``
-        - 109.9
-        - 71.4
+        - 108.1
+        - 70.2
       * - ``E_tot [W]``
-        - 2,173
-        - 2,083
+        - 2,161
+        - 2,075
       * - ``cop_sys [-]``
-        - 2.761
-        - 2.881
+        - 2.777
+        - 2.891
       * - ``Q_ou_sensible`` / ``Q_ou_latent [W]``
-        - 4,241 / 0
-        - 3,296 / 989
+        - 4,250 / 0
+        - 3,323 / 967
       * - ``w_ou_a_in`` → ``w_ou_a_out [g/kg]``
         - 3.68 → 3.68
         - 3.68 → 3.40

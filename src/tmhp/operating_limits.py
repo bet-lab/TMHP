@@ -145,7 +145,7 @@ LIMITS: tuple[Limit, ...] = (
         None,
         "outdoor_coil",
         "the outdoor coil is short of the evaporator duty at the fan's largest airflow",
-        "Reduce the request, or give the outdoor coil and fan of the actual unit (UA_ou_rated, dV_fan_a_max).",
+        "Reduce the request, or give the outdoor coil and fan of the actual unit (LMTD_ou_rated, dV_fan_a_max).",
     ),
     Limit(
         None,

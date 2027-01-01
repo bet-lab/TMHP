@@ -166,7 +166,8 @@ def test_minimal_input_examples_run_and_match_the_page() -> None:
             GroundSourceHeatPumpBoiler,
         ):
             speeds = [cls(ref=ref).rps_rated for ref in fluids]
-            spans.append(f"{min(speeds):.0f}–{max(speeds):.0f}")
+            low, high = f"{min(speeds):.0f}", f"{max(speeds):.0f}"
+            spans.append(low if low == high else f"{low}–{high}")  # one figure where the span rounds to one
     quoted = (
         f"{spans[0]} rev/s for the default GSHP, {spans[1]} ASHP, {spans[2]} WSHPB, {spans[3]} ASHPB and "
         f"{spans[4]} GSHPB"
@@ -182,9 +183,9 @@ def test_minimal_input_examples_run_and_match_the_page() -> None:
     assert (gshp.N_1, gshp.N_2, gshp.H_b) == (3, 2, 100.0)
     assert math.isclose(gshp.ground_flow_ref_lpm, 115.3, abs_tol=0.05)
     assert math.isclose(gshp.E_pmp, 640.0, abs_tol=0.5)
-    # "5845 W/K (condensing; 4927 W/K evaporating)", the approach-temperature defaults.
-    assert math.isclose(gshp.UA_ground_rated, 5845.0, abs_tol=0.5)
-    assert math.isclose(gshp.UA_ground_evap_rated, 4927.0, abs_tol=0.5)
+    # "6000 W/K (condensing; 4615 W/K evaporating)", the nameplate over the default rating-point LMTDs.
+    assert math.isclose(gshp.UA_ground_rated, 6000.0, abs_tol=0.5)
+    assert math.isclose(gshp.UA_ground_evap_rated, 4615.0, abs_tol=0.5)
 
 
 def test_result_keys_example_is_copy_runnable() -> None:

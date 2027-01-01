@@ -98,14 +98,15 @@ def test_the_sizing_chart_is_described_with_its_own_numbers() -> None:
 
 
 def test_a_small_condenser_is_refused_at_the_rating_point() -> None:
-    capacity, conductance, reached, limit = sentence(
+    capacity, lmtd, conductance, reached, limit = sentence(
         _page("compressor"),
-        "An {} kW R410A boiler with a condenser of {} W/K (``UA_tank_hx``) condenses at {} °C at W55, above the {} °C "
-        "limit of R410A.",
+        "An {} kW R410A boiler with a rating-point LMTD of {} K in the condenser (``LMTD_tank_hx_rated``, {} W/K) "
+        "condenses at {} °C at W55, above the {} °C limit of R410A.",
     )
+    quotes(conductance, 1000 * value(capacity) / value(lmtd), "conductance of the small condenser")
     with pytest.raises(tmhp.reference_state.ReferenceStateError) as refused, warnings.catch_warnings():
         warnings.simplefilter("ignore", tmhp.OperatingLimitWarning)
-        tmhp.AirSourceHeatPumpBoiler(ref="R410A", hp_capacity=1000 * value(capacity), UA_tank_hx=value(conductance))
+        tmhp.AirSourceHeatPumpBoiler(ref="R410A", hp_capacity=1000 * value(capacity), LMTD_tank_hx_rated=value(lmtd))
     message = str(refused.value)
     assert reached in message and limit in message and message.startswith("reference_capacity_inconsistent")
 
@@ -175,7 +176,7 @@ def test_the_wettest_point_of_a_unit_has_its_highest_bias() -> None:
     cells = sentence(
         _page("discharge-limit"),
         "The wettest point of each, at −15 °C outdoors and 60 °C leaving water, also has the highest COP bias of its "
-        "controlled points: +{} %, +{} % and +{} %.",
+        "controlled points: {} %, +{} % and +{} %.",
     )
     for cell, unit in zip(cells, ("09j3e8", "12j9e8", "16j9e8"), strict=True):
         points = pd.read_csv(RESULTS / f"panasonic_wh_mxc{unit}.csv")

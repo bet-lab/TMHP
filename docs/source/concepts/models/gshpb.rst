@@ -50,21 +50,23 @@ given.
       - The upper bound of ASHRAE ground-loop pumping grade B, 21.3 W per kW (171 W at 8 kW). It counts in
         full in ``cop_sys [-]`` and warms the liquid on its way to the evaporator. ``hydraulic_pump``
         replaces it with a pump model.
-    * - ``UA_ground``
-      - The evaporator that leaves 3.47 K between the outgoing liquid and the evaporating refrigerant, at
-        the rated loop flow (:doc:`/validation/defaults`, *Heat-exchanger conductance*).
+    * - ``LMTD_ground_rated``
+      - 6.5 K, the rating-point LMTD of the evaporator at the rated loop flow
+        (:doc:`/validation/defaults`, *Heat-exchanger conductance*). Its conductance is
+        ``UA_ground = hp_capacity / LMTD_ground_rated``, 1,231 W/K at 8 kW.
     * - ``m_dot_w_rated``
       - The water flow through the plate condenser that the nameplate heat warms by 5 K
-        (``dT_w_rated``). ``0`` selects a coil without circulating water; give its ``UA_tank_hx``.
-    * - ``UA_tank_hx``
-      - The plate condenser that leaves 2.01 K between the condensing refrigerant and the outgoing water, at
-        that water flow.
+        (``dT_w_rated``). ``0`` selects a coil without circulating water; give its
+        ``LMTD_tank_hx_rated``.
+    * - ``LMTD_tank_hx_rated``
+      - 4.0 K, the rating-point LMTD of the plate condenser at that water flow. Its conductance is
+        ``UA_tank_hx = hp_capacity / LMTD_tank_hx_rated``, 2,000 W/K at 8 kW.
     * - ``rps_rated``
       - The compressor speed that delivers the nameplate at :doc:`B0/W55 </concepts/shared/compressor>`,
         with water at 50 °C entering the condenser and at 55 °C leaving it.
 
-At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.04: the
-condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.6 °C.
+At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.03: the
+condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.7 °C.
 
 The default refrigerant is R290, because the machine then charges its tank to the default upper set
 point of 65 °C at full capacity. It ends that charge condensing at 72.0 °C, 3.0 K inside the 75 °C

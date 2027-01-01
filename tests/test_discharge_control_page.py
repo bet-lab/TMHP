@@ -48,9 +48,8 @@ def test_the_counts_and_the_suction_qualities(points: pd.DataFrame) -> None:
     assert (
         f"Discharge control acts on {len(controlled)} of the {len(points)} catalogue points of the scored ASHPB units."
     ) in page
-    assert (
-        f"It reduces superheat alone on {len(dry)} points, including {dry.refrigerant.eq('R410A').sum()} with R410A."
-    ) in page
+    assert not dry.refrigerant.eq("R410A").any()
+    assert f"It reduces superheat alone on {len(dry)} points, none of them with R410A." in page
     assert (
         f"The {len(wet)} wet-suction points all use R32, with suction quality from "
         f"{wet.x_suction.min():.3f} to {wet.x_suction.max():.3f}."

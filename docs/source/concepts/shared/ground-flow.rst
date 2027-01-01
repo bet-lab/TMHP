@@ -10,10 +10,10 @@ When to let the model choose
 ----------------------------
 
 - **Worth it** for a loop with a generous rated flow, above all at part load. With 80 L/min for an
-  8 kW GSHP, the model chooses 40 L/min at a load of 4 kW and saves 9.4 % of the electricity; at 8 kW
-  it chooses 57 L/min and saves 1.8 %.
+  8 kW GSHP, the model chooses 42 L/min at a load of 4 kW and saves 8.5 % of the electricity; at 8 kW
+  it chooses 60 L/min and saves 1.4 %.
 - **Little to gain** at the default rated flow (:ref:`gshp-defaults`), 28.7 L/min for the same
-  machine: 0.5 % at 4 kW and 1.3 % at 8 kW. The choice there is the upper search limit, 1.2 times the
+  machine: 0.5 % at 4 kW and 1.4 % at 8 kW. The choice there is the upper search limit, 1.2 times the
   rated flow, and a larger constant flow does the same.
 - **Slower.** Each operating point is solved for about 20 flows instead of one.
 - **Not available** for a field attached from :doc:`bore-fields`, whose resistance holds for one
@@ -25,13 +25,13 @@ Power against flow
 .. chart:: xy-chart
    :data: ground-flow-power
    :name: ground-flow-power-chart
-   :alt: Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 40, 45 and 57 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above.
+   :alt: Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 42, 47 and 60 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above.
 
    The machine of the example below, with a rated flow of 80 L/min. The axis ends at the search
    limits, 0.2 and 1.2 times that flow; the dotted line is the flow the model chooses. The total
    includes the indoor fan, whose power changes by less than 1 W.
 
-The minimum is flat: at 5 kW every flow between 34 and 56 L/min needs at most 1 % more than the best
+The minimum is flat: at 5 kW every flow between 40 and 56 L/min needs at most 1 % more than the best
 one. A larger load moves it to a higher flow, and makes too little flow expensive. Below about
 22 L/min the four pipes turn laminar, and the borehole resistance reaches 0.28 m·K/W at 16 L/min
 against 0.17 at 40.
@@ -138,8 +138,8 @@ Example
         variable_Rb=True, variable_ground_hx_UA=True,
     )
     row = model.analyze_steady(Q_r_iu=-5000, T0=7, T_a_room=20, T_bhe_wall=16)
-    print(row["ground_flow_ratio"])        # 0.56 of the rated flow
-    print(row["cop_sys [-]"])              # 6.86
+    print(row["ground_flow_ratio"])        # 0.58 of the rated flow
+    print(row["cop_sys [-]"])              # 6.60
 
 .. _physical-hx-sizing-and-compressor-efficiencies:
 .. _control-and-boundaries:
@@ -151,21 +151,21 @@ How it works
 .. dropdown:: How the ground exchanger is sized
    :name: ground-exchanger-size
 
-   GSHP sizes the ground exchanger from the leaving-end approach of the coaxial
-   exchangers of water-to-air units at the rated loop flow
-   (:doc:`/validation/defaults`, *Heat-exchanger conductance*): one value as a
-   condenser (``UA_ground_rated``, cooling, 4.06 K) and one as an evaporator
-   (``UA_ground_evap_rated``, heating, 3.47 K), 1559 and 1314 W/K for an 8 kW
-   unit with the default loop. ``ground_hx_ua_per_capacity`` is ``None`` by default, which keeps
-   this sizing. A value selects ``UA_ground_rated = ground_hx_ua_per_capacity * hp_capacity`` for
-   both roles (0.18 K^-1 gives 1440 W/K at 8 kW). An explicit ``UA_ground_rated``
-   overrides either; given without ``UA_ground_evap_rated`` it serves both roles.
-   The indoor coil (``UA_iu_rated``) has the
-   2.79 K leaving-end approach of water-to-air units at the rated indoor
-   airflow, 1082 W/K at 8 kW. The other defaults that follow the capacity are on the
-   :ref:`GSHP page <gshp-defaults>`.
+   GSHP sizes each exchanger from its rating-point LMTD, the mean temperature difference that
+   carries the nameplate duty: its conductance is ``UA = hp_capacity / LMTD``
+   (:doc:`/validation/defaults`, *Heat-exchanger conductance*). At the rated loop flow the ground
+   exchanger has one value as a condenser (``LMTD_ground_cond_rated``, cooling, 5.0 K) and one as
+   an evaporator (``LMTD_ground_evap_rated``, heating, 6.5 K), 1600 and 1231 W/K for an 8 kW
+   unit. A value given for one role alone serves both. The indoor coil has its own
+   ``LMTD_iu_rated``, 7.5 K at the rated indoor airflow, 1067 W/K at 8 kW. The other defaults that
+   follow the capacity are on the :ref:`GSHP page <gshp-defaults>`.
 
-   A proportional coefficient is an engineering rule, not an empirical correlation. With
+   The deprecated ``ground_hx_ua_per_capacity``, ``None`` by default, sizes both roles in
+   proportion to the capacity, ``UA = ground_hx_ua_per_capacity * hp_capacity``, which is an LMTD of
+   one over the coefficient (0.18 K^-1 gives 1440 W/K at 8 kW). ``LMTD_ground_cond_rated`` beside it
+   is refused (``ValueError``); ``LMTD_ground_evap_rated`` beside it sets the evaporating role.
+
+   The proportional coefficient is an engineering rule, not an empirical correlation. With
    3 L/min of water per kW, 1.2 times the rated capacity as exchanger duty and a 4 K leaving approach,
    ``UA = Cw * ln(1 + Qhx / (Cw * approach))`` is about 0.186 times the
    rated capacity; a coefficient near 0.18 therefore needs calibration for the
@@ -226,9 +226,13 @@ How it works
    ``variable_Rb`` issues a ``UserWarning``.
 
    ``variable_ground_flow=True`` is a short form of ``ground_flow_control="optimal_power"``.
-   ``UA_cond`` and ``UA_evap`` are deprecated inputs that keep their role in the cycle; the physical
-   inputs take precedence. For resistance units and flow conventions, see the
+   For resistance units and flow conventions, see the
    `pygfunction pipe documentation <https://pygfunction.readthedocs.io/en/stable/modules/pipes.html>`_.
+
+   ``UA_cond`` and ``UA_evap`` are deprecated inputs that keep their role in the cycle. An LMTD given
+   beside them is refused (``ValueError``). A deprecated ``UA_ground_rated`` or ``UA_iu_rated`` given
+   beside them takes precedence for its exchanger; ``ground_hx_ua_per_capacity``, and
+   ``UA_ground_evap_rated`` without ``UA_ground_rated``, then have no effect on the cycle.
 
 .. _loop-flow-inputs:
 .. _reference-flow-is-independent-of-limits:
@@ -266,7 +270,7 @@ default 8 kW GSHPB (14.3 and 28.7 L/min with water); see :ref:`GSHP capacity def
 
 A rated value is not a limit. In a study that keeps the rated and the constant flow at 24 L/min and
 lets the model choose between 9.6 and 36 L/min, the conductance of the exchanger at 36 L/min is above
-the rated one if it follows the flow: 753 against 659 W/K for the default GSHP with water.
+the rated one if it follows the flow: 625 against 547 W/K for the default GSHP with water.
 
 .. dropdown:: Two controls at one flow
    :name: two-controls-at-one-flow

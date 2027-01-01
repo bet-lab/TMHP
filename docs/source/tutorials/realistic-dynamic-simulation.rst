@@ -16,7 +16,7 @@ Follow the tank through the day
 .. figure:: ../_static/dynamic_24h_timeseries.svg
     :figclass: day-static
     :alt: Two draw peaks at 07:00 and 19:00, four bursts of heating
-        between 53 and 58 °C, and cumulative system COP ending at 2.38.
+        between 53 and 58 °C, and cumulative system COP ending at 2.39.
     :align: center
     :width: 100%
 
@@ -26,7 +26,7 @@ Follow the tank through the day
     midnight.
 
 At **06:15** the condensing temperature limit reduces the heat rate.
-The boiler still delivers 14.92 kW and the tank continues to warm.
+The boiler still delivers 14.86 kW and the tank continues to warm.
 At **07:00** the morning draw peaks, but the tank can supply it with
 the compressor off. The first evening start is at **18:11**. The warmer
 outdoor air lets the boiler deliver similar heat with less electricity.
@@ -117,7 +117,7 @@ Inspecting the run
    print(limits["Q_dhw_unmet [kWh]"])
 
 The 100 L day delivers **3.65 kWh** to the tank and uses **1.53 kWh**
-of electricity for a **system COP of 2.38**. Each heat and power value
+of electricity for a **system COP of 2.39**. Each heat and power value
 already includes the fraction of the minute the compressor ran. Multiply
 the sum by the step duration once. A row's ``cop_sys [-]`` is defined
 only while the compressor runs. The cumulative ratio stays constant

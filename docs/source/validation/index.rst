@@ -53,7 +53,7 @@ points err to the same side.
 .. chart:: range-chart
     :data: parity-groups
     :name: parity-groups-chart
-    :alt: COP bias and mean absolute error of each group. ASHPB +1.2 and 6.4 %, without injection +2.4 and 6.9 %, with injection −1.1 and 5.4 %. ASHP, Daikin −9.3 and 10.1 %, in cooling −12.8 and 12.8 %, in heating −5.9 and 7.4 %. ASHP, Fujitsu, not scored, +16.7 and 23.7 %.
+    :alt: COP bias and mean absolute error of each group. ASHPB +1.3 and 6.5 %, without injection +2.7 and 7.1 %, with injection −1.3 and 5.7 %. ASHP, Daikin −11.5 and 12.1 %, in cooling −15.3 and 15.3 %, in heating −7.8 and 8.9 %. ASHP, Fujitsu, not scored, +14.1 and 21.6 %.
 
     COP error of the default model against the catalogues. The ten ASHPB units are
     split by the injection circuit of the compressor, the five Daikin units by
@@ -71,49 +71,49 @@ points err to the same side.
           - Evaluated
           - What it is
         * - ASHPB, 10 units
-          - 6.4 %
-          - +1.2 %
+          - 6.5 %
+          - +1.3 %
           - 145 / 153
           - Low at and below +2 °C, most below −7 °C, where frost and defrost are
             adjusted; high at +7 °C and above, most at +16 and +25 °C
         * - ASHPB, no injection, 6 units
-          - 6.9 %
-          - +2.4 %
+          - 7.1 %
+          - +2.7 %
           - 93 / 93
           - Rotary compressors without injection: the machines the single-stage
             cycle represents
         * - ASHPB, injection, 4 units
-          - 5.4 %
-          - −1.1 %
+          - 5.7 %
+          - −1.3 %
           - 52 / 60
           - Scroll compressors with vapour or flash injection, which the
             single-stage cycle does not represent; reported, not corrected
         * - ASHP, Daikin, 5 units
-          - 10.1 %
-          - −9.3 %
+          - 12.1 %
+          - −11.5 %
           - 360 / 360
           - EN 14511; low in cooling and in heating
         * - Daikin cooling
-          - 12.8 %
-          - −12.8 %
+          - 15.3 %
+          - −15.3 %
           - 180 / 180
           - Low at every outdoor temperature, least at 40 °C
         * - Daikin heating
-          - 7.4 %
-          - −5.9 %
+          - 8.9 %
+          - −7.8 %
           - 180 / 180
           - Low at every outdoor temperature but −15 °C, frosting or not
         * - Daikin heating at or below −7 °C
-          - 6.7 %
-          - −2.2 %
+          - 7.2 %
+          - −4.0 %
           - 60 / 60
           - Low at −10 °C, optimistic at −15 °C
         * - ASHP, Fujitsu, 2 units
-          - 23.7 %
-          - **+16.7 %**
+          - 21.6 %
+          - **+14.1 %**
           - 244 / 244
           - Shown but not scored: AHRI 210/240, COP boundary not stated;
-            +4.4 % in cooling, +34.4 % in heating
+            +2.5 % in cooling, +30.8 % in heating
 
 The explorer below shows every point. Choose a unit to see its errors.
 
@@ -315,7 +315,7 @@ Scope
     each boiler, a heating and a cooling point for the ground-source unit; each
     must converge and deliver the requested duty). That shows they run, not that
     their numbers are right: none has been compared against unit-specific data.
-    Their liquid-coupled faces take the approach temperatures of the coaxial and
+    Their liquid-coupled faces take the rating-point LMTDs of the coaxial and
     plate exchangers of real machines (:doc:`defaults`), not the air-coil
     values.
 

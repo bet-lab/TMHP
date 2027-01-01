@@ -20,8 +20,10 @@ import pytest
 from tmhp import AirSourceHeatPump
 
 #: Outdoor / room [degC]. The hottest case was 46/32 degC until the default maps of #217; with them the
-#: condensing-temperature limit binds there before the compressor, so 44/32 degC is the hot case.
-COOLING = [(40.0, 24.0), (35.0, 27.0), (25.0, 27.0), (44.0, 32.0)]
+#: condensing-temperature limit binds there before the compressor, so 44/32 degC was the hot case. With the
+#: rating-point LMTD defaults (#311) the outdoor coil is smaller and condenses about 1 K warmer: the limit binds
+#: at 44/32 degC too, so 43/32 degC is the hot case (flat out at 63.98 degC, as 44/32 degC was at 63.87 degC).
+COOLING = [(40.0, 24.0), (35.0, 27.0), (25.0, 27.0), (43.0, 32.0)]
 
 
 @pytest.fixture(scope="module")

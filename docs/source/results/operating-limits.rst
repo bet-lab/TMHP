@@ -11,7 +11,7 @@ held it there; if no such duty is found, it leaves the machine off as well.
 .. chart:: operating-map
    :data: operating-map
    :name: operating-map-chart
-   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 9.9 kW at −25 °C to 22.4 kW at 5 °C and there steps to 28.9 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.5 to 8.1 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
+   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 10.1 kW at −25 °C to 22.6 kW at 5 °C and there steps to 29.0 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.5 to 8.1 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
 
    Steady results of the default machines. The line is the largest duty, with
    the limit that holds it; select its name for the way past it. The step at
@@ -86,7 +86,7 @@ of 40 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
       - The outdoor coil of the ASHPB (air-to-water) cannot absorb the
         evaporator duty at the fan's largest airflow.
       - Reduce the request, or give the outdoor coil and fan of the actual
-        unit (``UA_ou_rated``, ``dV_fan_a_max``).
+        unit (``LMTD_ou_rated``, ``dV_fan_a_max``).
     * - .. _binding-source-heat-exchanger:
 
         ``"source_heat_exchanger"``
@@ -153,7 +153,7 @@ the default.
       - 11 for every family.
       - The pressure ratio of a single-stage scroll. It binds at high lift
         inside the discharge limit: the default 15 kW ASHPB with R32, asked
-        for 15 kW at −20 °C outdoor against a 60 °C tank, is held at 4.45 kW by
+        for 15 kW at −20 °C outdoor against a 60 °C tank, is held at 4.59 kW by
         it.
     * - ``T_cond_max``
       - ``"auto"``: by refrigerant (:ref:`next section
@@ -178,10 +178,10 @@ the default.
     property of the compressor, not of the nameplate
     (:func:`tmhp.compressor_envelope.default_rps_max`); the scored catalogues
     run at up to 2.12 × their rated speed (WH-WXG09ME8 at −15 °C outdoor and
-    65 °C leaving water, 74.0 rev/s). A machine rated above 80 rev/s keeps
+    65 °C leaving water, 74.5 rev/s). A machine rated above 80 rev/s keeps
     1.5 × its rated speed, the catalogue maximum-to-rated capacity ratio. No
     default machine is rated that high: the fastest is the GSHPB, rated at
-    B0/W55 at 66.7 rev/s with its default R290 and 71.8 rev/s with R134a, so
+    B0/W55 at 66.8 rev/s with its default R290 and 72.0 rev/s with R134a, so
     every default machine has ``rps_max`` = 120 rev/s.
 
     **Discharge temperature.** The defaults are compressor protection settings

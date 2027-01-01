@@ -61,7 +61,7 @@ Key results
 ===========
 
 This point delivers 3,000 W (``Q_ref_iu [W]``) with a system COP of
-5.99. The model reports ``failure_reason == "none"`` and
+5.87. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the indoor fan and the loop pump.
 In a dynamic run, follow the fluid leaving the borehole in
@@ -76,7 +76,7 @@ Operating range
 .. chart:: operating-map
    :data: operating-map-gshp
    :name: gshp-operating-map
-   :alt: The duties the default 4 kW GSHP runs at, over the temperature of the liquid that arrives from the borefield, for heating a 20 °C room and for cooling a 27 °C room. In heating the smallest duty rises from 1.1 kW at 0 °C to 1.8 kW at 20 °C and the largest from 7.2 to 7.7 kW. In colder liquid the freezing limit lowers the largest duty, to 4.0 kW at −5 °C.
+   :alt: The duties the default 4 kW GSHP runs at, over the temperature of the liquid that arrives from the borefield, for heating a 20 °C room and for cooling a 27 °C room. In heating the smallest duty rises from 1.1 kW at 0 °C to 1.8 kW at 20 °C and the largest from 7.1 to 7.3 kW. In colder liquid the freezing limit lowers the largest duty, to 4.0 kW at −5 °C.
 
    Steady results of the default 4 kW machine, over the temperature of the liquid that arrives from
    the borefield. The line is the largest duty, with the limit that holds it; select its name for

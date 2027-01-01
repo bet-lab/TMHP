@@ -12,7 +12,7 @@ speed*. The speed limits then give the smallest and the largest duty.
 .. chart:: xy-chart
    :data: compressor-sizing
    :name: compressor-sizing-chart
-   :alt: Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 58 rev/s, 4.4 kW at 15 rev/s and 27.4 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 44 rev/s.
+   :alt: Duty and COP of the 15 kW ASHPB over the shaft speed at A7/W55, for displacements of 63, 84 and 112 cm³ per revolution. The default 84 cm³ delivers 15 kW at 57 rev/s, 4.4 kW at 15 rev/s and 27.6 kW at 120 rev/s. The smaller compressor needs 76 rev/s for 15 kW and the larger one 43 rev/s.
 
    The default 15 kW ASHPB (air-to-water) at its rating condition, 7 °C outdoor air
    and water leaving at 55 °C, with its own displacement of 84 cm³ per revolution
@@ -22,7 +22,7 @@ speed*. The speed limits then give the smallest and the largest duty.
 A larger displacement delivers the same capacity at a lower speed. It raises
 both ends of the range: more duty at the ceiling, and a larger duty at the floor,
 below which the unit is off. With the default displacement the machine of the
-chart runs from 4.4 to 27.4 kW. At other temperatures the range is another one,
+chart runs from 4.4 to 27.6 kW. At other temperatures the range is another one,
 and other limits than the speed can end it: :doc:`/results/operating-limits` shows
 it for the five default machines.
 
@@ -48,9 +48,9 @@ gives is a representative one: a capacity does not identify a product.
 
     hp = GroundSourceHeatPump(hp_capacity=8000)
     print(hp.V_cmp_ref * 1e6)  # 24.1 cm³
-    print(hp.rps_rated)  # 41.3 rev/s
+    print(hp.rps_rated)  # 41.4 rev/s
     print(hp.m_dot_ref_rated)  # 0.0295 kg/s
-    print(hp.reference_state.cop)  # 6.36
+    print(hp.reference_state.cop)  # 6.37
 
 The COP of the reference state is the load duty over the input of the compressor alone.
 
@@ -90,9 +90,9 @@ out is solved.
     speed that delivers ``hp_capacity`` at the rating condition is searched for,
     and ``m_dot_ref_rated`` is the mass flow at that speed. ``rps_rated`` stays as
     given and does not enter that solve, so the derived mass flow does not depend
-    on it: the default ``AirSourceHeatPumpBoiler`` solves 57.69 rev/s and
-    0.04471 kg/s, and with ``rps_rated`` 40 or 80 rev/s its ``m_dot_ref_rated``
-    is the same 0.04471 kg/s. Where that state cannot be solved,
+    on it: the default ``AirSourceHeatPumpBoiler`` solves 57.32 rev/s and
+    0.04476 kg/s, and with ``rps_rated`` 40 or 80 rev/s its ``m_dot_ref_rated``
+    is the same 0.04476 kg/s. Where that state cannot be solved,
     ``m_dot_ref_rated`` stays ``None`` and a ``RuntimeWarning`` says why.
 
 Rating conditions
@@ -226,8 +226,8 @@ a catalogue by :func:`tmhp.calibrate_compressor`.
 
 The maps take the speed in rev/s and not as a share of ``rps_rated``. Two
 compressors that deliver the same duty at different speeds therefore differ in
-efficiency: the three of the chart deliver their 15 kW with a COP of 3.10, 3.07
-and 3.00, the smallest one with the highest.
+efficiency: the three of the chart deliver their 15 kW with a COP of 3.12, 3.08
+and 3.02, the smallest one with the highest.
 :doc:`/concepts/compressor-efficiency` explains the form of the maps and lets
 you explore them, and :doc:`/validation/compressor-maps` says what they were
 fitted to and where they are weak.
@@ -311,15 +311,16 @@ machine whose discharge gas gets too hot has two more steps before that:
     **Displacement.** R600a has a low pressure and needs a large
     displacement. On the 45 cm³ of
     an R32 machine, ``AirSourceHeatPumpBoiler(ref="R600a", V_cmp_ref=45e-6)`` delivers at most
-    9,359 W of its 15 kW at the speeds the search samples from ``rps_min``,
+    9,395 W of its 15 kW at the speeds the search samples from ``rps_min``,
     15 rev/s, to 150 rev/s. With ``rps_max=250`` it reaches 15 kW at
-    205.4 rev/s and builds. The default displacement follows the refrigerant: a machine
+    205.2 rev/s and builds. The default displacement follows the refrigerant: a machine
     with 203 cm³/rev for R600a builds too.
 
-    **Condenser.** An 8 kW R410A boiler with a condenser of 500 W/K (``UA_tank_hx``) condenses at
-    68.7 °C at W55, above the 65 °C limit of R410A. The error names the
-    condensing temperature and the limit. Enlarge the condenser, give
-    the ``T_cond_max`` of the actual compressor, or pass ``T_cond_max=None``.
+    **Condenser.** An 8 kW R410A boiler with a rating-point LMTD of 16 K in the
+    condenser (``LMTD_tank_hx_rated``, 500 W/K) condenses at 68.7 °C at W55, above
+    the 65 °C limit of R410A. The error names the condensing temperature and the
+    limit. Enlarge the condenser, give the ``T_cond_max`` of the actual compressor,
+    or pass ``T_cond_max=None``.
 
     **CO₂.** Boilers check the delivery set point before the reference state. For example,
     ``AirSourceHeatPumpBoiler(ref="R744")`` raises ``ValueError`` because the default

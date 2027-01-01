@@ -121,12 +121,12 @@ counts the reduced and the refused steps (:ref:`operating-limit-warning`).
 .. dropdown:: Why 3 K
 
    The evaporator surface is colder than the liquid that leaves it. With the default source heat
-   exchanger and flow the refrigerant evaporates 3.1 K below the leaving liquid at the B0/W55 rating
-   (3.6 K at B0/W35), so the margin keeps the surface at about the freezing point.
+   exchanger and flow the refrigerant evaporates 3.2 K below the leaving liquid at the B0/W55 rating
+   (3.7 K at B0/W35), so the margin keeps the surface at about the freezing point.
 
    Only the leaving liquid is checked. Where the approach is larger, the refrigerant can be colder than
    the freezing point: with a 35 °C tank, a −5.1 °C source and 8 kW, the default liquid leaves at
-   −7.9 °C, 3.0 K above its freezing point of −11.0 °C, and the refrigerant evaporates at −11.2 °C.
+   −7.9 °C, 3.1 K above its freezing point of −11.0 °C, and the refrigerant evaporates at −11.3 °C.
 
    Installation rules of manufacturers ask for a freezing point 10–15 °F below the lowest *entering*
    temperature of the loop, which is 2.6–5.3 K below the leaving liquid at a loop difference of 3 K,
@@ -149,10 +149,9 @@ choice where the liquid from the ground stays above 6 °C.
 .. dropdown:: The six parts that do not follow the liquid
 
    ``UA_ground``
-      The conductance is the one you give, or the default from an approach temperature. It is not
-      reduced for the poorer film coefficient of a mixture: the default is stated at the mixture's heat
-      capacity rate, but its approach comes from tables that do not name the liquid and are read as
-      water. Pass a smaller value when you know it.
+      The conductance, ``hp_capacity / LMTD_ground_rated``, is not reduced for the poorer film
+      coefficient of a mixture: the default LMTD of 6.5 K does not name a liquid. Give a larger
+      ``LMTD_ground_rated`` (a smaller conductance) when you know it.
 
    Default pump power
       It is the ASHRAE grade B allowance for the capacity, whatever the liquid. A grade describes the

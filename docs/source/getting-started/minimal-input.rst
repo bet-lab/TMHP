@@ -79,7 +79,7 @@ The room load ``Q_r_iu`` is negative for heating and positive for cooling;
        print(row["failure_reason"], round(row["cop_sys [-]"], 2))
 
 Each call returns a running point (``failure_reason == "none"``) with a system
-COP of 4.60, 5.59, 3.15, 3.14 and 3.20 respectively. The keys of the result
+COP of 4.54, 5.48, 3.16, 3.13 and 3.19 respectively. The keys of the result
 are listed in :doc:`/results/result-keys`. A time series needs the same
 quantities as schedules; see :doc:`first-dynamic-simulation`.
 
@@ -89,13 +89,16 @@ What follows the capacity
 .. chart:: xy-chart
    :data: capacity-defaults
    :name: capacity-defaults
-   :alt: Default sizes of the ASHPB over its nominal capacity from 3 to 30 kW. Displacement, coil conductance and airflow rise with the capacity. At 9 kW they are 51 cm³, 1,352 W/K and 1.00 m³/s. The tank stays at 151 L.
+   :alt: Default sizes of the ASHPB over its nominal capacity from 3 to 30 kW. Displacement, coil conductance and airflow rise with the capacity. At 9 kW they are 51 cm³, 1,385 W/K and 1.00 m³/s. The tank stays at 151 L.
 
    An ASHPB with R290, built at each capacity. The marked one is the ``ashpb`` of
    the code above. The machine grows with ``hp_capacity``; the tank does not.
 
 The five machines of the code above get these sizes: 5 kW for the ASHP and the
-GSHP, 9 kW for the boilers.
+GSHP, 9 kW for the boilers. The size of a heat exchanger is its rating-point
+LMTD, the mean temperature difference at which it carries ``hp_capacity``. The
+conductance is ``hp_capacity`` over this LMTD, so a smaller LMTD is a larger
+exchanger.
 
 .. tab-set::
 
@@ -112,23 +115,23 @@ GSHP, 9 kW for the boilers.
            - 15.1 cm³
            - 3.01 cm³ per kW with R32
          * - Rated speed ``rps_rated``
-           - 48.5 rev/s
+           - 49.0 rev/s
            - Delivers ``hp_capacity`` at the rating point
-         * - Outdoor coil ``UA_ou_rated``
-           - 1,095 W/K
-           - Condenses 2.73 K above the leaving air
-         * - Outdoor coil ``UA_ou_evap_rated``
-           - 881 W/K
-           - Evaporates 2.82 K below the leaving air
+         * - Outdoor coil ``LMTD_ou_cond_rated``
+           - 5.0 K
+           - 1,000 W/K as a condenser
+         * - Outdoor coil ``LMTD_ou_evap_rated``
+           - 6.5 K
+           - 769 W/K as an evaporator
          * - Outdoor airflow ``dV_ou_fan_a_rated``
            - 0.72 m³/s
            - 0.1084 × kW + 0.1776
          * - Outdoor fan ``E_ou_fan_rated``
            - 72 W
            - 60 Pa at 60 % fan efficiency
-         * - Indoor coil ``UA_iu_rated``
-           - 800 W/K
-           - 160 W/K per kW
+         * - Indoor coil ``LMTD_iu_rated``
+           - 6.5 K
+           - 769 W/K
          * - Indoor airflow ``dV_iu_fan_a_rated``
            - 0.26 m³/s
            - 0.0320 × kW + 0.1035
@@ -149,14 +152,14 @@ GSHP, 9 kW for the boilers.
            - 15.1 cm³
            - 3.01 cm³ per kW with R32
          * - Rated speed ``rps_rated``
-           - 39.2 rev/s
+           - 39.8 rev/s
            - Delivers ``hp_capacity`` at the rating point
-         * - Loop exchanger ``UA_ground_rated``
-           - 974 W/K
-           - Condenses 4.06 K above the leaving liquid
-         * - Loop exchanger ``UA_ground_evap_rated``
-           - 821 W/K
-           - Evaporates 3.47 K below the leaving liquid
+         * - Loop exchanger ``LMTD_ground_cond_rated``
+           - 5.0 K
+           - 1,000 W/K as a condenser
+         * - Loop exchanger ``LMTD_ground_evap_rated``
+           - 6.5 K
+           - 769 W/K as an evaporator
          * - Loop flow ``ground_flow_ref_lpm``
            - 19.2 L/min
            - The liquid changes by 3 K
@@ -166,9 +169,9 @@ GSHP, 9 kW for the boilers.
          * - Boreholes ``N_1``, ``N_2``, ``H_b``
            - 1 × 1 × 100 m
            - At most 50 W per metre
-         * - Indoor coil ``UA_iu_rated``
-           - 726 W/K
-           - 2.79 K from the leaving air
+         * - Indoor coil ``LMTD_iu_rated``
+           - 7.5 K
+           - 667 W/K
          * - Indoor airflow ``dV_iu_fan_a_rated``
            - 0.38 m³/s
            - 0.0491 × kW + 0.1305
@@ -189,20 +192,20 @@ GSHP, 9 kW for the boilers.
            - 50.6 cm³
            - 5.62 cm³ per kW with R290
          * - Rated speed ``rps_rated``
-           - 57.0 rev/s
+           - 56.8 rev/s
            - Delivers ``hp_capacity`` at the rating point
-         * - Outdoor coil ``UA_ou_rated``
-           - 1,352 W/K
-           - Evaporates 2.82 K below the leaving air
+         * - Outdoor coil ``LMTD_ou_rated``
+           - 6.5 K
+           - 1,385 W/K
          * - Outdoor airflow ``dV_fan_a_rated``
            - 1.00 m³/s
            - 0.0864 × kW + 0.2208
          * - Outdoor fan ``E_fan_rated``
            - 100 W
            - 60 Pa at 60 % fan efficiency
-         * - Tank exchanger ``UA_tank_hx``
-           - 2,249 W/K
-           - Condenses 2.01 K above the leaving water
+         * - Tank exchanger ``LMTD_tank_hx_rated``
+           - 4.0 K
+           - 2,250 W/K
          * - Tank water ``m_dot_w_rated``
            - 0.43 kg/s
            - The water gains 5 K
@@ -220,11 +223,11 @@ GSHP, 9 kW for the boilers.
            - 50.6 cm³
            - 5.62 cm³ per kW with R290
          * - Rated speed ``rps_rated``
-           - 66.7 rev/s
+           - 66.8 rev/s
            - Delivers ``hp_capacity`` at the rating point
-         * - Loop exchanger ``UA_ground``
-           - 1,412 W/K
-           - Evaporates 3.47 K below the leaving liquid
+         * - Loop exchanger ``LMTD_ground_rated``
+           - 6.5 K
+           - 1,385 W/K
          * - Loop flow ``ground_flow_ref_lpm``
            - 34.6 L/min
            - The liquid changes by 3 K
@@ -234,9 +237,9 @@ GSHP, 9 kW for the boilers.
          * - Boreholes ``N_1``, ``N_2``, ``H_b``
            - 1 × 1 × 200 m
            - At most 50 W per metre
-         * - Tank exchanger ``UA_tank_hx``
-           - 2,249 W/K
-           - Condenses 2.01 K above the leaving water
+         * - Tank exchanger ``LMTD_tank_hx_rated``
+           - 4.0 K
+           - 2,250 W/K
          * - Tank water ``m_dot_w_rated``
            - 0.43 kg/s
            - The water gains 5 K
@@ -254,11 +257,11 @@ GSHP, 9 kW for the boilers.
            - 50.6 cm³
            - 5.62 cm³ per kW with R290
          * - Rated speed ``rps_rated``
-           - 50.6 rev/s
+           - 50.8 rev/s
            - Delivers ``hp_capacity`` at the rating point
-         * - Source exchanger ``UA_water``
-           - 1,412 W/K
-           - Evaporates 3.47 K below the leaving water
+         * - Source exchanger ``LMTD_water_rated``
+           - 6.5 K
+           - 1,385 W/K
          * - Source flow ``dV_b_f_lpm``
            - 32.3 L/min
            - The water changes by 3 K
@@ -268,9 +271,9 @@ GSHP, 9 kW for the boilers.
          * - Coil length ``H_b``
            - 200 m
            - At most 50 W per metre, not below 200 m
-         * - Tank exchanger ``UA_tank_hx``
-           - 2,249 W/K
-           - Condenses 2.01 K above the leaving water
+         * - Tank exchanger ``LMTD_tank_hx_rated``
+           - 4.0 K
+           - 2,250 W/K
          * - Tank water ``m_dot_w_rated``
            - 0.43 kg/s
            - The water gains 5 K
@@ -304,7 +307,7 @@ each size under the same name.
       print(gshp.N_1, gshp.N_2, gshp.H_b)   # 3 2 100.0  -> six 100 m boreholes
       print(gshp.ground_flow_ref_lpm)       # 115.3 L/min of 25 % ethylene glycol
       print(gshp.E_pmp)                     # 640 W
-      print(gshp.UA_ground_rated)           # 5845 W/K (condensing; 4927 W/K evaporating)
+      print(gshp.UA_ground_rated)           # 6000 W/K (condensing; 4615 W/K evaporating)
 
 What follows the refrigerant
 ============================
@@ -317,8 +320,8 @@ What follows the refrigerant
       - Rule
     * - Rated compressor speed
       - Little changes: the displacement follows the fluid. Over R32, R290,
-        R410A, R134a, R600a, R1234yf and R1234ze(E) it is 36–38 rev/s for the
-        default GSHP, 46–47 ASHP, 49–53 WSHPB, 55–62 ASHPB and 63–74 GSHPB
+        R410A, R134a, R600a, R1234yf and R1234ze(E) it is 37–39 rev/s for the
+        default GSHP, 47 ASHP, 49–53 WSHPB, 55–61 ASHPB and 63–74 GSHPB
     * - Condensing limit ``T_cond_max``
       - 65 °C for R32, 75 °C for R290; :ref:`the chart of all fluids <reference-table>`
     * - Discharge limit ``T_dis_max``
@@ -401,8 +404,8 @@ case is far from the default size.
 When you know more
 ==================
 
-Replace a default with what the manufacturer publishes: a measured ``UA``, a
-catalogue airflow, or factors on the compressor maps as ``compressor_scale``
-(:doc:`/tutorials/calibrate-compressor`). The
+Replace a default with what the manufacturer publishes: the rating-point LMTD of
+a heat exchanger, a catalogue airflow, or factors on the compressor maps as
+``compressor_scale`` (:doc:`/tutorials/calibrate-compressor`). The
 :doc:`validation </validation/index>` builds each unit from its catalogue in this
 way. :doc:`/concepts/scope-and-limits` lists what the models leave out.

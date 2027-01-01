@@ -421,7 +421,7 @@ def test_ground_exchanger_default_is_the_approach_temperature_method() -> None:
     page = _flat(_read(DOCS / "concepts" / "shared" / "ground-flow.rst"))
     default = inspect.signature(GroundSourceHeatPump).parameters["ground_hx_ua_per_capacity"].default
     assert default is None
-    assert "``ground_hx_ua_per_capacity`` is ``None`` by default" in page
+    assert "The deprecated ``ground_hx_ua_per_capacity``, ``None`` by default, sizes both roles" in page
     assert "The rounded default requires" not in page
     cond, evap = _sentence(page, "{} and {} W/K for an 8 kW unit")
     model = GroundSourceHeatPump(hp_capacity=8000.0)
@@ -439,8 +439,10 @@ WALL_C = 10.0
 
 
 def _gshp_short(ua: float = 100.0, **control):
-    # 4 kW of heating at a 10 °C wall; at 100 W/K the evaporator conductance is the default's sixth.
-    model = GroundSourceHeatPump(UA_ground_evap_rated=ua, **control)
+    # 4 kW of heating at a 10 °C wall; at 100 W/K the evaporator conductance is the default's sixth. The
+    # condenser keeps its default LMTD: an evaporator value given alone would size the condenser too, and the
+    # rating point, ground-loop cooling, could not reject its heat through it.
+    model = GroundSourceHeatPump(LMTD_ground_evap_rated=4000.0 / ua, LMTD_ground_cond_rated=5.0, **control)
     return model, lambda **kw: model.analyze_steady(-4000.0, WALL_C, 20.0, return_dict=True, T_bhe_wall=WALL_C, **kw)
 
 

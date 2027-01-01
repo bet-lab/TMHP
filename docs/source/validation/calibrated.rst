@@ -29,88 +29,90 @@ shape factors are free; ``k_v`` and ``k_f`` are unidentified on every unit.
     * - WH-MXC09J3E8
       - 15/15
       - L0
-      - ``k_ov`` 0.817
-      - 6.52 → 5.56
-      - −4.84 → +0.00
-      - 0.080 → 0.070
+      - ``k_ov`` 0.809
+      - 6.70 → 5.64
+      - −5.06 → +0.00
+      - 0.082 → 0.070
     * - WH-MXC12J9E8
       - 15/15
       - default
       - --
-      - 5.24 → 5.24
-      - +1.70 → +1.70
+      - 5.26 → 5.26
+      - +2.00 → +2.00
       - 0.066 → 0.066
     * - WH-MXC16J9E8
       - 15/15
       - default
       - --
-      - 12.13 → 12.13
-      - +12.13 → +12.13
-      - 0.126 → 0.126
+      - 12.71 → 12.71
+      - +12.71 → +12.71
+      - 0.130 → 0.130
     * - WH-UQ09HE8
       - 15/15
-      - default
-      - --
-      - 3.59 → 3.59
-      - −2.32 → −2.32
-      - 0.047 → 0.047
+      - L0
+      - ``k_ov`` 0.888
+      - 3.86 → 3.44
+      - −2.86 → +0.04
+      - 0.051 → 0.046
     * - WH-UQ12HE8
       - 15/15
       - default
       - --
-      - 4.50 → 4.50
-      - +1.21 → +1.21
+      - 4.52 → 4.52
+      - +1.40 → +1.40
       - 0.052 → 0.052
     * - WH-UQ16HE8
       - 18/18
       - L0
-      - ``k_ov`` 1.269
-      - 8.85 → 7.60
-      - +6.03 → −0.57
-      - 0.106 → 0.087
+      - ``k_ov`` 1.318
+      - 8.89 → 7.11
+      - +7.28 → −0.53
+      - 0.110 → 0.083
     * - WH-WXG09ME8
       - 15/15
       - default
       - --
-      - 8.89 → 8.89
-      - −4.84 → −4.84
-      - 0.102 → 0.102
+      - 9.37 → 9.37
+      - −5.50 → −5.50
+      - 0.107 → 0.107
     * - WH-WXG12ME8
       - 15/15
       - default
       - --
-      - 3.99 → 3.99
-      - −1.71 → −1.71
-      - 0.052 → 0.052
+      - 4.13 → 4.13
+      - −1.93 → −1.93
+      - 0.053 → 0.053
     * - WH-WXG16ME8
       - 12/15
       - M1
-      - ``k_ov`` 1.019, ``delta_N`` +33.8 rev/s
-      - 4.94 → 2.70
-      - +4.78 → +0.09
-      - 0.072 → 0.040
+      - ``k_ov`` 1.029, ``delta_N`` +33.2 rev/s
+      - 5.06 → 2.70
+      - +4.94 → +0.09
+      - 0.072 → 0.041
     * - Samsung EHS Mono HT Quiet R32 14 kW
       - 10/15
       - default
       - --
-      - 3.04 → 3.04
-      - −1.77 → −1.77
-      - 0.045 → 0.045
+      - 3.07 → 3.07
+      - −1.31 → −1.31
+      - 0.044 → 0.044
 
-Pooled over the 145 fitted rows, MAPE falls from 6.36 to 5.92 % and the bias
-goes from +1.16 to +0.45 %; the cross-validated ln-RMSE from 0.081 to 0.075.
+Pooled over the 145 fitted rows, MAPE falls from 6.55 to 5.98 % and the bias
+goes from +1.30 to +0.75 %; the cross-validated ln-RMSE from 0.084 to 0.076.
 The MAPE and bias are of the fit to all rows of a unit; the cross-validated
-value is the one that judges a stage. Two units adopt the level ``k_ov``
-alone (WH-MXC09J3E8, WH-UQ16HE8); WH-WXG16ME8 adopts a shift of the peak
-speed as well; the other seven keep the default maps (cross-validated gain
-below 10 %, or no factor identified). WH-MXC16J9E8, the outlier at +12.1 %,
-is among them. A level ``k_ov`` of 1.36 fits its rows to 5.2 % MAPE, but its
-cross-validated ln-RMSE is above the default maps' (0.138 against 0.126).
-One of the five folds holds out the A−15/W60 row
-with two others; the factor fitted on the remaining twelve rows is 1.45, and
+value is the one that judges a stage. Three units adopt the level ``k_ov``
+alone (WH-MXC09J3E8, WH-UQ09HE8, WH-UQ16HE8); WH-WXG16ME8 adopts a shift of
+the peak speed as well; the other six keep the default maps (cross-validated
+gain below 10 %, or no factor identified). WH-MXC16J9E8, the outlier at
++12.7 %, is among them. A level ``k_ov`` of 1.37 fits its rows to 5.3 % MAPE,
+but its cross-validated ln-RMSE is above the default maps' (0.139 against
+0.130). One of the five folds holds out the A−15/W60 row
+with two others; the factor fitted on the remaining twelve rows is 1.48, and
 with it the model falls short of the published duty on that row
 (``capacity_short``). The failed row takes the fixed residual of 0.5, which
-alone puts the cross-validated ln-RMSE above the default maps'. Shift stages
+on its own gives a cross-validated ln-RMSE of 0.129, nearly the default
+maps' 0.130; the other fourteen rows score 0.052 without it, and the two
+together put the stage above the default maps'. Shift stages
 are mostly refused because ``delta_N`` runs to its bound or gains little: a
 heating table of 15 rows at a few duties locates the level of ``eta_ov``
 well but says little about its shape. The ASHP (air-to-air) catalogues are

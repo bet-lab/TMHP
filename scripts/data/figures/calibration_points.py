@@ -12,6 +12,7 @@ RESULTS = "validation/results/calibration"
 #: The adopted units: record, name in the switch.
 UNITS = (
     ("panasonic_wh_mxc09j3e8", "R32, 9 kW"),
+    ("panasonic_wh_uq09he8", "R410A, 9 kW"),
     ("panasonic_wh_uq16he8", "R410A, 16 kW"),
     ("panasonic_wh_wxg16me8", "R290, 16 kW"),
 )

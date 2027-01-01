@@ -297,7 +297,8 @@ def test_the_chart_says_what_the_per_degree_tables_say(page: str) -> None:
     rows, _, _ = _verdict_table(page)
     for column, ref in enumerate(("R290", "R32")):
         tables[f"ASHPB, {ref}, dry coil"] = {
-            VERDICT_ROWS[label][1]: _ranges(rows[label][column]) for label in VERDICT_ROWS
+            VERDICT_ROWS[label][1]: [(run[0], run[-1]) for run in _degrees(rows[label][column])]
+            for label in VERDICT_ROWS
         }
     _, (_, *sources) = _cells(page, "The 8 kW R290 WSHPB and GSHPB")
     applied = {label.split()[0]: _ranges(qualifies) for label, qualifies, _ in sources}
@@ -320,17 +321,17 @@ def test_the_chart_of_source_temperatures_is_described_with_its_ranges(page: str
     said = _read(
         page,
         "Source temperatures from {} to {} °C at which {w} boilers charge on at reduced duty. The default ASHPB does from "
-        "{} °C up and from {} to {} °C with R290, or {} to {} °C with R32; the frost correction withholds it in between, "
-        "other limits in colder air. With the dry coil that gap is wider. The WSHPB does from {} °C source water up, the "
-        "GSHPB at every ground temperature from {} °C.",
+        "{} °C up and from {} to {} °C with R290, or from {} °C up and from {} to {} °C with R32; the frost correction "
+        "withholds it in between, other limits in colder air. With the dry coil that gap is wider. The WSHPB does from "
+        "{} °C source water up, the GSHPB at every ground temperature from {} °C.",
     )
     lowest, highest, count, *said = said
     assert _whole(lowest) == min(row[1] for row in rows) and _whole(highest) == max(row[2] for row in rows)
     assert {"six": 6}[count] == len(applied)
-    up, cold, mild, cold_r32, mild_r32, water, ground = map(_whole, said)
+    up, cold, mild, up_r32, cold_r32, mild_r32, water, ground = map(_whole, said)
     end = _whole(highest)
     assert applied["ASHPB, R290"] == [(cold, mild), (up, end)]
-    assert applied["ASHPB, R32"] == [(cold_r32, mild_r32), (up, end)]
+    assert applied["ASHPB, R32"] == [(cold_r32, mild_r32), (up_r32, end)]
     assert applied["WSHPB, R290"] == [(water, end)] and applied["GSHPB, R290"] == [(ground, end)]
     assert min(low for name, low, _, _ in rows if name == "GSHPB, R290") == ground
     for ref in ("R290", "R32"):
@@ -390,7 +391,9 @@ def _whole(cell: str) -> int:
 
 
 def _degrees(cell: str) -> list[list[int]]:
-    """The runs of whole degrees of a cell such as ``6 to 45 °C, −12 to −1 °C`` or ``2 °C``."""
+    """The runs of whole degrees of a cell such as ``6 to 45 °C, −12 to −1 °C`` or ``2 °C``; ``none`` has no runs."""
+    if cell == "none":
+        return []
     runs = []
     for part in cell.removesuffix(" °C").split(" °C, "):
         ends = [_whole(x) for x in part.split(" to ")]

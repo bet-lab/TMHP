@@ -7,7 +7,8 @@ import math
 import numpy as np
 import pytest
 
-from tmhp import AirSourceHeatPump, CompressorMapScale
+from tests._compressor_double import CompressorDouble, build
+from tmhp import AirSourceHeatPump
 from tmhp.compressor_speed import CAPACITY_CLAMPED_MAX, solve_compressor_speed
 
 pytestmark = pytest.mark.filterwarnings("error::RuntimeWarning")
@@ -188,9 +189,14 @@ def test_a_request_below_the_least_duty_between_the_branches_is_not_converged():
 
 @pytest.mark.parametrize("T_dis_max", [None, "auto"])
 def test_a_heat_pump_whose_efficiency_is_zero_at_low_speed_runs_on_the_rising_branch(T_dis_max):
-    """It was off; the falling branch would give 29.8 rev/s with a discharge at 257 degC."""
-    unit = AirSourceHeatPump(compressor_scale=CompressorMapScale(w_N=0.5, delta_N=25.0), T_dis_max=T_dis_max)
+    """Such a unit was off before #296; the falling branch would give 32.3 rev/s with a discharge at 219 degC.
+
+    The default maps stay positive at every speed, so the compressor is one shaped for the test: its overall
+    efficiency is zero at 30 rev/s, negative below and 0.59 at the speed of the answer.
+    """
+    shaped = CompressorDouble(eta_ov=lambda pr, rps: 0.7 * (1.0 - (30.0 / rps) ** 4))
+    unit = build(AirSourceHeatPump, shaped, T_dis_max=T_dis_max)
     result = unit.analyze_steady(Q_r_iu=-2800.0, T0=2.0, T_a_room=20.0)
     assert result["hp_is_on"] and result["converged"] and result["capacity_clamped"] is None
-    assert result["cmp_rpm [rpm]"] / 60 == pytest.approx(44.5, abs=0.2)
+    assert result["cmp_rpm [rpm]"] / 60 == pytest.approx(47.2, abs=0.2)
     assert result["cop_ref [-]"] > 2.5

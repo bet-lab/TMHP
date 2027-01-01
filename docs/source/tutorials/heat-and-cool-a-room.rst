@@ -38,7 +38,7 @@ wet-coil cooling.
 
    hour = np.arange(24)
    day = pd.DataFrame({
-       "load_W": np.select([hour < 6, (hour >= 13) & (hour < 18)], [-2000, 2000], default=0),
+       "load_W": np.select([hour < 6, (hour >= 13) & (hour < 18)], [-2500, 2500], default=0),
        "outdoor_C": np.where(hour < 12, 7.0, 32.0),
        "room_C": np.where(hour < 12, 20.0, 26.0),
    })
@@ -65,12 +65,12 @@ borehole exchanges heat with the ground according to the load history.
 .. chart:: run-chart
    :data: room-day
    :name: room-day-run
-   :alt: Electricity and source temperature over the day. The ASHP takes 370 W while heating and 357 W while cooling. The GSHP takes 365 W in the first hour of heating and 384 W in the sixth, as its loop cools from 15.0 to 12.9 °C.
+   :alt: Electricity and source temperature over the day. The ASHP takes 457 W while heating and 502 W while cooling. The GSHP takes 450 W in the first hour of heating and 472 W in the sixth, as its loop cools from 14.8 to 12.1 °C.
 
-   The two runs of the code above: 2 kW of heating at 7 °C outdoors and 2 kW of
-   cooling at 32 °C. The lower plot is what each unit takes heat from or gives it to.
+   The two runs of the code above: 2.5 kW of heating at 7 °C outdoors and 2.5 kW
+   of cooling at 32 °C. The lower plot is what each unit takes heat from or gives it to.
 
-Over the day the GSHP uses 3.95 kWh and the ASHP 4.00 kWh. The outdoor air stays
+Over the day the GSHP uses 4.74 kWh and the ASHP 5.25 kWh. The outdoor air stays
 the same through each period, and so does the electricity of the ASHP. The
 borehole answers to its own load: the loop liquid that enters the GSHP
 (``T_bhe_f_out [°C]``) falls while the unit heats, recovers when it is off

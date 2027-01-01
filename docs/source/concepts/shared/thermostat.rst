@@ -115,7 +115,7 @@ that depends on the step.
    With ``min_on_time_s=1800``, a 2 h run from 50 °C with no draw (7 °C outdoor air for the ASHPB,
    ground and source water at the default 16 °C) stops the compressor once, in a ``condensing_limit``
    stop and not in a ``condensing_temp_above_max`` step, with 60, 300 and 600 s steps alike: the default
-   R290 GSHPB and WSHPB within 0.1 K of 73.0 °C, an R32 ASHPB within 0.1 K of 63.2 °C. With ``"stop"``
+   R290 GSHPB and WSHPB within 0.1 K of 72.85 °C, an R32 ASHPB within 0.1 K of 62.9 °C. With ``"stop"``
    they stop at 67.99 °C and 57.99 °C, the tank peaking within 0.03 K below the stop.
 
 The envelope stop also acts in a ``"stratified"`` or ``"hybrid"`` tank whose coil water is hotter than

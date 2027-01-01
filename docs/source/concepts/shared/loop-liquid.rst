@@ -15,7 +15,7 @@ another liquid.
 .. chart:: xy-chart
    :data: loop-liquid-limit
    :name: loop-liquid-limit-chart
-   :alt: Largest duty of the default 8 kW GSHPB with a 50 °C tank against the temperature of the liquid from the ground, for three liquids. At the default loop flow, 25 % ethylene glycol gives 8 kW from −5.5 °C and runs from −7.6 °C, 30 % propylene glycol from −7.4 and −9.4 °C, and water from 5.8 and 3.6 °C. In warmer liquid all three reach the ceiling of the compressor, 9.7 kW at −16 °C and 16.7 kW at 12 °C.
+   :alt: Largest duty of the default 8 kW GSHPB with a 50 °C tank against the temperature of the liquid from the ground, for three liquids. At the default loop flow, 25 % ethylene glycol gives 8 kW from −5.5 °C and runs from −7.6 °C, 30 % propylene glycol from −7.4 and −9.5 °C, and water from 5.8 and 3.6 °C. In warmer liquid all three reach the ceiling of the compressor, 9.9 kW at −16 °C and 16.9 kW at 12 °C.
 
    The largest duty of the default 8 kW GSHPB with a 50 °C tank, against the temperature of the
    liquid that arrives from the ground (``T_source``). Each liquid has its curve; at temperatures
@@ -88,7 +88,7 @@ The comments of this example give the duty and the temperature of the liquid tha
 
    gshpb = tmhp.GroundSourceHeatPumpBoiler()  # 25 % ethylene glycol
    gshpb.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)     # 8.0 kW at −2.6 °C
-   gshpb.analyze_steady(T_tank_w=50, T_source=-6, Q_ref_tank=8000)    # 6.4 kW at −8.0 °C
+   gshpb.analyze_steady(T_tank_w=50, T_source=-6, Q_ref_tank=8000)    # 6.3 kW at −8.0 °C
    gshpb.analyze_steady(T_tank_w=50, T_source=-10, Q_ref_tank=8000)   # off
 
    water = tmhp.GroundSourceHeatPumpBoiler(source_fluid="water")
@@ -126,7 +126,7 @@ counts the reduced and the refused steps (:ref:`operating-limit-warning`).
 
    Only the leaving liquid is checked. Where the approach is larger, the refrigerant can be colder than
    the freezing point: with a 35 °C tank, a −5.1 °C source and 8 kW, the default liquid leaves at
-   −7.9 °C, 3.1 K above its freezing point of −11.0 °C, and the refrigerant evaporates at −11.3 °C.
+   −7.9 °C, 3.0 K above its freezing point of −11.0 °C, and the refrigerant evaporates at −11.4 °C.
 
    Installation rules of manufacturers ask for a freezing point 10–15 °F below the lowest *entering*
    temperature of the loop, which is 2.6–5.3 K below the leaving liquid at a loop difference of 3 K,
@@ -166,7 +166,7 @@ choice where the liquid from the ground stays above 6 °C.
       - The heat capacity flow of the coupled solver is 7 % too large. The borehole wall it reports is
         then too low by 3.4 % of the loop temperature difference. A wall given as 16 °C comes back as
         15.95 °C from the four boreholes of the example in :doc:`/concepts/shared/ground-flow`, and as
-        15.80 °C from the default GSHPB, which puts 8 kW on one borehole
+        15.79 °C from the default GSHPB, which puts 8 kW on one borehole
         (``ground_flow_control="optimal_power"``, 45 °C tank).
 
       A model whose ``source_fluid`` you chose says so in a ``UserWarning``. A model left on its default

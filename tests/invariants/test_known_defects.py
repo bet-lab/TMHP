@@ -18,6 +18,7 @@ import tmhp
 from tests._fluids import ANTIFREEZE_WITH_WATER_PROPERTIES
 from tmhp.compressor_envelope import DISCHARGE_TOL_K, RATED_SPEED_SEARCH_MAX
 from tmhp.constants import c_w, rho_w
+from tmhp.refrigerant import compression_state
 
 from ._checks import KnownDefectObserved, check_running_cycle, expect
 from ._families import FAMILIES, SteadyCase, is_reported_running, num
@@ -59,8 +60,10 @@ def test_c1_default_efficiencies_stay_in_unit_interval_over_searched_range():
 
     The solvers evaluate the maps through ``CompressorMapScale.evaluate``; a
     point it rejects (``InvalidCompressorEfficiency``) never reaches a cycle.
-    The default maps read the evaporating temperature, so the range is
-    searched from -35 to 30 degC.
+    The overall efficiency reads the discharge pressure and the isentropic
+    work of the suction gas, so the range is searched over the states five
+    refrigerants have between -35 and 30 degC evaporating. A state above the
+    critical pressure has no condensing temperature and is left out.
     """
     from tmhp import compressor_efficiency as ce
 
@@ -69,18 +72,25 @@ def test_c1_default_efficiencies_stay_in_unit_interval_over_searched_range():
     # search itself evaluates the efficiencies up to RATED_SPEED_SEARCH_MAX.
     rps_hi = max(f.cls.__init__.__kwdefaults__.get("rps_max") or RATED_SPEED_SEARCH_MAX for f in FAMILIES.values())
     pr_hi = max(f.cls.__init__.__kwdefaults__.get("PR_cycle_max", 20.0) for f in FAMILIES.values())
-    bad, evaluated = [], 0
-    for T_evap_C in (-35.0, -25.0, -10.0, 0.0, 15.0, 30.0):
-        for pr in np.linspace(1.5, pr_hi, 13):
-            for rps in np.linspace(rps_lo, rps_hi, 10):
+    bad, evaluated = [], dict.fromkeys(("R290", "R32", "R410A", "R134a", "R1234yf"), 0)
+    for ref in evaluated:
+        for T_evap_C in (-35.0, -25.0, -10.0, 0.0, 15.0, 30.0):
+            for pr in np.linspace(1.5, pr_hi, 13):
                 try:
-                    eta = ce.IDENTITY_SCALE.evaluate(float(pr), float(rps), T_evap_C + 273.15)
-                except ce.InvalidCompressorEfficiency:
+                    P_discharge, work = compression_state(ref, T_evap_C, float(pr))
+                except ValueError:  # above the critical pressure
                     continue
-                evaluated += 3
-                if not (eta.eta_v > 0.0 and 0.0 < eta.eta_ov <= 1.0 and 0.0 <= eta.f_loss < 1.0):
-                    bad.append((T_evap_C, round(float(pr), 2), round(float(rps), 1), tuple(round(v, 4) for v in eta)))
-    require(evaluated > 2_000, f"only {evaluated} efficiencies were evaluated")
+                for rps in np.linspace(rps_lo, rps_hi, 10):
+                    try:
+                        eta = ce.IDENTITY_SCALE.evaluate(float(pr), float(rps), P_discharge, work)
+                    except ce.InvalidCompressorEfficiency:
+                        continue
+                    evaluated[ref] += 3
+                    if not (eta.eta_v > 0.0 and 0.0 < eta.eta_ov <= 1.0 and 0.0 <= eta.f_loss < 1.0):
+                        at = (ref, T_evap_C, round(float(pr), 2), round(float(rps), 1))
+                        bad.append((*at, tuple(round(v, 4) for v in eta)))
+    require(sum(evaluated.values()) > 6_000, f"only {evaluated} efficiencies were evaluated")
+    require(min(evaluated.values()) > 1_000, f"only {evaluated} efficiencies were evaluated")
     expect(not bad, f"{len(bad)} points outside the ranges, e.g. {bad[:5]}")
 
 

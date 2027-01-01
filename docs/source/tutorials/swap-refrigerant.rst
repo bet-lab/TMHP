@@ -27,7 +27,7 @@ Which refrigerants run
    The bar ends at the condensing limit ``T_cond_max``, the highest condensing
    temperature at which TMHP lets the compressor run by default. On the right is
    the highest set point the tank of the default 15 kW ASHPB can have. For most
-   refrigerants it lies 1.3 to 1.8 K below the limit, the temperature difference
+   refrigerants it lies 1.2 to 2.1 K below the limit, the temperature difference
    its heat exchanger needs at the smallest duty. R407C condenses over a range of
    temperatures and loses another 4 K. With R717 the discharge temperature and
    with R600a the pressure ratio rule out charging at a reduced duty, and 7 K
@@ -43,7 +43,7 @@ A request that needs a higher condensing temperature returns
 
 Ammonia also has the hottest discharge gas. With the suction dry, as by default,
 its machine is stopped by the discharge limit ``T_dis_max`` (135 °C) before that:
-it heats a tank to 54 °C in outdoor air of 20 °C and to 40 °C at 7 °C, not to the
+it heats a tank to 49 °C in outdoor air of 20 °C and to 41 °C at 7 °C, not to the
 63 °C of the chart. Cooling the suction with ``x_suction_min=0.9`` takes it there at
 20 °C (:doc:`/concepts/shared/discharge-limit`).
 
@@ -217,15 +217,15 @@ affected.
       - 3.81
       - 1.66
     * - Compressor power [kW]
-      - 3.40
-      - 3.29
+      - 3.30
+      - 3.36
       - 3.56
-      - 3.34
+      - 3.45
     * - System COP [-]
-      - 2.33
       - 2.41
+      - 2.36
       - 2.23
-      - 2.38
+      - 2.30
 
 .. _the-cycles-side-by-side:
 .. _compare-two-cycle-diagrams:
@@ -251,8 +251,8 @@ If a row has a ``failure_reason`` other than ``none``,
 .. dropdown:: The four cycles on P–h diagrams
 
    .. figure:: ../_static/refrigerant_compare_ph.svg
-       :alt: Four pressure–enthalpy cycles. System COP is 2.42 for R32,
-           2.49 for R290, 2.32 for R410A and 2.47 for R134a.
+       :alt: Four pressure–enthalpy cycles. System COP is 2.41 for R32,
+           2.36 for R290, 2.23 for R410A and 2.30 for R134a.
        :name: refrigerant-cycles
        :align: center
        :width: 100%

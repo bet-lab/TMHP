@@ -57,7 +57,7 @@ Key results
 ===========
 
 This point delivers 8,000 W (``Q_ref_tank [W]``) with a system COP of
-2.92. The model reports ``failure_reason == "none"`` and
+2.76. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the outdoor fan. In dynamic results,
 read ``runtime_fraction [-]`` for the share of each step the compressor
@@ -72,7 +72,7 @@ Operating range
 .. chart:: operating-map
    :data: operating-map-ashpb
    :name: ashpb-operating-map
-   :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.8 kW at −15 °C to 8.1 kW at 35 °C, and the largest from 15.8 kW to over 40 kW. Requests below the smallest duty are off.
+   :alt: The duties the default ASHPB runs at over the outdoor temperature, with a switch for the tank temperature. Against a 50 °C tank the smallest duty rises from 1.7 kW at −15 °C to 8.4 kW at 35 °C, and the largest from 16.2 kW to over 40 kW. Requests below the smallest duty are off.
 
    Steady results of the default 15 kW machine. The line is the largest duty, with the limit that
    holds it; select its name for the way past it. The step at 5 °C is the frost correction, which

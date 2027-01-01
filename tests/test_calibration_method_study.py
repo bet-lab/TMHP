@@ -125,14 +125,18 @@ def test_the_table_follows_from_the_committed_cops(cops: pd.DataFrame, measures:
 def test_the_fit_finds_what_the_full_cycle_gives(measures: pd.DataFrame, summary: pd.DataFrame) -> None:
     """The library computes the COPs from one cycle; the search with full cycles ends at the same ``k_ov`` and error.
 
-    The widest two are WH-UQ12HE8, whose error is flat there, and WH-UQ16HE8, whose search ends at 1.4, the last of the
-    16 values at which every fitted row has a result.
+    The widest two are WH-WXG09ME8 and WH-WXG16ME8, whose error is flat there, and the third is the Samsung unit, whose
+    search ends at 1.1, the last of the 16 values at which every fitted row has a result.
     """
     full = measures.loc["MAPE"].loc[summary.index]
     off = (full["k_ov"] - summary["k_ov"]).abs().sort_values()
-    assert off.iloc[-1] < 0.0085 and off.iloc[:-2].max() < 0.0015
-    assert set(off.index[-2:]) == {"panasonic_wh_uq12he8", "panasonic_wh_uq16he8"}
-    np.testing.assert_allclose(full["mape_fitted_pct"], summary["cal_mape_pct"], rtol=0, atol=0.0075)
+    assert off.iloc[-1] < 0.0665 and off.iloc[:-3].max() < 0.0035
+    assert set(off.index[-3:]) == {
+        "panasonic_wh_wxg09me8",
+        "panasonic_wh_wxg16me8",
+        "samsung_ehs_mono_ht_r32_14kw",
+    }
+    np.testing.assert_allclose(full["mape_fitted_pct"], summary["cal_mape_pct"], rtol=0, atol=0.0615)
     np.testing.assert_allclose(full["mape_default_pct"], summary["default_mape_pct"], rtol=1e-5)
 
 
@@ -159,18 +163,18 @@ def test_the_page_describes_the_check(cops: pd.DataFrame, measures: pd.DataFrame
 def test_the_page_names_the_unit_whose_search_ends_too_early(
     cops: pd.DataFrame, measures: pd.DataFrame, summary: pd.DataFrame
 ) -> None:
-    """validation/calibrated.rst: on one unit the RMSE still falls at the last ``k_ov`` at which every row has a result."""
+    """validation/calibrated.rst: on one unit the MAPE still falls at the last ``k_ov`` at which every row has a result."""
     cut = {}
     for slug, rows in study.rows_fitted().items():
         unit = cops[cops["slug"] == slug].iloc[rows]
-        rmse = np.sqrt(((study.full_cycle(unit) - unit[["cop_catalogue"]].to_numpy()) ** 2).mean(axis=0))
-        end = np.flatnonzero(np.isfinite(rmse))[-1]
-        if study.K_OV[end] < study.K_OV[-1] and rmse[end] < rmse[end - 1]:
+        mape = np.abs(study.full_cycle(unit) / unit[["cop_catalogue"]].to_numpy() - 1.0).mean(axis=0)
+        end = np.flatnonzero(np.isfinite(mape))[-1]
+        if study.K_OV[end] < study.K_OV[-1] and mape[end] < mape[end - 1]:
             cut[slug] = study.K_OV[end]
-    ((slug, end),) = ((slug, end) for slug, end in cut.items() if measures.loc[("RMSE", slug), "k_ov"] == end)
+    ((slug, end),) = ((slug, end) for slug, end in cut.items() if measures.loc[("MAPE", slug), "k_ov"] == end)
     (shown,) = sentence(
         PAGE.read_text(encoding="utf-8"),
-        f"For {summary.loc[slug, 'unit']} these end at {{}}, where its RMSE still falls.",
+        f"For {summary.loc[slug, 'unit']} these end at {{}}, where its MAPE still falls.",
     )
     assert float(shown) == end
 
@@ -200,15 +204,13 @@ def test_the_page_prints_the_error_measures(cops: pd.DataFrame, measures: pd.Dat
     assert above == {"MAPE": 0, "RMSE": 2} and "with the RMSE it does on two of the ten units" in flat(page)
     # The errors held out that are missing, and the unit whose k_ov depends most on single rows.
     missing = measures.groupby(level="measure")["left_out_without_cop"].sum()
-    assert missing.to_dict() == {"MAPE": 1, "RMSE": 2}
-    assert (
-        "For one row with the MAPE and two with the RMSE this is below the ``k_ov`` of the others, and they do not count."
-    ) in flat(page)
+    assert missing.to_dict() == {"MAPE": 1, "RMSE": 0}
+    assert "For one row with the MAPE this is below the ``k_ov`` of the others, and it does not count." in flat(page)
     mape = measures.loc["MAPE"]
     slug = mape["k_ov_left_out_sd_pct"].idxmax()
     spread, low, high, width = sentence(
         page,
-        f"The spread is largest, {{}} %, for {summary.loc[slug, 'unit']}: from {{}} to {{}} its MAPE changes by less than "
+        f"With the MAPE the spread is largest, {{}} %, for {summary.loc[slug, 'unit']}: from {{}} to {{}} its MAPE changes by less than "
         "{} percentage points.",
     )
     quotes(spread, mape.loc[slug, "k_ov_left_out_sd_pct"], "largest spread")

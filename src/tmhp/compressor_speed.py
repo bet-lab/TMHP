@@ -26,11 +26,12 @@ every speed, only a genuine solver breakdown inside a valid bracket is reported
 as non-converged.
 
 The efficiencies may have no value at some speeds (a
-:class:`~tmhp.compressor_efficiency.CompressorMapScale` that takes one to zero
-at low speed, or a fit of the caller's outside its domain). When the search has
-met such a speed and not the request, it samples the range at
-:data:`_SPEED_SAMPLES` + 1 speeds and searches each stretch of valid speeds on
-its own. Just above a speed at which the overall efficiency reaches zero, the
+:class:`~tmhp.compressor_efficiency.CompressorMapScale` whose ``k_f`` takes the
+heat-loss share to one at low speed, or a fit of the caller's outside its
+domain). When the search has met such a speed and not the request, it samples
+the range at :data:`_SPEED_SAMPLES` + 1 speeds and searches each stretch of
+valid speeds on its own. Just above a speed at which the overall efficiency
+reaches zero (a fit of the caller's may have one, the default map has none), the
 compressor's own heat makes the heating duty very large and falling with speed;
 in such a stretch the solution taken is the one on the rising branch that
 follows. A stretch that falls up to its last speed has no such branch, as with

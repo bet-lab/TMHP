@@ -11,6 +11,7 @@ kept current by ``tests/test_docs_figures.py``; a few of their points are solved
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import warnings
@@ -200,6 +201,7 @@ def test_the_printed_values_of_the_point_held_by_the_limit() -> None:
 
 def test_the_maps_page_quotes_the_library_and_its_archive() -> None:
     from tmhp.compressor_efficiency import COEFFICIENT_VERSION, DOMAIN, map_eta_ov, map_eta_v
+    from tmhp.refrigerant import compression_state
 
     page = (DOCS / "concepts" / "compressor-efficiency.rst").read_text(encoding="utf-8")
     assert set(re.findall(r"ossorio-r290-[\w-]*\d", page)) == {COEFFICIENT_VERSION}
@@ -207,10 +209,11 @@ def test_the_maps_page_quotes_the_library_and_its_archive() -> None:
     maps = json.loads((archive / "coefficients.json").read_text(encoding="utf-8"))["maps"]
     scores = sentence(
         page,
-        "the 10-fold cross-validated RMSE is {} for :math:`\\eta_v`, {} for :math:`\\eta_{ov}` and {} for :math:`f_{loss}`",
+        "At a test condition left out of the fit the RMSE is {} for :math:`\\eta_v`, {} for :math:`\\eta_{ov}` and {} "
+        "for :math:`f_{loss}`",
     )
     for cell, name in zip(scores, ("eta_v", "eta_ov", "f_loss"), strict=True):
-        quotes(cell, maps[name]["cv_rmse"], name)
+        quotes(cell, maps[name]["left_out_rmse"], name)
 
     slow, fast, *hull = sentence(
         page,
@@ -222,12 +225,36 @@ def test_the_maps_page_quotes_the_library_and_its_archive() -> None:
     for cell, limit in zip((slow, fast, *hull), limits, strict=True):
         quotes(cell, limit, "data domain")
 
+    def eta_ov(rps: float, evaporating: float, ref: str = "R290") -> float:
+        """The map at a pressure ratio of 3 and the default suction superheat."""
+        discharge, work = compression_state(ref, evaporating, 3.0)
+        return float(map_eta_ov(work, discharge, rps))
+
     cold, warm = sentence(
         page,
-        "at :math:`r_p` = 3 and 70 rev/s the map's :math:`\\eta_{ov}` rises from {} to {} between "
-        ":math:`T_\\mathrm{evap}` = −10 and 15 °C",
+        "At :math:`r_p` = 3 and 70 rev/s the map's :math:`\\eta_{ov}` for R290 rises from {} to {} between "
+        ":math:`T_\\mathrm{evap}` = −10 and 15 °C.",
     )
-    quotes(cold, map_eta_ov(3.0, 70.0, -10.0), "eta_ov at -10 °C")
-    quotes(warm, map_eta_ov(3.0, 70.0, 15.0), "eta_ov at 15 °C")
-    (above_one,) = sentence(page, "({} at :math:`r_p` = 1.5, :math:`T_\\mathrm{evap}` = 20 °C and 70 rev/s)")
-    quotes(above_one, map_eta_v(1.5, 70.0, 20.0), "eta_v above one")
+    quotes(cold, eta_ov(70.0, -10.0), "eta_ov at -10 °C")
+    quotes(warm, eta_ov(70.0, 15.0), "eta_ov at 15 °C")
+    propane, r32 = sentence(page, "At :math:`T_\\mathrm{evap}` = 0 °C the map gives R290 {} and R32 {}.")
+    quotes(propane, eta_ov(70.0, 0.0), "eta_ov of R290 at 0 °C")
+    quotes(r32, eta_ov(70.0, 0.0, "R32"), "eta_ov of R32 at 0 °C")
+    slowest, floor = sentence(
+        page,
+        "at :math:`r_p` = 3 and :math:`T_\\mathrm{evap}` = 0 °C the map's :math:`\\eta_{ov}` for R290 is {} at 30 and {} "
+        "at 15 rev/s.",
+    )
+    quotes(slowest, eta_ov(30.0, 0.0), "eta_ov at 30 rev/s")
+    quotes(floor, eta_ov(15.0, 0.0), "eta_ov at 15 rev/s")
+
+    with (archive / "points.csv").open(encoding="utf-8") as file:
+        measured = [float(row["eta_v"]) for row in csv.DictReader(file)]
+    assert len(measured) == 134 and sum(value > 1.0 for value in measured) == 8
+    assert "eight of the 134 measured points lie above one. The default map stays below one" in flat(page)
+    # Linear in the pressure ratio and falling with it: the value at a ratio of one and any speed bounds the map.
+    assert max(map_eta_v(1.0, rps) for rps in (5.0, 15.0, 120.0, 1000.0)) < 1.0
+    before, now = sentence(page, "doubles its error on this compressor, from {} to {}.")
+    scores = json.loads((archive / "comparison.json").read_text(encoding="utf-8"))["scores"]["eta_v"]
+    quotes(before, scores["before"]["left_out_rmse"], "eta_v of the earlier form")
+    quotes(now, scores["adopted"]["left_out_rmse"], "eta_v")

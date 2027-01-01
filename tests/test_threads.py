@@ -99,7 +99,7 @@ def test_a_warning_of_a_step_points_at_the_line_that_asked_for_it() -> None:
     assert [warning.filename for warning in told if str(warning.message) == TANK_BOILING_WARNING] == [__file__]
 
 
-@pytest.mark.parametrize("cooled", [{}, {"x_suction_min": 0.9, "T_dis_max": 80.0}], ids=["dry", "cooled suction"])
+@pytest.mark.parametrize("cooled", [{}, {"x_suction_min": 0.9, "T_dis_max": 76.0}], ids=["dry", "cooled suction"])
 def test_two_threads_in_one_heat_pump_get_the_sequential_results(cooled: dict[str, float]) -> None:
     """The control of the discharge temperature sets the suction on the model while it looks for the state it needs."""
     outdoor = [-12.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0]

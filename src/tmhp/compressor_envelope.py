@@ -838,7 +838,7 @@ def smallest_duty_on_condensing_limit(
     Above the tank temperature the returned duty gives the compressor does not
     run on the condensing limit. In the second case above it could run on at
     less than that limit's duty, held by the discharge limit, for a few tenths
-    of a kelvin (0.6 K for a 15 kW R32 ASHPB without frost at 1 °C outdoor);
+    of a kelvin (0.8 K for a 15 kW R32 ASHPB without frost at -3.5 °C outdoor);
     the models do not follow that limit, and the charge ends at the temperature
     given. ``None`` without a condensing limit, or when no duty below the
     nameplate runs at the nameplate cut-out (there is then no reduced stretch:

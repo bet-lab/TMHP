@@ -1,6 +1,6 @@
 {
  "script": "validation/calibration/method.py",
- "command": "PYTHONPATH=. python -m validation.calibration.method --jobs 8",
+ "command": "PYTHONPATH=. python -m validation.calibration.method --jobs 14",
  "question": "Does the fit find the k_ov that the full cycle alone gives, and which error should it make small? (#441)",
  "model_settings": {
   "model": "validation.parity.run._build_model(catalog, {'compressor_scale': CompressorMapScale(k_ov=k)})",
@@ -42,7 +42,7 @@
   "validation/results/calibration_method/error_measures.csv"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "bca74d3a9383e9a4bfeab439b80b7b4241eb284c",
+ "git_head": "29fc387af01c94ae0e9b6fadb1eb062f8a69332d",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -52,10 +52,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "c3189e050330d6e24cc64e8ae0061a12a5cf1ac6",
+ "src_tmhp_tree": "a8369722cc81265731e2c62e34606a56b6274e5e",
  "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
  "python": "3.12.3",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2027-01-01T08:00:45+00:00"
+ "run_at": "2027-01-01T08:36:05+00:00"
 }

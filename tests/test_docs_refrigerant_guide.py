@@ -15,7 +15,7 @@ import pytest
 from scripts.data.figures.refrigerant_limits import REFRIGERANTS
 
 import tmhp
-from tmhp.compressor_envelope import CONDENSING_TEMP_MAX_C
+from tmhp.compressor_envelope import CONDENSING_TEMP_MAX_C, condensing_tank_cutout, condensing_tank_reach
 
 from ._docs_figures import quotes, sentence, states, table
 from .test_docs_examples import REPO_ROOT, _find_block, _rst_python_blocks
@@ -65,8 +65,11 @@ def test_a_tank_at_the_set_point_of_the_chart_is_heated_and_one_at_the_limit_is_
     assert limit == CONDENSING_TEMP_MAX_C[ref] == _boiler(ref).T_cond_max
     # The hot discharge gas of ammonia stops it earlier, unless its suction is cooled (the next test).
     boiler = _boiler(ref, **({"x_suction_min": 0.9} if ref == "R717" else {}))
-    row = boiler.analyze_steady(T_tank_w=water - 0.1, T0=20.0, Q_ref_tank=8000.0)
-    assert row["failure_reason"] == "none" and row["Q_ref_tank [W]"] == pytest.approx(8000.0)
+    # The set point is that of the rating point's outdoor air.
+    point = dict(T0=boiler.charge_limit_reference_C, Q_ref_tank=boiler.hp_capacity)
+    row = boiler.analyze_steady(T_tank_w=water - 0.1, **point)
+    assert row["failure_reason"] == "none" and row["Q_ref_tank [W]"] > 0.0
+    # Warmer air, where no other limit refuses the hotter tank first.
     row = boiler.analyze_steady(T_tank_w=limit, T0=20.0, Q_ref_tank=8000.0)
     assert row["failure_reason"] == "condensing_temp_above_max"
 
@@ -88,22 +91,37 @@ def test_the_discharge_limit_stops_ammonia_below_the_set_point_of_the_chart() ->
         assert heated["Q_ref_tank [W]"] > 0.0, tank
         assert refused["Q_ref_tank [W]"] == 0.0 and refused["failure_reason"] == "discharge_temp_above_max", tank
     cooled = _boiler("R717", x_suction_min=float(quality))
-    row = cooled.analyze_steady(T_tank_w=cooled.T_tank_w_upper_bound, T0=float(T_cooled), Q_ref_tank=8000.0)
+    row = cooled.analyze_steady(T_tank_w=boiler.T_tank_w_upper_bound, T0=float(T_cooled), Q_ref_tank=8000.0)
     assert row["Q_ref_tank [W]"] == pytest.approx(8000.0) and row["quality_ref_cmp_in [-]"] < 1.0
 
 
 def test_the_caption_says_how_far_the_water_stays_below_the_limit() -> None:
-    below, glide = sentence(
+    least, most, glide, full = sentence(
         GUIDE_TEXT,
-        "It lies {} K below the limit, the temperature difference its heat exchanger needs at full duty. R407C "
-        "condenses over a range of temperatures and loses another {} K.",
+        "For most refrigerants it lies {} to {} K below the limit, the temperature difference its heat exchanger needs at "
+        "the smallest duty. R407C condenses over a range of temperatures and loses another {} K. With R717 the discharge "
+        "temperature and with R600a the pressure ratio rule out charging at a reduced duty, and {} K remain, the "
+        "difference at full duty.",
     )
-    capped = {
-        ref: limit - _boiler(ref, T_tank_w_upper_bound=limit).T_tank_w_upper_bound
-        for ref, limit in CONDENSING_TEMP_MAX_C.items()
-    }
-    for ref, difference in capped.items():
-        quotes(below, difference - (float(glide) if ref == "R407C" else 0.0), ref)
+    at_full_duty = {"R717": "discharge_temp_above_max", "R600a": "pressure_ratio"}
+    reduced = []
+    for ref, limit in CONDENSING_TEMP_MAX_C.items():
+        boiler = _boiler(ref, T_tank_w_upper_bound=limit)
+        below = limit - boiler.T_tank_w_upper_bound
+        # At the cut-out, asked for the nameplate duty in the rating point's outdoor air.
+        cut_out = condensing_tank_cutout(boiler)
+        row = boiler.analyze_steady(cut_out, boiler.charge_limit_reference_C, Q_ref_tank=boiler.hp_capacity)
+        if ref in at_full_duty:
+            quotes(full, below, ref)
+            assert boiler.T_tank_w_upper_bound == pytest.approx(cut_out)
+            assert at_full_duty[ref] in (row["failure_reason"], row["capacity_binding"]), ref
+        elif ref != "IsoButane":  # another name of R600a
+            assert row["Q_ref_tank [W]"] == pytest.approx(boiler.hp_capacity, rel=1e-3), ref
+            reduced.append(below - (boiler.T_cond_max - condensing_tank_reach(boiler)))
+            if ref == "R407C":
+                quotes(glide, boiler.T_cond_max - condensing_tank_reach(boiler), "the glide of R407C")
+    quotes(least, min(reduced), "least difference at the smallest duty")
+    quotes(most, max(reduced), "largest difference at the smallest duty")
 
 
 @pytest.mark.parametrize("ref", ["R454B", "R513A"])

@@ -454,7 +454,8 @@ def _gshpb_two_hours(dt: int, draw_peak_lpm: float, **kw):
 @pytest.mark.parametrize(
     "case",
     [
-        pytest.param(dict(min_on_time_s=1800.0, draw=0.0), id="min-on-time"),
+        # The one-node tank charges on past the stop at a reduced duty by default (#227); asked to stop, it stops.
+        pytest.param(dict(min_on_time_s=1800.0, condensing_limit_control="stop", draw=0.0), id="min-on-time"),
         pytest.param(dict(tank_model="stratified", condenser_node=0, draw=0.0), id="top-coil"),
         pytest.param(dict(tank_model="stratified", condenser_node=0, draw=8.0), id="top-coil-draw"),
     ],

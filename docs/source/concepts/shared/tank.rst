@@ -129,7 +129,8 @@ all of it is in one, ``condenser_node`` (0 is the top). Three things then differ
 
 A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``), stays full
 (``prevent_simultaneous_flow=True`` raises ``ValueError``) and refuses
-``condensing_limit_control="reduce_duty"``.
+``condensing_limit_control="reduce_duty"``: a charge ends at the cut-out, where the mixed tank by
+default charges on at a reduced duty (:doc:`/concepts/shared/condensing-limit-charging`).
 
 .. dropdown:: The heat each layer takes, and the temperature the cycle condenses at
 

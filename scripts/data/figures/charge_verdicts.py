@@ -15,8 +15,6 @@ import tmhp
 from tmhp.compressor_envelope import condensing_tank_cutout
 
 STEP_S = 300
-#: What a cycle that the frost correction leaves just short of the nameplate duty names.
-FROST = {"condensing_temperature", "compressor"}
 AIR = range(-30, 21)
 AIR_UNITS: dict[str, dict[str, Any]] = {
     "ASHPB, R290": {},
@@ -55,25 +53,13 @@ def machine(boiler_class: type, **options: Any) -> Callable[[float], str | None]
     return verdict
 
 
-def segments(
-    verdicts: list[tuple[int, str | None]], frost_free: Callable[[float], str | None] | None
-) -> list[dict[str, Any]]:
-    """The bars: applied, withheld by the frost correction, or by another limit.
-
-    It is the frost correction where the same machine without one, ``frost_free``, charges on. Each degree stands for
-    itself and half a degree to both sides.
-    """
-
-    def role(degree: int, reason: str | None) -> str:
-        if reason is None:
-            return "ink"
-        return "water" if frost_free and reason in FROST and frost_free(degree) is None else "context"
-
+def segments(verdicts: list[tuple[int, str | None]]) -> list[dict[str, Any]]:
+    """The bars: applied, or withheld by another limit. Each degree stands for itself and half a degree to both sides."""
     bars = []
-    roles = [(degree, role(degree, reason)) for degree, reason in verdicts]
-    for name, group in itertools.groupby(roles, key=lambda item: item[1]):
+    for applied, group in itertools.groupby(verdicts, key=lambda item: item[1] is None):
         degrees = [degree for degree, _ in group]
-        bars.append({"from": degrees[0] - 0.44, "to": degrees[-1] + 0.44, "role": name})
+        role = "ink" if applied else "context"
+        bars.append({"from": degrees[0] - 0.44, "to": degrees[-1] + 0.44, "role": role})
     return bars
 
 
@@ -82,17 +68,14 @@ def build() -> dict[str, Any]:
     rows, table = [], []
     with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
         warnings.simplefilter("ignore", tmhp.OperatingLimitWarning)
-        machines: list[tuple[str, Callable[[float], str | None], Any, Iterable[int]]] = [
-            *(
-                (name, machine(ashpb, **options), machine(ashpb, **options, defrost=False), AIR)
-                for name, options in AIR_UNITS.items()
-            ),
-            ("WSHPB, R290", machine(tmhp.WaterSourceHeatPumpBoiler), None, range(2, 21)),
-            ("GSHPB, R290", lambda T: machine(ground, Ts=float(T))(T), None, range(3, 21)),
+        machines: list[tuple[str, Callable[[float], str | None], Iterable[int]]] = [
+            *((name, machine(ashpb, **options), AIR) for name, options in AIR_UNITS.items()),
+            ("WSHPB, R290", machine(tmhp.WaterSourceHeatPumpBoiler), range(2, 21)),
+            ("GSHPB, R290", lambda T: machine(ground, Ts=float(T))(T), range(3, 21)),
         ]
-        for name, ask, frost_free, degrees in machines:
+        for name, ask, degrees in machines:
             verdicts = [(degree, ask(degree)) for degree in degrees]
-            rows.append({"name": name, "segments": segments(verdicts, frost_free)})
+            rows.append({"name": name, "segments": segments(verdicts)})
             for reason, group in itertools.groupby(verdicts, key=lambda item: item[1]):
                 run = [degree for degree, _ in group]
                 table.append([name, run[0], run[-1], reason or "applied"])
@@ -106,8 +89,7 @@ def build() -> dict[str, Any]:
         "left": 164,
         "keys": [
             {"role": "ink", "mark": "fill", "label": "Charges on at reduced duty"},
-            {"role": "water", "mark": "fill", "label": "Withheld: frost correction"},
-            {"role": "context", "mark": "fill", "label": "Withheld: another limit"},
+            {"role": "context", "mark": "fill", "label": "Withheld by another limit"},
         ],
         "rows": rows,
         "table": {

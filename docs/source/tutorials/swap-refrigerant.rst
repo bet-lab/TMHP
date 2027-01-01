@@ -26,10 +26,12 @@ Which refrigerants run
 
    The bar ends at the condensing limit ``T_cond_max``, the highest condensing
    temperature at which TMHP lets the compressor run by default. On the right is
-   the highest set point the tank of the default 15 kW ASHPB can have. It lies
-   7 K below the limit, the temperature difference its heat exchanger needs at
-   full duty. R407C condenses over a range of temperatures and loses
-   another 4 K.
+   the highest set point the tank of the default 15 kW ASHPB can have. For most
+   refrigerants it lies 1.3 to 1.8 K below the limit, the temperature difference
+   its heat exchanger needs at the smallest duty. R407C condenses over a range of
+   temperatures and loses another 4 K. With R717 the discharge temperature and
+   with R600a the pressure ratio rule out charging at a reduced duty, and 7 K
+   remain, the difference at full duty.
 
 The limit of the compressor, not the critical temperature, decides how hot the
 water gets. Ammonia (R717) shows it: its critical temperature is 132 °C, yet its
@@ -181,7 +183,7 @@ refrigerant needs. Frost and defrost are included.
    print(df)
 
 The constructor warns for R32 and R410A that it lowers the thermostat of the
-tank to 58 °C. The steady calculation sets the tank temperature itself and is not
+tank from 65 to 63 °C. The steady calculation sets the tank temperature itself and is not
 affected.
 
 .. list-table:: 8 kW to a 55 °C tank at 5 °C outdoors

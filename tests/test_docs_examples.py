@@ -90,14 +90,14 @@ def test_readme_refrigerant_swap_example_is_copy_runnable() -> None:
     assert namespace["ashpb_r32"].ref == "R32"
     assert namespace["ashpb_r410"].ref == "R410A"
     assert namespace["ashpb_r134a"].ref == "R134a"
-    # The sentence after the block: R32 and R410A warn, and their tank limits move to about 53–58 °C.
+    # The sentence after the block: R32 and R410A warn, and their tank limits move to about 60–63 °C.
     assert len(caught) == 2
     for model in (namespace["ashpb_r32"], namespace["ashpb_r410"]):
-        assert round(model.T_tank_w_lower_bound) == 53
-        assert round(model.T_tank_w_upper_bound) == 58
+        assert round(model.T_tank_w_lower_bound) == 60
+        assert round(model.T_tank_w_upper_bound) == 63
     assert (namespace["ashpb_r134a"].T_tank_w_lower_bound, namespace["ashpb_r134a"].T_tank_w_upper_bound) == (60, 65)
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "from 60–65 °C to about 53–58 °C" in readme
+    assert "from 60–65 °C to about 60–63 °C" in readme
 
 
 def test_quickstart_refrigerant_swap_example_is_copy_runnable() -> None:

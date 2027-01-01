@@ -31,9 +31,9 @@ def build() -> dict[str, Any]:
             "count": len(frame),
             "ticks": [0, 6, 12, 18, 24],
             "clock": True,
-            "at": round(starts[-1] / hours),
+            "at": round(starts[1] / hours),
         },
-        "events": [{"at": starts[-1], "label": "Second start", "left": True}],
+        "events": [{"at": starts[1], "label": "Second start", "low": True}],
         "panels": [
             {
                 "name": "Tank water",

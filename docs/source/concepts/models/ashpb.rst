@@ -115,13 +115,15 @@ In a dynamic run the compressor cycles between ``T_tank_w_lower_bound`` and ``T_
 ``min_on_time_s`` and ``min_off_time_s`` (0 by default) hold the compressor to a minimum run and rest
 time. The :doc:`24-hour example </getting-started/first-dynamic-simulation>` runs one.
 
-The upper set point has to lie below the *cut-out*, the tank temperature at which the nameplate duty
-condenses at the refrigerant's limit ``T_cond_max`` (:doc:`/results/operating-limits`). The plate puts
-it 7.0 K below that limit: at 68.0 °C for the default R290 unit, which keeps its 60–65 °C, and at
-58.0 °C with R32, where the constructor lowers the set points to 53–58 °C and warns. At the cut-out
-the compressor stops even if ``min_on_time_s`` has not passed. The row is an ordinary one with
-``hp_stop_reason == "condensing_limit"``. A solar collector may heat the tank past the cut-out, up to
-its own storage limit.
+The refrigerant's condensing limit ``T_cond_max`` can end a charge before the upper set point
+(:doc:`/results/operating-limits`). The tank temperature at which the nameplate duty condenses at that
+limit is the *cut-out*. The plate puts it 7.0 K below the limit: at 68.0 °C for the default R290 unit,
+which keeps its 60–65 °C, and at 58.0 °C with R32. Above the cut-out a dynamic run charges on at a
+reduced duty (below). With R32 at 7 °C outdoor that takes the tank to 63.2 °C, so the constructor lowers
+the set points to 60–63.2 °C and warns. At the end of the charge the compressor stops even if
+``min_on_time_s`` has not passed. The row is an ordinary one with
+``hp_stop_reason == "condensing_limit"``. A solar collector may heat the tank further, up to its own
+storage limit.
 
 ``analyze_steady`` has no thermostat: against a tank warmer than the cut-out it returns the duty the
 limit leaves (``capacity_binding == "condensing_temperature"``), or the off state with
@@ -132,18 +134,16 @@ limit leaves (``capacity_binding == "condensing_temperature"``), or the off stat
 Charging past the cut-out at reduced duty
 -----------------------------------------
 
-An inverter unit does not stop at the cut-out: it slows its compressor and goes on. With
-``condensing_limit_control="reduce_duty"`` a dynamic run does the same. The duty falls as the tank
-warms, and the charge ends at the set point or where the limit leaves less than the smallest duty the
-compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C, instead of 58.0 °C with the
-default, ``"stop"``.
+At the cut-out an inverter unit slows its compressor and goes on, and a dynamic run does the same. The
+duty falls as the tank warms, and the charge ends at the set point or where the limit leaves less than
+the smallest duty the compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C.
+``condensing_limit_control="stop"`` ends the charge at the cut-out, 58.0 °C, as a fixed-speed unit does.
 
-Where another limit or the frost correction acts first, the reduced duty is *withheld*: the charge goes
-no further than the cut-out, and where it gets there ``reduced_duty_withheld`` names the reason. At the
-default outdoor humidity this is so with the default R290 in outdoor air from −13 °C down, and with R32
-in air up to 5 °C, except near 4 °C.
+Where another limit acts first, the reduced duty is *withheld*: the charge goes no further than the
+cut-out, and where it gets there ``reduced_duty_withheld`` names the reason. At the default outdoor
+humidity this is so with the default R290 in outdoor air from −13 °C down, and with R32 from 1 °C down.
 :ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge, the temperatures at
-which it is withheld, and what to weigh before choosing the option.
+which it is withheld, and what to keep in mind with either option.
 
 Steady state below the minimum capacity
 =======================================

@@ -83,8 +83,16 @@ which the off row gives in ``Q_min [W]``. How such a row reads, and why a dynami
 case, is the same as for the GSHPB (:ref:`boiler-steady-min-capacity`).
 
 Against a hot tank the largest duty is the one the :ref:`condensing limit <condensing-limit>` leaves. A
-unit that charges on at this duty (:ref:`Charging at the condensing limit <reduced-duty-charging>`) has
-its set points capped for one source temperature: that of ``Ts``, also when you pass a schedule.
+dynamic run charges on at this duty (:ref:`Charging at the condensing limit <reduced-duty-charging>`),
+and the constructor caps the set points at the end of that charge for one source temperature: that of
+``Ts``, also when you pass a schedule.
+
+With ``Ts`` at 5 °C or colder the freezing limit of the loop water withholds the reduced duty, and the
+cap is the *cut-out*, the tank temperature at which the nameplate duty meets the condensing limit. That
+cap holds in the whole run, so for warmer water in ``T_source_w_schedule`` give a ``Ts`` typical of it.
+The loop liquid is colder than the source water by the coil's approach. With ``Ts`` just above 5 °C, up
+to 5.6 °C with R290 and 5.9 °C with R32, the higher cap therefore stands although steps on water at
+``Ts`` are withheld, and the tank is held at the cut-out.
 
 Loop liquid and its freezing limit
 ==================================

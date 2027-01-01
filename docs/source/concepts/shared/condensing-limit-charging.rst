@@ -596,15 +596,21 @@ are, so the call for heat stands and is not met until the source changes.
    the rule assumes that a limit which leaves the knee, the middle and the stop alone leaves the
    stretch between them alone. A check of each step stands behind that assumption, so that no row
    is credited with heat its cycles did not deliver and no step under another limit is recorded as
-   reduced-duty charging: the cycles of a step on the limit -- one at the mean of its full-duty
-   stretch, one at the mean of its stretch on the limit and one at the hottest tank of that -- are read
-   as the three qualification cycles are. Each has to deliver the duty the events took there (the nameplate
-   duty, the limit's duty) to the same 0.1 %, and to name no limit but the condensing one in
-   ``capacity_binding``. Where the discharge limit or the pressure ratio is why one does not, the
-   charge ends at the hottest tank at which the cycle still does: that tank is found with further
-   cycles, to 1/64 K, and the row names the limit in ``hp_stop_reason``. A step for which there is no such
-   tank, or whose cycle fails for another reason, is withheld the same way as by the check, with
-   ``reduced_duty_withheld == "cycle"`` where the stretch itself had qualified.
+   reduced-duty charging: the two cycles of a step on the limit -- one at the mean of its full-duty
+   stretch and one at the mean of its stretch on the limit -- are read as the three qualification cycles
+   are. Each has to deliver the duty the events took there (the nameplate duty, the limit's duty) to
+   the same 0.1 %, and to name no limit but the condensing one in ``capacity_binding``.
+
+   A third cycle is solved at the hottest tank of the stretch on the limit, and asked about the discharge
+   limit and the pressure ratio only. Where one of these two keeps it or the cycle at the mean of the
+   stretch from its duty, the charge ends at the hottest tank at which the cycle still delivers: that tank
+   is found with further cycles, to 1/64 K, and the row names the limit in ``hp_stop_reason``. Any other
+   reason at the hottest tank ends nothing: the charge ends at the stop of the condensing limit, where
+   the smallest duty can already be refused for that limit itself.
+
+   A step for which there is no such tank, or whose cycle at a mean fails for another reason, is withheld
+   the same way as by the check, with ``reduced_duty_withheld == "cycle"`` where the stretch itself had
+   qualified.
 
    That goes for a full-duty cycle that fails outright too: whether the compressor runs in that
    step, and with which cycle, is then what ``"stop"`` resolves, with the same search for the tank at

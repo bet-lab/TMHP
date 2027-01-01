@@ -209,6 +209,10 @@ class DynamicState:
         Whether the compressor was holding the tank at a cut-out at the end
         of the previous step. Where the source is colder now and the cut-out
         with it, the hold goes on from the lower one: not another start.
+    operating_stop_hint : tuple, optional
+        Where the search for the tank temperature an operating limit ends a run
+        at starts: what it found last. It saves cycle solves. ``None``, as at
+        the start of a run, starts without one.
     subsystem_state : dict[str, dict]
         State the subsystems carry from one step to the next, keyed by
         subsystem name (e.g. ``{"stc": {"pump_on": True, ...}}`` for the
@@ -229,6 +233,7 @@ class DynamicState:
     hp_phase_age_s: float = math.inf
     subsystem_state: dict = field(default_factory=dict)  # dict[str, dict]
     hp_held_prev: bool = False
+    operating_stop_hint: tuple | None = None
 
 
 # ------------------------------------------------------------------
@@ -1517,7 +1522,11 @@ RUN_MEAN_TOL_K: float = 0.05
 """How far the mean tank temperature of a run may be from the one its cycle is solved at [K].
 
 Where a run ends at an operating stop, or its source follows it and it has less than the requested
-duty. Elsewhere the cycle is solved once, at the mean of the run with the requested duty."""
+duty. Elsewhere the cycle is solved once, at the mean of the run with the requested duty.
+
+A reduced duty is found to 1 % of the requested one, so it changes in steps of up to that, and on the two
+sides of one a long run can have means further apart than this. The cycle is then that of the hotter of two
+tank temperatures this close around the step; the run is colder than it."""
 
 #: Cycle solves that bring a cycle and the mean of its run together, at most.
 _RUN_MEAN_PASSES: int = 12
@@ -1670,7 +1679,7 @@ def resolve_step_operation(
     stop, the balance that closes it -- is solved for another run time, until
     the run it gives is the run it was solved for (:func:`match_run_time`). The
     cycle of such a step is solved at the mean tank temperature of that run, to
-    :data:`RUN_MEAN_TOL_K`.
+    :data:`RUN_MEAN_TOL_K`, or to a step in the duty, which is found to 1 %.
 
     **Reduced-duty charging** (``duty_line``, ``min_duty``,
     ``solve_cycle_at_duty``, ``rate_keys`` all given; a mixed tank). The
@@ -2075,7 +2084,11 @@ def _cycle_at_its_mean(
     and one colder than it. Repeating the run's mean alone can go back and forth
     between the two (a long step with a large draw: held at its stop with the
     heat of a cold tank, far below it with the heat of a hot one). Ends within
-    :data:`RUN_MEAN_TOL_K`, or with the first cycle that does not run.
+    :data:`RUN_MEAN_TOL_K`, with the first cycle that does not run, or where
+    the run jumps over the mean sought because the duty changes in steps: then
+    with the cycle of the hotter tank, no further from the jump than that, and
+    a run whose mean can be further below it (0.10 K measured, for a step of
+    50 W in an hour of run).
     """
     hotter: tuple[float, float] | None = None  # (temperature solved at, how much hotter the run is) ...
     colder: tuple[float, float, InStepRun, dict] | None = None  # ... and a run colder than its cycle
@@ -2169,7 +2182,7 @@ def match_run_time(
     def agrees(trial: SourceTrial, f: float) -> bool:
         """Whether the run leaves the source the cycle was solved for."""
         if not trial.runs:
-            return f <= _RUN_TIME_MIN or (longer is None and freezing(trial))
+            return f <= _RUN_TIME_MIN  # a shorter run leaves a warmer source, which may carry it
         assert trial.cycle is not None
         drop = source_drop_K(trial.cycle, f, trial.runs_for, trial.as_first_resolved)
         return -SOURCE_MATCH_TOL_K <= drop <= tolerance(trial)
@@ -2439,7 +2452,9 @@ def _resolve_duty_limited(
     tank for which the cycle still delivers this limit's duty. That is looked
     for where the cycle at the stretch's mean is held by one of them, and
     where the one at the stretch's hottest tank is, which is always asked: the
-    duty there is another one, so the cycle at the mean bounds nothing. A source that follows the run
+    duty there is another one, so the cycle at the mean bounds nothing. What
+    else a cycle there is refused for ends no charge: the stretch ends at the
+    condensing limit's own stop, as it does without that question. A source that follows the run
     (``source_drop_K``) has another such tank for every run time; the run time
     is then the one the step gives (:func:`match_run_time`).
     """

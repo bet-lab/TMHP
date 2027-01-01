@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import dataclasses
 import io
 import math
 import pickle
@@ -186,6 +187,33 @@ def test_a_boiler_with_a_stop_can_still_be_copied_and_pickled():
     _charge(m, 900, 50.0, -25.0)
     for twin in (copy.deepcopy(m), pickle.loads(pickle.dumps(m))):
         pd.testing.assert_frame_equal(_charge(twin, 900, 50.0, -25.0), _charge(m, 900, 50.0, -25.0), check_exact=True)
+
+
+def test_a_step_repeated_from_the_same_state_gives_the_same_row():
+    """A co-simulation master may take a step again. What an earlier one has found is in the state, not in the boiler.
+
+    The second of these steps ended 0.53 K below the first: the boiler kept the heat of the last stop, and
+    the run it was resolved from started there.
+    """
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, **BAND)
+    state = m.make_initial_state(51.0)
+    for draw, stops in ((7e-5, None), (2e-5, STOP_PRESSURE_RATIO_LIMIT), (0.0, STOP_PRESSURE_RATIO_LIMIT)):
+        inputs = dict(n=0, current_time_s=0.0, T_sup_w=15.0, T_sur=20.0, T0=-25.0, dV_mix_w_out=draw)
+        following, row = m.step(state, inputs, 3600.0)
+        assert row["hp_stop_reason"] == stops and following.operating_stop_hint is not None
+        m.step(following, {**inputs, "T0": -22.0}, 3600.0)  # another outdoor state in between
+        for again in (state, copy.deepcopy(state), pickle.loads(pickle.dumps(state))):
+            then, same = m.step(again, inputs, 3600.0)
+            assert then == following
+            pd.testing.assert_series_equal(pd.Series(same), pd.Series(row), check_exact=True)
+        state = following
+
+
+def test_a_second_run_of_a_boiler_is_the_first_again():
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, **BAND)
+    first = _charge(m, 3600, 51.0, -25.0, hours=3, draw=np.array([7e-5, 2e-5, 4e-5]))
+    again = _charge(m, 3600, 51.0, -25.0, hours=3, draw=np.array([7e-5, 2e-5, 4e-5]))
+    pd.testing.assert_frame_equal(again, first, check_exact=True)
 
 
 # ---------------------------------------------------------------------------
@@ -668,6 +696,28 @@ def test_a_cycle_is_solved_for_the_run_time_it_gives(binding, tolerance_K):
     assert run.runtime_fraction == pytest.approx(f, abs=2.0 * tolerance_K / DROP_K)
 
 
+@pytest.mark.parametrize("T_first", [54.0, 55.0, 56.0])
+def test_a_run_that_jumps_over_its_cycles_temperature_takes_the_hotter_tank(T_first):
+    """A reduced duty changes in steps, and an hour of run turns one of 50 W into 0.2 K of its mean.
+
+    No cycle is at the mean of its own run there. The one kept is that of the tank just above the step,
+    whose run is the colder one: the cycle then credits no heat of a colder tank.
+    """
+    step_at_C = 55.1525
+
+    def solve(tank_C):
+        q = 4200.0 if tank_C < step_at_C else 4150.0
+        return {"Q_ref_tank [W]": q, "hp_is_on": True, "failure_reason": "none"}
+
+    def events(q):
+        run = _follow(lambda T, f: 8000.0)[0]
+        return dataclasses.replace(run, T_on_mean_C=55.264 if q > 4175.0 else 55.053)
+
+    run, cycle, T_C = dc._cycle_at_its_mean(events, solve, T_first)
+    assert cycle["Q_ref_tank [W]"] == 4150.0 and run.T_on_mean_C == 55.053
+    assert step_at_C <= T_C <= step_at_C + dc.RUN_MEAN_TOL_K
+
+
 def test_a_cycle_that_delivers_its_request_is_solved_once():
     _, _, asked = _follow(lambda T, f: 8000.0)
     assert len(asked) == 1
@@ -748,6 +798,57 @@ def test_a_run_no_source_carries_is_off_at_its_freezing_limit_and_shortened_at_a
     # Nor one that the freezing limit holds to its duty: run for longer than that, it would pass the limit.
     trial, _ = _matched(given, 0.2, off="discharge_temp_above_max", binding="source_fluid_freezing")
     assert not trial.runs
+
+
+def test_a_run_time_refused_for_freezing_is_followed_by_a_shorter_one():
+    """The first run time asked about is not the only one: a shorter run leaves a warmer source, which carries it."""
+
+    def given(f):
+        return 0.058 if f < 0.1 else 0.0
+
+    trial, asked = _matched(given, 0.145, off="source_fluid_freezing")
+    assert trial.runs_for == 0.058 and trial.step == pytest.approx(0.058, abs=2e-3) and len(asked) <= 4
+    # Where the shortest is refused too, that one is the last asked about.
+    trial, asked = _matched(lambda f: 0.0, 0.145, off="source_fluid_freezing")
+    assert not trial.runs and asked == [0.145, dc._RUN_TIME_MIN]
+
+
+def test_a_stop_the_source_carries_for_a_short_run_only_is_reached():
+    """Refused for freezing from a tenth of the step on; for less, 2000 W up to 41 degC: 418 kJ, in 209 s."""
+    row = {"E_tot [W]": 1000.0, "hp_is_on": True, "failure_reason": "none", "capacity_binding": None}
+
+    def refusal(T_C, f):
+        return "source_fluid_freezing" if f >= 0.1 else PR_ABOVE_MAX if T_C > 41.0 else None
+
+    def solve(T_C, f):
+        why = refusal(T_C, f)
+        if why is None:
+            return {**row, "Q_ref_tank [W]": 2000.0, "pr_cmp [-]": 10.9, "T_ref_cmp_out [°C]": 90.0}
+        return {**row, "Q_ref_tank [W]": 0.0, "hp_is_on": False, "failure_reason": why}
+
+    C, T_start = 4.18e5, 273.15 + 40.0
+    run, cycle = dc.resolve_step_operation(
+        T_start_K=T_start,
+        call_start=True,
+        running_prev=True,
+        phase_age_s=0.0,
+        scheduled=True,
+        T_lower=45.0,
+        T_upper=50.0,
+        dt=3600.0,
+        C_curr=C,
+        C_next=C,
+        C_tank=C,
+        residual_free=lambda T_K: T_K - T_start,
+        solve_cycle=solve,
+        Q_request=8000.0,
+        operating_stop=OperatingStop().within(135.0, 11.0),
+        refusal_at=refusal,
+        source_drop_K=lambda cycle, solved_for, runs_for, first: DROP_K * (runs_for - solved_for),
+    )
+    assert cycle is not None and cycle["Q_ref_tank [W]"] == 2000.0
+    assert run.runtime_fraction * 3600.0 == pytest.approx(C / 2000.0, rel=1e-6)
+    assert run.limit_stop and run.limit_stop_reason == STOP_PRESSURE_RATIO_LIMIT
 
 
 def test_the_ground_loop_stays_at_its_freezing_limit_in_the_step_that_runs():

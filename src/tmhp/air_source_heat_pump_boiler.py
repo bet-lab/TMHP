@@ -1036,8 +1036,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         #: The stretch on the condensing limit of the step's outdoor state (:meth:`_charge_stretch`).
         self._charge_stretch_cache: tuple[tuple[float, float | None], float | None, str | None] | None = None
-        # Tank temperature the discharge or the pressure-ratio limit ends a run at, in the outdoor state last asked about.
-        self._operating_stop = OperatingStop()
+        #: Why no duty runs, by tank temperature, in the outdoor state and with the limits last asked about
+        #: (:meth:`_refusal_at`).
+        self._refusals: tuple[tuple, dict[float, str | None]] = ((), {})
         self.defrost = resolve_defrost(defrost)
         if not isinstance(outdoor_wet_coil, bool):
             raise ValueError(f"outdoor_wet_coil must be True or False, got {outdoor_wet_coil!r}")
@@ -2851,18 +2852,27 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     def _refusal_at(self, ctx: StepContext, T_tank_w: float) -> str | None:
         """Why no duty runs for a tank at ``T_tank_w`` [°C], ``None`` where one does.
 
-        What :meth:`_solve_cycle_at` would say, without closing on the largest duty that runs.
+        What :meth:`_solve_cycle_at` would say, without closing on the largest
+        duty that runs. The outdoor state decides it, and the answers are kept
+        for that state: a tank held at the stop asks about the same two
+        temperatures in every step.
         """
-        duty = self.hp_capacity
-        result = reduce_duty_within_envelope(
-            self,
-            self._solve_cycle_at_duty(ctx, T_tank_w, duty),
-            lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
-            duty,
-            bindings=_CAPACITY_BINDINGS,
-            any_duty=True,
-        )
-        return None if delivered_tank_heat(result) > 0.0 else limit_behind(result)
+        key = (float(ctx.T0), self._RH_out_step, self.T_dis_max, self.PR_cycle_max)
+        if self._refusals[0] != key:
+            self._refusals = (key, {})
+        refusals = self._refusals[1]
+        if T_tank_w not in refusals:
+            duty = self.hp_capacity
+            result = reduce_duty_within_envelope(
+                self,
+                self._solve_cycle_at_duty(ctx, T_tank_w, duty),
+                lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
+                duty,
+                bindings=_CAPACITY_BINDINGS,
+                any_duty=True,
+            )
+            refusals[T_tank_w] = None if delivered_tank_heat(result) > 0.0 else limit_behind(result)
+        return refusals[T_tank_w]
 
     def _restore_request(self, result: dict, Q_ref_tank: float) -> None:
         """Request keys of a row solved at another duty: the caller's request (in place)."""
@@ -3611,6 +3621,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 solve_cycle_at_duty=lambda T_C, q, _fraction: self._solve_cycle_on_limit(ctx, T_C, q),
                 rate_keys=self._RUNTIME_SCALED_KEYS,
             )
+        operating_stop = OperatingStop.from_hint(state.operating_stop_hint).within(self.T_dis_max, self.PR_cycle_max)
         run, cycle_result = resolve_step_operation(
             T_start_K=ctx.T_tank_w_K,
             call_start=call_start,
@@ -3632,9 +3643,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             min_on_time_s=self.min_on_time_s,
             min_off_time_s=self.min_off_time_s,
             T_limit_C=T_limit_C,
-            operating_stop=self._operating_stop.within(self.T_dis_max, self.PR_cycle_max).at_source(
-                (float(ctx.T0), self._RH_out_step)
-            ),
+            operating_stop=operating_stop,
             refusal_at=lambda T_C, _fraction: self._refusal_at(ctx, T_C),
             **on_limit,
         )
@@ -3725,6 +3734,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             hp_running_prev=run.running_end,
             hp_phase_age_s=run.phase_age_end_s,
             hp_held_prev=run.held,
+            operating_stop_hint=operating_stop.hint(),
             subsystem_state=collect_subsystem_state(state.subsystem_state, sub_states),
         )
         return new_state, r

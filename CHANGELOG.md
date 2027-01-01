@@ -248,15 +248,19 @@ The measurements behind a change are in its issue or pull request, not here.
 - A GSHPB held on the freezing limit of its loop no longer cools the loop below
   that limit ([#362](https://github.com/bet-lab/TMHP/issues/362)). The duty was
   found for the run time and the tank temperature of a run at the nameplate
-  duty, and the longer run at the smaller duty cooled the ground further. A step
-  now repeats its cycle until the ground and the tank temperature it was solved
-  for are those its run gives. With a single 40 m borehole and a limit of
-  −7.97 °C, four weeks of hourly steps brought the liquid to −8.17 °C; it now
-  stays within about 0.01 K of the limit. That run delivers 1.6 % less heat with
-  5.9 % less electricity, and steps of 3600 and 300 s now agree to 0.1 % in the
-  heat and 0.7 % in the electricity instead of 1.5 and 5.8 %. Other GSHPB steps whose duty is below the nameplate,
-  as at the speed limit of the compressor, change slightly for the same reason:
-  by 0.06 % of the electricity in one measured case.
+  duty, and the longer run at the smaller duty cooled the ground further. A
+  step now repeats its cycle until the ground and the tank temperature it was
+  solved for are those its run gives, the ground to 1/64 K and the tank to 0.05
+  K or to the 1 % to which a reduced duty is found (0.1 K in one measured
+  case). With a single 40 m borehole and a limit of −7.97 °C, four weeks of
+  hourly steps brought the liquid to −8.17 °C; it now stays within about 0.01 K
+  of the limit. That run delivers 1.6 % less heat with 5.9 % less electricity,
+  and steps of 3600 and 300 s now agree to 0.1 % in the heat and 0.7 % in the
+  electricity instead of 1.5 and 5.8 %. Other GSHPB steps whose duty is below
+  the nameplate change for the same reason, also where only the speed limit of
+  the compressor holds it: an hour at 70 rev/s on ground at −2 °C, from a tank
+  at 50 °C with 3.6 L/min drawn, takes 3.44 kWh instead of 3.51 kWh in one
+  step, and 3.45 kWh in steps of 60 s before and after the change.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

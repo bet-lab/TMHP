@@ -103,8 +103,10 @@ def limit_behind(cycle: Mapping[str, Any]) -> str:
 class OperatingStop:
     """Finds the hottest tank a boiler's cycle runs for, and remembers what the source state has shown.
 
-    A boiler keeps one and names the source state and its two limits before
-    each step (:meth:`at_source`).
+    A boiler keeps one for a run and names the source state and its two limits
+    before each step (:meth:`at_source`). One whose steps can be repeated makes
+    a new one in each, from the ``hint`` the step before left in the state
+    (:meth:`hint`).
     """
 
     def __init__(self) -> None:
@@ -116,6 +118,19 @@ class OperatingStop:
         self.last_duty_W = 0.0
         self._stretch: OperatingStop | None = None
         self._forget()
+
+    def hint(self) -> tuple:
+        """Where the next search starts, in plain values: for :meth:`from_hint`."""
+        return self._last, self._moved, self.last_duty_W, None if self._stretch is None else self._stretch.hint()
+
+    @classmethod
+    def from_hint(cls, hint: tuple | None) -> OperatingStop:
+        """A finder that knows nothing of any source state and starts where the one of ``hint`` would have."""
+        stop = cls()
+        if hint is not None:
+            stop._last, stop._moved, stop.last_duty_W, stretch = hint
+            stop._stretch = None if stretch is None else cls.from_hint(stretch)
+        return stop
 
     def _forget(self) -> None:
         self._runs_C = -math.inf

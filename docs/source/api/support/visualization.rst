@@ -31,10 +31,9 @@ Three figures, always drawn the same way, for recording a compressor map
 change or a catalogue calibration. Each is drawn in the dartwork-mpl
 ``scientific`` preset at the width of two journal columns (17 cm), whatever
 style the caller has set, and leaves the caller's ``rcParams`` as they were;
-every panel has its own tick labels. Every linear axis
-has an explicit ``(min, max, interval)`` with ticks at both ends (the log
-pressure-ratio axis is exempt), tick labels carry only the decimals the
-interval needs, percent is written ``(%)`` and units ``[unit]``, panel titles
+every panel has its own tick labels. Every axis
+has an explicit ``(min, max, interval)`` with ticks at both ends, tick labels
+carry only the decimals the interval needs, percent is written ``(%)`` and units ``[unit]``, panel titles
 name quantities in words, and each map row has its own upright colour bar
 right of its last panel that shows its two end values, with no triangular
 ends (values beyond the fixed levels take the end colours).

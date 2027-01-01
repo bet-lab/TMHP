@@ -223,7 +223,7 @@ moves the maps to another compressor (:doc:`/tutorials/calibrate-compressor` fit
    nameplate 15 kW in −15 °C air (113 rev/s). There the maps are followed as
    they are, and a steady row says ``efficiency_extrapolated``. Without calibration the defaults come
    close to the air-to-water catalogues of :doc:`/validation/index` on average (COP bias +1.7 %: low
-   where the coil frosts, high in warm, humid air).
+   at −15 °C outdoors, high from −10 to +16 °C).
 
 .. dropdown:: The rating points with 55 °C water, with R32
 

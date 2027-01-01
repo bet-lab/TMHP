@@ -15,6 +15,7 @@ from .compressor_efficiency import compression_work, discharge_enthalpy
 
 __all__ = [
     "calc_ref_state",
+    "compression_state",
     "create_lmtd_constraints",
     "find_ref_loop_optimal_operation",
     "props_si",

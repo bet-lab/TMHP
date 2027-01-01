@@ -161,8 +161,8 @@ The refrigerant cycle
   therefore follows the discharge temperatures of that compressor, not those of your machine.
 - **Discharge temperature held by the duty alone.** A point whose discharge gas would be above
   ``T_dis_max`` runs at a smaller duty or is off, where a real unit may cool its suction or inject liquid
-  or vapour. The limit binds on 17 of the 153 air-to-water catalogue points of the scored units, all R32:
-  6 are delivered short and 11 are off. None of them is scored
+  or vapour. The limit binds on 10 of the 153 air-to-water catalogue points of the scored units, all R32:
+  3 are delivered short and 7 are off. None of them is scored
   (:ref:`the limit against the catalogues <discharge-limit-against-catalogues>`). ``x_suction_min`` below
   1 lets the model cool the suction (:ref:`suction-cooling-option`), on maps fitted to dry suction and
   without evaluating whether the compressor tolerates it.

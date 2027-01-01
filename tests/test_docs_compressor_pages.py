@@ -159,13 +159,14 @@ def test_the_table_of_the_steps_agrees_with_the_curves() -> None:
 def test_the_refrigerants_that_reach_their_limit() -> None:
     page, chart = _page("discharge-limit"), _figure("discharge-steps")
     rows = {tuple(row[:3]): row[3:] for row in chart["table"]["rows"]}
-    mild, cold = sentence(
+    cold, mild = sentence(
         page,
-        "R32 reaches its limit at a tank of {} °C in air of 0 °C, and at a tank of {} °C in air of −15 °C. "
-        "R290, the default of the boilers, does not reach its limit here.",
+        "R32 reaches its limit at a tank of {} °C in air of −15 °C. In air of 0 °C its condensing limit lowers the duty "
+        "from a tank of {} °C. R290, the default of the boilers, does not reach its limit here.",
     )
-    quotes(mild, rows["R32", "0", "Dry"][2], "tank at which R32 reaches its limit at 0 °C")
-    quotes(cold, rows["R32", "−15", "Dry"][2], "tank at which R32 reaches its limit at −15 °C")
+    for cell, outdoor, held in ((cold, "−15", "discharge temperature"), (mild, "0", "condensing temperature")):
+        assert rows["R32", outdoor, "Dry"][3] == held, outdoor
+        quotes(cell, rows["R32", outdoor, "Dry"][2], f"tank at which the duty of R32 starts to fall at {outdoor} °C")
     assert all("discharge" not in (row[3] or "") for (name, *_), row in rows.items() if name == "R290")
     assert all(
         row[0] is None and row[1] is None

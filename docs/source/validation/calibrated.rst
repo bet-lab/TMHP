@@ -26,91 +26,91 @@ builds. It writes the records, a summary and the fixed figures of
       - Largest
     * - WH-MXC09J3E8
       - 15/15
-      - 0.819
-      - 6.52 → 5.56
-      - 6.17
-      - −4.84 → −0.03
-      - 12.5 → 12.3
+      - 0.855
+      - 6.70 → 5.59
+      - 7.49
+      - −5.06 → −1.28
+      - 12.9 → 11.0
     * - WH-MXC12J9E8
       - 15/15
-      - 1.073
-      - 5.24 → 5.21
-      - 5.70
-      - +1.70 → −0.10
-      - 18.1 → 16.0
+      - 1.036
+      - 5.26 → 5.00
+      - 5.04
+      - +2.00 → +1.10
+      - 18.3 → 17.2
     * - WH-MXC16J9E8
-      - 14/15
-      - 1.468
-      - 11.33 → 4.31
-      - 4.49
-      - +11.33 → +0.04
-      - 21.5 → 8.3
+      - 13/15
+      - 1.558
+      - 12.18 → 4.15
+      - 4.77
+      - +12.18 → −1.13
+      - 21.8 → 8.9
     * - WH-UQ09HE8
       - 15/15
-      - 0.909
-      - 3.59 → 3.39
-      - 3.67
-      - −2.32 → +0.04
-      - 8.9 → 9.5
+      - 0.888
+      - 3.86 → 3.44
+      - 4.11
+      - −2.86 → +0.05
+      - 9.7 → 9.8
     * - WH-UQ12HE8
       - 15/15
-      - 1.064
-      - 4.50 → 4.16
-      - 4.23
-      - +1.21 → −0.35
-      - 11.0 → 9.1
+      - 1.125
+      - 4.52 → 4.01
+      - 4.78
+      - +1.40 → −1.57
+      - 11.1 → 8.9
     * - WH-UQ16HE8
       - 18/18
-      - 1.270
-      - 8.85 → 7.60
-      - 7.73
-      - +6.03 → −0.57
-      - 21.9 → 13.9
+      - 1.345
+      - 8.89 → 7.07
+      - 7.58
+      - +7.28 → −1.12
+      - 22.9 → 13.1
     * - WH-WXG09ME8
       - 15/15
-      - 0.825
-      - 8.89 → 7.57
-      - 7.88
-      - −4.84 → −0.15
-      - 15.9 → 21.6
+      - 0.715
+      - 9.37 → 7.68
+      - 8.50
+      - −5.50 → +2.41
+      - 15.7 → 25.1
     * - WH-WXG12ME8
       - 15/15
-      - 0.939
-      - 3.99 → 3.67
-      - 3.62
-      - −1.71 → −0.19
-      - 10.9 → 9.6
+      - 0.929
+      - 4.13 → 3.71
+      - 3.72
+      - −1.93 → −0.15
+      - 11.0 → 9.5
     * - WH-WXG16ME8
       - 12/15
-      - 1.220
-      - 4.94 → 4.34
-      - 4.98
-      - +4.78 → −0.31
-      - 19.2 → 13.2
+      - 1.107
+      - 5.06 → 3.81
+      - 3.98
+      - +4.94 → +2.37
+      - 19.2 → 16.2
     * - Samsung EHS Mono HT Quiet R32 14 kW
       - 10/15
-      - 0.937
-      - 3.04 → 3.21
-      - 3.54
-      - −1.77 → −0.04
-      - 10.2 → 8.4
+      - 1.018
+      - 3.07 → 3.05
+      - 3.80
+      - −1.31 → −1.80
+      - 9.8 → 10.4
 
-The mean absolute error of the ten units falls from 6.09 to 4.90 % on average. At
-rows held out of the fit, each predicted with the factor fitted to the other
-four fifths of its table, it is 5.20 %. The fit makes the squared error small, not
-the mean absolute one: for the Samsung unit the mean absolute error rises, from
-3.04 to 3.21 %.
+The mean absolute error of the ten units falls from 6.30 to 4.75 % on average. It
+rises for no unit, since it is the error the fit makes small. At rows held out,
+each predicted with the factor fitted to all other rows of its table, it is
+5.38 %. There it is larger than with the default maps on four units: WH-MXC09J3E8,
+WH-UQ09HE8, WH-UQ12HE8 and the Samsung unit.
 
-One factor moves all rows of a unit in the same direction. Of the 144 rows
-fitted, 84 end closer to the catalogue, by 4.1 percentage points on average, and
-60 further off, by 2.8 on average and 6.9 at most. The rows more than 10 % off
-fall from 32 to 13.
+One factor moves all rows of a unit in the same direction. Of the 143 rows
+fitted, 90 end closer to the catalogue, by 4.3 percentage points on average, and
+53 further off, by 3.2 on average and 11.8 at most. The rows more than 10 % off
+fall from 33 to 12.
 
-Nine of the 153 rows are left out. Eight have no result on the default maps, as
+Ten of the 153 rows are left out. Eight have no result on the default maps, as
 in the parity tables: their published capacity is above the ceiling of the model.
-The ninth is the A−15/W60 row of WH-MXC16J9E8, which the default maps solve and
-the calibrated ones do not: at ``k_ov`` 1.50, the first value fitted, the model
-falls short of its capacity (``capacity_short``).
+The other two are the A−15/W55 and A−15/W60 rows of WH-MXC16J9E8, which the
+default maps solve: at ``k_ov`` 1.558, the first value fitted, the model falls
+short of their capacity (``capacity_short``).
 
 The ASHP (air-to-air) catalogues are not calibrated here: the harness has no
 calibration adapter for them.
@@ -118,119 +118,51 @@ calibration adapter for them.
 
 .. _validation-calibrated-method:
 
-Choices behind the fit
-======================
+Check with the full cycle
+=========================
 
-The fit solves every row with the full cycle at three values of ``k_ov`` and reads
-the COP at any other value from the curve through them
-(:ref:`calibration-cop-curve`). ``validation/calibration/method.py`` solves the
-rows of the same ten catalogues at 37 values of ``k_ov``, repeats the fits from
-other start values, and compares the errors a fit can make small. It writes the
-COPs, the fits and both tables to ``validation/results/calibration_method/``.
+The fit computes the COP at other values of ``k_ov`` from one full cycle per row
+(:ref:`calibration-cop-curve`). ``validation/calibration/method.py`` checks this
+without the short cut. It solves the rows of the same ten catalogues with the full
+cycle at 16 values of ``k_ov`` from 0.5 to 2 and searches the ``k_ov`` with the
+smallest error in these COPs, straight lines between them. The COPs computed from
+the cycle at 1 differ from these by 0.4 % on average and 3.5 % at most. The fit
+solves the cycle again at the ``k_ov`` it finds, so the search ends at the ``k_ov``
+of the table above within 0.002 on every unit.
 
-Start values
-------------
+The same search compares two errors a fit can make small: the mean absolute COP
+error in % of the catalogue's COP (MAPE), which the fit uses, and the root mean
+square of the COP difference (RMSE). The last column is the standard deviation of
+``k_ov`` when each row in turn is left out, in % of ``k_ov``.
 
-The fit starts from 0.7, 1 and 1.3. The table repeats the ten fits from other
-values: the rows fitted, and the largest change of a unit's ``k_ov`` from the one
-the library finds. The last two columns are the difference between the curve
-through the three start values and the full cycle, in % of the COP, at 15 values
-of ``k_ov`` from 0.59 to 1.70.
-
-.. list-table:: The fit from other start values
-    :name: validation-calibrated-start-values
-    :header-rows: 1
-    :widths: 22 15 25 19 19
-
-    * - Start values
-      - Rows fitted
-      - Largest change of ``k_ov`` [%]
-      - Curve, mean [%]
-      - Curve, largest [%]
-    * - 0.9, 1, 1.1
-      - 144
-      - 0.04
-      - 0.028
-      - 2.33
-    * - 0.8, 1, 1.2
-      - 144
-      - 0.02
-      - 0.022
-      - 1.19
-    * - 0.7, 1, 1.3
-      - 144
-      - –
-      - 0.015
-      - 0.65
-    * - 0.65, 1, 1.35
-      - 144
-      - 0.02
-      - 0.014
-      - 0.55
-    * - 0.6, 1, 1.4
-      - 143
-      - 1.42
-      - 0.014
-      - 0.48
-    * - 0.5, 1, 1.5
-      - 142
-      - 4.15
-      - 0.018
-      - 0.33
-
-The start values do not decide the result. The fit solves every row again at the
-``k_ov`` it finds, and for steps up to 0.35 either side of 1 it ends within 0.07 %
-of the same one. From 1.4 on the model falls short of the capacity of the A−15/W60
-row of WH-MXC09J3E8, and from 1.45 on also of that of WH-MXC12J9E8: the row drops
-out of the fit, and ``k_ov`` changes with the rows.
-
-Measure of the error
---------------------
-
-The fit makes the sum of squared ``ln(COP_model / COP_catalogue)`` small. The table
-gives the mean absolute COP error with other measures, as means of the ten units:
-at the rows fitted and at rows held out (ten random splits into five parts). The
-last column is the change of ``k_ov`` from the value the logarithm gives.
-
-.. list-table:: The fit with other measures of the error
+.. list-table:: Fits to the COPs of the full cycle, means of the ten units
     :name: validation-calibrated-measures
     :header-rows: 1
-    :widths: 36 14 14 36
+    :widths: 25 25 25 25
 
-    * - Measure made small
-      - Rows fitted [%]
-      - Rows held out [%]
-      - Change of ``k_ov``, mean (range) [%]
-    * - ln(COP ratio), squared
-      - 4.94
-      - 5.39
-      - –
-    * - Relative COP error, squared
-      - 4.94
-      - 5.39
-      - +2.3 (+1.0 to +5.6)
-    * - Relative COP error, absolute
-      - 4.81
-      - 5.55
-      - −0.1 (−10.2 to +6.0)
-    * - COP difference, squared
-      - 5.31
-      - 5.72
-      - +9.6 (+0.9 to +24.6)
-    * - Relative power error, squared
-      - 4.97
-      - 5.42
-      - −2.2 (−5.1 to −1.0)
+    * - Error made small
+      - MAPE, rows fitted [%]
+      - MAPE, rows held out [%]
+      - Spread of ``k_ov`` [%]
+    * - MAPE
+      - 4.75
+      - 5.58
+      - 3.4
+    * - RMSE
+      - 5.26
+      - 5.61
+      - 1.8
 
-A model COP of twice the catalogue's has a relative error of +100 %, one of half
-the catalogue's −50 %. For the electric power it is the other way round, since at a
-given capacity the power is the capacity over the COP. The logarithm gives both the
-same size, +0.69 and −0.69, for the COP and for the power, so both give the same
-``k_ov``. The squared relative errors do not: on every unit that of the COP gives a
-larger ``k_ov`` than the logarithm, and that of the power a smaller one. A fit to
-relative errors favours predictions that are too low, and one to the logarithm of
-the ratio does not (`Tofallis, 2015 <https://doi.org/10.1057/jors.2014.103>`_). The
-squared COP difference counts rows of high COP more and leaves the largest error.
+Both predict the rows held out equally well. The fit uses the MAPE because it is
+the error these pages report, it counts a deviation in % the same at a low and at
+a high COP, and it cannot end above that of the default maps; with the RMSE it
+does on three of the ten units. Its drawback is that ``k_ov`` depends more on single
+rows. The spread is largest, 12 %, for WH-WXG09ME8: from 0.68 to 0.84 its MAPE
+changes by less than 0.2 percentage points. The errors of the rows held out,
+5.58 % here and 5.38 % in the table above, differ mainly on this unit.
+
+The COPs and the fits of every unit are in
+``validation/results/calibration_method/``.
 
 
 Citations

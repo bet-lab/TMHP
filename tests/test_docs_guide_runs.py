@@ -186,8 +186,6 @@ def _calibration_example(outdoor: float, k_ov: float) -> dict[str, Any]:
 @pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
 def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
     """What the guide says 1 kg of refrigerant takes and gives is the model's result at that operating point."""
-    from tmhp.compressor_calibration import START_VALUES
-
     page = _page("calibrate-compressor")
     result = _calibration_example(7, 1.0)
     compressor, fan, heat = (
@@ -218,16 +216,18 @@ def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
     assert outdoor_air + reaches * compressor == pytest.approx(heat, rel=1e-3)
     (share,) = sentence(page, "Of the compressor's electricity {} reaches the refrigerant")
     quotes(share, reaches, "1 - f_loss")
-    (constant,) = sentence(page, "With both divided by {} it reads")
-    quotes(constant, ideal + fan, "electricity at k_ov = 0")
+    ((heat_0, heat_1, power_0, power_1),) = re.findall(
+        r"\\frac\{([\d.]+) \+ ([\d.]+)\\,k_\{ov\}\}\{([\d.]+) \+ ([\d.]+)\\,k_\{ov\}\}", page
+    )
+    assert shown["**Heat to the water**"][1] == f"**{heat_0} + {heat_1}** ``k_ov``"
+    assert shown["**Electricity**"][1] == f"**{power_0} + {power_1}** ``k_ov``"
 
-    # "The temperatures of the cycle also move a little with k_ov"
+    # "They move a little with k_ov: here the evaporating temperature rises from 0.9 to 1.3 °C between 0.7 and 1.3."
     coldest, warmest, low, high = sentence(
         page, "the evaporating temperature rises from {} to {} °C between {} and {}."
     )
-    for temperature, k_ov, factor in ((coldest, low, START_VALUES[0]), (warmest, high, START_VALUES[2])):
-        quotes(k_ov, factor, "start value")
-        quotes(temperature, _calibration_example(7, factor)["T_ref_evap_sat [°C]"], f"evaporating at {factor}")
+    for temperature, k_ov in ((coldest, low), (warmest, high)):
+        quotes(temperature, _calibration_example(7, float(k_ov))["T_ref_evap_sat [°C]"], f"evaporating at {k_ov}")
 
     # The efficiency of this cycle, in the words of "What the factor changes".
     efficiency, inverse, ratio, additional = sentence(
@@ -246,37 +246,34 @@ def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
     quotes(lowered, 1.0 / (1.0 + float(factor) * extra / ideal), "scaled eta_ov")
 
 
-@pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
 def test_the_calibration_guide_describes_the_curves_it_draws() -> None:
-    """The COPs and the gaps between curve and full cycle in the alt text are those drawn, the caption and the first
-    step name the values the curves go through, and the gap at −7 °C begins where the model lowers the superheat."""
-    from tmhp.compressor_calibration import START_VALUES
-
+    """The COPs and the gaps between curve and full cycle in the alt text are those drawn."""
     page = _page("calibrate-compressor")
-    named = re.findall(r"at ``k_ov`` = ([\d.]*\d), ([\d.]*\d) and ([\d.]*\d)", flat(page))
-    assert named == [tuple(f"{k:g}" for k in START_VALUES)] * 2
-    alt = _alt(page, "cop-by-k-ov")
-    rows = {(row[0], row[1]): row[2:] for row in _chart("cop-by-k-ov")["table"]["rows"]}
-    first, k_first, last, k_last, off_1, k_1, off_2, k_2 = sentence(
-        alt,
-        "At 7 °C it falls from {} at k_ov {} to {} at {}. The full cycles the curves do not use lie on them, except two "
-        "at −7 °C, which lie above: by {} % at {}, by {} % at {}.",
+    first, k_first, last, k_last, near, warm_1, warm_2, far, cold = sentence(
+        _alt(page, "cop-by-k-ov"),
+        "At 7 °C it falls from {} at k_ov {} to {} at {}. The full cycles lie within {} % of the curves at {} and {} °C "
+        "and within {} % at {} °C.",
     )
-    assert "at three outdoor temperatures" in alt and {name for name, _ in rows} == {"−7 °C", "7 °C", "25 °C"}
+    rows = {(row[0], row[1]): row[2:] for row in _chart("cop-by-k-ov")["table"]["rows"]}
+    assert "at three outdoor temperatures" in _alt(page, "cop-by-k-ov")
+    assert {name for name, _ in rows} == {f"{outdoor} °C" for outdoor in (warm_1, warm_2, cold)}
     quotes(first, rows["7 °C", float(k_first)][0], "first COP")
     quotes(last, rows["7 °C", float(k_last)][0], "last COP")
-    gaps = {key: off for key, (full, curve, off) in rows.items()}
     for key, (full, curve, off) in rows.items():
         assert off == pytest.approx(100.0 * (curve / full - 1.0), abs=0.05), key
-    for figure, k_ov in ((off_1, k_1), (off_2, k_2)):
-        quotes(figure, -gaps.pop(("−7 °C", float(k_ov))), f"gap at {k_ov}")
-    assert max(abs(gap) for gap in gaps.values()) < 0.1  # "lie on them"
+        assert abs(off) < 0.01 or key[1] != 1.0, key  # the cycle the curve is computed from
+    for bound, outdoors in ((near, (warm_1, warm_2)), (far, (cold,))):
+        largest = max(abs(off) for (name, _), (_, _, off) in rows.items() if name[:-3] in outdoors)
+        assert 0.9 * float(bound) < largest <= float(bound), outdoors
 
-    # "At −7 °C the discharge gas reaches its limit at a k_ov of about 1.4, and the model lowers the superheat"
-    (limit,) = sentence(page, "At −7 °C the discharge gas reaches its limit at a ``k_ov`` of about {}, and the model")
-    before, after = (_calibration_example(-7, float(limit) + step) for step in (-0.05, 0.05))
-    assert not before["discharge_control"] and after["discharge_control"]
-    assert after["dT_ref_superheat [K]"] < before["dT_ref_superheat [K]"] == 5.0
+
+def test_the_calibration_guide_names_the_range_of_the_factor() -> None:
+    """Both places that give the range of ``k_ov`` give the limits of the search."""
+    from tmhp.compressor_calibration import K_OV_LIMITS
+
+    page = _page("calibrate-compressor")
+    for template in ("at each ``k_ov`` from {} to {} in steps of 0.001.", "a limit of its range, {} to {}:"):
+        assert tuple(float(k_ov) for k_ov in sentence(page, template)) == K_OV_LIMITS, template
 
 
 def test_the_months_of_the_example_file_are_the_ones_drawn_and_described() -> None:

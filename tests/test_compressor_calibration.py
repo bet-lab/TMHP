@@ -3,7 +3,8 @@
 Two kinds of catalogue are used. One is solved by a boiler whose ``k_ov`` is known, so the fit has to give that
 number back. The other belongs to :class:`Lines`, a machine whose COP is a formula of ``k_ov``: it needs no cycle,
 so a test can choose where a row has no result and what the fit then does. The committed calibrations of the ten
-validation catalogues are checked at the end, the choices behind the fit in ``test_calibration_method_study.py``.
+validation catalogues are checked at the end, and against a search with the full cycle alone in
+``test_calibration_method_study.py``.
 """
 
 from __future__ import annotations
@@ -508,20 +509,18 @@ def test_the_calibrated_page_prints_the_committed_calibrations() -> None:
     text = flat(page)
     assert (
         f"The mean absolute error of the ten units falls from {summary.default_mape_pct.mean():.2f} to "
-        f"{summary.cal_mape_pct.mean():.2f} % on average. At rows held out of the fit, each predicted with the factor "
-        f"fitted to the other four fifths of its table, it is {summary.held_out_mape_pct.mean():.2f} %."
+        f"{summary.cal_mape_pct.mean():.2f} % on average. It rises for no unit, since it is the error the fit makes "
+        "small. At rows held out, each predicted with the factor fitted to all other rows of its table, it is "
+        f"{summary.held_out_mape_pct.mean():.2f} %."
     ) in text
-    # "for the Samsung unit the mean absolute error rises": that unit alone, and its squared error falls
-    (raised,) = summary.index[summary.cal_mape_pct > summary.default_mape_pct]
-    r = summary.loc[raised]
-    assert raised.startswith("Samsung")
-    assert f"the mean absolute error rises, from {r.default_mape_pct:.2f} to {r.cal_mape_pct:.2f} %." in text
-    points = {unit: study.read(slug).points for unit, slug in summary["slug"].items()}
-    for unit, rows in points.items():
-        rows = rows[rows["fitted"].astype(bool)]
-        before, after = (np.sum(np.log(rows[name] / rows["cop"]) ** 2) for name in ("cop_default", "cop_cal"))
-        assert after < before, unit
+    assert (summary.cal_mape_pct < summary.default_mape_pct).all()
+    *panasonic, samsung = summary.index[summary.held_out_mape_pct > summary.default_mape_pct]
+    assert len(panasonic) == 3 and samsung.startswith("Samsung")
+    assert (
+        f"There it is larger than with the default maps on four units: {', '.join(panasonic)} and the Samsung unit."
+    ) in text
 
+    points = {unit: study.read(slug).points for unit, slug in summary["slug"].items()}
     everything = pd.concat(points)
     fitted = everything[everything["fitted"].astype(bool)]
     before, after = (100.0 * fitted[f"error_{which}"].abs() for which in ("default", "cal"))
@@ -534,15 +533,16 @@ def test_the_calibrated_page_prints_the_committed_calibrations() -> None:
         f"{(after > 10).sum()}."
     ) in text
 
-    # The rows left out: eight above the ceiling of the default maps, one that only the calibrated maps lose.
+    # The rows left out: eight above the ceiling of the default maps, two that only the calibrated maps lose.
     left_out = [(unit, e) for unit, slug in summary["slug"].items() for e in study.read(slug).excluded]
-    at_default = [e for _, e in left_out if e["k_ov"] == 1.0]
-    ((unit, lost),) = [(unit, e) for unit, e in left_out if e["k_ov"] != 1.0]
+    lost = [(unit, e) for unit, e in left_out if e["k_ov"] != 1.0]
     assert {e["reason"] for _, e in left_out} == {"capacity_short"}
-    assert (len(left_out), len(at_default)) == (9, 8)
-    assert f"Nine of the {len(everything)} rows are left out. Eight have no result on the default maps" in text
-    row, first = points[unit].iloc[lost["row"]], study.read(summary.loc[unit, "slug"]).passes[0]
-    assert bool(row["feasible_default"]) and not row["feasible_cal"] and lost["k_ov"] == first
-    condition = f"A{row['T0']:.0f}/W{row['T_w_out']:.0f}".replace("-", "−")
-    assert f"The ninth is the {condition} row of {unit}, which the default maps solve" in text
-    assert f"at ``k_ov`` {first:.2f}, the first value fitted, the model falls short" in text
+    assert (len(left_out), len(lost), len({unit for unit, _ in lost})) == (10, 2, 1)
+    assert f"Ten of the {len(everything)} rows are left out. Eight have no result on the default maps" in text
+    unit, first = lost[0][0], study.read(summary.loc[lost[0][0], "slug"]).passes[1]
+    rows = points[unit].loc[[e["row"] for _, e in lost]]
+    assert rows["feasible_default"].all() and not rows["feasible_cal"].any()
+    assert [e["k_ov"] for _, e in lost] == [first, first]
+    conditions = " and ".join(f"A{row.T0:.0f}/W{row.T_w_out:.0f}".replace("-", "−") for row in rows.itertuples())
+    assert f"The other two are the {conditions} rows of {unit}, which the default maps solve" in text
+    assert f"at ``k_ov`` {first:.3f}, the first value fitted, the model falls short of their capacity" in text

@@ -141,7 +141,7 @@ Each map is fitted to the 134 points by least squares. The equation of
 
 Errors are in units of efficiency. A test condition is one pair of evaporating
 and condensing temperatures; there are 27, all but one measured at five speeds.
-For the error at a left-out condition the constants are fitted without one
+For the error at a left-out condition the maps are fitted without one
 condition and judged at it, for each condition in turn.
 
 The data

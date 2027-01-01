@@ -11,6 +11,8 @@ from typing import Any
 import pytest
 from scripts.data._common import run_page
 
+import tmhp
+
 from ._docs_figures import flat, quotes, sentence, table
 from .test_docs_examples import REPO_ROOT
 
@@ -49,9 +51,19 @@ def test_the_day_of_the_two_room_units_is_the_one_drawn_and_described() -> None:
     model = [air[power][0], air[power][13], ground[power][0], ground[power][5], ground[loop][0], ground[loop][5]]
     for figure, number in zip(figures, model, strict=True):
         quotes(figure, number, "caption of the day")
-    # What the text says about the shape: a steady ASHP, a GSHP that loses its lead by the sixth hour of heating.
+    # What the text says about the shape: a steady ASHP, a GSHP that takes more in heating, ever more as its loop cools,
+    # and less in cooling.
     assert air[power][:6].max() - air[power][:6].min() < 1 and air[power][13:18].max() - air[power][13:18].min() < 1
-    assert ground[power][0] < air[power][0] and ground[power][5] > air[power][5]
+    assert ground[power][0] > air[power][0] and ground[power][:6].is_monotonic_increasing
+    assert (ground[power][13:18] < air[power][13:18]).all()
+    # "Their compressors run below 30 rev/s": outside the data of the maps for both units, by speed.
+    for unit, duty, outdoor, room in (
+        (unit, *state)
+        for unit in (tmhp.AirSourceHeatPump(), tmhp.GroundSourceHeatPump(Ts=16.0))
+        for state in ((-2000, 7.0, 20.0), (2000, 32.0, 26.0))
+    ):
+        row = unit.analyze_steady(Q_r_iu=duty, T0=outdoor, T_a_room=room)
+        assert row["cmp_rpm [rpm]"] / 60 < 30 and row["efficiency_extrapolated"]
     assert ground[loop][:6].is_monotonic_decreasing and ground[loop][6:13].is_monotonic_increasing
     assert ground[loop][13:18].is_monotonic_increasing
 

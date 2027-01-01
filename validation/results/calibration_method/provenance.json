@@ -42,7 +42,7 @@
   "validation/results/calibration_method/error_measures.csv"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "29fc387af01c94ae0e9b6fadb1eb062f8a69332d",
+ "git_head": "2d079c927ff714fcbb86686ee2afdb2a9147e29e",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -52,10 +52,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "a8369722cc81265731e2c62e34606a56b6274e5e",
+ "src_tmhp_tree": "c7c4ce3bafbacdac2feb4c2ff9abf733f5b55c3e",
  "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
  "python": "3.12.3",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2027-01-01T08:36:05+00:00"
+ "run_at": "2027-01-01T08:47:49+00:00"
 }

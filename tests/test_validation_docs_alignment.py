@@ -1336,6 +1336,14 @@ def test_scope_page_gives_the_error_of_each_air_source_family(points: pd.DataFra
         mape, bias, *_ = _stats(rows)
         cells = [cell.strip() for cell in re.sub(r"\s+", " ", _list_table_row(text, label)).split(" - ")[1:]]
         assert cells == [str(rows.slug.nunique()), f"{_signed(bias)} %".replace("-", "−"), f"{mape:.1f} %"], label
+    ashpb = points[_ashpb(points)]
+    cold, mild = (_signed(_stats(ashpb[ashpb.t_source_C == air])[1]).replace("-", "−") for air in (-15.0, 7.0))
+    assert (f"The mean error of the ASHPB points is {cold} % at −15 °C outdoors and {mild} % at 7 °C") in re.sub(
+        r"\s+", " ", text
+    )
+    daikin = points[_daikin(points)]
+    cooling, heating = (_stats(daikin[daikin["mode"] == mode])[1] for mode in ("cooling", "heating"))
+    assert cooling < heating and "an ASHP comes out lower in cooling than in heating" in re.sub(r"\s+", " ", text)
 
 
 def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.DataFrame) -> None:
@@ -1384,15 +1392,16 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
         ], (catalog.name, cells)
     assert len(within) == 3 and outside == []
     assert "With the defaults all three points are within it" in flat
-    assert "WH-UQ09HE8 is the closest to the tolerance, and the gate is met as it is written" in flat
+    nearest = max(zip(map(abs, differences), within, strict=True))[1]
+    assert f"{nearest} is the closest to the tolerance, and the gate is met as it is written" in flat
     assert "All three deliver the published duty below the 120 rev/s ceiling" in flat
     assert "``efficiency_extrapolated`` is false at each" in flat
     top_pr, top_t = max(MAP_DOMAIN["hull_PR_Te"])
     assert f"reach a pressure ratio of {top_pr:.2f} at an evaporating temperature of −{abs(top_t):.0f} °C" in flat
-    below = sorted(-100 * d for d in differences)
+    largest = 100 * max(map(abs, differences))
     assert (
-        f"gives three machines with a single-stage compressor a COP {below[0]:.0f} to {below[-1]:.0f} % below their "
-        "catalogues"
+        "At −7 °C outdoors and 55 °C leaving water, the model gives three machines with a single-stage compressor a COP "
+        f"within {largest:.1f} % of their catalogues"
     ) in flat
 
     injection = gate["reported"]["vapour_injection"]["catalogue_points"]
@@ -1405,23 +1414,15 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
         shortfalls.setdefault(size, []).append(-100 * (row.cop_pred / row.cop_target - 1))
     for size, (w55, w65) in by_unit.items():
         assert f"{w55} and {w65} % at {size}" in flat, (size, w55, w65)
-    # Since the frost correction at the evaporating temperature (#280) the 16 kW machine is no longer
-    # under-predicted, and with the rating-point LMTD defaults (#311) it runs above its catalogue at both points:
-    # "the 9 and 12 kW units below and the 16 kW one up to 1.0 % above".
-    assert min(shortfalls["9 kW"] + shortfalls["12 kW"]) > 0
-    assert max(shortfalls["16 kW"]) < 0
-    above = -min(shortfalls["16 kW"])
-    deepest = max(max(s) for s in shortfalls.values())
-    assert deepest == max(shortfalls["9 kW"])
+    # Every machine with injection is under-predicted at both points, the smallest the most.
+    deepest, least = (pick(x for s in shortfalls.values() for x in s) for pick in (max, min))
+    assert deepest == max(shortfalls["9 kW"]) and least == min(shortfalls["16 kW"]) > 0
     assert (
-        f"a machine with injection runs from {deepest:.0f} % below its catalogue (9 kW) to {above:.1f} % above it "
-        "(16 kW) at these points"
+        f"a machine with injection runs from {deepest:.1f} % (9 kW) to {least:.1f} % (16 kW) below its catalogue there "
+        "and at 65 °C leaving water"
     ) in flat
     refused = re.sub(r"\s+", " ", text[text.index("Refused: outside the models") :])
-    assert (
-        f"run up to {deepest:.0f} % below their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below "
-        f"and the 16 kW one up to {above:.1f} % above"
-    ) in refused
+    assert f"run {least:.1f} to {deepest:.1f} % below their catalogues at A−7/W55 and A−7/W65" in refused
 
     ashpb = points[_ashpb(points)]
     single = ashpb[~_injected(ashpb)]

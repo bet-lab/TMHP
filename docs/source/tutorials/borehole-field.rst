@@ -239,7 +239,7 @@ fields for four weeks: the default 200 m borehole, one of 100 m and one of
     * - COP [-]
       - 2.66
       - 2.45
-      - 2.22
+      - 2.21
 
 The tank gets the same heat from every field, because the thermostat charges it at
 ``hp_capacity`` whatever the ground gives. The field changes the electricity:

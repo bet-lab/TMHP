@@ -25,9 +25,10 @@ threshold chosen here:
 The compressor under test
 -------------------------
 The trajectories and the catalogue parity are run with TMHP's defaults
-(``compressor_efficiency.COEFFICIENT_VERSION``): the maps of one R290 scroll
-in the pressure ratio, the speed and the evaporating temperature (#217,
-#218). Until #274 the module also ran an ablation of other compressor
+(``compressor_efficiency.COEFFICIENT_VERSION``): the maps of one R290 scroll,
+``eta_v`` and ``f_loss`` in the pressure ratio and the speed, ``eta_ov`` in
+the speed, the discharge pressure and the isentropic work of 1 m3 of suction
+gas (#442). Until #274 the module also ran an ablation of other compressor
 descriptions (all efficiencies pinned at 1.0, the 2026-09-24 correlations
 frozen at their rated point, and the correlations of before the
 standalone-compressor refit), to show that the criteria separate them. Since
@@ -244,7 +245,7 @@ def variants() -> tuple[Variant, ...]:
         Variant(
             "defaults",
             "TMHP defaults",
-            f"the default maps in PR, N and T_e -- compressor_efficiency {COEFFICIENT_VERSION}",
+            f"the default maps in N, PR, p_c and w -- compressor_efficiency {COEFFICIENT_VERSION}",
             {},
         ),
     )

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
+from itertools import groupby
 from typing import Any
 
 import tmhp
@@ -20,6 +21,9 @@ TANK_C = (14.0, 68.0)
 STRIDE_K = 3.0
 #: Where one step follows another is found to this width [K].
 EDGE_K = 0.1
+#: Steps that hold over less than this are left out [K]. Just above the condensing limit, the search of a cooled suction
+#: gives a state at the speed ceiling for 0.2 K, in which the unit delivers less than with a dry one. The page says so.
+SLIVER_K = 0.5
 #: The curve without the limit is drawn up to here, below the numbers of the steps [°C].
 TOP_C = 240.0
 #: What holds the smaller duty, by the result key ``capacity_binding``.
@@ -88,7 +92,14 @@ def warm(model: tmhp.AirSourceHeatPumpBoiler, outdoor: float) -> list[Point]:
         points.append(upper)
     points = sorted({point.tank: point for point in points}.values(), key=lambda point: point.tank)
     off = next((i for i, point in enumerate(points) if not point.runs), len(points))
-    return points[:off]
+    return without_slivers(points[:off])
+
+
+def without_slivers(points: list[Point]) -> list[Point]:
+    """The points without the steps between two others that hold over less than ``SLIVER_K``."""
+    steps = [list(step) for _, step in groupby(points, key=lambda point: point.state)]
+    wide = [step for step in steps[1:-1] if step[-1].tank - step[0].tank >= SLIVER_K]
+    return [point for step in (*steps[:1], *wide, *steps[1:][-1:]) for point in step]
 
 
 def note(model: tmhp.AirSourceHeatPumpBoiler, points: list[Point]) -> str:

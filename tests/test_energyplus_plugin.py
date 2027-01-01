@@ -958,11 +958,12 @@ def test_issue_269_maintenance_requests_meter_no_cycling_loss():
     not run (no heat, no power), where the cycling mean metered 170 W for 40 W
     (COP 0.24). A request at or above that duty runs continuously, metered at
     the row's own COP. The issue was at 1 °C outdoors, where the discharge limit
-    leaves this R32 unit no duty at the 5 K superheat (#373); it is 4 °C here.
+    leaves this R32 unit no duty at the 5 K superheat (#373). Up to 5 °C the same
+    limit stops it at its speed floor (#442); it is 7 °C here.
     """
     from tmhp.integrations.energyplus_plugin import _ashpb_model_kwargs, delivered_heat_and_power
 
-    T_IN, T0, M_DOT = 59.9, 4.0, 0.6
+    T_IN, T0, M_DOT = 59.9, 7.0, 0.6
     kw = _ashpb_model_kwargs(ref="R32", hp_capacity=9000.0)
     kw.update(V_cmp_ref=42.0e-6, dV_fan_a_rated=69.2 / 60.0)
     with warnings.catch_warnings():
@@ -1054,19 +1055,18 @@ def test_documented_refrigerant_comparison(monkeypatch):
 
 @pytest.mark.earlier_defaults  # tests/conftest.py
 def test_surrogate_with_real_model_at_the_discharge_temperature_ceiling(monkeypatch):
-    """R32 at A-2 with a 55 degC loop: the discharge temperature reaches ``T_dis_max``
+    """R32 at A-5 with a 55 degC loop: the discharge temperature reaches ``T_dis_max``
     (150 degC) at a reduced duty (``capacity_clamped='max'``). The loop gets that duty, not
     the request, and the machine is metered for all of it.
 
-    With the optional discharge-temperature control the scenario would be the
-    condensing-temperature ceiling: a wet suction holds the discharge of this machine at
-    150 degC until the condensing temperature binds.
+    With the optional discharge-temperature control (``x_suction_min`` below 1) this
+    machine delivers the whole request at this point.
     """
     from tmhp.integrations import energyplus_plugin as plugin
 
     monkeypatch.setattr(plugin, "REF", "R32")
-    plant = _real_surrogate(55.0, -2.0, 15000.0)
-    full = plant.hp.analyze_steady(T_tank_w=55.0, T0=-2.0, Q_ref_tank=15000.0, m_dot_w=3.0)
+    plant = _real_surrogate(55.0, -5.0, 15000.0)
+    full = plant.hp.analyze_steady(T_tank_w=55.0, T0=-5.0, Q_ref_tank=15000.0, m_dot_w=3.0)
     # scenario precondition
     assert full["capacity_clamped"] == "max" and full["capacity_binding"] == "discharge_temperature"
     assert full["Q_ref_tank [W]"] < 15000.0

@@ -1,0 +1,122 @@
+{
+  "version": "ossorio-r290-2027-01-01",
+  "source": "Ossorio Santiago R. J. (2024) Modelling of Heat Pumps Working with Variable-Speed Compressors, PhD thesis, Universitat Politecnica de Valencia, doi:10.4995/Thesis/10251/203104, Appendix 1 (PDF pp. 244-252); same tests as Compressor A in Ossorio & Navarro-Peris (2023) Appl. Therm. Eng. 230:120725",
+  "compressor": "46 cm3/rev R290 scroll, superheat about 10 K, 30-110 rev/s",
+  "power_basis": "compressor + inverter input (no separate inverter model, #217)",
+  "form": "w / eta_ov = c . [w, p_c, p_c/n, n^2]; eta_v, f_loss = c . [1, PR, PR/n]; n = N / N_ref, N the speed in rev/s; p_c the discharge pressure in bar; w = rho_1 (h_2s - h_1) in bar (1 bar = 100 kJ/m3)",
+  "N_ref_rps": 60.0,
+  "points": 134,
+  "left_out": {
+    "unit": "one (T_evap, T_cond) test condition",
+    "conditions": 27
+  },
+  "maps": {
+    "eta_v": {
+      "terms": [
+        "1",
+        "PR",
+        "PR/n"
+      ],
+      "coefficients": [
+        1.0075313414111855,
+        -0.009276915458912467,
+        -0.005642764191243729
+      ],
+      "rmse": 0.01583666467831046,
+      "left_out_rmse": 0.01712015031944225,
+      "max_abs_error": 0.04890315809225931
+    },
+    "eta_ov": {
+      "terms": [
+        "w",
+        "p_c",
+        "p_c/n",
+        "n^2"
+      ],
+      "coefficients": [
+        0.5031144244479493,
+        0.2179763219056507,
+        0.1028324846813059,
+        0.7222787760491728
+      ],
+      "rmse": 0.02355018563664414,
+      "left_out_rmse": 0.024503911594972467,
+      "max_abs_error": 0.0698728870616197
+    },
+    "f_loss": {
+      "terms": [
+        "1",
+        "PR",
+        "PR/n"
+      ],
+      "coefficients": [
+        0.09583349016110566,
+        -0.002787041142665185,
+        0.008386880308613967
+      ],
+      "rmse": 0.01184264972346204,
+      "left_out_rmse": 0.012334569799056859,
+      "max_abs_error": 0.035664920906404454
+    }
+  },
+  "domain": {
+    "hull_PR_Te": [
+      [
+        8.226673213867404,
+        -30.22
+      ],
+      [
+        12.667054686847852,
+        -30.11
+      ],
+      [
+        2.22284856625581,
+        25.0
+      ],
+      [
+        1.796478696296018,
+        25.05
+      ],
+      [
+        1.440381993403251,
+        24.99
+      ],
+      [
+        1.439120643473566,
+        24.97
+      ],
+      [
+        1.7587340092509858,
+        0.01
+      ],
+      [
+        3.402611370202053,
+        -19.91
+      ],
+      [
+        3.4247891359756553,
+        -20.01
+      ]
+    ],
+    "T_evap_C": [
+      -30.22,
+      25.05
+    ],
+    "PR": [
+      1.439120643473566,
+      12.667054686847852
+    ],
+    "N_rps": [
+      30.0,
+      110.0
+    ]
+  },
+  "check": {
+    "eta_v_vs_author_max_abs": 0.004970925362491441,
+    "eta_ov_vs_author_max_abs": 0.008005310770596408
+  },
+  "environment": {
+    "CoolProp": "7.2.0",
+    "fluid": "Propane"
+  }
+}

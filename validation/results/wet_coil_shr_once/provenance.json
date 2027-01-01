@@ -54,8 +54,8 @@
   "validation/results/wet_coil_shr_once/wet_coil_shr_held.csv",
   "validation/results/wet_coil_shr_once/wet_coil_shr_once.csv"
  ],
- "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "a42b3eac4d2e90dc3ffc385813c55e2eb32d296f",
+ "coefficient_version": "ossorio-r290-2027-01-01",
+ "git_head": "136b527be196e1cb6ec335b69a0ba29aa9559856",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -65,12 +65,12 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "dd06f9fc11f8cb9c89d9f097a186282c5ad37dc5",
+ "src_tmhp_tree": "88ac0f5189145abbb9d6e3aa4a62f3f469d6eee7",
  "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
- "python": "3.13.15",
+ "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-24T07:07:44+00:00",
- "study_script_blob": "2a52326486d9c2d740ae366caadb9109e067d49e",
+ "run_at": "2027-01-01T15:40:18+00:00",
+ "study_script_blob": "7a3da23397c9e56c3904a83679abe5da65170942",
  "study_script_uncommitted": false
 }

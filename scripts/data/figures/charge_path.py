@@ -12,8 +12,8 @@ from scripts.data._common import rounded
 from tmhp.compressor_envelope import condensing_tank_cutout, condensing_tank_reach
 
 #: R32, because its limit lies inside the usual tank temperatures.
-BOILER: dict[str, Any] = {"ref": "R32", "T_tank_w_lower_bound": 60.0, "T_tank_w_upper_bound": 63.0}
-OUTDOOR_C = (0, 7, 15, 35)
+BOILER: dict[str, Any] = {"ref": "R32", "T_tank_w_lower_bound": 60.0, "T_tank_w_upper_bound": 62.9}
+OUTDOOR_C = (-3, 0, 7, 15, 35)
 CONTROLS = ("stop", "reduce_duty")
 START_C, STEP_S, MINUTES = 52.0, 15, 15
 TOP_KW = 17.5
@@ -135,7 +135,7 @@ def build() -> dict[str, Any]:
             "at": 61,
         },
         "choices": [
-            {"name": "Outdoor air", "options": [f"{T} °C".replace("-", "−") for T in OUTDOOR_C], "at": 2},
+            {"name": "Outdoor air", "options": [f"{T} °C".replace("-", "−") for T in OUTDOOR_C], "at": 3},
             {"name": "At the limit", "options": ["Stop", "Reduce the duty"], "at": 1},
         ],
         "notes": notes,

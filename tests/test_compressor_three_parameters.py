@@ -69,6 +69,32 @@ def test_every_family_takes_the_scale_and_nothing_else(cls):
         cls(compressor_scale={"k_ov": 1.2})
 
 
+def _running_row(cls) -> tuple[dict, str]:
+    """A running point of a default machine of a family, and its refrigerant."""
+    hp = cls()
+    if cls is AirSourceHeatPump or cls is GroundSourceHeatPump:
+        row = hp.analyze_steady(T0=7.0, T_a_room=20.0, Q_r_iu=-2500.0)
+    else:
+        outside = {"T0": 7.0} if cls is AirSourceHeatPumpBoiler else {"T_source": 10.0}
+        row = hp.analyze_steady(T_tank_w=45.0, Q_ref_tank=5000.0, return_dict=True, **outside)
+    return row, hp.ref
+
+
+@pytest.mark.parametrize("cls", FAMILIES)
+def test_every_family_solves_on_the_equations_of_the_maps(cls):
+    """The three quantities of a result are the ten-constant equations at its own states and speed (#442)."""
+    row, ref = _running_row(cls)
+    assert row["failure_reason"] == "none" and row["E_cmp [W]"] > 0.0
+    n = row["cmp_rpm [rpm]"] / 60.0 / 60.0  # rpm -> rev/s, over the 60 rev/s of the maps
+    h_1, P_1, P_2 = row["h_ref_cmp_in [J/kg]"], row["P_ref_cmp_in [Pa]"], row["P_ref_cmp_out [Pa]"]
+    pr, p_c = P_2 / P_1, P_2 / 1e5
+    w = props_si("D", "P", P_1, "H", h_1, ref) * (_isentropic_discharge(row, ref) - h_1) / 1e5
+    eta_ov = w / (0.5031144244 * w + 0.2179763219 * p_c + 0.1028324847 * p_c / n + 0.7222787760 * n**2)
+    assert row["eta_ov [-]"] == pytest.approx(eta_ov, rel=1e-6)
+    assert row["eta_v [-]"] == pytest.approx(1.0075313414 - 0.0092769155 * pr - 0.0056427642 * pr / n, rel=1e-8)
+    assert row["f_loss [-]"] == pytest.approx(0.0958334902 - 0.0027870411 * pr + 0.0083868803 * pr / n, rel=1e-8)
+
+
 def test_the_energy_balance_closes_on_an_air_source_boiler():
     # The running cycle: frost and defrost average a row's powers and heats over a period, and a
     # request below the smallest continuous duty is the unit off (read at that duty instead).
@@ -89,7 +115,7 @@ def test_the_energy_balance_closes_on_an_air_to_air_unit_in_both_modes():
 
 def test_a_large_heat_loss_puts_the_discharge_below_the_isentropic_enthalpy():
     """eta_ov near 0.75 and f_loss near 0.3: h_2 < h_2s, and the power is m_dot (h_2s - h_1) / eta_ov."""
-    hp = AirSourceHeatPumpBoiler(compressor_scale=CompressorMapScale(k_ov=0.5, k_f=2.4))
+    hp = AirSourceHeatPumpBoiler(compressor_scale=CompressorMapScale(k_ov=0.35, k_f=2.6))
     row = solve_running(hp, T_tank_w=35.0, T0=7.0, Q_ref_tank=4000.0, return_dict=True)
     assert row["failure_reason"] == "none"
     assert row["eta_ov [-]"] > 0.7 and row["f_loss [-]"] > 0.28
@@ -126,7 +152,7 @@ def test_the_displacement_reads_the_maps_at_the_rating_point():
     rated = RatedPoint(T_evap_C=2.0, T_cond_C=40.0, rps=60.0, duty="cooling", basis="test")
     p_e = props_si("P", "T", rated.T_evap_C + 273.15, "Q", 1, "R32")
     p_c = props_si("P", "T", rated.T_cond_C + 273.15, "Q", 1, "R32")
-    eta_v = map_eta_v(p_c / p_e, 60.0, 2.0)
+    eta_v = map_eta_v(p_c / p_e, 60.0)
     with_map = refrigerant_aware_displacement(5000.0, "R32", rated)
     given = refrigerant_aware_displacement(5000.0, "R32", rated, eta_v=eta_v)
     assert with_map == pytest.approx(given, rel=1e-12)

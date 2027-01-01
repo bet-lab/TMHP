@@ -30,7 +30,7 @@ ten adopted air-to-water catalogues with the full cycle at many values of
     What produced the folder (:mod:`validation.study_provenance`).
 
 :func:`start_values` and :func:`error_measures` compute the last two tables from
-the first two, in under a second.
+the first two, in about a second.
 """
 
 from __future__ import annotations
@@ -166,7 +166,7 @@ def _fit(cost: np.ndarray, error: np.ndarray) -> tuple[int, float, float]:
 def error_measures(cops: pd.DataFrame) -> pd.DataFrame:
     """``error_measures.csv`` from ``cop_by_k_ov.csv``, on the curves of :data:`LIBRARY_STEP`."""
     curves, ok = curves_of(cops, LIBRARY_STEP)
-    grid = np.geomspace(*K_OV_LIMITS, 4001)  # 0.06 % apart
+    grid = np.geomspace(*K_OV_LIMITS, 20001)  # 0.01 % apart, for the one decimal the page prints
     units = []
     for slug in cops["slug"].unique():
         rows = np.flatnonzero(ok & (cops["slug"] == slug).to_numpy())

@@ -45,7 +45,15 @@
       (:func:`earlier_rps_max`);
     - the dry outdoor coil of before the wet one (issue #279,
       ``outdoor_wet_coil=False``) for ``AirSourceHeatPump`` and
-      ``AirSourceHeatPumpBoiler``.
+      ``AirSourceHeatPumpBoiler``;
+    - the 3 K suction superheat of ``AirSourceHeatPump`` and
+      ``GroundSourceHeatPumpBoiler`` of before the 5 K of every model
+      (issue #357, ``dT_superheat=3.0``). The discharge-temperature control
+      that was on by default then is not held: a test that needs it gives
+      ``x_suction_min``;
+    - the charge of the three boilers that stops where the nameplate duty meets
+      the condensing limit, of before the reduced-duty charge past it (issue
+      #227, ``condensing_limit_control="stop"``).
 
     These are explicit inputs given on the test's behalf -- the constructors
     still take them through ``default_input_estimates`` -- so the scenario
@@ -104,6 +112,12 @@ EARLIER_ARGUMENTS: tuple[tuple[type, str, Any], ...] = (
     (AirSourceHeatPump, "dT_approach_bounds", (1.0, 20.0)),  # (1, 30) now
     (AirSourceHeatPumpBoiler, "outdoor_wet_coil", False),  # the wet outdoor coil now (#279)
     (AirSourceHeatPump, "outdoor_wet_coil", False),  # the wet outdoor coil now (#279)
+    (AirSourceHeatPump, "dT_superheat", 3.0),  # 5 K now (#357)
+    (GroundSourceHeatPumpBoiler, "dT_superheat", 3.0),  # 5 K now (#357)
+    # "reduce_duty" now (GroundSourceHeatPumpBoiler: with the one-node tank; #227).
+    (AirSourceHeatPumpBoiler, "condensing_limit_control", "stop"),
+    (GroundSourceHeatPumpBoiler, "condensing_limit_control", "stop"),
+    (WaterSourceHeatPumpBoiler, "condensing_limit_control", "stop"),
 )
 
 

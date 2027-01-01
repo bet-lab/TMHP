@@ -82,7 +82,7 @@ with R32 that delivers 8 kW to a 60 °C tank at 12 °C outdoors.
 
     The P–h diagram (a) and the T–s diagram (b) of one operating point. In (b)
     compression (1 → 2) leans to the right: losses in the compressor raise the
-    entropy, and they are 26 % of the enthalpy rise. Expansion at constant
+    entropy, and they are 27 % of the enthalpy rise. Expansion at constant
     enthalpy raises it as well, so point 4 lies to the right of point 3. The
     refrigerant condenses above the tank water and evaporates below the outdoor
     air.

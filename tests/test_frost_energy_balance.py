@@ -72,7 +72,7 @@ def test_the_outdoor_heat_is_what_heating_takes_less_what_defrost_returns(boiler
     gas_work = (1.0 - row["f_loss [-]"]) * row["E_cmp [W]"] / (power + t_frac)
     heating = row["Q_ref_tank [W]"] + row["Q_defrost [W]"] - power * gas_work
     defrost = row["Q_defrost [W]"] + t_frac * gas_work
-    assert (heating, defrost) == (pytest.approx(3443.6, abs=1.0), pytest.approx(77.0, abs=0.5))
+    assert (heating, defrost) == (pytest.approx(3376.6, abs=1.0), pytest.approx(196.8, abs=0.5))
     assert row["Q_ref_ou [W]"] == pytest.approx(heating - defrost, rel=1e-9)
 
 

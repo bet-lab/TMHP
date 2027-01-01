@@ -62,6 +62,96 @@ The measurements behind a change are in its issue or pull request, not here.
   two shares of the energy that the factor scales (`power_share` and
   `heat_share`). A record saved by 0.1.0 is refused; fit the catalogue again.
   Results of a model without a calibrated scale do not change.
+- The default results of dynamic runs that reach the condensing limit change:
+  ASHPB, WSHPB and GSHPB with the lumped tank charge the tank on past the
+  nameplate cut-out at a reduced duty
+  (`condensing_limit_control="reduce_duty"`;
+  [#227](https://github.com/bet-lab/TMHP/issues/227), merged 2027-01-01). The
+  15 kW R32 ASHPB at 15 °C outdoor, one hour from 50 °C with set points of
+  60–62 °C, heats its tank to 62.00 °C instead of 57.99 °C, and its default set
+  points become 60–63 °C instead of 53–58 °C (R410A the same). The default R290
+  machines with their 60–65 °C set points give the same results, with two more
+  columns, `reduced_duty_fraction [-]` and `reduced_duty_withheld`; a minimum
+  run time can take their tank past 67.99 °C, to about 73 °C. `analyze_steady`
+  gives the same results with either option. A run of an R32 or R410A machine
+  that reaches the limit often solves more cycles, because the end of the
+  charge depends on the source temperature. `condensing_limit_control="stop"`
+  gives the earlier runs. The stratified and hybrid tanks of GSHPB keep
+  `"stop"`. `tmhp.compressor_envelope.limit_tank_setpoints_to_charge_limit`
+  takes a fifth argument, `solve`, which the function `steady_cycle` of that
+  module returns.
+- `condensing_limit_control="reduce_duty"` charges at outdoor temperatures at
+  which it was withheld ([#227](https://github.com/bet-lab/TMHP/issues/227),
+  merged 2027-01-01): the 15 kW R32 ASHPB at 84 % humidity at 2, 3 and 5 °C,
+  and R410A at −9, −7 and −6 °C. On a frosting coil the reduced duty starts
+  where the duty line of that coil leaves the nameplate duty, below the
+  nameplate cut-out, and where the discharge limit is reached above the
+  compressor's lowest speed the charge ends at that temperature. The duty line
+  is solved only in steps that reach it. The check of a frosting unit ends at
+  the first cycle that the discharge limit or the pressure ratio holds, so
+  `reduced_duty_withheld` names the other of the two at some outdoor
+  temperatures. Set points above the nameplate cut-out are capped at it where
+  the reduced duty is withheld at the source the cap is evaluated at, as for
+  WSHPB with `Ts` at 5 °C or colder; such a unit charges as with `"stop"` on
+  every source. The R32 unit was capped at 63.1 °C there, which its charge does
+  not reach.
+- The suction superheat is `dT_superheat` at every operating point of every
+  model ([#373](https://github.com/bet-lab/TMHP/issues/373), merged
+  2027-01-01). It was lowered where the evaporator approach was below
+  `dT_superheat + dT_hx_min` (5.5 K by default), which happens at part load.
+  Such a duty now runs at that smallest approach, with a lower evaporating
+  temperature, and the unit does not stop for it. The heating COP at part load
+  is lower: the default air-to-air unit at 7/20 °C and 1600 W has 5.53, 2.8 %
+  less than 5.69. Full load moves little, and air-to-air cooling hardly at all.
+  Air-source units reach their discharge or pressure-ratio limit sooner in cold
+  air: a 15 kW R32 boiler is off against a 55 °C tank below −3 °C outdoor,
+  where it ran down to −9 °C, and the default air-to-air unit (R32) heating a
+  20 °C room is off below −28 °C, where it ran down to −34 °C. GSHPB, WSHPB and
+  GSHP run some small duties that were off. A smaller `dT_superheat` comes
+  closer to the former results; no setting reproduces them exactly. The
+  subcooling is still lowered where the condenser approach does not admit it.
+  The catalogue errors hardly move (air-to-air heating bias −8.0 to −8.3 %,
+  air-to-water +1.1 % as before), but the EN 14825 comparison is further off:
+  at point B the 9 kW R32 boiler has a COP of 3.93, where it had 4.14, and none
+  of the 30 runs passes the check on the level of the four COPs, where 20 did.
+- **Breaking:** `failure_detail` no longer takes the value
+  `"outdoor_coil_excess_at_min_airflow"`
+  ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01): an
+  ASHPB outdoor coil that could take more heat than the cycle at its smallest
+  airflow runs with area to spare. In the same state `source_hx_residual [W]`
+  is negative, `Q_HX_available [W]` exceeds `Q_ref_required [W]` with
+  `hx_feasible` true, `ground_balance` is `"slack_bound"` in heating, and
+  `UA_ou [W/K]`, `NTU_ou [-]` and `epsilon_ou [-]` are those of the area in
+  use. A `dT_superheat + dT_hx_min` that leaves no evaporator approach below
+  the largest one the models try raises `ValueError`.
+- **Breaking:** the suction is dry at the set superheat by default in every
+  model ([#357](https://github.com/bet-lab/TMHP/issues/357), merged
+  2027-01-01). `x_suction_min`, which was 0.9 and let the superheat fall and
+  the suction turn wet to hold the discharge temperature, defaults to 1.0 for
+  every refrigerant, and 1.0, `"auto"` and `None` leave the suction dry. A
+  point whose discharge is above `T_dis_max` then runs at a smaller duty
+  (`capacity_binding="discharge_temperature"`) or is off with
+  `failure_reason="discharge_temp_above_max"`. R717 and R32 boilers lose most:
+  asked for 15 kW, a 15 kW R717 unit is off against a 45 °C tank at 0 °C
+  outdoor and an R32 unit against a 55 °C tank at −7 °C, where both ran. R410A
+  boilers deliver less at the coldest hot-water points (8.5 kW against a 55 °C
+  tank at −15 °C). `x_suction_min=0.9` restores the former control.
+  `x_suction_min=1` used to lower the superheat only; it now switches the
+  control off.
+- **Breaking:** the result key `x_ref_cmp_in [-]`, the vapour quality at the
+  compressor suction, is `quality_ref_cmp_in [-]` in every model
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01). The
+  old name read like the specific exergy `x_ref_cmp_in [J/kg]` and is not kept
+  as an alias.
+- `dT_superheat` defaults to 5 K in every model; ASHP and GSHPB had 3 K
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01).
+  `dT_superheat=3` gives the former value.
+- A boiler request that no smaller duty can meet either is off with
+  `failure_reason="discharge_temp_above_max"` where the discharge temperature
+  refuses the smallest duty tried, whatever limit the request itself met first,
+  as it was for `"condensing_temp_above_max"`
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01). Heat
+  and power are unchanged.
 - The default heat-exchanger conductance is `hp_capacity` over one rating-point
   LMTD per exchanger kind and refrigerant role, instead of following from a
   leaving-end approach temperature at the rated flow
@@ -121,12 +211,31 @@ The measurements behind a change are in its issue or pull request, not here.
     exchanger serves both roles, under an old name too. `UA_ou_evap_rated` or
     `UA_ground_evap_rated` given alone therefore now sets the condensing role
     as well, where it set only the evaporating role before. For example, a 4 kW
-    ASHP given only `UA_ou_evap_rated=500` cools 3 kW at 35 °C outdoors and
-    27 °C indoors with a system COP of 4.198 instead of 4.605; the new defaults
-    alone give 4.527.
+    ASHP with `dT_superheat=3`, the former default, that is given only
+    `UA_ou_evap_rated=500` cools 3 kW at 35 °C outdoors and 27 °C indoors with a
+    system COP of 4.198 instead of 4.605; the new defaults alone give 4.527.
+
+### Removed
+
+- `X_SUCTION_MIN`, `X_SUCTION_MIN_DEFAULT` and `default_x_suction_min` of
+  `tmhp.compressor_envelope`: the default of `x_suction_min` is the same for
+  every refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357), merged
+  2027-01-01).
+- `discharge_controlled` of `tmhp.compressor_envelope`: the decorator
+  `envelope_checked` takes its place, and `resolve_x_suction_min` no longer
+  takes the refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357),
+  merged 2027-01-01).
 
 ### Fixed
 
+- The air-source operating-point search no longer misses the least input at
+  requests that the compressor meets at its lowest speed
+  ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The
+  approach temperatures that deliver such a request form a line, and the search
+  now solves along it. In a sweep of 100 air-to-air units, 38 of 2900 such
+  requests took 0.4 to 16 % more than the least input and 12 were reported as
+  off. A 7 kW R410A unit asked for 1610 W at 34/27 °C took 590 W; it takes 510
+  W.
 - Two threads that solve one model object get the results of a run in sequence
   ([#289](https://github.com/bet-lab/TMHP/issues/289),
   [#432](https://github.com/bet-lab/TMHP/pull/432), merged 2026-12-25). The

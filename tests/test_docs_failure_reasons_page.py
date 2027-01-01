@@ -133,4 +133,4 @@ def test_every_code_block_of_the_page_runs_in_order() -> None:
     # "The same totals": those the run carries.
     assert names["limits"] == names["df"].attrs["operating_limits"]
     assert "compressor_min_speed" in printed.getvalue().splitlines()[-2]
-    assert "compressor" in printed.getvalue().splitlines()[-1]
+    assert "discharge_temperature" in printed.getvalue().splitlines()[-1]

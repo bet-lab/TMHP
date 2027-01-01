@@ -6,9 +6,9 @@ Two things live here because both boilers need them identically:
    refrigerant alone gets heat exchangers, a source-loop flow, a circulation
    pump and (GSHPB) a borehole field sized for that capacity, so the rated
    performance does not depend on the capacity chosen.
-2. **Cycle closures.** The suction superheat a source stream can provide, and
-   the tank heat exchanger re-solved against the heat actually delivered when
-   the compressor sits on a speed bound.
+2. **Cycle closures.** The evaporator approach at which the source heat
+   exchanger carries the cycle, and the tank heat exchanger re-solved against
+   the heat actually delivered when the compressor sits on a speed bound.
 
 Default sizing rules
 --------------------
@@ -55,12 +55,15 @@ from __future__ import annotations
 
 import math
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import CoolProp.CoolProp as CP
 from scipy.optimize import brentq
 
+from ._superheat import EVAPORATOR_APPROACH_MAX_K, spare_evaporator_area
 from .constants import c_w, mu_w, rho_w
+from .dynamic_context import CycleSolveOutcome
 from .ground_defaults import (
     BOREHOLE_DESIGN_LINEAR_LOAD,
     BOREHOLE_MAX_LINEAR_LOAD,
@@ -93,9 +96,7 @@ BOREHOLE_LOAD_DESIGN_W_PER_M = BOREHOLE_DESIGN_LINEAR_LOAD
 BOREHOLE_LOAD_WARN_W_PER_M = BOREHOLE_MAX_LINEAR_LOAD
 #: Reynolds number below which pipe flow is laminar.
 RE_LAMINAR = LAMINAR_REYNOLDS_LIMIT
-#: Evaporator approach band every operating-point search starts from [K].
-APPROACH_BOUNDS_K = (1.0, 20.0)
-#: Smallest evaporator approach searched when the balance lies below that band [K].
+#: Smallest evaporator approach an operating-point search tries, whatever the superheat needs [K].
 APPROACH_MIN_K = 0.05
 #: Tolerance of the in-step source-temperature closure [K].
 SOURCE_CLOSURE_TOL_K = 1.0e-4
@@ -209,17 +210,22 @@ def warn_if_setpoint_unreachable(
         )
 
 
-def approach_bracket(objective: Callable[[float], float]) -> tuple[float, float]:
+def approach_bracket(objective: Callable[[float], float], smallest: float) -> tuple[float, float]:
     """Bracket the evaporator approach [K] at which the source heat exchanger carries the cycle.
 
     ``objective(x)`` is the evaporator duty the cycle needs less the duty the
-    heat exchanger transfers at approach ``x``; it raises ``ValueError`` where
-    no cycle exists. The needed duty falls and the transferred duty rises with
-    the approach, so the balance is decreasing in ``x``:
+    heat exchanger can transfer at approach ``x``; it raises ``ValueError``
+    where no cycle exists. The search runs from ``smallest``, the approach the
+    superheat needs (:func:`tmhp._superheat.evaporator_approach_min`), to
+    :data:`~tmhp._superheat.EVAPORATOR_APPROACH_MAX_K`. The needed duty falls
+    and the transferred duty rises with the approach, so the balance is
+    decreasing in ``x``:
 
-    - negative at the low end of :data:`APPROACH_BOUNDS_K`: the balance lies
-      below 1 K -- a compressor at low speed against a heat exchanger sized
-      for the full capacity -- and is bracketed down to :data:`APPROACH_MIN_K`;
+    - zero or negative at ``smallest``: the heat exchanger carries the duty at
+      the smallest approach, with area to spare where it is negative -- a
+      compressor at low speed against a heat exchanger sized for the full
+      capacity. The operating point is at ``smallest``: ``(smallest,
+      smallest)``;
     - positive at both ends: the heat exchanger cannot carry the duty at any
       approach (``ValueError``, no search);
     - otherwise the sampled search of
@@ -248,30 +254,32 @@ def approach_bracket(objective: Callable[[float], float]) -> tuple[float, float]
             return None
         return value if math.isfinite(value) else None
 
-    lo, hi = APPROACH_BOUNDS_K
+    lo, hi = smallest, EVAPORATOR_APPROACH_MAX_K
     f_lo, f_hi = finite(lo), finite(hi)
-    if f_lo is not None and f_lo < 0.0:
-        # Already over-absorbing at the smallest approach of the band: the
-        # balance lies below it. A sign change down to APPROACH_MIN_K is a
-        # bracket whatever the shape of the residual.
-        f_min = finite(APPROACH_MIN_K)
-        if f_min is not None and f_min >= 0.0:
-            return (APPROACH_MIN_K, APPROACH_MIN_K) if f_min == 0.0 else (APPROACH_MIN_K, lo)
-        if f_hi is not None and f_hi < 0.0:
-            raise ValueError(f"the source heat exchanger over-absorbs down to an approach of {APPROACH_MIN_K:g} K")
-    elif f_lo is not None and f_hi is not None and f_lo > 0.0 and f_hi > 0.0:
+    if f_lo is not None and f_lo <= 0.0:
+        return lo, lo
+    if f_lo is not None and f_hi is not None and f_hi > 0.0:
         raise ValueError(f"the source heat exchanger cannot carry the duty at an approach of {hi:g} K")
     return _evaluable_bracket(cached, lo, hi, endpoints_first=True)
 
 
-def capped_superheat(dT_superheat: float, dT_approach: float, dT_hx_min: float) -> float:
-    """Suction superheat the source stream can provide [K].
+def source_carries_cycle(model: Any, approach: float, residual: float, required: float) -> bool:
+    """Whether the source heat exchanger carries the cycle at the evaporator approach ``approach`` [K].
 
-    The refrigerant leaves the evaporator no hotter than the entering source
-    stream less the minimum heat-exchanger temperature difference, so the
-    superheat is at most the evaporator approach less ``dT_hx_min``.
+    ``required`` is the evaporator duty of the cycle [W] and ``residual`` that
+    duty less the one the heat exchanger can transfer. They balance, except at
+    the smallest approach the superheat admits, where the heat exchanger may
+    have area to spare (:func:`tmhp._superheat.spare_evaporator_area`).
     """
-    return min(dT_superheat, max(0.0, dT_approach - dT_hx_min))
+    tolerance = max(0.01, 1e-5 * required)
+    if residual < -tolerance:
+        return spare_evaporator_area(model, approach, APPROACH_MIN_K)
+    return residual <= tolerance
+
+
+def solved_point(model: Any, outcome: CycleSolveOutcome) -> tuple[Mapping[str, Any], float] | None:
+    """State and evaporator approach [K] of a successful approach search, for :func:`~tmhp.compressor_envelope.superheat_rule`."""
+    return (outcome.state, outcome.x) if outcome.success and outcome.state is not None else None
 
 
 def close_tank_hx(

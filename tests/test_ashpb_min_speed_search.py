@@ -15,8 +15,8 @@ point of it, and none is run: the floor candidates rank after every operating
 point of the request, and among themselves by the heat they deliver. Among the
 operating points of a request the ranking is the specific energy (``E_tot``
 wherever the request is met), whatever the tank temperature: a request that
-the most efficient floor approach delivers runs there, at the fed coil, not at
-the starved one. A request that no operating point delivers is the unit off
+the most efficient floor approach delivers runs there, at the smallest approach
+the superheat admits (#373), not at the starved coil. A request that no operating point delivers is the unit off
 (``tmhp.min_capacity``), and the floor candidate the search ended on -- the
 undecorated solve, ``analyze_steady.__wrapped__`` -- is the one that delivers
 least, whose heat is that row's ``Q_min [W]``.
@@ -63,13 +63,13 @@ def _running(model: AirSourceHeatPumpBoiler, **point: float) -> dict:
 
 @pytest.fixture(scope="module")
 def floor_scan(model) -> list[dict]:
-    """Operating points on the speed floor over the outdoor approach, every 0.25 K.
+    """Operating points on the speed floor over the outdoor approach, every 0.25 K from the 5.5 K the superheat needs.
 
     With the outdoor air's humidity, as ``analyze_steady`` solves them (the wet outdoor coil, #279).
     """
     rows = []
     w_ou_a_in = model._outdoor_humidity_ratio(_POINT["T0"], None)
-    for k in range(4, 81):
+    for k in range(22, 81):
         perf = model._calc_state(
             0.25 * k,
             _POINT["T_tank_w"],
@@ -82,7 +82,7 @@ def floor_scan(model) -> list[dict]:
             continue
         assert perf["capacity_clamped"] == "min"
         rows.append(perf)
-    assert len(rows) >= 12  # the band is about 4 K wide here with the wet outdoor coil (10 K dry)
+    assert len(rows) >= 8  # the band is about 2 K wide here with the wet outdoor coil
     return rows
 
 
@@ -99,16 +99,17 @@ def test_the_search_ends_on_the_floor_candidate_that_delivers_least(model, floor
 
 
 def test_a_request_the_most_efficient_floor_approach_delivers_runs_there(model, floor_scan):
-    """The #96 point among operating points: the fed coil, not the starved one 3 W cheaper in total."""
+    """The #96 point among operating points: the smallest approach, not the starved coil."""
     best = max(floor_scan, key=lambda row: row["cop_sys [-]"])
     request = 0.999 * best["Q_ref_tank [W]"]
     result = model.analyze_steady(T_tank_w=_POINT["T_tank_w"], T0=_POINT["T0"], Q_ref_tank=request)
     assert result["failure_reason"] == "none" and result["capacity_clamped"] is None
     assert result["cop_sys [-]"] == pytest.approx(best["cop_sys [-]"], rel=1e-3)
-    assert _approach(result) < 9.0
-    # The fed coil of that point (half the rated airflow with the wet outdoor coil, #279), not the starved end.
+    # The approach the superheat needs, or next to it (28 % of the rated airflow), not the starved end.
+    assert _approach(best) == pytest.approx(5.5, abs=1e-9)
+    assert _approach(result) == pytest.approx(5.5, abs=0.1)
     assert result["dV_ou_a [m3/s]"] == pytest.approx(best["dV_ou_a [m3/s]"], rel=0.1)
-    assert result["dV_ou_a [m3/s]"] > 2.0 * min(row["dV_ou_a [m3/s]"] for row in floor_scan)
+    assert result["dV_ou_a [m3/s]"] > 1.5 * min(row["dV_ou_a [m3/s]"] for row in floor_scan)
 
 
 def test_the_request_is_off_and_names_the_floor_machines_duty(model):

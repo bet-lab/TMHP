@@ -93,9 +93,9 @@ water.
    call's circulation flow. That heat is the frost-free cycle's, ``Q_ref_tank_frost_free [W]``,
    which is ``Q_ref_tank`` where nothing frosts; the conductance is ``K_tank_hx`` at
    ``m_dot_w_rated`` and is recomputed for a call that gives ``m_dot_w``. The default unit
-   delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air condenses 9,500 W, 4.44 K above the
+   delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air condenses 9,733 W, 4.55 K above the
    tank water over 2,140 W/K (8 kW alone would give 3.74 K); with ``m_dot_w=0.2`` kg/s it condenses
-   9,456 W over 828 W/K, 11.42 K above.
+   9,733 W over 828 W/K, 11.76 K above.
 
 Tank
 ----
@@ -115,13 +115,15 @@ In a dynamic run the compressor cycles between ``T_tank_w_lower_bound`` and ``T_
 ``min_on_time_s`` and ``min_off_time_s`` (0 by default) hold the compressor to a minimum run and rest
 time. The :doc:`24-hour example </getting-started/first-dynamic-simulation>` runs one.
 
-The upper set point has to lie below the *cut-out*, the tank temperature at which the nameplate duty
-condenses at the refrigerant's limit ``T_cond_max`` (:doc:`/results/operating-limits`). The plate puts
-it 7.0 K below that limit: at 68.0 °C for the default R290 unit, which keeps its 60–65 °C, and at
-58.0 °C with R32, where the constructor lowers the set points to 53–58 °C and warns. At the cut-out
-the compressor stops even if ``min_on_time_s`` has not passed. The row is an ordinary one with
-``hp_stop_reason == "condensing_limit"``. A solar collector may heat the tank past the cut-out, up to
-its own storage limit.
+The refrigerant's condensing limit ``T_cond_max`` can end a charge before the upper set point
+(:doc:`/results/operating-limits`). The tank temperature at which the nameplate duty condenses at that
+limit is the *cut-out*. The plate puts it 7.0 K below the limit: at 68.0 °C for the default R290 unit,
+which keeps its 60–65 °C, and at 58.0 °C with R32. Above the cut-out a dynamic run charges on at a
+reduced duty (below). With R32 at 7 °C outdoor that takes the tank to 63.2 °C, so the constructor lowers
+the set points to 60–63.2 °C and warns. At the end of the charge the compressor stops even if
+``min_on_time_s`` has not passed. The row is an ordinary one with
+``hp_stop_reason == "condensing_limit"``. A solar collector may heat the tank further, up to its own
+storage limit.
 
 ``analyze_steady`` has no thermostat: against a tank warmer than the cut-out it returns the duty the
 limit leaves (``capacity_binding == "condensing_temperature"``), or the off state with
@@ -132,17 +134,16 @@ limit leaves (``capacity_binding == "condensing_temperature"``), or the off stat
 Charging past the cut-out at reduced duty
 -----------------------------------------
 
-An inverter unit does not stop at the cut-out: it slows its compressor and goes on. With
-``condensing_limit_control="reduce_duty"`` a dynamic run does the same. The duty falls as the tank
-warms, and the charge ends at the set point or where the limit leaves less than the smallest duty the
-compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C, instead of 58.0 °C with the
-default, ``"stop"``.
+At the cut-out an inverter unit slows its compressor and goes on, and a dynamic run does the same. The
+duty falls as the tank warms, and the charge ends at the set point or where the limit leaves less than
+the smallest duty the compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C.
+``condensing_limit_control="stop"`` ends the charge at the cut-out, 58.0 °C, as a fixed-speed unit does.
 
-In outdoor air below about −13 °C, and for a few degrees just above freezing, another limit or the
-frost correction holds the compressor first. The reduced duty is then *withheld*: the charge ends at
-the cut-out, and ``reduced_duty_withheld`` names the reason.
+Where another limit acts first, the reduced duty is *withheld*: the charge goes no further than the
+cut-out, and where it gets there ``reduced_duty_withheld`` names the reason. At the default outdoor
+humidity this is so with the default R290 in outdoor air from −13 °C down, and with R32 from 1 °C down.
 :ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge, the temperatures at
-which it is withheld, and what to weigh before choosing the option.
+which it is withheld, and what to keep in mind with either option.
 
 Steady state below the minimum capacity
 =======================================
@@ -183,25 +184,25 @@ The row of such a request says so:
    the least floor delivery the only operating points are such turned-down coils, and the COP
    falls. The default 15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a 45
    °C tank: the least floor delivery is 3.95 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
-   fan at 0.26 m³/s, against 3.69 at 4.4 kW with the fan at 0.78 m³/s.
+   fan at 0.26 m³/s, against 3.54 at 4.4 kW with the fan at 0.39 m³/s.
 
-.. dropdown:: Hot water in very cold air: a small duty can fail on the discharge temperature
+.. dropdown:: Hot water in cold air with R32: the discharge temperature ends the range
 
-   At a large lift the compressor efficiency falls towards low speed, and the compressor envelope
-   (:doc:`/results/operating-limits`) can refuse the point before ``rps_min`` is reached, for the
-   discharge temperature, which the falling efficiency drives above ``T_dis_max`` even with the
-   discharge-temperature control used up. The default 15 kW unit with R32 against a 55 °C tank at
-   −24 °C outdoors runs down to about 1.7 kW (15.7 rev/s, suction quality 0.90 at the 150 °C limit)
-   and no further; the pressure-ratio ceiling caps it at about 3.0 kW. A request refused from below
-   has no operating point and is off with ``failure_reason == "discharge_temp_above_max"``; no
-   larger duty is run in its place.
+   At a large lift the discharge temperature ends the range that runs. The suction stays dry at the
+   set superheat by default, so the discharge limit (:doc:`/concepts/shared/discharge-limit`) holds
+   the cycle below the nameplate duty before the pressure-ratio ceiling does. The default 15 kW unit
+   with R32 against a 55 °C tank at −3 °C outdoors runs from its speed floor (2.57 kW) to about
+   10.1 kW, where the discharge reaches its 150 °C limit; a larger request runs at that smaller duty
+   (``capacity_binding == "discharge_temperature"``). At −4 °C no duty runs: every request from 0.5
+   to 15 kW is off with ``failure_reason == "discharge_temp_above_max"``.
 
    Where the limits that refuse the duty from above (the pressure ratio, the outdoor coil, the
-   condensing temperature, the discharge temperature itself at a larger lift) meet the one from
-   below, no duty runs, and each request is off with the reason of the limit that refused it. The
-   same unit at −24.8 °C: requests of 0.5 and 1 kW are off with ``"discharge_temp_above_max"``, and
-   requests from 1.5 kW with ``"pr_above_max"``; at −25 °C every request from 0.5 to 6 kW is off
-   with ``"pr_above_max"``.
+   condensing temperature, the discharge temperature) meet one from below (the speed floor, or the
+   discharge temperature at low speed, where the efficiency falls), no duty runs, and each request is
+   off. No larger duty is run in place of a request refused from below. The reason is that of the
+   limit that refused the request, or the discharge or the condensing temperature where it refuses
+   the smallest duty tried. ``x_suction_min`` below 1 describes a unit that cools its suction to hold
+   the discharge temperature (:ref:`suction-cooling-option`).
 
 Default compressor efficiencies
 ===============================
@@ -217,24 +218,24 @@ moves the maps to another compressor (:doc:`/tutorials/calibrate-compressor` fit
 
    The default compressor is measured between 30 and 110 rev/s and in a limited range of pressure ratio
    and evaporating temperature; the machine runs from 15 to 120 rev/s and up to a pressure ratio of 11.
-   Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (29 rev/s) and at its
+   Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (30 rev/s) and at its
    nameplate 15 kW in −15 °C air (115 rev/s). There the maps are followed as
    they are, and a steady row says ``efficiency_extrapolated``. Without calibration the defaults come
-   close to the air-to-water catalogues of :doc:`/validation/index` on average (COP bias +1.3 %: low
+   close to the air-to-water catalogues of :doc:`/validation/index` on average (COP bias +1.1 %: low
    where the coil frosts, high in warm, humid air).
 
 .. dropdown:: The rating points with 55 °C water, with R32
 
-   With R32 the default 15 kW unit runs at pressure ratios 7.34 and 9.61 in the A−7/W55 and
-   A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water entering at 47 °C and
-   leaving at 55 °C at the nameplate duty), and without the control (``T_dis_max=None``) it
-   discharges at 160 and 190 °C there. The discharge-temperature control holds ``T_dis_max`` (150
-   °C) by lowering the suction superheat and then letting the suction go wet down to
-   ``x_suction_min`` (by default 0.9 for every refrigerant): at those two rows with a suction
-   quality of 0.996 and 0.938.
+   With R32 the default 15 kW unit does not deliver its nameplate duty in the A−7/W55, A−10/W55
+   and A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water entering at 47 °C
+   and leaving at 55 °C at the nameplate duty): the discharge limit ``T_dis_max`` (150 °C) holds it at
+   12.1 kW in the first, at a pressure ratio of 6.75, and turns it off in the other two. Without the limit
+   (``T_dis_max=None``) it delivers the 15 kW and discharges at 160, 170 and 190 °C there.
 
-   A request it cannot hold runs at the largest smaller duty that it can (``capacity_clamped ==
-   "max"``), or is refused when there is none (see :doc:`/concepts/shared/discharge-limit`).
+   The suction stays dry at the set superheat (with
+   ``x_suction_min`` below 1 it is cooled at the limit instead). A request the limit refuses runs at
+   a smaller duty the search finds (``capacity_clamped == "max"``), or is off when there is none
+   (see :doc:`/concepts/shared/discharge-limit`).
 
 Source-side mechanics
 =====================
@@ -277,8 +278,8 @@ Wet outdoor coil
 ----------------
 
 By default the coil is wet, as on the ASHP (:ref:`ashp-wet-outdoor-coil`): it takes water out of the air
-as well as heat, and the latent heat lets it carry its duty at a warmer evaporating temperature and a
-smaller airflow. Here that is worth 4 % of the electricity:
+as well as heat, and the latent heat lets it carry its duty at a warmer evaporating temperature or a
+smaller airflow. Here that is worth 1 % of the electricity:
 
 .. code-block:: python
 
@@ -291,8 +292,8 @@ smaller airflow. Here that is worth 4 % of the electricity:
 
 .. code-block:: text
 
-   Wet coil: 967 W latent, COP 2.89
-   Dry coil: 0 W latent, COP 2.78
+   Wet coil: 1,261 W latent, COP 2.75
+   Dry coil: 0 W latent, COP 2.71
 
 The humidity is that of the frost correction: ``RH_out`` of the call or ``RH_out_schedule`` of the run,
 else 84 %. A real fin surface is warmer than the evaporating refrigerant and takes out less water, so
@@ -301,9 +302,10 @@ destruction, because the air side carries only the temperature change.
 
 .. dropdown:: The wet and the dry coil side by side
 
-   The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and defrost (each coil
-   frosts at its own evaporating temperature, so the multipliers differ: capacity 0.844 dry and
-   0.853 wet, power 0.921 and 0.930):
+   The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and defrost. At this load both
+   coils run at the smallest approach the superheat admits (:ref:`fixed-superheat`), so the latent heat saves
+   outdoor air and does not raise the evaporating temperature. The multipliers of the two are the same, 0.826
+   for the capacity and 0.901 for the power:
 
    .. list-table::
       :class: stack-narrow stack-term
@@ -314,26 +316,26 @@ destruction, because the air side carries only the temperature change.
         - dry coil
         - wet coil (default)
       * - ``T_ref_evap_sat [°C]``
-        - −2.20
-        - −1.67
+        - −3.50
+        - −3.50
       * - ``dV_ou_a [m3/s]``
-        - 1.114
-        - 0.972
+        - 0.789
+        - 0.514
       * - ``E_ou_fan [W]``
-        - 108.1
-        - 70.2
+        - 44.0
+        - 15.1
       * - ``E_tot [W]``
-        - 2,161
-        - 2,075
+        - 2,211
+        - 2,182
       * - ``cop_sys [-]``
-        - 2.777
-        - 2.891
+        - 2.713
+        - 2.749
       * - ``Q_ou_sensible`` / ``Q_ou_latent [W]``
-        - 4,250 / 0
-        - 3,323 / 967
+        - 4,151 / 0
+        - 2,891 / 1,261
       * - ``w_ou_a_in`` → ``w_ou_a_out [g/kg]``
         - 3.68 → 3.68
-        - 3.68 → 3.40
+        - 3.68 → 3.00
 
 Frost and defrost
 =================

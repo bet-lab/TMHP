@@ -53,34 +53,36 @@ plane, with the sun position of each hour.
 
 | policy        | solar→ground [kWh] | solar→tank [kWh] | T_bhe mean [°C] | T_bhe min [°C] | T_bhe end [°C] |
 | ------------- | ------------------ | ---------------- | --------------- | -------------- | -------------- |
-| always-ground | 216.8              | 0.0              | 16.5            | 15.2           | 16.2           |
-| always-tank   | 0.0                | 22.6             | 15.4            | 14.8           | 15.2           |
-| greedy        | 216.8              | 0.0              | 16.5            | 15.2           | 16.2           |
+| always-ground | 216.7              | 0.0              | 16.5            | 15.3           | 16.2           |
+| always-tank   | 0.0                | 18.5             | 15.4            | 14.8           | 15.2           |
+| greedy        | 203.6              | 0.0              | 16.4            | 15.2           | 16.2           |
 
 The table is what `compare_routing_policies.py` prints with the model in this
 repository; rerun it after a model change. The compressor's condensing-temperature
-cap is on by default. For R32 it is 65 °C, so the heat pump stops the tank at
-58.0 °C (the cap less the 7.0 K tank heat-exchanger approach at the nameplate
-duty) and the lower bound asked for, 60 °C, moves down to 53.0 °C, keeping the
-5 K band: the tank runs at 53–58 °C.
+cap is on by default. For R32 it is 65 °C. From 58.0 °C (the cap less the 7.0 K tank
+heat-exchanger approach at the nameplate duty) the heat pump charges at a reduced
+duty, and the cap ends the charge at about 62.5 °C, below the default upper bound of
+65 °C. The lower bound asked for, 60 °C, is kept, so the thermostat runs the tank at
+60–62.5 °C; a draw takes it to 59.5 °C at the end of an hour.
 
 Findings:
 
 - **Routing is exclusive and correct.** The solar energy lands wholly in the
   chosen destination; no step charges both (verified in `test_stc_routed.py`).
 - **The tank is a small sink for a 6 m² collector.** The 100 L tank, kept at
-  53–58 °C by the heat pump, reaches the 85 °C storage limit within a few
+  60–62.5 °C by the heat pump, reaches the 85 °C storage limit within a few
   sunny hours; after that the loop stops (the collector stagnates) and
-  `always-tank` collects only 22.6 kWh in 7 days against 217 kWh for
+  `always-tank` collects only 18.5 kWh in 7 days against 217 kWh for
   `always-ground`.
 - **The ground stays warm in this short run.** With the heat pump's extraction
   over a week, the borehole wall stays within 14.8–17.6 °C over the three policies;
   ground charging lifts its mean by about 1 K above the tank policy (16.5 against 15.4 °C). The
   week is too short for the seasonal effect that ground charging is for.
-- **The greedy default acts like always-ground here.** It routes to the tank only
-  while the tank is below its lower set point (60 °C asked, 53.0 °C after the R32
-  condensing cap moves it) when the sun is up,
-  which this schedule never produces; a policy that weighs the tank's limited
+- **The greedy default sends nothing to the tank here.** It routes to the tank
+  while the tank is below its lower set point (60 °C). That is so at 07:00 and
+  08:00, after the morning draw, when the sun is too low for the loop to run
+  into a tank at 59.5 °C. The two hours go to neither sink, and the ground gets
+  204 kWh against 217 kWh for `always-ground`; a policy that weighs the tank's limited
   storage against the ground's value needs a multi-step objective (an MPC).
 
 ## Scope / honesty

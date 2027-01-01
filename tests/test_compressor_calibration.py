@@ -340,7 +340,8 @@ def test_a_catalogue_in_kilowatts_is_refused_with_the_reasons() -> None:
     table["duty"] /= 1000.0
     with pytest.raises(ValueError, match=rf"none of the {len(GRID)} catalogue rows .*looks like kilowatts") as told:
         calibrate_compressor(make_model, table, columns=COLUMNS)
-    assert f"compressor_min_speed ({len(GRID)})" in str(told.value)
+    # Two of the rows ask so little water that the least duty would boil it, and one ends without a named limit.
+    assert "compressor_min_speed (5), condensing_temp_above_max (2), cycle_invalid (1)." in str(told.value)
 
 
 def test_a_catalogue_above_the_unit_is_refused_without_a_word_on_units() -> None:

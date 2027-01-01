@@ -15,9 +15,13 @@ import tmhp
 from tmhp.compressor_envelope import condensing_tank_cutout
 
 STEP_S = 300
-#: The limits a cycle just below the nameplate duty names: the frost correction leaves it that much short.
-FROST = {"condensing_temperature", "compressor"}
 AIR = range(-30, 21)
+AIR_UNITS: dict[str, dict[str, Any]] = {
+    "ASHPB, R290": {},
+    "ASHPB, R32": {"ref": "R32"},
+    "ASHPB, R290, dry coil": {"outdoor_wet_coil": False},
+    "ASHPB, R32, dry coil": {"ref": "R32", "outdoor_wet_coil": False},
+}
 
 
 def machine(boiler_class: type, **options: Any) -> Callable[[float], str | None]:
@@ -50,18 +54,12 @@ def machine(boiler_class: type, **options: Any) -> Callable[[float], str | None]
 
 
 def segments(verdicts: list[tuple[int, str | None]]) -> list[dict[str, Any]]:
-    """The bars: applied, withheld by the frost correction, or by a limit of the cold source.
-
-    Each degree stands for itself and half a degree to both sides.
-    """
-
-    def role(reason: str | None) -> str:
-        return "ink" if reason is None else "water" if reason in FROST else "context"
-
+    """The bars: applied, or withheld by another limit. Each degree stands for itself and half a degree to both sides."""
     bars = []
-    for name, group in itertools.groupby(verdicts, key=lambda item: role(item[1])):
+    for applied, group in itertools.groupby(verdicts, key=lambda item: item[1] is None):
         degrees = [degree for degree, _ in group]
-        bars.append({"from": degrees[0] - 0.44, "to": degrees[-1] + 0.44, "role": name})
+        role = "ink" if applied else "context"
+        bars.append({"from": degrees[0] - 0.44, "to": degrees[-1] + 0.44, "role": role})
     return bars
 
 
@@ -71,10 +69,7 @@ def build() -> dict[str, Any]:
     with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
         warnings.simplefilter("ignore", tmhp.OperatingLimitWarning)
         machines: list[tuple[str, Callable[[float], str | None], Iterable[int]]] = [
-            ("ASHPB, R290", machine(ashpb), AIR),
-            ("ASHPB, R32", machine(ashpb, ref="R32"), AIR),
-            ("ASHPB, R290, dry coil", machine(ashpb, outdoor_wet_coil=False), AIR),
-            ("ASHPB, R32, dry coil", machine(ashpb, ref="R32", outdoor_wet_coil=False), AIR),
+            *((name, machine(ashpb, **options), AIR) for name, options in AIR_UNITS.items()),
             ("WSHPB, R290", machine(tmhp.WaterSourceHeatPumpBoiler), range(2, 21)),
             ("GSHPB, R290", lambda T: machine(ground, Ts=float(T))(T), range(3, 21)),
         ]
@@ -94,8 +89,7 @@ def build() -> dict[str, Any]:
         "left": 164,
         "keys": [
             {"role": "ink", "mark": "fill", "label": "Charges on at reduced duty"},
-            {"role": "water", "mark": "fill", "label": "Withheld: frost correction"},
-            {"role": "context", "mark": "fill", "label": "Withheld: limit of a cold source"},
+            {"role": "context", "mark": "fill", "label": "Withheld by another limit"},
         ],
         "rows": rows,
         "table": {

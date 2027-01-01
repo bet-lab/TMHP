@@ -225,7 +225,7 @@ fields for four weeks: the default 200 m borehole, one of 100 m and one of
       - 1 × 100 m
       - 1 × 60 m
     * - Into the heat pump, running [°C]
-      - 11.9
+      - 11.8
       - 7.1
       - 1.3
     * - Heat to the tank [kWh]
@@ -233,17 +233,17 @@ fields for four weeks: the default 200 m borehole, one of 100 m and one of
       - 1,588
       - 1,588
     * - Electricity [kWh]
-      - 588
-      - 643
+      - 586
+      - 642
       - 715
     * - COP [-]
-      - 2.70
+      - 2.71
       - 2.47
       - 2.22
 
 The tank gets the same heat from every field, because the thermostat charges it at
 ``hp_capacity`` whatever the ground gives. The field changes the electricity:
-9.5 % more on 100 m and 21.6 % more on 60 m than on 200 m.
+9.5 % more on 100 m and 21.9 % more on 60 m than on 200 m.
 
 - **The wall** (``T_bhe [°C]``) starts at ``Ts`` (16 °C) and falls as the ground
   gives up heat, fast at first and then more slowly. On a field half as long,

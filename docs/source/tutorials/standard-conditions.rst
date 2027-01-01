@@ -21,24 +21,27 @@ with a system COP of 4.76 at A7/W35 and 1.73 at A−15/W55.
 Check your own machine
 ======================
 
-The method returns one row for each condition. An R32 boiler whose compressor
-allows 120 °C at the discharge, not the default 150 °C, falls short of its
-15 kW in one of the eight:
+The method returns one row for each condition. The 15 kW R32 boiler falls short
+of its 15 kW in three of the eight. At A−7/W55 the discharge temperature reaches its
+limit of 150 °C at a smaller duty; in the colder air no duty stays below the limit, so
+the boiler does not run:
 
 .. code-block:: python
 
    import tmhp
 
-   hp = tmhp.AirSourceHeatPumpBoiler(ref="R32", T_dis_max=120.0)
+   hp = tmhp.AirSourceHeatPumpBoiler(ref="R32")
    table = hp.operating_range()
    short = table[~table["meets_request"]]
-   keys = ["condition", "Q_delivered [W]", "capacity_binding"]
+   keys = ["condition", "Q_delivered [W]", "failure_reason"]
    print(short[keys].round(-1))
 
 .. code-block:: text
 
-     condition  Q_delivered [W]       capacity_binding
-   7  A-15/W55          12190.0  discharge_temperature
+     condition  Q_delivered [W]            failure_reason
+   5   A-7/W55          12090.0                      none
+   6  A-10/W55              0.0  discharge_temp_above_max
+   7  A-15/W55              0.0  discharge_temp_above_max
 
 * ``runs`` says whether the compressor runs, ``meets_request`` whether it
   delivers the duty asked for.

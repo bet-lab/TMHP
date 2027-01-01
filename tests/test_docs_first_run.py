@@ -49,7 +49,7 @@ def test_first_run_output_matches_both_the_plot_and_the_transcript(capsys):
     assert row["capacity_clamped"] is None
     assert row["T_tank_w [°C]"] == 55 and row["T0 [°C]"] == 5
     assert row["Q_ref_tank [W]"] == pytest.approx(8000)
-    assert row["cop_sys [-]"] == pytest.approx(2.49, abs=0.005)
+    assert row["cop_sys [-]"] == pytest.approx(2.41, abs=0.005)
     assert row["cop_ref [-]"] == pytest.approx(row["Q_ref_tank [W]"] / row["E_cmp [W]"])
     assert row["defrost_fraction [-]"] > 0
     output = capsys.readouterr().out.strip()
@@ -204,4 +204,4 @@ def test_quick_start_explains_which_refrigerants_shift_the_thermostat():
         assert row["Q_ref_tank [W]"] == pytest.approx(8000)
     default = AirSourceHeatPumpBoiler()
     assert (default.T_tank_w_lower_bound, default.T_tank_w_upper_bound) == (60, 65)
-    assert "R290 and\nR134a keep the 60–65 °C range." in section
+    assert "R290 and R134a keep the 60–65 °C range." in " ".join(section.split())

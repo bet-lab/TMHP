@@ -183,8 +183,9 @@ def calc_ref_state(
     ``m_dot (h_1 - h_4)`` with the wet ``h_1``). The suction density is the
     homogeneous two-phase density ``1 / (x v_g + (1 - x) v_l)`` -- it is what
     sets the swept mass flow -- and the isentropic discharge state is the
-    isentropic compression of that two-phase state. Used by the
-    discharge-temperature control of :mod:`tmhp.compressor_envelope`.
+    isentropic compression of that two-phase state. Only the
+    discharge-temperature control of :mod:`tmhp.compressor_envelope` uses it,
+    which a model has with ``x_suction_min < 1``.
 
     Note
     ----

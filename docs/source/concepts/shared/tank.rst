@@ -129,7 +129,8 @@ all of it is in one, ``condenser_node`` (0 is the top). Three things then differ
 
 A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``), stays full
 (``prevent_simultaneous_flow=True`` raises ``ValueError``) and refuses
-``condensing_limit_control="reduce_duty"``.
+``condensing_limit_control="reduce_duty"``: a charge ends at the cut-out, where the mixed tank by
+default charges on at a reduced duty (:doc:`/concepts/shared/condensing-limit-charging`).
 
 .. dropdown:: The heat each layer takes, and the temperature the cycle condenses at
 
@@ -159,7 +160,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
    heated water exceeds.
 
    A long step therefore pays for the condenser its run had: a coil over the whole tank, 55 to 65
-   °C without a draw, takes 0.404 kWh at 60 s steps and 0.403 kWh at 600 s, as the lumped tank
+   °C without a draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at 600 s, as the lumped tank
    does.
 
 .. dropdown:: The cut-out at the coil
@@ -183,7 +184,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
    "condensing_limit"``), and the condensing temperature never needs to go above the limit.
 
    With a top coil, R290, over 6 h the heat delivered agrees from 60 s to 600 s steps (0.240 kWh),
-   and so does the electricity (0.0889 and 0.0888 kWh).
+   and so does the electricity (0.0886 and 0.0885 kWh).
 
    The condensing temperature a step ends on is not taken above the condensing limit. A step whose
    heat would need more is held instead: the heat goes to the coil's nodes below the envelope stop
@@ -203,7 +204,7 @@ A layered tank takes no collector, PV array or UV lamp (``NotImplementedError``)
    Results of a multi-node tank agree between 60 s and 600 s steps within about 2 % of heat and 5 %
    of electricity, the lumped tank's own margin (``tank_model="stratified"`` with a top coil, R290,
    mixed water drawn at 6 L/min for an hour: the tank gives 206 and 210 L of it and is refilled
-   with as much as it gives; 5.85 and 5.98 kWh of heat, 2.06 and 2.13 kWh of electricity).
+   with as much as it gives; 5.85 and 5.98 kWh of heat, 2.05 and 2.13 kWh of electricity).
 
    What remains is the node model's time resolution: the cold front of a draw smears faster in long
    steps (``docs/tank_backends/tank_backends.md``). The trial steps that read the coil's level draw

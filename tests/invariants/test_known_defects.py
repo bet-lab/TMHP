@@ -91,7 +91,7 @@ def test_c2_ashpb_r32_solves_a7_w55():
     fam = FAMILIES["ASHPB"]
     case = SteadyCase(T_source=-7.0, T_demand=55.0, load_W=7500.0)
     # The point discharges far above the limit (234 degC when this was written): outside the compressor
-    # envelope even under the discharge-temperature control. C2 is about the
+    # envelope. C2 is about the
     # search finding the narrow band, so look at it with the limit off.
     _, r = fam.run("R32", case, T_dis_max=None)
     expect(is_reported_running(r), f"failure_reason={r.get('failure_reason')!r} Q={r.get('Q_ref_tank [W]')}")
@@ -111,9 +111,8 @@ def test_c5_wshpb_does_not_report_degenerate_efficiency_as_success():
 
 # C6 fixed by the compressor operating envelope (T_dis_max, R32 150 °C): the point
 # discharged at 201.6 °C and was then discharge_temp_above_max (no smaller duty ran).
-# With the catalogue displacement and outdoor airflow (#86) the discharge-temperature
-# control holds it on the limit (wet suction, x = 0.93): the check is the limit with the
-# tolerance the control closes to.
+# With the suction dry by default (#357) a point above the limit runs at a smaller duty or is
+# off: the check is the limit with the tolerance of the envelope check.
 def test_c6_ashpb_discharge_temperature_limit():
     _, r = FAMILIES["ASHPB"].run("R32", SteadyCase(T_source=0.0, T_demand=60.0, load_W=15000.0))
     T_dis = num(r, "T_ref_cmp_out [°C]")
@@ -121,8 +120,8 @@ def test_c6_ashpb_discharge_temperature_limit():
     expect((not is_reported_running(r)) or T_dis <= limit, f"T_cmp_out={T_dis:.3f} °C reported as success")
 
 
-# C11 fixed: the GSHPB/WSHPB suction superheat is capped at the evaporator approach
-# less dT_hx_min (it was +1.6 K above the source fluid here).
+# C11 fixed: the GSHPB/WSHPB evaporator approach is never less than dT_superheat + dT_hx_min,
+# so the suction stays below the source fluid (it was +1.6 K above it here).
 def test_c11_wshpb_suction_not_hotter_than_source():
     # The speed-floor point discharges above the R32 limit and is refused by the
     # compressor envelope; the defect is in the suction state, so look at it with
@@ -455,7 +454,8 @@ def _gshpb_two_hours(dt: int, draw_peak_lpm: float, **kw):
 @pytest.mark.parametrize(
     "case",
     [
-        pytest.param(dict(min_on_time_s=1800.0, draw=0.0), id="min-on-time"),
+        # The one-node tank charges on past the stop at a reduced duty by default (#227); asked to stop, it stops.
+        pytest.param(dict(min_on_time_s=1800.0, condensing_limit_control="stop", draw=0.0), id="min-on-time"),
         pytest.param(dict(tank_model="stratified", condenser_node=0, draw=0.0), id="top-coil"),
         pytest.param(dict(tank_model="stratified", condenser_node=0, draw=8.0), id="top-coil-draw"),
     ],

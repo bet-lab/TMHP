@@ -221,7 +221,7 @@ used as it is.
 every default machine gets them, whatever its refrigerant, compressor type and
 capacity. The refrigerant enters through the fluid properties, not through the
 efficiencies. Applied without calibration, the defaults give a COP bias of
-+1.3 % for the ten scored air-to-water units (ASHPB) and −11.5 % for the five
++1.1 % for the ten scored air-to-water units (ASHPB) and −11.9 % for the five
 scored air-to-air units (ASHP), all rated to EN 14511, whose test conditions
 are in EN 14511-2 (CEN, 2022a); see :doc:`/validation/index`. The ASHPB mean
 is close because two errors offset: the COP runs low where the outdoor coil

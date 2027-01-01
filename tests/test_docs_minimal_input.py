@@ -147,9 +147,10 @@ def test_the_defaults_that_do_not_follow_the_capacity(machines: dict[str, Any]) 
     tap, mains = sentence(rows["Hot water and mains"], "{} °C at the tap, {} °C mains")
     states(mains, ashpb.T_tank_w_in, "mains")
     states(tap, ashpb.T_mix_w_out, "tap")
-    assert rows["Superheat and subcooling"] == "3 K each (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)"
-    for machine, step in ((ashp, 3), (gshpb, 3), (gshp, 5), (ashpb, 5), (wshpb, 5)):
-        assert (machine.dT_superheat, machine.dT_subcool) == (step, step)
+    given = rows["Superheat and subcooling"].partition(". ")[0]
+    assert given == "5 K and 3 K (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)"
+    for machine, subcooling in ((ashp, 3), (gshpb, 3), (gshp, 5), (ashpb, 5), (wshpb, 5)):
+        assert (machine.dT_superheat, machine.dT_subcool) == (5, subcooling)
 
 
 def test_the_limits_that_follow_the_refrigerant() -> None:
@@ -160,7 +161,19 @@ def test_the_limits_that_follow_the_refrigerant() -> None:
         sentence(PAGE, "- {} °C for R32, {} °C for every other refrigerant"), (r32, r290), strict=True
     ):
         states(figure, model.T_dis_max, "discharge limit")
-    approach, *highest = sentence(PAGE, "less {} K at the nameplate duty: {} °C for R32, {} °C for R290.")
+    highest = sentence(PAGE, "at the smallest duty the compressor runs at: {} °C for R32, {} °C for R290.")
     for figure, model in zip(highest, (r32, r290), strict=True):
         quotes(figure, model.T_tank_w_upper_bound, "highest tank set point")
-        quotes(approach, model.T_cond_max - model.T_tank_w_upper_bound, "approach")
+    approach, *highest = sentence(
+        PAGE,
+        'The layered tanks of the GSHPB, and ``condensing_limit_control="stop"``, end at the approach of the nameplate '
+        "duty, {} K: {} °C and {} °C",
+    )
+    for figure, ref in zip(highest, ("R32", "R290"), strict=True):
+        for cls, settings in (
+            (tmhp.AirSourceHeatPumpBoiler, {"condensing_limit_control": "stop"}),
+            (tmhp.GroundSourceHeatPumpBoiler, {"tank_model": "stratified"}),
+        ):
+            model = _quiet(cls, ref=ref, T_tank_w_upper_bound=80.0, **settings)
+            quotes(figure, model.T_tank_w_upper_bound, "highest tank set point at the nameplate duty")
+            quotes(approach, model.T_cond_max - model.T_tank_w_upper_bound, "approach")

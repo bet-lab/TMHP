@@ -108,8 +108,8 @@ def test_the_figures_of_a_description_are_in_the_chart(page: str, kind: str, opt
         ("fan-power", r"below about \d+ %", "below about 20 %"),
         ("ground-cycling", r"\d+ minutes on and \d+ minutes off", "50 minutes on and 90 minutes off"),
         ("loop-hour", r"in \d+ minutes", "in 45 minutes"),
-        # The tank is at the temperature of the clause before, "to 58 °C at once, the second starts at".
-        ("first-day", r"starts at \d+:\d+", "starts at 22:42"),
+        # The tank is at the temperature of the clause before, "to 63 °C at once, the others start at".
+        ("first-day", r"start at \d+:\d+", "start at 22:42"),
     ],
 )
 def test_a_figure_the_chart_does_not_have_is_found(name: str, said: str, wrong: str) -> None:

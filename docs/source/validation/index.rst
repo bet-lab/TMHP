@@ -3,10 +3,10 @@ Validation
 ==========
 
 Compare ASHPB (air-to-water) and ASHP (air-to-air) with 757 catalogue
-operating points. 505 points are scored. 244 more, from two catalogues
-rated to another standard, are shown but not scored. Eight points are not
-evaluated: the model falls short of the published capacity there, so they
-have no comparable COP.
+operating points. 489 points are scored. 244 more, from two catalogues
+rated to another standard, are shown but not scored. 24 points are not
+evaluated: on 13 the model falls short of the published capacity and on 11 it
+does not run, so they have no comparable COP.
 
 .. container:: next-steps
 
@@ -53,7 +53,7 @@ points err to the same side.
 .. chart:: range-chart
     :data: parity-groups
     :name: parity-groups-chart
-    :alt: COP bias and mean absolute error of each group. ASHPB +1.3 and 6.5 %, without injection +2.7 and 7.1 %, with injection −1.3 and 5.7 %. ASHP, Daikin −11.5 and 12.1 %, in cooling −15.3 and 15.3 %, in heating −7.8 and 8.9 %. ASHP, Fujitsu, not scored, +14.1 and 21.6 %.
+    :alt: COP bias and mean absolute error of each group. ASHPB +1.1 and 6.3 %, without injection +2.7 and 6.7 %, with injection −1.4 and 5.8 %. ASHP, Daikin −11.9 and 12.3 %, in cooling −15.6 and 15.6 %, in heating −8.3 and 9.0 %. ASHP, Fujitsu, not scored, +13.9 and 21.6 %.
 
     COP error of the default model against the catalogues. The ten ASHPB units are
     split by the injection circuit of the compressor, the five Daikin units by
@@ -71,49 +71,49 @@ points err to the same side.
           - Evaluated
           - What it is
         * - ASHPB, 10 units
-          - 6.5 %
-          - +1.3 %
-          - 145 / 153
+          - 6.3 %
+          - +1.1 %
+          - 129 / 153
           - Low at and below +2 °C, most below −7 °C, where frost and defrost are
             adjusted; high at +7 °C and above, most at +16 and +25 °C
         * - ASHPB, no injection, 6 units
-          - 7.1 %
+          - 6.7 %
           - +2.7 %
-          - 93 / 93
+          - 78 / 93
           - Rotary compressors without injection: the machines the single-stage
             cycle represents
         * - ASHPB, injection, 4 units
-          - 5.7 %
-          - −1.3 %
-          - 52 / 60
+          - 5.8 %
+          - −1.4 %
+          - 51 / 60
           - Scroll compressors with vapour or flash injection, which the
             single-stage cycle does not represent; reported, not corrected
         * - ASHP, Daikin, 5 units
-          - 12.1 %
-          - −11.5 %
+          - 12.3 %
+          - −11.9 %
           - 360 / 360
           - EN 14511; low in cooling and in heating
         * - Daikin cooling
-          - 15.3 %
-          - −15.3 %
+          - 15.6 %
+          - −15.6 %
           - 180 / 180
           - Low at every outdoor temperature, least at 40 °C
         * - Daikin heating
-          - 8.9 %
-          - −7.8 %
+          - 9.0 %
+          - −8.3 %
           - 180 / 180
           - Low at every outdoor temperature but −15 °C, frosting or not
         * - Daikin heating at or below −7 °C
-          - 7.2 %
-          - −4.0 %
+          - 7.0 %
+          - −5.0 %
           - 60 / 60
           - Low at −10 °C, optimistic at −15 °C
         * - ASHP, Fujitsu, 2 units
           - 21.6 %
-          - **+14.1 %**
+          - **+13.9 %**
           - 244 / 244
           - Shown but not scored: AHRI 210/240, COP boundary not stated;
-            +2.5 % in cooling, +30.8 % in heating
+            +2.3 % in cooling, +30.7 % in heating
 
 The explorer below shows every point. Choose a unit to see its errors.
 
@@ -226,7 +226,7 @@ The explorer below shows every point. Choose a unit to see its errors.
         * - Manufacturers
           - Panasonic, Samsung, Daikin, Fujitsu
         * - Points
-          - 757 attempted, 749 evaluated
+          - 757 attempted, 733 evaluated
         * - Modes
           - Heating and cooling
         * - Source temperature
@@ -242,7 +242,8 @@ refrigerant and, where published, compressor displacement and rated airflow.
 
 **A point is not evaluated** when the model delivers more than 1 % less than the
 published duty: its COP then describes a different operating point. The
-explorer lists these points too, and the results record ``capacity_short``.
+explorer lists these points too, and the results record ``capacity_short``. A point
+that the model does not run has no COP either, and carries the reason it is off.
 
 .. dropdown:: How capacity is scored
     :name: validation-capacity-ratio

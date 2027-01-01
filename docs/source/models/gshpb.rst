@@ -59,7 +59,7 @@ Key results
 ===========
 
 This point delivers 8,000 W (``Q_ref_tank [W]``) with a system COP of
-2.85. The model reports ``failure_reason == "none"`` and
+2.86. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the ground-loop pump. In a dynamic run,
 use ``T_bhe [°C]`` to follow the borehole wall and ``Q_dhw_unmet [W]``
@@ -74,7 +74,7 @@ Operating range
 .. chart:: operating-map
    :data: operating-map-gshpb
    :name: gshpb-operating-map
-   :alt: The duties the default 8 kW GSHPB runs at against a 50 °C tank, over the temperature of the liquid from the ground. The largest duty rises from 9.9 kW at −5 °C, where the freezing limit of the loop liquid holds it, to 13.4 kW at 0 °C and 19.1 kW at 20 °C, where the compressor is at its highest speed. The smallest rises from 1.7 kW at −5 °C to 3.3 kW at 20 °C. A switch gives other tank temperatures.
+   :alt: The duties the default 8 kW GSHPB runs at against a 50 °C tank, over the temperature of the liquid from the ground. The largest duty rises from 9.9 kW at −5 °C, where the freezing limit of the loop liquid holds it, to 13.4 kW at 0 °C and 19.2 kW at 20 °C, where the compressor is at its highest speed. The smallest rises from 1.5 kW at −5 °C to 3.1 kW at 20 °C. A switch gives other tank temperatures.
 
    Steady results of the default 8 kW machine, over the temperature of the entering liquid
    (``T_source``). The line is the largest duty, with the limit that holds it; select its name for

@@ -90,19 +90,36 @@ def test_envelope_stop_temperatures_by_refrigerant(
     gshpb_page: str, tank_page: str, boiler: GroundSourceHeatPumpBoiler
 ) -> None:
     (approach,) = _sentence(gshpb_page, "``hp_capacity / K_tank_hx`` ({} K for the default machine), ")
+    cut_outs = _sentence(
+        gshpb_page,
+        "The hottest tank the nameplate duty can heat, the *cut-out*, is therefore ``T_cond_max`` less this approach: {} "
+        "°C for R410A, {} °C for R32 and {} °C for R407C.",
+    )
     _quotes(approach, boiler.hp_capacity / boiler.K_tank_hx, "gshpb.rst, tank heat-exchanger approach")
+    for ref, cut_out in zip(("R410A", "R32", "R407C"), cut_outs, strict=True):
+        stopping = GroundSourceHeatPumpBoiler(ref=ref, condensing_limit_control="stop")
+        _quotes(cut_out, stopping.T_tank_w_upper_bound, f"gshpb.rst, {ref} cut-out at the nameplate duty")
+    # ``"stop"`` with R407C: the band keeps its width below the cap.
+    default_lower, moved, width = _sentence(
+        gshpb_page, "For R407C the lower one then moves from {} to {} °C to stay {} K below the upper one."
+    )
+    _quotes(default_lower, boiler.T_tank_w_lower_bound, "gshpb.rst, default lower set point")
+    _quotes(moved, stopping.T_tank_w_lower_bound, "gshpb.rst, R407C lower set point with stop")
+    _quotes(width, stopping.T_tank_w_upper_bound - stopping.T_tank_w_lower_bound, "gshpb.rst, width of the band")
     r410a, r32, r407c, lower = _sentence(
-        gshpb_page, "{} °C for R410A, {} °C for R32 and {} °C for R407C, whose lower bound then moves from 55 to {} °C"
+        gshpb_page,
+        "the default machine is capped at {} °C for R410A, {} °C for R32 and {} °C for R407C, and the lower set point "
+        "stays at {} °C.",
     )
     built = {ref: GroundSourceHeatPumpBoiler(ref=ref) for ref in ("R410A", "R32", "R407C")}
     _quotes(r410a, built["R410A"].T_tank_w_upper_bound, "gshpb.rst, R410A stop temperature")
     _quotes(r32, built["R32"].T_tank_w_upper_bound, "gshpb.rst, R32 stop temperature")
     _quotes(r407c, built["R407C"].T_tank_w_upper_bound, "gshpb.rst, R407C stop temperature")
-    _quotes(lower, built["R407C"].T_tank_w_lower_bound, "gshpb.rst, R407C lower bound")
-    for ref in ("R410A", "R32"):
-        assert built[ref].T_tank_w_lower_bound == 55.0
-    (capped,) = _sentence(tank_page, "(R32: 65 to {} °C)")
-    _quotes(capped, built["R32"].T_tank_w_upper_bound, "tank.rst, R32 set point cap")
+    for ref, model in built.items():
+        _quotes(lower, model.T_tank_w_lower_bound, f"gshpb.rst, {ref} lower set point")
+    (capped,) = _sentence(tank_page, "(R32: 65 to {} °C)")  # of the multi-node tanks, which stop at the cut-out
+    nodal = GroundSourceHeatPumpBoiler(ref="R32", tank_model="stratified")
+    _quotes(capped, nodal.T_tank_w_upper_bound, "tank.rst, R32 set point cap of a multi-node tank")
 
 
 def test_default_machine_condenses_inside_the_limit_at_the_default_set_point(
@@ -117,19 +134,20 @@ def test_default_machine_condenses_inside_the_limit_at_the_default_set_point(
 
 
 def test_r410a_advice_does_not_trigger_the_cut(gshpb_page: str) -> None:
-    advised, cut = _sentence(
-        gshpb_page,
-        'With ``ref="R410A"`` give ``T_tank_w_upper_bound={}`` or lower; 60 is cut back to {} °C with an',
-    )
+    advised = _sentence(gshpb_page, 'With ``ref="R410A"`` give ``T_tank_w_upper_bound={}`` or lower.')[0]
+    cut = _sentence(gshpb_page, "the default machine is capped at {} °C for R410A, {} °C for R32 and {} °C for R407C")[
+        0
+    ]
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         kept = GroundSourceHeatPumpBoiler(ref="R410A", T_tank_w_upper_bound=_value(advised))
     assert kept.T_tank_w_upper_bound == _value(advised)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        asked = GroundSourceHeatPumpBoiler(ref="R410A", T_tank_w_upper_bound=60.0)
+        asked = GroundSourceHeatPumpBoiler(ref="R410A")
+    assert asked.T_tank_w_setpoints_requested[1] == 65.0
     assert any(issubclass(w.category, OperatingLimitWarning) for w in caught)
-    _quotes(cut, asked.T_tank_w_upper_bound, "gshpb.rst, R410A set point cut back from 60 °C")
+    _quotes(cut, asked.T_tank_w_upper_bound, "gshpb.rst, R410A set point cut back from 65 °C")
 
 
 def test_tank_coil_conductance_of_the_multinode_tanks(tank_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:
@@ -358,7 +376,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     }
     header = [cell.strip("`") for cell in rows["Request"]]
     assert header == list(keys)
-    requests = {"200 W": 200.0, "1 000 W": 1000.0, "1 065 W (just above ``Q_min``)": 1065.0, "2 000 W": 2000.0}
+    requests = {"200 W": 200.0, "900 W": 900.0, "960 W (just above ``Q_min``)": 960.0, "2 000 W": 2000.0}
     assert list(rows)[1:] == list(requests)
     for label, request in requests.items():
         row = gshp.analyze_steady(Q_r_iu=-request, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
@@ -371,7 +389,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
                 _quotes(re.sub(r"[ W]|\(off\)", "", cell), number, f"gshp.rst, off row, {label}, {name}")
             else:
                 _quotes(re.sub(r"[ W]", "", cell), number, f"gshp.rst, speed-floor table, {label}, {name}")
-        if request < 1065.0:
+        if request < 960.0:
             assert row["failure_reason"] == "compressor_min_speed" and row["Q_unmet [W]"] == request
     (floor,) = _sentence(gshp_page, "The least the speed floor delivers is about {} kW in heating from a 0 °C")
     off = gshp.analyze_steady(Q_r_iu=-200.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
@@ -379,7 +397,7 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     # The sentence above the table repeats two of its cells.
     lowest, higher, at = _sentence(gshp_page, "and the COP falls ({} against {} at {} kW).")
     assert at == "2"
-    assert (lowest, higher) == (rows["1 065 W (just above ``Q_min``)"][2], rows["2 000 W"][2])
+    assert (lowest, higher) == (rows["960 W (just above ``Q_min``)"][2], rows["2 000 W"][2])
 
 
 def test_gshp_t0_is_the_reference_temperature(gshp_page: str, gshp: GroundSourceHeatPump) -> None:

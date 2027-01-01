@@ -10,11 +10,11 @@ When to let the model choose
 ----------------------------
 
 - **Worth it** for a loop with a generous rated flow, above all at part load. With 80 L/min for an
-  8 kW GSHP, the model chooses 42 L/min at a load of 4 kW and saves 8.5 % of the electricity; at 8 kW
+  8 kW GSHP, the model chooses 39 L/min at a load of 4 kW and saves 12.3 % of the electricity; at 8 kW
   it chooses 60 L/min and saves 1.4 %.
 - **Little to gain** at the default rated flow (:ref:`gshp-defaults`), 28.7 L/min for the same
-  machine: 0.5 % at 4 kW and 1.4 % at 8 kW. The choice there is the upper search limit, 1.2 times the
-  rated flow, and a larger constant flow does the same.
+  machine: 0.4 % at 4 kW, where the model chooses 22.9 L/min, and 1.4 % at 8 kW. The choice at 8 kW is
+  the upper search limit, 1.2 times the rated flow, and a larger constant flow does the same.
 - **Slower.** Each operating point is solved for about 20 flows instead of one.
 - **Not available** for a field attached from :doc:`bore-fields`, whose resistance holds for one
   flow.
@@ -25,7 +25,7 @@ Power against flow
 .. chart:: xy-chart
    :data: ground-flow-power
    :name: ground-flow-power-chart
-   :alt: Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 42, 47 and 60 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above.
+   :alt: Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 39, 47 and 60 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above.
 
    The machine of the example below, with a rated flow of 80 L/min. The axis ends at the search
    limits, 0.2 and 1.2 times that flow; the dotted line is the flow the model chooses. The total
@@ -177,9 +177,12 @@ How it works
 
    The search compares the objective over a coarse grid of flows, the limits, and the rated flow if
    it lies between them, and then refines the best one. At each flow the GSHP solver also minimises the
-   power over the indoor approach. The ground approach is found between 1 and 20 K so that the
+   power over the indoor approach. The ground approach is found so that the
    exchanger carries the duty of the cycle within 0.01 W or a relative 1e-5, and the source temperature
-   closes within 1e-5 K. An operating point the cycle cannot run is never used to bracket a solution.
+   closes within 1e-5 K. It lies between 1 and 20 K in cooling. In heating the lower end is the
+   smallest approach the superheat admits, 5.5 K by default, and there the exchanger may have area to
+   spare (:ref:`fixed-superheat`). An operating point the cycle cannot run is never used to bracket a
+   solution.
    The result is checked against sweeps of the flow. It is not a proof of a global minimum where the
    feasible flows form separate ranges.
 
@@ -270,7 +273,7 @@ default 8 kW GSHPB (14.3 and 28.7 L/min with water); see :ref:`GSHP capacity def
 
 A rated value is not a limit. In a study that keeps the rated and the constant flow at 24 L/min and
 lets the model choose between 9.6 and 36 L/min, the conductance of the exchanger at 36 L/min is above
-the rated one if it follows the flow: 625 against 547 W/K for the default GSHP with water.
+the rated one if it follows the flow: 624 against 547 W/K for the default GSHP with water.
 
 .. dropdown:: Two controls at one flow
    :name: two-controls-at-one-flow

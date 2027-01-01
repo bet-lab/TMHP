@@ -2,8 +2,7 @@
 
 At a large lift the isentropic efficiency falls towards low speed. Before the
 compressor reaches its minimum speed the discharge then runs above
-``T_dis_max`` even with the discharge-temperature control used up, while
-larger duties run.
+``T_dis_max``, while larger duties run.
 
 Such a request has no operating point, and is answered with the unit off for
 that limit: ``failure_reason == "discharge_temp_above_max"``, the whole request
@@ -20,17 +19,16 @@ limit is met depends on the efficiency map. The mechanism is the library's
 and does not.
 
 On those maps the isentropic efficiency falls towards low speed by only a
-few per cent (#222). With the protection limits (135 degC, R32 150 degC) and
-wet suction down to a quality of 0.9, the discharge-temperature control holds
-the boilers' discharge at the minimum speed wherever a larger duty runs, but
-for a band one or two kelvin wide at the pressure-ratio limit (R32, 57-60
-degC tank, -20 to -23 degC outdoors); R134a discharges at 115 degC at most
-before that limit, and the source boilers' discharge rises with the duty.
-The boiler scenarios therefore take the envelope of a unit controller that
-stops the compressor at a discharge temperature of 100 degC and does not wet
-the suction (:data:`CONTROLLER_ENVELOPE`). The air-to-air unit keeps its
-defaults: with R717 the protection limit refuses the small duties by itself
-(R407C now runs at its minimum speed at -25 degC).
+few per cent (#222), so with the protection limits (135 degC, R32 150 degC)
+the band is narrow: R134a meets the pressure-ratio limit before it. The
+boiler scenarios therefore take the envelope of a unit controller that
+stops the compressor at a discharge temperature of 99-104 degC
+(:data:`CONTROLLER_ENVELOPE`). The air-to-air unit has no such band on these
+maps with a dry suction at its 5 K superheat (#357): where the discharge
+limit refuses its small duties it refuses its larger ones too (with R717 at
+-30 degC every duty). Its test is the off row a refused request gives, in a
+steady and a dynamic run; with the optional discharge-temperature control
+(``x_suction_min=0.9``) the same unit has the band, and runs its larger duties.
 """
 
 import contextlib
@@ -62,18 +60,11 @@ pytestmark = [
     pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, DYNAMIC_COMPRESSOR_OFF),
 ]  # scenarios pinned on the earlier default machine: tests/conftest.py
 
-#: A unit controller's discharge limit: the compressor stops at 99 degC, and
-#: the control lowers the suction superheat but does not wet the suction.
-#: (100 degC until #274: on the default maps the cold floor then sat 0.8 rev/s above the speed floor,
-#: which this scenario needs well above it.)
-CONTROLLER_ENVELOPE = dict(T_dis_max=99.0, x_suction_min=1.0)
+#: A unit controller's discharge limit: the compressor stops at 99 degC.
+CONTROLLER_ENVELOPE = dict(T_dis_max=99.0)
 #: R134a air-source boiler with that envelope: the discharge limit refuses the
-#: small duties, and continuous operation begins at 1.7 kW (18 rev/s, the speed floor 15 rev/s).
-COLD = dict(T_tank_w=60.0, T0=-12.0)
-#: The same unit where its floor frosts the coil: 3.5 kW (35 rev/s). The frost model loads the coil by the
-#: duty that runs, and the 1.7 kW floor of ``COLD`` (an eighth of the nameplate) leaves it above the frost
-#: point of the air.
-FROSTY = dict(T_tank_w=65.0, T0=-10.0)
+#: small duties, and continuous operation begins at 3.6 kW (42 rev/s, the speed floor 15 rev/s).
+COLD = dict(T_tank_w=55.0, T0=-12.0)
 
 
 def solve(model, Q_ref_tank, **point):
@@ -134,38 +125,42 @@ def test_a_larger_duty_runs_inside_the_envelope_above_the_speed_floor(unit):
 
 def test_default_unit_with_frost_is_off_for_the_discharge_temperature_too():
     boiler = AirSourceHeatPumpBoiler(ref="R134a", **CONTROLLER_ENVELOPE)
-    frosted = solve(boiler, 750.0, **FROSTY)
+    frosted = solve(boiler, 750.0, **COLD)
     assert frosted["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and frosted["capacity_clamped"] is None
     assert frosted["Q_ref_tank [W]"] == 0.0 and math.isnan(frosted[MIN_CAPACITY_KEY])
+    # Its coil frosts here: a larger duty runs, with a defrost.
+    running = solve(boiler, 4000.0, **COLD)
+    assert running["failure_reason"] == "none" and running["defrost_fraction [-]"] > 0.0
 
 
 def test_speed_floor_is_unchanged():
     """Where the minimum speed is inside the envelope it is still the lower end."""
     mild = AirSourceHeatPumpBoiler(ref="R32", defrost=False)
-    row = solve(mild, 750.0, T_tank_w=40.0, T0=-15.0)
+    row = solve(mild, 750.0, T_tank_w=40.0, T0=-7.0)
     assert row["capacity_clamped"] == "min" and row["capacity_binding"] == "compressor"
-    floor = solve_request_only(mild, 750.0, T_tank_w=40.0, T0=-15.0)
+    floor = solve_request_only(mild, 750.0, T_tank_w=40.0, T0=-7.0)
     assert floor["cmp_rpm [rpm]"] / 60.0 == pytest.approx(mild.rps_min)
 
 
 @pytest.mark.parametrize(
     ("cls", "ctor", "point"),
     [
-        (GroundSourceHeatPumpBoiler, dict(ref="R134a"), dict(T_tank_w=70.0, T_source=-5.0, T0=10.0)),
+        (GroundSourceHeatPumpBoiler, dict(T_dis_max=100.0), dict(T_tank_w=65.0, T_source=-5.0, T0=10.0)),
         # Source water at -5 degC needs an antifreeze mixture: that of the ground loop.
         (
             WaterSourceHeatPumpBoiler,
-            dict(ref="R134a", source_fluid="MEG-25%"),
-            dict(T_tank_w=70.0, T_source=-5.0, T0=10.0),
+            dict(T_dis_max=104.0, source_fluid="MEG-25%"),
+            dict(T_tank_w=65.0, T_source=-5.0, T0=10.0),
         ),
     ],
     ids=["GSHPB", "WSHPB"],
 )
 def test_source_boilers_share_the_rule(cls, ctor, point):
+    # The limits lie between the discharge temperature of the speed floor and the lowest one of a larger duty:
+    # 103 and 98 degC for GSHPB (3 K superheat here), 108 and 102 degC for WSHPB (5 K).
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        # The source boilers' scenario keeps the 100 degC limit it was written with (at 99 degC no duty runs).
-        model = cls(**ctor, **{**CONTROLLER_ENVELOPE, "T_dis_max": 100.0})
+        model = cls(ref="R134a", **ctor)
     assert solve_request_only(model, 400.0, **point)["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
     row = solve(model, 400.0, **point)
     assert row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and row["capacity_clamped"] is None
@@ -182,8 +177,6 @@ def test_a_condition_at_which_no_duty_runs_stays_off_with_its_reason():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         hot = AirSourceHeatPumpBoiler(ref="R134a", defrost=False, **{**CONTROLLER_ENVELOPE, "T_dis_max": 60.0})
-    # Up to the 8.4 kW the unit delivers at this condition with its 100 degC limit: above it the outdoor
-    # coil refuses the request first.
     for request in (750.0, 4000.0, 8000.0):
         refused = solve(hot, request, **COLD)
         assert not refused["hp_is_on"] and refused["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
@@ -195,8 +188,8 @@ def test_a_condition_at_which_no_duty_runs_stays_off_with_its_reason():
 # AirSourceHeatPump (its own search)
 # ---------------------------------------------------------------------------
 
-#: R717 room unit: the discharge limit refuses the small duties (600 W runs at 28 rev/s), and the unit delivers
-#: 1.28 kW at most (the discharge limit again).
+#: R717 room unit: the discharge limit refuses every duty. With the optional control (suction down to quality 0.9)
+#: 600 W runs at 28 rev/s and the unit delivers 1.28 kW at most (the discharge limit again).
 ARCTIC = dict(T0=-30.0, T_a_room=22.0, verbose=False)
 
 
@@ -213,11 +206,27 @@ def test_air_to_air_unit_is_off_for_the_discharge_temperature(room_unit):
     assert row["capacity_clamped"] is None and math.isnan(row[MIN_CAPACITY_KEY])
     assert row["Q_ref_iu [W]"] == 0.0
     assert row["Q_request [W]"] == -200.0 and row["Q_unmet [W]"] == pytest.approx(200.0, rel=1e-12)
-    # A larger duty runs, inside the envelope and above the speed floor.
-    running = room_unit.analyze_steady(Q_r_iu=-1000.0, **ARCTIC)
+    # A larger duty is refused for the same limit: no duty is run in place of the request.
+    larger = room_unit.analyze_steady(Q_r_iu=-1000.0, **ARCTIC)
+    assert larger["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX and larger["capacity_clamped"] is None
+
+
+def test_air_to_air_unit_with_the_control_runs_above_the_band_the_discharge_limit_refuses():
+    """The optional control leaves the small duties refused and lets larger ones run, alone and in a run."""
+    unit = AirSourceHeatPump(ref="R717", defrost=None, x_suction_min=0.9)
+    row = unit.analyze_steady(Q_r_iu=-200.0, **ARCTIC)
+    assert not row["hp_is_on"] and row["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX
+    assert row["Q_ref_iu [W]"] == 0.0 and row["capacity_clamped"] is None
+    running = unit.analyze_steady(Q_r_iu=-1000.0, **ARCTIC)
     assert running["failure_reason"] == "none" and running["capacity_clamped"] is None
-    assert running["T_ref_cmp_out [°C]"] <= room_unit.T_dis_max + DISCHARGE_TOL_K
-    assert running["cmp_rpm [rpm]"] / 60.0 > room_unit.rps_min + 1.0
+    assert running["discharge_control"] is True and 0.9 <= running["quality_ref_cmp_in [-]"] < 1.0
+    assert running["T_ref_cmp_out [°C]"] <= unit.T_dis_max + DISCHARGE_TOL_K
+    assert running["cmp_rpm [rpm]"] / 60.0 > unit.rps_min + 1.0
+    load = np.array([-200.0, -1000.0])
+    df = unit.analyze_dynamic(2 * 3600, 3600, load, np.full(2, -30.0), np.full(2, 22.0))
+    assert list(df["failure_reason"]) == [DISCHARGE_TEMP_ABOVE_MAX, "none"]
+    assert list(df["discharge_control"]) == [False, True]
+    assert df["E_tot [W]"].iloc[1] == pytest.approx(running["E_tot [W]"], rel=1e-9)
 
 
 def test_air_to_air_default_unit_with_frost_is_off_for_the_discharge_temperature_too():
@@ -240,9 +249,8 @@ def test_air_to_air_dynamic_run_gives_the_steady_rows(room_unit):
     """A dynamic run solves each step like ``analyze_steady``: the same rows."""
     load = np.array([-200.0, -400.0, -1000.0])
     df = room_unit.analyze_dynamic(3 * 3600, 3600, load, np.full(3, -30.0), np.full(3, 22.0))
-    assert list(df["failure_reason"]) == [DISCHARGE_TEMP_ABOVE_MAX] * 2 + ["none"]
-    assert df["Q_unmet [W]"].iloc[:2].to_numpy() == pytest.approx(-load[:2], rel=1e-12)
-    assert df["Q_ref_iu [W]"].iloc[2] == pytest.approx(1000.0, rel=1e-12)
+    assert list(df["failure_reason"]) == [DISCHARGE_TEMP_ABOVE_MAX] * 3
+    assert df["Q_unmet [W]"].to_numpy() == pytest.approx(-load, rel=1e-12)
     for step, request in enumerate(load):
         steady = room_unit.analyze_steady(Q_r_iu=float(request), **ARCTIC)
         assert df["E_tot [W]"].iloc[step] == pytest.approx(steady["E_tot [W]"], rel=1e-9)

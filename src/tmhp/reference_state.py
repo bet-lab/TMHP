@@ -69,6 +69,7 @@ from typing import Any, Literal
 import CoolProp.CoolProp as CP
 from scipy.optimize import brentq
 
+from ._superheat import liquid_subcooling, superheat_approach
 from .compressor_efficiency import (
     COEFFICIENT_VERSION,
     CompressorMapScale,
@@ -380,6 +381,9 @@ def _solve(
 
     def saturation(side: HXSide, duty: float, condenser: bool) -> tuple[float, float]:
         approach = duty / side.conductance
+        if not condenser:
+            # An evaporator larger than the rated duty needs runs at the approach its superheat needs.
+            approach = max(approach, superheat_approach(dT_superheat, dT_hx_min))
         T_sat_K = side.T_in_C + 273.15 + (approach if condenser else -approach)
         return T_sat_K, approach
 
@@ -427,8 +431,7 @@ def _solve(
             raise ReferenceStateError("condensing temperature not above evaporating temperature")
         if T_cond_K >= T_crit_K:
             raise supercritical_condensing(T_cond_K)
-        # Same margin rule as the models' cycles: superheat/subcool cannot
-        # exceed the approach less the minimum HX temperature difference.
+        # Superheat and subcooling follow the models' rule (tmhp._superheat).
         # The ideal-fluid state depends on HX duty, not trial speed. Reuse it
         # within this one solve when adaptive speed trials revisit a duty.
         if Q_other not in cycle_properties:
@@ -439,8 +442,8 @@ def _solve(
                 eta_ov=1.0,
                 f_loss=0.0,
                 mode=condition.mode,
-                dT_superheat=min(dT_superheat, max(0.0, dT_evap - dT_hx_min)),
-                dT_subcool=min(dT_subcool, max(0.0, dT_cond - dT_hx_min)),
+                dT_superheat=dT_superheat,
+                dT_subcool=liquid_subcooling(dT_subcool, dT_cond, dT_hx_min),
                 is_active=True,
             )
         states = cycle_properties[Q_other]
@@ -562,7 +565,9 @@ def _solve(
 
     Q_cond_hx = cond_side.conductance * (c["T_cond_K"] - 273.15 - cond_side.T_in_C)
     Q_evap_hx = evap_side.conductance * (evap_side.T_in_C + 273.15 - c["T_evap_K"])
-    closure_residuals = (abs(c["Q_cond"] - Q_cond_hx), abs(c["Q_evap"] - Q_evap_hx))
+    # At the smallest evaporator approach the exchanger can carry more than the duty.
+    Q_evap_carried = max(c["Q_evap"], evap_side.conductance * superheat_approach(dT_superheat, dT_hx_min))
+    closure_residuals = (abs(c["Q_cond"] - Q_cond_hx), abs(Q_evap_carried - Q_evap_hx))
     if not all(math.isfinite(value) and value <= 1e-9 * Q_rated for value in closure_residuals):
         raise ReferenceStateError("reference heat exchangers did not close the energy balance")
 

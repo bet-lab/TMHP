@@ -168,8 +168,9 @@ def test_raw_fit_reference_closes_despite_decreasing_low_speed_condenser_duty():
     assert state is not None
     # This reference is independently obtained from the coupled mass-flow and
     # both-HX equations, rather than the former synthetic extrapolation.
-    # The first of the two speeds that deliver 8 kW (the other is near 49 rev/s).
-    assert state.rps_rated == pytest.approx(30.833275233768177, rel=1e-9)
+    # The first of the two speeds that deliver 8 kW (the other is near 49 rev/s);
+    # 30.833 rev/s at the former 3 K suction superheat of this model (5 K since #357).
+    assert state.rps_rated == pytest.approx(30.860846576777433, rel=1e-9)
     assert state.rps_rated < 40.0
     expected_evap = state.condition.source.conductance * (state.condition.source.T_in_C - state.T_evap_sat_C)
     assert state.Q_cond == pytest.approx(8000, rel=1e-9)
@@ -181,6 +182,7 @@ def _capacity_probe(mode, *, binding="cycle", other=80.0, ceiling_error=False, c
     hp = object.__new__(AirSourceHeatPump)
     hp._last_pr_event = None
     hp.ref = "R32"  # the finished row reports the condenser's dew point for its refrigerant
+    hp.T_dis_max = None  # no discharge limit for the search to answer with a lower superheat
     hp._optimize_operation = lambda **_: SimpleNamespace(x=[5.0, 5.0], fun=OBJ_INFEASIBLE, success=True)
 
     def max_capacity(**_):
@@ -257,6 +259,7 @@ def test_incomplete_or_unneeded_ceiling_keeps_original_failure(parameters):
         (0, -1000, True, False),
         (0, 1000, False, False),
         (1, 1000, True, False),
+        (-1, 1000, True, False),  # area to spare counts as a balance only at the smallest approach
         (0, 1000, True, True),
     ],
 )
@@ -264,12 +267,15 @@ def test_boiler_final_balance_is_checked_again_after_the_root(cls, side, error, 
     hp = object.__new__(cls)
     hp.hp_capacity = 8000.0
     hp.T_dis_max = None  # the stub states carry no discharge temperature
+    # The root is searched from the smallest approach the superheat admits, 5.5 K; it lies at 10 K.
+    hp.dT_superheat, hp.dT_hx_min, hp._evaporator_floor = 5.0, 0.5, None
 
     def calc_state(*args, **inputs):
         final = bool(args)
         return {
             "converged_rps": converged if final else True,
-            "source_hx_residual [W]": error if final else inputs[f"dT_ref_{side}"] - 10,
+            # Duty needed less duty transferable: it falls with the approach.
+            "source_hx_residual [W]": error if final else 10 - inputs[f"dT_ref_{side}"],
             f"Q_ref_{side} [W]": required if final else 1000,
             # A running state: the solver also checks it is an operating point.
             "hp_is_on": True,

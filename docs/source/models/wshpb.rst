@@ -69,7 +69,7 @@ Operating range
 .. chart:: operating-map
    :data: operating-map-wshpb
    :name: wshpb-operating-map
-   :alt: The duties the default 8 kW WSHPB runs at against a 50 °C tank, over the temperature of the liquid from the coil. The largest duty is 5.7 kW at 5 °C, where the freezing limit of the loop liquid holds it, and rises from 16.4 kW at 10 °C to 22.7 kW at 30 °C, where the compressor is at its highest speed. The smallest rises from 2.2 to 4.2 kW. A switch gives other tank temperatures.
+   :alt: The duties the default 8 kW WSHPB runs at against a 50 °C tank, over the temperature of the liquid from the coil. The largest duty is 5.8 kW at 5 °C, where the freezing limit of the loop liquid holds it, and rises from 16.4 kW at 10 °C to 22.7 kW at 30 °C, where the compressor is at its highest speed. The smallest rises from 2.0 to 4.1 kW. A switch gives other tank temperatures.
 
    Steady results of the default 8 kW machine, over the temperature of the entering liquid
    (``T_source``). The line is the largest duty, with the limit that holds it; select its name for

@@ -14,6 +14,7 @@ passes, and the same user passes the room humidity. With ``RH_room``:
 
 from __future__ import annotations
 
+import inspect
 import math
 import warnings
 from pathlib import Path
@@ -23,10 +24,16 @@ import pytest
 from tests._docs_figures import sentence, value
 from tmhp import AirSourceHeatPump
 
+#: The suction superheat these scenarios were found with [K]: the default before #357 (5 K now). The ceilings,
+#: and the conditions at which a request does or does not reach them, are tuned to it.
+SUPERHEAT_K = 3.0
+#: The superheat of a unit built without one [K]: the unit the model page speaks of.
+DEFAULT_SUPERHEAT_K = inspect.signature(AirSourceHeatPump).parameters["dT_superheat"].default
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models" / "ashp.rst"
 
 
 def _build(**kwargs) -> AirSourceHeatPump:
+    kwargs.setdefault("dT_superheat", SUPERHEAT_K)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return AirSourceHeatPump(**kwargs)
@@ -104,21 +111,26 @@ def indoor_held(default):
 
 
 def test_a_wet_request_a_held_indoor_fan_cannot_carry_is_off(indoor_held):
-    dry = indoor_held.analyze_steady(2250.0, **MILD, verbose=False)
+    dry = indoor_held.analyze_steady(2100.0, **MILD, verbose=False)
     assert dry["failure_reason"] == "none" and dry["capacity_clamped"] is None
-    assert dry["Q_ref_iu [W]"] == pytest.approx(2250.0, rel=1e-9)
+    assert dry["Q_ref_iu [W]"] == pytest.approx(2100.0, rel=1e-9)
 
-    # The coil at its one flow carries more than 2,250 W wet at every approach on the
-    # pressure-ratio floor: no operating point, the unit off for the coil. Duties from about
-    # 2,275 W run (2,300 W was refused too before the rating-point LMTD defaults of #311).
-    row = indoor_held.analyze_steady(2250.0, **MILD, RH_room=1.0, verbose=False)
+    # The wet coil at its one flow evaporates warm, and at the pressure-ratio floor above it the outdoor coil
+    # rejects more than the cycle hands it even at its smallest airflow: no operating point, the unit off for
+    # the coils.
+    row = indoor_held.analyze_steady(2100.0, **MILD, RH_room=1.0, verbose=False)
     assert row["failure_reason"] == "hx_not_converged" and row["capacity_clamped"] is None
-    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(2250.0, rel=1e-12)
+    assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(2100.0, rel=1e-12)
     assert math.isnan(row["Q_min [W]"])
 
-    above = indoor_held.analyze_steady(2500.0, **MILD, RH_room=1.0, verbose=False)
-    assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
-    assert above["Q_ref_iu [W]"] == pytest.approx(2500.0, rel=1e-9) and math.isnan(above["Q_min [W]"])
+    # From about 2,200 W the outdoor coil closes. The indoor coil could carry more than these duties at the
+    # approach its superheat needs (3.5 K here) and runs there with area to spare (#373): 2,250 W was refused.
+    for load in (2250.0, 2500.0):
+        above = indoor_held.analyze_steady(load, **MILD, RH_room=1.0, verbose=False)
+        assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
+        assert above["Q_ref_iu [W]"] == pytest.approx(load, rel=1e-9) and math.isnan(above["Q_min [W]"])
+        assert MILD["T_a_room"] - above["T_ref_evap_sat [°C]"] == pytest.approx(SUPERHEAT_K + 0.5, abs=1e-9)
+        assert above["dT_ref_superheat [K]"] == SUPERHEAT_K
 
 
 @pytest.mark.parametrize("load", [200.0, 1200.0])
@@ -153,13 +165,7 @@ def test_wet_requests_below_what_high_smallest_flows_allow_are_off(high_minimum)
 
     # Every duty up to about 8.1 kW is refused by the fans' smallest flows (8.4 kW before the
     # rating-point LMTD defaults of #311).
-    (cell,) = sentence(
-        PAGE.read_text(encoding="utf-8"),
-        "with both at 65 % of the largest, nothing below about {} kW runs at 15 °C outdoor and a saturated 35 °C room.",
-    )
-    least = 1000.0 * value(cell)
-    assert high_minimum.analyze_steady(least + 60.0, **MILD_HOT_ROOM, verbose=False)["failure_reason"] == "none"
-    for load in (4000.0, least - 60.0):
+    for load in (4000.0, 8000.0):
         row = high_minimum.analyze_steady(load, **MILD_HOT_ROOM, verbose=False)
         assert row["failure_reason"] == "hx_not_converged" and row["capacity_clamped"] is None
         assert row["Q_ref_iu [W]"] == 0.0 and row["Q_unmet [W]"] == pytest.approx(load, rel=1e-12)
@@ -169,6 +175,23 @@ def test_wet_requests_below_what_high_smallest_flows_allow_are_off(high_minimum)
     assert above["Q_ref_iu [W]"] == pytest.approx(8750.0, rel=1e-9)
     ceiling = high_minimum.max_capacity(15.0, 35.0, mode="cooling", RH_room=1.0)
     assert ceiling["binding"] == "cycle" and ceiling["Q_max [W]"] > 8750.0
+
+
+def test_the_least_heat_the_model_page_gives_for_high_smallest_flows(default):
+    (cell,) = sentence(
+        PAGE.read_text(encoding="utf-8"),
+        "with both at 65 % of the largest, nothing below about {} kW runs at 15 °C outdoor and a saturated 35 °C room.",
+    )
+    unit = _build(
+        dT_superheat=DEFAULT_SUPERHEAT_K,
+        dV_iu_fan_a_min=0.65 * default.dV_iu_fan_a_max,
+        dV_ou_fan_a_min=0.65 * default.dV_ou_fan_a_max,
+    )
+    above, below = (
+        unit.analyze_steady(1000.0 * value(cell) + step, **MILD_HOT_ROOM, verbose=False) for step in (60.0, -60.0)
+    )
+    assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
+    assert below["failure_reason"] == "hx_not_converged" and below["Q_ref_iu [W]"] == 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -228,11 +251,12 @@ def test_ceiling_of_fans_with_a_narrow_range_is_found_where_small_requests_have_
 # ---------------------------------------------------------------------------
 
 
-def test_dry_lower_end_quoted_on_the_model_page(default):
+def test_dry_lower_end_quoted_on_the_model_page():
     # docs/source/concepts/models/ashp.rst, "Any room humidity switches to this treatment". Outdoor 0 degC.
     # The dry coil runs from about 1,138 W (from between 1,150 and 1,160 W before the rating-point
     # LMTD defaults of #311, when 1,150 W was the refused request here); 1,130 W is the one the page
     # quotes.
+    default = _build(dT_superheat=DEFAULT_SUPERHEAT_K)
     runs = default.analyze_steady(1200.0, 0.0, 27.0, verbose=False)
     assert runs["failure_reason"] == "none" and runs["capacity_clamped"] is None
     assert runs["Q_ref_iu [W]"] == pytest.approx(1200.0, rel=1e-9)

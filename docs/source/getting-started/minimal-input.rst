@@ -79,7 +79,7 @@ The room load ``Q_r_iu`` is negative for heating and positive for cooling;
        print(row["failure_reason"], round(row["cop_sys [-]"], 2))
 
 Each call returns a running point (``failure_reason == "none"``) with a system
-COP of 4.54, 5.48, 3.16, 3.13 and 3.19 respectively. The keys of the result
+COP of 4.52, 5.48, 3.16, 3.14 and 3.19 respectively. The keys of the result
 are listed in :doc:`/results/result-keys`. A time series needs the same
 quantities as schedules; see :doc:`first-dynamic-simulation`.
 
@@ -115,7 +115,7 @@ exchanger.
            - 15.1 cm³
            - 3.01 cm³ per kW with R32
          * - Rated speed ``rps_rated``
-           - 49.0 rev/s
+           - 49.1 rev/s
            - Delivers ``hp_capacity`` at the rating point
          * - Outdoor coil ``LMTD_ou_cond_rated``
            - 5.0 K
@@ -223,7 +223,7 @@ exchanger.
            - 50.6 cm³
            - 5.62 cm³ per kW with R290
          * - Rated speed ``rps_rated``
-           - 66.8 rev/s
+           - 66.6 rev/s
            - Delivers ``hp_capacity`` at the rating point
          * - Loop exchanger ``LMTD_ground_rated``
            - 6.5 K
@@ -327,9 +327,11 @@ What follows the refrigerant
     * - Discharge limit ``T_dis_max``
       - 150 °C for R32, 135 °C for every other refrigerant
     * - Highest tank set point (boilers)
-      - ``T_cond_max`` less 7.0 K at the nameplate duty: 58 °C for R32, 68 °C for
-        R290. A higher ``T_tank_w_upper_bound`` is lowered to it with a
-        ``UserWarning``
+      - ``T_cond_max`` less the tank heat-exchanger approach at the smallest duty
+        the compressor runs at: 63 °C for R32, 73 °C for R290. A higher
+        ``T_tank_w_upper_bound`` is lowered to it with a ``UserWarning``. The
+        layered tanks of the GSHPB, and ``condensing_limit_control="stop"``, end
+        at the approach of the nameplate duty, 7.0 K: 58 °C and 68 °C
 
 :doc:`/tutorials/swap-refrigerant` compares the fluids in one machine, and
 :doc:`/results/operating-limits` explains the limits.
@@ -351,7 +353,8 @@ These defaults describe how a real unit behaves at the edges of its range.
       - A point beyond the pressure-ratio, discharge or condensing limit does not
         run. The unit gives the :ref:`smaller duty that fits <capacity-binding>`,
         or stays off
-      - ``PR_cycle_max``, ``T_dis_max``, ``x_suction_min``, ``T_cond_max``
+      - ``PR_cycle_max``, ``T_dis_max``, ``T_cond_max``; ``x_suction_min`` below 1
+        :ref:`cools the suction <suction-cooling-option>` to hold ``T_dis_max``
     * - Speed floor
       - No on/off cycling: a request too small for ``rps_min`` leaves the unit off
         and the :doc:`request unmet </results/failure-reasons>`
@@ -397,7 +400,8 @@ case is far from the default size.
       - 16 °C undisturbed, 2.0 W/(m K), boreholes 6 m apart, one U-tube in a
         160 mm borehole
     * - Superheat and subcooling
-      - 3 K each (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)
+      - 5 K and 3 K (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB). The superheat
+        holds at every operating point (:ref:`fixed-superheat`)
     * - Room air when ``T_a_room`` is not given (ASHP, GSHP)
       - 27 °C, the cooling rating condition; give ``T_a_room`` for heating
 

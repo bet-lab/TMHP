@@ -7,7 +7,7 @@ from typing import Any
 
 from scripts.data._common import rounded
 from scripts.validation import part_load_figure as study
-from tmhp import OperatingLimitWarning
+from tmhp import AirSourceHeatPumpBoiler, OperatingLimitWarning
 
 INPUTS = (
     "scripts/validation/part_load_figure.py",
@@ -51,14 +51,32 @@ def axes(rated: str) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[st
     )
 
 
+def runs(name: str, outdoor: float, water: float) -> bool:
+    """Whether the unit has a duty at these temperatures: in cold air and against hot water its gas can be above the
+    discharge limit at every one."""
+    model = AirSourceHeatPumpBoiler(**study.MODEL_SETTINGS)
+    if name.startswith("Entering"):
+        row = model.analyze_steady(
+            T_tank_w=water, T0=outdoor, Q_ref_tank=study.MAX_PROBE_W, m_dot_w=study.WATER_FLOW_KG_S
+        )
+    else:
+        row, _ = study.solve_at_leaving_water(model, outdoor, water, study.MAX_PROBE_W, study.WATER_FLOW_KG_S)
+    if row["failure_reason"] not in ("none", "discharge_temp_above_max"):
+        raise RuntimeError(f"{name}, {outdoor} °C: {row['failure_reason']}")
+    return row["failure_reason"] == "none"
+
+
 def curves() -> dict[tuple[str, float], list[dict[str, Any]]]:
-    """The points that run for every water and outdoor temperature, from the smallest load to the largest."""
+    """The points that run for every water and outdoor temperature the unit runs at, from the smallest load to the
+    largest."""
     with warnings.catch_warnings():
         # The top of a curve is a request beyond the maximum, and the unit's default set point is above R32's limit.
         warnings.simplefilter("ignore", OperatingLimitWarning)
         found = {}
         for name, water in WATER:
             for outdoor in OUTDOOR:
+                if not runs(name, outdoor, water):
+                    continue
                 rows = (
                     study.sweep_entering_water(SHARES, (outdoor, water))
                     if name.startswith("Entering")
@@ -66,7 +84,14 @@ def curves() -> dict[tuple[str, float], list[dict[str, Any]]]:
                 )
                 if others := {row["failure_reason"] for row in rows} - {"none", "compressor_min_speed"}:
                     raise RuntimeError(f"{name}, {outdoor} °C: {others}")
-                running = [row for row in rows if row["failure_reason"] == "none"]
+                # Where a limit holds the maximum below the rated duty there is no point of 9 kW: that row is the
+                # maximum again, found less closely.
+                running = [
+                    row
+                    for row in rows
+                    if row["failure_reason"] == "none"
+                    and not (row["is_nameplate"] and row["capacity_clamped"] == "max")
+                ]
                 found[name, outdoor] = sorted(running, key=lambda row: row["q_delivered_W"])
     return found
 
@@ -96,10 +121,11 @@ def build() -> dict[str, Any]:
                     "label": True,
                 }
             )
-        at_rated = next(row for row in rows if row["is_nameplate"])
-        rated[water]["x"].append(round(100 * at_rated["q_delivered_W"] / q_max, 1))
-        rated[water]["y"].append(round(at_rated["cop"], 3))
-        rated[water]["text"].append(f"9 kW at {celsius(outdoor)}, {at_rated['rps']:.0f} rev/s")
+        at_rated = next((row for row in rows if row["is_nameplate"]), None)
+        if at_rated:
+            rated[water]["x"].append(round(100 * at_rated["q_delivered_W"] / q_max, 1))
+            rated[water]["y"].append(round(at_rated["cop"], 3))
+            rated[water]["text"].append(f"9 kW at {celsius(outdoor)}, {at_rated['rps']:.0f} rev/s")
         peak = max(rows, key=lambda row: row["cop"])
         values = [
             rows[0]["q_delivered_W"] / 1000,
@@ -107,7 +133,7 @@ def build() -> dict[str, Any]:
             rows[0]["cop"],
             peak["cop"],
             100 * peak["q_delivered_W"] / q_max,
-            at_rated["cop"],
+            at_rated["cop"] if at_rated else float("nan"),
             rows[-1]["cop"],
         ]
         table.append([name, celsius(outdoor), *rounded(values, 3)])

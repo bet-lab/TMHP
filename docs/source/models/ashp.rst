@@ -14,7 +14,7 @@ Air-source heat pump (ASHP)
 for heating and a positive load for cooling.
 
 **Validation:** compared with the catalogues of 5 Daikin units, with the library's defaults: COP
-MAPE 12.1 %, bias −11.5 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
+MAPE 12.3 %, bias −11.9 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
 are shown but not scored (:doc:`/validation/ashp-parity`).
 
 .. container:: model-navigation
@@ -57,7 +57,7 @@ Key results
 ===========
 
 This point delivers 3,000 W (``Q_ref_iu [W]``) with a system COP of
-5.10. The model reports ``failure_reason == "none"`` and
+5.08. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes both fans. Check ``Q_unmet [W]`` for
 any part of the load the unit could not serve.
@@ -71,7 +71,7 @@ Operating range
 .. chart:: operating-map
    :data: operating-map-ashp
    :name: ashp-operating-map
-   :alt: The heat the default 4 kW ASHP (air-to-air) runs at, over the outdoor temperature. In heating the largest heat rises from 4.4 kW at −15 °C to 7.5 kW at 10 °C, where the indoor coil limits it, and the smallest from 0.5 to 1.2 kW. In cooling the unit runs from about 1.0 kW to 6.9 kW at 25 °C and from 0.9 to 6.1 kW at 45 °C.
+   :alt: The heat the default 4 kW ASHP (air-to-air) runs at, over the outdoor temperature. In heating the largest heat rises from 4.3 kW at −15 °C to 7.5 kW at 10 °C, where the indoor coil limits it, and the smallest from 0.5 to 1.2 kW. In cooling the unit runs from about 1.0 kW to 6.9 kW at 25 °C and from 0.9 to 6.1 kW at 45 °C.
 
    Steady results of the default 4 kW unit. The line is the largest heat, with the limit that holds
    it; select its name for the way past it. The dotted line is the nameplate duty.

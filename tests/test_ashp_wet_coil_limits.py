@@ -83,9 +83,9 @@ def test_weak_coil_ceiling_is_found_at_any_humidity(weak, humidity):
 def test_weak_coil_ceiling_at_high_humidity_is_the_reviewed_figure(weak):
     # What the compressor delivers flat out: 7 322.25 W on the efficiency models before #223,
     # 7 131.47 W on the ln PR maps of ossorio-r290-te-2026-11-21 (#247), 7 126.78 W before the
-    # rating-point LMTD defaults of the outdoor coil (#311).
+    # rating-point LMTD defaults of the outdoor coil (#311), 7 095.24 W before the 5 K suction superheat (#357).
     ceiling = weak.max_capacity(35.0, 27.0, mode="cooling", RH_room=0.8)
-    assert ceiling["Q_max [W]"] == pytest.approx(7095.24, abs=0.05)
+    assert ceiling["Q_max [W]"] == pytest.approx(7095.46, abs=0.05)
     assert 0.0 < ceiling["SHR_iu [-]"] < 1.0
 
 
@@ -94,9 +94,11 @@ def test_wet_coil_approach_stays_inside_the_admitted_range(weak):
     with weak._solving_with_room_humidity(0.8, 27.0, cooling=True):
         # A duty four times the capacity: the scaled approach (122 K) is far outside any air state.
         assert weak._wet_coil_approach(hi, 4.0, 1.0, 27.0) == hi
-        assert weak._wet_coil_approach(10.0, 1e-3, 1.0, 27.0) == lo
+        # The indoor coil evaporates here: no approach below the one its superheat needs (#373).
+        smallest = weak.dT_superheat + weak.dT_hx_min
+        assert weak._wet_coil_approach(10.0, 1e-3, 1.0, 27.0) == smallest > lo
         inside = weak._wet_coil_approach(10.0, 1.2, 1.0, 27.0)
-        assert lo < inside < hi
+        assert smallest < inside < hi
         assert weak._wet_coil_drive(inside, 27.0) == pytest.approx(1.2 * weak._wet_coil_drive(10.0, 27.0), rel=1e-12)
     with weak._solving_with_room_humidity(0.0, 27.0, cooling=True):
         assert weak._wet_coil_approach(hi, 4.0, 1.0, 27.0) == 4.0 * hi  # the dry expression, cut by the caller

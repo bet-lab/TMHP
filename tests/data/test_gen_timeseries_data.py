@@ -7,13 +7,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from scripts.data.gen_timeseries_data import main
+from scripts.data.gen_timeseries_data import main, running_cop
 
-from tests._docs_figures import NUMBER, flat, quotes
-from tests._expected_warnings import DYNAMIC_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT
+from tests._docs_figures import NUMBER, flat
+from tests._expected_warnings import DYNAMIC_BELOW_DUTY, DYNAMIC_OFF_AND_BELOW_DUTY, ENVELOPE_BELOW_SET_POINT
 from tests.test_docs_examples import _rst_python_blocks
+from tmhp.compressor_envelope import condensing_tank_cutout
 
-pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, DYNAMIC_BELOW_DUTY)
+pytestmark = pytest.mark.filterwarnings(ENVELOPE_BELOW_SET_POINT, DYNAMIC_BELOW_DUTY, DYNAMIC_OFF_AND_BELOW_DUTY)
 SOURCE = Path(__file__).resolve().parents[2] / "docs" / "source"
 
 
@@ -69,20 +70,101 @@ def test_widget_matches_every_minute_of_the_example(payload: dict, tutorial: dic
     ):
         np.testing.assert_allclose(data[key], df[column] / scale, atol=1e-6, err_msg=key)
     assert data["limit"].fillna("").tolist() == df["capacity_binding"].fillna("").tolist()
-    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 4
-    assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 0
+    # The default charges on at the condensing limit; in the cold morning the discharge limit holds the duty or
+    # stops the unit.
+    assert df.attrs["operating_limits"]["limited_steps [-]"] == 419
+    # The time at reduced duty is not the number of steps with one. A step on the condensing limit starts at the
+    # full duty and counts for its part on the limit; a step the discharge limit holds counts for its whole run.
+    run, clamped = df["runtime_fraction [-]"], df["capacity_clamped"] == "max"
+    on_limit = clamped & (df["capacity_binding"] == "condensing_temperature")
+    part, held = df["reduced_duty_fraction [-]"], clamped & ~on_limit
+    assert (part[~on_limit] == 0.0).all() and (part[on_limit] <= run[on_limit] + 1e-12).all()
+    assert part[on_limit].sum() < run[on_limit].sum() - 1.0  # minutes at the full duty before the limit
+    duty = df["Q_ref_tank [W]"][held] / run[held]
+    assert (duty < 0.9 * tutorial["ashpb"].hp_capacity).all()
+    assert payload["limited_min"] == pytest.approx(part[on_limit].sum() + run[held].sum(), abs=0.051)
+    assert set(df["capacity_binding"].dropna()) == {"condensing_temperature", "discharge_temperature"}
+    assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 42
+    assert set(df["failure_reason"]) == {"none", "discharge_temp_above_max"}
     assert payload["unmet_kwh"] == 0
+
+
+def test_the_page_tells_the_day_the_code_runs(tutorial: dict) -> None:
+    """The times, duties and totals in the running text are those of the run."""
+    df, model = tutorial["df"].reset_index(drop=True), tutorial["ashpb"]
+    flat = " ".join((SOURCE / "tutorials" / "realistic-dynamic-simulation.rst").read_text(encoding="utf-8").split())
+
+    def clock(minute: int) -> str:
+        return f"{minute // 60:02d}:{minute % 60:02d}"
+
+    started = df.index[df["hp_starts [-]"] > 0]
+    morning = started[(started > 60) & (started < 720)]
+    assert f"starts {len(started)} times, {len(morning)} of them in the cold morning" in flat
+    tank, heat, run = df["T_tank_w [°C]"], df["Q_ref_tank [W]"] / 1000.0, df["runtime_fraction [-]"]
+    outdoor = [f"{T:.1f}".replace("-", "−") for T in tutorial["T0_schedule"]]
+    # Midnight: on the condensing limit from the first minute, to where the discharge ends the charge.
+    assert started[0] == 0 and df["capacity_binding"][0] == "condensing_temperature"
+    assert (
+        f"At **00:00** the tank is below the lower bound and the boiler starts in outdoor air of {outdoor[0]} °C"
+        in flat
+    )
+    assert f"{heat[1]:.1f} kW in the second minute, {heat[7]:.1f} kW at 00:07" in flat
+    assert run[7] == 1.0 and run[9] == 0.0 and f"It stops at {tank[8]:.1f} °C" in flat
+    # The cold morning: no reduced duty, the nameplate cut-out, no duty at all, single minutes, the hold.
+    cut_out = condensing_tank_cutout(model)
+    assert f"the boiler heats the tank to {cut_out:.1f} °C at most" in flat
+    below = int(df.index[tank < cut_out - 0.01][df.index[tank < cut_out - 0.01] > 60][0])
+    assert (
+        f"When it falls below {cut_out:.1f} °C at **{clock(below)}**, the outdoor air is at {outdoor[below]} °C" in flat
+    )
+    assert run[9 : below + 1].max() == 0.0 and tank[below - 1] < model.T_tank_w_lower_bound
+    assert df["failure_reason"][below + 1] == "discharge_temp_above_max"
+    hold = int(morning[-1])
+    assert f"From **{clock(int(morning[0]))}** the boiler runs a minute at a time" in flat
+    assert f"from {clock(hold)} it holds the tank at {cut_out:.1f} °C" in flat
+    resumed = int(df.index[tank > cut_out + 0.01][df.index[tank > cut_out + 0.01] > hold][0])
+    assert tank[hold : resumed - 1].to_numpy() == pytest.approx(cut_out, abs=0.01)
+    assert f"At **{clock(resumed)}** the air is at {outdoor[resumed]} °C" in flat
+    upper = int(df.index[(df.index > resumed) & (run == 0.0)][0]) - 1
+    assert tank[upper] == pytest.approx(model.T_tank_w_upper_bound, abs=0.02)
+    assert f"to the upper bound at {clock(upper)}" in flat
+    (evening,) = started[started >= 720]
+    assert f"The evening start is at **{clock(int(evening))}**" in flat
+    last = int(df.index[run > 0][-1])
+    assert f"holds it near the upper bound until {clock(last)}" in flat
+    assert tank[evening + 4 : last].min() > model.T_tank_w_upper_bound - 0.5
+    low, high = model.T_tank_w_lower_bound, model.T_tank_w_upper_bound
+    assert f"lowers the band to {low:.0f}–{high:.0f} °C with a warning" in flat
+    assert f"needs {model.T_cond_max - high:.1f} K of that across the tank heat exchanger" in flat
+    assert (
+        f"delivers **{tutorial['Q_cond_kWh']:.2f} kWh** to the tank and uses **{tutorial['E_tot_kWh']:.2f} kWh** of "
+        f"electricity for a **system COP of {tutorial['cop_sys_day']:.2f}**"
+    ) in flat
+    off = int((df["failure_reason"] != "none").sum())
+    # The rows that count as limited: the hold at the stop carries the binding on a row without heat too.
+    bindings = df.attrs["operating_limits"]["limited_bindings"]
+    limited = {name: row["steps [-]"] for name, row in bindings.items()}
+    assert sum(limited.values()) == df.attrs["operating_limits"]["limited_steps [-]"]
+    assert f"The summary counts {sum(limited.values())} one-minute steps that deliver less than the duty" in flat
+    assert f"In {limited['condensing_temperature']} of them the condensing limit holds the compressor" in flat
+    held = run[(df["capacity_binding"] == "condensing_temperature") & (run > 0.0)]
+    assert (held < 1.0).mean() > 0.5 and "runs for only a part of the minute in most of them" in flat
+    assert f"In the other {limited['discharge_temperature']}, in the cold morning, the discharge temperature" in flat
+    assert df.index[df["capacity_binding"] == "discharge_temperature"].max() < 720
+    assert f"In {off} more steps the thermostat calls" in flat
+    assert f"The other {len(df) - off:,} rows report" in flat
 
 
 def test_running_system_cop_counts_auxiliaries_and_is_undefined_until_start(payload: dict, tutorial: dict) -> None:
     """Every prefix uses total electrical energy, including partially run minutes."""
     df = tutorial["df"]
     rows = payload["series"]
-    assert "cop_running" in rows[0]
-    assert rows[0]["cop_running"] is None
     cumulative = df["Q_ref_tank [W]"].cumsum() / df["E_tot [W]"].cumsum()
     np.testing.assert_allclose(pd.DataFrame(rows)["cop_running"], cumulative, atol=1e-6)
     assert rows[-1]["cop_running"] == pytest.approx(tutorial["cop_sys_day"])
+    # This day starts at midnight; a day that starts later has no ratio before the first start.
+    late = pd.DataFrame({"Q_ref_tank [W]": [0.0, 0.0, 300.0], "E_tot [W]": [0.0, 0.0, 100.0]})
+    assert running_cop(late).isna().tolist() == [True, True, False] and running_cop(late).iloc[-1] == 3.0
 
 
 def test_figure_totals_match_the_tutorial(tutorial: dict) -> None:
@@ -102,51 +184,22 @@ def _said(page: str, template: str) -> list:
     return [60 * int(cell[:2]) + int(cell[3:]) if ":" in cell else cell for cell in cells]
 
 
-def test_the_text_says_what_the_day_does(tutorial: dict) -> None:
-    """The minutes, the limit and the totals that the page names, read off the run of its code."""
+def test_the_text_says_what_the_draw_and_the_evening_do(tutorial: dict) -> None:
+    """The morning draw that the tank supplies, and the electricity of the evening against the morning's."""
     page = flat((SOURCE / "tutorials" / "realistic-dynamic-simulation.rst").read_text(encoding="utf-8"))
-    df = tutorial["df"]
-    heat, electricity, tank = df["Q_ref_tank [W]"], df["E_tot [W]"], df["T_tank_w [°C]"]
-    first, delivered, peak, evening = _said(
+    df = tutorial["df"].reset_index(drop=True)
+    (peak,) = _said(page, "The morning draw peaks at **{t}**, and the tank supplies it.")
+    assert peak == tutorial["dhw_usage_schedule"][:720].argmax()
+    assert df["Q_dhw_unmet [W]"][:720].max() == 0.0
+    evening, last = _said(
         page,
-        "At **{t}** the condensing temperature limit reduces the heat rate. The boiler still delivers {} kW and the "
-        "tank continues to warm. At **{t}** the morning draw peaks, but the tank can supply it with the compressor off. "
-        "The first evening start is at **{t}**. The warmer outdoor air lets the boiler deliver similar heat with less "
-        "electricity.",
+        "The evening start is at **{t}**. In the warmer outdoor air the boiler heats the tank with less electricity and "
+        "holds it near the upper bound until {t}.",
     )
-    held = df["capacity_binding"].notna().to_numpy()
-    assert first == held.argmax() and set(df["capacity_binding"][held]) == {"condensing_temperature"}
-    quotes(delivered, heat.iloc[first] / 1e3, "heat rate at the limit")
-    assert tank.iloc[first + 1] > tank.iloc[first]
-    running = (df["runtime_fraction [-]"] > 0).to_numpy()
-    assert peak == tutorial["dhw_usage_schedule"][:720].argmax() and not running[peak]
-    starts = [minute for minute in range(1, len(df)) if running[minute] and not running[minute - 1]]
-    assert evening == min(minute for minute in starts if minute >= 720)
-    burst = np.cumsum(np.isin(np.arange(len(df)), starts))
-    warm, cold = burst == 1 + starts.index(evening), burst == 1
-    assert heat[warm].sum() == pytest.approx(heat[cold].sum(), rel=0.02)
-    assert electricity[warm].sum() < 0.7 * electricity[cold].sum()
-    (minutes,) = _said(
-        page,
-        "During {w} minutes the compressor runs at reduced duty because it reaches its condensing temperature limit.",
-    )
-    assert held.sum() == {"four": 4}[minutes]
-    delivered, used, cop = _said(
-        page,
-        "The 100 L day delivers **{} kWh** to the tank and uses **{} kWh** of electricity for a **system COP of {}**.",
-    )
-    quotes(delivered, tutorial["Q_cond_kWh"], "heat of the day")
-    quotes(used, tutorial["E_tot_kWh"], "electricity of the day")
-    quotes(cop, tutorial["cop_sys_day"], "system COP of the day")
-    morning, at_night, low, high, figure = _said(
-        page,
-        "Two draw peaks at {t} and {t}, four bursts of heating between {} and {} °C, and cumulative system COP ending "
-        "at {}.",
-    )
-    assert len(starts) == 4 and (morning, figure) == (peak, cop)
-    assert at_night == 720 + tutorial["dhw_usage_schedule"][720:].argmax()
-    quotes(low, tank.min(), "least tank temperature")
-    quotes(high, tank.max(), "largest tank temperature")
+    assert df["hp_starts [-]"][evening] == 1 and df["runtime_fraction [-]"][last + 1 :].max() == 0.0
+    morning_run, evening_run = df[60:720], df[evening : last + 1]
+    spent = [run["E_tot [W]"].sum() / run["Q_ref_tank [W]"].sum() for run in (morning_run, evening_run)]
+    assert spent[1] < 0.85 * spent[0]
 
 
 def test_heavy_draw_keeps_the_two_original_peaks(payload: dict) -> None:

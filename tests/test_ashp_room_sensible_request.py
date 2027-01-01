@@ -275,11 +275,12 @@ def test_the_example_of_the_issue(hp: AirSourceHeatPump) -> None:
     assert room["capacity_clamped"] is None
     # What it takes: the coil duty, its sensible share, and the electricity
     # (the wet operating point is the optimiser's, hence the 0.1 %). Before the rating-point LMTD
-    # defaults (#311): 5937.5 W, 0.6776, 1914.3 W and 1647.1 W.
+    # defaults (#311): 5937.5 W, 0.6776, 1914.3 W and 1647.1 W; 1717.6 W of electricity before the
+    # 5 K suction superheat (#357).
     assert room["Q_ref_iu [W]"] == pytest.approx(5972.3, rel=1e-3)
     assert room["SHR_iu [-]"] == pytest.approx(0.6736, rel=1e-3)
     assert room["Q_iu_latent [W]"] == pytest.approx(1949.2, rel=2e-3)
-    assert room["E_tot [W]"] == pytest.approx(1717.6, rel=1e-3)
+    assert room["E_tot [W]"] == pytest.approx(1724.1, rel=1e-3)
     assert room["E_tot [W]"] > 1.3 * coil["E_tot [W]"]
 
     # The dry coil: the fan's heat only.
@@ -550,19 +551,20 @@ def test_a_fan_held_at_one_flow_is_matched_to_the_looser_tolerance() -> None:
 def test_a_request_no_duty_has_is_answered_from_below_with_the_rest_unmet() -> None:
     """Outdoor fan held: neighbouring coil duties run at different indoor airflows, with a gap in sensible heat."""
     held = _fans_held(4000.0, indoor=False, outdoor=True)
-    conditions = dict(T0=35.0, T_a_room=35.0, RH_room=0.6)
-    row = _solve(held, 2000.0, request_basis="sensible", **conditions)
+    conditions = dict(T0=30.0, T_a_room=35.0, RH_room=0.5)
+    request = 2700.0
+    row = _solve(held, request, request_basis="sensible", **conditions)
 
     assert row[SOLVES_KEY] <= MAX_SOLVES
     assert row["hp_is_on"] is True
     sensible = row["Q_room_sensible [W]"]
     if row["Q_unmet [W]"] == 0.0:
         # The inner search no longer jumps there (issue #234): the request is met.
-        assert sensible == pytest.approx(2000.0, rel=WET_TOL)
+        assert sensible == pytest.approx(request, rel=WET_TOL)
     else:
         # Never more than was asked while something is reported unmet.
-        assert sensible < 2000.0
-        assert row["Q_unmet [W]"] == pytest.approx(2000.0 - sensible, rel=1e-12)
+        assert sensible < request
+        assert row["Q_unmet [W]"] == pytest.approx(request - sensible, rel=1e-12)
         # The budget went into it, and the row is the total-basis row of the duty it reports.
         assert row[SOLVES_KEY] == MAX_SOLVES
         again = _solve(held, row["Q_ref_iu [W]"], **conditions)
@@ -570,8 +572,8 @@ def test_a_request_no_duty_has_is_answered_from_below_with_the_rest_unmet() -> N
         # No duty there has the request: one per cent more coil heat, and the
         # room loses far more than was asked (the step the docstring gives, below).
         above = _solve(held, 1.01 * row["Q_ref_iu [W]"], **conditions)
-        assert above["Q_room_sensible [W]"] > 2000.0 + 100.0 * (2000.0 - sensible) * WET_TOL
-        assert above["Q_room_sensible [W]"] - sensible > 0.1 * 2000.0
+        assert above["Q_room_sensible [W]"] > request + 100.0 * (request - sensible) * WET_TOL
+        assert above["Q_room_sensible [W]"] - sensible > 0.1 * request
 
 
 def test_the_ceilings_net_sensible_heat_is_that_of_the_largest_coil_duty_not_a_maximum() -> None:
@@ -662,18 +664,18 @@ def test_the_docstring_gives_the_step_of_the_net_sensible_heat() -> None:
     said = _docs_figures.sentence(
         AirSourceHeatPump.analyze_steady.__doc__ or "",
         "A unit with its outdoor fan held at one flow can pass from one indoor airflow to another between two "
-        "neighbouring coil duties, and its net sensible heat with it (4 kW unit, 35 degC outdoor, room 35 degC at 60 %: "
+        "neighbouring coil duties, and its net sensible heat with it (4 kW unit, 30 degC outdoor, room 35 degC at 50 %: "
         "{} W at a coil duty of {} W, {} W at {} W)",
     )
     assert said == _docs_figures.sentence(
         AirSourceHeatPump._solve_room_sensible.__doc__ or "",
         "a unit with its outdoor fan held at one flow whose operating point passes from one indoor airflow to another "
-        "between two duties (4 kW unit, 35 degC outdoor, room 35 degC at 60 %: {} W of net sensible heat at a coil duty "
+        "between two duties (4 kW unit, 30 degC outdoor, room 35 degC at 50 %: {} W of net sensible heat at a coil duty "
         "of {} W, {} W at {} W)",
     )
     held = _fans_held(4000.0, indoor=False, outdoor=True)
     for sensible, duty in (said[:2], said[2:]):
-        row = _solve(held, _docs_figures.value(duty), 35.0, 35.0, RH_room=0.6)
+        row = _solve(held, _docs_figures.value(duty), 30.0, 35.0, RH_room=0.5)
         _docs_figures.quotes(sensible, row["Q_room_sensible [W]"], f"net sensible heat at a coil duty of {duty} W")
 
 
@@ -919,17 +921,16 @@ def test_a_dynamic_row_is_the_steady_row_of_its_step(hp: AirSourceHeatPump, run:
 
 @pytest.mark.earlier_defaults  # the dry discharge floor exists on the earlier default machine: tests/conftest.py
 def test_a_request_under_the_dry_discharge_floor_is_off_alone_and_in_a_run() -> None:
-    """Where the envelope refuses small duties (R717, -30 degC) such a request is the unit off.
+    """Where the envelope refuses the duties (R717, -30 degC) such a request is the unit off.
 
     The discharge temperature refuses the request's own operating point: off with that reason,
-    on either basis, alone and in a run; no larger duty is run in its place (#278).
+    on either basis, alone and in a run; no larger duty is run in its place (#278). With the
+    suction dry at its superheat (#357) the limit refuses every duty there, a larger one too
+    (the optional discharge-temperature control runs 1 kW: tests/test_discharge_floor.py).
     """
     arctic = AirSourceHeatPump(ref="R717", defrost=None)
     coil = _solve(arctic, -200.0, -30.0, 22.0)
     assert coil["failure_reason"] == "discharge_temp_above_max" and coil["capacity_clamped"] is None
-    larger = _solve(arctic, -1000.0, -30.0, 22.0)
-    assert larger["failure_reason"] == "none"
-    assert larger["cmp_rpm [rpm]"] / 60.0 > arctic.rps_min + 1.0
 
     loads = [-200.0, -300.0, -400.0]
     steady = [_solve(arctic, load, -30.0, 22.0, request_basis="sensible") for load in loads]

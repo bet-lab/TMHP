@@ -90,14 +90,14 @@ def test_readme_refrigerant_swap_example_is_copy_runnable() -> None:
     assert namespace["ashpb_r32"].ref == "R32"
     assert namespace["ashpb_r410"].ref == "R410A"
     assert namespace["ashpb_r134a"].ref == "R134a"
-    # The sentence after the block: R32 and R410A warn, and their tank limits move to about 53–58 °C.
+    # The sentence after the block: R32 and R410A warn, and their tank limits move to about 60–63 °C.
     assert len(caught) == 2
     for model in (namespace["ashpb_r32"], namespace["ashpb_r410"]):
-        assert round(model.T_tank_w_lower_bound) == 53
-        assert round(model.T_tank_w_upper_bound) == 58
+        assert round(model.T_tank_w_lower_bound) == 60
+        assert round(model.T_tank_w_upper_bound) == 63
     assert (namespace["ashpb_r134a"].T_tank_w_lower_bound, namespace["ashpb_r134a"].T_tank_w_upper_bound) == (60, 65)
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "from 60–65 °C to about 53–58 °C" in readme
+    assert "from 60–65 °C to about 60–63 °C" in readme
 
 
 def test_quickstart_refrigerant_swap_example_is_copy_runnable() -> None:
@@ -199,7 +199,8 @@ def test_result_keys_example_is_copy_runnable() -> None:
     row = namespace["row"]
     assert row["failure_reason"] == "none"
     assert row["capacity_clamped"] == "max"
-    assert row["capacity_binding"] == "compressor"
+    assert row["capacity_binding"] == "discharge_temperature"
+    assert '"discharge_temperature": the discharge limit stops it' in code
     # The comments quote the delivered and the unmet heat to 0.1 kW; they are the model's.
     for key, words in (("Q_ref_iu [W]", "heat delivered"), ("Q_unmet [W]", "the rest of the request")):
         quoted = re.search(rf"# {words}, about (\d+\.\d) kW", code)

@@ -447,7 +447,7 @@ def calibrate_compressor(
     ValueError
         For a table that cannot be read, when no row has a result at every value
         of ``k_ov`` solved, the default maps' 1 first: there is nothing to fit,
-        and when the first other ``k_ov`` gives the COPs of 1 again:
+        and when every row has the same result at another ``k_ov`` as at 1:
         ``make_model`` does not use its ``scale``.
 
     Warns

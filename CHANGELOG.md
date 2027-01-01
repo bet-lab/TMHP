@@ -60,11 +60,11 @@ The measurements behind a change are in its issue or pull request, not here.
   `adopted_stage`, `factors`, `stages`, `rule`, `table`, `trace`,
   `stage_scores` and `plot_stages`. The result has `k_ov`, `mean_abs_error`,
   `passes`, `at_limit` and `cycle_evaluations`. The `solve` of a catalogue
-  adapter takes the model and the point only, and its outcome also gives the
-  two shares of the energy that the factor scales (`power_share` and
-  `heat_share`); its `f_loss_identifiable` is removed. A record saved by 0.1.0
-  is refused; fit the catalogue again. Results of a model without a calibrated
-  scale do not change.
+  adapter takes the model and the point only, and the adapter has no
+  `f_loss_identifiable` any more. The outcome also gives the two shares of the
+  energy that the factor scales (`power_share` and `heat_share`). A record
+  saved by 0.1.0 is refused; fit the catalogue again. Results of a model
+  without a calibrated scale do not change.
 - The default results of dynamic runs that reach the condensing limit change:
   ASHPB, WSHPB and GSHPB with the lumped tank charge the tank on past the
   nameplate cut-out at a reduced duty

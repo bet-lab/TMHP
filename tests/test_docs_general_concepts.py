@@ -318,14 +318,15 @@ def test_a_mixture_with_a_displacement_still_fails() -> None:
 def test_the_two_source_units_differ_in_superheat_and_subcooling() -> None:
     page = _page("concepts/why-physics-based.rst")
     air, ground = AirSourceHeatPumpBoiler, GroundSourceHeatPumpBoiler
-    sh_a, sc_a, both_g = _sentence(
+    sh_a, sc_a, sh_g, sc_g = _sentence(
         page,
-        "the air-source unit has {} K of superheat and {} K of subcooling, the ground-source unit {} K of each",
+        "the air-source unit has {} K of superheat and {} K of subcooling, the ground-source unit {} K of superheat "
+        "and {} K of subcooling",
     )
     _quotes(sh_a, _default(air, "dT_superheat"), "ASHPB superheat")
     _quotes(sc_a, _default(air, "dT_subcool"), "ASHPB subcooling")
-    _quotes(both_g, _default(ground, "dT_superheat"), "GSHPB superheat")
-    _quotes(both_g, _default(ground, "dT_subcool"), "GSHPB subcooling")
+    _quotes(sh_g, _default(ground, "dT_superheat"), "GSHPB superheat")
+    _quotes(sc_g, _default(ground, "dT_subcool"), "GSHPB subcooling")
     (limit,) = _sentence(page, "Giving the ground-source unit the air-source settings changes its COP by less than {},")
     settings = {"ref": "R290", "hp_capacity": 8000.0}
     shipped = GroundSourceHeatPumpBoiler(**settings)
@@ -437,19 +438,21 @@ def test_a_boiler_request_with_no_cycle_is_refused_by_the_limit_only_where_a_ten
     (``T_cond_max=None``) a request whose condensing temperature is at or above the critical point has no cycle
     (``cycle_invalid``). 12 kW into a 65 degC tank has none, and a tenth of it has a cycle that the limit refuses:
     the request is refused by the limit. 16 kW into a 70 degC tank has none, and neither has a tenth of it: the
-    request stays ``cycle_invalid``.
+    request stays ``cycle_invalid``. The discharge temperature refuses a tenth of the third request, 24 kW from an
+    8 kW R32 boiler into a 60 degC tank with the source at -10 degC, and names it.
     """
     page = _page("results/failure-reasons.rst")
     assert (
         "and for a boiler request with no cycle, its condensing temperature at or above the critical point, when a "
-        "tenth of the request is refused by the condensing limit. Where a tenth of it is also at or above the "
-        "critical point, the request is ``cycle_invalid``."
+        "tenth of the request is refused by the condensing limit (``discharge_temp_above_max`` when the discharge "
+        "temperature refuses it). Where a tenth of it is also at or above the critical point, the request is "
+        "``cycle_invalid``."
     ) in page
     source = "T0" if cls is AirSourceHeatPumpBoiler else "T_source"
     limited, unlimited = cls(ref="R410A", hp_capacity=8000.0), cls(ref="R410A", hp_capacity=8000.0, T_cond_max=None)
 
-    def reason(model, tank: float, duty: float) -> str:
-        row = model.analyze_steady(T_tank_w=tank, Q_ref_tank=duty, **{source: 10.0})
+    def reason(model, tank: float, duty: float, T_source: float = 10.0) -> str:
+        row = model.analyze_steady(T_tank_w=tank, Q_ref_tank=duty, **{source: T_source})
         assert not row["hp_is_on"], (tank, duty)
         return row["failure_reason"]
 
@@ -462,6 +465,11 @@ def test_a_boiler_request_with_no_cycle_is_refused_by_the_limit_only_where_a_ten
     # A tenth of the second has no cycle either.
     assert reason(unlimited, 70.0, 1600.0) == "cycle_invalid"
     assert reason(limited, 70.0, 16000.0) == "cycle_invalid"
+    # A tenth of the third discharges above T_dis_max.
+    limited, unlimited = cls(ref="R32", hp_capacity=8000.0), cls(ref="R32", hp_capacity=8000.0, T_cond_max=None)
+    assert reason(unlimited, 60.0, 24000.0, T_source=-10.0) == "cycle_invalid"  # no cycle
+    assert reason(limited, 60.0, 2400.0, T_source=-10.0) == "discharge_temp_above_max"
+    assert reason(limited, 60.0, 24000.0, T_source=-10.0) == "discharge_temp_above_max"
 
 
 def test_the_curve_fit_gshp_reports_its_own_reasons_as_attributes(monkeypatch: pytest.MonkeyPatch) -> None:

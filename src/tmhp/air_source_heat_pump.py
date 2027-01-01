@@ -54,7 +54,7 @@ from .compressor_envelope import (
     PR_CYCLE_MAX_SINGLE_STAGE,
     RATED_SPEED_SEARCH_MAX,
     check_pr_envelope,
-    discharge_controlled,
+    envelope_checked,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
     resolve_x_suction_min,
@@ -505,7 +505,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # 1. Refrigerant / cycle / compressor -----------
         ref: str = "R32",
         V_cmp_ref: float | None = None,
-        dT_superheat: float = 3.0,
+        dT_superheat: float = 5.0,
         dT_subcool: float = 3.0,
         # 2. Heat exchanger UA ---------------------------
         UA_ou_rated: float | None = None,
@@ -603,7 +603,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         # Frost on the outdoor coil and its defrost, heating only (None / False: off).
         defrost: DefrostModel | bool | None = True,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = "auto",
+        x_suction_min: float | Literal["auto"] | None = 1.0,
         T_cond_max: float | Literal["auto"] | None = "auto",
         # Indoor-unit class whose catalogue airflow stands in for an omitted
         # dV_iu_fan_a_rated: "wall_mounted" or "floor_standing".
@@ -627,8 +627,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Compressor
         ----------
         ref
-            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max``, ``T_dis_max`` and
-            ``x_suction_min`` depend on it. The cycle is subcritical: a cycle that condenses or evaporates at or above
+            Refrigerant, as a CoolProp fluid name. The defaults of ``V_cmp_ref``, ``T_cond_max`` and ``T_dis_max``
+            depend on it. The cycle is subcritical: a cycle that condenses or evaporates at or above
             the critical temperature has no operating point, and a rating point that needs one is refused (see
             ``rps_rated``).
         V_cmp_ref [m³/rev]
@@ -638,8 +638,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``hp_capacity`` taken as their catalogue cooling capacity
             (:func:`tmhp.default_inputs.estimate_displacement`), recorded in ``default_input_estimates``.
         dT_superheat [K]
-            Suction superheat at the evaporator outlet. It is capped at the evaporator approach less ``dT_hx_min``,
-            and the discharge-temperature control lowers it towards 0 when the discharge is above ``T_dis_max``.
+            Suction superheat at the evaporator outlet, capped at the evaporator approach less ``dT_hx_min``. A
+            discharge above ``T_dis_max`` lowers it only where ``x_suction_min`` is below 1.
         dT_subcool [K]
             Liquid subcooling at the condenser outlet, capped at the condenser approach less ``dT_hx_min``.
         dT_hx_min [K]
@@ -718,16 +718,18 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             leaves it off).
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: the refrigerant's protection value, 150 for R32 and
-            135 for every other refrigerant. None: no limit and no control. A number must lie within [0, 300]. Above it
-            the discharge-temperature control lowers the suction superheat towards 0 and then the suction quality
-            towards ``x_suction_min``; an operating point the control cannot bring inside it is rejected, and a request
-            that needs one is delivered short or leaves the unit off, as the introduction says (``failure_reason ==
-            "discharge_temp_above_max"`` when this limit leaves it off).
+            135 for every other refrigerant. None: no limit. A number must lie within [0, 300]. An operating point
+            above it is rejected, and a request that needs one is delivered short or leaves the unit off, as the
+            introduction says (``failure_reason == "discharge_temp_above_max"`` when this limit leaves it off).
+            ``x_suction_min`` lets the model cool the suction first.
         x_suction_min
-            Lowest suction vapour quality the discharge-temperature control may reach once the superheat is 0 (wet
-            compression). ``"auto"``: the refrigerant's value, 0.9 for every refrigerant. 1 limits the control to
-            the superheat. None: no discharge-temperature control at all, so an operating point above
-            ``T_dis_max`` is rejected at once. A number must lie in (0, 1].
+            Lowest suction vapour quality, in (0, 1]. 1, the default for every refrigerant (``"auto"`` and None mean it
+            too): the suction stays dry at ``dT_superheat``, and a discharge above ``T_dis_max`` is answered by the duty
+            alone. Below 1 the discharge-temperature control is on: a cycle that discharges above ``T_dis_max`` is
+            solved again with the superheat lowered towards 0 K and then with a wet suction down to this quality, as in
+            a machine that cools its suction (some R32 rotary units do). The compressor maps extrapolate to a wet
+            suction, and the reliability of the compressor (liquid slugging, oil dilution) is not evaluated. A row the
+            control acted on has ``discharge_control`` True and its quality in ``quality_ref_cmp_in [-]``.
 
         Heat exchangers
         ---------------
@@ -958,8 +960,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_dis_max: float | None = resolve_discharge_temp_max(T_dis_max, ref)
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
-        # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
+        # Lowest suction quality of the discharge-temperature control (1: dry suction, no control)
+        self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
         self.dT_approach_bounds: tuple[float, float] = (
@@ -1333,7 +1335,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             self._frosted_row(perf, condition, frost, Q_r_iu)
         return perf
 
-    @discharge_controlled(reject=True)
+    @envelope_checked(reject=True)
     @reject_invalid_efficiency
     def _calc_cycle_state(
         self,
@@ -1694,9 +1696,12 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 "_ou_diag": ou_hx,
                 "_iu_diag": iu_hx,
                 # The cycle exists; only a coil does not carry it. The
-                # discharge-temperature control acts on it, so the coil margins
-                # the searches read are those of the controlled cycle -- the
-                # same cycle a candidate whose coils close is evaluated at.
+                # envelope check judges its discharge temperature, so a
+                # candidate above the limit is rejected whether or not its
+                # coils close. The discharge-temperature control, where it is
+                # on, acts on it too: the coil margins the searches read are
+                # then those of the controlled cycle, the same cycle a
+                # candidate whose coils close is evaluated at.
                 CYCLE_KEY: reportable_state(cs),
                 "converged_rps": bool(converged_rps),
                 "capacity_clamped": capacity_clamped,
@@ -2964,7 +2969,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         runs where the other found none -- both fans held at one flow on
         the pressure-ratio floor leave a window of duties a fraction of a
         percent wide (4 kW unit, outdoor 8 degC, room 35 degC saturated:
-        13.72 to 13.75 kW). That point (:meth:`_low_load_point`) is a
+        13.71 to 13.74 kW). That point (:meth:`_low_load_point`) is a
         duty that runs, so the ceiling is not below it: the duties between
         it and ``q_top`` are bisected with the ordinary search
         (:meth:`_searched_point`) to ``rel_tol``, as the dry search bisects
@@ -3418,7 +3423,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``"compressor"`` (the speed range), ``"pressure_ratio"``,
             ``"discharge_temperature"`` or ``"condensing_temperature"`` (the
             compressor envelope: the next larger duty exceeds ``PR_cycle_max``,
-            ``T_dis_max`` under its control, or ``T_cond_max``),
+            ``T_dis_max`` or ``T_cond_max``),
             ``"cycle"`` (a coil at its largest airflow and the widest
             approach the search admits), ``"cycle_invalid"`` (the next larger
             duty has no cycle the model can represent -- a condensing
@@ -3456,10 +3461,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             drop just below the ceiling, where the evaporating temperature
             reaches 0.01 degC: the condensate freezes from there on and the
             latent share steps up (10 kW unit, 15 degC outdoor, 27 degC room
-            at 40 %: 12,472 W at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A
+            at 40 %: 12,431 W at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A
             unit with a fan held at one flow, too, can take more sensible
             heat at a smaller coil duty (4 kW unit, outdoor fan held, 15 degC
-            outdoor, saturated 35 degC room: 2,523 W at the 12.9 kW ceiling,
+            outdoor, saturated 35 degC room: 2,518 W at the 12.9 kW ceiling,
             2,601 W at 12.2 kW). So it is not to be read as the largest
             sensible load a unit can meet.
 
@@ -3483,7 +3488,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         its coil one approach temperature per duty. On the pressure-ratio
         floor, with both fans held, the duties that run in continuous
         operation can then be a window a fraction of a percent wide (4 kW
-        unit, 8 degC outdoor, room 35 degC saturated: 13.72 to 13.75 kW),
+        unit, 8 degC outdoor, room 35 degC saturated: 13.71 to 13.74 kW),
         or none. The searches sample the duty -- a ladder and a
         bisection, to ``rel_tol`` here -- and can miss a window narrower
         than the spacing of their samples. The result is then
@@ -3911,9 +3916,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         run are, if any do. With a fan held at one flow on the
         pressure-ratio floor they can be a window narrower than
         :attr:`_FLOOR_REL_TOL` (4 kW unit with both fans held, outdoor 8
-        degC, room 35 degC saturated: 13.72 to 13.75 kW, 0.22 %), which the
-        bracket then closes around without a trial inside it (a 13.1 kW
-        request ended between 13,712.5 and 13,750.8 W). A wet cooling point
+        degC, room 35 degC saturated: 13.71 to 13.74 kW, 0.22 %), which the
+        bracket then closes around without a trial inside it (a 13.0 kW
+        request ended between 13,703.1 and 13,742.2 W). A wet cooling point
         whose bracket closes with nothing running is therefore bisected on
         to :attr:`_FLOOR_FINE_REL_TOL`, two or three trials more. Where a
         duty ran at the first width nothing changes, and the dry search, and
@@ -4005,7 +4010,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         point: fans with a high smallest airflow leave no continuous wet duty
         under twice the nameplate in mild weather (default 4 kW unit with
         both smallest flows at 65 % of the largest, outdoor 15 degC, room 35
-        degC saturated: 8.11 kW), and the climb ends on a duty that runs or
+        degC saturated: 8.12 kW), and the climb ends on a duty that runs or
         on one refused from above. The dry coil's climb, and heating's, ends
         where it did.
         """
@@ -4271,8 +4276,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rows included). A unit with a fan held at one flow repeats it to the
         scatter of its own rows: its search can end on either of two
         operating points for duties one rounding apart (4 kW unit with the
-        indoor fan held, 30/30 degC, 2,250.127 W: 337.6 W of input with
-        24.7 W at the outdoor fan, or 338.8 W with 31.9 W).
+        indoor fan held, 30/30 degC, 2,250.127 W: 339.1 W of input with
+        24.8 W at the outdoor fan, or 340.2 W with 31.9 W).
 
         The search ends without a match on
 
@@ -4302,8 +4307,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
           ``Q_unmet [W]``. A unit with its outdoor fan held at one flow can
           pass from one indoor airflow to another between two neighbouring
           coil duties, and its net sensible heat with it (4 kW unit, 35 degC
-          outdoor, room 35 degC at 60 %: 1,574 W at a coil duty of 3,376 W,
-          2,393 W at 3,377 W); a request between the two is answered with
+          outdoor, room 35 degC at 60 %: 1,573 W at a coil duty of 3,374 W,
+          2,394 W at 3,375 W); a request between the two is answered with
           the lower row.
         """
         validate_steady(locals())
@@ -4542,8 +4547,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         neighbouring duties are not neighbours themselves -- a unit with its
         outdoor fan held at one flow whose operating point passes from one
         indoor airflow to another between two duties (4 kW unit, 35 degC
-        outdoor, room 35 degC at 60 %: 1,574 W of net sensible heat at a
-        coil duty of 3,376 W, 2,393 W at 3,377 W) has no duty for a request
+        outdoor, room 35 degC at 60 %: 1,573 W of net sensible heat at a
+        coil duty of 3,374 W, 2,394 W at 3,375 W) has no duty for a request
         between the two.
 
         The trials of a wet cooling condition share what its searches find

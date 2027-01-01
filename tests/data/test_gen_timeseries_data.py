@@ -69,7 +69,9 @@ def test_widget_matches_every_minute_of_the_example(payload: dict, tutorial: dic
     ):
         np.testing.assert_allclose(data[key], df[column] / scale, atol=1e-6, err_msg=key)
     assert data["limit"].fillna("").tolist() == df["capacity_binding"].fillna("").tolist()
-    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 4
+    # Ten minutes held by the discharge limit (four by the condensing limit before the dry suction of #357).
+    assert payload["limited_steps"] == df.attrs["operating_limits"]["limited_steps [-]"] == 10
+    assert set(df["capacity_binding"].dropna()) == {"discharge_temperature"}
     assert payload["off_steps"] == df.attrs["operating_limits"]["off_steps [-]"] == 0
     assert payload["unmet_kwh"] == 0
 
@@ -107,17 +109,18 @@ def test_the_text_says_what_the_day_does(tutorial: dict) -> None:
     page = flat((SOURCE / "tutorials" / "realistic-dynamic-simulation.rst").read_text(encoding="utf-8"))
     df = tutorial["df"]
     heat, electricity, tank = df["Q_ref_tank [W]"], df["E_tot [W]"], df["T_tank_w [°C]"]
-    first, delivered, peak, evening = _said(
+    first, later, delivered, peak, evening = _said(
         page,
-        "At **{t}** the condensing temperature limit reduces the heat rate. The boiler still delivers {} kW and the "
-        "tank continues to warm. At **{t}** the morning draw peaks, but the tank can supply it with the compressor off. "
-        "The first evening start is at **{t}**. The warmer outdoor air lets the boiler deliver similar heat with less "
-        "electricity.",
+        "From **{t}** the discharge temperature limit reduces the heat rate. At {t} the boiler still delivers {} kW and "
+        "the tank continues to warm. At **{t}** the morning draw peaks, but the tank can supply it with the compressor "
+        "off. The first evening start is at **{t}**. The warmer outdoor air lets the boiler deliver similar heat with "
+        "less electricity.",
     )
     held = df["capacity_binding"].notna().to_numpy()
-    assert first == held.argmax() and set(df["capacity_binding"][held]) == {"condensing_temperature"}
-    quotes(delivered, heat.iloc[first] / 1e3, "heat rate at the limit")
-    assert tank.iloc[first + 1] > tank.iloc[first]
+    assert first == held.argmax() and set(df["capacity_binding"][held]) == {"discharge_temperature"}
+    assert held[later]
+    quotes(delivered, heat.iloc[later] / 1e3, "heat rate at the limit")
+    assert tank.iloc[later + 1] > tank.iloc[later]
     running = (df["runtime_fraction [-]"] > 0).to_numpy()
     assert peak == tutorial["dhw_usage_schedule"][:720].argmax() and not running[peak]
     starts = [minute for minute in range(1, len(df)) if running[minute] and not running[minute - 1]]
@@ -128,9 +131,11 @@ def test_the_text_says_what_the_day_does(tutorial: dict) -> None:
     assert electricity[warm].sum() < 0.7 * electricity[cold].sum()
     (minutes,) = _said(
         page,
-        "During {w} minutes the compressor runs at reduced duty because it reaches its condensing temperature limit.",
+        "During {w} minutes of the cold morning the compressor runs at reduced duty because its discharge temperature "
+        "reaches ``T_dis_max``",
     )
-    assert held.sum() == {"four": 4}[minutes]
+    assert held.nonzero()[0].max() < 12 * 60
+    assert held.sum() == {"ten": 10}[minutes]
     delivered, used, cop = _said(
         page,
         "The 100 L day delivers **{} kWh** to the tank and uses **{} kWh** of electricity for a **system COP of {}**.",

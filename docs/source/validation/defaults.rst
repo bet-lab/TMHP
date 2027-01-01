@@ -107,10 +107,10 @@ Summary
       - 24.10
       - 24.10
     * - Rated compressor speed [rev/s]
-      - 53.2
+      - 53.4
       - 54.3
       - 41.4
-      - 63.2, 48.8
+      - 63.3, 48.8
     * - Outdoor airflow [m³/s]
       - 1.045
       - 0.912
@@ -162,8 +162,9 @@ data (for an LMTD, outside 5 to 16 kW).
           - The hardware limit of a single-stage scroll (self-unloading), kept
             as the bound for every compressor. A default split unit delivering
             its nameplate heating from −15 °C outdoor air reaches 6.1 to 6.8
-            (6.3 to 7.0 with the dry outdoor coil); the discharge-temperature
-            limit binds first almost everywhere
+            (6.3 to 7.0 with the dry outdoor coil); with R32 the
+            discharge-temperature limit (150 °C; 135 °C for other refrigerants)
+            usually binds first
           - :mod:`tmhp.compressor_envelope`
         * - Airflows
           - Largest printed fan step of 128 single-split and 59 air-to-water
@@ -263,7 +264,7 @@ both; a value you give is never split.
 
 The values were not chosen by catalogue COP. Against the earlier conductances
 the comparison of :doc:`index` under-predicts the ASHP units more, a COP bias of
-−11.5 % where it was −9.3 %, and the ASHPB bias moves from +1.2 % to +1.3 %.
+−11.8 % where it was −9.6 %, and the ASHPB bias moves from +1.0 % to +1.1 %.
 
 The conductance arguments of earlier releases (``UA_ou_rated``, ``UA_iu_rated``,
 ``UA_tank_hx`` …) still work. A value you give them is used as given, with a
@@ -543,7 +544,7 @@ faster or slower. It does move the smallest duty the machine can deliver, which
 displacement and ``rps_min`` fix together. If you know the displacement, pass
 ``V_cmp_ref``.
 
-A GSHPB is rated at a high speed, 63.2 rev/s in the table above and 72.0 with
+A GSHPB is rated at a high speed, 63.3 rev/s in the table above and 71.8 with
 R134a: its rating point, B0/W55, is harsher than the one catalogues use, so the
 compressor turns faster to deliver the nameplate. If you know the compressor of
 such a machine, pass ``V_cmp_ref`` and ``rps_max``.
@@ -741,7 +742,7 @@ the smallest water-to-air unit.
     use. With it every default unit from 1.5 to 50 kW, of either indoor class
     and either rated duty, delivers its nameplate at both rating points. In
     mild weather the ceiling of the default 4 kW unit is 7.47 kW at
-    7/20 °C, where a coil is at the edge of the search, and 6.55 kW at
+    7/20 °C, where a coil is at the edge of the search, and 6.54 kW at
     35/27 °C, where the compressor sets it.
 
 Provenance

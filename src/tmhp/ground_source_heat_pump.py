@@ -61,7 +61,7 @@ from .compressor_envelope import (
     RATED_SPEED_SEARCH_MAX,
     SUPERHEAT_KEY,
     check_pr_envelope,
-    discharge_controlled,
+    envelope_checked,
     resolve_condensing_temp_max,
     resolve_discharge_temp_max,
     resolve_x_suction_min,
@@ -503,7 +503,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         dV_iu_fan_a_min: float | None = None,
         dV_iu_fan_a_max: float | None = None,
         T_dis_max: float | Literal["auto"] | None = "auto",
-        x_suction_min: float | Literal["auto"] | None = "auto",
+        x_suction_min: float | Literal["auto"] | None = 1.0,
         borehole_dynamics: bool | None = None,
         # Maximum condensing temperature of the compressor envelope [degC]
         # ("auto": by refrigerant; None: off). Keyword-only, after the
@@ -530,16 +530,16 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         Compressor
         ----------
         ref
-            Refrigerant, as a CoolProp fluid name. Through ``"auto"`` it also selects the values of ``T_cond_max``,
-            ``T_dis_max`` and ``x_suction_min``.
+            Refrigerant, as a CoolProp fluid name. Through ``"auto"`` it also selects the values of ``T_cond_max``
+            and ``T_dis_max``.
         V_cmp_ref [m³/rev]
             Compressor displacement per revolution. None: the displacement compressor catalogues give for
             ``hp_capacity`` and ``ref``, ``hp_capacity / (rho_1 * dh * eta_v * N)`` at the catalogue rating point of
             inverter twin-rotary compressors, recorded in ``default_input_estimates["V_cmp_ref"]``.
         dT_superheat [K]
             Suction superheat at the evaporator outlet. The cycle uses
-            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``, and the discharge-temperature control
-            lowers it towards 0 K while the discharge is above ``T_dis_max``.
+            ``min(dT_superheat, max(0, evaporator approach - dT_hx_min))``. A discharge above ``T_dis_max`` lowers it
+            only where ``x_suction_min`` is below 1.
         dT_subcool [K]
             Liquid subcooling at the condenser outlet. The cycle uses
             ``min(dT_subcool, max(0, condenser approach - dT_hx_min))``.
@@ -609,13 +609,16 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             request leaves the unit off.
         T_dis_max [°C]
             Highest compressor discharge temperature. ``"auto"``: 150 for R32 and 135 for every other refrigerant.
-            None switches the limit and its control off. A number must lie within [0, 300]. A candidate above it is
-            first controlled (superheat lowered towards 0 K, then a wet suction down to ``x_suction_min``); one
-            still above it is rejected.
+            None switches the limit off. A number must lie within [0, 300]. A candidate above it is rejected.
+            ``x_suction_min`` lets the model cool the suction first.
         x_suction_min
-            Lowest suction vapour quality the discharge-temperature control may use, in (0, 1]. ``"auto"``: 0.9 for
-            every refrigerant. 1 allows the superheat stage only. None switches the control off, so a candidate
-            above ``T_dis_max`` is rejected at once.
+            Lowest suction vapour quality, in (0, 1]. 1, the default for every refrigerant (``"auto"`` and None mean it
+            too): the suction stays dry at ``dT_superheat``, and a discharge above ``T_dis_max`` is answered by the duty
+            alone. Below 1 the discharge-temperature control is on: a cycle that discharges above ``T_dis_max`` is
+            solved again with the superheat lowered towards 0 K and then with a wet suction down to this quality, as in
+            a machine that cools its suction (some R32 rotary units do). The compressor maps extrapolate to a wet
+            suction, and the reliability of the compressor (liquid slugging, oil dilution) is not evaluated. A row the
+            control acted on has ``discharge_control`` True and its quality in ``quality_ref_cmp_in [-]``.
 
         Heat exchangers
         ---------------
@@ -1003,8 +1006,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.T_dis_max: float | None = resolve_discharge_temp_max(T_dis_max, ref)
         # Maximum condensing temperature [degC] ("auto": refrigerant default; None: off)
         self.T_cond_max: float | None = resolve_condensing_temp_max(T_cond_max, ref)
-        # Discharge-temperature control: lowest suction quality (None: no control)
-        self.x_suction_min: float | None = resolve_x_suction_min(x_suction_min, ref)
+        # Lowest suction quality of the discharge-temperature control (1: dry suction, no control)
+        self.x_suction_min: float = resolve_x_suction_min(x_suction_min)
         #: Suction quality of the cycle being evaluated (< 1 only inside the control).
         self._x_suction: float = 1.0
 
@@ -1304,7 +1307,7 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Refrigerant cycle physics
     # =============================================================
 
-    @discharge_controlled(reject=True)
+    @envelope_checked(reject=True)
     @reject_invalid_efficiency
     def _calc_state(
         self,
@@ -2263,8 +2266,8 @@ class GroundSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
         Adds what the row's path did not write (:attr:`_ROW_DEFAULTS`; with
         ``coupled`` the coupled solver's diagnostics too) and the suction
-        state keys of the discharge-temperature control, which a running
-        state has from the control and an off or failed row does not.
+        state keys, which a running state has from the envelope check and an
+        off or failed row does not.
         ``T_ref_cond_sat_v [°C]`` becomes the dew point of the condensing
         pressure for a zeotropic blend
         (:func:`~tmhp._boiler_results.report_condenser_dew_point`); for a pure

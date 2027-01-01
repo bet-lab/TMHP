@@ -120,7 +120,9 @@ def _curve(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
     assert (off.q_request_W < off.q_min_W).all()
     assert low.q_request_W >= off.q_min_W.max() * (1.0 - 1e-3)
     top = rows.loc[rows.delivered_fraction_of_max.idxmax()]
-    assert top.delivered_fraction_of_max == pytest.approx(1.0, rel=1e-3) and top.rps == pytest.approx(120.0, rel=1e-3)
+    # The maximum is the top speed unless another limit holds the machine first: at −7/45 °C the discharge
+    # temperature reaches ``T_dis_max`` at 114 rev/s since the suction stays dry at the set superheat (#357).
+    assert top.delivered_fraction_of_max == pytest.approx(1.0, rel=1e-3) and top.rps <= 120.0 * (1.0 + 1e-6)
     near_75 = rows.loc[(rows.plr - 0.75).abs().idxmin()]
     running = rows[~rows.at_floor].sort_values("delivered_fraction_of_max", ascending=False)
     peak = rows.loc[rows.cop.idxmax()]
@@ -132,6 +134,7 @@ def _curve(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
         "nameplate_of_max_pct": NAMEPLATE_W / q_max * 100.0,
         "floor_of_nameplate_pct": float(low.q_delivered_W) / NAMEPLATE_W * 100.0,
         "top": float(top.cop),
+        "top_rps": float(top.rps),
         "at_nameplate": float(nameplate.cop),
         "nameplate_rps": float(nameplate.rps),
         "at_75": float(near_75.cop),
@@ -222,7 +225,7 @@ def test_what_the_curves_show_quotes_the_chart(page: str) -> None:
         return max(zip(curve["y"], curve["x"], strict=True))
 
     main = curves["Leaving 45 °C", "7 °C"]
-    (top, at), (_, cold_at) = peak("45", "7"), peak("45", "-15")
+    (top, at), (_, cold_at) = peak("45", "7"), peak("45", "-7")
     assert (
         f"With water leaving at 45 °C and 7 °C outside, COP is {main['y'][-1]:.2f} at the maximum heat and {top:.2f} "
         f"at {at:.0f} % of it."
@@ -231,19 +234,52 @@ def test_what_the_curves_show_quotes_the_chart(page: str) -> None:
         f"COP is {main['y'][-1]:.2f} at the maximum heat, {top:.2f} at {at:.0f} % of it and {main['y'][0]:.2f} at the "
         f"smallest load, {main['x'][0]:.0f} % of the maximum."
     ) in text, HINT
-    assert cold_at > peak("45", "-7")[1] > at
-    assert f"In colder air the peak lies at a higher load: at -15 °C, {cold_at:.0f} % of the maximum" in text, HINT
+    assert cold_at > at
+    assert f"In colder air the peak lies at a higher load: at -7 °C, {cold_at:.0f} % of the maximum" in text, HINT
     flat = [x for x, y in zip(main["x"], main["y"], strict=True) if y >= 0.95 * top]
     assert (
         f"COP stays within 5 % of its peak from {min(flat):.0f} to {max(flat):.0f} % of the maximum. The water "
         f"temperature matters more: the peak is {peak('35', '7')[0]:.2f} with water at 35 °C and "
         f"{peak('55', '7')[0]:.2f} at 55 °C"
     ) in text, HINT
-    floors = [curve["x"][0] for curve in curves.values()]
+    held = [curves["Leaving 45 °C", "-15 °C"], curves["Leaving 55 °C", "-7 °C"]]
+    floors = [curve["x"][0] for curve in curves.values() if curve not in held]
     lost = [100 * (1 - curve["y"][0] / curve["y"][1]) for curve in curves.values()]
-    assert len(curves) == 20 and max(curve["x"][1] - curve["x"][0] for curve in curves.values()) <= 3.1
-    assert f"The smallest load is {min(floors):.0f} to {max(floors):.0f} % of the maximum in every case" in text, HINT
+    assert max(curve["x"][1] - curve["x"][0] for curve in curves.values()) <= 3.1
+    assert (
+        f"The smallest load is {min(floors):.0f} to {max(floors):.0f} % of the maximum, or {held[0]['x'][0]:.0f} and "
+        f"{held[1]['x'][0]:.0f} % in the two cold cases of the next point."
+    ) in text, HINT
     assert f"which costs {min(lost):.0f} to {max(lost):.0f} % of the COP over the last few percent" in text, HINT
+
+
+def test_the_discharge_limit_ends_the_curves_in_cold_air(page: str, sweep: pd.DataFrame, figure) -> None:
+    """The maximum is the top speed's at +7 °C, and the discharge limit's in cold air: below the rated duty at two
+    conditions of the chart, and none at the one it has no curve for."""
+    curves, text = _curves("part-load"), _flat(page)
+    w35, w45, cold = (_curve(sweep, t, lwt) for t, lwt in CONDITIONS)
+    assert w35["top_rps"] == w45["top_rps"] == pytest.approx(120.0)
+    assert cold["top_rps"] < 119.0
+    assert (
+        f"At -7/45 °C the discharge temperature reaches ``T_dis_max`` (150 °C for R32) at {cold['top_rps']:.0f} "
+        f"rev/s, before the top speed, and the maximum is {cold['q_max'] / 1000:.1f} kW."
+    ) in text, HINT
+    assert figure.NEXT_REQUEST == 1.02
+    most = {(row[0], row[1].replace("−", "-")): row[3] for row in _chart("part-load")["table"]["rows"]}
+    low, high = most["Leaving 45 °C", "-15 °C"], most["Leaving 55 °C", "-7 °C"]
+    assert low < NAMEPLATE_W / 1000 and high < NAMEPLATE_W / 1000
+    assert sorted(most.values())[:2] == [low, high]
+    assert (
+        f"At -15 °C outside with water at 45 °C, and at -7 °C with water at 55 °C, the maximum is {low:.1f} and "
+        f"{high:.1f} kW, less than the rated 9 kW."
+    ) in text, HINT
+    waters, outdoors = {water for water, _ in curves}, {outdoor for _, outdoor in curves}
+    assert {(w, t) for w in waters for t in outdoors} - set(curves) == {("Leaving 55 °C", "-15 °C")}
+    model = figure._model()
+    for duty in (1000.0, 1500.0, 2000.0, 3000.0, 4500.0, 6000.0, 9000.0):
+        row, _ = figure.solve_at_leaving_water(model, -15.0, 55.0, duty, figure.WATER_FLOW_KG_S)
+        assert row["failure_reason"] == "discharge_temp_above_max", (duty, HINT)
+    assert "At -15 °C with water at 55 °C the gas is above its limit at every load" in text
 
 
 def _shape(sweep: pd.DataFrame, t_outdoor: float, lwt: float) -> dict:
@@ -964,7 +1000,7 @@ def test_air_to_air_prose_quotes_the_sweep(page: str, ashp: pd.DataFrame, sweep:
     assert h2["top_binding"] == h7["top_binding"]
     assert (
         "The maximum is the top speed's, 120 rev/s, except in heating at +2 and +7 °C: there a coil reaches its "
-        f"largest airflow first and the ceiling is at {h2['top_rps']:.0f} and {h7['top_rps']:.0f} rev/s "
+        f"largest airflow first and the ceiling is at {h2['top_rps']:.1f} and {h7['top_rps']:.1f} rev/s "
         f'(``capacity_binding == "{h7["top_binding"]}"``)'
     ) in text
     air = ashp.q_air_delivered_W / ashp.q_delivered_W - 1.0

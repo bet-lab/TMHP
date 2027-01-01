@@ -212,7 +212,7 @@ def check_discharge_limit(name: str, value: Any) -> float | None:
 
 
 def check_quality(name: str, value: Any) -> float | None:
-    """``"auto"`` (refrigerant default) or a vapour quality in (0, 1]."""
+    """``"auto"``, ``None`` (both the default, 1) or a vapour quality in (0, 1]."""
     expectation = "'auto', None or a vapour quality in (0, 1]"
     if isinstance(value, str):
         if value == "auto":

@@ -36,10 +36,10 @@ For a table ``df`` from ``analyze_dynamic``, these lines name the rows to look a
        fraction = df["runtime_fraction [-]"]
        part_step = (fraction > 0) & (fraction < 1)
 
-Then look at ``Q_unmet [W]`` or ``Q_dhw_unmet [W]`` for the demand that was not served, and at
-``efficiency_extrapolated`` and ``discharge_control`` for points at the edge of the compressor data. A
-request below the range of the compressor (``below_range``) leaves the unit off
-(:doc:`/results/failure-reasons`).
+Then look at ``Q_unmet [W]`` or ``Q_dhw_unmet [W]`` for the demand that was not served, at
+``capacity_binding`` for the limit that holds a reduced point, and at ``efficiency_extrapolated`` for
+points outside the compressor data. A request below the range of the compressor (``below_range``)
+leaves the unit off (:doc:`/results/failure-reasons`).
 
 ``tmhp.OperatingLimitWarning`` says the same in words, once for each constructor, steady call or run
 (:ref:`operating-limit-warning`). Before a simulation, ``hp.operating_range()`` solves the standard test
@@ -62,12 +62,12 @@ ground- and water-source models have the same cycle, but no unit data has been c
       - Mean absolute error
     * - ASHPB (air-to-water)
       - 10
-      - +1.3 %
-      - 6.5 %
+      - +1.1 %
+      - 6.3 %
     * - ASHP (air-to-air)
       - 5
-      - −11.5 %
-      - 12.1 %
+      - −11.8 %
+      - 12.3 %
     * - GSHP, GSHPB, WSHPB
       - none
       - not known
@@ -129,7 +129,7 @@ injection: a machine with injection runs from 16 % below its catalogue (9 kW) to
    All three points are solved inside the data of the maps (pressure ratio, speed and evaporating
    temperature; ``efficiency_extrapolated`` is false at each), which reach a pressure ratio of 12.67 at an
    evaporating temperature of −30 °C. Of the machines without injection, the six rotaries of the parity
-   set, the 18 points evaluated at −7 °C run +0.4 % on average.
+   set, the 12 points evaluated at −7 °C run −0.7 % on average.
 
 .. dropdown:: The machines with vapour injection
 
@@ -143,10 +143,10 @@ injection: a machine with injection runs from 16 % below its catalogue (9 kW) to
 Simplified: computed, but approximately
 =======================================
 
-These parts are inside the models and return normal results, mostly without a flag in the row. Five of
+These parts are inside the models and return normal results, mostly without a flag in the row. Four of
 them make a machine look better than it is: fans that always run at the flow of least power, starts that
-cost nothing, an off state that draws nothing, wet suction without a penalty, and the hydraulic pump
-model, which takes a glycol loop as water.
+cost nothing, an off state that draws nothing, and the hydraulic pump model, which takes a glycol loop as
+water. One makes it look smaller: a discharge temperature that only a smaller duty holds down.
 
 The refrigerant cycle
 ---------------------
@@ -159,11 +159,13 @@ The refrigerant cycle
 - **Compressor losses as on one compressor.** The share of the input that leaves the shell as heat is
   that of the measured scroll, and a scale of the efficiency leaves it alone. ``T_ref_cmp_out [°C]``
   therefore follows the discharge temperatures of that compressor, not those of your machine.
-- **Wet suction without an efficiency penalty.** The discharge control may let liquid into the suction
-  gas, and the maps were fitted to dry gas. The 13 scored air-to-water points with wet suction average
-  +3.3 % COP bias against the catalogues. The 129 scored points without discharge control average +1.1 %.
-  Take the largest duty at this limit as an upper estimate
-  (:ref:`discharge control against the catalogues <discharge-control-against-catalogues>`).
+- **Discharge temperature held by the duty alone.** A point whose discharge gas would be above
+  ``T_dis_max`` runs at a smaller duty or is off, where a real unit may cool its suction or inject liquid
+  or vapour. The limit binds on 17 of the 153 air-to-water catalogue points of the scored units, all R32:
+  10 are delivered short and 7 are off. None of them is scored
+  (:ref:`the limit against the catalogues <discharge-limit-against-catalogues>`). ``x_suction_min`` below
+  1 lets the model cool the suction (:ref:`suction-cooling-option`), on maps fitted to dry suction and
+  without evaluating whether the compressor tolerates it.
 - **No pressure drop.** Heat exchangers and lines are isobaric, so ``P_ref_cmp_out [Pa]`` equals the
   condensing pressure. Superheat and subcooling are values you set (``dT_superheat``, ``dT_subcool``),
   not the work of a valve or a charge.

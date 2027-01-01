@@ -93,9 +93,9 @@ Under each key stand the models that report it: ASHP
 
    row["failure_reason"]      # "none": the unit runs
    row["capacity_clamped"]    # "max": it delivers less than the 9 kW asked for
-   row["capacity_binding"]    # "compressor": the speed ceiling stops it
-   row["Q_ref_iu [W]"]        # heat delivered, about 4.4 kW
-   row["Q_unmet [W]"]         # the rest of the request, about 4.6 kW
+   row["capacity_binding"]    # "discharge_temperature": the discharge limit stops it
+   row["Q_ref_iu [W]"]        # heat delivered, about 4.3 kW
+   row["Q_unmet [W]"]         # the rest of the request, about 4.7 kW
 
 Status and flags
 ================
@@ -173,7 +173,7 @@ point you asked for, a reduced one, a time average or an off row.
     * - ``discharge_control``
 
         all models
-      - The discharge-temperature control acted: suction superheat reduced, then wet suction, to hold ``T_dis_max``. See ``dT_ref_superheat [K]`` and ``x_ref_cmp_in [-]``.
+      - The suction was cooled to hold ``T_dis_max`` (:ref:`suction-cooling-option`): a smaller superheat, then a wet suction. ``False`` in every row at the default, and in an off row. See ``dT_ref_superheat [K]`` and ``quality_ref_cmp_in [-]``.
     * - ``pr_floor_active``
 
         GSHP, ASHPB
@@ -572,11 +572,11 @@ Values of the running machine. On an off row speeds and flows are 0 and efficien
     * - ``dT_ref_superheat [K]``
 
         all models
-      - Suction superheat the cycle ran at: the set value, capped by the evaporator approach, or reduced by the discharge control. 0 with wet suction.
-    * - ``x_ref_cmp_in [-]``
+      - Suction superheat the cycle ran at: the set value ``dT_superheat``, capped at the evaporator approach minus ``dT_hx_min`` and never below 0 K. Smaller where ``discharge_control`` is true, and 0 with a wet suction.
+    * - ``quality_ref_cmp_in [-]``
 
         all models
-      - Suction vapour quality: 1 for dry suction, below 1 (down to ``x_suction_min``) when the discharge control uses wet suction.
+      - Vapour quality at the compressor suction: 1 for a dry suction, below 1 (down to ``x_suction_min``) where ``discharge_control`` wetted it.
 
 Refrigerant state points
 ========================
@@ -1464,6 +1464,11 @@ key changed.
             ASHPB
           - ``Xc_ou_hx [W]``, ``X_eff_ou_hx [-]``
           - ASHP's name: the same control volume (refrigerant and outdoor air through the outdoor coil) and the same formula.
+        * - ``x_ref_cmp_in [-]``
+
+            all models
+          - ``quality_ref_cmp_in [-]``
+          - The vapour quality at the compressor suction. ``x_ref_cmp_in [J/kg]``, the specific exergy there, keeps its name.
         * - ``capacity_ratio [-]``, ``part_load_factor [-]``, ``E_cycling_loss [W]``
 
             ASHP, GSHP; steady only: ASHPB, GSHPB, WSHPB

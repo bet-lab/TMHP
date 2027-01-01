@@ -137,18 +137,16 @@ def test_the_calibration_guide_quotes_the_committed_calibrations() -> None:
     with (REPO_ROOT / "validation/results/calibration/summary.csv").open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     adopted = {row["unit"]: row for row in rows if row["adopted_stage"] != "default"}
-    assert list(adopted) == ["WH-MXC09J3E8", "WH-UQ09HE8", "WH-UQ16HE8", "WH-WXG16ME8"]
-    assert [row["refrigerant"] for row in adopted.values()] == ["R32", "R410A", "R410A", "R290"]
-    assert len(rows) - len(adopted) == 6 and "the other six of the" in page
+    assert list(adopted) == ["WH-UQ09HE8", "WH-WXG16ME8"]
+    assert [row["refrigerant"] for row in adopted.values()] == ["R410A", "R290"]
+    assert len(rows) - len(adopted) == 8 and "the other eight of the" in page
     bias = sentence(
         _alt(page, "calibration-points"),
-        "The mean deviation goes from {} to {} % for the R32 unit, from {} to {} % for the 9 kW R410A unit, from {} to "
-        "{} % for the 16 kW R410A unit and from {} to {} % for the R290 unit.",
+        "The mean deviation goes from {} to {} % for the 9 kW R410A unit and from {} to {} % for the 16 kW R290 unit.",
     )
     spread = sentence(
         page,
-        "the mean absolute deviation of the R32 unit goes from {} to {} %, of the 9 kW R410A unit from {} to {} %, of "
-        "the 16 kW R410A unit from {} to {} % and of the R290 unit from {} to {} %.",
+        "the mean absolute deviation of the R410A unit goes from {} to {} % and of the R290 unit from {} to {} %.",
     )
     for figures, column in ((bias, "bias"), (spread, "mape")):
         model = [float(row[f"{kind}_{column}_pct"]) for row in adopted.values() for kind in ("default", "cal")]

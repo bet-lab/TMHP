@@ -63,11 +63,33 @@ def test_a_tank_at_the_set_point_of_the_chart_is_heated_and_one_at_the_limit_is_
     drawn = json.loads((DOCS / "_static/data/figures/refrigerant-limits.json").read_text(encoding="utf-8"))
     ((limit, water),) = [row[1:3] for row in drawn["table"]["rows"] if row[0] == ref]
     assert limit == CONDENSING_TEMP_MAX_C[ref] == _boiler(ref).T_cond_max
-    boiler = _boiler(ref)
+    # The hot discharge gas of ammonia stops it earlier, unless its suction is cooled (the next test).
+    boiler = _boiler(ref, **({"x_suction_min": 0.9} if ref == "R717" else {}))
     row = boiler.analyze_steady(T_tank_w=water - 0.1, T0=20.0, Q_ref_tank=8000.0)
     assert row["failure_reason"] == "none" and row["Q_ref_tank [W]"] == pytest.approx(8000.0)
     row = boiler.analyze_steady(T_tank_w=limit, T0=20.0, Q_ref_tank=8000.0)
     assert row["failure_reason"] == "condensing_temp_above_max"
+
+
+def test_the_discharge_limit_stops_ammonia_below_the_set_point_of_the_chart() -> None:
+    limit, warm, T_warm, cool, T_cool, drawn, quality, T_cooled = sentence(
+        GUIDE_TEXT,
+        "With the suction dry, as by default, its machine is stopped by the discharge limit ``T_dis_max`` ({} °C) before "
+        "that: it heats a tank to {} °C in outdoor air of {} °C and to {} °C at {} °C, not to the {} °C of the chart. "
+        "Cooling the suction with ``x_suction_min={}`` takes it there at {} °C",
+    )
+    boiler = _boiler("R717")
+    assert boiler.T_dis_max == float(limit) and boiler.x_suction_min == 1.0
+    quotes(drawn, boiler.T_tank_w_upper_bound, "highest set point with R717")
+    for tank, T0 in ((warm, T_warm), (cool, T_cool)):
+        heated, refused = (
+            boiler.analyze_steady(T_tank_w=float(tank) + above, T0=float(T0), Q_ref_tank=8000.0) for above in (0.0, 1.0)
+        )
+        assert heated["Q_ref_tank [W]"] > 0.0, tank
+        assert refused["Q_ref_tank [W]"] == 0.0 and refused["failure_reason"] == "discharge_temp_above_max", tank
+    cooled = _boiler("R717", x_suction_min=float(quality))
+    row = cooled.analyze_steady(T_tank_w=cooled.T_tank_w_upper_bound, T0=float(T_cooled), Q_ref_tank=8000.0)
+    assert row["Q_ref_tank [W]"] == pytest.approx(8000.0) and row["quality_ref_cmp_in [-]"] < 1.0
 
 
 def test_the_caption_says_how_far_the_water_stays_below_the_limit() -> None:

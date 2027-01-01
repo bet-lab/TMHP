@@ -60,12 +60,14 @@ of 40 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
     * - .. _binding-discharge-temperature:
 
         ``"discharge_temperature"``
-      - The compressor discharge temperature reached ``T_dis_max``, with the
-        :ref:`discharge-temperature control <discharge-control-stages>`
-        already spent.
+      - The compressor discharge temperature reached ``T_dis_max``. By default
+        the suction stays dry, and :ref:`nothing but a smaller duty
+        <discharge-control-stages>` holds the limit.
       - Reduce the temperature lift: a lower tank or supply temperature, or a
         warmer source. Use a refrigerant that discharges cooler (R290,
         R134a), or pass ``T_dis_max`` for a compressor with another limit.
+        ``x_suction_min`` below 1 describes a compressor that :ref:`cools its
+        suction <suction-cooling-option>` to hold the limit.
     * - .. _binding-pressure-ratio:
 
         ``"pressure_ratio"``
@@ -152,8 +154,8 @@ the default.
     * - ``PR_cycle_max``
       - 11 for every family.
       - The pressure ratio of a single-stage scroll. It binds at high lift
-        inside the discharge limit: the default 15 kW ASHPB with R32, asked
-        for 15 kW at −20 °C outdoor against a 60 °C tank, is held at 4.59 kW by
+        inside the discharge limit: the default 15 kW ASHPB with R290, asked
+        for 15 kW at −20 °C outdoor against a 65 °C tank, is held at 5.72 kW by
         it.
     * - ``T_cond_max``
       - ``"auto"``: by refrigerant (:ref:`next section
@@ -164,12 +166,13 @@ the default.
         ``None`` switches the check off.
       - The temperature of the gas leaving the compressor.
     * - ``x_suction_min``
-      - ``"auto"``: 0.9 for every refrigerant. ``None`` switches the
-        discharge-temperature control off, ``1`` keeps its superheat stage
-        only.
-      - The lowest suction quality the :ref:`discharge-temperature control
-        <discharge-control-stages>` may use. The values have no
-        quantitative basis per refrigerant.
+      - 1.0 for every refrigerant: the suction stays dry. ``None`` and
+        ``"auto"`` read as 1.0.
+      - The lowest vapour quality the suction may have. A number in (0, 1)
+        switches the :ref:`discharge-temperature control
+        <discharge-control-stages>` on: a point above ``T_dis_max`` is held at
+        it by a smaller superheat and then a wet suction. No value has an
+        established basis, and compressor reliability is not evaluated.
 
 .. dropdown:: Where the speed and discharge limits come from
 
@@ -181,7 +184,7 @@ the default.
     65 °C leaving water, 74.5 rev/s). A machine rated above 80 rev/s keeps
     1.5 × its rated speed, the catalogue maximum-to-rated capacity ratio. No
     default machine is rated that high: the fastest is the GSHPB, rated at
-    B0/W55 at 66.8 rev/s with its default R290 and 72.0 rev/s with R134a, so
+    B0/W55 at 66.6 rev/s with its default R290 and 71.8 rev/s with R134a, so
     every default machine has ``rps_max`` = 120 rev/s.
 
     **Discharge temperature.** The defaults are compressor protection settings
@@ -300,8 +303,7 @@ envelope.
     envelope temperature is the dew point while the cycle's own condensing
     temperature is the bubble point, lower by the glide: R407C reaches the 65 °C
     limit when ``T_ref_cond_sat_l`` is 61.2 °C. It is judged before the discharge
-    temperature, since it depends neither on the efficiency model nor on the
-    discharge-temperature control.
+    temperature, since it does not depend on the efficiency model.
 
     The condensing temperature is the demand-side temperature plus the condenser
     approach, and the approach shrinks with the duty, so a smaller duty cures
@@ -399,21 +401,27 @@ where it applies). The default ``"stop"`` ends the charge at the cut-out.
 Discharge-temperature control
 -----------------------------
 
-A running unit whose discharge gas gets too hot opens its expansion valve and, if
-that is not enough, lets the suction go wet or injects liquid; it does not stop.
-The models do the same. A point that discharges above ``T_dis_max`` is solved again
-with less suction superheat, then with a wet suction down to the quality
-``x_suction_min``, and only then at a smaller duty.
-:doc:`/concepts/shared/discharge-limit` shows the three steps and the catalogue
-points they act on.
+By default the suction gas stays dry, and nothing but the duty is lowered to hold
+``T_dis_max``. The limit is reached at the set superheat ``dT_superheat`` (5 K),
+capped at the evaporator approach minus ``dT_hx_min`` and never below 0 K. A point
+above it runs at a smaller duty, or the unit is off with
+``failure_reason == "discharge_temp_above_max"``.
 
-With the suction control on (the default), the suction superheat is therefore
-already at 0 K and the suction wetted down to ``x_suction_min`` when
-``capacity_binding`` names the discharge temperature. With
-``x_suction_min=None`` the control is off and the limit is reached at the set
-superheat ``dT_superheat``, capped at the evaporator approach minus
-``dT_hx_min`` and never below 0 K. With the defaults no catalogue point of
-:doc:`/validation/index` stops on the discharge limit.
+With ``x_suction_min`` below 1 the model cools the suction first, as some units
+do: it takes away superheat, then lets the suction go wet down to that quality,
+and only then lowers the duty. ``discharge_control`` is true in the rows where it
+did, and ``dT_ref_superheat [K]`` and ``quality_ref_cmp_in [-]`` say how far.
+Liquid and vapour injection are not modelled.
+
+:doc:`/concepts/shared/discharge-limit` shows both cases over the tank
+temperature, says what the option does not evaluate, and counts the catalogue
+points that the limit holds back with the defaults.
+
+A dynamic step solves its cycle once, at one tank temperature, so the limit is not
+followed inside the step, and a long step can heat a tank past the temperature at
+which the limit refuses every duty. Charged for one hour from 40 °C at −15 °C
+outdoor, the default 15 kW R32 boiler reaches 57.8 °C in one 3600 s step and
+47.3 °C in 60 s steps.
 
 Efficiency outside the map data
 -------------------------------

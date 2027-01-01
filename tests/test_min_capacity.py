@@ -195,14 +195,15 @@ def test_a_request_with_an_operating_point_runs_where_the_most_efficient_floor_d
     efficient approaches; at others it runs above that speed for 1.2 kW. That
     operating point is the answer, the one bb4ebe30 (before the cycling model
     was removed) gave: 162.701 W, COP 7.361. With the rating-point LMTD
-    defaults (#311) it is 162.730 W, COP 7.360.
+    defaults (#311) it was 162.730 W, COP 7.360; with the 5 K suction
+    superheat (#357) it is 163.480 W, COP 7.326.
     """
     model = _quiet(AirSourceHeatPump)
     row = _quiet(model.analyze_steady, 1200.0, T0=10.0, T_a_room=27.0)
     assert row["hp_is_on"] and row["failure_reason"] == "none" and row["capacity_clamped"] is None
     assert row["Q_ref_iu [W]"] == pytest.approx(1200.0, rel=1e-6)
-    assert row["E_tot [W]"] == pytest.approx(162.730, rel=1e-4)
-    assert row["cop_sys [-]"] == pytest.approx(7.360, rel=1e-4)
+    assert row["E_tot [W]"] == pytest.approx(163.480, rel=1e-4)
+    assert row["cop_sys [-]"] == pytest.approx(7.326, rel=1e-4)
     # Smaller requests of the same condition still find no operating point.
     off = _quiet(model.analyze_steady, 1000.0, T0=10.0, T_a_room=27.0)
     assert off["failure_reason"] == BELOW_MIN_CAPACITY and 1000.0 < off[MIN_CAPACITY_KEY] < 1200.0

@@ -39,6 +39,12 @@ A request that needs a higher condensing temperature returns
 ``failure_reason == "condensing_temp_above_max"``
 (:ref:`condensing limit <condensing-limit>`).
 
+Ammonia also has the hottest discharge gas. With the suction dry, as by default,
+its machine is stopped by the discharge limit ``T_dis_max`` (135 °C) before that:
+it heats a tank to 57 °C in outdoor air of 20 °C and to 45 °C at 7 °C, not to the
+63 °C of the chart. Cooling the suction with ``x_suction_min=0.9`` takes it there at
+20 °C (:doc:`/concepts/shared/discharge-limit`).
+
 What else separates them:
 
 .. list-table:: Size of the compressor, climate effect and safety

@@ -65,7 +65,7 @@ given.
       - The compressor speed that delivers the nameplate at :doc:`B0/W55 </concepts/shared/compressor>`,
         with water at 50 °C entering the condenser and at 55 °C leaving it.
 
-At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.03: the
+At B0/W35, with 30 and 35 °C at the condenser, the default machine has a cycle COP of 4.04: the
 condensing temperature is 2.0 K above the water outlet and the evaporating temperature is −6.7 °C.
 
 The default refrigerant is R290, because the machine then charges its tank to the default upper set
@@ -143,7 +143,8 @@ Two rules hold in every running row.
 
 - **Superheat.** The gas leaves the evaporator no hotter than the liquid that enters it. The superheat
   is ``dT_superheat``, or the evaporator approach (the entering liquid less the evaporating refrigerant)
-  less ``dT_hx_min``, whichever is smaller.
+  less ``dT_hx_min``, whichever is smaller. With ``x_suction_min`` below 1 the discharge limit can lower
+  it further (:ref:`suction-cooling-option`).
 - **Tank heat exchanger.** The condensing temperature follows from the heat that is delivered, not from
   the request: ``Q_ref_tank = K_tank_hx × dT_ref_tank``. ``dT_ref_tank [K]``, the condensing refrigerant
   less the tank water, is the difference the cycle ran at. This matters where the compressor is at its

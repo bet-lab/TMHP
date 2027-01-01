@@ -257,10 +257,26 @@ def test_what_the_density_of_the_inlet_air_is_worth(page: str, monkeypatch: pyte
     )
     _quotes(add, 100.0 * fan_law[-25.0], "ashp.rst, fan law at -25 degC")
     _quotes(take, -100.0 * fan_law[35.0], "ashp.rst, fan law at 35 degC")
-    coldest = unit.analyze_steady(-3400.0, -25.0, 20.0)
+    coldest = unit.analyze_steady(-2600.0, -25.0, 20.0)  # near the most it delivers there, 2.76 kW
     for figure, row, T0 in ((of_cold, coldest, -25.0), (of_warm, cooling["nameplate"], 35.0)):
         assert row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0
         _quotes(figure, 100.0 * abs(fan_law[T0]) * row["E_ou_fan [W]"] / row["E_tot [W]"], f"ashp.rst, fan law, {T0}")
+
+
+def test_what_sets_the_largest_heating_duty_of_a_default_unit(page: str) -> None:
+    """In mild and in cold air: the ceiling of three default units as a share of the nameplate, and its limit."""
+    template = (
+        "at {}/{} °C, {} % of the nameplate at {} kW, {} % at {} kW and {} % at {} kW, with ``capacity_binding == "
+        '"{w}"``.'
+    )
+    mild, cold = re.findall(_pattern(template), _flat(page))
+    assert (mild[-1], cold[-1]) == ("cycle", BINDING_DISCHARGE)
+    for T0, room, *shares, binding in (mild, cold):
+        for share, capacity in zip(shares[::2], shares[1::2], strict=True):
+            unit = _unit(hp_capacity=1000.0 * _value(capacity))
+            ceiling = unit.max_capacity(_value(T0), _value(room), mode="heating")
+            assert ceiling["binding"] == binding, (T0, capacity)
+            _quotes(share, 100.0 * ceiling["Q_max [W]"] / unit.hp_capacity, f"ashp.rst, ceiling at {T0} °C, {capacity}")
 
 
 def test_the_fans_share_of_the_nameplate(page: str) -> None:
@@ -462,8 +478,8 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
     smaller duty runs.
 
     The compressor of the case is least efficient at mid speed (``_mid_speed_dip``), with the outdoor fan held at
-    its largest airflow, at -25 degC outdoor and a 24 degC room: 1.922 kW and 2.6 kW run as asked, a 2 kW request
-    runs at a smaller duty, and of the requests from 1.92275 to 1.924 kW at least one is off.
+    its largest airflow, at -25 degC outdoor and a 24 degC room: 3 kW runs as asked, a 2 kW request runs at a
+    smaller duty (1.06 kW, held by the discharge limit), and a 1.4 kW request is off although 1.05 kW runs.
     """
     text = _flat(page)
     assert (
@@ -484,18 +500,18 @@ def test_a_refused_request_runs_at_a_smaller_duty_or_is_off(page: str) -> None:
     def solve(duty: float) -> dict:
         return unit.analyze_steady(-duty, -25.0, 24.0, return_dict=True, postprocess=False)
 
-    assert unit.max_capacity(-25.0, 24.0, mode="heating")["Q_max [W]"] > 2600.0
-    smaller, larger = solve(1922.0), solve(2600.0)
-    for row in (smaller, larger):
-        assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
-    # A refused request between them runs at a smaller duty, short of the request.
+    assert unit.max_capacity(-25.0, 24.0, mode="heating")["Q_max [W]"] > 3000.0
+    larger = solve(3000.0)
+    assert larger["failure_reason"] == "none" and larger["capacity_clamped"] is None
+    # A refused request below it runs at a smaller duty, short of the request.
     reduced = solve(2000.0)
     assert reduced["failure_reason"] == "none" and reduced["capacity_clamped"] == "max"
     assert reduced["capacity_binding"] == BINDING_DISCHARGE
-    assert abs(smaller["Q_ref_iu [W]"]) <= abs(reduced["Q_ref_iu [W]"]) < 2000.0
-    # A request just above 1.922 kW can be off although 1.922 kW runs.
-    off = [solve(duty) for duty in (1922.75, 1923.0, 1923.25, 1923.5, 1923.75, 1924.0)]
-    assert any(not row["hp_is_on"] and row["failure_reason"] != "none" for row in off)
+    assert abs(reduced["Q_ref_iu [W]"]) < 1400.0
+    # A request between them can be off although a smaller duty runs.
+    smaller, off = solve(1050.0), solve(1400.0)
+    assert smaller["failure_reason"] == "none" and smaller["capacity_clamped"] is None
+    assert not off["hp_is_on"] and off["failure_reason"] != "none"
 
 
 def test_a_cooling_request_just_under_the_ceiling_can_run_at_the_ceiling(page: str) -> None:

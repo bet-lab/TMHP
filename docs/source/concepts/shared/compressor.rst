@@ -301,10 +301,9 @@ leaves ``m_dot_ref_rated`` unset. The pressure ratio and the discharge
 temperature are not checked at the rating point; the ratio is
 ``reference_state.pressure_ratio``.
 
-A request the finished machine cannot run is another matter: the row is off, or
-runs at a smaller duty, and says why (:doc:`/results/failure-reasons`). A
-machine whose discharge gas gets too hot has two more steps before that:
-:doc:`/concepts/shared/discharge-limit`.
+A request the finished machine cannot run is another matter: it runs at a
+smaller duty, or the row is off and says why (:doc:`/results/failure-reasons`).
+:doc:`/concepts/shared/discharge-limit` shows how the smaller duty is found.
 
 .. dropdown:: Three refusals in detail: a small displacement, a small condenser and CO₂
 

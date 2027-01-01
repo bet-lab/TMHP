@@ -54,6 +54,7 @@ class Compressor(TypedDict, total=False):
     PR_cycle_max: float
     T_dis_max: float | Literal["auto"] | None
     T_cond_max: float | Literal["auto"] | None
+    #: Below 1: the discharge-temperature control may wet the suction down to this quality (1, the default: off).
     x_suction_min: float | Literal["auto"] | None
 
 

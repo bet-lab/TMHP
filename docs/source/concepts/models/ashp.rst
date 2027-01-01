@@ -129,15 +129,15 @@ widest approach the search admits (``dT_approach_bounds``).
 
    The smallest requests run at wider approaches, with a coil turned down to its
    fan's smallest airflow, and their COP is lower: the default unit at 7/20 °C
-   heating runs 1.2 kW at a COP of 5.48 with the outdoor fan at 0.115 m³/s, near
+   heating runs 1.2 kW at a COP of 5.48 with the outdoor fan at 0.118 m³/s, near
    its smallest airflow of 0.092 m³/s, against 5.78 at 1.4 kW; at 35/27 °C
-   cooling it runs 1.0 kW at 3.46 with the indoor fan at 0.036 m³/s, near its
+   cooling it runs 1.0 kW at 3.45 with the indoor fan at 0.036 m³/s, near its
    smallest airflow of 0.035 m³/s, against 4.76 at 1.4 kW.
 
    ``Q_min [W]`` of an off row is the least heat the search found at the minimum
    speed. It is a diagnostic, not a threshold: the default 4 kW unit at −25 °C
    outdoor and a 24 °C room runs every duty from 0.42 kW up to its ceiling of
-   3.42 kW, a smaller request is off with
+   2.35 kW, a smaller request is off with
    ``failure_reason == "compressor_min_speed"``, and that off row reports
    ``Q_min [W]`` as 0.42 kW. ``Q_min [W]`` is NaN on every other row. With frost
    on the outdoor coil it is a mean over frosting and defrost.
@@ -178,6 +178,10 @@ widest approach the search admits (``dT_approach_bounds``).
    8 kW and 136 % at 15 kW, with ``capacity_binding == "cycle"``. At nameplate
    capacity the indoor coil of a default unit runs 13 to 24 K from the room air
    (2 to 30 kW), clear of that bound.
+
+   In cold air the discharge temperature sets it: at −15/20 °C, 108 % of the
+   nameplate at 4 kW, 98 % at 8 kW and 91 % at 15 kW, with
+   ``capacity_binding == "discharge_temperature"``.
 
    The ceiling is not the largest heat any pair of approach temperatures
    delivers at ``rps_max``. An adiabatic compressor turns its losses into
@@ -309,7 +313,7 @@ with a ``ValueError`` that names the step.
 
 At the same 4 kW, more humid air is cooled with less electricity, because the
 coil is warmer, and less of the 4 kW is sensible cooling: ``E_tot`` falls from
-1,019 W with a dry coil to 775 W at 80 % room humidity, and the sensible part from
+1,023 W with a dry coil to 778 W at 80 % room humidity, and the sensible part from
 4,000 to 1,801 W.
 
 .. dropdown:: The same 4 kW over the room humidity
@@ -334,48 +338,48 @@ coil is warmer, and less of the 4 kW is sensible cooling: ``E_tot`` falls from
          - 4000 / 0
          - 1.00
          - 0
-         - 1019
-         - 3.90
+         - 1023
+         - 3.89
        * - 0.4
          - 12.3
          - 11.6
          - 3769 / 231
          - 0.94
          - 0.34
-         - 990
-         - 4.02
+         - 994
+         - 4.00
        * - 0.5
          - 15.7
          - 13.8
          - 3224 / 776
          - 0.81
          - 1.13
-         - 926
-         - 4.29
+         - 930
+         - 4.28
        * - 0.6
          - 18.6
          - 15.9
          - 2717 / 1283
          - 0.68
          - 1.88
-         - 870
-         - 4.57
+         - 873
+         - 4.55
        * - 0.7
          - 21.1
          - 17.8
          - 2244 / 1756
          - 0.56
          - 2.57
-         - 820
-         - 4.85
+         - 823
+         - 4.83
        * - 0.8
          - 23.3
          - 19.6
          - 1801 / 2199
          - 0.45
          - 3.23
-         - 775
-         - 5.13
+         - 778
+         - 5.11
 
 By default (``request_basis="total"``) the request is the total heat of the coil.
 For a room that needs a certain sensible cooling, pass that load with
@@ -399,7 +403,7 @@ What a row with a wet indoor coil does not contain:
    rows (:doc:`/validation/indoor-coil`), but not everywhere. Where the pressure
    ratio is on its floor a warmer evaporator lifts the condensing temperature with
    it, and the input can rise: a 2.5 kW unit delivering 2 kW at 15 °C outdoor and
-   35 °C room draws 249.7 W dry and 251.0 W at 90 % room humidity.
+   35 °C room draws 250.9 W dry and 252.2 W at 90 % room humidity.
 
 .. dropdown:: Requests near the ends of the range with a wet coil
 
@@ -412,7 +416,7 @@ What a row with a wet indoor coil does not contain:
    delivers the duty, the row is an ordinary one (``capacity_clamped`` is
    ``None``). Where it does not, the row is the ceiling's own state, re-solved,
    with ``capacity_clamped == "max"`` and ``capacity_binding`` naming the limit
-   (default 10 kW unit at 46 °C outdoor and a 27 °C room at 25 %: 13,419 W
+   (default 10 kW unit at 46 °C outdoor and a 27 °C room at 33 %: 13,745 W
    with ``capacity_binding == "condensing_temperature"``). A request under the
    ceiling by no more than 0.1 %, the width to which the ceiling itself is
    searched, can get this second answer and then delivers up to 0.1 % more than
@@ -437,8 +441,8 @@ What a row with a wet indoor coil does not contain:
    :doc:`/concepts/shared/fans`) leaves its coil one approach temperature for
    each duty. With a wet indoor coil on the lowest pressure ratio, this leaves a
    narrow range of duties or none: with both fans held at their largest airflow,
-   the 4 kW unit at 8 °C outdoor and a saturated 35 °C room runs between 13.72
-   and 13.75 kW only.
+   the 4 kW unit at 8 °C outdoor and a saturated 35 °C room runs between 13.71
+   and 13.74 kW only.
 
    - **A narrow range can be missed.** The searches sample the duty, so
      ``max_capacity`` can report ``Q_max [W] == 0`` with
@@ -448,7 +452,7 @@ What a row with a wet indoor coil does not contain:
      ``capacity_clamped == "max"`` and an unmet duty although ``max_capacity``
      reports more. A 2.5 kW unit with its outdoor fan held at the largest flow,
      at 43 °C outdoor and a saturated 35 °C room, has a ceiling of 5,723 W and
-     runs a request 0.2 % under it at 4,344 W.
+     runs a request 0.2 % under it at 4,339 W.
 
    Leave the fan a range of airflows to avoid both. The default smallest airflow
    is 15 % of the largest.
@@ -483,19 +487,19 @@ evaporates 1.5 to 2.9 K warmer than a dry one, and the COP is 6 to 13 % higher.
          - −7 °C dry
          - −7 °C wet
        * - :math:`T_e` [°C]
-         - −1.22
+         - −1.20
          - 0.76
-         - −7.02
+         - −7.01
          - −4.12
-         - −14.90
+         - −14.89
          - −13.35
        * - ``Q_ou_latent [W]``
          - 0
-         - 1,077
+         - 1,076
          - 0
-         - 931
+         - 929
          - 0
-         - 548
+         - 547
        * - Water taken out [kg/h]
          - 0
          - 1.55
@@ -504,19 +508,19 @@ evaporates 1.5 to 2.9 K warmer than a dry one, and the COP is 6 to 13 % higher.
          - 0
          - 0.70
        * - ``cop_sys [-]``
-         - 4.35
-         - 4.65
+         - 4.34
+         - 4.64
          - 2.85
-         - 3.24
-         - 2.52
+         - 3.23
+         - 2.51
          - 2.66
        * - Ceiling, ``max_capacity`` [kW]
          - 7.47
          - 7.47
          - 5.54
          - 5.94
-         - 4.97
-         - 5.23
+         - 4.96
+         - 5.22
 
 What a call sets and what the row then reports:
 
@@ -544,7 +548,7 @@ Fan flows: the point of least power
 .. chart:: xy-chart
    :data: fan-flow-power
    :name: ashp-fan-flow-power
-   :alt: Electricity over the airflow of one fan. Cooling at 2 kW, the total falls from 452 W at 30 % of the largest outdoor airflow to 379 W at 71 %, which the model chooses, and rises to 400 W at 100 %. At 4 kW, and for the indoor fan, it falls up to the largest airflow.
+   :alt: Electricity over the airflow of one fan. Cooling at 2 kW, the total falls from 454 W at 30 % of the largest outdoor airflow to 381 W at 71 %, which the model chooses, and rises to 401 W at 100 %. At 4 kW, and for the indoor fan, it falls up to the largest airflow.
 
    The default 4 kW unit cooling a 27 °C room at 35 °C outdoors, with one fan
    held at the airflow on the axis and the other left to the model. The filled
@@ -576,25 +580,25 @@ can do, not a prediction of a controller:
      - Cooling 4 kW
      - Heating 4 kW
    * - Least power (the model)
-     - 5.21
-     - 5.54
-     - 3.90
-     - 4.65
+     - 5.19
+     - 5.53
+     - 3.89
+     - 4.64
    * - Indoor fan held at 70 % of its largest flow
-     - 4.93
+     - 4.91
      - 5.30
-     - 3.27
-     - 4.11
+     - 3.26
+     - 4.10
    * - Indoor fan held at 50 %
-     - 4.38
-     - 4.85
+     - 4.36
+     - 4.84
      - 2.60
      - 3.50
    * - Both fans held at their largest flow
-     - 4.95
+     - 4.93
      - 5.03
-     - 3.90
-     - 4.59
+     - 3.89
+     - 4.57
 
 The unit is the default 4 kW one, cooling a 27 °C room at 35 °C outdoors and
 heating a 20 °C room at 7 °C outdoors. With the indoor flow at half, the COP is
@@ -626,7 +630,7 @@ setting that is used.
    the four cases of the table. In heating at 2 kW it stops at 0.229 m³/s, where
    the total input is within 0.1 W of the input at the largest flow. Holding
    both fans at full flow costs 5 % and 9 % at half load, where the outdoor fan
-   draws more than the compressor saves, and at most 1.4 % at nameplate load.
+   draws more than the compressor saves, and at most 1.3 % at nameplate load.
 
    Where no point carries the duty, the search ranks by the shortfall instead,
    and on the minimum speed by the input per unit of heat.
@@ -768,8 +772,8 @@ hold, with the unmet load on the basis of the room:
 
 - **Above the largest heat** the unit runs at its largest coil duty, and
   ``Q_unmet [W]`` is what the room is short of. Asked for 5.5 kW of sensible
-  cooling in the room above, the unit delivers 4,887 W with 613 W unmet, at a
-  coil heat of 7,926 W. ``max_capacity`` gives this sensible heat as
+  cooling in the room above, the unit delivers 4,883 W with 617 W unmet, at a
+  coil heat of 7,916 W. ``max_capacity`` gives this sensible heat as
   ``Q_room_sensible_at_Q_max [W]``. It belongs to the largest coil duty. With a
   wet coil a slightly smaller one can take a few percent more out of the room: at
   the largest duty the condensate may already freeze, and freezing raises the
@@ -796,7 +800,7 @@ hold, with the unmet load on the basis of the room:
       room["Q_room_sensible [W]"]   # 4000
       room["Q_ref_iu [W]"]          # about 5.97 kW of coil heat
       room["Q_iu_latent [W]"]       # 1949
-      room["E_tot [W]"]             # 1718 (926 W for a coil heat of 4000 W)
+      room["E_tot [W]"]             # 1724 (930 W for a coil heat of 4000 W)
       room["Q_request [W]"]         # 4000, on the basis the row names:
       room["request_basis"]         # "sensible"
 
@@ -830,7 +834,7 @@ hold, with the unmet load on the basis of the room:
    (3,977 W for 4 kW at 7/20 °C). In heating with frost the row is the mean over
    frosting and defrost, and that mean equals the request (the default 4 kW unit
    asked for 3 kW of sensible heating in a 20 °C room at 0 °C outdoor and 85 %
-   outdoor humidity: a coil heat of 2,981 W and an electrical input of 849 W,
+   outdoor humidity: a coil heat of 2,981 W and an electrical input of 851 W,
    both means).
 
    ``Q_room_sensible [W]`` matches the request to 1e-6 of it on a dry coil whose
@@ -848,8 +852,8 @@ hold, with the unmet load on the basis of the room:
      is met at one of the duties that have it.
    - **With the outdoor fan held at one airflow**, the operating point can pass
      from one indoor airflow to another between two neighbouring duties. A 4 kW
-     unit at 35 °C outdoor and a 35 °C room at 60 % takes 1,573 W at a coil heat
-     of 3,375 W and 2,395 W at 3,380 W. A request between the two gets the lower
+     unit at 35 °C outdoor and a 35 °C room at 60 % takes 1,571 W at a coil heat
+     of 3,370 W and 2,394 W at 3,375 W. A request between the two gets the lower
      row and the difference as ``Q_unmet [W]``.
    - **With a wet coil** the sensible heat can step by slightly more than the
      tolerance from one duty to the next. A request inside the step gets the

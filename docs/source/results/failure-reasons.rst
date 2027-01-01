@@ -146,10 +146,12 @@ change for each.
 
     When the search finds no smaller duty that runs, the result is the off
     state with the request's own ``failure_reason``; a boiler whose smallest
-    duty tried condenses above the limit reports ``condensing_temp_above_max``
-    instead, since every larger duty does too. With ``T_cond_max=None`` a
-    request with no cycle stays a failure: the largest smaller duty would sit
-    on the critical point itself, a state no machine runs at.
+    duty tried is refused by the discharge or the condensing temperature reports
+    ``discharge_temp_above_max`` or ``condensing_temp_above_max`` instead, since
+    that limit keeps the unit off whatever stopped the larger duties. With
+    ``T_cond_max=None`` a request with no cycle stays a failure: the largest
+    smaller duty would sit on the critical point itself, a state no machine runs
+    at.
 
 .. dropdown:: Limits that only reduce the duty
 
@@ -237,32 +239,27 @@ The meaning and the advice are the words of the warnings
 
    The unit also reports it for a request that is too *small* for the lift: at
    low speed the efficiency falls and the discharge runs hotter, so a larger
-   duty can run where this one does not.
+   duty can run where this one does not. A boiler reports it as well when another
+   limit stopped the request and this one refuses the smallest duty tried.
 
-   .. dropdown:: What the control holds, and where it ends: an R32 boiler in the cold
+   .. dropdown:: Where the limit binds, and where no duty runs: an R32 boiler in the cold
 
-      A point the :ref:`discharge-temperature control <discharge-control-stages>`
-      does hold runs with ``discharge_control == True``;
-      ``dT_ref_superheat [K]`` and ``x_ref_cmp_in [-]`` say how. With the
-      default maps the default 15 kW R32 boiler runs at pressure ratios 7.34
-      and 9.61 in the A−7/W55 and A−15/W55 rows of ``operating_range()`` (the
+      The default 15 kW R32 boiler does not deliver its nameplate duty in the
+      A−7/W55, A−10/W55 and A−15/W55 rows of ``operating_range()`` (the
       EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
-      the nameplate duty), and without the control (``T_dis_max=None``) it
-      discharges at 160 and 190 °C there; the control holds 150 °C with a
-      suction quality of 0.996 and 0.938. At low speed the efficiency falls and
-      the discharge runs hotter: the same boiler against a 55 °C tank at −24 °C
-      holds the limit at suction quality 0.90 down to about 1.7 kW (15.7 rev/s)
-      and not below, and the pressure ratio caps it at about 3.0 kW. At
-      −24.8 °C no duty runs: requests of 0.5 and 1 kW are refused for the
-      discharge temperature and those from 1.5 kW for the pressure ratio.
+      the nameplate duty): the limit holds it at 12.1, 9.2 and 3.0 kW, and
+      without the limit (``T_dis_max=None``) it discharges at 160, 170 and
+      190 °C there. The same boiler against a 55 °C tank runs at −9 °C from its
+      speed floor (2.61 kW) to about 3.5 kW, and at −10 °C no duty runs: every
+      request from 0.5 to 15 kW is refused for the discharge temperature.
 
-      Real units at such conditions use injection (liquid or vapour) or
-      two-stage compression, which the single-stage cycle does not describe.
-      For a sensitivity study, ``T_dis_max=None`` removes the limit and
-      ``x_suction_min=<x>`` allows a wetter suction (``None`` switches the
-      control off). The share of the compressor input that leaves the shell
-      instead of reaching the gas is that of the one compressor the default
-      maps were measured on (:doc:`/validation/compressor-maps`).
+      Real units at such conditions cool the suction, or use injection (liquid
+      or vapour) or two-stage compression. ``x_suction_min`` below 1 describes
+      the first (:ref:`suction-cooling-option`); the single-stage cycle does not
+      describe the others. For a sensitivity study, ``T_dis_max=None`` removes
+      the limit. The share of the compressor input that leaves the shell instead
+      of reaching the gas is that of the one compressor the default maps were
+      measured on (:doc:`/validation/compressor-maps`).
 
 .. failure-reason:: condensing_temp_above_max
    :models: All five models
@@ -278,8 +275,9 @@ The meaning and the advice are the words of the warnings
       when no duty fits (the tank, room or ground is itself at the limit)
       and for a boiler request with no cycle, its condensing temperature at or
       above the critical point, when a tenth of the request is refused by the
-      condensing limit. Where a tenth of it is also at or above the critical
-      point, the request is ``cycle_invalid``.
+      condensing limit (``discharge_temp_above_max`` when the discharge
+      temperature refuses it). Where a tenth of it is also at or above the
+      critical point, the request is ``cycle_invalid``.
 
       In a dynamic run the thermostat normally stops the heat pump before the
       limit, because an upper set point above the envelope is capped at
@@ -477,7 +475,7 @@ The four outcomes, in four hourly steps of the default ASHP at −10 °C outdoor
    0           0.0                  none              NaN
    1           0.0  compressor_min_speed              min
    2        3000.0                  none              NaN
-   3        4955.0                  none              max
+   3        4468.0                  none              max
 
 ``df["hp_is_on"]`` alone selects the steps with heat and power. ``failed`` and
 ``short`` select those to look into, and their counts are in

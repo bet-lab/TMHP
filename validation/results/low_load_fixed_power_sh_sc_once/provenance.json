@@ -13,7 +13,7 @@
   "validation/results/low_load_fixed_power_sh_sc_once/run_manifest.json"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "39db34696369afb9e84f71a0f16f19ce5a2a2264",
+ "git_head": "1fafd116a1646ec91fd93c8bf528a6e228162906",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -23,10 +23,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "371ef34a4e6f876fd249eaef09121ef6399a46cf",
- "validation_parity_tree": "92297a920b16857f30530cd8925fe3fbe880e093",
+ "src_tmhp_tree": "5bf2224e1c22107f4da81e5d9d745e8395ff2c89",
+ "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
  "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-20T12:52:54+00:00"
+ "run_at": "2026-12-21T00:30:30+00:00"
 }

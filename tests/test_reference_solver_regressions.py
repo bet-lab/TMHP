@@ -168,8 +168,9 @@ def test_raw_fit_reference_closes_despite_decreasing_low_speed_condenser_duty():
     assert state is not None
     # This reference is independently obtained from the coupled mass-flow and
     # both-HX equations, rather than the former synthetic extrapolation.
-    # The first of the two speeds that deliver 8 kW (the other is near 49 rev/s).
-    assert state.rps_rated == pytest.approx(30.833275233768177, rel=1e-9)
+    # The first of the two speeds that deliver 8 kW (the other is near 49 rev/s);
+    # 30.833 rev/s at the former 3 K suction superheat of this model (5 K since #357).
+    assert state.rps_rated == pytest.approx(30.860846576777433, rel=1e-9)
     assert state.rps_rated < 40.0
     expected_evap = state.condition.source.conductance * (state.condition.source.T_in_C - state.T_evap_sat_C)
     assert state.Q_cond == pytest.approx(8000, rel=1e-9)

@@ -199,7 +199,8 @@ def test_result_keys_example_is_copy_runnable() -> None:
     row = namespace["row"]
     assert row["failure_reason"] == "none"
     assert row["capacity_clamped"] == "max"
-    assert row["capacity_binding"] == "compressor"
+    assert row["capacity_binding"] == "discharge_temperature"
+    assert '"discharge_temperature": the discharge limit stops it' in code
     # The comments quote the delivered and the unmet heat to 0.1 kW; they are the model's.
     for key, words in (("Q_ref_iu [W]", "heat delivered"), ("Q_unmet [W]", "the rest of the request")):
         quoted = re.search(rf"# {words}, about (\d+\.\d) kW", code)

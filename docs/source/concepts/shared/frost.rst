@@ -24,7 +24,7 @@ is.
    ASHPB delivering 8 kW to a 45 °C tank. The filled gap is what frost and
    defrost cost.
 
-The COP with frost hardly depends on the humidity: at 2 °C the ASHP's is 3.78 at
+The COP with frost hardly depends on the humidity: at 2 °C the ASHP's is 3.77 at
 50 % humidity and 3.66 at 95 %. A coil that collects no frost at all still
 carries the fixed losses of the adjustment (:ref:`ashp-frost-dry`), and in humid
 air the wet coil runs warmer, which makes up for part of the frost. The step at
@@ -290,19 +290,19 @@ ASHP: heating a room under frost
         - −15 °C
       * - 3 kW
         - 3.69
-        - 3.53
-        - 3.02
+        - 3.52
+        - 3.01
         - 2.53
       * - 2 kW
-        - 4.17
-        - 3.97
-        - 3.37
+        - 4.16
+        - 3.96
+        - 3.36
         - 2.80
       * - 2 kW, ``coil_temperature="correlation"``
-        - 3.85
+        - 3.84
         - 3.71
         - 3.26
-        - 2.78
+        - 2.77
       * - 1 kW
         - 4.63
         - 4.38
@@ -314,10 +314,10 @@ ASHP: heating a room under frost
         - off
         - off
       * - ``T_frost_coil [°C]`` at 3 kW
-        - −3.15
-        - −5.13
-        - −12.31
-        - −20.30
+        - −3.13
+        - −5.10
+        - −12.28
+        - −20.23
       * - ``T_frost_coil [°C]`` at 1 kW
         - −1.25
         - −3.14
@@ -466,7 +466,7 @@ At −5 °C and 50 % relative humidity the air cannot deposit on the coil of the
 default ASHP delivering 2 kW: its frost point, −12.9 °C, is below the coil at
 −10.5 °C. The correction still applies its COP multiplier of 0.917, with a defrost
 time of 0.01 % of the runtime. The cycle then runs at the larger frost-free duty
-that mean needs, so the system COP falls further: 3.57 against 3.97 frost-free.
+that mean needs, so the system COP falls further: 3.56 against 3.96 frost-free.
 
 ``DefrostModel(frost_point_band_K=3.0)`` ends the correction where the frost does.
 Air whose frost point is at or below the coil is not corrected, and the unit above
@@ -619,8 +619,8 @@ of zero switches the whole fixed loss on at the frost point.
    the unit does not deliver. That includes the mildest hours, where the load line asks
    for less than the unit delivers at its speed floor and the study does not cycle the
    unit on and off: there resistance heat carries the whole load. With 3 K and the
-   dew-point reading this is about 15 % of the season's load in Denver, 17 % in Helena
-   and 11 % in Fairbanks, most of it above 2 °C outdoor. It hardly changes with the
+   dew-point reading this is about 14 % of the season's load in Denver, 17 % in Helena
+   and 14 % in Fairbanks, most of it above 2 °C outdoor. It hardly changes with the
    band, so it lowers the seasonal COPs below and narrows the differences between the
    bands. Each hour of the typical year (NREL TMY3) is taken at its own temperature and
    humidity, in bins of 1 K and 5 %.
@@ -647,29 +647,29 @@ of zero switches the whole fixed loss on at the frost point.
         - 6 K
       * - Denver, CO (5B, cool and dry)
         - 5,509 (117)
-        - 2.75 / 2.77
-        - +3.4 % / +4.0 %
-        - +0.7 % / +0.9 %
-        - −1.1 % / −1.1 %
+        - 2.75 / 2.78
+        - +3.5 % / +4.0 %
+        - +0.8 % / +1.0 %
+        - −1.2 % / −1.1 %
       * - Helena, MT (6B, cold and dry)
         - 6,624 (459)
         - 2.52 / 2.54
-        - +2.6 % / +3.3 %
-        - +0.9 % / +1.3 %
-        - −1.4 % / −1.3 %
+        - +2.6 % / +3.4 %
+        - +1.0 % / +1.4 %
+        - −1.5 % / −1.3 %
       * - Fairbanks, AK (8, subarctic)
         - 7,441 (2,926)
-        - 2.28 / 2.35
-        - +1.0 % / +3.7 %
-        - +0.1 % / +2.1 %
-        - −2.3 % / −1.6 %
+        - 2.22 / 2.29
+        - +1.2 % / +4.2 %
+        - +0.2 % / +2.3 %
+        - −2.5 % / −1.6 %
 
    Within a site and a reading, a band of 0 or 6 K moves a season's electricity
-   by −2.3 to +2.1 % against 3 K, and dropping the band (the fixed losses
-   in any air below 5 °C, the default) by 1.0 to 4.0 %: the default is
+   by −2.5 to +2.3 % against 3 K, and dropping the band (the fixed losses
+   in any air below 5 °C, the default) by 1.2 to 4.2 %: the default is
    the most pessimistic of the four settings at every site and reading. The
    reading of the weather file's humidity moves it by as much: 0.8 % (Denver),
-   0.8 % (Helena) and 2.9 % (Fairbanks) with 3 K.
+   0.9 % (Helena) and 3.1 % (Fairbanks) with 3 K.
 
 .. dropdown:: What the literature says about the band
 
@@ -709,7 +709,7 @@ What differs from EnergyPlus
 
 The onset at 5 °C is EnergyPlus' switch, a setting of the defrost controller and
 not the temperature at which a coil frosts over. The COP of the default ASHP at
-nameplate capacity steps from 3.46 to 4.50 between 5.0 and 5.5 °C.
+nameplate capacity steps from 3.45 to 4.48 between 5.0 and 5.5 °C.
 ``DefrostModel(transition_K=3)`` spreads the switch over the 3 K below it: the row
 is then the mean of a unit that frosts for a share of the runtime, rising linearly
 from nothing at 5 °C to all of it at 2 °C, and runs frost-free for the rest.

@@ -15,7 +15,7 @@ another liquid.
 .. chart:: xy-chart
    :data: loop-liquid-limit
    :name: loop-liquid-limit-chart
-   :alt: Largest duty of the default 8 kW GSHPB with a 50 °C tank against the temperature of the liquid from the ground, for three liquids. At the default loop flow, 25 % ethylene glycol gives 8 kW from −5.5 °C and runs from −7.5 °C, 30 % propylene glycol from −7.4 and −9.4 °C, and water from 5.8 and 3.7 °C. In warmer liquid all three reach the ceiling of the compressor, 9.6 kW at −16 °C and 16.7 kW at 12 °C.
+   :alt: Largest duty of the default 8 kW GSHPB with a 50 °C tank against the temperature of the liquid from the ground, for three liquids. At the default loop flow, 25 % ethylene glycol gives 8 kW from −5.5 °C and runs from −7.5 °C, 30 % propylene glycol from −7.4 and −9.4 °C, and water from 5.8 and 3.7 °C. In warmer liquid all three reach the ceiling of the compressor, 9.7 kW at −16 °C and 16.7 kW at 12 °C.
 
    The largest duty of the default 8 kW GSHPB with a 50 °C tank, against the temperature of the
    liquid that arrives from the ground (``T_source``). Each liquid has its curve; at temperatures

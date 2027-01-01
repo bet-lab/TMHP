@@ -138,9 +138,10 @@ warms, and the charge ends at the set point or where the limit leaves less than 
 compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C, instead of 58.0 °C with the
 default, ``"stop"``.
 
-In outdoor air below about −13 °C, and for a few degrees just above freezing, another limit or the
-frost correction holds the compressor first. The reduced duty is then *withheld*: the charge ends at
-the cut-out, and ``reduced_duty_withheld`` names the reason.
+Where another limit or the frost correction acts first, the reduced duty is *withheld*: the charge goes
+no further than the cut-out, and where it gets there ``reduced_duty_withheld`` names the reason. At the
+default outdoor humidity this is so with the default R290 in outdoor air below about −13 °C and for a
+few degrees just above freezing, and with R32 in all air up to 5 °C.
 :ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge, the temperatures at
 which it is withheld, and what to weigh before choosing the option.
 
@@ -185,23 +186,23 @@ The row of such a request says so:
    °C tank: the least floor delivery is 3.95 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
    fan at 0.26 m³/s, against 3.69 at 4.4 kW with the fan at 0.78 m³/s.
 
-.. dropdown:: Hot water in very cold air: a small duty can fail on the discharge temperature
+.. dropdown:: Hot water in cold air with R32: the discharge temperature ends the range
 
-   At a large lift the compressor efficiency falls towards low speed, and the compressor envelope
-   (:doc:`/results/operating-limits`) can refuse the point before ``rps_min`` is reached, for the
-   discharge temperature, which the falling efficiency drives above ``T_dis_max`` even with the
-   discharge-temperature control used up. The default 15 kW unit with R32 against a 55 °C tank at
-   −24 °C outdoors runs down to about 1.7 kW (15.7 rev/s, suction quality 0.90 at the 150 °C limit)
-   and no further; the pressure-ratio ceiling caps it at about 3.0 kW. A request refused from below
-   has no operating point and is off with ``failure_reason == "discharge_temp_above_max"``; no
-   larger duty is run in its place.
+   At a large lift the discharge temperature ends the range that runs. The suction stays dry at the
+   set superheat by default, so the discharge limit (:doc:`/concepts/shared/discharge-limit`) holds
+   the cycle below the nameplate duty before the pressure-ratio ceiling does. The default 15 kW unit
+   with R32 against a 55 °C tank at −9 °C outdoors runs from its speed floor (2.61 kW) to about
+   3.5 kW, where the discharge reaches its 150 °C limit; a larger request runs at that smaller duty
+   (``capacity_binding == "discharge_temperature"``). At −10 °C no duty runs: every request from 0.5
+   to 15 kW is off with ``failure_reason == "discharge_temp_above_max"``.
 
    Where the limits that refuse the duty from above (the pressure ratio, the outdoor coil, the
-   condensing temperature, the discharge temperature itself at a larger lift) meet the one from
-   below, no duty runs, and each request is off with the reason of the limit that refused it. The
-   same unit at −24.8 °C: requests of 0.5 and 1 kW are off with ``"discharge_temp_above_max"``, and
-   requests from 1.5 kW with ``"pr_above_max"``; at −25 °C every request from 0.5 to 6 kW is off
-   with ``"pr_above_max"``.
+   condensing temperature, the discharge temperature) meet one from below (the speed floor, or the
+   discharge temperature at low speed, where the efficiency falls), no duty runs, and each request is
+   off. No larger duty is run in place of a request refused from below. The reason is that of the
+   limit that refused the request, or the discharge or the condensing temperature where it refuses
+   the smallest duty tried. ``x_suction_min`` below 1 describes a unit that cools its suction to hold
+   the discharge temperature (:ref:`suction-cooling-option`).
 
 Default compressor efficiencies
 ===============================
@@ -220,21 +221,21 @@ moves the maps to another compressor (:doc:`/tutorials/calibrate-compressor` fit
    Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (29 rev/s) and at its
    nameplate 15 kW in −15 °C air (115 rev/s). There the maps are followed as
    they are, and a steady row says ``efficiency_extrapolated``. Without calibration the defaults come
-   close to the air-to-water catalogues of :doc:`/validation/index` on average (COP bias +1.3 %: low
+   close to the air-to-water catalogues of :doc:`/validation/index` on average (COP bias +1.1 %: low
    where the coil frosts, high in warm, humid air).
 
 .. dropdown:: The rating points with 55 °C water, with R32
 
-   With R32 the default 15 kW unit runs at pressure ratios 7.34 and 9.61 in the A−7/W55 and
-   A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water entering at 47 °C and
-   leaving at 55 °C at the nameplate duty), and without the control (``T_dis_max=None``) it
-   discharges at 160 and 190 °C there. The discharge-temperature control holds ``T_dis_max`` (150
-   °C) by lowering the suction superheat and then letting the suction go wet down to
-   ``x_suction_min`` (by default 0.9 for every refrigerant): at those two rows with a suction
-   quality of 0.996 and 0.938.
+   With R32 the default 15 kW unit does not deliver its nameplate duty in the A−7/W55, A−10/W55
+   and A−15/W55 rows of ``operating_range()`` (the EN 14511 water boundary: water entering at 47 °C
+   and leaving at 55 °C at the nameplate duty): the discharge limit ``T_dis_max`` (150 °C) holds it at
+   12.1, 9.2 and 3.0 kW, at pressure ratios 6.75, 6.89 and 6.68. Without the limit
+   (``T_dis_max=None``) it delivers the 15 kW and discharges at 160, 170 and 190 °C there.
 
-   A request it cannot hold runs at the largest smaller duty that it can (``capacity_clamped ==
-   "max"``), or is refused when there is none (see :doc:`/concepts/shared/discharge-limit`).
+   The suction stays dry at the set superheat, capped at the evaporator approach (with
+   ``x_suction_min`` below 1 it is cooled at the limit instead). A request the limit refuses runs at
+   a smaller duty the search finds (``capacity_clamped == "max"``), or is off when there is none
+   (see :doc:`/concepts/shared/discharge-limit`).
 
 Source-side mechanics
 =====================

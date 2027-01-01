@@ -34,17 +34,16 @@ ceiling's. A published discharge temperature
 .. chart:: xy-chart
    :data: calibration-points
    :name: calibration-points-chart
-   :alt: Deviation of the model COP from the catalogue for four units, point by point, before and after calibration. The mean deviation goes from −5.1 to 0.0 % for the R32 unit, from −2.9 to 0.0 % for the 9 kW R410A unit, from 7.3 to −0.5 % for the 16 kW R410A unit and from 4.9 to 0.1 % for the R290 unit.
+   :alt: Deviation of the model COP from the catalogue for two units, point by point, before and after calibration. The mean deviation goes from −2.9 to 0.0 % for the 9 kW R410A unit and from 4.9 to 0.1 % for the 16 kW R290 unit.
 
-   The deviation of the model at every fitted catalogue point of four heat pumps,
+   The deviation of the model at every fitted catalogue point of two heat pumps,
    with the default compressor maps and with the calibrated ones.
 
 One scale describes the whole machine, so it moves the points together. It
 removes the mean deviation and leaves most of the scatter: the mean absolute
-deviation of the R32 unit goes from 6.7 to 5.6 %, of the 9 kW R410A unit from 3.9
-to 3.4 %, of the 16 kW R410A unit from 8.9 to 7.1 % and of the R290 unit from 5.1
-to 2.7 %. The four are the units whose calibration passes the adoption rule below;
-the other six of the :ref:`calibrated catalogues <validation-calibrated-parity>`
+deviation of the R410A unit goes from 3.9 to 3.4 % and of the R290 unit from 5.1
+to 2.7 %. The two are the units whose calibration passes the adoption rule below;
+the other eight of the :ref:`calibrated catalogues <validation-calibrated-parity>`
 keep the default maps.
 
 The factors are fitted in nested stages, each refitting all its free factors

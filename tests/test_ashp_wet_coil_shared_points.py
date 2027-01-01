@@ -23,6 +23,7 @@ the point the ceiling search had verified (section 6).
 
 from __future__ import annotations
 
+import inspect
 import math
 import warnings
 from pathlib import Path
@@ -33,21 +34,27 @@ import pytest
 from tests._docs_figures import sentence, value
 from tmhp import AirSourceHeatPump
 
+#: The suction superheat these scenarios were found with [K]: the default before #357 (5 K now). The ceilings,
+#: and the conditions at which a request does or does not reach them, are tuned to it.
+SUPERHEAT_K = 3.0
+#: The superheat of a unit built without one [K]: the unit the model page speaks of.
+DEFAULT_SUPERHEAT_K = inspect.signature(AirSourceHeatPump).parameters["dT_superheat"].default
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models" / "ashp.rst"
 
 
 def _build(**kwargs) -> AirSourceHeatPump:
+    kwargs.setdefault("dT_superheat", SUPERHEAT_K)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return AirSourceHeatPump(**kwargs)
 
 
-def _held(capacity: float, *fans: str) -> AirSourceHeatPump:
+def _held(capacity: float, *fans: str, **kwargs) -> AirSourceHeatPump:
     """A default unit of ``capacity`` with each named fan held at its largest flow."""
-    base = _build(hp_capacity=capacity)
+    base = _build(hp_capacity=capacity, **kwargs)
     flows = {"iu": base.dV_iu_fan_a_max, "ou": base.dV_ou_fan_a_max}
     limits = {f"dV_{fan}_fan_a_{end}": flows[fan] for fan in fans for end in ("min", "max")}
-    return _build(hp_capacity=capacity, **limits)
+    return _build(hp_capacity=capacity, **limits, **kwargs)
 
 
 def _steady(model: AirSourceHeatPump, load: float, T0: float, T_a_room: float, **kwargs) -> dict:
@@ -205,14 +212,19 @@ def test_requests_below_the_narrow_window_a_held_unit_runs_in_are_off(both_held)
     inside = _steady(both_held, 13740.0, **room)
     assert inside["failure_reason"] == "none" and inside["capacity_clamped"] is None
     assert inside["Q_ref_iu [W]"] == pytest.approx(13740.0, rel=1e-9)
-    # The ends of the window as the model guide gives them, to 0.01 kW.
+
+
+def test_the_window_the_model_page_gives_for_a_held_unit():
+    # The ends of the window at the default superheat, to 0.01 kW.
+    held = _held(4000.0, "iu", "ou", dT_superheat=DEFAULT_SUPERHEAT_K)
+    room = dict(T0=8.0, T_a_room=35.0, RH_room=1.0)
     least, most = sentence(
         PAGE.read_text(encoding="utf-8"),
         "the 4 kW unit at 8 °C outdoor and a saturated 35 °C room runs between {} and {} kW only.",
     )
-    for end, inward in ((1000.0 * value(least), 10.0), (1000.0 * value(most), -10.0)):
-        assert _steady(both_held, end + inward, **room)["Q_ref_iu [W]"] == pytest.approx(end + inward, rel=1e-9)
-        beyond = _steady(both_held, end - inward, **room)
+    for end, inward in ((1000.0 * value(least), 6.0), (1000.0 * value(most), -6.0)):
+        assert _steady(held, end + inward, **room)["Q_ref_iu [W]"] == pytest.approx(end + inward, rel=1e-9)
+        beyond = _steady(held, end - inward, **room)
         assert beyond["failure_reason"] != "none" or beyond["capacity_clamped"] == "max"
 
 
@@ -414,7 +426,7 @@ def test_coil_above_the_dew_point_is_the_dry_coil_equation_but_not_the_dry_searc
     # answers it with "cycle_invalid".
     # The smallest duty that runs is about 1138 W (1150 to 1160 W, -1.5 degC at 1160 W, before the
     # rating-point LMTD defaults, #311).
-    unit = _build()
+    unit = _build(dT_superheat=DEFAULT_SUPERHEAT_K)
     dry = _steady(unit, 1130.0, 0.0, 27.0)
     assert dry["Q_ref_iu [W]"] == 0.0 and dry["failure_reason"] == "cycle_invalid"
     humid = _steady(unit, 1130.0, 0.0, 27.0, RH_room=0.02)

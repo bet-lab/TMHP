@@ -7,7 +7,7 @@ Check a machine at the standard conditions
 ``operating_range()`` runs a machine at the standard test conditions of its
 kind before a simulation is set up. The five default machines run at all of
 theirs and deliver the nameplate duty ``hp_capacity`` at each: the default ASHPB
-with a system COP of 4.74 at A7/W35 and 1.72 at A−15/W55.
+with a system COP of 4.76 at A7/W35 and 1.73 at A−15/W55.
 
 .. chart:: operating-map
    :data: operating-map-ratings
@@ -33,12 +33,12 @@ allows 120 °C at the discharge, not the default 150 °C, falls short of its
    table = hp.operating_range()
    short = table[~table["meets_request"]]
    keys = ["condition", "Q_delivered [W]", "capacity_binding"]
-   print(short[keys].round(0))
+   print(short[keys].round(-1))
 
 .. code-block:: text
 
      condition  Q_delivered [W]       capacity_binding
-   7  A-15/W55          12094.0  discharge_temperature
+   7  A-15/W55          12190.0  discharge_temperature
 
 * ``runs`` says whether the compressor runs, ``meets_request`` whether it
   delivers the duty asked for.
@@ -182,4 +182,4 @@ of the nameplate duty, and a list of your own replaces the defaults:
 
      condition  Q_request [W]  cop_sys [-]
    0    A7/W35         4500.0         4.75
-   1   A-2/W45        15000.0         2.54
+   1   A-2/W45        15000.0         2.56

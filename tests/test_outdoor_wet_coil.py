@@ -232,22 +232,25 @@ def test_the_dry_coil_takes_no_water_out(boilers, splits):
 def test_the_dry_coil_is_the_result_of_before():
     """Frost-free rows of the commit before the wet coil (7a02f57e), to the last bit on the platform they were taken on.
 
-    Frost-free: the frost correction itself changed after it (#280, at the evaporating temperature).
+    Frost-free: the frost correction itself changed after it (#280, at the evaporating temperature), and the
+    default coils with the rating-point LMTD defaults (#311). Before #311: 1886.6686502827736 W at
+    -2.502218846630001 °C (boiler); 693.054235760677 W at 0.47287806772076035 m3/s, 2344.268734546228 W and a
+    ceiling of 7387.364970094294 W (split); 93252.52207748569 W and 8355.476679939455 W summed over the runs.
     """
     boiler = _quiet(AirSourceHeatPumpBoiler, outdoor_wet_coil=False, defrost=False)
     split = _quiet(AirSourceHeatPump, outdoor_wet_coil=False, defrost=False)
     row = _quiet(boiler.analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0)
-    assert row["E_tot [W]"] == pytest.approx(1886.6686502827736, rel=1e-9)
-    assert row["T_ref_evap_sat [°C]"] == pytest.approx(-2.502218846630001, rel=1e-9)
+    assert row["E_tot [W]"] == pytest.approx(1881.1701638631334, rel=1e-9)
+    assert row["T_ref_evap_sat [°C]"] == pytest.approx(-2.393727802426156, rel=1e-9)
     row = _quiet(boiler.analyze_steady, T_tank_w=45.0, T0=2.0, Q_ref_tank=6000.0, RH_out=0.6)
-    assert row["E_tot [W]"] == pytest.approx(1886.6686502827736, rel=1e-9)
+    assert row["E_tot [W]"] == pytest.approx(1881.1701638631334, rel=1e-9)
     row = _quiet(split.analyze_steady, Q_r_iu=-3000.0, T0=2.0, T_a_room=20.0, verbose=False)
-    assert row["E_tot [W]"] == pytest.approx(693.054235760677, rel=1e-9)
-    assert row["dV_ou_a [m3/s]"] == pytest.approx(0.47287806772076035, rel=1e-9)
+    assert row["E_tot [W]"] == pytest.approx(705.241658244672, rel=1e-9)
+    assert row["dV_ou_a [m3/s]"] == pytest.approx(0.4826268113498926, rel=1e-9)
     row = _quiet(split.analyze_steady, Q_r_iu=-6000.0, T0=-7.0, T_a_room=20.0, RH_out=0.95, verbose=False)
-    assert row["E_tot [W]"] == pytest.approx(2344.268734546228, rel=1e-9)
+    assert row["E_tot [W]"] == pytest.approx(2406.1979436240417, rel=1e-9)
     ceiling = split.max_capacity(T0=2.0, T_a_room=20.0, mode="heating")
-    assert ceiling["Q_max [W]"] == pytest.approx(7387.364970094294, rel=1e-9)
+    assert ceiling["Q_max [W]"] == pytest.approx(7232.909176342742, rel=1e-9)
     n = 18
     frame = _quiet(
         boiler.analyze_dynamic,
@@ -258,7 +261,7 @@ def test_the_dry_coil_is_the_result_of_before():
         T0_schedule=np.linspace(-6, 8, n),
         RH_out_schedule=np.linspace(0.6, 0.95, n),
     )
-    assert frame["E_tot [W]"].sum() == pytest.approx(93252.52207748569, rel=1e-9)
+    assert frame["E_tot [W]"].sum() == pytest.approx(92892.99538612973, rel=1e-9)
     assert frame["Q_ref_tank [W]"].sum() == pytest.approx(202443.8427679945, rel=1e-9)
     n = 8
     frame = _quiet(
@@ -270,7 +273,7 @@ def test_the_dry_coil_is_the_result_of_before():
         T_a_room_schedule=np.full(n, 20.0),
         RH_out_schedule=np.linspace(0.6, 0.95, n),
     )
-    assert frame["E_tot [W]"].sum() == pytest.approx(8355.476679939455, rel=1e-9)
+    assert frame["E_tot [W]"].sum() == pytest.approx(8542.888978627714, rel=1e-9)
 
 
 @pytest.mark.parametrize("cls", [AirSourceHeatPump, AirSourceHeatPumpBoiler])

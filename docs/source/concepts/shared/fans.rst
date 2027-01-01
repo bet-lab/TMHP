@@ -11,7 +11,9 @@ GSHP an indoor one.
 
 WSHPB has no fan, so none of these airflow limits apply to it: the
 conductances of its source-water and tank heat exchangers are set at
-construction, from ``hp_capacity`` and the rated flows when they are not given.
+construction, as ``hp_capacity`` over their rating-point LMTDs
+(``LMTD_water_rated`` and ``LMTD_tank_hx_rated``, defaults when they are not
+given).
 
 .. _fan-inputs:
 

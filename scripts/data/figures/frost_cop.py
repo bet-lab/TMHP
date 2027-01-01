@@ -79,7 +79,7 @@ def build() -> dict[str, Any]:
         ],
         "panels": [
             {"name": "System COP", "unit": "", "digits": 2, "height": 230, "domain": [1.5, 6.5]},
-            {"name": "Time in defrost", "unit": "%", "digits": 1, "height": 110, "domain": [0, 8]},
+            {"name": "Time in defrost", "unit": "%", "digits": 1, "height": 110, "domain": [0, 10]},
         ],
         "series": series,
         "table": {

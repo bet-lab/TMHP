@@ -1,7 +1,7 @@
 {
  "script": "validation/frost_band_sensitivity/study.py",
  "command": "python -m validation.frost_band_sensitivity.study",
- "question": "how much the rated-load frost multipliers and a heating season in a cold climate depend on the frost-point band",
+ "question": "how much the frost multipliers at the estimated coil temperature and a heating season in a cold climate depend on the frost-point band",
  "model_settings": {
   "model": "AirSourceHeatPump(defrost=DefrostModel(frost_point_band_K=band)), every other argument the default",
   "multiplier_model": "DefrostModel(coil_temperature='correlation', transition_K=3.0, frost_point_band_K=band)",
@@ -43,7 +43,7 @@
   "validation/results/frost_band_sensitivity/seasonal_by_temperature.csv"
  ],
  "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "8e83e19a10058dff82253f3b3e3dcdcc29e0dcd6",
+ "git_head": "39db34696369afb9e84f71a0f16f19ce5a2a2264",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -53,10 +53,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "b554c283a6fbb7021940da92e3e627b160a7ca3e",
- "validation_parity_tree": "ebb3ecd0c3d1ef5ab26a905003f4cfb42cffe551",
- "python": "3.11.15",
+ "src_tmhp_tree": "371ef34a4e6f876fd249eaef09121ef6399a46cf",
+ "validation_parity_tree": "92297a920b16857f30530cd8925fe3fbe880e093",
+ "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-15T10:26:03+00:00"
+ "run_at": "2026-12-20T13:04:09+00:00"
 }

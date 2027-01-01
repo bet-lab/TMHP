@@ -59,8 +59,8 @@ condition of the model (:doc:`/concepts/shared/compressor`) and moves little:
       - 203
     * - 15 kW ASHPB: rated speed [rev/s]
       - 55
-      - 58
-      - 61
+      - 57
+      - 60
       - 61
     * - 8 kW GSHPB: displacement [cm³/rev]
       - 24

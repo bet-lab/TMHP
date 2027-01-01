@@ -18,14 +18,14 @@ is.
 .. chart:: xy-chart
    :data: frost-cop
    :name: frost-cop-chart
-   :alt: System COP over the outdoor temperature with and without frost, and the share of time in defrost. At 2 °C and 84 % humidity the ASHP falls from 4.57 to 3.77 and spends 4.4 % of the time defrosting; the ASHPB falls from 3.25 to 2.84 with 3.6 %. Above 5 °C the curves are one.
+   :alt: System COP over the outdoor temperature with and without frost, and the share of time in defrost. At 2 °C and 84 % humidity the ASHP falls from 4.50 to 3.69 and spends 5.0 % of the time defrosting; the ASHPB falls from 3.25 to 2.85 with 3.4 %. Above 5 °C the curves are one.
 
    The default 4 kW ASHP delivering 3 kW to a 20 °C room and the default 15 kW
    ASHPB delivering 8 kW to a 45 °C tank. The filled gap is what frost and
    defrost cost.
 
-The COP with frost hardly depends on the humidity: at 2 °C the ASHP's is 3.85 at
-50 % humidity and 3.75 at 95 %. A coil that collects no frost at all still
+The COP with frost hardly depends on the humidity: at 2 °C the ASHP's is 3.78 at
+50 % humidity and 3.66 at 95 %. A coil that collects no frost at all still
 carries the fixed losses of the adjustment (:ref:`ashp-frost-dry`), and in humid
 air the wet coil runs warmer, which makes up for part of the frost. The step at
 5 °C is the limit above which nothing is corrected.
@@ -174,7 +174,7 @@ carries the load on the coil, the outdoor airflow and the wet coil's latent heat
 ``DefrostModel(coil_temperature="correlation")`` keeps EnergyPlus' estimate at
 every operating point.
 
-At 2 °C the default ASHP, delivering 1 to 3 kW to a 20 °C room, evaporates 4 to 6 K
+At 2 °C the default ASHP, delivering 1 to 3 kW to a 20 °C room, evaporates 3 to 6 K
 warmer than the estimated coil temperature.
 
 Two things to keep in mind:
@@ -247,16 +247,16 @@ What the row reports
    EnergyPlus' multipliers set the delivered heat and the power, and nothing else.
    Frost lowers the heat by more than the power, so the coil takes up less than the
    delivered-heat factor times its frost-free heat. The default ASHPB delivering
-   5 kW to a 50 °C tank at 0 °C and 90 % takes up 3,362 W: 3,442 W while it heats,
-   less 80 W that the defrost gives back to the coil.
+   5 kW to a 50 °C tank at 0 °C and 90 % takes up 3,367 W: 3,444 W while it heats,
+   less 77 W that the defrost gives back to the coil.
 
    On such a row ``Q_ref_ou`` is therefore smaller than ``m_dot_ref`` times the
-   enthalpy difference across the evaporator, 3,552 W here: the state points and the
+   enthalpy difference across the evaporator, 3,554 W here: the state points and the
    flow are not those of a frosted coil.
 
    The exergy balance makes the same choice. The compressor destroys its shell loss
    and what the entropy gain of the gas is worth, and the work the flow does not
-   carry, 190 W here, is destroyed at the outdoor coil: it is in ``Xc_ou_hx [W]``,
+   carry, 187 W here, is destroyed at the outdoor coil: it is in ``Xc_ou_hx [W]``,
    not in ``Xc_cmp [W]``.
 
 .. _ashp-frost:
@@ -289,45 +289,45 @@ ASHP: heating a room under frost
         - −7 °C
         - −15 °C
       * - 3 kW
-        - 3.77
-        - 3.60
-        - 3.08
-        - 2.58
-      * - 2 kW
-        - 4.24
-        - 4.03
-        - 3.42
-        - 2.84
-      * - 2 kW, ``coil_temperature="correlation"``
-        - 3.90
-        - 3.76
-        - 3.30
-        - 2.81
-      * - 1 kW
-        - 4.68
-        - 4.43
-        - 3.70
+        - 3.69
+        - 3.53
         - 3.02
+        - 2.53
+      * - 2 kW
+        - 4.17
+        - 3.97
+        - 3.37
+        - 2.80
+      * - 2 kW, ``coil_temperature="correlation"``
+        - 3.85
+        - 3.71
+        - 3.26
+        - 2.78
+      * - 1 kW
+        - 4.63
+        - 4.38
+        - 3.66
+        - 3.00
       * - 0.5 kW
         - off
         - off
         - off
         - off
       * - ``T_frost_coil [°C]`` at 3 kW
-        - −2.73
-        - −4.79
-        - −11.93
-        - −19.87
+        - −3.15
+        - −5.13
+        - −12.31
+        - −20.30
       * - ``T_frost_coil [°C]`` at 1 kW
-        - −1.09
-        - −2.98
-        - −9.92
-        - −17.80
+        - −1.25
+        - −3.14
+        - −10.11
+        - −18.00
 
    A 0.5 kW request has no operating point at any of the four temperatures, so
    the unit is off for it (:mod:`tmhp.min_capacity`). The least heat the search
    finds the compressor to deliver at its speed floor, as the mean over its own
-   frost (``Q_min [W]``), is 0.83, 0.79, 0.67 and 0.55 kW at 2, 0, −7 and
+   frost (``Q_min [W]``), is 0.82, 0.78, 0.66 and 0.54 kW at 2, 0, −7 and
    −15 °C.
 
    A unit running at its capacity ceiling frosts, whatever was asked, at the
@@ -335,9 +335,9 @@ ASHP: heating a room under frost
    estimated coil temperature with ``DefrostModel(coil_temperature="correlation")``.
    :meth:`~tmhp.AirSourceHeatPump.max_capacity` reports that ceiling
    (``Q_max [W]``, with the frost-free one as ``Q_max_frost_free [W]`` and its
-   coil as ``T_frost_coil [°C]``): at 2 °C a mean of 6.05 kW from a frost-free
-   7.55 kW, the coil at −5.53 °C; with the estimated coil temperature, −6.95 °C,
-   a mean of 5.94 kW.
+   coil as ``T_frost_coil [°C]``): at 2 °C a mean of 5.94 kW from a frost-free
+   7.47 kW, the coil at −6.14 °C; with the estimated coil temperature, −6.95 °C,
+   a mean of 5.88 kW.
 
 .. _ashpb-frost:
 
@@ -379,47 +379,47 @@ ASHPB: charging a tank under frost
          - −7 °C
          - −15 °C
        * - System COP, frost-free
-         - 3.64
-         - 3.40
+         - 3.65
+         - 3.41
          - 3.25
-         - 3.10
-         - 2.64
+         - 3.11
+         - 2.65
          - 2.23
        * - System COP, with frost and defrost
-         - 3.64
-         - 2.96
-         - 2.84
-         - 2.71
-         - 2.35
-         - 2.01
+         - 3.65
+         - 2.98
+         - 2.85
+         - 2.73
+         - 2.36
+         - 2.02
        * - System COP, ``coil_temperature="correlation"``
-         - 3.64
-         - 2.72
+         - 3.65
+         - 2.73
          - 2.64
-         - 2.55
-         - 2.28
-         - 1.99
+         - 2.56
+         - 2.29
+         - 2.00
        * - ``defrost_fraction [-]``
          - 0
-         - 0.037
-         - 0.036
+         - 0.035
          - 0.034
-         - 0.022
+         - 0.033
+         - 0.021
          - 0.011
        * - ``T_ref_evap_sat [°C]``, frost-free
-         - 2.39
-         - −0.52
-         - −2.40
-         - −4.29
-         - −11.24
-         - −19.07
+         - 2.47
+         - −0.44
+         - −2.32
+         - −4.21
+         - −11.15
+         - −18.97
        * - ``T_ref_evap_sat [°C]``, with frost (``T_frost_coil``)
-         - 2.39
-         - −0.35
-         - −2.26
-         - −4.19
-         - −11.25
-         - −19.18
+         - 2.47
+         - −0.26
+         - −2.17
+         - −4.10
+         - −11.15
+         - −19.08
        * - Estimated coil temperature [°C]
          - —
          - −5.31
@@ -431,15 +431,15 @@ ASHPB: charging a tank under frost
    With frost the unit runs a frost-free duty of about 9.5 kW to deliver the mean
    8 kW, yet evaporates no colder than the frost-free 8 kW cycle near freezing:
    the search buys a lighter frost with more outdoor air. The estimated coil
-   temperature is 4 to 5 K colder than the evaporating temperature between 0 and
+   temperature is 4.4 to 5.1 K colder than the evaporating temperature between 0 and
    4 °C, and a coil that cold collects much more frost; at −15 °C the two are
    within 2 K.
 
-   At 4 kW the unit frosts less (2.92 at 2 °C, evaporating at −1.14 °C, against
-   3.26 frost-free), and the fixed losses stay (:ref:`part load
+   At 4 kW the unit frosts less (2.93 at 2 °C, evaporating at −1.09 °C, against
+   3.27 frost-free), and the fixed losses stay (:ref:`part load
    <ashp-frost-load>`). Frost also lowers what the unit can deliver: at A2 against
    a 35 °C tank the default unit reaches its speed ceiling at a frost-free
-   27.8 kW, a mean of 21.6 kW, which is what a 25 kW request receives.
+   28.0 kW, a mean of 21.8 kW, which is what a 25 kW request receives.
 
 .. dropdown:: Charging on the condensing limit
 
@@ -464,9 +464,9 @@ the dry bulb: 84 % at 2 °C, 75 % at −7 °C).
 
 At −5 °C and 50 % relative humidity the air cannot deposit on the coil of the
 default ASHP delivering 2 kW: its frost point, −12.9 °C, is below the coil at
-−10.1 °C. The correction still applies its COP multiplier of 0.917, with a defrost
+−10.5 °C. The correction still applies its COP multiplier of 0.917, with a defrost
 time of 0.01 % of the runtime. The cycle then runs at the larger frost-free duty
-that mean needs, so the system COP falls further: 3.62 against 4.02 frost-free.
+that mean needs, so the system COP falls further: 3.57 against 3.97 frost-free.
 
 ``DefrostModel(frost_point_band_K=3.0)`` ends the correction where the frost does.
 Air whose frost point is at or below the coil is not corrected, and the unit above
@@ -616,8 +616,14 @@ of zero switches the whole fixed loss on at the frost point.
    cold climates of the United States. The load, counted at the indoor coil, is
    a straight line from nothing at 16 °C outdoor to the nameplate capacity at
    the site's 99.6 % heating design temperature. Resistance heat makes up what
-   the unit does not deliver. Each hour of the typical year (NREL TMY3) is taken
-   at its own temperature and humidity, in bins of 1 K and 5 %.
+   the unit does not deliver. That includes the mildest hours, where the load line asks
+   for less than the unit delivers at its speed floor and the study does not cycle the
+   unit on and off: there resistance heat carries the whole load. With 3 K and the
+   dew-point reading this is about 15 % of the season's load in Denver, 17 % in Helena
+   and 11 % in Fairbanks, most of it above 2 °C outdoor. It hardly changes with the
+   band, so it lowers the seasonal COPs below and narrows the differences between the
+   bands. Each hour of the typical year (NREL TMY3) is taken at its own temperature and
+   humidity, in bins of 1 K and 5 %.
 
    The humidity of such a file can be read in
    two ways that are far apart in cold air, and its two columns do not settle
@@ -641,29 +647,29 @@ of zero switches the whole fixed loss on at the frost point.
         - 6 K
       * - Denver, CO (5B, cool and dry)
         - 5,509 (117)
-        - 4.18 / 4.22
-        - +5.5 % / +6.4 %
-        - +1.2 % / +1.5 %
-        - −1.7 % / −1.5 %
+        - 2.75 / 2.77
+        - +3.4 % / +4.0 %
+        - +0.7 % / +0.9 %
+        - −1.1 % / −1.1 %
       * - Helena, MT (6B, cold and dry)
         - 6,624 (459)
-        - 3.92 / 3.97
-        - +4.6 % / +5.9 %
-        - +1.5 % / +2.2 %
-        - −2.1 % / −1.7 %
+        - 2.52 / 2.54
+        - +2.6 % / +3.3 %
+        - +0.9 % / +1.3 %
+        - −1.4 % / −1.3 %
       * - Fairbanks, AK (8, subarctic)
         - 7,441 (2,926)
-        - 2.83 / 2.95
-        - +2.7 % / +6.9 %
-        - +1.0 % / +3.9 %
-        - −3.4 % / −1.9 %
+        - 2.28 / 2.35
+        - +1.0 % / +3.7 %
+        - +0.1 % / +2.1 %
+        - −2.3 % / −1.6 %
 
    Within a site and a reading, a band of 0 or 6 K moves a season's electricity
-   by −3.4 to +3.9 % against 3 K, and dropping the band (the fixed losses
-   in any air below 5 °C, the default) by 2.7 to 6.9 %: the default is
+   by −2.3 to +2.1 % against 3 K, and dropping the band (the fixed losses
+   in any air below 5 °C, the default) by 1.0 to 4.0 %: the default is
    the most pessimistic of the four settings at every site and reading. The
-   reading of the weather file's humidity moves it by as much: 1.0 % (Denver),
-   1.4 % (Helena) and 4.2 % (Fairbanks) with 3 K.
+   reading of the weather file's humidity moves it by as much: 0.8 % (Denver),
+   0.8 % (Helena) and 2.9 % (Fairbanks) with 3 K.
 
 .. dropdown:: What the literature says about the band
 
@@ -703,7 +709,7 @@ What differs from EnergyPlus
 
 The onset at 5 °C is EnergyPlus' switch, a setting of the defrost controller and
 not the temperature at which a coil frosts over. The COP of the default ASHP at
-nameplate capacity steps from 3.56 to 4.56 between 5.0 and 5.5 °C.
+nameplate capacity steps from 3.46 to 4.50 between 5.0 and 5.5 °C.
 ``DefrostModel(transition_K=3)`` spreads the switch over the 3 K below it: the row
 is then the mean of a unit that frosts for a share of the runtime, rising linearly
 from nothing at 5 °C to all of it at 2 °C, and runs frost-free for the rest.

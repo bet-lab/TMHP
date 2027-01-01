@@ -84,12 +84,13 @@ borefield and the indoor airflow are sized from the capacity:
 
 The indoor airflow grows more slowly than the capacity, so a larger machine has a lower
 COP at its rating point. In heating, with brine at 0 °C and a room at 20 °C, the COP is
-3.94 at 4 kW and 3.58 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
-is 5.76 and 4.93.
+3.85 at 4 kW and 3.59 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
+is 5.64 and 5.03.
 
 A value you give replaces its default. Giving any one of ``N_1``, ``N_2`` and ``H_b``
 fixes the borefield, with 1, 1 and 100 m for the others; flow and pump power still
-follow the capacity. The conductances of the coils come from approach temperatures
+follow the capacity. The conductance of each exchanger is the capacity over a rating-point
+LMTD, the mean temperature difference that carries the nameplate duty
 (:doc:`/validation/defaults`).
 
 The constructor warns about two sizes that do not fit the machine:
@@ -130,10 +131,9 @@ The constructor warns about two sizes that do not fit the machine:
    **Fan limits.** ``dV_iu_fan_a_min`` and ``dV_iu_fan_a_max`` are absolute flows. They
    are read against the default rated airflow unless you give ``dV_iu_fan_a_rated`` too.
 
-   **Indoor coil.** ``UA_iu_rated`` is the conductance that leaves the supply air
-   2.79 K from the condensing temperature at the rated duty and this airflow. The same
-   value serves cooling, where the coil is dry. ``indoor_approach_max_K`` defaults to
-   25 K.
+   **Indoor coil.** The rating-point LMTD ``LMTD_iu_rated`` is 7.5 K at this airflow, and
+   the conductance ``UA_iu_rated = hp_capacity / LMTD_iu_rated``. The same value serves
+   cooling, where the coil is dry. ``indoor_approach_max_K`` defaults to 25 K.
 
    **Air density.** The coil takes the density of the room air it draws in
    (:ref:`ashp-air-density`). Airflows are volumes at the coil inlet, and the
@@ -162,9 +162,9 @@ No standby power is added while the unit is off.
 .. dropdown:: Four requests at the bottom of the range
 
    The least the speed floor delivers is about 1.06 kW in heating from a 0 °C
-   borehole wall and 1.14 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-   room): 27 % and 29 % of the nameplate. Just above it the indoor fan turns at its
-   smallest airflow, and the COP falls (2.95 against 4.00 at 2 kW).
+   borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
+   room): 27 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
+   smallest airflow, and the COP falls (3.00 against 3.96 at 2 kW).
 
    .. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
       :name: gshp-heating-example
@@ -192,15 +192,15 @@ No standby power is added while the unit is off.
         - 1 000 W
       * - 1 065 W (just above ``Q_min``)
         - 1 065 W
-        - 362 W
-        - 2.95
-        - 750 W
+        - 356 W
+        - 3.00
+        - 755 W
         - 0 W
       * - 2 000 W
         - 2 000 W
-        - 505 W
-        - 4.00
-        - 1 569 W
+        - 511 W
+        - 3.96
+        - 1 565 W
         - 0 W
 
 .. dropdown:: How the smallest and the largest duty are found
@@ -234,11 +234,11 @@ The borehole is that of the :doc:`GSHPB <gshpb>`: a g-function for the ground an
 dynamic model of fluid, pipe and grout (:doc:`/concepts/shared/ground-response`).
 The dynamics matter for a machine that cycles:
 with 10 min on / 20 min off the fluid entering the heat pump is 3.1 K warmer in
-heating and 4.3 K cooler in cooling than the steady borehole gives
+heating and 4.4 K cooler in cooling than the steady borehole gives
 (``borehole_dynamics=False``).
 
 The loop liquid is 25 % ethylene glycol by default and is never colder than −8.0 °C, its
-freezing point plus 3 K. The default 4 kW machine has a system COP of 3.63 at nameplate
+freezing point plus 3 K. The default 4 kW machine has a system COP of 3.56 at nameplate
 from a 0 °C borehole wall, and its liquid leaves at −6.6 °C. A loop of water stops at
 3 °C and is off at that point (``failure_reason == "source_fluid_freezing"``).
 :doc:`/concepts/shared/loop-liquid` has the other liquids and shows how the limit

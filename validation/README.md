@@ -70,13 +70,19 @@ loudly if an earlier output is missing rather than silently using a stale file.
 
 This chain is the component-catalogue route to a coil conductance, and its
 result is `UA_ou = hp_capacity / 5` (`data/ua_default_derivation.json`,
-`recommended_divisor`). It is not the library's default. The default outdoor
-coil conductance comes from the approach-temperature rule of
-`default_inputs/hx_approach`: a leaving-end approach of 2.73 K as a condenser
-and 2.82 K as an evaporator, fitted to the saturation temperatures printed for
-the outdoor units of split and air-to-water heat pumps. For the default 4 kW
-`AirSourceHeatPump` that rule gives `UA_ou_rated` = 899.5 W/K, where
-`hp_capacity / 5` gives 800 W/K. `docs/source/validation/defaults.rst`
+`recommended_divisor`). It is not where the library's default comes from. The
+default outdoor coil takes a rating-point LMTD, 5.0 K as a condenser
+(`LMTD_ou_cond_rated`) and 6.5 K as an evaporator (`LMTD_ou_evap_rated`), and
+its conductance is `UA = hp_capacity / LMTD` (`RATED_LMTD_DEFAULTS_K` in
+`tmhp.default_inputs`). Those two values are the earlier default conductances
+of the approach-temperature rule of `default_inputs/hx_approach` — a
+leaving-end approach of 2.73 K as a condenser and 2.82 K as an evaporator,
+fitted to the saturation temperatures printed for the outdoor units of split
+and air-to-water heat pumps — written as `hp_capacity / UA` over 5 to 16 kW
+and rounded to 0.5 K. For the default 4 kW `AirSourceHeatPump` that rule gives
+`UA_ou_rated` = 800 W/K, where `hp_capacity / 5` gives 800 W/K. The
+condensing LMTD of 5.0 K and the divisor of this route give the same
+conductance from different evidence. `docs/source/validation/defaults.rst`
 describes both routes.
 
 ### Why it is built this way
@@ -129,7 +135,7 @@ it in full, with the catalogue schema. In short:
    `results/`: the summary refuses units whose provenance records differ in
    code or environment, and one new unit beside results made from other model
    code or in another environment is refused. `results/manifest.json` records
-   Linux x86-64, Python 3.11 and CoolProp 7.2.0 for the committed results.
+   Linux x86-64, Python 3.13 and CoolProp 7.2.0 for the committed results.
    Regenerate on Linux x86-64 with Python 3.12 and CoolProp 7.2.0.
    Regeneration rewrites the provenance of every unit
    (step 4 of `docs/source/contributing/adding-a-catalogue.rst`).

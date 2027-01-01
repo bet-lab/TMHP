@@ -29,6 +29,7 @@ import tmhp.hx_fan
 from tests._docs_figures import NUMBER
 from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
+from tests._docs_figures import states as _states
 from tests._docs_figures import value as _value
 from tmhp import air_properties, heat_exchanger
 from tmhp.compressor_envelope import (
@@ -312,11 +313,15 @@ def test_the_discharge_control_at_the_w55_rating_rows(page: str, reasons_page: s
 FAN = (
     "Fan electrical power follows the single-zone VAV part-load curve of PNNL-26917 (PRM Reference Manual, Table {}): "
     "a {w} in the ratio of the airflow to the rated airflow, with an electrical floor of {} % of the rated fan power. "
-    "The coil's ``UA`` follows the airflow (``UA_ou_rated · (dV_ou_a / dV_fan_a_ref) ** n_ou``, ``n_ou`` {}), and its "
-    "ε follows from that ``UA`` and the heat capacity rate of the airflow the operating-point search chooses. The "
-    "rated fan power ``E_fan_rated`` is the rated flow times ``dP_fan_rated`` over ``eta_fan_rated`` ({} Pa and {}), "
+    "The rated fan power ``E_fan_rated`` is the rated flow times ``dP_fan_rated`` over ``eta_fan_rated`` ({} Pa and {}), "
     "or a catalogue fan power given as ``E_fan_rated`` itself (the two ways together are refused). At the rated flow "
     "the default curve draws {} of it."
+)
+COIL = (
+    "The conductance of the coil at its rated airflow is ``UA_ou_rated = hp_capacity / LMTD_ou_rated``, from the "
+    "rating-point LMTD of the coil (``LMTD_ou_rated``, {} K by default). It follows the airflow as "
+    "``(dV_ou_a / dV_fan_a_ref) ** n_ou`` with ``n_ou`` {}, and the ε of the coil follows from it and the heat "
+    "capacity rate of the airflow the operating-point search chooses."
 )
 #: The degree of a polynomial as the page names it.
 DEGREES = {"quadratic": 2, "cubic": 3, "quartic": 4}
@@ -325,12 +330,15 @@ DEGREES = {"quadratic": 2, "cubic": 3, "quartic": 4}
 def test_the_outdoor_fan_curve_and_coil(page: str) -> None:
     model = _boiler()
     assert model.vsd_coeffs == SINGLE_ZONE_VAV_COEFFICIENTS
-    source_table, shape, floor, exponent, pressure, efficiency, at_rated = _read(page, FAN)
+    source_table, shape, floor, pressure, efficiency, at_rated = _read(page, FAN)
     # The coefficients' source as hx_fan gives it, and the curve's degree (c1 + c2 x + ... + c5 x**4).
     assert f"PNNL-26917, PRM Reference Manual, Eq. (11) / Table {source_table}" in _flat(inspect.getsource(tmhp.hx_fan))
     terms = [SINGLE_ZONE_VAV_COEFFICIENTS[f"c{i}"] for i in range(1, 6)]
     assert max(i for i, c in enumerate(terms) if c != 0.0) == DEGREES[shape]
     assert _value(floor) / 100.0 == SINGLE_ZONE_VAV_COEFFICIENTS["power_min_ratio"]
+    lmtd, exponent = _read(page, COIL)
+    _states(lmtd, model.LMTD_ou_rated, "ashpb.rst, default LMTD_ou_rated")
+    assert model.UA_ou_rated == pytest.approx(model.hp_capacity / model.LMTD_ou_rated, rel=1e-12)
     assert _value(exponent) == model.n_ou
     assert (_value(pressure), _value(efficiency)) == (model.dP_fan_rated, model.eta_fan_rated)
     assert model.E_fan_rated == pytest.approx(model.dV_fan_a_rated * model.dP_fan_rated / model.eta_fan_rated)
@@ -398,10 +406,10 @@ TANK_HX = (
     "* - ``m_dot_w_rated`` - ``hp_capacity / (c_w · dT_w_rated)``, ``dT_w_rated`` {} K - Circulation flow through the "
     "plate [kg/s], ``c_w`` {} J/(kg·K): {} kg/s for the {} kW default. ``analyze_steady(..., m_dot_w=...)`` solves one "
     "call at another flow. ``0`` selects a coil without circulating water, working against the tank temperature, "
-    "whose ``UA_tank_hx`` you give. "
-    "* - ``UA_tank_hx`` - {} W/K for the {} kW default - Conductance of the plate at the rated circulation flow. The "
-    "default leaves {} K between the condensing refrigerant and the leaving water, as the plate condensers of "
-    "air-to-water units do (:doc:`/validation/defaults`). "
+    "whose ``LMTD_tank_hx_rated`` you give. "
+    "* - ``LMTD_tank_hx_rated`` - {} K - Rating-point LMTD of the plate at the rated circulation flow, where it "
+    "carries the nameplate (:doc:`/validation/defaults`). Its conductance is ``UA_tank_hx = hp_capacity / "
+    "LMTD_tank_hx_rated``, {} W/K for the {} kW default. A smaller LMTD is a larger plate. "
     "* - ``K_tank_hx`` (property) - ``C_w (1 − exp(−UA_tank_hx / C_w))``, ``C_w = m_dot_w_rated · c_w`` - Heat the "
     "plate carries per kelvin of condensing temperature above the entering tank water [W/K]; ``UA_tank_hx`` itself "
     "without circulating water. {} W/K for the {} kW default, so its nameplate duty condenses {} K above the tank "
@@ -411,21 +419,22 @@ TANK_HX = (
 
 def test_the_tank_heat_exchanger(page: str) -> None:
     model = _boiler()
-    rise, specific_heat, flow, flow_capacity, ua, ua_capacity, approach, k_hx, k_capacity, lift = _read(page, TANK_HX)
+    rise, specific_heat, flow, flow_capacity, lmtd, ua, ua_capacity, k_hx, k_capacity, lift = _read(page, TANK_HX)
     for capacity in (flow_capacity, ua_capacity, k_capacity):
         assert 1000.0 * _value(capacity) == model.hp_capacity, capacity
     assert _value(specific_heat) == c_w
     assert _value(rise) == model.dT_w_rated
     assert model.m_dot_w_rated == pytest.approx(model.hp_capacity / (c_w * model.dT_w_rated))
     _quotes(flow, model.m_dot_w_rated, "ashpb.rst, rated circulation flow")
-    _quotes(approach, model.hp_capacity / model.K_tank_hx - model.dT_w_rated, "ashpb.rst, leaving-end approach")
+    _states(lmtd, model.LMTD_tank_hx_rated, "ashpb.rst, default LMTD_tank_hx_rated")
+    assert model.UA_tank_hx == pytest.approx(model.hp_capacity / model.LMTD_tank_hx_rated, rel=1e-12)
     _quotes(ua, model.UA_tank_hx, "ashpb.rst, UA_tank_hx")
     capacity_rate = model.m_dot_w_rated * c_w
     assert model.K_tank_hx == pytest.approx(capacity_rate * (1.0 - np.exp(-model.UA_tank_hx / capacity_rate)))
     _quotes(k_hx, model.K_tank_hx, "ashpb.rst, K_tank_hx")
     _quotes(lift, model.hp_capacity / model.K_tank_hx, "ashpb.rst, nameplate approach to the tank water")
     # Without circulating water the plate carries UA_tank_hx itself.
-    assert _boiler(m_dot_w_rated=0.0, UA_tank_hx=2000.0).K_tank_hx == 2000.0
+    assert _boiler(m_dot_w_rated=0.0, LMTD_tank_hx_rated=7.5).K_tank_hx == pytest.approx(2000.0, rel=1e-12)
     # Where nothing frosts the cycle condenses the delivered heat.
     rated = model.analyze_steady(T_tank_w=45.0, T0=7.0, Q_ref_tank=8000.0)
     assert rated["T_tank_w [°C]"] == 45.0

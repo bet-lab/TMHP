@@ -1,9 +1,15 @@
 # Heat-exchanger approach archive
 
-Refrigerant saturation temperatures of real machines at declared operating points, and the default
-heat-exchanger conductances (UA) TMHP derives from them (issues #115–#118). Unlike the two sibling archives
+Refrigerant saturation temperatures of real machines at declared operating points, and the
+heat-exchanger conductance (UA) laws TMHP fits to them (issues #115–#118). Unlike the two sibling archives
 the response is not a regression on capacity: what transfers from one machine to another of a different size
 is an approach temperature, and the archive's hold-out test decides which one.
+
+The models do not compute their default conductance from these laws any more. Since #311 each exchanger
+takes one rating-point LMTD per kind and refrigerant role, `UA = hp_capacity / LMTD`
+(`tmhp.default_inputs.RATED_LMTD_DEFAULTS_K`). The laws remain as `tmhp.default_inputs.estimate_hx_UA` and
+as the provenance of those values, except the wall-mounted indoor coil's (below); see
+*Heat-exchanger conductance* in `docs/source/validation/defaults.rst`.
 
 The archive works like [../fan_airflow](../fan_airflow/README.md): hand-edited `sources.json`,
 `observations/<source_id>.csv` (values exactly as printed), `errata.csv` and `holdout_groups.json`; generated
@@ -136,14 +142,15 @@ and flow (no runaway as `eps → 1`, no failure when the reference flow is 15 % 
 **Duty per nameplate.** A default is written against a unit's nameplate, but the exchanger's own duty differs
 from it. The build carries the median duty of each exchanger per watt of its unit's cooling and heating
 nameplate (`band_p10_p50_p90.Q_hx_per_<mode>_nameplate`): the outdoor coil rejects 1.244 W per watt of
-cooling nameplate as a condenser and absorbs 0.759 W per watt of heating nameplate as an evaporator. These
-replace the fixed 0.8 and 0.7 duty ratios of the earlier rules.
+cooling nameplate as a condenser and absorbs 0.759 W per watt of heating nameplate as an evaporator. They
+size the duty a law is evaluated at (`tmhp.default_inputs.hx_duty_per_nameplate`), in place of the fixed
+0.8 and 0.7 of the rules before the archive. The models' `UA = hp_capacity / LMTD` applies no duty ratio.
 
 **Role ratio.** The same coil of the same unit has a smaller effective conductance as an evaporator than as a
 condenser (`role_ratios`): outdoor coils median 0.72 over 80 units (Mitsubishi Electric 0.76, one Lennox unit
 0.21), ducted indoor coils 0.42–0.88 (three manufacturers), coaxial exchangers 0.49 (WaterFurnace), 0.36 and
-0.54 (Bosch). The ratio is not used: each role takes the law of its own stratum, and both outdoor strata meet
-the gate.
+0.54 (Bosch). The ratio is not used: each role's law is fitted to its own stratum, and both outdoor strata
+meet the gate.
 
 ## What is not shipped, and why
 
@@ -159,8 +166,9 @@ temperatures and no duty at the point. The evidence also disagrees on the quanti
   (median of 32 rows).
 
 The inlet difference itself agrees: 21.7 K for Mitsubishi, 22.0 K for Toshiba. So the inlet difference is
-settled and the effectiveness is not, and `AirSourceHeatPump` keeps its earlier indoor rule (`UA_iu_rated =
-0.16 W/K per W of nameplate`, recorded as provisional) instead of a value the evidence does not fix.
+settled and the effectiveness is not, and the stratum is not shipped. The default of
+`AirSourceHeatPump`'s wall-mounted indoor coil, `LMTD_iu_rated` 6.5 K, does not come from this archive: it is
+the earlier fixed rule (0.16 W/K per W of nameplate, an LMTD of 6.25 K) rounded up to 6.5 K.
 
 **Water-to-water units.** Four strata, 188–240 rows each, but from one manufacturer (Bosch WW/WT) whose heating
 tables print suction pressures below the 40 psig low-pressure cut-out of the same manual (84 rows). The
@@ -168,7 +176,7 @@ liquid-source boilers borrow the water-to-air coaxial evaporator stratum instead
 
 **Immersed or wrapped tank coils.** No measured row pairs a condensing pressure with a tank temperature; the
 only sources found are model outputs, which are never fitted. A boiler built without circulating water
-(`m_dot_w_rated=0`) has to be given its `UA_tank_hx`.
+(`m_dot_w_rated=0`) has to be given its `LMTD_tank_hx_rated`.
 
 **Wet cooling coils.** Indoor coils in cooling run wet; the model's coils are dry, so those rows are excluded
 and the indoor values come from the dry condensing role.

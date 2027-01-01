@@ -45,8 +45,8 @@ that begin with ``T_bhe`` belong to the coil: ``T_bhe_f_in [°C]`` is the liquid
       - 3.58 L/min per kW
       - 3.84 L/min per kW
     * - Evaporator
-      - ``UA_water``
-      - ``UA_ground``, the same size
+      - ``LMTD_water_rated``, 6.5 K
+      - ``LMTD_ground_rated``, 6.5 K
     * - Rating point
       - W10/W55
       - B0/W55
@@ -71,7 +71,7 @@ the same warnings.
 - **Flow.** ``dV_b_f_lpm`` is the flow that the rated source heat cools by 3 K.
 - **Compressor.** Its speed is solved at :doc:`W10/W55 </concepts/shared/compressor>`, with water at
   50 °C entering the condenser and at 55 °C leaving it. At W10/W35 the default machine has a cycle COP
-  of 5.25.
+  of 5.23.
 
 Where the machine runs
 ======================

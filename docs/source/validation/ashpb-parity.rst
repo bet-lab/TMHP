@@ -3,14 +3,14 @@ ASHPB parity
 ============
 
 With the default inputs and compressor maps, the COP of the ten ASHPB
-(air-to-water) units lies 1.2 % above their catalogues on average, with a mean
-absolute error of 6.4 %. The bias changes sign with the outdoor temperature: low
+(air-to-water) units lies 1.3 % above their catalogues on average, with a mean
+absolute error of 6.5 %. The bias changes sign with the outdoor temperature: low
 where the coil frosts, high in warm air.
 
 .. chart:: xy-chart
     :data: parity-ashpb
     :name: parity-ashpb-chart
-    :alt: COP bias of the ASHPB points against the outdoor temperature. For all units the mean is −3.2 % at −15 °C, −1.8 % at −7 °C, −2.2 % at 2 °C, +2.1 % at 7 °C and +9.5 % at 25 °C. Without the frost adjustment it is +19.3 % at 2 °C. A switch shows the units with and without injection.
+    :alt: COP bias of the ASHPB points against the outdoor temperature. For all units the mean is −3.1 % at −15 °C, −1.6 % at −7 °C, −2.0 % at 2 °C, +2.2 % at 7 °C and +9.6 % at 25 °C. Without the frost adjustment it is +19.4 % at 2 °C. A switch shows the units with and without injection.
 
     Each dot is one catalogue point. The lines are the means at the outdoor
     temperatures at which nearly all units are rated. The dashed line is the same
@@ -23,8 +23,8 @@ where the coil frosts, high in warm air.
   humidity of 0.84, since the catalogues state none. At +25 °C that air holds
   three times the water it holds at +7 °C, and the latent heat it gives up on the
   coil raises the evaporating temperature and the COP.
-- **The machines with injection run lower than the others in the cold**: −9.5 %
-  against −1.1 % at −15 °C. The single-stage cycle does not represent the
+- **The machines with injection run lower than the others in the cold**: −9.8 %
+  against −0.9 % at −15 °C. The single-stage cycle does not represent the
   injection.
 
 Read each result with the properties of the compressor maps in
@@ -32,12 +32,12 @@ Read each result with the properties of the compressor maps in
 
 .. dropdown:: The bias in figures, and what the adjustment follows
 
-    The bias is +5.6 % over the 63 points at +7 °C outdoor and above, where the
-    coil does not frost, −2.2 % at +2 °C, −1.8 % at −7 °C and −2.9 % below
-    −7 °C. The machines without injection run +7.3 % frost-free, −2.1 % at
-    +2 °C, +0.1 % at −7 °C and −1.1 % below −7 °C. The machines with injection
-    run +3.0 %, −2.4 %, −5.4 % and −7.0 % in the same four groups. The frost-free
-    figure is +2.1 % at +7 °C but +9.5 % over the 27 points at +25 °C and +19.4 %
+    The bias is +5.8 % over the 63 points at +7 °C outdoor and above, where the
+    coil does not frost, −2.0 % at +2 °C, −1.6 % at −7 °C and −2.8 % below
+    −7 °C. The machines without injection run +7.5 % frost-free, −1.6 % at
+    +2 °C, +0.4 % at −7 °C and −0.9 % below −7 °C. The machines with injection
+    run +2.9 %, −2.5 %, −5.7 % and −7.1 % in the same four groups. The frost-free
+    figure is +2.2 % at +7 °C but +9.6 % over the 27 points at +25 °C and +20.4 %
     over the three at +16 °C.
 
     The adjustment is evaluated at the evaporating temperature of each operating
@@ -53,7 +53,7 @@ Points that are not evaluated
 **8 ASHPB points are not evaluated, all of them because the model falls short of
 the published duty by more than 1 %** (``capacity_short``):
 
-- Three run at the 120 rev/s speed ceiling and deliver 95 to 98 % of the duty:
+- Three run at the 120 rev/s speed ceiling and deliver 96 to 98 % of the duty:
   WH-WXG16 at −15 °C outdoor, at 45, 55 and 65 °C leaving water. All three meet
   the published duty with the frost and defrost adjustment switched off: the mean
   over frosting and defrost needs a larger frost-free duty than the ceiling
@@ -86,71 +86,71 @@ Every unit runs on the same maps:
       - Compressor
       - Injection
     * - WH-MXC09J3E8
-      - 6.5 %
-      - −4.8 %
+      - 6.7 %
+      - −5.1 %
       - 15 / 15
       - R32
       - rotary
       - none
     * - WH-MXC12J9E8
-      - 5.2 %
-      - +1.7 %
+      - 5.3 %
+      - +2.0 %
       - 15 / 15
       - R32
       - rotary
       - none
     * - WH-MXC16J9E8
-      - 12.1 %
-      - +12.1 %
+      - 12.7 %
+      - +12.7 %
       - 15 / 15
       - R32
       - rotary
       - none
     * - WH-UQ09HE8
-      - 3.6 %
-      - −2.3 %
+      - 3.9 %
+      - −2.9 %
       - 15 / 15
       - R410A
       - rotary
       - none
     * - WH-UQ12HE8
       - 4.5 %
-      - +1.2 %
+      - +1.4 %
       - 15 / 15
       - R410A
       - rotary
       - none
     * - WH-UQ16HE8
-      - 8.8 %
-      - +6.0 %
+      - 8.9 %
+      - +7.3 %
       - 18 / 18
       - R410A
       - rotary
       - none
     * - WH-WXG09ME8
-      - 8.9 %
-      - −4.8 %
+      - 9.4 %
+      - −5.5 %
       - 15 / 15
       - R290
       - scroll
       - vapor
     * - WH-WXG12ME8
-      - 4.0 %
-      - −1.7 %
+      - 4.1 %
+      - −1.9 %
       - 15 / 15
       - R290
       - scroll
       - vapor
     * - WH-WXG16ME8
-      - 4.9 %
-      - +4.8 %
+      - 5.1 %
+      - +4.9 %
       - 12 / 15
       - R290
       - scroll
       - vapor
     * - Samsung EHS Mono HT Quiet R32 14 kW
-      - 3.0 %
-      - −1.8 %
+      - 3.1 %
+      - −1.3 %
       - 10 / 15
       - R32
       - scroll
@@ -162,8 +162,8 @@ which the single-stage cycle does not represent, and the six others are
 rotaries.
 
 **One unit stands out, and its catalogue explains it.** The 16 kW R32 unit runs
-+12.1 % optimistic where the set runs +1.2 % (its 9 and 12 kW siblings −4.8 and
-+1.7 %). At every one of the fifteen conditions, the 16 kW machine's *published*
++12.7 % optimistic where the set runs +1.3 % (its 9 and 12 kW siblings −5.1 and
++2.0 %). At every one of the fifteen conditions, the 16 kW machine's *published*
 COP is 7.1 to 21.6 % below the 9 kW machine's from the same product line. The
 model treats the three units as near-identical machines at different sizes,
 which is what a rule per kilowatt says. **The limitation is therefore the
@@ -204,7 +204,7 @@ model.
           - 0.83
 
     Neither published input of the 16 kW unit explains its bias: substituting its
-    12 kW sibling's rated airflow moves the bias by 2.0 points, and replacing its
+    12 kW sibling's rated airflow moves the bias by 1.3 points, and replacing its
     published displacement with the library default by 1.8 points (all 15 points
     evaluated in each run).
 
@@ -220,7 +220,7 @@ rather than corrected for.
 Capacity
 ========
 
-Averaged over all points, the units deliver 99.37 % of the published duty.
+Averaged over all points, the units deliver 99.38 % of the published duty.
 Compressor speed binds three of the ASHPB points, and the condensing
 temperature limit binds five.
 
@@ -243,9 +243,9 @@ temperature limit binds five.
         * - ASHPB
           - Scored
           - 8 / 153
-          - 99.37 %
-          - 76.88 %
-          - 60 (125.39 %)
+          - 99.38 %
+          - 77.04 %
+          - 60 (125.66 %)
           - 92 (150 %)
           - 1
 
@@ -259,9 +259,9 @@ temperature limit binds five.
     the same tolerance, the probe records the duty from the ordinary solve. A
     larger drop or a failed probe leaves the estimate missing.
 
-    Among scored ASHPB points, COP MAPE and bias are 6.2 % and +1.0 %
-    without discharge control (128 points), 6.0 % and −6.0 % with reduced
-    superheat (2 points), and 8.1 % and +3.4 % with wet suction (15 points).
+    Among scored ASHPB points, COP MAPE and bias are 6.3 % and +1.1 %
+    without discharge control (129 points), 8.0 % and +0.6 % with reduced
+    superheat (3 points), and 8.5 % and +3.3 % with wet suction (13 points).
     Scored points with a missing control flag, or with control active and
     missing suction quality, are counted in the ``unknown`` stratum.
 

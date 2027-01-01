@@ -110,7 +110,7 @@ the total by 3.6 million to convert joules to kWh.
 .. chart:: run-chart
    :data: solar-preheat-day
    :name: solar-preheat-run
-   :alt: Compressor electricity since midnight rises to 2.07 kWh without the collector and to 1.64 kWh with it, all of the difference at the noon draw. Without flow the collector reaches 148 °C.
+   :alt: Compressor electricity since midnight rises to 2.06 kWh without the collector and to 1.63 kWh with it, all of the difference at the noon draw. Without flow the collector reaches 148 °C.
 
    The day of the code above, with and without the collector. The compressor also
    runs for a few minutes at midnight, because the tank starts at the lower

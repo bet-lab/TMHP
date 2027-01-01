@@ -49,8 +49,8 @@ def test_energyplus_model_kwargs_apply_validated_preset_without_pyenergyplus():
     assert kwargs["ref"] == "R32"
     assert kwargs["hp_capacity"] == 9000.0
     assert kwargs["V_cmp_ref"] == pytest.approx(4.2e-5)
-    assert kwargs["UA_tank_hx"] == pytest.approx(1800.0)
-    assert kwargs["UA_ou_rated"] == pytest.approx(1260.0)
+    assert kwargs["LMTD_tank_hx_rated"] == 5.0
+    assert kwargs["LMTD_ou_rated"] == pytest.approx(5.0 / 0.7)
     assert kwargs["dV_fan_a_rated"] == pytest.approx(1.153)
 
 

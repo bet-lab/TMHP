@@ -192,5 +192,5 @@ def test_a_heat_pump_whose_efficiency_is_zero_at_low_speed_runs_on_the_rising_br
     unit = AirSourceHeatPump(compressor_scale=CompressorMapScale(w_N=0.5, delta_N=25.0), T_dis_max=T_dis_max)
     result = unit.analyze_steady(Q_r_iu=-2800.0, T0=2.0, T_a_room=20.0)
     assert result["hp_is_on"] and result["converged"] and result["capacity_clamped"] is None
-    assert result["cmp_rpm [rpm]"] / 60 == pytest.approx(43.9, abs=0.2)
+    assert result["cmp_rpm [rpm]"] / 60 == pytest.approx(44.5, abs=0.2)
     assert result["cop_ref [-]"] > 2.5

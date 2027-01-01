@@ -862,60 +862,123 @@ def _size(stratum: str) -> tuple[int, int, int]:
     return entry["n"], entry["n_holdout_groups"], len(entry["manufacturers"])
 
 
-def _hold_out_K(stratum: str) -> str:
-    """The error of the fixed leaving approach for a product line held out of the fit."""
+def _hold_out_K(stratum: str, law: str = "ua_per_duty") -> str:
+    """The error of a conductance proportional to the duty (or of another ``law``) for a product line held out of
+    the fit."""
     import json
 
     regression = json.loads((REPO_ROOT / "validation/default_inputs/hx_approach/regression.json").read_text())
-    return f"{regression['fits'][stratum]['candidates']['leaving_approach']['group_holdout']['RMSE_K']:.1f} K"
+    return f"{regression['fits'][stratum]['candidates'][law]['group_holdout']['RMSE_K']:.1f} K"
 
 
 def _assert_conductance_rows_state_the_shipped_defaults(table: str, a2a, a2w) -> None:
-    """The conductance rows of the Summary state the rules the constructors use, from the packaged archive."""
+    """The heat-exchanger rows of the Summary and the table of the defaults state the rating-point LMTDs the
+    constructors use (#311), the rule ``UA = hp_capacity / LMTD`` and the hold-out error of that rule."""
     from tmhp import GroundSourceHeatPump, GroundSourceHeatPumpBoiler, WaterSourceHeatPumpBoiler
+    from tmhp.constants import c_w
+    from tmhp.default_inputs import RATED_LMTD_DEFAULTS_K, WALL_INDOOR_STRATUM, _artifact
 
-    def uses(model, name: str, stratum: str) -> None:
+    def uses(model, name: str, stratum: str, conductance: str) -> str:
+        """``name`` of ``model`` is the stratum's shipped LMTD, recorded with its rule and its checked nameplates, and
+        the conductance ``conductance`` is ``hp_capacity`` over it; the value as the page prints it."""
         estimate = model.default_input_estimates[name]
-        assert estimate.key == stratum and estimate.status != "provisional", (name, estimate.key)
-        assert estimate.assumptions[0].startswith(f"leaving-end approach {_approach(stratum)}"), name
+        assert estimate.key == stratum and estimate.status == "shipped", (name, estimate.key)
+        assert estimate.unit == "K" and estimate.value == RATED_LMTD_DEFAULTS_K[stratum] == getattr(model, name), name
+        assert estimate.assumptions[0].startswith("UA = hp_capacity / LMTD"), name
+        assert "rounded to 0.5 K" in estimate.assumptions[-1] and estimate.capacity_range_W == (5000.0, 16000.0), name
+        assert getattr(model, conductance) == pytest.approx(model.hp_capacity / estimate.value, rel=1e-12), name
+        return f"{estimate.value:.1f} K"
 
     cond, evap = "outdoor_coil|fin_tube|condensing", "outdoor_coil|fin_tube|evaporating"
+    condensing = uses(a2a, "LMTD_ou_cond_rated", cond, "UA_ou_rated")
+    evaporating = uses(a2a, "LMTD_ou_evap_rated", evap, "UA_ou_evap_rated")
+    assert uses(a2w, "LMTD_ou_rated", evap, "UA_ou_rated") == evaporating
+    wall = uses(a2a, "LMTD_iu_rated", WALL_INDOOR_STRATUM, "UA_iu_rated")
     water_to_air = "indoor_coil|water_to_air|fin_tube|condensing"
+    gshp = GroundSourceHeatPump()
+    water_air = uses(gshp, "LMTD_iu_rated", water_to_air, "UA_iu_rated")
     liquid_c = "liquid_source_hx|water_to_air|coaxial|condensing"
     liquid_e = "liquid_source_hx|water_to_air|coaxial|evaporating"
+    source_c = uses(gshp, "LMTD_ground_cond_rated", liquid_c, "UA_ground_rated")
+    source_e = uses(gshp, "LMTD_ground_evap_rated", liquid_e, "UA_ground_evap_rated")
+    assert uses(GroundSourceHeatPumpBoiler(), "LMTD_ground_rated", liquid_e, "UA_ground") == source_e
+    assert uses(WaterSourceHeatPumpBoiler(), "LMTD_water_rated", liquid_e, "UA_water") == source_e
     plate = "water_condenser|bphe|condensing"
-    gshp = GroundSourceHeatPump()
-    uses(a2a, "UA_ou_rated", cond)
-    uses(a2a, "UA_ou_evap_rated", evap)
-    uses(a2w, "UA_ou_rated", evap)
-    uses(gshp, "UA_iu_rated", water_to_air)
-    uses(gshp, "UA_ground_rated", liquid_c)
-    uses(gshp, "UA_ground_evap_rated", liquid_e)
-    uses(GroundSourceHeatPumpBoiler(), "UA_ground", liquid_e)
-    uses(WaterSourceHeatPumpBoiler(), "UA_water", liquid_e)
-    uses(a2w, "UA_tank_hx", plate)
+    tank = uses(a2w, "LMTD_tank_hx_rated", plate, "UA_tank_hx")
+    assert a2w.m_dot_w_rated == pytest.approx(a2w.hp_capacity / (c_w * a2w.dT_w_rated))
 
-    def both(first: str, second: str) -> list[str]:
+    # The Summary: the value, and what a conductance proportional to the duty misses for a product line held out.
+    def both(first: str, second: str, one: str, other: str) -> list[str]:
         return [
-            f"Leaving approach {_approach(first)} as a condenser, {_approach(second)} as an evaporator",
+            f"Rating-point LMTD {one} as a condenser, {other} as an evaporator",
             f"{_hold_out_K(first)} and {_hold_out_K(second)} in the saturation temperature",
         ]
 
-    assert _defaults_cells(table, "Outdoor coil conductance") == both(cond, evap)
-    assert _defaults_cells(table, "Source or loop exchanger conductance") == both(liquid_c, liquid_e)
-    assert _defaults_cells(table, "Indoor coil conductance, GSHP") == [
-        f"Leaving approach {_approach(water_to_air)}",
+    assert _defaults_cells(table, "Outdoor coil") == both(cond, evap, condensing, evaporating)
+    assert _defaults_cells(table, "Source or loop exchanger") == both(liquid_c, liquid_e, source_c, source_e)
+    assert _defaults_cells(table, "Indoor coil, GSHP") == [
+        f"Rating-point LMTD {water_air}",
         f"{_hold_out_K(water_to_air)} in the saturation temperature",
     ]
-    assert _defaults_cells(table, "Plate condenser conductance of a boiler") == [
-        f"Leaving approach {_approach(plate)} at a water rise of {a2w.dT_w_rated:g} K",
+    assert _defaults_cells(table, "Plate condenser of a boiler") == [
+        f"Rating-point LMTD {tank} at a water rise of {a2w.dT_w_rated:g} K",
         f"{_hold_out_K(plate)} in the saturation temperature",
     ]
-    assert a2a.default_input_estimates["UA_iu_rated"].status == "provisional"
-    assert _defaults_cells(table, "Indoor coil conductance, ASHP") == [
-        f"``UA_iu_rated = {a2a.UA_iu_rated / a2a.hp_capacity:.2f} × hp_capacity``",
-        "Unknown: the ratio is not derived from data",
+    # The archive issues no value for wall-mounted indoor coils, and the row says the value is not the data's.
+    assert not _artifact("hx_approach_regression.json")["strata"][WALL_INDOOR_STRATUM]["meets_shipping_gate"]
+    assert _defaults_cells(table, "Indoor coil, ASHP") == [
+        f"Rating-point LMTD {wall}",
+        "Unknown: the value is not derived from data",
     ]
+
+    # The table of the defaults: the input of each class and its value.
+    text = _read(DEFAULTS_PAGE)
+    start = text.index(".. list-table:: Default rating-point LMTD (:data:`tmhp.default_inputs.RATED_LMTD_DEFAULTS_K`)")
+    lmtds = text[start : text.index("\n\nAn 8 kW ASHP therefore", start)]
+    rows = {
+        "Outdoor coil, condensing": ("ASHP ``LMTD_ou_cond_rated``", condensing),
+        "Outdoor coil, evaporating": ("ASHP ``LMTD_ou_evap_rated``, ASHPB ``LMTD_ou_rated``", evaporating),
+        "Wall-mounted indoor coil": ("ASHP ``LMTD_iu_rated``", wall),
+        "Water-to-air indoor coil": ("GSHP ``LMTD_iu_rated``", water_air),
+        "Plate condenser": ("``LMTD_tank_hx_rated`` of the three boilers", tank),
+        "Coaxial source exchanger, condensing": ("GSHP ``LMTD_ground_cond_rated``", source_c),
+        "Coaxial source exchanger, evaporating": (
+            "GSHP ``LMTD_ground_evap_rated``, GSHPB ``LMTD_ground_rated``, WSHPB ``LMTD_water_rated``",
+            source_e,
+        ),
+    }
+    assert len(rows) == len(RATED_LMTD_DEFAULTS_K) == lmtds.count("* - ") - 1
+    for label, cells in rows.items():
+        assert _defaults_cells(lmtds, label) == list(cells), label
+
+    # Where the values come from, as the estimates record it: the earlier default conductance over the checked
+    # nameplates, rounded, and the wall coil's fixed ratio.
+    record = a2a.default_input_estimates["LMTD_ou_cond_rated"]
+    low, high = (edge / 1000 for edge in record.capacity_range_W)
+    rounding = re.search(r"rounded to (\S+ K)", record.assumptions[-1]).group(1)
+    wall_note = a2a.default_input_estimates["LMTD_iu_rated"].assumptions[-1]
+    ratio = re.search(r"UA = (\S+ W/K per watt of nameplate)", wall_note).group(1)
+    flat = re.sub(r"\s+", " ", text)
+    for sentence in (
+        f"(for an LMTD, outside {low:g} to {high:g} kW)",
+        f"The default conductance of earlier releases at {low:g} to {high:g} kW, as ``hp_capacity / UA`` rounded to "
+        f"{rounding}.",
+        f"Each is the default conductance of earlier releases for {low:g} to {high:g} kW, written as "
+        f"``hp_capacity / UA`` and rounded to {rounding}.",
+        f"so ``LMTD_iu_rated`` is the fixed ratio of earlier releases, {ratio}, as an LMTD.",
+    ):
+        assert sentence in flat, sentence
+
+
+def test_defaults_page_states_the_bias_of_the_comparison(points: pd.DataFrame) -> None:
+    """The COP bias the page gives for each family, beside that of the earlier conductances, is the comparison's."""
+    ashp, ashpb = (_signed(_stats(points[select(points)])[1]).replace("-", "−") for select in (_daikin, _ashpb))
+    flat = re.sub(r"\s+", " ", _read(DEFAULTS_PAGE))
+    assert re.search(
+        rf"a COP bias of {re.escape(ashp)} % where it was −\d\.\d %, and the ASHPB bias moves from \+\d\.\d % to "
+        rf"{re.escape(ashpb)} %\.",
+        flat,
+    ), (ashp, ashpb)
 
 
 def test_defaults_conductance_strata_and_holdout_tables_match_the_archive() -> None:
@@ -923,7 +986,7 @@ def test_defaults_conductance_strata_and_holdout_tables_match_the_archive() -> N
     import json
 
     text = _read("docs/source/validation/defaults.rst")
-    start = text.index(".. list-table:: The strata the models use")
+    start = text.index(".. list-table:: The strata the default LMTDs come from")
     strata = text[start : text.index("The 59 sources are", start)]
     for label, stratum in HX_STRATA_ROWS.items():
         entry = _hx_entry(stratum)
@@ -1021,7 +1084,7 @@ def test_defaults_example_table_matches_the_constructors() -> None:
     flat = _flat(DEFAULTS_PAGE)
     assert f"{gshpb.rps_rated:.1f} rev/s in the table above and {warm:.1f} with R134a" in flat
 
-    # The case that explains the leaving approach: an 8 kW ASHP cooling at its rating point.
+    # The case that explains the rule: the outdoor coil of an 8 kW ASHP cooling at its rating point.
     import math
 
     from tmhp.constants import c_a
@@ -1030,12 +1093,20 @@ def test_defaults_example_table_matches_the_constructors() -> None:
     stratum = "outdoor_coil|fin_tube|condensing"
     capacity_rate = c_a * 101_325 / (287.05 * 308.15) * ashp.dV_ou_fan_a_rated
     duty = 8000.0 * hx_duty_per_nameplate(stratum, "cooling")
-    approach = _hx_entry(stratum)["law"]["dT_out_K"]
-    assert ashp.UA_ou_rated == pytest.approx(capacity_rate * math.log(1 + duty / capacity_rate / approach), rel=2e-3)
     leaving = 35.0 + duty / capacity_rate
+    condensing = 35.0 + duty / (capacity_rate * (1.0 - math.exp(-ashp.UA_ou_rated / capacity_rate)))
     assert (
-        f"air enters the outdoor coil at 35 °C and leaves it at {leaving:.0f} °C; with an approach of "
-        f"{approach:.2f} K the refrigerant condenses at {leaving + approach:.0f} °C"
+        f"An 8 kW ASHP therefore has an outdoor coil of {ashp.UA_ou_rated:.0f} W/K for cooling. At its rating point "
+        f"air enters that coil at 35 °C and leaves it at {leaving:.0f} °C, and the refrigerant condenses at "
+        f"{condensing:.0f} °C."
+    ) in flat
+    solved = ashp.analyze_steady(8000.0, 35.0, 27.0)
+    assert solved["T_ref_cond_sat_v [°C]"] == pytest.approx(condensing, abs=0.2)
+    mean = duty / ashp.UA_ou_rated
+    assert mean == pytest.approx(duty / 8000.0 * ashp.LMTD_ou_cond_rated)
+    assert (
+        f"the outdoor coil above rejects {duty / 8000.0:.2f} W per watt of nameplate, at a mean difference of "
+        f"{mean:.1f} K."
     ) in flat
 
 
@@ -1050,7 +1121,7 @@ def test_defaults_figures_draw_the_packaged_archives() -> None:
 
     flat = _flat(DEFAULTS_PAGE)
 
-    # The leaving approach: the percentiles are those of the packaged archive, and the tick is the default.
+    # The leaving approach: the percentiles are those of the packaged archive, and the tick is the median.
     data = _figure("hx-approach")
     assert len(data["rows"]) == len(HX_STRATA_ROWS)
     bars = [(row["segments"][0]["from"], row["marks"][0]["at"], row["segments"][0]["to"]) for row in data["rows"]]
@@ -1067,7 +1138,7 @@ def test_defaults_figures_draw_the_packaged_archives() -> None:
     assert (
         f"Over all {len(plain)} points of condensing outdoor coils the plain median is {plain.median():.2f} K" in flat
     )
-    assert f"with each line counted once it is {_approach(outdoor)}, and that is the default" in flat
+    assert f"with each line counted once it is {_approach(outdoor)}, and that is the one the default came from" in flat
     low, _, high = _hx_entry(outdoor)["band_p10_p50_p90"]["leave_K"]
     assert f"condense about {high - low:.0f} K apart" in flat
 
@@ -1284,19 +1355,21 @@ def test_scope_page_states_the_high_lift_gate_as_the_results_have_it(points: pd.
     for size, (w55, w65) in by_unit.items():
         assert f"{w55} and {w65} % at {size}" in flat, (size, w55, w65)
     # Since the frost correction at the evaporating temperature (#280) the 16 kW machine is no longer
-    # under-predicted: "the 9 and 12 kW units below and the 16 kW one within 1 %".
+    # under-predicted, and with the rating-point LMTD defaults (#311) it runs above its catalogue at both points:
+    # "the 9 and 12 kW units below and the 16 kW one up to 1.1 % above".
     assert min(shortfalls["9 kW"] + shortfalls["12 kW"]) > 0
-    assert max(abs(s) for s in shortfalls["16 kW"]) < 1.0
+    assert max(shortfalls["16 kW"]) < 0
+    above = -min(shortfalls["16 kW"])
     deepest = max(max(s) for s in shortfalls.values())
     assert deepest == max(shortfalls["9 kW"])
     assert (
-        f"a machine with injection runs from {deepest:.0f} % below its catalogue (9 kW) to within 1 % of it "
+        f"a machine with injection runs from {deepest:.0f} % below its catalogue (9 kW) to {above:.1f} % above it "
         "(16 kW) at these points"
     ) in flat
     refused = re.sub(r"\s+", " ", text[text.index("Refused: outside the models") :])
     assert (
         f"run up to {deepest:.0f} % below their catalogues at A−7/W55 and A−7/W65, the 9 and 12 kW units below "
-        "and the 16 kW one within 1 %"
+        f"and the 16 kW one up to {above:.1f} % above"
     ) in refused
 
     ashpb = points[_ashpb(points)]
@@ -1742,12 +1815,12 @@ def test_an_explicit_displacement_is_rated_as_given() -> None:
     per_W = 42.0e-6 / 9000.0
     # Machine and the rated speed it gets with that displacement, to one decimal [rev/s].
     machines = (
-        (AirSourceHeatPump, 4000.0, "R32", "30.6"),
-        (AirSourceHeatPumpBoiler, 15000.0, "R290", "69.0"),
-        (GroundSourceHeatPump, 4000.0, "R32", "25.0"),
-        (GroundSourceHeatPumpBoiler, 8000.0, "R290", "79.7"),
-        (GroundSourceHeatPumpBoiler, 8000.0, "R134a", "109.7"),
-        (WaterSourceHeatPumpBoiler, 8000.0, "R290", "60.6"),
+        (AirSourceHeatPump, 4000.0, "R32", "30.9"),
+        (AirSourceHeatPumpBoiler, 15000.0, "R290", "68.6"),
+        (GroundSourceHeatPump, 4000.0, "R32", "25.6"),
+        (GroundSourceHeatPumpBoiler, 8000.0, "R290", "79.8"),
+        (GroundSourceHeatPumpBoiler, 8000.0, "R134a", "110.0"),
+        (WaterSourceHeatPumpBoiler, 8000.0, "R290", "60.7"),
     )
     n_low, n_high = DOMAIN.rps_range
     below, above, unbuildable = [], [], []
@@ -1834,30 +1907,30 @@ def test_defaults_trend_verdict_prose_matches_the_study() -> None:
         assert len(frozen) == 30 and bool(frozen.C3_gradient.all())
         assert frozen.index.equals(shipped.set_index(key).sort_index().index)
 
-    # Level: since the frost correction at the evaporating temperature (#280) nineteen runs pass, and every miss
-    # is point B below the certified p10.
+    # Level: with the frost correction at the evaporating temperature (#280) and the rating-point LMTD defaults
+    # (#311) twenty runs pass, and every miss is point B below the certified p10.
     flags = outside("defaults")
     inside = (flags == 0).all(axis=1)
-    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 19
-    assert "**The level passes in nineteen of the thirty runs.** Nineteen runs have all four points inside" in flat
+    assert int(inside.sum()) == int(shipped.C2_level.sum()) == 20
+    assert "**The level passes in twenty of the thirty runs.** Twenty runs have all four points inside" in flat
     missed = ~inside
     assert ((flags.drop(columns="B") == 0).all(axis=None)) and (flags.B <= 0).all()
     assert (missed == (flags.B < 0)).all()
     low_missed, medium_missed = by_application(missed)
-    assert (low_missed, medium_missed) == (8, 3)
+    assert (low_missed, medium_missed) == (7, 3)
     assert (
-        "In the other eleven, eight of the low-temperature application and three of the medium-temperature one, "
+        "In the other ten, seven of the low-temperature application and three of the medium-temperature one, "
         "point B is below the 10th percentile; no other point of any run is outside the band"
     ) in flat
     by_refrigerant = missed.groupby(level=["refrigerant", "application"]).sum()
     assert by_refrigerant[("R410A", "low")] == by_refrigerant[("R410A", "medium")] == 3
     assert by_refrigerant[("R290", "low")] == by_refrigerant[("R290", "medium")] == 0
-    assert (by_refrigerant[("R32", "low")], by_refrigerant[("R32", "medium")]) == (5, 0)
+    assert (by_refrigerant[("R32", "low")], by_refrigerant[("R32", "medium")]) == (4, 0)
     runs = missed.groupby(level=["refrigerant", "application"]).size()
-    assert runs[("R32", "low")] == runs[("R32", "medium")] == 9  # "five of the nine"
+    assert runs[("R32", "low")] == runs[("R32", "medium")] == 9  # "four of the nine"
     assert (
         "The R410A runs miss in both applications, all six of them, and the R290 runs in neither; the R32 runs "
-        "miss in five of the nine low-temperature runs and in none of the medium-temperature ones"
+        "miss in four of the nine low-temperature runs and in none of the medium-temperature ones"
     ) in flat
 
     def percentiles(frame: pd.DataFrame, application: str) -> str:
@@ -2014,7 +2087,7 @@ def test_defaults_frost_paragraph_is_what_the_models_return() -> None:
     flags = _defaults_outside_band(without)
     above_a = _defaults_count(flags.A > 0)
     passing = int((flags == 0).all(axis=1).sum())
-    # A run that fails fails at point A (one medium-temperature run also at B), never below the p10.
+    # A run that fails fails at point A (the two medium-temperature ones also at B), never below the p10.
     assert passing + above_a[0] + above_a[1] == 30 and not (flags < 0).to_numpy().any()
     assert (
         f"{_NUMBER_WORDS[above_a[0]]} of the 15 low-temperature runs and {_NUMBER_WORDS[above_a[1]]} of the 15 "

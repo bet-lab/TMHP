@@ -458,7 +458,24 @@ def test_a_row_lost_on_the_way_stays_out_of_the_fit() -> None:
     assert cal.passes == (1.0, 2.2, 2.0) and cal.k_ov == 2.0
     assert cal.excluded == [{"row": row, "k_ov": 2.2, "reason": "capacity_short"} for row in range(3)]
     assert cal.points["fitted"].tolist() == [False, False, False, True, True]
-    assert cal.points[["cop_default", "cop_cal"]].notna().all(axis=None)  # what the two models give is still listed
+    # what the two models give is still listed, and no part of the mean errors
+    assert cal.points[["cop_default", "cop_cal"]].notna().all(axis=None)
+    assert cal.points["error_cal"][:3].abs().min() > 0.01 > 1e-12 > cal.mean_abs_error["cal"]
+    assert cal.mean_abs_error["default"] == pytest.approx(cal.points["error_default"][3:].abs().mean())
+
+
+def test_a_fit_that_loses_rows_goes_on_from_a_value_solved_before_them() -> None:
+    """The three cold rows take the fit to 2.5, where they have no result; the warm row then asks for 1 again.
+
+    The COP at 2.5 is low by as much as the warm row's at 1 is high. From 1, this row alone asks for 1.25, its own
+    value, and there the fit to all four ends as well.
+    """
+    cold = (-15.0, -7.0, 2.0)
+    table = lines_catalogue((2.5, 2.5, 2.5, 1.25), T0=(*cold, 7.0))
+    high = 1.0 + errors_at(table, np.array([1.0]))[0, 3]
+    machine = Lines(highest=dict.fromkeys(cold, 2.0), factor=lambda k_ov: 1.0 / high if k_ov > 2.0 else 1.0)
+    cal = fit_lines(table, machine)
+    assert cal.passes == (1.0, 2.5, 1.25) and cal.k_ov == 1.25 == fit_lines(table.iloc[3:], machine).k_ov
 
 
 def test_a_left_out_row_names_the_first_value_without_a_result() -> None:
@@ -504,23 +521,30 @@ def test_a_factor_beyond_the_limits_warns() -> None:
     assert not fit_lines(lines_catalogue(2.9)).at_limit
 
 
-def test_a_machine_that_does_not_settle_ends_at_the_best_value_solved() -> None:
+@pytest.mark.parametrize(
+    ("low", "best"), [((0.95, 0.97), 1), ((0.97, 0.9), 0)], ids=["the second value", "the default maps"]
+)
+def test_a_machine_that_does_not_settle_ends_at_the_best_value_solved(low: tuple[float, float], best: int) -> None:
     """The fit stops when it asks for a value again, and takes the solved value with the smallest mean error.
 
-    The COP is 5 % low at the first value solved, 3 % low at the second and as the formula at the third, from which the
-    fit asks for the first again. The second is the one closest to the catalogue.
+    The COP is the formula's times ``low`` at the first two values solved and as the formula at the third, from which
+    the fit asks for the first again. That one, the default maps, can be the closest to the catalogue.
     """
     asked: list[float] = []
 
     def unsettled(k_ov: float) -> float:
+        """What multiplies the COP at ``k_ov``, by its place among the values asked for."""
         if k_ov not in asked:
             asked.append(k_ov)
-        return {0: 0.95, 1: 0.97}.get(asked.index(k_ov), 1.0)
+        return dict(enumerate(low)).get(asked.index(k_ov), 1.0)
 
-    cal = fit_lines(lines_catalogue(1.0), Lines(factor=unsettled))
-    first, second, third = cal.passes
-    assert first == 1.0 and second < third < first and cal.k_ov == second
-    assert cal.mean_abs_error["cal"] < 0.03 < cal.mean_abs_error["default"]
+    table = lines_catalogue(1.0)
+    cal = fit_lines(table, Lines(factor=unsettled))
+    assert cal.passes == tuple(asked[:3])  # the fits without a row ask for more
+    at = errors_at(table, np.array(cal.passes))
+    errors = np.abs(np.reshape((*low, 1.0), (3, 1)) * (1.0 + at) - 1.0).mean(axis=1)
+    assert cal.k_ov == cal.passes[best] and errors.argmin() == best
+    assert cal.mean_abs_error["cal"] == pytest.approx(errors[best])
 
 
 def test_mean_errors_are_those_of_the_fitted_rows() -> None:

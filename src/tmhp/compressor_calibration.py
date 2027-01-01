@@ -50,7 +50,8 @@ The fit
        in steps of 0.001, and take the ``k_ov`` with the smallest mean absolute
        COP error (MAPE), the mean of ``abs(COP_model / COP_catalogue - 1)``.
     3. Solve every row with the full cycle at this ``k_ov`` and repeat 2 from
-       these cycles, until it gives a ``k_ov`` that has been solved.
+       these cycles, until it gives a ``k_ov`` that has been solved and no row
+       has been left out since.
 
     The result is the ``k_ov`` solved with the smallest MAPE. So the fit never
     raises the MAPE of its rows above that of the default maps, and every
@@ -522,15 +523,15 @@ def _calibrate(
 
     def fit(used: list[int]) -> tuple[float, list[float], list[int]]:
         """Fit the rows ``used``: the ``k_ov`` (NaN if no row is left), the values solved and the rows left."""
-        passes: list[float] = []
+        rows_at: dict[float, int] = {}  # the values solved, in order, and the number of rows last fitted from each
         k_ov = 1.0
-        while k_ov not in passes:  # the fit chooses from a finite number of values, so one comes again
-            passes.append(k_ov)
+        while rows_at.get(k_ov) != len(used):  # the same number is the same rows: they would ask for the same again
             used = [i for i in used if solve(k_ov)[i].feasible]
+            rows_at[k_ov] = len(used)
             if not used:
-                return math.nan, passes, used
+                return math.nan, list(rows_at), used
             k_ov = float(_K_OV[mean_error(used, k_ov, _K_OV).argmin()])
-        return min(passes, key=lambda k: mean_error(used, k, k)[0]), passes, used
+        return min(rows_at, key=lambda k: mean_error(used, k, k)[0]), list(rows_at), used
 
     k_ov, passes, used = fit(list(range(len(rows))))
     excluded = _without_result({k: solved[k] for k in passes}, len(rows))

@@ -125,7 +125,8 @@ How the factor is found
    steps of 0.001. Take the ``k_ov`` with the smallest mean absolute COP error, the
    mean of ``abs(COP_model / COP_catalogue - 1)`` over the rows.
 #. Solve every row with the full cycle at this ``k_ov`` and go back to 2 with these
-   cycles, until it gives a ``k_ov`` that has been solved.
+   cycles, until it gives a ``k_ov`` that has been solved and no row has been left
+   out since.
 
 The result is the solved ``k_ov`` with the smallest mean absolute error. So the fit
 never ends with a larger one than the default maps, and every COP it reports is of a

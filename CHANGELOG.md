@@ -44,32 +44,33 @@ The measurements behind a change are in its issue or pull request, not here.
 ### Changed
 
 - **Breaking:** the suction is dry at the set superheat by default in every
-  model ([#357](https://github.com/bet-lab/TMHP/issues/357)). `x_suction_min`,
-  which was 0.9 and let the superheat fall and the suction turn wet to hold the
-  discharge temperature, defaults to 1.0 for every refrigerant, and 1.0,
-  `"auto"` and `None` leave the suction dry. A point whose discharge is above
-  `T_dis_max` then runs at a smaller duty
+  model ([#357](https://github.com/bet-lab/TMHP/issues/357), merged
+  2027-01-01). `x_suction_min`, which was 0.9 and let the superheat fall and
+  the suction turn wet to hold the discharge temperature, defaults to 1.0 for
+  every refrigerant, and 1.0, `"auto"` and `None` leave the suction dry. A
+  point whose discharge is above `T_dis_max` then runs at a smaller duty
   (`capacity_binding="discharge_temperature"`) or is off with
   `failure_reason="discharge_temp_above_max"`. R717 and R32 boilers lose most.
   Asked for 15 kW, a 15 kW R717 unit is off against a 45 °C tank at 0 °C
   outdoor, where it ran, and an R32 unit delivers 7.4 kW against a 55 °C tank
-  at −7 °C. R410A boilers deliver less at the coldest hot-water points
-  (11.5 kW against a 55 °C tank at −15 °C). `x_suction_min=0.9` restores the
-  former control. `x_suction_min=1` used to lower the superheat only; it now
-  switches the control off.
+  at −7 °C. R410A boilers deliver less at the coldest hot-water points (11.5 kW
+  against a 55 °C tank at −15 °C). `x_suction_min=0.9` restores the former
+  control. `x_suction_min=1` used to lower the superheat only; it now switches
+  the control off.
 - **Breaking:** the result key `x_ref_cmp_in [-]`, the vapour quality at the
   compressor suction, is `quality_ref_cmp_in [-]` in every model
-  ([#357](https://github.com/bet-lab/TMHP/issues/357)). The old name read like
-  the specific exergy `x_ref_cmp_in [J/kg]` and is not kept as an alias.
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01). The
+  old name read like the specific exergy `x_ref_cmp_in [J/kg]` and is not kept
+  as an alias.
 - `dT_superheat` defaults to 5 K in every model; ASHP and GSHPB had 3 K
-  ([#357](https://github.com/bet-lab/TMHP/issues/357)). `dT_superheat=3` gives
-  the former value.
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01).
+  `dT_superheat=3` gives the former value.
 - A boiler request that no smaller duty can meet either is off with
   `failure_reason="discharge_temp_above_max"` where the discharge temperature
-  refuses the smallest duty tried, whatever limit the request itself met
-  first, as it was for `"condensing_temp_above_max"`
-  ([#357](https://github.com/bet-lab/TMHP/issues/357)). Heat and power are
-  unchanged.
+  refuses the smallest duty tried, whatever limit the request itself met first,
+  as it was for `"condensing_temp_above_max"`
+  ([#357](https://github.com/bet-lab/TMHP/issues/357), merged 2027-01-01). Heat
+  and power are unchanged.
 - The default heat-exchanger conductance is `hp_capacity` over one rating-point
   LMTD per exchanger kind and refrigerant role, instead of following from a
   leaving-end approach temperature at the rated flow
@@ -137,11 +138,12 @@ The measurements behind a change are in its issue or pull request, not here.
 
 - `X_SUCTION_MIN`, `X_SUCTION_MIN_DEFAULT` and `default_x_suction_min` of
   `tmhp.compressor_envelope`: the default of `x_suction_min` is the same for
-  every refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357)).
+  every refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357), merged
+  2027-01-01).
 - `discharge_controlled` of `tmhp.compressor_envelope`: the decorator
   `envelope_checked` takes its place, and `resolve_x_suction_min` no longer
-  takes the refrigerant
-  ([#357](https://github.com/bet-lab/TMHP/issues/357)).
+  takes the refrigerant ([#357](https://github.com/bet-lab/TMHP/issues/357),
+  merged 2027-01-01).
 
 ### Fixed
 

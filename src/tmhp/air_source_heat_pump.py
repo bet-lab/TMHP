@@ -4864,8 +4864,11 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         more than the ceiling is searched to (:attr:`_CEILING_REL_TOL`): the
         coil duties that an ordinary search misses just under the ceiling all
         give the ceiling's row (:meth:`_capacity_limited_operating_point`),
-        and this search ends on two of them. Otherwise the answer is the trial that comes
-        closest to the request from below, so that what is missing shows as
+        and this search ends on two of them. A row at a limit below the
+        ceiling is marked ``"max"`` too and is not taken for it: the coil duty
+        of the trial is compared with :meth:`max_capacity`. Otherwise the
+        answer is the trial that comes closest to the request from below, so
+        that what is missing shows as
         ``Q_unmet [W]``; where every trial delivers more than the request,
         the one that delivers least. This is where the total-basis rows of
         neighbouring duties are not neighbours themselves -- a unit with its
@@ -5050,6 +5053,13 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
                 if t[2].get("capacity_clamped") == CAPACITY_CLAMPED_MAX
                 and t[1] * (1.0 - self._CEILING_REL_TOL) <= request <= t[1]
             ]
+            if at_ceiling:
+                # A limit below the ceiling marks its row "max" too: the ceiling's rows are at the ceiling's duty.
+                mode = "cooling" if sign > 0 else "heating"
+                top = self.max_capacity(T0, T_a_room, mode=mode, RH_out=RH_out, RH_room=RH_room)["Q_max [W]"]
+                at_ceiling = [
+                    t for t in at_ceiling if abs(float(t[2]["Q_ref_iu [W]"])) >= top * (1.0 - self._CEILING_REL_TOL)
+                ]
             below = [t for t in trials if t[1] < request]
             if below and not at_ceiling:
                 _, sensible, result = max(below, key=lambda t: t[1])

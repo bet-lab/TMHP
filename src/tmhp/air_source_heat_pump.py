@@ -2383,8 +2383,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             if float(again.fun) < float(result.fun):
                 result = again
         # At the lowest speed the request is met along a line the simplex
-        # contracts against: 25 % above the least input for a default 7 kW
-        # R32 unit, 1226 W at -4/23 degC. The line is solved.
+        # contracts against: 13 % above the least input for a default 7 kW
+        # R32 unit, 1265 W at -4/24 degC. The line is solved.
         ended = _state(result.x)
         held = controlled_at_lowest_speed(result.x)
         if (

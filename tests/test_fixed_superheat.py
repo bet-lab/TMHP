@@ -9,7 +9,8 @@ models and the rated state:
 
 * where the smallest approach binds, the row runs there with the whole
   superheat, and its energy balance closes on what the cycle takes;
-* where it does not, the row is the one of before (values of e5e08b20);
+* where it does not, the row is the one of the rule before (an evaporator at
+  any approach);
 * the subcooling still follows the condenser: at most the approach less
   ``dT_hx_min``;
 * a superheat no approach of the search admits is refused at construction;
@@ -42,6 +43,8 @@ from tmhp._superheat import (
 from tmhp.air_properties import air_density, air_heat_capacity_rate
 from tmhp.constants import c_w, rho_w
 from tmhp.heat_exchanger import calc_HX_perf_for_target_heat
+
+from ._compressor_double import CompressorDouble, build
 
 MODELS: dict[str, Any] = {
     "ASHPB": tmhp.AirSourceHeatPumpBoiler,
@@ -104,17 +107,19 @@ def test_part_load_runs_at_the_smallest_approach_with_the_whole_superheat(machin
     assert taken == pytest.approx(duty + row["Q_cmp_loss [W]"] - row["E_cmp [W]"], rel=1e-6)
 
 
-#: (call, duty, system COP and evaporating temperature [°C] at e5e08b20): the approach is above the smallest one.
+#: (call, duty, system COP and evaporating temperature [°C] of the rule before #373, which let an evaporator run at
+#: any approach): the approach is above the smallest one. Taken at e5e08b20, and again with that rule
+#: (``_evaporator_floor = ANY_APPROACH``) on the ten-constant maps (#442).
 UNBOUND = [
-    ("ASHPB", 15000.0, 3.4770130847629654, 1.0639363539895612),
-    ("GSHPB", 8000.0, 2.8413070535090537, -1.089380978828217),
-    ("WSHPB", 8000.0, 3.1897887303139134, 3.611938408805372),
-    ("ASHP heating", 4000.0, 4.636129243371626, 0.7599950158008824),
-    ("ASHP cooling", 1200.0, 4.099997817878032, 8.834594532592291),
-    ("ASHP cooling", 4000.0, 3.8892751155802006, 10.66521811149812),
-    ("GSHP heating", 4000.0, 5.543668020018497, 8.555290497927615),
-    ("GSHP cooling", 1500.0, 5.383481088976724, 7.502605230736265),
-    ("GSHP cooling", 4000.0, 6.955981288750047, 9.789403387889251),
+    ("ASHPB", 15000.0, 3.4961079060447218, 0.9962869330976218),
+    ("GSHPB", 8000.0, 2.847941206939298, -1.09488593733397),
+    ("WSHPB", 8000.0, 3.1759010118964146, 3.6231239588793756),
+    ("ASHP heating", 4000.0, 5.034955168351493, 0.534642494699483),
+    ("ASHP cooling", 1200.0, 3.3274717658173487, 8.660607246963309),
+    ("ASHP cooling", 4000.0, 4.185899262565079, 10.665338807610794),
+    ("GSHP heating", 4000.0, 5.913472991923777, 8.46682107434276),
+    ("GSHP cooling", 1500.0, 5.023527428246546, 5.285609501726526),
+    ("GSHP cooling", 4000.0, 7.672400305043662, 9.70832556880248),
 ]
 
 
@@ -130,7 +135,7 @@ def test_a_point_above_the_smallest_approach_is_the_one_of_before(machines, name
 
 @pytest.mark.parametrize(
     ("name", "duty"),
-    [("ASHPB", 4000.0), ("GSHPB", 4000.0), ("WSHPB", 4000.0), ("ASHP heating", 1200.0), ("GSHP heating", 2000.0)],
+    [("ASHPB", 4500.0), ("GSHPB", 4000.0), ("WSHPB", 4000.0), ("ASHP heating", 1300.0), ("GSHP heating", 2000.0)],
 )
 def test_the_subcooling_is_at_most_what_the_condenser_approach_admits(name, duty):
     family = CALLS[name][0]
@@ -202,9 +207,16 @@ def test_a_narrow_approach_range_is_refused_too():
         _quiet(tmhp.GroundSourceHeatPump, indoor_approach_max_K=5.0)
 
 
+#: A compressor whose overall efficiency falls towards small pressure ratios, and not towards low speed as that of the
+#: default maps does. On it the lowest speed delivers one request in two ranges of the approaches, or at two condensing
+#: temperatures. Most of these requests lie within a few watts of the least heat of a unit, so they would also move with
+#: the default maps.
+LOW_LIFT_COMPRESSOR = CompressorDouble(eta_v=0.88, eta_ov=lambda PR, rps: 0.6 - 0.45 / PR**2, f_loss=0.15)
+
+
 @pytest.mark.parametrize(("ref", "duty", "T0"), [("R32", 3700.0, 6.0), ("R290", 3700.0, 12.0)])
 def test_the_air_source_search_does_not_stall_beside_the_smallest_approach(monkeypatch, ref, duty, T0):
-    """Without a second look, the simplex stopped 0.3 K of evaporator approach above the least input here."""
+    """Without a second look, the simplex stopped 0.1 and 0.2 K of evaporator approach above the least input here."""
     searched: dict[str, Any] = {}
 
     def recorded(objective, x0, **kwargs):
@@ -220,38 +232,42 @@ def test_the_air_source_search_does_not_stall_beside_the_smallest_approach(monke
 
 
 @pytest.mark.parametrize(
-    ("unit", "duty", "T0", "T_room"),
+    ("unit", "compressor", "duty", "T0", "T_room"),
     [
-        (dict(ref="R32", hp_capacity=7000.0), -1226.0, -4.0, 23.0),
-        (dict(ref="R32", hp_capacity=4000.0), -764.0, -1.0, 20.0),
-        (dict(ref="R410A", hp_capacity=2500.0), -303.0, -18.0, 21.0),
-        (dict(ref="R290", hp_capacity=7000.0, dT_superheat=8.0, rps_min=25.0), -1550.0, -9.0, 22.0),
-        (dict(ref="R32", hp_capacity=2500.0), 750.0, 22.0, 27.0),
-        (dict(ref="R290", hp_capacity=7000.0), 1750.0, 32.0, 27.0),
-        (dict(ref="R410A", hp_capacity=7000.0), 1610.0, 34.0, 27.0),
+        (dict(ref="R32", hp_capacity=7000.0), None, -1265.0, -4.0, 24.0),
+        (dict(ref="R32", hp_capacity=4000.0), None, -776.0, -2.0, 22.0),
+        (dict(ref="R32", hp_capacity=4000.0), None, -824.0, 1.0, 25.0),
+        (dict(ref="R410A", hp_capacity=2500.0), None, -510.0, -2.0, 22.0),
+        (dict(ref="R410A", hp_capacity=2500.0), LOW_LIFT_COMPRESSOR, -240.0, -25.0, 21.0),
+        (dict(ref="R290", hp_capacity=7000.0, dT_superheat=8.0, rps_min=25.0), None, -1968.0, -2.0, 25.0),
+        (dict(ref="R32", hp_capacity=2500.0), None, 700.0, 20.0, 25.0),
+        (dict(ref="R290", hp_capacity=7000.0), None, 1603.0, 23.0, 26.0),
+        (dict(ref="R410A", hp_capacity=7000.0), None, 1596.0, 23.0, 26.0),
     ],
 )
-def test_the_air_source_search_does_not_stall_at_the_lowest_speed(monkeypatch, unit, duty, T0, T_room):
+def test_the_air_source_search_does_not_stall_at_the_lowest_speed(monkeypatch, unit, compressor, duty, T0, T_room):
     """No pair of approaches on a grid delivers the request with less input than the search finds.
 
     The approaches at which the lowest speed delivers a request form a line. The simplex contracted against the side
-    where the compressor delivers more, 14 to 25 % above the least input along the line in five of these cases. In the
-    one at -18 °C the least input is where the line leaves the smallest evaporator approach. In the one at -9 °C the
-    simplex went flat at the largest condenser approach, 1.4 % above the lowest speed and 8 % above the least input.
+    where the compressor delivers more, 2 to 16 % above the least input along the line, and at 1 °C it found no pair
+    that runs. In the case at -25 °C the least input is where the line leaves the smallest evaporator approach.
     """
     least: list[float] = []
 
     def after_a_grid(objective, x0, **kwargs):
         # Evaluated within the solve, whose heating duty is that of the frosting cycle.
         if not least:
-            smallest = kwargs["bounds"][0][0]
+            smallest, largest = kwargs["bounds"][0]
             edge = [(smallest, 1.0 + 0.1 * i) for i in range(291)]
-            inside = [(smallest + 0.1 * i, dT) for i in range(1, 215) for dT in (3.0, 5.0, 7.0, 11.0)]
+            inside = [(smallest + 0.1 * i, dT) for i in range(1, int(10 * (largest - smallest))) for dT in range(3, 14)]
             least.append(min(objective(x) for x in edge + inside))
         return minimize(objective, x0=x0, **kwargs)
 
     monkeypatch.setattr(air_source_heat_pump, "minimize", after_a_grid)
-    model = _quiet(tmhp.AirSourceHeatPump, **unit)
+    if compressor is None:
+        model = _quiet(tmhp.AirSourceHeatPump, **unit)
+    else:
+        model = _quiet(build, tmhp.AirSourceHeatPump, compressor, **unit)
     row = _quiet(model.analyze_steady, duty, T0, T_room)
     assert row["hp_is_on"] and row["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=1e-3)
     assert row["E_tot [W]"] < least[0] + 0.1
@@ -260,15 +276,16 @@ def test_the_air_source_search_does_not_stall_at_the_lowest_speed(monkeypatch, u
 @pytest.mark.parametrize(
     ("unit", "duty", "T0", "T_room", "pair"),
     [
-        (dict(ref="R32", hp_capacity=4000.0, dT_superheat=3.0, rps_min=10.0), -421.5, -11.0, 20.0, (3.62, 2.4)),
-        (dict(ref="R32", hp_capacity=2500.0, rps_min=20.0), -477.0, -12.0, 21.0, (5.74, 4.0)),
+        (dict(ref="R32", hp_capacity=4000.0, dT_superheat=3.0, rps_min=10.0), -419.5, -11.0, 20.0, (3.61, 2.6)),
+        (dict(ref="R32", hp_capacity=2500.0, rps_min=20.0), -471.0, -12.0, 21.0, (5.71, 4.3)),
     ],
 )
 def test_the_air_source_search_finds_both_parts_of_the_line(monkeypatch, unit, duty, T0, T_room, pair):
-    """Near the least heat of a unit, two ranges of the condenser approach deliver the request at the lowest speed.
+    """Near the least heat of a unit, two ranges of the condenser approach can deliver the request at the lowest speed.
 
-    The one that begins at the largest airflow of the condenser is 0.5 and 1.6 K wide here, and ``pair`` lies in it.
-    The search ended in the other one, with 14 and 23 % more input.
+    The one that begins at the largest airflow of the condenser is 0.8 and 1.6 K wide here, and ``pair`` lies in it.
+    The first unit has only this one, and the search found no pair that runs. At the second unit it ended in the other
+    range, with 16 % more input.
     """
     inside: list[float] = []
 
@@ -277,21 +294,22 @@ def test_the_air_source_search_finds_both_parts_of_the_line(monkeypatch, unit, d
         return minimize(objective, x0=x0, **kwargs)
 
     monkeypatch.setattr(air_source_heat_pump, "minimize", after_the_pair)
-    row = _quiet(_quiet(tmhp.AirSourceHeatPump, **unit).analyze_steady, duty, T0, T_room)
+    model = _quiet(build, tmhp.AirSourceHeatPump, LOW_LIFT_COMPRESSOR, **unit)
+    row = _quiet(model.analyze_steady, duty, T0, T_room)
     assert inside[-1] < 1000.0  # the pair runs
     assert row["hp_is_on"] and row["E_tot [W]"] < inside[-1] + 0.1
 
 
 @pytest.mark.parametrize(
     ("T0", "T_room", "duties", "too_small"),
-    [(-30.0, 20.0, (352.5, 355.0, 360.0, 371.0, 400.0), 351.0), (-25.0, 25.0, (394.5, 400.0, 420.0, 440.0), 393.5)],
+    [(-30.0, 28.0, (314.0, 317.0, 320.0, 330.0, 340.0), 311.5), (-32.0, 24.0, (277.0, 280.0, 290.0, 300.0), 273.0)],
 )
 def test_the_control_on_a_small_request_leaves_the_superheat_the_approach_admits(T0, T_room, duties, too_small):
     """The control opens approaches below 5.5 K, down to the one whose full superheat discharges at ``T_dis_max``.
 
     These requests are so small that the evaporator has area to spare at all of them, so they run at that one. At
-    its lowest speed the compressor also delivers some of them (355 and 371 W here) at a higher condensing
-    temperature, where the control holds the limit with a wet suction and up to about 10 % more input.
+    its lowest speed the compressor also delivers 317 W at a higher condensing temperature, where the control holds the
+    limit with a wet suction and 8 % more input.
     """
     model = _quiet(tmhp.AirSourceHeatPump, ref="R32", x_suction_min=0.9)
     for duty in duties:
@@ -308,11 +326,11 @@ def test_the_control_on_a_small_request_leaves_the_superheat_the_approach_admits
 
 
 def test_the_control_takes_the_dry_state_of_the_lowest_speed_where_there_is_one():
-    """1 kW from a 4 kW unit, R32 held at 72 °C: the ground heat exchanger carries it at an approach of 1.7 K.
+    """1.05 kW from a 4 kW unit, R32 held at 77 °C: the ground heat exchanger carries it at an approach of 1.8 K.
 
     The compressor turns at its lowest speed there, and the suction is wet. In a room of 20 °C the control does not act
-    at 3.3 K, so the unit runs just above, where the full superheat discharges at 72 °C, for 15 % less input. In one of
-    28 °C the discharge is above 72 °C even with saturated vapour, at every approach, and the state at 1.7 K is the only
+    at 3.2 K, so the unit runs just above, where the full superheat discharges at 77 °C, for 14 % less input. In one of
+    28 °C the discharge is above 77 °C even with saturated vapour, at every approach, and the state at 1.8 K is the only
     one: at a larger approach the wet refrigerant would leave part of the evaporator unused.
     """
     model = _quiet(
@@ -323,16 +341,16 @@ def test_the_control_takes_the_dry_state_of_the_lowest_speed_where_there_is_one(
         N_2=1,
         H_b=100.0,
         x_suction_min=0.9,
-        T_dis_max=72.0,
+        T_dis_max=77.0,
     )
-    dry, wet = (_quiet(model.analyze_steady, -1000.0, -10.0, T_room, T_bhe_wall=-2.0) for T_room in (20.0, 28.0))
+    dry, wet = (_quiet(model.analyze_steady, -1050.0, -10.0, T_room, T_bhe_wall=-2.0) for T_room in (20.0, 28.0))
     for row in (dry, wet):
         assert row["failure_reason"] == "none" and row["discharge_control"] is True
-        assert row["T_ref_cmp_out [°C]"] == pytest.approx(72.0, abs=0.01)
+        assert row["T_ref_cmp_out [°C]"] == pytest.approx(77.0, abs=0.01)
     assert dry["dT_ref_superheat [K]"] == pytest.approx(dry["ground_approach [K]"] - model.dT_hx_min, abs=0.15)
-    assert dry["dT_ref_superheat [K]"] > 2.5 and dry["E_tot [W]"] == pytest.approx(296.1, abs=1.0)
+    assert dry["dT_ref_superheat [K]"] > 2.5 and dry["E_tot [W]"] == pytest.approx(333.0, abs=1.0)
     assert wet["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=1e-3)
-    assert wet["quality_ref_cmp_in [-]"] < 0.96 and wet["E_tot [W]"] == pytest.approx(346.8, abs=1.0)
+    assert wet["quality_ref_cmp_in [-]"] < 0.96 and wet["E_tot [W]"] == pytest.approx(387.5, abs=1.0)
     # No area to spare: the exchanger carries exactly what the cycle takes.
     assert abs(wet["source_hx_residual [W]"]) < 1.0
 
@@ -340,8 +358,20 @@ def test_the_control_takes_the_dry_state_of_the_lowest_speed_where_there_is_one(
 @pytest.mark.parametrize(
     ("options", "duty", "T0", "T_room", "step"),
     [
-        (dict(ref="R290", T_dis_max=75.0), -237.5, -29.0, 23.0, 0.5),
-        (dict(ref="R410A", T_dis_max=99.0, rps_min=20.0), 618.0, 51.0, 20.0, 2.0),
+        (
+            dict(ref="R290", hp_capacity=4000.0, dT_superheat=8.0, rps_min=10.0, x_suction_min=0.93, T_dis_max=53.0),
+            -517.0,
+            2.3,
+            25.1,
+            2.0,
+        ),
+        (
+            dict(ref="R410A", hp_capacity=2500.0, rps_min=20.0, x_suction_min=0.9, T_dis_max=99.0),
+            607.0,
+            51.0,
+            20.0,
+            4.0,
+        ),
     ],
 )
 def test_the_control_takes_the_lower_condensing_temperature_of_the_lowest_speed(options, duty, T0, T_room, step):
@@ -349,9 +379,9 @@ def test_the_control_takes_the_lower_condensing_temperature_of_the_lowest_speed(
 
     At one approach the lowest speed delivers these requests at two condensing temperatures. The control acts on the
     higher one, which takes more input. Taken for the lower one, it left the heating unit off, and the cooling unit
-    with 19 % more input than for 2 W less or more.
+    with 21 % more input than for 4 W less or more.
     """
-    model = _quiet(tmhp.AirSourceHeatPump, hp_capacity=2500.0, x_suction_min=0.9, **options)
+    model = _quiet(build, tmhp.AirSourceHeatPump, LOW_LIFT_COMPRESSOR, **options)
     rows = [_quiet(model.analyze_steady, duty + change, T0, T_room) for change in (-step, 0.0, step)]
     assert [row["failure_reason"] for row in rows] == ["none"] * 3
     before, here, after = (row["E_tot [W]"] for row in rows)
@@ -360,15 +390,14 @@ def test_the_control_takes_the_lower_condensing_temperature_of_the_lowest_speed(
 
 @pytest.mark.parametrize(
     ("options", "duty"),
-    [(dict(x_suction_min=0.9, T_dis_max=75.0), -238.0), (dict(x_suction_min=0.91, T_dis_max=76.0), -235.0)],
+    [(dict(x_suction_min=0.9, T_dis_max=60.0), -222.0), (dict(x_suction_min=0.92, T_dis_max=60.0), -224.0)],
 )
 def test_the_control_finds_the_drier_state_where_the_wetter_one_takes_less_input(options, duty):
-    """With area to spare the wetter state of the lowest speed is no operating point, though its input is 1 to 2 % less.
+    """With area to spare the wetter state of the lowest speed is no operating point, though its input is up to 7 % less.
 
-    Taken for the answer of an approach, it hid the lower end: the first request ran with saturated vapour and 4 % more
-    input, and the unit was off at the second one.
+    Taken for the answer of an approach, it hid the lower end, and the unit was off at both requests.
     """
-    model = _quiet(tmhp.AirSourceHeatPump, ref="R290", hp_capacity=2500.0, **options)
+    model = _quiet(build, tmhp.AirSourceHeatPump, LOW_LIFT_COMPRESSOR, ref="R290", hp_capacity=2500.0, **options)
     row = _quiet(model.analyze_steady, duty, -29.0, 24.0)
     assert row["failure_reason"] == "none" and row["discharge_control"] is True
     assert row["cmp_rpm [rpm]"] / 60.0 == pytest.approx(model.rps_min, rel=1e-3)
@@ -381,35 +410,36 @@ def test_the_control_finds_the_drier_state_where_the_wetter_one_takes_less_input
     [
         (
             "ASHP",
-            dict(ref="R290", hp_capacity=4000.0, dT_superheat=8.0, rps_min=10.0, x_suction_min=0.93, T_dis_max=52.6),
+            dict(ref="R290", hp_capacity=4000.0, dT_superheat=8.0, rps_min=10.0, x_suction_min=0.93, T_dis_max=53.0),
             dict(T0=2.3, T_a_room=25.1),
-            511.0,
-            154.4,
+            523.0,
+            152.7,
         ),
         (
             "ASHP",
-            dict(ref="R410A", hp_capacity=7000.0, rps_min=10.0, x_suction_min=0.917, T_dis_max=59.6),
+            dict(ref="R410A", hp_capacity=7000.0, rps_min=10.0, x_suction_min=0.917, T_dis_max=59.0),
             dict(T0=-1.8, T_a_room=21.4),
-            919.0,
-            259.2,
+            929.0,
+            256.6,
         ),
         (
             "GSHP",
-            dict(ref="R290", hp_capacity=6000.0, dT_superheat=8.0, x_suction_min=0.87, T_dis_max=54.0),
-            dict(T0=0.0, T_a_room=30.0, T_bhe_wall=2.0),
-            1628.0,
-            518.7,
+            dict(ref="R410A", hp_capacity=7000.0, dT_superheat=8.0, x_suction_min=0.9, T_dis_max=58.6),
+            dict(T0=0.0, T_a_room=20.0, T_bhe_wall=5.0),
+            1956.0,
+            551.2,
         ),
     ],
 )
 def test_the_control_looks_again_where_it_finds_no_lower_end(family, options, where, duty, power):
     """Requests beside which 2 W less or more take the same input, within 0.3 %.
 
-    The wetter state passed for one of the interval, and the bisection went on below the lower end. The first unit was
-    off, the other two took 16 and 8 % more input.
+    The wetter state passed for one of the interval, and the bisection went on below the lower end. The first and the
+    last unit were off, and the other one took 7 % more input.
     """
     field = dict(N_1=2, N_2=1, H_b=100.0) if family == "GSHP" else {}
-    row = _quiet(_quiet(MODELS[family], **options, **field).analyze_steady, -duty, **where)
+    model = _quiet(build, MODELS[family], LOW_LIFT_COMPRESSOR, **options, **field)
+    row = _quiet(model.analyze_steady, -duty, **where)
     assert row["failure_reason"] == "none" and row["E_tot [W]"] == pytest.approx(power, rel=3e-3)
 
 

@@ -68,8 +68,8 @@ from ._boiler_results import (
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._model_lock import serialized, state_between_solves
 from ._operating_stop import (
+    FOUND_REASONS,
     SEARCHED_REASONS,
-    STOP_GRID_PER_K,
     STOP_REASON_OF_LIMIT,
     OperatingStop,
     extrapolated_stop,
@@ -2379,18 +2379,30 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         q_avg = calc_borefield_linear_load(Q_avg, self.n_boreholes, self.H_b)
         return float(self.Ts_K - float(preview(n, self.time, q_avg)))
 
-    def _source_drop_K(self, n: int, cycle: Mapping[str, Any], solved_for: float, runs_for: float) -> float:
+    def _source_drop_K(
+        self, n: int, cycle: Mapping[str, Any], solved_for: float, runs_for: float, as_first_resolved: bool
+    ) -> float:
         """How much colder [K] the loop's liquid is in step ``n`` if the compressor runs ``runs_for`` of it.
 
         Than at the part ``solved_for`` that ``cycle`` was solved for, at the extraction of ``cycle``: the wall of
         :meth:`_running_wall_K` moves, the drop from the wall to the liquid is that of the running extraction in
         both. 0 for a coupler without a preview, whose cycle reads the liquid of the step before.
+
+        0 also for a step no limit acts in: as its first events give it (``as_first_resolved``), with a cycle that
+        delivers the nameplate duty and whose liquid stays above its operating limit on the longer run. Only the
+        confirmation by the implicit tank balance can have changed its run time, and it keeps the source it was
+        solved for.
         """
         if getattr(self._ground_coupler, "preview_wall_temperature_rise", None) is None:
             return 0.0
         Q_run, Q_inj = float(cycle.get("Q_bhe [W]", 0.0)), float(self._ground_injection_W())
         before, after = (self._running_wall_K(n, Q_run - Q_inj, f * Q_run - Q_inj, f) for f in (solved_for, runs_for))
-        return before - after
+        drop = before - after
+        full_duty = not cycle.get("capacity_binding") and delivered_tank_heat(cycle) >= self.hp_capacity * (1.0 - 1e-9)
+        if as_first_resolved and full_duty:
+            coldest = float(cycle.get("T_bhe_f_in [°C]", math.nan))
+            return drop if coldest - drop < self.source_fluid.limit_C else 0.0
+        return drop
 
     def _solve_at_step_source(
         self,
@@ -3306,27 +3318,31 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         events first with the heat ``Q_first`` [W] (left out: ``hp_capacity``)
         and its cycle against the ground of a run of ``source_fraction`` of
         the step (left out: of its own run), and returns the run, its cycle
-        and the cut-outs the thermostat was given. It is first asked with the
-        condensing limit's own stop, ``cutout``. What
+        and the cut-outs the thermostat was given. What
         :func:`tmhp.dynamic_context.resolve_step_operation` does with the
         temperature of a mixed tank is done here with that of the water around
         the coil: the cycle condenses against it (:meth:`_nodal_sink_temperature`),
         so the hottest water a cycle runs for is the same whatever the tank's
         profile, the one a mixed tank would have
-        (:meth:`tmhp._operating_stop.OperatingStop.find`). A cycle that runs at
-        the run's mean is checked at the hottest water of the run, one refused
-        at the mean is looked for down to the coldest of the step. The step is
-        then resolved again with the coil's water stopped there and its
-        condensing level judged at the duty the cycle delivers, for the run
-        time the step gives (:func:`tmhp.dynamic_context.match_run_time`).
+        (:meth:`tmhp._operating_stop.OperatingStop.find`).
+
+        The step is first resolved with the condensing limit's own stop,
+        ``cutout``. A cycle that runs at the run's mean is checked at the
+        hottest water of the run and of the tank as the step leaves it
+        (:meth:`_coil_end`), one refused at the mean is looked for down to the
+        coldest water of the step. Where the hottest is refused the step is
+        resolved again with the coil's water stopped at the hottest that is
+        not. Each time a cycle that delivers less than the heat its events
+        were resolved with has them resolved again with its own
+        (``settled``). All of that is for the ground of one run time, and the
+        run time is the one that gives itself
+        (:func:`tmhp.dynamic_context.match_run_time`).
         """
         tank = self._tank
         assert tank is not None
-        self._coil_duty, self._coil_stop_reason, self._coil_start_cycle = float(self.hp_capacity), None, False
-        out = resolve(cutout)
-        cycle = out[1]
-        if cycle is None:
-            return out
+        stop = self._operating_stop
+        capacity = float(self.hp_capacity)
+        found_at: list[tuple[float, float]] = []  # (run time, stop [°C]) of the trials so far
 
         def refusal(T_C: float, fraction: float) -> str | None:
             stop.at_source(("run time", ctx.n, fraction))
@@ -3335,68 +3351,32 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         @functools.cache
         def T_cold() -> float:
             """Coldest water [°C] the coil could condense against in this step: at its start, or after a rest through it."""
-            ua, q = self._condenser_ua(), float(self.hp_capacity)
+            ua, q = self._condenser_ua(), capacity
             free = dict(T_makeup=cu.K2C(ctx.T_sup_w_K), T_amb=cu.K2C(self.T_sur_K))
             drawn = self._settle_draw(ctx, ctx.T_sup_w_K, dt_s, free)["dV_tank_w_out"]
             ends = (tank.T, tank.preview(dt_s, draw_flow=drawn, **free)["T"])
             return min(self._condensing_level(T, ua, q) for T in ends) - q / self.K_tank_hx
 
-        stop = self._operating_stop
-        T_solved, above, fraction = self._coil_solved
-        duty = delivered_tank_heat(cycle)
-        reason: str | None
-        if duty > 0.0:
-            T_runs, T_refused = T_solved, T_solved + above
-            if above <= 0.0 or self._coil_cap_C is not None or stop.clear(cycle, above):
-                return out
-            reason = refusal(T_refused, fraction)
-        else:
-            reason = limit_behind(cycle)
-            if reason not in SEARCHED_REASONS:
-                return out
-            T_runs, T_refused = T_cold(), T_solved
-            if T_runs >= T_refused or refusal(T_runs, fraction) is not None:
-                return self._nodal_start_cycle(out, reason, lambda: resolve(cutout))
-        if reason is None or reason not in SEARCHED_REASONS:
-            return out
-
-        known = (T_runs, T_refused, reason)
-        T_top = (T_WATER_BOIL_C if cutout is None else min(T_WATER_BOIL_C, cutout)) - 1.0 / STOP_GRID_PER_K
-        found_at: list[tuple[float, float]] = []  # (run time, stop [°C]) of the trials so far
-
-        def solved_for(f: float) -> SourceTrial:
-            """The step with the ground of a run of ``f`` of it, its coil's water stopped where no duty runs there."""
-            nonlocal duty
-            stop.at_source(("run time", ctx.n, f))
-            first = f == fraction
-            low, high, why_high = known if first else (T_cold(), T_top, None)
-            near = None if first else extrapolated_stop(found_at, f)
-            found = stop.find(lambda T: refusal(T, f), low, high, why_high, near)
-            stop_C, limit = (cutout, None) if found is None else found
-            if (first and limit is None) or (limit is not None and limit not in STOP_REASON_OF_LIMIT):
-                return SourceTrial(0.0, None, None)
-            if limit is not None:
-                assert stop_C is not None
-                if not first and stop_C <= T_cold() and refusal(T_cold(), f) is not None:
-                    return SourceTrial(0.0, None, None)
-                found_at.append((f, stop_C))
-            self._coil_stop_reason = None if limit is None else STOP_REASON_OF_LIMIT[limit]
-            if duty <= 0.0:
-                duty = delivered_tank_heat(self._solve_cycle_at(ctx, T_runs if stop_C is None else stop_C, f))
-            more: tuple[float, float] | None = None  # (duty the level was judged at, what the cycle has above it) ...
+        def settled(
+            stop_C: float | None, Q_first: float, fraction: float | None
+        ) -> tuple[InStepRun, dict | None, float, float]:
+            """The step stopped at ``stop_C`` whose events are resolved with the duty its cycle delivers."""
+            duty = Q_first
+            more: tuple[float, float] | None = None  # (duty the events were given, what the cycle has above it) ...
             less: tuple[float, float] | None = None  # ... and one the cycle falls short of
             missed = math.inf
             for _ in range(NODAL_STOP_PASSES):
-                self._coil_duty = duty or float(self.hp_capacity)
-                out = resolve(stop_C, self._coil_duty, f)
+                given = duty or capacity
+                self._coil_duty = capacity if self._coil_stop_reason is None else given
+                out = resolve(stop_C, given, fraction)
                 duty = 0.0 if out[1] is None else delivered_tank_heat(out[1])
-                miss = duty - self._coil_duty
+                miss = duty - given
                 if abs(miss) <= NODAL_STOP_DUTY_RTOL * duty or duty <= 0.0:
                     break
                 if miss > 0.0:
-                    more = (self._coil_duty, miss)
+                    more = (given, miss)
                 else:
-                    less = (self._coil_duty, miss)
+                    less = (given, miss)
                 if more is not None and less is not None:
                     if abs(less[0] - more[0]) <= NODAL_STOP_DUTY_RTOL * duty:
                         break  # the coil's water is held at one of the two and cools at the other
@@ -3404,17 +3384,79 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     share = 0.5 if abs(miss) > 0.5 * missed else more[1] / (more[1] - less[1])
                     duty = more[0] + (less[0] - more[0]) * share
                 missed = abs(miss)
-            return SourceTrial(out[0].runtime_fraction, out[1], out)
+            return out
 
-        trial = solved_for(fraction)
-        if trial.step is None:
-            return self._nodal_start_cycle(out, reason, lambda: resolve(cutout))
-        its_reason = self._coil_stop_reason
-        matched = match_run_time(solved_for, fraction, functools.partial(self._source_drop_K, ctx.n), trial)
-        if matched.step is None:
-            matched, self._coil_stop_reason = trial, its_reason
-        its_out: tuple[InStepRun, dict | None, float, float] = matched.step
-        return its_out
+        last: SourceTrial | None = None
+
+        def whole_step(fraction: float | None) -> SourceTrial:
+            """The step with the ground of a run of ``fraction`` of it (``None``: of its first events)."""
+
+            def ended(out: tuple[InStepRun, dict | None, float, float]) -> SourceTrial:
+                nonlocal last
+                first = fraction is None and self._coil_stop_reason is None
+                last = SourceTrial(self._coil_end(ctx, out[0], out[1], dt_s)[0], out[1], (fraction, out), first)
+                return last
+
+            self._coil_stop_reason, self._coil_start_cycle = None, False
+            out = settled(cutout, capacity, fraction)
+            cycle = out[1]
+            if cycle is None:
+                return ended(out)
+            T_solved, above, solved_for = self._coil_solved
+            f = solved_for if fraction is None else fraction
+            duty = delivered_tank_heat(cycle)
+            if duty > 0.0:
+                T_hot = max(T_solved + above, self._coil_end(ctx, out[0], cycle, dt_s)[1])
+                if T_hot <= T_solved or self._coil_cap_C is not None or stop.clear(cycle, T_hot - T_solved):
+                    return ended(out)
+                T_runs, reason = T_solved, refusal(T_hot, f)
+            else:
+                refused_by = limit_behind(cycle)
+                if refused_by not in SEARCHED_REASONS:
+                    return ended(out)
+                T_runs, T_hot, reason = T_cold(), T_solved, refused_by
+                if T_runs >= T_hot or refusal(T_runs, f) is not None:
+                    return ended(self._nodal_start_cycle(out, refused_by, lambda: resolve(cutout, capacity, fraction)))
+            if reason is None or reason not in SEARCHED_REASONS:
+                return ended(out)
+            near = extrapolated_stop(found_at, f)
+            found = stop.find(lambda T: refusal(T, f), T_runs, T_hot, reason, near)
+            if found is None or found[1] not in FOUND_REASONS:
+                return ended(self._nodal_start_cycle(out, reason, lambda: resolve(cutout, capacity, fraction)))
+            stop_C, limit = found
+            if limit == SOURCE_FLUID_FREEZING:
+                limit = stop.limit_near(self._solve_cycle_at(ctx, stop_C, f))
+            found_at.append((f, stop_C))
+            self._coil_stop_reason = STOP_REASON_OF_LIMIT[limit]
+            if duty <= 0.0:
+                duty = delivered_tank_heat(self._solve_cycle_at(ctx, stop_C, f))
+            return ended(settled(stop_C, duty, f))
+
+        first = whole_step(None)
+        drop_K = functools.partial(self._source_drop_K, ctx.n)
+        trial = match_run_time(whole_step, self._coil_solved[2], drop_K, first)
+        if trial is not last:
+            trial = whole_step(trial.step[0])  # the coil's side of a trial is that of the last one solved
+        out: tuple[InStepRun, dict | None, float, float] = trial.step[1]
+        return out
+
+    def _coil_end(
+        self, ctx: StepContext, run: InStepRun, cycle: Mapping[str, Any] | None, dt_s: float
+    ) -> tuple[float, float]:
+        """Part of the step the coil is heated for, and the water around it [°C] as the step leaves it.
+
+        Of the tank step the row will take with the ``cycle`` of ``run`` (:meth:`_coil_step`): a coil held on its
+        limit takes less than the run, and the row's run time is cut to that (:meth:`_solve_nodal_tank`).
+        """
+        duty = 0.0 if cycle is None else delivered_tank_heat(cycle)
+        fraction = float(run.runtime_fraction)
+        tank = self._tank
+        if duty <= 0.0 or fraction <= 0.0 or tank is None or self._coil_cap_C is not None:
+            return fraction if duty > 0.0 else 0.0, -math.inf
+        args, flows, held = self._coil_step(ctx, ctx.T_sup_w_K, dt_s, duty, fraction)
+        end = tank.preview(dt_s, draw_flow=flows["dV_tank_w_out"], **args)
+        taken = min(1.0, float(end["Q_hx"]) / (fraction * duty)) if held or end["hx_limited"] else 1.0
+        return fraction * taken, self._condensing_level(end["T"], self._condenser_ua(), duty) - duty / self.K_tank_hx
 
     def _nodal_start_cycle(
         self,
@@ -3424,11 +3466,11 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     ) -> tuple[InStepRun, dict | None, float, float]:
         """A step without an operating stop: as resolved, or with the cycle that starts the run where none exists at all.
 
-        A mean an operating limit refuses leaves the compressor off. One
-        without any cycle (``cycle_invalid``) is resolved with the cycle that
-        starts the run (:meth:`_solve_cycle_for_tank`).
+        A mean an operating limit, or the freezing limit of the loop, refuses
+        leaves the compressor off. One without any cycle (``cycle_invalid``) is
+        resolved with the cycle that starts the run (:meth:`_solve_cycle_for_tank`).
         """
-        if reason in STOP_REASON_OF_LIMIT:
+        if reason != "cycle_invalid":
             return out
         self._coil_duty, self._coil_stop_reason, self._coil_start_cycle = float(self.hp_capacity), None, True
         return resolve()
@@ -3832,9 +3874,6 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 solve_cycle=lambda T_C, fraction, ctx=ctx: self._solve_cycle_for_tank(ctx, T_C, fraction, dt_s),
                 min_on_time_s=self.min_on_time_s,
                 min_off_time_s=self.min_off_time_s,
-                source_drop_K=lambda cycle, solved_for, runs_for, n=n: self._source_drop_K(
-                    n, cycle, solved_for, runs_for
-                ),
                 **on_limit,
             )
 
@@ -3866,13 +3905,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                     T_limit_C=T_limit_C,
                     run_limit_s=run_limit_s,
                     Q_hold=Q_hold,
-                    **(step_args if source_fraction is None else {**step_args, "source_drop_K": None}),
+                    **step_args,
                 )
                 return run, cycle_result, T_limit_C, run_limit_s
 
             if self._tank is None or self._tank_is_one_mixed_node():
                 step_args["operating_stop"] = self._operating_stop.at_source(("step", n))
                 step_args["refusal_at"] = lambda T_C, fraction, ctx=ctx: self._refusal_at(ctx, T_C, fraction)
+                step_args["source_drop_K"] = functools.partial(self._source_drop_K, n)
                 run, cycle_result, T_limit_C, run_limit_s = resolve(cutout)
             else:
                 run, cycle_result, T_limit_C, run_limit_s = self._resolve_nodal_step(ctx, cutout, dt_s, resolve)

@@ -2184,7 +2184,10 @@ def test_where_another_limit_governs_the_rows_are_those_of_the_stop(case):
 
 
 def test_a_qualified_source_state_is_checked_once_with_three_cycles():
-    """One outdoor state over many steps: one search for the smallest duty and three qualification solves."""
+    """One outdoor state over many steps: one search for the smallest duty and three qualification solves.
+
+    Every step on the limit has its own two: at the mean of its stretch, and at the hottest tank of it.
+    """
     m = _quiet(tmhp.AirSourceHeatPumpBoiler, **ISSUE, condensing_limit_control="reduce_duty")
     asked = []
     inner = m._solve_cycle_at
@@ -2198,7 +2201,7 @@ def test_a_qualified_source_state_is_checked_once_with_three_cycles():
     df = _quiet(m.analyze_dynamic, n * 60.0, 60.0, 56.0, np.zeros(n), np.full(n, 15.0))
     on_limit = df["reduced_duty_fraction [-]"] > 0.0
     assert on_limit.sum() > 3 and df["reduced_duty_withheld"].isna().all()
-    # The step's own cycles on the limit: one per step that ran on it. The other solves at a duty
+    # The step's own cycles on the limit: two per step that charged on it. The other solves at a duty
     # of their own are the qualification's, all in the first step that got to the limit.
     at_duty = [(step, T, q) for step, T, q in asked if q is not None]
     first = int(np.argmax(on_limit.to_numpy()))
@@ -2210,7 +2213,9 @@ def test_a_qualified_source_state_is_checked_once_with_three_cycles():
     assert [step for step, _, _ in qualification] == [first] * 3
     assert [T for _, T, _ in qualification] == pytest.approx([knee, 0.5 * (knee + stop), stop])
     assert [q for _, _, q in qualification] == pytest.approx([m.hp_capacity, 0.5 * (m.hp_capacity + floor), floor])
-    assert len(at_duty) == 3 + int(on_limit.sum())
+    assert len(at_duty) == 3 + 2 * int(on_limit.sum())
+    own = [(step, T) for step, T, _ in at_duty[3:]]
+    assert all(a[0] == b[0] and a[1] < b[1] for a, b in zip(own[::2], own[1::2], strict=True))
 
 
 def test_the_verdict_follows_the_source_state_of_each_step():
@@ -2401,3 +2406,48 @@ def test_such_a_limit_makes_the_charge_depend_on_the_step(between_the_samples):
     assert totals[3600.0] == pytest.approx((72.669, 0.47829, 0.20100), rel=2e-3, abs=5e-3)
     # The two longer step sizes agree as a qualified charge does; the 60 s run does not.
     assert totals[3600.0][1] == pytest.approx(totals[600.0][1], rel=1e-3)
+
+
+@pytest.mark.parametrize("dt", [30.0, 60.0])
+def test_the_end_of_a_stretch_at_such_a_limit_is_asked_whatever_the_margin(dt):
+    """With the discharge limit at 108 degC the cycle at the mean of a 30 s step is 9 K inside it, and runs.
+
+    The end of its stretch is not: the smaller duty there runs at a lower speed, and hotter. The step charged
+    past the stop, where the 60 s step, whose mean is refused, ended.
+    """
+    with compressor_double(BETWEEN_COMPRESSOR):
+        m = _quiet(
+            tmhp.WaterSourceHeatPumpBoiler,
+            **{**BETWEEN_KW, "T_dis_max": 108.0},
+            condensing_limit_control="reduce_duty",
+        )
+        df = _quiet(m.analyze_dynamic, dt, dt, 68.95, np.zeros(1), np.array([15.0]))
+    assert df["T_tank_w [°C]"].iloc[0] == pytest.approx(69.296875, abs=1e-3)
+    assert df["hp_stop_reason"].iloc[0] == STOP_DISCHARGE_LIMIT
+
+
+def test_a_reduced_duty_hold_at_such_a_limit_gives_the_heat_its_step_needs():
+    """One hour of the same unit from 30 degC with a draw of 108 L, to where the discharge limit takes over.
+
+    The mixing valve takes all of the draw from a cold tank and less from a hot one, so the tank's loss is
+    no straight line in its temperature. With the heat of the line the hour ended at 64.34 degC; the step
+    now asks for what its balance needs to end at the stop (69.297 degC). That is more than the condensing
+    limit leaves there: the compressor runs through with what it does, and the hour ends 0.33 K short of the
+    stop, as a run that no stop ended.
+    """
+    with compressor_double(BETWEEN_COMPRESSOR):
+        m = _quiet(tmhp.WaterSourceHeatPumpBoiler, **BETWEEN_KW, condensing_limit_control="reduce_duty")
+        df = _quiet(
+            m.analyze_dynamic,
+            3600,
+            3600,
+            30.0,
+            np.array([3e-5]),
+            np.array([15.0]),
+            T_source_w_schedule=np.array([16.0]),
+        )
+    row = df.iloc[0]
+    assert row["hp_stop_reason"] is None and row["reduced_duty_fraction [-]"] > 0.0
+    assert row["runtime_fraction [-]"] == pytest.approx(1.0)
+    assert row["T_tank_w [°C]"] == pytest.approx(68.967, abs=0.02)
+    assert row["Q_ref_tank [W]"] == pytest.approx(7735.0, rel=1e-3)

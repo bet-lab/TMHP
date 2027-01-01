@@ -35,6 +35,7 @@ from ._capacity_binding import (
     CONDENSING_TEMP_ABOVE_MAX,
     DISCHARGE_TEMP_ABOVE_MAX,
     PR_ABOVE_MAX,
+    SOURCE_FLUID_FREEZING,
 )
 
 #: The stop temperature is a multiple of 1/64 K (0.016 K). A binary fraction:
@@ -52,11 +53,27 @@ STOP_REASON_OF_LIMIT: Mapping[str, str] = {
 }
 
 #: ``failure_reason`` of a cycle from which the search goes down to a colder
-#: tank: the limits above, and a cycle that does not exist at all
-#: (``cycle_invalid``: far beyond them, a condensing temperature at the
-#: critical point). The stop is a limit's all the same: a search that ends
-#: next to a tank temperature without a cycle has not found one.
-SEARCHED_REASONS = frozenset({*STOP_REASON_OF_LIMIT, "cycle_invalid"})
+#: tank: the limits above, the freezing limit of the source, and a cycle that
+#: does not exist at all (``cycle_invalid``: far beyond them, a condensing
+#: temperature at the critical point). The stop is a limit's all the same: a
+#: search that has met no limit, only tank temperatures without a cycle, has
+#: not found one.
+#:
+#: The freezing limit alone gives no stop: a hotter tank takes less from the
+#: source. Where a colder tank has a cycle and a hotter one is refused for
+#: freezing, the freezing limit leaves a small duty only, and that one runs into
+#: one of the two limits (the discharge is hotter at low speed). Which one,
+#: :meth:`OperatingStop.limit_near` says.
+SEARCHED_REASONS = frozenset({*STOP_REASON_OF_LIMIT, SOURCE_FLUID_FREEZING, "cycle_invalid"})
+#: What ends a run where a search has found it above a tank temperature that runs.
+FOUND_REASONS = frozenset({*STOP_REASON_OF_LIMIT, SOURCE_FLUID_FREEZING})
+
+
+def _says_more(reason: str | None, than: str | None) -> bool:
+    """Whether ``reason`` names what ends a run at least as well as ``than``: a limit, freezing, anything else."""
+    rank = {**dict.fromkeys(STOP_REASON_OF_LIMIT, 2), SOURCE_FLUID_FREEZING: 1}
+    return rank.get(reason or "", 0) >= rank.get(than or "", 0)
+
 
 #: Bounds on how fast a hotter tank moves a running cycle towards its limits, at the same duty and source:
 #: the discharge temperature by less than this many kelvin per kelvin ...
@@ -160,10 +177,20 @@ class OperatingStop:
             "pr_cmp [-]", lambda pr: pr * math.exp(_LOG_PR_RISE_MAX * span), PR_max
         )
 
+    def limit_near(self, cycle: Mapping[str, Any]) -> str:
+        """The ``failure_reason`` name of the limit, of the two, that a running ``cycle`` is nearer to, in tank kelvins."""
+        T_dis_max, PR_max = self._limits
+        T_dis, pr = (float(cycle.get(key) or math.nan) for key in ("T_ref_cmp_out [°C]", "pr_cmp [-]"))
+        below_T_dis = math.inf if T_dis_max is None else (T_dis_max - T_dis) / _T_DIS_RISE_MAX
+        below_PR = math.inf if PR_max is None or not pr > 0.0 else math.log(PR_max / pr) / _LOG_PR_RISE_MAX
+        return PR_ABOVE_MAX if below_PR < below_T_dis else DISCHARGE_TEMP_ABOVE_MAX
+
     def learn(self, tank_C: float, reason: str | None) -> None:
         """Keep that the cycle runs at tank temperature ``tank_C`` (``reason`` ``None``) or why it does not."""
         if reason is None:
             self._runs_C = max(self._runs_C, tank_C)
+            if tank_C >= self._refused_C:  # the freezing limit alone had refused a colder tank
+                self._refused_C = math.inf
         elif reason in SEARCHED_REASONS and tank_C < self._refused_C:
             self._refused_C, self._reason = tank_C, reason
 
@@ -195,7 +222,7 @@ class OperatingStop:
         reason: str | None,
         near_C: float | None = None,
     ) -> tuple[float, str] | None:
-        """The hottest grid temperature at which the cycle runs [°C], and what refuses the next one.
+        """The hottest grid temperature at which the cycle runs [°C], and what refuses a hotter tank.
 
         ``why(T_C)`` is ``None`` where the cycle runs and the reason where it
         does not. ``T_runs_C`` runs, ``T_refused_C`` above it is refused for
@@ -206,6 +233,11 @@ class OperatingStop:
         it (another run time of the same step), goes on in doubling strides
         and closes by halving the interval; the start changes the number of
         questions, not the temperature.
+
+        The reason is that of the next grid point, or of the nearest hotter one
+        that was refused by a limit: next to the stop, where only a narrow band
+        of duties is left, a cycle can also fail for the freezing limit or for
+        its heat exchanger.
         """
         lo = math.floor(T_runs_C * STOP_GRID_PER_K)
         hi = math.ceil(T_refused_C * STOP_GRID_PER_K)
@@ -224,17 +256,17 @@ class OperatingStop:
                 while lo + stride < hi:
                     above = refused(lo + stride)
                     if above is not None:
-                        hi, reason = lo + stride, above
+                        hi, reason = lo + stride, above if _says_more(above, reason) else reason
                         break
                     lo, stride = lo + stride, 2 * stride
             else:
-                hi, reason = k, at_k
+                hi, reason = k, at_k if _says_more(at_k, reason) else reason
                 while lo < hi - stride:
                     below = refused(hi - stride)
                     if below is None:
                         lo = hi - stride
                         break
-                    hi, reason, stride = hi - stride, below, 2 * stride
+                    hi, reason, stride = hi - stride, below if _says_more(below, reason) else reason, 2 * stride
         if reason is None:
             reason = why(T_refused_C)
             if reason is None:
@@ -245,7 +277,7 @@ class OperatingStop:
             if at_k is None:
                 lo = k
             else:
-                hi, reason = k, at_k
+                hi, reason = k, at_k if _says_more(at_k, reason) else reason
         if near_C is None:
             self._moved = 0 if self._last is None else lo - self._last
         self._last = lo

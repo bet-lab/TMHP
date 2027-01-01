@@ -364,6 +364,11 @@ def test_a_point_is_solved_alike_after_one_the_ratio_ceiling_refused():
     first, refused, again = (_quiet(m.analyze_steady, *point) for point in ((67, 84, 8e3), (60, 5, 8e3), (67, 84, 8e3)))
     assert refused["failure_reason"] == "pr_above_max"
     assert repr(again) == repr(first) and again["Q_ref_tank [W]"] == pytest.approx(8e3)
+    # Nor is a tank no approach gives a cycle for said to be beyond the ceiling because the point before was.
+    reasons = [
+        _quiet(m.analyze_steady, *point)["failure_reason"] for point in ((80, 40, 8e3), (60, 5, 8e3), (80, 40, 8e3))
+    ]
+    assert reasons == ["cycle_invalid", "pr_above_max", "cycle_invalid"]
 
 
 @pytest.mark.parametrize(("balance", "ceiling", "evaluated"), [(10.0, 5.0, 1), (10.0, 9.0, 300), (7.0, 9.0, 4)])

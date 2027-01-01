@@ -1531,8 +1531,8 @@ tank temperatures this close around the step; the run is colder than it."""
 #: Cycle solves that bring a cycle and the mean of its run together, at most.
 _RUN_MEAN_PASSES: int = 12
 #: Trials of the step that bring its run and its source together, at most.
-_RUN_TIME_PASSES: int = 20
-#: ... and how many of them may run longer, all of them, than they were solved for, or all shorter.
+_RUN_TIME_PASSES: int = 40
+#: ... and how many of them, all from one side of the run time sought, before each goes twice as far as the last.
 _RUN_TIME_ONE_SIDED: int = 6
 #: Run time [part of the step] below which a source is not told from that of a step without a run.
 _RUN_TIME_MIN: float = 1e-4
@@ -2179,9 +2179,13 @@ def match_run_time(
     the one that cools it less. Where no cycle runs for the longer one it is
     the shorter, unless the freezing limit refuses the longer, or holds the
     cycle of the shorter or is nearer to it than its run cools the source: the
-    source then carries no run of this step, and the compressor stays off.
+    source then carries no run of this step, and the compressor stays off. A
+    recovering source that refuses a short run may carry a longer one: that is
+    sought above the refused one.
 
-    The trial returned need not be the last one solved.
+    No trial whose run takes the source below its freezing limit is returned
+    while one that does not is known. The trial returned need not be the last
+    one solved.
     """
 
     def spare(trial: SourceTrial) -> float:
@@ -2213,55 +2217,85 @@ def match_run_time(
             return f <= _RUN_TIME_MIN  # a shorter run leaves a warmer source, which may carry it
         return -SOURCE_MATCH_TOL_K <= colder_by(trial, f) <= tolerance(trial)
 
+    def warmer_when_longer(f: float, b: float, trial_b: SourceTrial) -> bool:
+        """Whether the source of a run of ``b`` of the step is warmer than that of a shorter one of ``f``."""
+        return trial_b.cycle is not None and source_drop_K(trial_b.cycle, f, b, trial_b.as_first_resolved) < 0.0
+
     f = fraction
     trial = solved_for(f) if first is None else first
+    seen: list[tuple[float, SourceTrial]] = []
     longer: tuple[float, float, SourceTrial] | None = None  # (run time solved for, how much longer it runs, trial) ...
     shorter: tuple[float, float, SourceTrial] | None = None  # ... and one that runs for less than it was solved for
     before: tuple[float, float] | None = None
     for left in range(_RUN_TIME_PASSES - 1, -1, -1):
-        if agrees(trial, f):
-            return trial
+        seen.append((f, trial))
         miss = trial.runs_for - f
-        if miss > 0.0:
+        # Refused below a run that leaves its source warmer: no shorter one runs, and one between the two may.
+        refused_below = (
+            not trial.runs
+            and (longer is None or not longer[2].runs)
+            and shorter is not None
+            and shorter[2].runs
+            and warmer_when_longer(f, shorter[0], shorter[2])
+        )
+        if not refused_below and agrees(trial, f):
+            return trial
+        if miss > 0.0 or refused_below:
             longer = (f, miss, trial)
         else:
             shorter = (f, miss, trial)
         if longer is not None and shorter is not None:
             (a, more, trial_a), (b, less, trial_b) = longer, shorter
-            assert trial_a.cycle is not None
-            width = abs(source_drop_K(trial_a.cycle, a, b, False))
-            too_long = not (trial_b.runs or freezing(trial_a) or freezing(trial_b))
+            running = trial_a if trial_a.runs else trial_b
+            assert running.cycle is not None
+            width = abs(source_drop_K(running.cycle, a, b, False))
+            too_long = trial_a.runs and not (trial_b.runs or freezing(trial_a) or freezing(trial_b))
             too_long = too_long and below_limit(trial_a, a) > FREEZE_MATCH_TOL_K  # a run a little shorter may do
             if b - a <= _RUN_TIME_MIN or (width <= min(tolerance(trial_a), tolerance(trial_b)) and not too_long):
                 break  # the run time jumps past its own source between the two
             # The secant between them, or half-way where the last trial did not bring the two at least half as
             # close. Where the shorter side does not run at all it is on to the run time of the longer one.
-            halve = before is not None and abs(miss) > 0.5 * abs(before[1])
-            if not trial_b.runs:
-                following = a + more if not halve and a + more < b else 0.5 * (a + b)
+            halve = not trial_a.runs or (before is not None and abs(miss) > 0.5 * abs(before[1]))
+            if halve:
+                following = 0.5 * (a + b)
+            elif trial_b.runs:
+                following = a + (b - a) * more / (more - less)
             else:
-                following = 0.5 * (a + b) if halve else a + (b - a) * more / (more - less)
+                following = a + more if a + more < b else 0.5 * (a + b)
         else:
             # From one side so far: on to the run it gives, and from the second trial on to where the secant ends.
-            slope = 0.0 if before is None or f == before[0] else (miss - before[1]) / (f - before[0])
+            slope = 0.0 if before is None else (miss - before[1]) / (f - before[0])
             following = f - miss / slope if slope < 0.0 else trial.runs_for
-            if left <= _RUN_TIME_PASSES - _RUN_TIME_ONE_SIDED:
-                following = 1.0 if miss > 0.0 else _RUN_TIME_MIN  # no run is longer, or shorter: the other side
-        if not left:
-            break
+            if before is not None and left <= _RUN_TIME_PASSES - _RUN_TIME_ONE_SIDED:
+                # It creeps: each further step at least twice the last one, until the run time sought is passed.
+                stride = 2.0 * abs(f - before[0])
+                following = max(following, f + stride) if miss > 0.0 else min(following, f - stride)
+        following = min(1.0, max(_RUN_TIME_MIN, following))
+        if not left or following == f:
+            break  # at an end of the step: no run is longer, or none as short
         before = (f, miss)
-        f = min(1.0, max(_RUN_TIME_MIN, following))
+        f = following
         trial = solved_for(f)
-    if longer is None or shorter is None:
-        return trial
-    (a, _, trial_a), (b, _, trial_b) = longer, shorter
-    if trial_b.runs:
-        if colder_by(trial_b, b) <= 0.0:
-            return trial_b
-        # Of a source that recovers: the trial that stays above the freezing limit, or the one that cools it less.
-        return min((trial_b, b), (trial_a, a), key=lambda of: (below_limit(*of), colder_by(*of)))[0]
-    too_cold = freezing(trial_b) or freezing(trial_a) or below_limit(trial_a, a) > FREEZE_MATCH_TOL_K
-    return trial_b if too_cold else trial_a
+    chosen = (f, trial)
+    if longer is not None and shorter is not None:
+        (a, _, trial_a), (b, _, trial_b) = longer, shorter
+        if not trial_a.runs:
+            return trial_a
+        if not trial_b.runs:
+            too_cold = freezing(trial_b) or freezing(trial_a) or below_limit(trial_a, a) > FREEZE_MATCH_TOL_K
+            return trial_b if too_cold else trial_a
+        chosen = (b, trial_b)
+        if colder_by(trial_b, b) > 0.0:
+            # Of a source that recovers: the trial that stays above the freezing limit, or the one that cools it less.
+            chosen = min(chosen, (a, trial_a), key=lambda of: (below_limit(of[1], of[0]), colder_by(of[1], of[0])))
+    if chosen[1].runs and below_limit(chosen[1], chosen[0]) > FREEZE_MATCH_TOL_K:
+        # Neither: of the trials before them the nearest to its source of those that stay above, or none running.
+        above = [(f, one) for f, one in seen if one.runs and below_limit(one, f) <= FREEZE_MATCH_TOL_K]
+        refused = [(f, one) for f, one in seen if not one.runs]
+        if above:
+            return min(above, key=lambda of: abs(colder_by(of[1], of[0])))[1]
+        return refused[-1][1] if refused else chosen[1]
+    return chosen[1]
 
 
 class _StoppedStep:

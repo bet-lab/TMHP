@@ -1424,6 +1424,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         from scipy.optimize import brentq
 
         self._opt_evals = 0
+        self._last_pr_event = None  # of this solve: where no approach gets to its pressure ratio there is none
         evaluable = above_ceiling = False
 
         def _objective(dT_water):

@@ -865,6 +865,110 @@ def test_a_run_time_that_creeps_up_is_reached():
     assert trial.step == pytest.approx(0.705, abs=0.003)
 
 
+def test_the_run_time_that_creeps_to_its_own_is_not_passed_by():
+    """The seventh trial is the run that gives itself, from below and, on a source that recovers, from above."""
+    trial, _ = _matched(
+        lambda f: min(f + 0.0625, 0.5 + 5.0 * (0.5 - f)) if f <= 0.5 else 0.1,
+        0.125,
+        lambda f: 10.0 if f <= 0.5 else -10.0,
+        above_freezing_K=lambda f: 0.001 + 10.0 * abs(0.5 - f),
+    )
+    assert trial.step == trial.runs_for == 0.5
+    trial, _ = _matched(
+        lambda f: max(0.5, f - 0.0625) if f >= 0.4 else 0.0,
+        0.875,
+        -1.0,
+        off="source_fluid_freezing",
+        above_freezing_K=lambda f: f - 0.4,
+    )
+    assert trial.step == trial.runs_for == 0.5
+
+
+@pytest.mark.parametrize(("just_above", "expected"), [(0.45, 0.45), (0.0, None)])
+def test_a_run_between_a_refused_one_and_one_that_is_too_short_is_found(just_above, expected):
+    """A source that recovers is colder after a short run: refused there, a longer one may still give itself.
+
+    From 0.9 of the step each run is 0.06 shorter than its own, and the search steps past the runs of 0.40 to 0.46
+    that are not, to where the liquid is too cold. Where there are none, no run is one the source carries.
+    """
+
+    def given(f):
+        return 0.0 if f <= 0.4 else max(just_above, f - 0.06) if f <= 0.46 else f - 0.06
+
+    trial, asked = _matched(given, 0.9, -1.0, off="source_fluid_freezing", above_freezing_K=lambda f: max(0.0, f - 0.4))
+    assert trial.runs is (expected is not None) and len(asked) <= 25
+    if expected is not None:
+        assert trial.step == pytest.approx(expected, abs=dc.SOURCE_MATCH_TOL_K) and min(asked) < 0.4
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_no_run_below_the_freezing_limit_is_returned_while_a_safe_one_is_known(seed):
+    """Of random steps with jumps, creeps and gaps: the limit holds, or nothing that was tried holds it."""
+    rng = np.random.default_rng(seed)
+    edges = np.sort(rng.uniform(0.0, 1.0, 3))
+    level, slope, response = rng.uniform(0.0, 1.0, 4), rng.uniform(-3.0, 1.2, 4), rng.choice([-10.0, 1.0, 10.0], 4)
+    response = np.abs(response) if seed % 2 else response
+    of = lambda f: int(np.searchsorted(edges, f))  # noqa: E731
+    given = lambda f: float(np.clip(level[of(f)] + slope[of(f)] * (f - 0.5), -0.2, 1.0))  # noqa: E731
+    spare = lambda f: max(0.0, 0.3 + float(response[of(f)]) * 0.1 * (0.5 - f))  # noqa: E731
+    seen = []
+
+    def run_time(f):
+        seen.append(f)
+        return max(0.0, given(f))
+
+    trial, asked = _matched(
+        run_time,
+        float(rng.uniform(0.02, 1.0)),
+        lambda f: float(response[of(f)]),
+        off="pr_above_max",
+        above_freezing_K=spare,
+    )
+    below = lambda f: float(response[of(f)]) * (given(f) - f) - spare(f)  # noqa: E731
+    if trial.runs and below(trial.step) > dc.FREEZE_MATCH_TOL_K:
+        assert all(given(f) > 0.0 and below(f) > dc.FREEZE_MATCH_TOL_K for f in seen)
+    assert len(asked) < dc._RUN_TIME_PASSES
+
+
+class _LinearGround:
+    """A ground whose liquid cools in proportion to the length of the run, from above where it was before the step."""
+
+    fluid_referenced = True
+
+    def __init__(self, slope, offset):
+        self.slope, self.offset = slope, offset
+
+    def reset(self, n_steps, time_arr, dt_s=None):
+        self.dt_s = dt_s
+
+    def preview_wall_temperature_rise(self, n, time_arr, q_unit, window_s=None):
+        share = 1.0 if window_s is None else window_s / self.dt_s
+        return q_unit * (self.slope * share - self.offset)
+
+    def wall_temperature_rise(self, n, time_arr, q_unit):
+        return self.preview_wall_temperature_rise(n, time_arr, q_unit)
+
+
+@pytest.mark.parametrize(("slope", "rps_min"), [(2.599, 30.0), (2.6, 5.0)])
+def test_a_ground_source_step_whose_run_time_creeps_up_runs_above_its_freezing_limit(slope, rps_min):
+    """Each trial runs a little longer than the one before: the first stayed off, the second ran 0.34 K too cold."""
+    tank = dict(T_tank_w_lower_bound=46.0, T_tank_w_upper_bound=50.0, condensing_limit_control="stop")
+    field = dict(N_1=1, N_2=1, H_b=100.0, Ts=12.0, ground_flow_ref_lpm=250.0, E_pmp=60.0)
+    options = dict(T_dis_max=None, PR_cycle_max=15.0, rps_min=rps_min, **tank, **field)
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, **options)
+    offset = m.R_b - 50.0 / (m.dV_b_f_m3s * m.source_fluid.rho * m.source_fluid.cp)
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ground_coupler=_LinearGround(slope, offset), **options)
+    row = _charge(m, 3600, 40.0, 5.0).iloc[0]
+    assert row["runtime_fraction [-]"] == pytest.approx(0.397, abs=3e-3)
+    assert row["Q_ref_tank [W]"] == pytest.approx(1177.0, rel=2e-3)
+    assert 0.0 <= row["T_bhe_f_in_running [°C]"] - m.source_fluid.limit_C < 0.02
+
+
+def test_a_run_shorter_than_any_source_is_told_by_is_solved_once():
+    trial, asked = _matched(lambda f: 2.5e-5, 0.3, 4.0, binding="source_fluid_freezing", above_freezing_K=0.0)
+    assert trial.runs and len(asked) <= 2
+
+
 def test_liquid_at_zero_degrees_has_its_distance_from_the_freezing_limit():
     m = _quiet(tmhp.GroundSourceHeatPumpBoiler)
     running = {"Q_ref_tank [W]": 4000.0, "hp_is_on": True}

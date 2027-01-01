@@ -2038,7 +2038,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         def _objective(dT_ground):
             nonlocal evaluable, above_ceiling
             self._opt_evals += 1
-            above_ceiling, earlier = False, self._last_pr_event
+            above_ceiling = False
             perf = self._calc_state(
                 dT_ref_ground=dT_ground,
                 T_tank_w=T_tank_w,
@@ -2048,9 +2048,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 source_temperature_K=source_temperature_K,
             )
             if perf is None:
-                # Of this approach only: one without a state to compress leaves the event of the solve before it.
-                own = self._last_pr_event is not earlier
-                above_ceiling = own and self._infeasible_cycle_reason() == "pr_above_max"
+                above_ceiling = self._infeasible_cycle_reason() == "pr_above_max"
                 raise ValueError(f"Cycle impossible at dT_ground={dT_ground}")
 
             err = perf.get("source_hx_residual [W]", np.nan)

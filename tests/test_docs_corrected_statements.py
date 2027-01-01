@@ -736,7 +736,7 @@ DISCHARGE_PAGE_SEARCH_PHRASES = (
     "When nothing runs, the off state carries the request's own reason, or ``discharge_temp_above_max`` or "
     "``condensing_temp_above_max`` when that limit refuses the smallest duty tried.",
     "otherwise at the duty the same search finds, whose heat then sets the run time and the step-average rates",
-    "A step for which the search finds no duty that runs is an off step with the reason.",
+    "A step in which no tank temperature has a duty that runs is an off step with the reason.",
 )
 LADDER = (
     "It is retried at {}/{}/{}/{}/{} % and the boundary is bisected to {} % of the request; the duty this search finds"

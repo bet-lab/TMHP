@@ -3468,7 +3468,7 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         (``hp_stop_reason`` is on every row, ``None`` otherwise). Where the
         pressure ratio or the discharge temperature leaves no duty at a colder
         tank than that, the compressor stops at the hottest tank for which a
-        cycle runs (``"pressure_ratio_limit"``, ``"discharge_limit"``). With
+        cycle runs, and ``hp_stop_reason`` names that limit. With
         ``condensing_limit_control="reduce_duty"`` the compressor runs on past
         that temperature at the duty the limit leaves, and stops where it
         leaves less than its smallest continuous duty; the row then has

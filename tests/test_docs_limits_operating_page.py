@@ -827,8 +827,9 @@ def test_which_end_of_the_run_the_stop_reason_names(page: str) -> None:
         page,
         r"The row says what stopped the compressor in its step: ``hp_stop_reason == \"condensing_limit\"`` where the "
         r"end of the charge stopped it while the thermostat would still have run it \(its call stands, or a minimum run "
-        r"time has not passed\), ``None`` where the thermostat ended the run itself, as at an upper set point capped at "
-        r"the cut-out\.",
+        r"time has not passed\), ``\"pressure_ratio_limit\"`` or ``\"discharge_limit\"`` where one of those two did so at a "
+        r"colder tank, ``None`` where the thermostat ended the run itself, as at an upper set point capped at the "
+        r"cut-out\.",
     )
     _in_sentence(
         page,

@@ -28,6 +28,7 @@ from tmhp.compressor_calibration import (
     PointOutcome,
     cop_at,
 )
+from tmhp.standard_conditions import en14511_condenser_water
 
 from ._docs_figures import flat, table
 
@@ -471,7 +472,29 @@ def test_a_committed_calibration_is_what_the_fit_gives() -> None:
     assert cal.passes == committed.passes and cal.k_ov == committed.k_ov, HINT
     assert [(e["row"], e["reason"]) for e in cal.excluded] == [(e["row"], e["reason"]) for e in committed.excluded]
     np.testing.assert_allclose(cal.points["cop_cal"], committed.points["cop_cal"], rtol=1e-4, err_msg=HINT)
-    assert committed.excluded and all(lost["k_ov"] == committed.passes[1] for lost in committed.excluded)
+    assert {lost["k_ov"] for lost in committed.excluded} == {1.0, committed.passes[1]}
+
+
+def test_the_rows_a_larger_k_ov_loses_are_at_the_discharge_limit() -> None:
+    """Each committed row that the default maps solve and the fit loses is held back or refused by ``T_dis_max``."""
+    from validation.calibration import run as study
+    from validation.parity.run import _build_model
+
+    limits = []
+    for catalog in study.catalogues():
+        for lost in study.read(catalog.slug).excluded:
+            if lost["k_ov"] > 1.0:
+                point = catalog.points[lost["row"]]
+                water, flow = en14511_condenser_water(point.t_sink_C, 1000.0 * point.q_kW)
+                model = _build_model(catalog, {"compressor_scale": CompressorMapScale(k_ov=lost["k_ov"])})
+                result = model.analyze_steady(
+                    T_tank_w=water, T0=point.t_source_C, Q_ref_tank=1000.0 * point.q_kW, m_dot_w=flow, return_dict=True
+                )
+                limits.append((lost["reason"], result["capacity_binding"] or result["failure_reason"]))
+    assert sorted(limits) == [
+        *[("capacity_short", "discharge_temperature")] * 4,
+        *[("discharge_temp_above_max", "discharge_temp_above_max")] * 2,
+    ]
 
 
 def signed(number: float) -> str:
@@ -516,9 +539,9 @@ def test_the_calibrated_page_prints_the_committed_calibrations() -> None:
     ) in text
     assert (summary.cal_mape_pct < summary.default_mape_pct).all()
     *panasonic, samsung = summary.index[summary.held_out_mape_pct > summary.default_mape_pct]
-    assert len(panasonic) == 3 and samsung.startswith("Samsung")
+    assert len(panasonic) == 2 and samsung.startswith("Samsung")
     assert (
-        f"There it is larger than with the default maps on four units: {', '.join(panasonic)} and the Samsung unit."
+        f"There it is larger than with the default maps on three units: {', '.join(panasonic)} and the Samsung unit."
     ) in text
 
     points = {unit: study.read(slug).points for unit, slug in summary["slug"].items()}
@@ -534,16 +557,24 @@ def test_the_calibrated_page_prints_the_committed_calibrations() -> None:
         f"{(after > 10).sum()}."
     ) in text
 
-    # The rows left out: eight above the ceiling of the default maps, two that only the calibrated maps lose.
+    # The rows left out: those without a result on the default maps, and six that only a larger k_ov loses.
     left_out = [(unit, e) for unit, slug in summary["slug"].items() for e in study.read(slug).excluded]
-    lost = [(unit, e) for unit, e in left_out if e["k_ov"] != 1.0]
-    assert {e["reason"] for _, e in left_out} == {"capacity_short"}
-    assert (len(left_out), len(lost), len({unit for unit, _ in lost})) == (10, 2, 1)
-    assert f"Ten of the {len(everything)} rows are left out. Eight have no result on the default maps" in text
-    unit, first = lost[0][0], study.read(summary.loc[lost[0][0], "slug"]).passes[1]
-    rows = points[unit].loc[[e["row"] for _, e in lost]]
-    assert rows["feasible_default"].all() and not rows["feasible_cal"].any()
-    assert [e["k_ov"] for _, e in lost] == [first, first]
-    conditions = " and ".join(f"A{row.T0:.0f}/W{row.T_w_out:.0f}".replace("-", "−") for row in rows.itertuples())
-    assert f"The other two are the {conditions} rows of {unit}, which the default maps solve" in text
-    assert f"at ``k_ov`` {first:.3f}, the first value fitted, the model falls short of their capacity" in text
+    lost: dict[str, list[dict]] = {}
+    for unit, e in left_out:
+        if e["k_ov"] != 1.0:
+            lost.setdefault(unit, []).append(e)
+    on_default = (~everything["feasible_default"].astype(bool)).sum()
+    assert (len(left_out), on_default, sum(map(len, lost.values()))) == (30, 24, 6)
+    assert (
+        f"Of the {len(everything)} rows {len(left_out)} are left out. The default maps give no result for {on_default} "
+        "of them, as in the parity tables. The other six have a result there and lose it at the larger ``k_ov`` of "
+        "their unit: the discharge gas is hotter and reaches ``T_dis_max``, so the model delivers less than the "
+        "published capacity (``capacity_short``) or does not run (``discharge_temp_above_max``)."
+    ) in text
+    named = []
+    for unit, rows_lost in lost.items():
+        rows = points[unit].loc[[e["row"] for e in rows_lost]]
+        assert rows["feasible_default"].all() and not rows["feasible_cal"].any() and summary.loc[unit, "k_ov"] > 1.0
+        *most, last = (f"A{row.T0:.0f}/W{row.T_w_out:.0f}".replace("-", "−") for row in rows.itertuples())
+        named.append(f"the {', '.join(most) + ' and ' if most else ''}{last} {'rows' if most else 'row'} of {unit}")
+    assert f"They are {', '.join(named[:-1])} and {named[-1]}." in text

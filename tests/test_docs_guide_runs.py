@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+from itertools import product
 from typing import Any
 
 import pytest
@@ -246,8 +247,12 @@ def test_the_calibration_guide_shows_the_energies_of_the_cycle() -> None:
     quotes(lowered, 1.0 / (1.0 + float(factor) * extra / ideal), "scaled eta_ov")
 
 
+@pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
 def test_the_calibration_guide_describes_the_curves_it_draws() -> None:
-    """The COPs and the gaps between curve and full cycle in the alt text are those drawn."""
+    """The COPs and the gaps between curve and full cycle in the alt text are those drawn; the full cycles missing in
+    the chart are the two the text names, and the unit does not run there."""
+    from scripts.data.figures.cop_by_k_ov import FULL
+
     page = _page("calibrate-compressor")
     first, k_first, last, k_last, near, warm_1, warm_2, far, cold = sentence(
         _alt(page, "cop-by-k-ov"),
@@ -257,6 +262,16 @@ def test_the_calibration_guide_describes_the_curves_it_draws() -> None:
     rows = {(row[0], row[1]): row[2:] for row in _chart("cop-by-k-ov")["table"]["rows"]}
     assert "at three outdoor temperatures" in _alt(page, "cop-by-k-ov")
     assert {name for name, _ in rows} == {f"{outdoor} °C" for outdoor in (warm_1, warm_2, cold)}
+    # "At −7 °C the unit does not run at 1.6 and 2, where the discharge gas would be above its limit."
+    outdoor, *off = sentence(
+        page, "At {} °C the unit does not run at {} and {}, where the discharge gas would be above its limit."
+    )
+    assert {(f"{outdoor} °C", float(k_ov)) for k_ov in off} == set(product({name for name, _ in rows}, FULL)) - set(
+        rows
+    )
+    for k_ov in off:
+        result = _calibration_example(float(outdoor.replace("−", "-")), float(k_ov))
+        assert result["failure_reason"] == "discharge_temp_above_max", k_ov
     quotes(first, rows["7 °C", float(k_first)][0], "first COP")
     quotes(last, rows["7 °C", float(k_last)][0], "last COP")
     for key, (full, curve, off) in rows.items():

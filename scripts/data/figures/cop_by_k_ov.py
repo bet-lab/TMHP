@@ -15,7 +15,7 @@ INPUTS = (COPS,)
 UNIT = "panasonic_wh_mxc09j3e8"
 #: Row of the catalogue, outdoor air [°C] and role of its curve; the water leaves at 45 °C in all three.
 ROWS = ((1, -7, "step-1"), (3, 7, "step-3"), (4, 25, "step-5"))
-#: Full cycles drawn.
+#: Full cycles drawn, where the row has a result.
 FULL = (0.5, 0.7, 1.0, 1.3, 1.6, 2.0)
 
 
@@ -31,13 +31,12 @@ def build() -> dict[str, Any]:
     for i, (_, outdoor, role) in enumerate(ROWS):
         name = f"{outdoor} °C".replace("-", "−")
         curves.append({"name": name, "role": role, "label": True, "x": rounded(grid, 2), "y": rounded(drawn[i], 3)})
-        dots["x"] += FULL
-        dots["y"] += rounded(full[i], 3)
-        dots["text"] += [f"{name}, curve {gap:+.2f} %".replace("-", "−") for gap in off[i]]
-        table += [
-            [name, *cells]
-            for cells in zip(FULL, rounded(full[i], 3), rounded(computed[i], 3), off[i].tolist(), strict=True)
-        ]
+        for k_ov, cop, curve, gap in zip(FULL, full[i], computed[i], off[i].tolist(), strict=True):
+            if np.isfinite(cop):
+                dots["x"].append(k_ov)
+                dots["y"].append(round(cop, 3))
+                dots["text"].append(f"{name}, curve {gap:+.2f} %".replace("-", "−"))
+                table.append([name, k_ov, round(cop, 3), round(curve, 3), gap])
     return {
         "x": {"name": "k_ov", "digits": 2, "domain": [0.45, 2.05], "ticks": [0.5, 1, 1.5, 2]},
         "at": 1,

@@ -32,14 +32,14 @@ about a second.
 .. chart:: xy-chart
    :data: calibration-points
    :name: calibration-points-chart
-   :alt: Deviation of the model COP from the catalogue for three units, point by point, before and after calibration. The mean deviation goes from −5.1 to −1.3 % for the R32 unit, from 7.3 to −1.1 % for the R410A unit and from 4.9 to 2.4 % for the R290 unit.
+   :alt: Deviation of the model COP from the catalogue for three units, point by point, before and after calibration. The mean deviation goes from −4.0 to −1.7 % for the R32 unit, from 8.7 to −1.2 % for the R410A unit and from 4.9 to 2.3 % for the R290 unit.
 
    The deviation of the model at every fitted catalogue point of three heat pumps,
    with the default compressor maps and with the calibrated ones.
 
 One factor moves the points of a machine together and leaves most of their
-scatter: the mean absolute deviation of the R32 unit goes from 6.7 to 5.6 %, of
-the R410A unit from 8.9 to 7.1 % and of the R290 unit from 5.1 to 3.8 %.
+scatter: the mean absolute deviation of the R32 unit goes from 6.4 to 5.6 %, of
+the R410A unit from 9.5 to 6.5 % and of the R290 unit from 5.0 to 3.8 %.
 :ref:`validation-calibrated-parity` has these and seven other units.
 
 What the factor changes
@@ -111,10 +111,11 @@ cycle, but not equal to it.
 .. chart:: xy-chart
    :data: cop-by-k-ov
    :name: cop-by-k-ov-chart
-   :alt: COP of WH-MXC09J3E8 at 45 °C water against k_ov at three outdoor temperatures. At 7 °C it falls from 4.25 at k_ov 0.5 to 2.91 at 2. The full cycles lie within 0.2 % of the curves at 7 and 25 °C and within 1.5 % at −7 °C.
+   :alt: COP of WH-MXC09J3E8 at 45 °C water against k_ov at three outdoor temperatures. At 7 °C it falls from 4.25 at k_ov 0.5 to 2.90 at 2. The full cycles lie within 0.22 % of the curves at 7 and 25 °C and within 0.7 % at −7 °C.
 
    The COP of WH-MXC09J3E8 at 45 °C water. Each curve is computed from the full
-   cycle at ``k_ov`` = 1. The points are full cycles.
+   cycle at ``k_ov`` = 1. The points are full cycles. At −7 °C the unit does not
+   run at 1.6 and 2, where the discharge gas would be above its limit.
 
 How the factor is found
 =======================
@@ -143,12 +144,13 @@ what to expect at an operating point the table does not have.
 
 A row the model does not solve at one of the values -- a capacity above its
 ceiling, or one without an operating point -- is left out and listed in
-``cal.excluded`` with that ``k_ov`` and the reason. If no row is left, a
-``ValueError`` counts the reasons. A warning says when ``k_ov`` ends on a limit of
-its range, 0.3 to 3: the machine is then further from the default maps than one
-factor reaches. A discharge below the isentropic one, with the shell loss it
-implies, and maps read outside their data are reported per row and never reject
-one.
+``cal.excluded`` with that ``k_ov`` and the reason. A larger ``k_ov`` makes the
+discharge gas hotter, so the fit can lose a row that the default maps solve. If no
+row is left, a ``ValueError`` counts the reasons. A warning says when ``k_ov`` ends
+on a limit of its range, 0.3 to 3: the machine is then further from the default
+maps than one factor reaches. A discharge below the isentropic one, with the shell
+loss it implies, and maps read outside their data are reported per row and never
+reject one.
 
 ``cal.to_dict()`` is a JSON-safe record and
 :meth:`~tmhp.compressor_calibration.CompressorCalibration.from_dict` reads it

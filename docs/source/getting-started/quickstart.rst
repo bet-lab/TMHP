@@ -32,12 +32,12 @@ Temperatures are in °C and heat rates in watts.
 .. code-block:: text
 
    Suction 4.50 °C
-   Discharge 81.14 °C
-   System COP 2.41
+   Discharge 82.42 °C
+   System COP 2.36
    Heat to tank 8.00 kW
 
 R290 leaves the compressor hot enough to heat the tank. The compressor
-and outdoor fan draw **3.32 kW** together (``result["E_tot [W]"]`` in watts).
+and outdoor fan draw **3.39 kW** together (``result["E_tot [W]"]`` in watts).
 System COP is the heat delivered to the tank divided by that electrical
 input. Both rates include the effects of frost and defrost by default.
 For compressor power alone, read ``result["E_cmp [W]"]``.
@@ -68,7 +68,7 @@ enthalpy **h** (kJ/kg) and specific entropy **s** (kJ/(kg·K)).
 
    Point          T     P      h     s
    Suction     4.50 0.467 583.00 2.404
-   Discharge  81.14 2.097 682.45 2.483
+   Discharge  82.42 2.097 685.52 2.491
    Cond. vap  59.55 2.097 627.15 2.322
    Cond. liq  59.55 2.097 366.69 1.539
    Valve in   55.50 2.097 353.50 1.499
@@ -158,8 +158,8 @@ request with just this change.
    print(f"System COP {trial_cop:.2f}")
 
 At lower conductance the exchanger needs a larger temperature difference
-to deliver the same heat. Discharge temperature rises to **81.86 °C**
-and system COP falls to **2.39**.
+to deliver the same heat. Discharge temperature rises to **83.19 °C**
+and system COP falls to **2.34**.
 
 Swapping the refrigerant
 ========================
@@ -187,8 +187,8 @@ Why R32 and R410A warn
 Creating the R32 or the R410A boiler shows an ``OperatingLimitWarning``.
 At rated duty the default tank heat exchanger needs a 7 K temperature
 difference, so the compressor's 65 °C condensing limit leaves about
-58 °C for the tank. Above that the compressor reduces its duty, down to its
-lowest speed at about 63 °C. TMHP therefore shifts the default thermostat
+58 °C for the tank. Above that the compressor reduces its duty, and the
+charge ends at about 63 °C. TMHP therefore shifts the default thermostat
 range from 60–65 °C to about **60–63 °C**. The 8 kW request above, against a
 55 °C tank, still runs in full with either refrigerant. R290 and R134a keep
 the 60–65 °C range.

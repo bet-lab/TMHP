@@ -2131,8 +2131,14 @@ def compressor_map(page: Page, mobile: bool) -> None:
         box = domain.bounding_box()
         assert box
         reads(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2, tip)
+        # The next refrigerant: another overall efficiency in the same data range, without the points of the first.
+        rows = table.locator("tbody tr")
+        before = rows.all_text_contents()
         widget.get_by_role("radio").first.press("ArrowRight")
-        expect(tip).to_be_hidden()  # it read another quantity
+        expect(tip).to_be_hidden()  # it read the map of the first
+        after = rows.all_text_contents()
+        assert len(after) == 16 and all(a != b and "—" not in a for a, b in zip(after, before, strict=True)), after
+        expect(widget.locator(".cmw-pt")).to_have_count(0)
         expect(widget.locator(".cmw-read, .cmw-under")).to_have_count(0)
         for quantity in ("eta_ov", "eta_v", "f_loss"):
             choice = page.locator(f'.cmw-seg-item input[value="{quantity}"]')

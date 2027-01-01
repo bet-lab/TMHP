@@ -11,7 +11,7 @@ outdoor air. This is the model used in the
 :doc:`quick start </getting-started/quickstart>`.
 
 **Validation:** compared with the catalogues of 10 units, with the library's defaults: COP MAPE
-6.3 %, bias +1.1 %, 129 of 153 points evaluated (:doc:`/validation/ashpb-parity`).
+6.0 %, bias +1.7 %, 138 of 153 points evaluated (:doc:`/validation/ashpb-parity`).
 
 .. container:: model-navigation
 

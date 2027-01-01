@@ -141,7 +141,7 @@ def test_the_page_prints_the_start_values(cops: pd.DataFrame, fits: pd.DataFrame
         row = start.loc[step]
         assert cells == [
             f"{row['rows_fitted']:.0f}",
-            "--" if step == study.LIBRARY_STEP else f"{row['k_ov_change_max_pct']:.2f}",
+            "–" if step == study.LIBRARY_STEP else f"{row['k_ov_change_max_pct']:.2f}",
             f"{row['difference_mean_pct']:.3f}",
             f"{row['difference_max_pct']:.2f}",
         ], step
@@ -187,7 +187,7 @@ def test_the_page_prints_the_error_measures(measures: pd.DataFrame) -> None:
     assert [name[0].lower() + name[1:] if name[:2] != "CO" else name for name in shown] == measures.index.tolist()
     for (name, row), cells in zip(measures.iterrows(), shown.values(), strict=True):
         mean, low, high = (signed(row[f"k_ov_change_{which}_pct"]) for which in ("mean", "min", "max"))
-        change = "--" if name == measures.index[0] else f"{mean} ({low} to {high})"
+        change = "–" if name == measures.index[0] else f"{mean} ({low} to {high})"
         assert cells == [f"{row['error_fitted_pct']:.2f}", f"{row['error_left_out_pct']:.2f}", change], name
     assert "at rows held out (ten random splits into five parts)" in flat(page) and study.SPLITS == 10
     # "The squared COP difference ... leaves the largest error."

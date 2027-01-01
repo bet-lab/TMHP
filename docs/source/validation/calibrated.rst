@@ -159,7 +159,7 @@ of ``k_ov`` from 0.59 to 1.70.
       - 1.19
     * - 0.7, 1, 1.3
       - 144
-      - --
+      - –
       - 0.015
       - 0.65
     * - 0.65, 1, 1.35
@@ -204,7 +204,7 @@ last column is the change of ``k_ov`` from the value the logarithm gives.
     * - ln(COP ratio), squared
       - 4.94
       - 5.39
-      - --
+      - –
     * - Relative COP error, squared
       - 4.94
       - 5.39

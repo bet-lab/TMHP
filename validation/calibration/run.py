@@ -14,9 +14,10 @@ override), and writes to ``validation/results/calibration/``:
     the fitted ``k_ov``. Over the fitted rows, the COP errors [%] of the default
     maps (``default``) and of the fitted ones (``cal``): mean absolute
     (``mape``), mean (``bias``) and largest (``max``); ``held_out_mape_pct`` is
-    the mean absolute error of each row at the ``k_ov`` fitted without it. Then
-    how many rows ended closer to the catalogue and how many further off, the
-    passes and full cycles the fit took, and its seconds.
+    the mean absolute error of each row at the ``k_ov`` fitted to all others.
+    Then how many rows ended closer to the catalogue and how many further off,
+    how many values of ``k_ov`` the fit solved (``passes``) and how many full
+    cycles, and its seconds.
 ``figures/``
     The fixed figures of :mod:`tmhp.compressor_plots`: per unit the COP parity
     and the ``eta_ov`` map before and after the fit, and the parity of all units.
@@ -70,9 +71,8 @@ def read(slug: str) -> CompressorCalibration:
 
 
 def _left_out(row: dict[str, Any]) -> str:
-    """One left-out row as ``summary.csv`` names it: ``row:reason at k_ov``, without a ``k_ov`` where none is to blame."""
-    at = "" if row["k_ov"] is None else f" at {row['k_ov']:.3f}"
-    return f"{row['row']}:{row['reason']}{at}"
+    """One left-out row as ``summary.csv`` names it: ``row:reason at k_ov``."""
+    return f"{row['row']}:{row['reason']} at {row['k_ov']:.3f}"
 
 
 def summarise(catalog: Catalog, cal: CompressorCalibration) -> dict[str, Any]:

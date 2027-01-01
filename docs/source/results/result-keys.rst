@@ -89,13 +89,13 @@ Under each key stand the models that report it: ASHP
 
    from tmhp import AirSourceHeatPump
 
-   row = AirSourceHeatPump().analyze_steady(Q_r_iu=-9_000, T0=-15.0, T_a_room=20.0)
+   row = AirSourceHeatPump().analyze_steady(Q_r_iu=-9_000, T0=-25.0, T_a_room=20.0)
 
    row["failure_reason"]      # "none": the unit runs
    row["capacity_clamped"]    # "max": it delivers less than the 9 kW asked for
    row["capacity_binding"]    # "discharge_temperature": the discharge limit stops it
-   row["Q_ref_iu [W]"]        # heat delivered, about 4.3 kW
-   row["Q_unmet [W]"]         # the rest of the request, about 4.7 kW
+   row["Q_ref_iu [W]"]        # heat delivered, about 3.2 kW
+   row["Q_unmet [W]"]         # the rest of the request, about 5.8 kW
 
 Status and flags
 ================
@@ -168,8 +168,8 @@ point you asked for, a reduced one, a time average or an off row.
 
            The data cover the speeds 30–110 rev/s and the convex hull of the measured points in pressure ratio and
            evaporating saturation temperature (``T_ref_evap_sat [°C]``), which spans PR 1.44–12.67 and −30.2 to 25.1 °C.
-           Outside it the maps are followed as they are, nothing is held. With shape factors in ``compressor_scale`` the
-           overall-efficiency map is checked at the transformed speed and pressure ratio.
+           Outside it the maps are followed as they are, nothing is held. The factors of
+           ``compressor_scale`` do not change the range.
     * - ``discharge_control``
 
         all models

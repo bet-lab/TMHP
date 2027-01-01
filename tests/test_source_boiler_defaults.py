@@ -228,8 +228,8 @@ def test_min_speed_clamp_closes_tank_hx_on_delivered_heat(machines, family):
 @pytest.mark.parametrize("family", list(FAMILIES))
 @pytest.mark.parametrize(
     ("ref", "T_source", "T_tank"),
-    # R717 into a 45 °C tank discharges above its 135 °C limit at the speed floor with the 5 K superheat: 40 °C here.
-    [("R290", 0.0, 55.0), ("R1234yf", 10.0, 55.0), ("R717", 10.0, 40.0)],
+    # R717 into a 40 °C tank discharges above its 135 °C limit at the speed floor with the 5 K superheat: 38 °C here.
+    [("R290", 0.0, 55.0), ("R1234yf", 10.0, 55.0), ("R717", 10.0, 38.0)],
 )
 def test_request_below_the_speed_floor_runs_at_the_floor_capacity(family, ref, T_source, T_tank):
     """The floor machine of a request below the minimum-speed capacity closes, whatever the refrigerant.

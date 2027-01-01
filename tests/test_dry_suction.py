@@ -47,7 +47,7 @@ MODULES = sorted(
 #: ``T_dis_max`` where the condensing limit or the source fluid would bind first at the default one).
 CASES: dict[str, tuple[tuple[SteadyCase, dict[str, Any]], ...]] = {
     "ASHPB": ((SteadyCase(7.0, 45.0, 9000.0), {}), (SteadyCase(-15.0, 60.0, 9000.0), {})),
-    "GSHPB": ((SteadyCase(10.0, 45.0, 8000.0), {}), (SteadyCase(0.0, 58.0, 8000.0), {})),
+    "GSHPB": ((SteadyCase(10.0, 45.0, 8000.0), {}), (SteadyCase(0.0, 62.0, 8000.0), {})),
     "WSHPB": ((SteadyCase(10.0, 45.0, 8000.0), {}), (SteadyCase(10.0, 55.0, 8000.0), {"T_dis_max": 110.0})),
     "ASHP-heat": ((SteadyCase(7.0, 20.0, 3000.0), {}), (SteadyCase(-20.0, 27.0, 6000.0), {})),
     "ASHP-cool": ((SteadyCase(27.0, 35.0, 3000.0), {}), (SteadyCase(27.0, 46.0, 6000.0), {"T_dis_max": 110.0})),

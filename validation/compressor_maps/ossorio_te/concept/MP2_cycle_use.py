@@ -1,5 +1,6 @@
 # ruff: noqa
-# Kept as the source of figures/cycle_use.{svg,png,pdf} of the archive. It runs inside the betlab Figure System
+# Kept as the source of figures/cycle_use.svg of the archive, whose two map labels and two edge labels were changed by
+# hand with the same text for #442 (the kit was not at hand). It runs inside the betlab Figure System
 # kit (Figure System core 2.0.0), not in this repository: copy it into a kit's figures/concept/src/ and run
 # `uv run python src/MP2_cycle_use.py && uv run python tools/render.py --pdf MP2`.
 """MP2 — How the cycle uses the three default compressor maps (eta_v, eta_ov, f_loss) at one operating point (#218).
@@ -13,7 +14,8 @@ after #274 (redrawn then; the first version showed the textbook split of 76c35ff
   Q_loss = f_loss E_cmp
   h_2 = h_1 + (E_cmp - Q_loss) / m_dot
   the speed N is solved so that m_dot (h_2 - h_3) (heating; cooling m_dot (h_1 - h_3)) meets the request,
-  and the maps are evaluated at (PR, N, T_e) of that cycle state.
+  and the maps are evaluated at the pressure ratio PR, the speed N, the discharge pressure p_c and the compression
+  work w = rho_1 (h_2s - h_1) of that cycle state (#442).
 
 Full width (1044 u), one source and labelled edges, rows chosen so that no edge crosses another (merges are dots):
   rows 0-2  the maps f_loss, eta_ov, eta_v -> what each sets in the compressor (Q_loss, E_cmp, m_dot)
@@ -95,8 +97,8 @@ with c.group("operating-point"):
     c.node(X1, ROW_Y[0], W1, BOTTOM - ROW_Y[0], "operating point", "T_e, T_c, N", role="neutral")
 
 # ── maps (rows 0-2) and states (row 3), fed from the operating point ──────────────────────────
-MAPS = ["f_{loss}(PR, N)", "η_{ov}(PR, N, T_e)", "η_v(PR, N, T_e)"]
-CARRY = ["PR, N", "PR, N, T_e", "PR, N, T_e", "T_e, T_c"]
+MAPS = ["f_{loss}(PR, N)", "η_{ov}(w, p_c, N)", "η_v(PR, N)"]
+CARRY = ["PR, N", "w, p_c, N", "PR, N", "T_e, T_c"]
 with c.group("maps"):
     for k in range(3):
         c.node(X2, ROW_Y[k], W2, RH, MAPS[k], role="neutral", align="start")

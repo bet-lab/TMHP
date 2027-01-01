@@ -11,8 +11,8 @@
   "validation/results/auxiliary_power_pto_proxy/metrics.csv",
   "validation/results/auxiliary_power_pto_proxy/plr_cop_with_pto_proxy.csv"
  ],
- "coefficient_version": "ossorio-r290-2026-11-30",
- "git_head": "39db34696369afb9e84f71a0f16f19ce5a2a2264",
+ "coefficient_version": "ossorio-r290-2027-01-01",
+ "git_head": "a40a3dce8412d7848c15e83aa375e0995e85c0c1",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -22,10 +22,10 @@
   "pyproject.toml",
   "uv.lock"
  ],
- "src_tmhp_tree": "371ef34a4e6f876fd249eaef09121ef6399a46cf",
- "validation_parity_tree": "92297a920b16857f30530cd8925fe3fbe880e093",
+ "src_tmhp_tree": "88ac0f5189145abbb9d6e3aa4a62f3f469d6eee7",
+ "validation_parity_tree": "10136741445b48b5a692b9ab67447e919e364da6",
  "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2026-12-20T12:52:35+00:00"
+ "run_at": "2027-01-01T14:53:52+00:00"
 }

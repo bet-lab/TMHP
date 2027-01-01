@@ -232,7 +232,7 @@ Efficiency domain
     range and (PR, T_e) hull, :mod:`tmhp.compressor_efficiency`); the
     envelope sets no limit on an efficiency. Steady results carry
     ``efficiency_extrapolated`` so a caller can see a point evaluated outside
-    the data of a map (the ``eta_ov`` map at its scaled coordinates).
+    the data of the maps.
 """
 
 from __future__ import annotations
@@ -839,7 +839,7 @@ def smallest_duty_on_condensing_limit(
     Above the tank temperature the returned duty gives the compressor does not
     run on the condensing limit. In the second case above it could run on at
     less than that limit's duty, held by the discharge limit, for a few tenths
-    of a kelvin (0.6 K for a 15 kW R32 ASHPB without frost at 1 °C outdoor);
+    of a kelvin (0.8 K for a 15 kW R32 ASHPB without frost at -3.5 °C outdoor);
     the models do not follow that limit, and the charge ends at the temperature
     given. ``None`` without a condensing limit, or when no duty below the
     nameplate runs at the nameplate cut-out (there is then no reduced stretch:
@@ -1218,12 +1218,11 @@ def default_rps_max(rps_rated: float) -> float:
 
 
 def efficiency_extrapolated_at(scale: CompressorMapScale | None, result: Mapping[str, Any]) -> bool:
-    """Whether the (scaled) compressor maps are evaluated outside their data at this state.
+    """Whether the compressor maps are evaluated outside their data at this state.
 
     Pressure ratio, speed and evaporating temperature are read from the result
     row (``P_ref_cmp_out / P_ref_cmp_in``, ``cmp_rpm / 60`` and
-    ``T_ref_evap_sat``); the ``eta_ov`` map is checked at its transformed
-    coordinates (:meth:`~tmhp.compressor_efficiency.CompressorMapScale.extrapolated`).
+    ``T_ref_evap_sat``); see :meth:`~tmhp.compressor_efficiency.CompressorMapScale.extrapolated`.
     False for a state that does not run.
     """
     try:

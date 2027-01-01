@@ -403,8 +403,8 @@ def test_the_line_is_put_off_to_the_steps_that_need_it_and_the_rows_are_the_same
 @pytest.mark.parametrize(
     "ref, T0, limit",
     [
-        ("R32", -1.0, BINDING_DISCHARGE),
-        ("R32", -4.0, DISCHARGE_TEMP_ABOVE_MAX),
+        ("R32", -4.0, BINDING_DISCHARGE),
+        ("R32", -7.0, DISCHARGE_TEMP_ABOVE_MAX),
         ("R290", -15.0, BINDING_PRESSURE_RATIO),
         ("R290", -20.0, PR_ABOVE_MAX),
     ],
@@ -595,12 +595,18 @@ def test_the_stop_under_a_discharge_limit_is_where_the_limits_own_duty_stops_run
         (tmhp.WaterSourceHeatPumpBoiler, dict(ref="R32", Ts=1.0, source_fluid="MEG-30%"), "T_source"),
         (
             tmhp.WaterSourceHeatPumpBoiler,
-            dict(ref="R290", T_dis_max=95.0, Ts=12.0, T_tank_w_upper_bound=75.0),
+            dict(ref="R290", T_dis_max=98.0, Ts=12.0, T_tank_w_upper_bound=75.0),
             "T_source",
         ),
         (tmhp.AirSourceHeatPumpBoiler, dict(ref="R32"), "T0"),
+        (tmhp.AirSourceHeatPumpBoiler, dict(ref="R290", T_tank_w_upper_bound=80.0), "T0"),
     ],
-    ids=["R32, source at 1 degC", "R290, 95 degC discharge limit", "R32, the speed floor"],
+    ids=[
+        "R32, source at 1 degC",
+        "R290, 98 degC discharge limit",
+        "R32, the default discharge limit",
+        "R290, the speed floor",
+    ],
 )
 def test_the_set_points_are_capped_where_the_limits_own_duty_stops_running(cls, kwargs, source):
     """The upper set point is one the unit runs up to: its cap asks what a step asks.

@@ -40,12 +40,12 @@ the model calculates the borehole temperature.
 .. chart:: run-chart
    :data: loop-hour
    :name: loop-hour-run
-   :alt: Both boilers heat the tank from 50 to 65 °C in 20 minutes with 0.84 kWh of electricity. The loop liquid from the borehole falls from 16.1 to 14.7 °C, that from the water coil stays near 14.7 °C.
+   :alt: Both boilers heat the tank from 50 to 65 °C in 20 minutes with 0.86 kWh of electricity. The loop liquid from the borehole falls from 16.1 to 14.7 °C, that from the water coil stays near 14.7 °C.
 
    The hour of the code above, with the draw shaded. Both boilers give the
    tank 8 kW until the thermostat stops them at 65 °C.
 
-Each boiler uses 0.84 kWh and meets the draw. The electric power rises by about
+Each boiler uses 0.86 kWh and meets the draw. The electric power rises by about
 a fifth while the tank warms, because the refrigerant has to condense at a higher
 temperature. The source differs more than the result: the borehole starts warmer
 and cools under the load, and the coil settles 0.3 K below its 15 °C water

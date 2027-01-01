@@ -84,8 +84,8 @@ borefield and the indoor airflow are sized from the capacity:
 
 The indoor airflow grows more slowly than the capacity, so a larger machine has a lower
 COP at its rating point. In heating, with brine at 0 °C and a room at 20 °C, the COP is
-3.85 at 4 kW and 3.59 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
-is 5.64 and 5.03.
+4.20 at 4 kW and 3.90 at 30 kW. In cooling, with brine at 25 °C and a room at 27 °C, it
+is 6.08 and 5.54.
 
 A value you give replaces its default. Giving any one of ``N_1``, ``N_2`` and ``H_b``
 fixes the borefield, with 1, 1 and 100 m for the others; flow and pump power still
@@ -161,10 +161,10 @@ No standby power is added while the unit is off.
 
 .. dropdown:: Four requests at the bottom of the range
 
-   The least the speed floor delivers is about 0.96 kW in heating from a 0 °C
-   borehole wall and 1.13 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
-   room): 24 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
-   smallest airflow, and the COP falls (2.81 against 3.79 at 2 kW).
+   The least the speed floor delivers is about 0.98 kW in heating from a 0 °C
+   borehole wall and 1.14 kW in cooling into a 25 °C one (30 °C outdoor, 26 °C
+   room): 25 % and 28 % of the nameplate. Just above it the indoor fan turns close to its
+   smallest airflow, and the COP falls (2.53 against 3.97 at 2 kW).
 
    .. list-table:: 4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall
       :name: gshp-heating-example
@@ -190,17 +190,17 @@ No standby power is added while the unit is off.
         - NaN
         - 0 W
         - 900 W
-      * - 960 W (just above ``Q_min``)
-        - 960 W
-        - 343 W
-        - 2.81
-        - 661 W
+      * - 990 W (just above ``Q_min``)
+        - 990 W
+        - 392 W
+        - 2.53
+        - 662 W
         - 0 W
       * - 2 000 W
         - 2 000 W
-        - 534 W
-        - 3.79
-        - 1 546 W
+        - 510 W
+        - 3.97
+        - 1 568 W
         - 0 W
 
 .. dropdown:: How the smallest and the largest duty are found
@@ -234,12 +234,12 @@ The borehole is that of the :doc:`GSHPB <gshpb>`: a g-function for the ground an
 dynamic model of fluid, pipe and grout (:doc:`/concepts/shared/ground-response`).
 The dynamics matter for a machine that cycles:
 with 10 min on / 20 min off the fluid entering the heat pump is 3.1 K warmer in
-heating and 4.4 K cooler in cooling than the steady borehole gives
+heating and 4.3 K cooler in cooling than the steady borehole gives
 (``borehole_dynamics=False``).
 
 The loop liquid is 25 % ethylene glycol by default and is never colder than −8.0 °C, its
-freezing point plus 3 K. The default 4 kW machine has a system COP of 3.56 at nameplate
-from a 0 °C borehole wall, and its liquid leaves at −6.6 °C. A loop of water stops at
+freezing point plus 3 K. The default 4 kW machine has a system COP of 3.87 at nameplate
+from a 0 °C borehole wall, and its liquid leaves at −6.7 °C. A loop of water stops at
 3 °C and is off at that point (``failure_reason == "source_fluid_freezing"``).
 :doc:`/concepts/shared/loop-liquid` has the other liquids and shows how the limit
 reduces the duty.

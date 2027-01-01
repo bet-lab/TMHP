@@ -31,7 +31,7 @@ from tests.test_docs_air_ashpb_page import (  # noqa: F401 (_quiet is the fixtur
     _quiet,
     _read,
 )
-from tests.test_docs_limits_operating_page import _air_table, _cells, unfolded
+from tests.test_docs_limits_operating_page import _air_table, _cells, _end_of_the_stretch, unfolded
 from tests.test_docs_limits_operating_page import _degrees as _ranges
 from tmhp.compressor_envelope import condensing_tank_cutout, condensing_tank_reach
 
@@ -160,14 +160,15 @@ def test_the_path_of_the_charge(page: str) -> None:
     _quotes(floor, smallest, "the smallest duty")
     assert _boiler(ref="R32").hp_capacity == 1000.0 * _value(nameplate)
     # Withheld in the coldest air: the end of the plain stop. At 7 degC the set point ends the charge.
-    assert rows[0][1] == pytest.approx(rows[0][0], abs=1e-2) and rows[0][2] is None
+    coldest = charge_path.OUTDOOR_C[0]
+    assert rows[coldest][1] == pytest.approx(rows[coldest][0], abs=1e-2) and rows[coldest][2] is None
     assert rows[7][1] == pytest.approx(charge_path.BOILER["T_tank_w_upper_bound"], abs=0.01)
-    # A charge that the speed floor ends is at the smallest duty there; one the plain stop ends, at the nameplate.
+    # A charge that the limit ends is at the smallest duty there; one the plain stop ends, at the nameplate.
     ends = {tuple(s["when"]): s["y"][0] for s in _figure("charge-path")["series"] if s["name"] == "End of the charge"}
     for place, T0 in enumerate(charge_path.OUTDOOR_C):
-        if T0 != 0:
+        if T0 > 0:  # without frost
             assert ends[place, 0] == pytest.approx(_value(nameplate), abs=0.01), T0
-        if T0 in (15, 35):
+        if T0 in (0, 15, 35):
             assert ends[place, 1] == pytest.approx(rows[T0][2], abs=0.01), T0
     table = _table(page, "Charging limit of the 15 kW R32 ASHPB")
     _quotes(table["35 °C"][1].removesuffix(" °C"), rows[35][1], "the charging limit at 35 degC")
@@ -186,7 +187,10 @@ def test_the_hour_against_the_plain_stop(page: str, example: dict) -> None:
     rows = _table(page, 'The hour of the run, against the same boiler with ``"stop"``')
     header, *labels = rows
     assert labels == list(HOUR) and rows[header] == ['``"stop"``', '``"reduce_duty"``']
-    asked = dict(ref=example["boiler"].ref, T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=63.0)
+    asked = charge_path.BOILER
+    band = ("T_tank_w_lower_bound", "T_tank_w_upper_bound")
+    assert example["boiler"].ref == asked["ref"]
+    assert [getattr(example["boiler"], name) for name in band] == [asked[name] for name in band]
     for column, control in enumerate(("stop", "reduce_duty")):
         model, warned = _boiler_warned(**asked, condensing_limit_control=control)
         note = "{}–{} °C, lowered with a warning" if warned else "{}–{} °C, as asked"
@@ -204,7 +208,7 @@ def test_the_hour_against_the_plain_stop(page: str, example: dict) -> None:
 def test_the_charging_limit_by_outdoor_temperature(page: str) -> None:
     rows = _table(page, "Charging limit of the 15 kW R32 ASHPB")
     assert rows.pop("Outdoor air") == ["Smallest duty", "Charging limit", "With the dry coil"]
-    ends = []
+    ends = {}
     for label, (duty, wet, dry) in rows.items():
         (T0,) = _cell(label, "{} °C")
         for coil, cell in ((True, wet), (False, dry)):
@@ -213,9 +217,32 @@ def test_the_charging_limit_by_outdoor_temperature(page: str) -> None:
             _quotes(_cell(cell, "{} °C")[0], end, f"charging limit at {T0} degC, wet={coil}")
             if coil:
                 _quotes(_cell(duty, "{} kW")[0], floor / 1000.0, f"smallest duty at {T0} degC")
-                ends.append((floor, end))
-    # Warmer air: more duty at the lowest speed, and the limit met at a colder tank.
-    assert ends == sorted(ends) and [end for _, end in ends] == sorted((end for _, end in ends), reverse=True)
+                ends[_value(T0)] = (floor, end)
+    highest, colder, limit = _read(
+        page,
+        "The charging limit of this unit is highest at {} °C outdoor. In warmer air the lowest speed sets it: the suction "
+        "gas is denser, so the compressor has more duty at that speed, and the limit is met at a colder tank. In air "
+        "colder than {} °C the discharge gas reaches its limit of {} °C first, above the lowest speed, and the colder the "
+        "air, the colder the tank at which it does.",
+    )
+    top = _value(highest)
+    assert highest == colder and min(ends) < top < max(ends)
+    found = {T0: _end_of_the_stretch(T0) for T0 in {*ends, top - 1.0, top + 1.0}}
+    assert max(found, key=lambda T0: found[T0]["end"]) == top
+    for T0, state in found.items():
+        rps, model = state["cycle"]["cmp_rpm [rpm]"] / 60.0, state["model"]
+        assert _value(limit) == model.T_dis_max
+        discharge = state["cycle"]["T_ref_cmp_out [°C]"]
+        if top <= T0:
+            assert rps == pytest.approx(model.rps_min, abs=1e-3) and discharge < model.T_dis_max, T0
+        else:
+            assert rps > model.rps_min + 0.1 and model.T_dis_max - 0.1 < discharge <= model.T_dis_max + 0.01, T0
+    # Warmer air: more duty at the lowest speed, and the limit met at a colder tank. Colder air: a colder tank too.
+    warm = [found[T0] for T0 in sorted(found) if top <= T0]
+    cold = [found[T0]["end"] for T0 in sorted(found) if top >= T0]
+    assert [state["duty"] for state in warm] == sorted(state["duty"] for state in warm)
+    assert [state["end"] for state in warm] == sorted((state["end"] for state in warm), reverse=True)
+    assert cold == sorted(cold)
     reference, cap = _read(
         page,
         "the rating point's {} °C outdoor air for ASHPB, a source at ``Ts`` for GSHPB and WSHPB. An upper set point "
@@ -226,6 +253,27 @@ def test_the_charging_limit_by_outdoor_temperature(page: str) -> None:
     )
     assert warned and model.charge_limit_reference_C == _value(reference)
     _quotes(cap, model.T_tank_w_upper_bound, "the highest upper set point")
+
+
+def test_the_hold_below_the_upper_set_point_in_cool_air(page: str) -> None:
+    """An upper set point kept from the reference air, in air where the charge ends below it: on and off in one call."""
+    upper, T0, end, share, dt = _read(
+        page,
+        "With an upper set point of {} °C the unit of the table does so in air of {} °C, because the charge ends at {} °C: "
+        "without a draw the compressor then runs for {} % of each {} s step, and the call for heat stands.",
+    )
+    model, warned = _boiler_warned(
+        ref="R32", T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=_value(upper), condensing_limit_control="reduce_duty"
+    )
+    assert not warned and model.T_tank_w_upper_bound == _value(upper)
+    steps = 4 * _whole_steps(_value(dt))
+    run = model.analyze_dynamic(steps * _value(dt), _value(dt), 50.0, np.zeros(steps), np.full(steps, _value(T0)))
+    hold = run.iloc[steps // 4 :]  # the tank is at the end of the charge within the first hour
+    _quotes(end, float(run["T_tank_w [°C]"].max()), "the end of the charge")
+    assert float(hold["T_tank_w [°C]"].max() - hold["T_tank_w [°C]"].min()) < 0.005
+    assert set(hold["hp_stop_reason"]) == {"condensing_limit"} and run["hp_starts [-]"].sum() == 1
+    for fraction in (hold["runtime_fraction [-]"].min(), hold["runtime_fraction [-]"].max()):
+        _quotes(share, 100.0 * fraction, "share of each step")
 
 
 def test_a_cold_hour_breaks_the_r290_charge(page: str) -> None:
@@ -296,16 +344,16 @@ def test_the_r32_charge_in_cold_air_with_the_dry_coil(page: str) -> None:
         assert run["T_max"] == pytest.approx(cut_out, abs=0.005) and run["withheld"] == {"discharge_temperature"}, T0
     assert _hour(_boiler(**unit), 60.0, 50.0, warmest + 1.0)["T_max"] > cut_out + 2.0
     colder = _hour(_boiler(**unit), 60.0, 50.0, coldest - 1.0)
-    assert colder["T_max"] < cut_out - 0.5 and colder["stops"] == {"discharge_limit"}
+    assert colder["T_max"] < cut_out - 0.1 and colder["stops"] == {"discharge_limit"}
 
 
 def test_the_electricity_of_one_long_step(page: str) -> None:
     """Charges from 50 degC that run on the limit, in one step of an hour against 60 s steps."""
-    start, long, least, most, short, more, hot, lower, upper = _read(
+    start, long, least, most, short, more, hot, more_cold, cold, lower, upper = _read(
         page,
         "In the four charges from {} °C measured below, {} s steps give {} to {} % less electricity than {} s steps. "
-        "The difference is larger in hot air with the dry coil: {} % for the R32 unit at {} °C outdoor with set points "
-        "of {} and {} °C.",
+        "The difference is larger with the dry coil in hot and in cold air: {} % for the R32 unit at {} °C outdoor and {} "
+        "% at {} °C, with set points of {} and {} °C.",
     )
     r32 = dict(ref="R32", T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0, outdoor_wet_coil=False)
     r290 = dict(T_tank_w_lower_bound=70.0, T_tank_w_upper_bound=72.0)
@@ -314,10 +362,13 @@ def test_the_electricity_of_one_long_step(page: str) -> None:
         (tmhp.AirSourceHeatPumpBoiler, r290, 0.0),
         (tmhp.GroundSourceHeatPumpBoiler, r290, 7.0),
         (tmhp.WaterSourceHeatPumpBoiler, r290, 7.0),
-        (
-            tmhp.AirSourceHeatPumpBoiler,
-            r32 | dict(T_tank_w_lower_bound=_value(lower), T_tank_w_upper_bound=_value(upper)),
-            _value(hot),
+        *(
+            (
+                tmhp.AirSourceHeatPumpBoiler,
+                r32 | dict(T_tank_w_lower_bound=_value(lower), T_tank_w_upper_bound=_value(upper)),
+                _value(outdoor),
+            )
+            for outdoor in (hot, cold)
         ),
     ]
     less = []
@@ -330,11 +381,12 @@ def test_the_electricity_of_one_long_step(page: str) -> None:
             assert hour["limit_s"] > 0.0, (boiler_class, T0, dt)
             spent[dt] = hour["electricity_kWh"]
         less.append(100.0 * (1.0 - spent[_value(long)] / spent[_value(short)]))
-    *four, in_hot_air = less
+    *four, in_hot_air, in_cold_air = less
     _quotes(least, min(four), "smallest difference")
     _quotes(most, max(four), "largest difference")
-    assert in_hot_air > max(four)
+    assert min(in_hot_air, in_cold_air) > max(four)
     _quotes(more, in_hot_air, "difference in hot air")
+    _quotes(more_cold, in_cold_air, "difference in cold air")
     # The four, one by one, in the fold.
     fold = _read(
         page,

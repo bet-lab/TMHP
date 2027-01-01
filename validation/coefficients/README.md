@@ -2,20 +2,22 @@
 
 One folder per release of the library's default compressor efficiency models.
 
-`ossorio-r290-2026-11-30/` is the fit behind the maps the library ships
+`ossorio-r290-2027-01-01/` is the fit behind the maps the library ships
 (`src/tmhp/compressor_efficiency.py`,
-`COEFFICIENT_VERSION = "ossorio-r290-2026-11-30"`): three polynomial maps in
-the pressure ratio, the speed and the evaporating temperature, fitted to 134
-measured points of one R290 scroll (#217, #218); `eta_v` and `f_loss` are
-quadratic in the pressure ratio, `eta_ov` cubic in its logarithm (#247). Its
-README describes the fit and why this basis;
+`COEFFICIENT_VERSION = "ossorio-r290-2027-01-01"`): three equations with ten
+constants in all, fitted to 134 measured points of one R290 scroll (#217,
+#442). Its README describes the fit and compares it with the release before;
 `validation/compressor_maps/ossorio_te/emit.py` writes the constants of the
 library module from it.
 
-`ossorio-r290-te-2026-11-21/` is the release before: the same data and axes,
-all three maps cubic in ln PR. Its folder keeps the data extraction notes and
-the comparison that chose the axes (`comparison/`, #218). The pipeline now
-writes the newer folder; this one is reproduced at the commit that made it.
+`ossorio-r290-2026-11-30/` is the release before: polynomials in the pressure
+ratio, the speed and the evaporating temperature with 21 constants, `eta_v`
+and `f_loss` quadratic in the pressure ratio and `eta_ov` cubic in its
+logarithm (#218, #247). `ossorio-r290-te-2026-11-21/` is the one before that,
+with all three maps cubic in ln PR; its folder keeps the data extraction notes
+and the comparison that chose the axes (`comparison/`, #218). The pipeline
+writes the newest folder only; an older one is reproduced at the commit named
+in its README.
 
 The earlier releases are records. Their maps are no longer in the library.
 Until #274 the code that evaluated them was kept in `recorded_maps/` for the

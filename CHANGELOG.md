@@ -50,13 +50,45 @@ The measurements behind a change are in its issue or pull request, not here.
   Before, a long step heated the tank past that temperature and a short one
   stopped below it. The 15 kW R290 ASHPB at −25 °C outdoor, one hour from
   40 °C, heats its tank to 51.72 °C with steps of 3600, 900, 300 and 60 s
-  instead of 55.5, 62.0, 52.1 and 51.2 °C; the R32 one at −15 °C to 41.25 °C
-  instead of 58.0, 54.4, 44.8 and 40.8 °C. While the call stands the compressor
+  instead of 55.5, 62.0, 52.0 and 51.1 °C; the R32 one at −15 °C to 48.23 °C
+  instead of 58.0, 58.0, 51.2 and 47.8 °C. While the call stands the compressor
   holds the tank there, or rests for `min_off_time_s` and restarts, as at the
   condensing limit. `hp_stop_reason` has two new values, `"discharge_limit"`
   and `"pressure_ratio_limit"`. Runs of ASHPB and WSHPB that reach neither
   limit are unchanged, and so are those of GSHPB, except for the next entry. A
   run that reaches one solves more cycles.
+- The default compressor maps have ten constants instead of 21, and the
+  refrigerant enters the overall efficiency
+  ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). They
+  are fitted to the same 134 measured points of the R290 scroll. The
+  overall efficiency now depends on the discharge pressure, the isentropic work
+  of 1 m³ of suction gas and the speed; the volumetric efficiency and the
+  heat-loss share on the pressure ratio and the speed. `COEFFICIENT_VERSION` is
+  `ossorio-r290-2027-01-01`, and a calibration saved on the earlier maps is
+  refused; fit the catalogue again. Every default result changes. The COP at the
+  catalogue points of the ten validated air-to-water units moves by −15 to +9 %
+  and that of the five Daikin air-to-air units by +4 to +14 %: their mean
+  absolute COP errors go from 6.3 to 6.0 % and from 12.3 to 7.4 %, and their mean
+  errors from +1.1 to +1.7 % and from −11.9 to −3.8 %. After a calibration the
+  error at catalogue points not used for it is 3.8 % on average, before 5.4 %.
+  **At part load the results are worse**: below 30 rev/s, where no measurement
+  exists, the overall efficiency is lower than it was (0.46 instead of 0.58 at
+  15 rev/s, a pressure ratio of 3 and 0 °C evaporating) and the discharge gas
+  hotter. Of the 120 points of the EN 14825 comparison 45 lie inside the
+  certified band, where 90 did, and 16 of its 30 runs pass the gradient
+  criterion, where all did.
+- **Breaking:** `map_eta_v` and `map_f_loss` take the pressure ratio and the
+  speed, and `map_eta_ov` the isentropic work per volume of suction gas [Pa], the
+  discharge pressure [Pa] and the speed
+  ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). None
+  takes the evaporating temperature. `CompressorMapScale` has the level factors
+  `k_v`, `k_ov` and `k_f` only: `delta_N`, `w_N`, `delta_r` and `w_r`, which
+  moved and stretched the overall-efficiency map, are removed, and its `evaluate`
+  takes the pressure ratio, the speed, the discharge pressure and the work.
+  `tmhp.refrigerant.compression_state` gives the last two for a refrigerant, an
+  evaporating temperature and a pressure ratio. `plot_compressor_map` and
+  `efficiency_grid` take the `refrigerant` the overall efficiency is drawn for:
+  that of a model, R290 for a scale or the default maps.
 - `calibrate_compressor` fits one factor, the level `k_ov` of the overall
   efficiency, and always applies it
   ([#441](https://github.com/bet-lab/TMHP/issues/441),
@@ -251,16 +283,15 @@ The measurements behind a change are in its issue or pull request, not here.
   duty, and the longer run at the smaller duty cooled the ground further. A
   step now repeats its cycle until the ground and the tank temperature it was
   solved for are those its run gives, the ground to 1/64 K and the tank to 0.05
-  K or to the 1 % to which a reduced duty is found (0.1 K in one measured
-  case). With a single 40 m borehole and a limit of −7.97 °C, four weeks of
-  hourly steps brought the liquid to −8.17 °C; it now stays within about 0.01 K
-  of the limit. That run delivers 1.6 % less heat with 5.9 % less electricity,
-  and steps of 3600 and 300 s now agree to 0.1 % in the heat and 0.7 % in the
-  electricity instead of 1.5 and 5.8 %. Other GSHPB steps whose duty is below
+  K or to the 1 % to which a reduced duty is found. With a single 40 m borehole
+  and a limit of −7.97 °C, four weeks of hourly steps brought the liquid to −8.14 °C; it now stays within about 0.01 K
+  of the limit. That run delivers 1.7 % less heat with 6.3 % less electricity,
+  and steps of 3600 and 300 s now agree to 0.1 % in the heat and 0.5 % in the
+  electricity instead of 1.5 and 5.9 %. Other GSHPB steps whose duty is below
   the nameplate change for the same reason, also where only the speed limit of
   the compressor holds it: an hour at 70 rev/s on ground at −2 °C, from a tank
-  at 50 °C with 3.6 L/min drawn, takes 3.44 kWh instead of 3.51 kWh in one
-  step, and 3.45 kWh in steps of 60 s before and after the change.
+  at 50 °C with 3.6 L/min drawn, takes 3.40 kWh instead of 3.48 kWh in one
+  step, and 3.42 kWh in steps of 60 s before and after the change.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

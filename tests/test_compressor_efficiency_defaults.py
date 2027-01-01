@@ -22,6 +22,7 @@ from validation.floor import at_lowest_step
 from tmhp import AirSourceHeatPump as _AirSourceHeatPump
 from tmhp import AirSourceHeatPumpBoiler as _AirSourceHeatPumpBoiler
 from tmhp.compressor_efficiency import IDENTITY_SCALE
+from tmhp.refrigerant import compression_state
 
 from ._expected_warnings import ENVELOPE_BELOW_SET_POINT, STEADY_COMPRESSOR_OFF
 
@@ -66,9 +67,8 @@ def test_models_report_the_compressor_internal_state() -> None:
     for key in ("n_star [-]", "pr_cmp [-]", "eta_v [-]", "eta_ov [-]", "f_loss [-]", "Q_cmp_loss [W]"):
         assert key in result, key
     assert result["n_star [-]"] == pytest.approx(result["cmp_rpm [rpm]"] / 60.0 / model.rps_rated)
-    maps = IDENTITY_SCALE.evaluate(
-        result["pr_cmp [-]"], result["cmp_rpm [rpm]"] / 60.0, result["T_ref_evap_sat [°C]"] + 273.15
-    )
+    states = compression_state("R32", result["T_ref_evap_sat [°C]"], result["pr_cmp [-]"], model.dT_superheat)
+    maps = IDENTITY_SCALE.evaluate(result["pr_cmp [-]"], result["cmp_rpm [rpm]"] / 60.0, *states)
     assert result["eta_ov [-]"] == pytest.approx(maps.eta_ov, rel=1e-6)
     assert result["f_loss [-]"] == pytest.approx(maps.f_loss, rel=1e-6)
 

@@ -433,13 +433,13 @@ GSHP_CEILING = (
         (4e3, "R32", "heating", 5.0, 20.0),
         (4e3, "R32", "heating", 2.0, 20.0),
         (1.5e3, "R32", "heating", 0.0, 24.0),
-        (1.5e3, "R32", "heating", 0.0, 18.0),  # with R32, the least airflow
+        (1.5e3, "R32", "heating", 0.0, 18.0),
         (1e3, "R1234yf", "heating", 0.0, 24.0),  # of eleven refrigerants and units of 1 to 30 kW, varies most
-        (4e3, "R32", "cooling", 25.0, 27.0),
+        (2.5e3, "R32", "cooling", 25.0, 27.0),
         (4e3, "R32", "cooling", 34.0, 27.0),
-        (2.5e3, "R134a", "cooling", 10.0, 27.0),  # the heat varies 1.2 times as much as the input
+        (2.5e3, "R410A", "cooling", 25.0, 30.0),  # the heat varies 1.5 times as much as the input
         (1.5e3, "R134a", "cooling", 36.0, 22.0),
-        (1.5e3, "R32", "cooling", 36.0, 30.0),  # the least airflow
+        (1.5e3, "R407C", "cooling", 40.0, 24.0),  # the least airflow
     ],
 )
 def test_the_ground_source_heat_at_the_highest_speed_over_the_airflows(
@@ -466,10 +466,10 @@ def test_the_ground_source_heat_at_the_highest_speed_over_the_airflows(
         for key in ("Q_ref_iu [W]", "E_tot [W]")
     )
     if mode == "heating":
-        assert heat < 2.5 and power > 5.0 * heat
+        assert heat < 2.5 and power > 3.5 * heat  # the input of R1234yf varies 3.6 times as much as its heat
         assert ref != "R1234yf" or heat > 1.5  # "about two percent"
     else:
-        assert heat > 1.1 * power
+        assert heat > 1.4 * power
 
 
 # ---------------------------------------------------------------------------
@@ -488,9 +488,9 @@ WSHPB_COLD_CAP = (
     "run, so for warmer water in ``T_source_w_schedule`` give a ``Ts`` typical of it."
 )
 WSHPB_COIL_APPROACH = (
-    "The loop liquid is colder than the source water by the coil's approach. With ``Ts`` just above {} °C, up to {} °C "
-    "with R290 and {} °C with R32, the higher cap therefore stands although steps on water at ``Ts`` are withheld, and "
-    "the tank is held at the cut-out."
+    "The loop liquid is colder than the source water by the coil's approach. With ``Ts`` from {} to {} °C with R290, and "
+    "from {} to {} °C with R32, the higher cap therefore stands although steps on water at ``Ts`` are withheld, and the "
+    "tank is held at the cut-out."
 )
 #: The charging page says the same of the cap.
 WITHHELD_CAP = (
@@ -511,10 +511,18 @@ def test_the_water_source_cap_is_the_cut_out_where_the_loop_liquid_at_Ts_withhol
 
 
 def test_the_water_just_above_that_Ts_on_which_steps_are_withheld_below_the_higher_cap() -> None:
-    """The figure is the warmest such water: 0.05 K below it the steps are withheld, 0.05 K above it they charge on."""
-    coldest, warmest_r290, warmest_r32 = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COIL_APPROACH)
-    assert [coldest] == sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COLD_CAP)
-    for warmest, ref, asked in ((warmest_r290, "R290", 72.0), (warmest_r32, "R32", 65.0)):
+    """The figures are the coldest and the warmest such water. 0.05 K below the coldest the cap is the cut-out, and
+    0.05 K above it the higher one; 0.05 K below the warmest the steps are withheld, and 0.05 K above it they charge
+    on."""
+    r290_from, r290_to, r32_from, r32_to = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COIL_APPROACH)
+    (cold,) = sentence(_page("concepts", "models", "wshpb.rst"), WSHPB_COLD_CAP)
+    assert value(cold) < min(value(r290_from), value(r32_from))
+    for coldest, ref, asked in ((r290_from, "R290", 72.0), (r32_from, "R32", 65.0)):
+        for Ts, capped in ((value(coldest) - 0.05, True), (value(coldest) + 0.05, False)):
+            model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, T_tank_w_upper_bound=asked)
+            above = model.T_tank_w_upper_bound - condensing_tank_cutout(model)
+            assert above == pytest.approx(0.0, abs=1e-9) if capped else above > 3.0, (ref, Ts)
+    for warmest, ref, asked in ((r290_to, "R290", 72.0), (r32_to, "R32", 65.0)):
         for Ts, held in ((value(warmest) - 0.05, True), (value(warmest) + 0.05, False)):
             band = dict(T_tank_w_lower_bound=asked - 2.0, T_tank_w_upper_bound=asked)  # called from the start
             model = _quiet(tmhp.WaterSourceHeatPumpBoiler, ref=ref, Ts=Ts, **band)
@@ -794,17 +802,17 @@ def test_the_duty_searches_need_not_reach_the_largest_duty() -> None:
     )
     assert all(0.0 < f < 1.0 for f in tmhp.AirSourceHeatPump._CEILING_LADDER)
     # A boiler whose search lands below the largest duty that runs: GSHPB with a 15 rev/s floor through 100 W/K
-    # asked for 3 kW runs at the duty its search finds, below a smaller request that runs as asked.
+    # asked for 8 kW runs at the duty its search finds, below a smaller request that runs as asked.
     small = _quiet(tmhp.GroundSourceHeatPumpBoiler, UA_ground=100.0, rps_min=15.0)
-    found = _quiet(small.analyze_steady, 35.0, 10.0, 3000.0)
-    asked = _quiet(small.analyze_steady, 35.0, 10.0, 2600.0)
+    found = _quiet(small.analyze_steady, 35.0, 10.0, 8000.0)
+    asked = _quiet(small.analyze_steady, 35.0, 10.0, 2625.0)
     assert found["failure_reason"] == "none" and found["capacity_clamped"] == "max"
     assert asked["failure_reason"] == "none" and asked["capacity_clamped"] is None
-    assert found["Q_ref_tank [W]"] < asked["Q_ref_tank [W]"] == pytest.approx(2600.0)
+    assert found["Q_ref_tank [W]"] < asked["Q_ref_tank [W]"] == pytest.approx(2625.0)
     assert re.search(r"need not be the largest one that runs", flat(failure))
     # The bisection: the duty found is none of the ladder's rungs, and 1 % of the request above it is refused.
-    assert all(abs(found["Q_ref_tank [W]"] - f * 3000.0) > 1.0 for f in _REDUCTION_LADDER)
-    above = _quiet(_own_solve(small), small, 35.0, 10.0, found["Q_ref_tank [W]"] + value(boiler) / 100.0 * 3000.0)
+    assert all(abs(found["Q_ref_tank [W]"] - f * 8000.0) > 1.0 for f in _REDUCTION_LADDER)
+    above = _quiet(_own_solve(small), small, 35.0, 10.0, found["Q_ref_tank [W]"] + value(boiler) / 100.0 * 8000.0)
     assert above["failure_reason"] != "none"
 
 
@@ -856,9 +864,9 @@ def _own_solve(model):
 
 
 def test_a_boiler_search_between_rungs_refused_by_different_limits() -> None:
-    # R290 with a discharge limit of 116 degC: with the suction dry at the set superheat (#357) no default unit has a
+    # R290 with a discharge limit of 108 degC: with the suction dry at the set superheat (#357) no default unit has a
     # duty that runs between two rungs refused for different reasons.
-    model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", T_dis_max=116.0)
+    model = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", T_dis_max=108.0)
 
     def own(*args) -> dict:  # a duty's own solve, without the search
         return _quiet(_own_solve(model), model, *args)

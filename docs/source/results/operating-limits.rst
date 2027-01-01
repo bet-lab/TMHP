@@ -11,7 +11,7 @@ held it there; if no such duty is found, it leaves the machine off as well.
 .. chart:: operating-map
    :data: operating-map
    :name: operating-map-chart
-   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 4.7 kW at −25 °C to 22.6 kW at 5 °C and there steps to 29.0 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.4 to 8.1 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
+   :alt: The duties the default ASHPB runs at against a 50 °C tank, over the outdoor temperature. The largest duty rises from 4.7 kW at −25 °C to 22.9 kW at 5 °C and there steps to 29.4 kW, where frost ends, and passes 40 kW near 20 °C; the smallest rises from 1.1 to 8.4 kW. The COP grows with the outdoor temperature. Switches show the other four machines and other tank or room conditions.
 
    Steady results of the default machines. The line is the largest duty, with
    the limit that holds it; select its name for the way past it. The step at
@@ -30,7 +30,7 @@ down.
 
 The reduced duty is found by a search, which need not reach the largest duty
 that runs. Against a 65 °C tank at 5 °C outdoors the default ASHPB meets a
-request of 17 kW in full, and one of 20 kW is reduced to 15.2 kW. The search
+request of 17 kW in full, and one of 20 kW is reduced to 15.1 kW. The search
 can also find none: at −17 °C a request of 30 kW is reduced to 4.1 kW, and one
 of 60 kW leaves the machine off with ``failure_reason == "pr_above_max"``.
 
@@ -180,11 +180,11 @@ the default.
     120 rev/s is the top of variable-speed scroll and rotary ranges and a
     property of the compressor, not of the nameplate
     (:func:`tmhp.compressor_envelope.default_rps_max`); the scored catalogues
-    run at up to 2.16 × their rated speed (WH-WXG09ME8 at −15 °C outdoor and
+    run at up to 2.19 × their rated speed (WH-WXG09ME8 at −15 °C outdoor and
     65 °C leaving water, 76.1 rev/s). A machine rated above 80 rev/s keeps
     1.5 × its rated speed, the catalogue maximum-to-rated capacity ratio. No
     default machine is rated that high: the fastest is the GSHPB, rated at
-    B0/W55 at 66.6 rev/s with its default R290 and 71.8 rev/s with R134a, so
+    B0/W55 at 67.0 rev/s with its default R290 and 71.0 rev/s with R134a, so
     every default machine has ``rps_max`` = 120 rev/s.
 
     **Discharge temperature.** The defaults are compressor protection settings
@@ -397,7 +397,7 @@ only ``"stop"``. A dynamic run charges on past the cut-out at a duty that falls
 along a straight line in the tank temperature
 (:doc:`/concepts/shared/condensing-limit-charging` derives that line and says
 where it applies). At the rating point's outdoor air the 15 kW R32 ASHPB charges
-its tank to 63.2 °C, against 58.0 °C with ``"stop"``.
+its tank to 62.9 °C, against 58.0 °C with ``"stop"``.
 
 .. _discharge-control-stages:
 
@@ -421,7 +421,7 @@ points that the limit holds back with the defaults.
 
 In a dynamic run the limit ends the charge at the hottest tank for which a cycle
 still runs, inside the step and whatever its length. Charged for one hour from
-40 °C at −10 °C outdoor, the default 15 kW R32 boiler reaches 47.5 °C, in one
+40 °C at −10 °C outdoor, the default 15 kW R32 boiler reaches 53.1 °C, in one
 3600 s step and in 60 s steps alike, and holds the tank there
 (``hp_stop_reason == "discharge_limit"``).
 
@@ -429,15 +429,17 @@ Efficiency outside the map data
 -------------------------------
 
 Steady results of every family, and the dynamic results of ASHP, carry
-``efficiency_extrapolated`` (bool): the point lies outside the data of a default efficiency map (30–110 rev/s and
-the hull in pressure ratio and evaporating temperature). With shape factors in
-``compressor_scale`` the overall-efficiency map is checked at the transformed
-speed and pressure ratio.
+``efficiency_extrapolated`` (bool): the point lies outside the data of the
+default efficiency maps (30–110 rev/s and the hull in pressure ratio and
+evaporating temperature). The factors of ``compressor_scale`` do not change
+where that is.
 
-The efficiency maps have no floor of their own: a nonpositive value makes the
-point infeasible by the range rule, and the lower side of the envelope is the
-discharge-temperature limit alone. No failure reason or binding names an
-efficiency floor.
+The default maps are followed outside their data as they are. They stay inside
+their ranges at every speed and pressure ratio the models search, so at low
+speed the envelope ends at the speed floor ``rps_min`` or at the
+discharge-temperature limit. Where a factor of ``compressor_scale`` takes a
+quantity out of its range, the point is infeasible. No failure reason or
+binding names the efficiency.
 
 The words ``rated`` and ``ref`` in the names of the inputs follow the
 :doc:`naming rules </contributing/naming>`.

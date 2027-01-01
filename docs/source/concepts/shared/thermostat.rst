@@ -77,17 +77,17 @@ electricity:
    * - R290 at −25 °C from 40 °C, ended by the pressure ratio
      - 51.72 °C
      - 2.09 kWh
-     - 1.29 / 1.40 / 1.35 / 1.35 kWh
-   * - R32 at −5 °C from 45 °C, ended by the discharge temperature
-     - 53.53 °C
-     - 1.53 kWh
-     - 0.745 / 0.746 / 0.747 / 0.743 kWh
+     - 1.35 / 1.37 / 1.37 / 1.38 kWh
+   * - R32 at −10 °C from 45 °C, ended by the discharge temperature
+     - 53.08 °C
+     - 1.45 kWh
+     - 0.705 / 0.706 / 0.705 / 0.704 kWh
 
 The warmest tank is the same to 0.01 K with the four steps, and the heat to 0.1 %.
 The stop of a GSHPB depends on the ground, which the run itself cools. A long
 step sees one state of the ground, so there the warmest tank differs a little
-with the step: 55.8 °C with steps of an hour and 55.6 °C with steps of a minute
-for the 8 kW R32 unit on ground at −3 °C.
+with the step: 57.9 °C with steps of an hour and 57.8 °C with steps of a minute
+for the 8 kW R32 unit on ground at −5 °C.
 
 The PV and battery variants compare the array with the power of the running
 heat pump, for the run-time fraction of the step, and not with the step's
@@ -146,7 +146,7 @@ R290 GSHPB and WSHPB lies below it with either option.
 
 In the cold the pressure ratio or the discharge temperature can reach its limit at a colder tank than
 that, with either option. The compressor then stops at the hottest tank for which a cycle still runs: at
-53.53 °C for the R32 ASHPB at −5 °C outdoor, and at 51.72 °C for the R290 one at −25 °C.
+53.08 °C for the R32 ASHPB at −10 °C outdoor, and at 51.72 °C for the R290 one at −25 °C.
 
 The end of the charge matters when a minimum run time would carry the run past it: this protection stop
 outranks the minimum run time. Without a stop, a minimum run would carry the tank past it by an amount
@@ -157,7 +157,7 @@ that depends on the step.
    With ``min_on_time_s=1800``, a 2 h run from 50 °C with no draw (7 °C outdoor air for the ASHPB,
    ground and source water at the default 16 °C) stops the compressor once, in a ``condensing_limit``
    stop and not in a ``condensing_temp_above_max`` step, with 60, 300 and 600 s steps alike: the default
-   R290 GSHPB and WSHPB within 0.1 K of 73.0 °C, an R32 ASHPB within 0.1 K of 63.2 °C. With ``"stop"``
+   R290 GSHPB and WSHPB within 0.1 K of 72.85 °C, an R32 ASHPB within 0.1 K of 62.9 °C. With ``"stop"``
    they stop at 67.99 °C and 57.99 °C, the tank peaking within 0.03 K below the stop.
 
 The envelope stop also acts in a ``"stratified"`` or ``"hybrid"`` tank whose coil water is hotter than

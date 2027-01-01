@@ -11,10 +11,11 @@ import CoolProp.CoolProp as CP
 import numpy as np
 
 from . import calc_util as cu
-from .compressor_efficiency import discharge_enthalpy
+from .compressor_efficiency import compression_work, discharge_enthalpy
 
 __all__ = [
     "calc_ref_state",
+    "compression_state",
     "create_lmtd_constraints",
     "find_ref_loop_optimal_operation",
     "props_si",
@@ -140,6 +141,36 @@ def props_si(output: str, name1: str, value1: float, name2: str, value2: float, 
 
 
 _FAST_OUTPUTS = frozenset("PTHSD")
+
+
+def compression_state(
+    refrigerant: str, T_evap_C: float, pressure_ratio: float, dT_superheat: float = 5.0
+) -> tuple[float, float]:
+    """Discharge pressure and isentropic compression work at an evaporating temperature and a pressure ratio.
+
+    Returns ``(P_discharge, work)`` [Pa]: what the default ``eta_ov`` map
+    (:func:`tmhp.compressor_efficiency.map_eta_ov`) reads besides the speed.
+    The suction gas is superheated by ``dT_superheat`` [K] over the saturation
+    temperature ``T_evap_C`` [degC]; a superheat too small for a flash is read
+    as saturated vapour, as in :func:`calc_ref_state`. Use it to read the map
+    away from a solved cycle; a model takes the two from the cycle it solves.
+    Raises ``ValueError`` for a negative superheat, where the discharge
+    pressure is not below the critical pressure (no condensing temperature) or
+    where CoolProp has no state.
+    """
+    if not dT_superheat >= 0.0:
+        raise ValueError(f"dT_superheat must be zero or positive, got {dT_superheat!r}")
+    T_evap_K = T_evap_C + 273.15
+    P_suction = props_si("P", "T", T_evap_K, "Q", 1, refrigerant)
+    P_discharge = pressure_ratio * P_suction
+    if not P_discharge < CP.PropsSI("Pcrit", refrigerant):
+        raise ValueError(f"discharge pressure {P_discharge:g} Pa is not below the critical pressure of {refrigerant}")
+    if dT_superheat >= _SATURATION_MARGIN_K:
+        h_1, s_1, rho_1 = _props("HSD", "T", T_evap_K + dT_superheat, "P", P_suction, refrigerant)
+    else:
+        h_1, s_1, rho_1 = _props("HSD", "T", T_evap_K, "Q", 1, refrigerant)
+    h_2s = props_si("H", "P", P_discharge, "S", s_1, refrigerant)
+    return P_discharge, compression_work(rho_1, h_1, h_2s)
 
 
 def calc_ref_state(

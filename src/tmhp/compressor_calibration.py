@@ -104,8 +104,8 @@ __all__ = [
     "calibrate_compressor",
 ]
 
-#: Search limits of ``k_ov``: they take the best point of the default ``eta_ov`` map at an evaporating
-#: temperature of 0 °C, 0.66, to 0.87 and to 0.39.
+#: Search limits of ``k_ov``: with R290 they take the best point of the default ``eta_ov`` map at an
+#: evaporating temperature of 0 °C, 0.67, to 0.87 and to 0.40.
 K_OV_LIMITS: tuple[float, float] = (0.3, 3.0)
 #: The values the fit chooses from: all with three decimals between the limits.
 _K_OV = np.arange(round(1000 * K_OV_LIMITS[0]), round(1000 * K_OV_LIMITS[1]) + 1) / 1000
@@ -350,7 +350,11 @@ class CompressorCalibration:
         return plot_cop_parity(df["cop"], df["cop_default"], df["cop_cal"], title=title)
 
     def plot_map(self, quantity: str = "eta_ov", **kwargs):
-        """:func:`tmhp.compressor_plots.plot_compressor_map`: the default maps before, :attr:`scale` after."""
+        """:func:`tmhp.compressor_plots.plot_compressor_map`: the default maps before, :attr:`scale` after.
+
+        The ``eta_ov`` map depends on the refrigerant: give the unit's
+        (``refrigerant="R32"``), or the map of R290 is drawn.
+        """
         from .compressor_plots import plot_compressor_map
 
         return plot_compressor_map(None, self.scale, quantity=quantity, **kwargs)

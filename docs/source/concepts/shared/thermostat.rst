@@ -52,14 +52,15 @@ steps, and never exceeds the upper bound.
 What a long step still loses is the resolution of its inputs: a 30-minute draw
 averaged over an hourly step is a gentler draw, so the tank dips less
 and hourly results differ from minute results by the inputs, not by the
-controller. A 1-minute step resolves typical hot-water draws; 10–15 min
-steps (common co-simulation exchange intervals) are fine for daily or
-annual energy.
+controller, as long as no operating limit acts. A 1-minute step resolves
+typical hot-water draws; 10–15 min steps (common co-simulation exchange
+intervals) are fine for daily or annual energy.
 
 A charge that an operating limit ends stops at the same tank temperature with
-any step. The step still has one duty and one power, those of the cycle at its
-mean, while near a limit both change as the tank warms. That leaves a
-difference in the electricity:
+any step, as long as the source of the heat does not depend on the run. The
+step still has one duty and one power, those of the cycle at its mean, while
+near a limit both change as the tank warms. That leaves a difference in the
+electricity:
 
 .. list-table:: One hour of the 15 kW ASHPB from a cold tank, set points 60–62 °C, no draw
    :name: step-length-at-a-limit

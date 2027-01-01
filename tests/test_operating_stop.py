@@ -929,7 +929,7 @@ def test_a_step_its_source_carries_is_not_left_off():
     refused.
     """
     carried = 0
-    for seed in range(600):
+    for seed in (*range(600), 27754, 42095):  # the last two close on a refused trial with one short of its own
         rng = np.random.default_rng(seed)
         drop_K, warmest = float(rng.uniform(-4.0, 4.0)), float(rng.uniform(-3.0, 3.0))
         level, slope = float(rng.uniform(0.05, 1.0)), float(rng.uniform(-3.0, 0.9)) / -drop_K
@@ -998,7 +998,7 @@ def test_a_run_shorter_than_any_source_is_told_by_is_solved_once():
     assert trial.step == trial.runs_for and len(asked) <= 3
 
 
-@pytest.mark.parametrize(("drop_K", "trials"), [(DROP_K, 2), (-DROP_K, 3)])
+@pytest.mark.parametrize(("drop_K", "trials"), [(DROP_K, 2), (-DROP_K, 3), (-0.01, 3), (-0.001, 2)])
 def test_the_whole_step_is_tried_only_if_its_source_could_be_warmer(drop_K, trials):
     """A refused cycle costs the most to solve, and a step without one is often followed by more of them."""
     trial, asked = _matched(lambda f: 0.0, 0.3, drop_K, off="source_fluid_freezing")
@@ -1014,6 +1014,19 @@ def test_two_refusals_below_a_run_do_not_end_the_search():
 
     trial = dc.match_run_time(solve, 0.9, lambda cycle, a, b, first: (b - 0.65) ** 2 - (a - 0.65) ** 2)
     assert trial.runs_for == 0.8 and trial.step == pytest.approx(0.8, abs=0.05)
+
+
+@pytest.mark.parametrize(
+    ("tank_model", "Ts", "band", "heat_W"),
+    [("lumped", 4.53, (53.0, 55.35), 1661.4), ("stratified", 4.636, (45.0, 47.0), 1665.8)],
+)
+def test_a_half_hour_a_recovering_borehole_just_carries_is_run(tank_model, Ts, band, heat_W):
+    """The liquid is 0.010 K warmer for the whole step; of a layered tank the first trial had moved on to it, refused."""
+    bounds = dict(zip(("T_tank_w_lower_bound", "T_tank_w_upper_bound"), band, strict=True))
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, N_1=1, N_2=1, H_b=20.0, Ts=Ts, tank_model=tank_model, **bounds)
+    row = _charge(m, 1800, 15.0, 5.0, hours=1, draw=np.array([1e-4, 0.0])).iloc[1]
+    assert row["runtime_fraction [-]"] == 1.0 and row["Q_ref_tank [W]"] == pytest.approx(heat_W, rel=0.005)
+    assert row["T_bhe_f_in_running [°C]"] >= m.source_fluid.limit_C - 0.0125
 
 
 @pytest.mark.parametrize(("H_b", "fraction", "heat_W"), [(20.0, 1.0, 1759.4), (40.0, 0.274, 645.9)])

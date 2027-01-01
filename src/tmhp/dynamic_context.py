@@ -1541,7 +1541,8 @@ _RUN_TIME_RESOLUTION: float = 1e-9
 #: A duty limit no tank reaches: the events of a compressor with one duty that stops at ``T_limit_C``.
 _ONE_DUTY: DutyLimit = DutyLimit(T_zero_C=1.0e9, K=1.0)
 
-#: ``source_drop_K(cycle, solved_for, runs_for, as_first_resolved)`` of :func:`resolve_step_operation`.
+#: ``source_drop_K(cycle, solved_for, runs_for, as_first_resolved)`` of :func:`resolve_step_operation`. An empty
+#: ``cycle`` takes nothing from the source.
 SourceDrop = Callable[[Mapping[str, Any], float, float, bool], float]
 #: ``above_freezing_K(cycle)``: how far [K] the source of ``cycle`` is above its freezing limit.
 SourceSpare = Callable[[Mapping[str, Any]], float]
@@ -2222,14 +2223,13 @@ def match_run_time(
         return trial.runs and trial.runs_for > f
 
     def closed(low: tuple[float, SourceTrial], high: tuple[float, SourceTrial]) -> bool:
-        """Whether two neighbouring trials have the same source, so that a run between them is one of the two."""
-        running = low[1] if low[1].runs else high[1]
+        """Whether two neighbouring trials, one of which runs, have the same source: there is nothing between them."""
+        running, apart = low[1] if low[1].runs else high[1], high[0] - low[0]
         width = abs(source_drop_K(running.cycle or {}, low[0], high[0], False))
-        if width > min(tolerance(low[1]), tolerance(high[1])) and high[0] - low[0] > _RUN_TIME_RESOLUTION:
+        if width > min(tolerance(low[1]), tolerance(high[1])) and apart > _RUN_TIME_RESOLUTION:
             return False
-        # A run a little shorter than one that is too long for its source may do.
-        shorten = low[1].runs and not high[1].runs and not (freezing(low[1]) or freezing(high[1])) and too_cold(*low)
-        return not shorten or high[0] - low[0] <= _RUN_TIME_MIN
+        # Where the step would be left off for it, a run a little shorter or longer may still do.
+        return apart <= _RUN_TIME_MIN or (low[1].runs and taken(low, high)[1].runs)
 
     def taken(low: tuple[float, SourceTrial], high: tuple[float, SourceTrial]) -> tuple[float, SourceTrial]:
         """Of two neighbours with a longer run than its own below one that is not: the trial taken."""
@@ -2257,7 +2257,7 @@ def match_run_time(
             if not low[1].runs and high[1].runs and not closed(low, high):
                 return 0.5 * (low[0] + high[0])
         # Without a run the source recovers the most: only if that makes it warmer may the whole step do.
-        warmer = source_drop_K(trial.cycle or {}, longest, 1.0, False) < -SOURCE_MATCH_TOL_K
+        warmer = source_drop_K(trial.cycle or {}, longest, 1.0, False) < -FREEZE_MATCH_TOL_K
         return 1.0 if longest < 1.0 and warmer and not any(one.runs for _, one in known) else None
 
     f = fraction

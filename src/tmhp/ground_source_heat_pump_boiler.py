@@ -3361,6 +3361,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         stop = self._operating_stop
         capacity = float(self.hp_capacity)
         found_at: list[tuple[float, float]] = []  # (run time, stop [°C]) of the trials so far
+        grounds: set[float] = set()  # run times whose ground a cycle was solved for
 
         def refusal(T_C: float, fraction: float) -> str | None:
             stop.at_source(("run time", ctx.n, fraction))
@@ -3387,6 +3388,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 given = duty or capacity
                 self._coil_duty = capacity if self._coil_stop_reason is None else given
                 out = resolve(stop_C, given, fraction)
+                grounds.add(self._coil_solved[2])
                 duty = 0.0 if out[1] is None else delivered_tank_heat(out[1])
                 miss = duty - given
                 if abs(miss) <= NODAL_STOP_DUTY_RTOL * duty or duty <= 0.0:
@@ -3451,8 +3453,10 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return ended(settled(stop_C, duty, f))
 
         first = whole_step(None)
+        # One refused on the way from one ground to another is not yet the step for the last of them.
+        known = None if not first.runs and len(grounds) > 1 else first
         drop_K = functools.partial(self._source_drop_K, ctx.n)
-        trial = match_run_time(whole_step, self._coil_solved[2], drop_K, first, self._above_freezing_K)
+        trial = match_run_time(whole_step, self._coil_solved[2], drop_K, known, self._above_freezing_K)
         if trial is not last:
             trial = whole_step(trial.step[0])  # the coil's side of a trial is that of the last one solved
         out: tuple[InStepRun, dict | None, float, float] = trial.step[1]

@@ -240,10 +240,10 @@ argument ``compressor_scale`` takes a
 :class:`~tmhp.compressor_efficiency.CompressorMapScale`, with level factors
 for the three quantities and factors that move and stretch the
 :math:`\eta_{ov}` map about its peak. :func:`tmhp.calibrate_compressor` finds
-that scale from a product's published operating points
-(:ref:`ashpb-compressor-calibration`); :doc:`/validation/calibrated` shows how
-the error changes when the maps are calibrated to each ASHPB catalogue. The
-explorer above shows the maps unscaled.
+the level factor of :math:`\eta_{ov}`, ``k_ov``, from a product's published
+operating points (:ref:`ashpb-compressor-calibration`);
+:doc:`/validation/calibrated` shows how the error changes when it is fitted to
+each ASHPB catalogue. The explorer above shows the maps unscaled.
 
 References
 ==========

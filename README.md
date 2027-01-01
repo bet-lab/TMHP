@@ -290,7 +290,7 @@ The table lists the public modules the API reference documents. The project layo
 | `refrigerant.py`        | CoolProp state-point helpers                                   |
 | `thermodynamics.py`     | Energy and exergy flows of the cycle                           |
 | `compressor_efficiency.py` | Compressor efficiency maps (η_v, η_ov, f_loss) and `CompressorMapScale` |
-| `compressor_calibration.py` | Fit of the compressor scale to a catalogue (`calibrate_compressor`) |
+| `compressor_calibration.py` | Fit of the factor `k_ov` to a catalogue (`calibrate_compressor`) |
 | `compressor_plots.py`   | Figures of the compressor maps and of a calibration            |
 | `compressor_envelope.py` | Compressor pressure-ratio operating-envelope guard            |
 | `reference_state.py`    | Compressor reference state solved from the nameplate capacity  |
@@ -406,7 +406,7 @@ tmhp/
 │   ├── refrigerant.py             # CoolProp helpers
 │   ├── thermodynamics.py          # Cycle analysis
 │   ├── compressor_efficiency.py   # Efficiency maps and their scale
-│   ├── compressor_calibration.py  # Fit of the scale to a catalogue
+│   ├── compressor_calibration.py  # Fit of k_ov to a catalogue
 │   ├── compressor_plots.py        # Map and calibration figures
 │   ├── compressor_envelope.py     # Pressure-ratio guard
 │   ├── compressor_speed.py        # Speed-envelope guard (internal)

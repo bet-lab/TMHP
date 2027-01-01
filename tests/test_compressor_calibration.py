@@ -142,7 +142,9 @@ def test_the_model_of_the_fitted_scale_gives_the_reported_cops() -> None:
     model = make_model(cal.scale)
     cops = [BoilerCatalogue().solve(model, CataloguePoint(*row, 1.0)).cop for row in GRID]
     assert cal.points["cop_cal"].tolist() == cops
-    assert cal.points["error_cal"].tolist() == (np.array(cops) / table["COP"] - 1.0).tolist()
+    for which in ("default", "cal"):
+        relative = cal.points[f"cop_{which}"] / table["COP"] - 1.0
+        assert cal.points[f"error_{which}"].tolist() == relative.tolist()
     assert (cal.points["error_cal"].abs() > 0.01).sum() >= 7
 
 
@@ -213,6 +215,18 @@ def test_the_fit_keeps_the_limit_warnings_of_its_models_to_itself() -> None:
         warnings.simplefilter("error")
         cal = calibrate_compressor(make_model, table, columns=COLUMNS)
     assert [lost["row"] for lost in cal.excluded] == [3]
+
+
+def test_the_fit_passes_on_every_other_warning_of_a_model() -> None:
+    """Only the limit warnings are held back: what else ``make_model`` warns of reaches the caller."""
+
+    def outdated(scale: CompressorMapScale) -> CompressorMapScale:
+        """The scale, with a warning that is not one of the operating limits."""
+        warnings.warn("an old argument", DeprecationWarning, stacklevel=2)
+        return scale
+
+    with pytest.warns(DeprecationWarning, match="an old argument"):
+        calibrate_compressor(outdated, lines_catalogue(1.2), adapter=Lines())
 
 
 def test_a_model_that_ignores_its_scale_is_refused() -> None:
@@ -424,21 +438,26 @@ def test_an_ignored_scale_is_noticed_at_the_first_other_value(
     assert len(built) == 2
 
 
-def test_a_cop_rounded_as_printed_is_no_ignored_scale() -> None:
-    """With a COP of two decimals the model at 1.001 repeats the COP of 1; the fit goes on and ends where it can."""
+@pytest.mark.parametrize(("rounded", "second"), [("cop", 1.001), ("power_share", 0.997)])
+def test_one_number_that_repeats_is_no_ignored_scale(rounded: str, second: float) -> None:
+    """A COP of two decimals, or such a share of the electricity, can be the same at the second value as at 1.
+
+    The other number differs, so the model does use its scale; the fit goes on and ends where it can.
+    """
+    seen: list[PointOutcome] = []
 
     class Printed(Lines):
-        """:class:`Lines` with the COP as a catalogue prints it."""
+        """:class:`Lines` with one number as a catalogue prints it."""
 
         def solve(self, model: CompressorMapScale, point: CataloguePoint) -> PointOutcome:
-            """The outcome of the formula, its COP to two decimals."""
+            """The outcome of the formula, its number ``rounded`` to two decimals."""
             outcome = super().solve(model, point)
-            return replace(outcome, cop=round(outcome.cop, 2))
+            seen.append(replace(outcome, **{rounded: round(getattr(outcome, rounded), 2)}))
+            return seen[-1]
 
-    table = lines_catalogue(1.0, T0=(7.0,)).assign(cop=3.169)
-    cal = fit_lines(table, Printed())
-    assert cal.passes[:2] == (1.0, 1.001) and abs(cal.k_ov - 1.0) < 0.02
-    assert cal.points["cop_default"].tolist() == [3.17]
+    cal = fit_lines(lines_catalogue(1.0, T0=(7.0,)).assign(cop=3.169), Printed())
+    assert cal.passes[:2] == (1.0, second) and abs(cal.k_ov - 1.0) < 0.02
+    assert getattr(seen[0], rounded) == getattr(seen[1], rounded)
 
 
 def test_the_fit_goes_on_until_a_value_comes_again() -> None:
@@ -697,8 +716,11 @@ def test_a_record_of_other_default_maps_or_another_layout_is_refused() -> None:
         CompressorCalibration.from_dict({**record, "k_ov": True})
     with pytest.raises(CalibrationVersionError, match="Fit the catalogue again"):
         CompressorCalibration.from_dict({**record, "coefficient_version": "ossorio-r290-te-2026-11-21"})
-    with pytest.raises(ValueError, match=r"record of schema 1; the library reads 2\. Fit the catalogue again"):
-        CompressorCalibration.from_dict({**record, "schema": 1})
+    for schema in (1, 3, None):
+        with pytest.raises(
+            ValueError, match=rf"record of schema {schema}; the library reads 2\. Fit the catalogue again"
+        ):
+            CompressorCalibration.from_dict({**record, "schema": schema})
 
 
 def test_the_fixed_figures_draw_a_calibration() -> None:

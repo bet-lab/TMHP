@@ -71,7 +71,7 @@ the same warnings.
 - **Flow.** ``dV_b_f_lpm`` is the flow that the rated source heat cools by 3 K.
 - **Compressor.** Its speed is solved at :doc:`W10/W55 </concepts/shared/compressor>`, with water at
   50 °C entering the condenser and at 55 °C leaving it. At W10/W35 the default machine has a cycle COP
-  of 5.23.
+  of 5.41.
 
 Where the machine runs
 ======================

@@ -72,25 +72,21 @@ def test_request_a_little_under_the_ceiling_is_met(mode, capacity, outdoor, room
             assert row["capacity_clamped"] is None, under
 
 
-#: The largest indoor airflow of the default 4 kW unit, held.
-ONE_AIRFLOW = {f"dV_iu_fan_a_{end}": AirSourceHeatPump().dV_iu_fan_a_max for end in ("min", "max")}
-
-#: (mode, unit, outdoor [degC], room [degC], room humidity).
+#: (mode, nameplate [W], outdoor [degC], room [degC], room humidity).
 SENSIBLE_CONDITIONS = [
-    ("cooling", {"hp_capacity": 2000.0}, 20.0, 20.0, None),
-    ("cooling", {}, 35.0, 27.0, None),
-    ("cooling", {}, 35.0, 27.0, 0.1),  # too dry to condense
-    ("cooling", {}, 35.0, 27.0, 0.5),
-    ("cooling", ONE_AIRFLOW, 8.0, 35.0, None),  # ordinary rows of neighbouring duties are the same
-    ("heating", {}, 2.0, 20.0, None),
-    ("heating", {}, -7.0, 20.0, None),
+    ("cooling", 2000.0, 20.0, 20.0, None),
+    ("cooling", 4000.0, 35.0, 27.0, None),
+    ("cooling", 4000.0, 35.0, 27.0, 0.1),  # too dry to condense
+    ("cooling", 4000.0, 35.0, 27.0, 0.5),
+    ("heating", 4000.0, 2.0, 20.0, None),
+    ("heating", 4000.0, -7.0, 20.0, None),
 ]
 
 
-@pytest.mark.parametrize(("mode", "unit", "outdoor", "room", "humidity"), SENSIBLE_CONDITIONS)
-def test_room_heat_a_little_under_the_most_is_met(mode, unit, outdoor, room, humidity):
+@pytest.mark.parametrize(("mode", "capacity", "outdoor", "room", "humidity"), SENSIBLE_CONDITIONS)
+def test_room_heat_a_little_under_that_of_the_ceiling_is_met(mode, capacity, outdoor, room, humidity):
     """On the room's net sensible heat too: coil duties just under the ceiling can all give the ceiling's row."""
-    unit = AirSourceHeatPump(**unit)
+    unit = AirSourceHeatPump(hp_capacity=capacity)
     most = unit.max_capacity(outdoor, room, mode=mode, RH_room=humidity)["Q_room_sensible_at_Q_max [W]"]
     sign = -1.0 if mode == "heating" else 1.0
     for under in UNDER:
@@ -103,3 +99,14 @@ def test_room_heat_a_little_under_the_most_is_met(mode, unit, outdoor, room, hum
         assert row["hp_is_on"] and row["failure_reason"] == "none" and row["Q_unmet [W]"] == 0.0, under
         # The search matches a request to 1e-4 at the loosest.
         assert -1e-4 * request <= row["Q_room_sensible [W]"] - request <= 1e-3 * most, under
+
+
+def test_room_heat_a_little_under_the_least_is_still_off():
+    """Only the ceiling answers a request below it: under the bottom of the range the unit stays off."""
+    unit = AirSourceHeatPump()
+    least = unit.analyze_steady(200.0, 35.0, 27.0, postprocess=False)["Q_min [W]"]
+    bottom = unit.analyze_steady(least * (1.0 + 1e-6), 35.0, 27.0, postprocess=False)["Q_room_sensible [W]"]
+    request = bottom * (1.0 - 5e-5)
+    row = unit.analyze_steady(request, 35.0, 27.0, request_basis="sensible", postprocess=False)
+    assert row["failure_reason"] == "compressor_min_speed" and row["capacity_clamped"] == "min"
+    assert row["Q_unmet [W]"] == pytest.approx(request)

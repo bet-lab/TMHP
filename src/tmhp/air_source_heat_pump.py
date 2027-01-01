@@ -4858,11 +4858,10 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         over the request), where
         :attr:`_ROOM_SENSIBLE_MAX_SOLVES` are used up, or where the search
         ends on one of the two trials above, no duty tried has the
-        requested net sensible heat. A trial a little over the request is
-        then the answer, nothing unmet: by no more than
-        :attr:`_ROOM_SENSIBLE_LOOSE_RTOL`, or, at the ceiling, than the
-        ceiling is searched to (:attr:`_CEILING_REL_TOL`). Coil duties just
-        under the ceiling all give the ceiling's row
+        requested net sensible heat. A trial at the ceiling is then the
+        answer, nothing unmet, where it gives more than the request by no
+        more than the ceiling is searched to (:attr:`_CEILING_REL_TOL`): coil
+        duties just under the ceiling all give the ceiling's row
         (:meth:`_capacity_limited_operating_point`), and the search ends on
         two of them. Otherwise the answer is the trial that comes
         closest to the request from below, so that what is missing shows as
@@ -5039,20 +5038,20 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         else:
             # No trial has the requested net sensible heat (or the last is
             # the unit off or at its ceiling, which an earlier trial may beat
-            # where the net sensible heat falls with the duty): the least over
-            # the request within the tolerance of its row, then the closest
-            # from below, else the least of those above.
-            def just_over(trial: tuple[float, float, dict]) -> bool:
-                at_ceiling = trial[2].get("capacity_clamped") == CAPACITY_CLAMPED_MAX
-                margin = self._CEILING_REL_TOL if at_ceiling else self._ROOM_SENSIBLE_LOOSE_RTOL
-                return trial[1] * (1.0 - margin) <= request <= trial[1]
-
-            over = [t for t in trials if just_over(t)]
+            # where the net sensible heat falls with the duty): the ceiling
+            # where the request is under it by no more than it is searched
+            # to, then the closest from below, else the least of those above.
+            at_ceiling = [
+                t
+                for t in trials
+                if t[2].get("capacity_clamped") == CAPACITY_CLAMPED_MAX
+                and t[1] * (1.0 - self._CEILING_REL_TOL) <= request <= t[1]
+            ]
             below = [t for t in trials if t[1] < request]
-            if below and not over:
+            if below and not at_ceiling:
                 _, sensible, result = max(below, key=lambda t: t[1])
             else:
-                _, sensible, result = min(over or trials, key=lambda t: t[1])
+                _, sensible, result = min(at_ceiling or trials, key=lambda t: t[1])
 
         result["Q_request [W]"] = float(Q_r_iu)
         unmet = request - sensible

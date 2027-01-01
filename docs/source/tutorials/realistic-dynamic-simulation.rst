@@ -25,16 +25,14 @@ Follow the tank through the day
     COP divides heat delivered to the tank by total electricity since
     midnight.
 
-At **06:15** the condensing temperature limit reduces the heat rate.
-The boiler still delivers 14.92 kW and the tank continues to warm.
+From **06:12** the discharge temperature limit reduces the heat rate.
+At 06:15 the boiler still delivers 11.53 kW and the tank continues to warm.
 At **07:00** the morning draw peaks, but the tank can supply it with
-the compressor off. The first evening start is at **18:11**. The warmer
+the compressor off. The first evening start is at **18:12**. The warmer
 outdoor air lets the boiler deliver similar heat with less electricity.
 
-The default thermostat requests 60–65 °C. For R32 the 65 °C condensing
-limit and the 7.01 K heat exchanger approach shift the effective tank
-band to **53–58 °C**. The constructor warns about this adjustment.
-See :ref:`time-step-and-thermostat` for the controls.
+The dashed band lies below the default 60–65 °C, because the condensing limit
+of R32 caps the tank; :ref:`time-step-and-thermostat` gives the rule.
 
 The code below reproduces the 100 L day. The **High demand** comparison
 uses peaks of 12 and 8 L/min at 07:00 and 20:00. It starts at 50 °C
@@ -128,8 +126,8 @@ while the unit is off and is undefined before the first start.
 All 1,440 rows report ``failure_reason="none"``. During ten minutes of
 the cold morning the compressor runs at reduced duty because its
 discharge temperature reaches ``T_dis_max``
-(``capacity_binding="discharge_temperature"``). The tank still meets the entire hot-water request,
-so unmet DHW heat is 0 kWh. Compare :ref:`hot-water-service` and
+(``capacity_binding="discharge_temperature"``). The tank still meets the
+entire hot-water request, so unmet DHW heat is 0 kWh. Compare :ref:`hot-water-service` and
 :doc:`/results/failure-reasons` for these two diagnostics.
 
 Where to go next

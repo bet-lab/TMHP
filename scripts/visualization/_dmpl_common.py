@@ -15,52 +15,25 @@ import matplotlib as mpl
 import numpy as np
 from matplotlib.figure import Figure
 
-# Uniform buffer around the axes. ``margin=0`` (the dartwork default) snaps
-# labels flush against the figure edge, which clips axis-edge tick labels on
-# narrow figures — 2 % leaves room for the ``"-10"`` / ``"160"`` extremes
-# without wasting headroom.
-DEFAULT_MARGIN = "2%"
+#: Space between the edge of a figure and its content.
+MARGIN = "2mm"
 
-# ``dm.lw`` is a *relative* step on the active preset's base width, and under
-# "report" it goes non-positive fast: lw(-1) = 0.0 and lw(-2) = -1.0.
-# Matplotlib silently draws nothing for a non-positive width (and raises
-# outright on a dashed line, whose dash pattern is scaled by the width and
-# collapses to all zeros), so `linewidth=dm.lw(-2)` is not a thin line -- it is
-# an invisible one. Sub-preset hairlines are therefore absolute widths.
+# One absolute width in every figure, whatever the preset's base width, which ``dm.lw`` steps from.
 HAIRLINE = 0.6  # marker edges, zero lines, reference rules
 GRIDLINE = 0.4  # background grids
 
 
-def finalize(
-    fig: Figure,
-    out_stem: Path,
-    *,
-    margin: str | float = DEFAULT_MARGIN,
-    ml: str | float | None = None,
-    mr: str | float | None = None,
-    mt: str | float | None = None,
-    mb: str | float | None = None,
-    gutter: str | float | None = None,
-    formats: tuple[str, ...] = ("svg",),
-) -> None:
-    """Apply the standard layout buffer and save through ``dm.save_formats``.
+def finalize(fig: Figure, out_stem: Path, *, formats: tuple[str, ...] = ("svg",)) -> None:
+    """Fit the layout to the canvas (``dm.simple_layout``) and save one file per format (``dm.save_formats``).
 
-    ``out_stem`` is a path without extension (``dm.save_formats`` appends
-    them itself). ``margin`` is forwarded to ``dm.simple_layout`` — pass a
-    smaller value (e.g. ``"1%"``) for ultra-tight gallery thumbnails. The
-    per-side ``ml/mr/mt/mb`` overrides forward to ``simple_layout`` for
-    cases where one edge needs extra headroom (e.g. wide-aspect figures
-    with ``set_title(loc="left")`` — ``simple_layout``'s measurement of
-    ``_left_title`` is unreliable on those, so pass ``mt`` explicitly).
-
-    After layout we verify nothing extends past the canvas: ``simple_layout``
-    occasionally undercounts the headroom needed by left-aligned titles or
-    legends, and rather than silently shipping a clipped figure we raise
-    so the script fails loudly and the caller picks a margin that fits.
+    ``out_stem`` is a path without extension. The layout moves the panels'
+    outer edges; the space between panels is the figure's own (``gridspec_kw``),
+    or what the layout needs to part their text. Raises ``RuntimeError`` when
+    something still runs past the canvas, rather than save a cut figure.
     """
-    dm.simple_layout(fig, margin=margin, ml=ml, mr=mr, mt=mt, mb=mb, gutter=gutter)
+    dm.simple_layout(fig, margin=MARGIN)
     _assert_no_overflow(fig)
-    dm.save_formats(fig, str(out_stem), formats=formats)
+    dm.save_formats(fig, out_stem, formats=formats)
 
 
 def _assert_no_overflow(fig: Figure, tol_in: float = 1.0 / 144.0) -> None:
@@ -88,13 +61,10 @@ def _assert_no_overflow(fig: Figure, tol_in: float = 1.0 / 144.0) -> None:
         # up with what a user sees when they zoom into the SVG preview.
         dpi = fig.dpi
         bumps = ", ".join(f"{side}={ov * dpi:.1f}px" for side, ov in over.items() if ov > tol_in)
-        side_to_kw = {"left": "ml", "bottom": "mb", "right": "mr", "top": "mt"}
-        worst_side = max(over, key=over.__getitem__)
         raise RuntimeError(
             f"Figure content overflows canvas ({bumps}; "
             f"canvas={fw_in * dpi:.0f}x{fh_in * dpi:.0f}px). "
-            f"Increase the corresponding side margin — e.g. pass "
-            f'`{side_to_kw[worst_side]}="<larger %>"` to finalize().'
+            "Shorten or move what runs past the edge, or draw a larger figure."
         )
 
 

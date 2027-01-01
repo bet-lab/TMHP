@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import itertools
 import math
 import warnings
@@ -324,6 +325,20 @@ def test_empirical_gshp_uses_the_same_convention():
     time = np.arange(len(q)) * 3600.0
     oracle = m.T_g_K + step_mean_superposition(m.g_func_interp, time, np.diff(np.r_[0.0, q]), 3600.0)
     np.testing.assert_allclose(walls, oracle, rtol=0, atol=1e-10)
+
+
+def test_the_load_and_outdoor_temperature_follow_sim_hours_by_position():
+    """The boundary condition is keyword only, so it does not stand between ``sim_hours`` and ``Q_r_iu`` (#366)."""
+    fields = [f for f in dataclasses.fields(GroundSourceHeatPumpEmpirical) if not f.kw_only]
+    before = [f.default for f in fields[: [f.name for f in fields].index("sim_hours")]]
+    m = GroundSourceHeatPumpEmpirical(*before, 24, -8000.0, 2.0, 20.0)
+    assert (m.sim_hours, m.Q_r_iu, m.T0, m.T_a_room) == (24, -8000.0, 2.0, 20.0)
+    assert m.gfunc_boundary_condition == "UBWT"
+    assert (
+        GroundSourceHeatPumpEmpirical(sim_hours=24, gfunc_boundary_condition="UHTR").gfunc_boundary_condition == "UHTR"
+    )
+    with pytest.raises(TypeError, match="positional"):
+        GroundSourceHeatPumpEmpirical(*before, 24, -8000.0, 2.0, 20.0, "UHTR")
 
 
 # ---------------------------------------------------------------------------

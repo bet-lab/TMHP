@@ -24,6 +24,7 @@ from tmhp.compressor_calibration import (
     BoilerCatalogue,
     CalibrationVersionError,
     CataloguePoint,
+    PointOutcome,
     _Evaluator,
     _Fit,
     _fit,
@@ -162,6 +163,48 @@ def test_rows_the_default_model_cannot_solve_are_listed_not_dropped_silently() -
     assert cal.excluded == [{"row": len(df) - 1, "reason": "capacity_short"}]
     assert not cal.points["fitted"].iloc[-1] and cal.points["fitted"].iloc[:-1].all()
     assert cal.scale.k_ov == pytest.approx(0.8, rel=1e-3)
+
+
+def test_a_catalogue_in_kilowatts_is_refused_with_the_reasons() -> None:
+    df = catalogue(CompressorMapScale())
+    df["duty"] /= 1000.0
+    with pytest.raises(ValueError, match=rf"none of the {len(df)} catalogue rows: .*looks like kilowatts") as told:
+        calibrate_compressor(make_model, df, columns=COLUMNS, stages=L0)
+    assert f"compressor_min_speed ({len(df)})" in str(told.value)
+
+
+def test_a_catalogue_above_the_unit_is_refused_without_a_word_on_units() -> None:
+    df = catalogue(CompressorMapScale()).iloc[:2].assign(duty=60000.0)
+    with pytest.raises(ValueError, match=r"none of the 2 catalogue rows: capacity_short \(2\)$"):
+        calibrate_compressor(make_model, df, columns=COLUMNS, stages=L0)
+
+
+def test_duties_of_the_other_sign_are_refused_without_a_word_on_units() -> None:
+    df = catalogue(CompressorMapScale()).iloc[:2]
+    for duties in (-df["duty"], [-8000.0, 0.0]):
+        with pytest.raises(ValueError, match="none of the 2 catalogue rows") as told:
+            calibrate_compressor(make_model, df.assign(duty=duties), columns=COLUMNS, stages=L0)
+        assert "kilowatts" not in str(told.value)
+
+
+def test_a_model_that_cannot_be_built_says_why() -> None:
+    def unbuildable(scale: CompressorMapScale) -> None:
+        raise ValueError("no refrigerant R999")
+
+    with pytest.raises(ValueError, match=r"no_model: ValueError: no refrigerant R999 \(8\)$"):
+        calibrate_compressor(unbuildable, catalogue(CompressorMapScale()).iloc[:8], columns=COLUMNS, stages=L0)
+
+
+def test_solved_rows_that_look_like_kilowatts_warn() -> None:
+    class Solved(BoilerCatalogue):
+        def solve(self, model, point, table):
+            return PointOutcome(True, cop=point.cop, Q=point.Q)
+
+    df = catalogue(CompressorMapScale())
+    df["duty"] /= 1000.0
+    with pytest.warns(UserWarning, match="Q is in watts") as told:
+        calibrate_compressor(make_model, df, columns=COLUMNS, stages=(), adapter=Solved())
+    assert len(told) == 1
 
 
 def test_an_infeasible_candidate_row_gets_the_fixed_residual() -> None:

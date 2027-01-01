@@ -1,6 +1,6 @@
 """What the docs say about the discharge-temperature limit against the catalogues.
 
-``docs/source/concepts/shared/compressor.rst`` and the scope table quote on
+``docs/source/concepts/shared/discharge-limit.rst`` and the scope page quote on
 how many catalogue points the limit binds, how many of them are delivered
 short and how many are off, and the COP bias of the scored points. The
 figures are those of the committed ``validation/results`` (which
@@ -45,7 +45,7 @@ def points() -> pd.DataFrame:
 
 
 def test_the_counts_of_short_and_off_points(points: pd.DataFrame) -> None:
-    page = _flat("concepts/shared/compressor.rst")
+    page = _flat("concepts/shared/discharge-limit.rst")
     short = points[points.capacity_binding.eq("discharge_temperature")]
     off = points[points.failure_reason.eq("discharge_temp_above_max")]
     assert not short.usable.any() and not off.usable.any()
@@ -69,7 +69,7 @@ def test_the_counts_of_short_and_off_points(points: pd.DataFrame) -> None:
     assert list(zip(off[samsung].t_source_C, off[samsung].t_sink_C, strict=True)) == [(-10.0, 65.0)]
     # The harness checklist sends a contributor to the page that holds these counts.
     checklist = " ".join((ROOT / "validation" / "README.md").read_text(encoding="utf-8").split())
-    assert "discharge-limit counts on `docs/source/concepts/shared/compressor.rst`, until" in checklist
+    assert "discharge-limit counts on `docs/source/concepts/shared/discharge-limit.rst`, until" in checklist
 
 
 def test_the_cop_of_the_scored_points(points: pd.DataFrame) -> None:
@@ -77,7 +77,7 @@ def test_the_cop_of_the_scored_points(points: pd.DataFrame) -> None:
     assert (
         f"None of these points is scored; the {len(scored)} scored points average {_pct(scored.bias.mean())} % "
         "COP bias against the catalogues."
-    ) in _flat("concepts/shared/compressor.rst")
+    ) in _flat("concepts/shared/discharge-limit.rst")
     # No scored point runs above the limit, and every one has a dry suction.
     assert (scored.t_discharge_C <= 150.0 + 0.01).all()
     assert (scored.superheat_K > 0.0).all()
@@ -91,7 +91,7 @@ def test_the_published_duty_quoted_is_off(points: pd.DataFrame) -> None:
     assert (
         f"For example, Panasonic lists {point.q_kW:g} kW at −15 °C outdoors and 60 °C leaving water "
         f"for its nominal {catalogue.nominal_capacity_kW:g} kW WH-MXC12J9E8, and the model leaves that point off."
-    ) in _flat("concepts/shared/compressor.rst")
+    ) in _flat("concepts/shared/discharge-limit.rst")
 
 
 @pytest.mark.filterwarnings("ignore::tmhp.OperatingLimitWarning")
@@ -130,7 +130,7 @@ def test_the_points_with_the_suction_cooled(points: pd.DataFrame, monkeypatch: p
         f"of {error.abs().mean():.1f} % and a bias of {_pct(error.mean())} %: {len(met) - len(wet)} at a smaller "
         f"superheat and {len(wet)} with a wet suction, at a quality of {wet.quality.min():.3f} to "
         f"{wet.quality.max():.3f}. The Samsung point at 65 °C is still short, held by the condensing temperature."
-    ) in _flat("concepts/shared/compressor.rst")
+    ) in _flat("concepts/shared/discharge-limit.rst")
     (short,) = cooled[~cooled.usable].itertuples()
     assert (short.slug, short.t_sink_C) == (SAMSUNG, 65) and short.capacity_binding == "condensing_temperature"
 
@@ -140,7 +140,7 @@ def test_the_example_of_the_option() -> None:
     """The table of the 15 kW R32 boiler against a 55 °C tank, by default and with ``x_suction_min=0.9``."""
     from tmhp import AirSourceHeatPumpBoiler
 
-    source = (ROOT / "docs" / "source" / "concepts" / "shared" / "compressor.rst").read_text(encoding="utf-8")
+    source = (ROOT / "docs" / "source" / "concepts" / "shared" / "discharge-limit.rst").read_text(encoding="utf-8")
     table = source.split(":name: suction-cooling-example", 1)[1].split("The two COPs", 1)[0]
     cells = [re.sub(r"\s+", " ", cell).strip() for cell in re.split(r"\n   (?:\* - |  - )", table)][1:]
     header, *rows = [cells[i : i + 3] for i in range(0, len(cells), 3)]

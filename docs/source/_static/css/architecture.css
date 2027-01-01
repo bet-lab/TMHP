@@ -143,4 +143,5 @@ html.dark #cy-arch .cy-map [data-component="sink"] { background: #132b45; }
 @media print {
     #cy-arch[data-initialized] .cy-tools { display: none; }
     .cy-map { transform: none !important; }
+    #cy-arch-info { print-color-adjust: exact; }
 }

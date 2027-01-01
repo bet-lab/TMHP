@@ -1,0 +1,8 @@
+{
+"inputs": "41ed594ff7af9f02",
+"x": {"name":"Month","labels":["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],"at":0},
+"y": {"name":"Electricity","unit":"kWh","digits":0},
+"stacked": true,
+"series": [{"name":"Heating","role":"heat","values":[882.2,700.7,478.8,121.9,0.0,0.0,0.0,0.0,0.0,51.8,332.6,686.4]},{"name":"Cooling","role":"water","values":[0.0,0.0,0.0,0.0,0.0,51.0,89.0,69.5,0.0,0.0,0.0,0.0]}],
+"table": {"title":"Totals of the year","columns":["Mode","Heat to or from the room [kWh]","Electricity [kWh]","COP over the year"],"digits":[null,0,0,2],"rows":[["Heating",11807.0,3254.0,3.63],["Cooling",1148.0,210.0,5.48]]}
+}

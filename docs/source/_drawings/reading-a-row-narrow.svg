@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 342 400">
+  <rect class="dw-box" x="1" y="4" width="164" height="34" rx="4"/>
+  <text class="dw-code" x="12" y="26">failure_reason</text>
+  <path class="dw-line" d="M22 38V126m-5-7l5 7l5-7"/>
+  <path class="dw-line" d="M22 58H58m-7-5l7 5l-7 5"/>
+  <text class="dw-text dw-strong" x="68" y="63">Off: it could not run</text>
+  <text class="dw-small" x="68" y="81">Any value but <tspan class="dw-code">"none"</tspan> names the limit.</text>
+  <text class="dw-code" x="68" y="115">"none"</text>
+
+  <rect class="dw-box" x="1" y="128" width="164" height="34" rx="4"/>
+  <text class="dw-code" x="12" y="150">hp_is_on</text>
+  <path class="dw-line" d="M22 162V250m-5-7l5 7l5-7"/>
+  <path class="dw-line" d="M22 182H58m-7-5l7 5l-7 5"/>
+  <text class="dw-text dw-strong" x="68" y="187">Off: it was not asked to run</text>
+  <text class="dw-small" x="68" y="205"><tspan class="dw-code">False</tspan>: no request, or no thermostat call.</text>
+  <text class="dw-code" x="68" y="239">True</text>
+
+  <rect class="dw-box" x="1" y="252" width="164" height="34" rx="4"/>
+  <text class="dw-code" x="12" y="274">capacity_clamped</text>
+  <path class="dw-line" d="M22 286V371H58m-7-5l7 5l-7 5"/>
+  <path class="dw-line" d="M22 306H58m-7-5l7 5l-7 5"/>
+  <text class="dw-text dw-strong" x="68" y="311">Runs below the request</text>
+  <text class="dw-small" x="68" y="329"><tspan class="dw-code">"max"</tspan>: held by <tspan class="dw-code">capacity_binding</tspan>.</text>
+  <text class="dw-text dw-strong" x="68" y="376">Runs and meets the request</text>
+  <text class="dw-code" x="68" y="394">None</text>
+</svg>

@@ -75,6 +75,13 @@ enthalpy **h** (kJ/kg) and specific entropy **s** (kJ/(kg·K)).
    Valve out   0.95 0.488 353.51 1.560
    Evap. vap   0.95 0.488 575.91 2.371
 
+.. drawing:: first-cycle
+   :name: first-cycle-drawing
+   :alt: Pressure against specific enthalpy. The compressor takes the refrigerant from Suction to Discharge at the high pressure. In the condenser it cools to Cond. vap, condenses to Cond. liq and leaves as subcooled liquid at Valve in. The expansion valve takes it straight down to Valve out at the low pressure, and the evaporator through Evap. vap back to Suction.
+
+   The seven rows on the cycle, to scale, with the pressure on a logarithmic axis.
+   The dashed line is the saturation curve of R290.
+
 The condenser rows mark saturated vapour and saturated liquid. The last
 row marks saturated vapour in the evaporator. Across the expansion valve,
 pressure falls from **2.092 to 0.488 MPa** while enthalpy stays at

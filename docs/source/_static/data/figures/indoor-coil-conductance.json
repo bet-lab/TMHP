@@ -1,0 +1,9 @@
+{
+"inputs": "47e3072839f722fb",
+"x": {"name":"Rated capacity","unit":"kW","digits":1,"domain":[1.8,5.2],"ticks":[2.0,2.5,3.5,4.2,5.0]},
+"at": 5.0,
+"right": 78,
+"panels": [{"name":"Indoor conductance","unit":"W/K","digits":0,"height":200,"domain":[0,900]}],
+"series": [{"name":"Default","role":"context","x":[2.0,2.5,3.5,4.2,5.0],"y":[307.7,384.6,538.5,646.2,769.2],"dash":true,"label":true},{"name":"Catalogue","role":"ink","x":[2.0,2.5,3.5,4.2,5.0],"y":[381.9,443.8,432.4,359.2,337.3],"label":true}],
+"table": {"title":"The spread within each unit","columns":["Unit","Rated [kW]","Rows solved","Least [W/K]","Median [W/K]","Most [W/K]","Default [W/K]"],"digits":[0,1,0,0,0,0,0],"rows":[["FTXM20A / RXM20A",2.0,29,371.9,381.9,392.9,307.7],["FTXM25A / RXM25A",2.5,35,430.7,443.8,459.0,384.6],["FTXM35A / RXM35A",3.5,36,414.6,432.4,457.6,538.5],["FTXM42A / RXM42A",4.2,36,345.9,359.2,375.6,646.2],["FTXM50A / RXM50A",5.0,36,308.7,337.3,354.1,769.2]]}
+}

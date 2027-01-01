@@ -14,16 +14,22 @@ passes, and the same user passes the room humidity. With ``RH_room``:
 
 from __future__ import annotations
 
+import inspect
 import math
 import warnings
+from pathlib import Path
 
 import pytest
 
+from tests._docs_figures import sentence, value
 from tmhp import AirSourceHeatPump
 
 #: The suction superheat these scenarios were found with [K]: the default before #357 (5 K now). The ceilings,
 #: and the conditions at which a request does or does not reach them, are tuned to it.
 SUPERHEAT_K = 3.0
+#: The superheat of a unit built without one [K]: the unit the model page speaks of.
+DEFAULT_SUPERHEAT_K = inspect.signature(AirSourceHeatPump).parameters["dT_superheat"].default
+PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models" / "ashp.rst"
 
 
 def _build(**kwargs) -> AirSourceHeatPump:
@@ -166,6 +172,23 @@ def test_wet_requests_below_what_high_smallest_flows_allow_are_off(high_minimum)
     assert ceiling["binding"] == "cycle" and ceiling["Q_max [W]"] > 8750.0
 
 
+def test_the_least_heat_the_model_page_gives_for_high_smallest_flows(default):
+    (cell,) = sentence(
+        PAGE.read_text(encoding="utf-8"),
+        "with both at 65 % of the largest, nothing below about {} kW runs at 15 °C outdoor and a saturated 35 °C room.",
+    )
+    unit = _build(
+        dT_superheat=DEFAULT_SUPERHEAT_K,
+        dV_iu_fan_a_min=0.65 * default.dV_iu_fan_a_max,
+        dV_ou_fan_a_min=0.65 * default.dV_ou_fan_a_max,
+    )
+    above, below = (
+        unit.analyze_steady(1000.0 * value(cell) + step, **MILD_HOT_ROOM, verbose=False) for step in (60.0, -60.0)
+    )
+    assert above["failure_reason"] == "none" and above["capacity_clamped"] is None
+    assert below["failure_reason"] == "hx_not_converged" and below["Q_ref_iu [W]"] == 0.0
+
+
 # ---------------------------------------------------------------------------
 # 4. The ceiling where the duties that run are a band no rung of the search falls in
 # ---------------------------------------------------------------------------
@@ -223,11 +246,12 @@ def test_ceiling_of_fans_with_a_narrow_range_is_found_where_small_requests_have_
 # ---------------------------------------------------------------------------
 
 
-def test_dry_lower_end_quoted_on_the_model_page(default):
-    # docs/source/concepts/models/ashp.rst, "This is the wet coil's behaviour only". Outdoor 0 degC.
+def test_dry_lower_end_quoted_on_the_model_page():
+    # docs/source/concepts/models/ashp.rst, "Any room humidity switches to this treatment". Outdoor 0 degC.
     # The dry coil runs from about 1,138 W (from between 1,150 and 1,160 W before the rating-point
     # LMTD defaults of #311, when 1,150 W was the refused request here); 1,130 W is the one the page
     # quotes.
+    default = _build(dT_superheat=DEFAULT_SUPERHEAT_K)
     runs = default.analyze_steady(1200.0, 0.0, 27.0, verbose=False)
     assert runs["failure_reason"] == "none" and runs["capacity_clamped"] is None
     assert runs["Q_ref_iu [W]"] == pytest.approx(1200.0, rel=1e-9)

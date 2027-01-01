@@ -26,6 +26,7 @@ The three structural limits of curve fits
 ==========================================
 
 .. list-table::
+    :class: stack-narrow stack-term
     :header-rows: 1
     :widths: 30 35 35
 

@@ -27,6 +27,7 @@ from tmhp._stc_scenarios import (
     TANK_LIMIT_RAMP_K,
     TANK_LIMIT_RESTART_K,
 )
+from tmhp.constants import c_w, rho_w
 from tmhp.dynamic_context import (
     SUBSYSTEM_STATE_KEY,
     TANK_BOILING_WARNING,
@@ -155,7 +156,7 @@ def test_a_collector_below_the_freeze_limit_is_drained_and_says_so(winter_mornin
     assert (
         "A tank or preheat collector carries water (tank water or mains water), so the system is a drain-back one: "
         "while the idle collector is below ``T_stc_freeze`` (4 °C) the loop does not run and the collector is "
-        "drained. A GSHPB collector on the ground loop circulates the ground-loop fluid and follows the same rule."
+        "drained. A GSHPB collector on the ground loop circulates the loop liquid and follows the same rule;"
     ) in _shared_page()
     assert m._stc.T_stc_freeze == 4.0
 
@@ -189,6 +190,22 @@ def test_freeze_protection_blocks_a_loop_that_would_otherwise_run():
 @pytest.fixture(scope="module")
 def ground_model():
     return _model("GSHPB_STC_ground", SolarThermalCollector(A_stc=4.0, start_time="2026-01-15"))
+
+
+def test_the_collector_of_the_ground_loop_is_computed_with_water(ground_model):
+    """The default loop liquid is a glycol; the page says the collector flow has the properties of water all the same."""
+    m = ground_model
+    assert m.source_fluid.name == "MEG-25%"
+    ctx = _ctx(T0=5.0, T_tank=50.0, I_DN=700.0, I_dH=80.0)
+    m._subsystem_state_in = {}
+    _, probe, _ = m._loop_decision(ctx, m._stc_plane(ctx, DT), cu.C2K(10.0))
+    gain = probe["Q_stc_w_out"] - probe["Q_stc_w_in"]
+    warming = probe["T_stc_w_out_K"] - probe["T_stc_w_in_K"]
+    assert gain == pytest.approx(c_w * rho_w * m._stc.loop_flow * warming) and warming > 1.0
+    assert (
+        "its flow is computed with the density and the heat capacity of water, whatever ``source_fluid`` is"
+        in _shared_page()
+    )
 
 
 def test_no_water_below_zero_is_pumped_through_the_collector(ground_model):

@@ -3,16 +3,17 @@
 Two curves, because two different questions get confused with each other.
 
 **Panel (a) -- fixed temperatures.** Hold the source and sink where they are and
-vary the load over the machine's whole speed range: from the compressor's speed
-floor up to its top speed. The horizontal axis is the delivered heat as a share
-of what the *same machine delivers at the same temperatures at its top speed*
+vary the load over the machine's whole range: from the compressor's speed floor
+up to its top speed, or to the speed where another limit holds it first (at
+-7/45 °C the discharge temperature). The horizontal axis is the delivered heat
+as a share of the most the *same machine delivers at the same temperatures*
 (``Q_max [W]``, the ``capacity_clamped == "max"`` ceiling), not of the 9 kW
 nameplate. The nameplate is a label for one rating point; at these conditions it
-sits well below the top-speed capacity (the table in ``part-load.rst``), and a
+sits well below the maximum (the table in ``part-load.rst``), and a
 curve cut off at the nameplate shows only the left half of the shape. Each curve
 carries a marker where the nameplate duty falls.
 
-COP rises as load is taken off the top speed: the heat exchangers grow
+COP rises as load is taken off the maximum: the heat exchangers grow
 relative to the duty while the lift shrinks. The compressor maps take back part
 of that at low speed, not all of it, so with the shipped maps each curve rises
 at every step down to the speed floor (``part-load.rst`` gives the numbers).
@@ -69,6 +70,7 @@ from __future__ import annotations
 
 import sys
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 
 import dartwork_mpl as dm
@@ -122,10 +124,10 @@ ENTERING_WATER_CONDITION = (7.0, 30.0)
 #: floor is 15-17 % of the maximum at these conditions) in steps of 2 %. The top
 #: of each curve is not a request *at* the maximum: a request equal to it sits on
 #: the capacity limit, and whether the solver reports it clamped or not differs
-#: between platforms in the last bits. It is the over-request :data:`MAX_PROBE_W`
-#: instead, which the model answers at the top speed (``capacity_clamped ==
-#: "max"``) on every platform. The nameplate duty is added as one more request
-#: per condition (:func:`sweep_fixed_temperatures`).
+#: between platforms in the last bits. It is a request above it instead
+#: (:func:`_over_request`), which the model answers at the maximum
+#: (``capacity_clamped == "max"``) on every platform. The nameplate duty is added
+#: as one more request per condition (:func:`sweep_fixed_temperatures`).
 LOAD_FRACTIONS_OF_MAX = tuple(round(1.0 - 0.02 * i, 2) for i in range(1, 47))
 
 #: EN 14825 average climate, low-temperature application: outdoor air, leaving
@@ -154,25 +156,55 @@ MODEL_SETTINGS = {"hp_capacity": NOMINAL_W, "ref": "R32", "defrost": True}
 FLOOR_MARGIN = 1.001
 
 #: A request this far above the nameplate is above what the machine delivers at
-#: any of the sweep conditions, so the model returns its top-speed capacity
+#: any of the sweep conditions, so the model returns its capacity there
 #: (``capacity_clamped == "max"``, ``Q_max [W]``). The same request every time,
-#: because the water-entering iteration makes ``Q_max [W]`` differ by under a
-#: watt between two different over-requests.
+#: because the water-entering iteration makes the ``Q_max [W]`` of the top speed
+#: differ by under a watt between two different over-requests.
 MAX_PROBE_W = 3.0 * NOMINAL_W
+#: Where another limit holds the machine below the top speed, the model finds the
+#: duty at that limit to within 1 % of the *request*
+#: (:func:`tmhp.compressor_envelope.reduce_duty_within_envelope`): 270 W of
+#: :data:`MAX_PROBE_W`. The machine is then asked for this much more than the
+#: heat it delivered, until it delivers less than asked (:func:`_over_request`).
+NEXT_REQUEST = 1.02
 
 
 def _model() -> AirSourceHeatPumpBoiler:
     return AirSourceHeatPumpBoiler(**MODEL_SETTINGS)
 
 
+def _over_request(solve: Callable[[float], dict], where: str) -> tuple[float, float]:
+    """A request above what the machine delivers, and that maximum [W]: ``(request, Q_max [W])``.
+
+    ``solve`` is the machine at one condition, over the request. The request is
+    :data:`MAX_PROBE_W` where the top speed is the maximum, and otherwise the
+    first of a series of requests, each :data:`NEXT_REQUEST` times the heat
+    delivered before, that is not met in full.
+    """
+    request = MAX_PROBE_W
+    while True:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", OperatingLimitWarning)  # the clamp is the point of the request
+            result = solve(request)
+        clamped = result.get("capacity_clamped") == "max"
+        if result.get("failure_reason", "none") != "none" or not (clamped or request < MAX_PROBE_W):
+            raise RuntimeError(f"{where}: a {request:.0f} W request did not reach the maximum: {result}")
+        if clamped and (request < MAX_PROBE_W or result["capacity_binding"] == "compressor"):
+            return request, float(result["Q_max [W]"])
+        request = NEXT_REQUEST * float(result["Q_ref_tank [W]"])
+
+
+def _at_leaving_water(model: AirSourceHeatPumpBoiler, t_outdoor: float, lwt: float) -> tuple[float, float]:
+    """:func:`_over_request` with the leaving water held."""
+    return _over_request(
+        lambda q: solve_at_leaving_water(model, t_outdoor, lwt, q, WATER_FLOW_KG_S)[0], f"{t_outdoor}/{lwt} °C"
+    )
+
+
 def maximum_capacity(model: AirSourceHeatPumpBoiler, t_outdoor: float, lwt: float) -> float:
-    """Heat the model delivers at its top speed at these temperatures [W] (``Q_max [W]``)."""
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", OperatingLimitWarning)  # the clamp is the point of the request
-        result, _ = solve_at_leaving_water(model, t_outdoor, lwt, MAX_PROBE_W, WATER_FLOW_KG_S)
-    if result.get("failure_reason", "none") != "none" or result.get("capacity_clamped") != "max":
-        raise RuntimeError(f"{t_outdoor}/{lwt} °C: a {MAX_PROBE_W:.0f} W request did not reach the top speed: {result}")
-    return float(result["Q_max [W]"])
+    """The most heat the model delivers at these temperatures [W] (``Q_max [W]``): at its top speed, or at the limit
+    that holds it first."""
+    return _at_leaving_water(model, t_outdoor, lwt)[1]
 
 
 def _sweep_row(
@@ -220,7 +252,7 @@ def sweep_fixed_temperatures(
 
     ``fractions`` are shares of the maximum capacity at the condition
     (:func:`maximum_capacity`); the first row of each condition is the
-    over-request :data:`MAX_PROBE_W`, answered at the top speed, and the
+    over-request that found it (:func:`_over_request`), and the
     nameplate duty is added as one more request per condition
     (``is_nameplate``). ``plr`` stays the request over the nameplate, so it runs
     above 1 here; ``plr_max`` is the request over the maximum and
@@ -235,8 +267,8 @@ def sweep_fixed_temperatures(
     fractions = fractions or LOAD_FRACTIONS_OF_MAX
     rows = []
     for t_outdoor, lwt in conditions:
-        q_max = maximum_capacity(model, t_outdoor, lwt)
-        rows.append(_sweep_row(model, t_outdoor, lwt, MAX_PROBE_W, q_max, nameplate=False))  # the top speed
+        probe, q_max = _at_leaving_water(model, t_outdoor, lwt)
+        rows.append(_sweep_row(model, t_outdoor, lwt, probe, q_max, nameplate=False))  # the maximum
         for fraction in fractions:
             rows.append(_sweep_row(model, t_outdoor, lwt, q_max * float(fraction), q_max, nameplate=False))
         rows.append(_sweep_row(model, t_outdoor, lwt, NOMINAL_W, q_max, nameplate=True))
@@ -257,8 +289,10 @@ def sweep_fixed_temperatures(
     return rows
 
 
-def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dict]:
-    """The fixed-temperature sweep with the entering water held (:data:`ENTERING_WATER_CONDITION`).
+def sweep_entering_water(
+    fractions: tuple[float, ...] | None = None, condition: tuple[float, float] = ENTERING_WATER_CONDITION
+) -> list[dict]:
+    """The fixed-temperature sweep with the entering water held: outdoor air and entering water of ``condition``.
 
     The model's own boundary: ``analyze_steady`` takes the water entering the
     condenser, so no iteration is needed. The leaving water then follows the
@@ -267,7 +301,7 @@ def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dic
     :func:`sweep_fixed_temperatures`, with ``lwt_C`` the resulting leaving water.
     """
     model = _model()
-    t_outdoor, t_entering = ENTERING_WATER_CONDITION
+    t_outdoor, t_entering = condition
 
     def solve(q_request: float) -> dict:
         with warnings.catch_warnings():
@@ -278,13 +312,10 @@ def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dic
         assert isinstance(result, dict)
         return result
 
-    top = solve(MAX_PROBE_W)
-    if top.get("failure_reason", "none") != "none" or top.get("capacity_clamped") != "max":
-        raise RuntimeError(f"entering water {t_entering} °C: a {MAX_PROBE_W:.0f} W request did not reach the top speed")
-    q_max = float(top["Q_max [W]"])
+    probe, q_max = _over_request(solve, f"{t_outdoor} °C, entering water {t_entering} °C")
     rows = []
     requests = (
-        [(MAX_PROBE_W, False)]  # the top speed, as in sweep_fixed_temperatures
+        [(probe, False)]  # the maximum, as in sweep_fixed_temperatures
         + [(q_max * float(f), False) for f in (fractions or LOAD_FRACTIONS_OF_MAX)]
         + [(NOMINAL_W, True)]
     )

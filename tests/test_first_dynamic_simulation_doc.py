@@ -1,10 +1,11 @@
-"""The cut-off temperatures quoted in ``getting-started/first-dynamic-simulation.rst`` (#228).
+"""The cut-off temperatures quoted in ``concepts/shared/thermostat.rst`` (#228) and the first day's run.
 
-The page quotes the *envelope stop* of the boilers (``T_cond_max`` less the tank
-heat-exchanger approach), where a run with ``min_on_time_s=1800`` stops, and the thermostat
-band the figure's R32 machine runs in. Each number is computed here from the models and has to
-appear in the page at the printed precision, so a change of ``T_cond_max``, of the heat-exchanger
-conductance or of the in-step stop moves the page and the test together.
+The thermostat page quotes the *envelope stop* of the boilers (``T_cond_max`` less the tank
+heat-exchanger approach) and where a run with ``min_on_time_s=1800`` stops; the first dynamic
+simulation quotes the thermostat band its R32 machine runs in and the times of its two starts.
+Each number is computed here from the models and has to appear in the page at the printed
+precision, so a change of ``T_cond_max``, of the heat-exchanger conductance or of the in-step stop
+moves the page and the test together.
 """
 
 from __future__ import annotations
@@ -15,11 +16,15 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from scripts.data._common import run_page
 
 import tmhp
+from tests._docs_figures import quotes, sentence
 from tmhp.compressor_envelope import condensing_tank_cutout
 
-PAGE = Path(__file__).resolve().parents[1] / "docs/source/getting-started/first-dynamic-simulation.rst"
+DOCS = Path(__file__).resolve().parents[1] / "docs/source"
+PAGE = DOCS / "concepts/shared/thermostat.rst"
+FIRST_DAY = DOCS / "getting-started/first-dynamic-simulation.rst"
 
 STEPS_S = (60.0, 300.0, 600.0)
 #: the page's run: 2 h from 50 degC, no draw, 7 degC source, 30 min minimum run time
@@ -34,9 +39,9 @@ def _quiet(factory, *args, **kwargs):
         return factory(*args, **kwargs)
 
 
-def _text() -> str:
+def _text(page: Path = PAGE) -> str:
     """The page with its line wrapping and markup quotes removed."""
-    return re.sub(r"\s+", " ", PAGE.read_text(encoding="utf-8")).replace("``", "")
+    return re.sub(r"\s+", " ", page.read_text(encoding="utf-8")).replace("``", "")
 
 
 def _r32_ashpb(**kwargs):
@@ -48,6 +53,32 @@ FAMILIES = {
     "WSHPB": tmhp.WaterSourceHeatPumpBoiler,
     "ASHPB R32": _r32_ashpb,
 }
+
+
+def test_the_bounds_of_the_band_are_the_ones_the_boilers_end_up_with():
+    """The default bounds of each family, and those the condensing limit of R32 leaves them."""
+    air, source = "ASHPB", ("GSHPB", "WSHPB")
+    models = {
+        air: tmhp.AirSourceHeatPumpBoiler,
+        "GSHPB": tmhp.GroundSourceHeatPumpBoiler,
+        "WSHPB": tmhp.WaterSourceHeatPumpBoiler,
+    }
+    low, high, low_s, high_s, r32_low, r32_high, r32_low_s, r32_high_s = sentence(
+        PAGE.read_text(encoding="utf-8"),
+        "An ASHPB asks for {} and {} °C as its lower and upper bounds, a GSHPB and a WSHPB for {} and {} °C. The "
+        "condensing limit of a refrigerant can lower them: with R32 the bounds are {} and {} °C on the ASHPB, {} and "
+        "{} °C on the other two.",
+    )
+    for names, ref, shown in (
+        ((air,), None, (low, high)),
+        (source, None, (low_s, high_s)),
+        ((air,), "R32", (r32_low, r32_high)),
+        (source, "R32", (r32_low_s, r32_high_s)),
+    ):
+        for name in names:
+            boiler = _quiet(models[name], **({"ref": ref} if ref else {}))
+            for cell, bound in zip(shown, (boiler.T_tank_w_lower_bound, boiler.T_tank_w_upper_bound), strict=True):
+                quotes(cell, bound, f"{name} {ref or 'default'}, bound of the band")
 
 
 def test_the_quoted_envelope_stops_are_the_models():
@@ -101,9 +132,29 @@ def test_the_page_quotes_the_run_it_was_measured_on():
 
 
 def test_the_figure_caption_band_is_the_capped_band_of_the_r32_machine():
-    """The 24 h figure builds ``AirSourceHeatPumpBoiler(ref="R32")``: the 60-65 degC default band is capped."""
+    """The first day's run builds ``AirSourceHeatPumpBoiler(ref="R32")``: the 60-65 degC default band is capped."""
     model = _quiet(_r32_ashpb)
     lower, upper = model.T_tank_w_setpoints_requested
-    text = _text()
+    text = _text(FIRST_DAY)
     capped = f"{model.T_tank_w_lower_bound:.0f}–{model.T_tank_w_upper_bound:.0f} °C"
     assert f"caps the default {lower:g}–{upper:g} °C thermostat band at {capped}" in text
+
+
+def test_the_first_days_two_starts_are_the_runs() -> None:
+    """The page reads its own run: how long the first charge takes, the wall loss and when the second one starts."""
+    names = _quiet(run_page, "getting-started/first-dynamic-simulation.rst", "T_tank_w_init_C       = 50.0")
+    df, dt_s = names["df"], names["dt_s"]
+    first, second = np.flatnonzero(df["hp_starts [-]"])
+    minutes = int(second) * dt_s // 60
+    charge = df["runtime_fraction [-]"].iloc[first:second].sum() * dt_s / 60
+    off = df["runtime_fraction [-]"] == 0
+    text = _text(FIRST_DAY)
+    assert (
+        f"starts at once and stops {charge:.1f} minutes later at {names['ashpb'].T_tank_w_upper_bound:.0f} °C" in text
+    )
+    assert f"loses only about {round(df.loc[off, 'Q_tank_loss [W]'].mean(), -1):.0f} W through its wall" in text
+    assert f"It takes until {minutes // 60}:{minutes % 60:02d} to cool to" in text
+    held = df.loc[df["capacity_binding"].notna(), "capacity_binding"]
+    last_steps = [int(np.flatnonzero(~off & (df.index < second))[-1]), int(np.flatnonzero(~off)[-1])]
+    assert set(held) == {"condensing_temperature"} and set(last_steps) <= set(held.index)
+    assert "Here it is condensing_temperature at the end of both runs" in text

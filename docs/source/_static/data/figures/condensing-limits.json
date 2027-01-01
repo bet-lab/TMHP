@@ -1,0 +1,10 @@
+{
+"inputs": "4174bf62bb37fede",
+"x": {"name":"Temperature","unit":"°C","domain":[40,100],"ticks":[40,50,60,70,80,90,100]},
+"left": 92,
+"right": 62,
+"bands": [{"from":60.0,"to":65.0,"label":"ASHPB set points, 60–65 °C"}],
+"keys": [{"role":"heat","mark":"fill","label":"Condensing temperature, up to the limit"},{"role":"ink","mark":"dot","label":"Tank cut-out at the nameplate duty"}],
+"rows": [{"name":"R407C","text":"65 °C","segments":[{"from":40,"to":65.0,"role":"heat"}],"marks":[{"at":54.2,"kind":"dot","role":"ink"}]},{"name":"R410A","text":"65 °C","segments":[{"from":40,"to":65.0,"role":"heat"}],"marks":[{"at":57.9,"kind":"dot","role":"ink"}]},{"name":"R32","text":"65 °C","segments":[{"from":40,"to":65.0,"role":"heat"}],"marks":[{"at":58.0,"kind":"dot","role":"ink"}]},{"name":"R717","text":"70 °C","segments":[{"from":40,"to":70.0,"role":"heat"}],"marks":[{"at":63.0,"kind":"dot","role":"ink"}]},{"name":"R1234yf","text":"75 °C","segments":[{"from":40,"to":75.0,"role":"heat"}],"marks":[{"at":68.0,"kind":"dot","role":"ink"}]},{"name":"R290","text":"75 °C","segments":[{"from":40,"to":75.0,"role":"heat"}],"marks":[{"at":68.0,"kind":"dot","role":"ink"}]},{"name":"R134a","text":"80 °C","segments":[{"from":40,"to":80.0,"role":"heat"}],"marks":[{"at":73.0,"kind":"dot","role":"ink"}]},{"name":"R1234ze(E)","text":"90 °C","segments":[{"from":40,"to":90.0,"role":"heat"}],"marks":[{"at":83.0,"kind":"dot","role":"ink"}]},{"name":"R600a","text":"100 °C","segments":[{"from":40,"to":100.0,"role":"heat"}],"marks":[{"at":93.0,"kind":"dot","role":"ink"}]}],
+"table": {"title":"Condensing limits and tank cut-outs","columns":["Refrigerant","T_cond_max [°C]","Tank cut-out [°C]"],"digits":[null,0,1],"rows":[["R407C",65.0,54.2],["R410A",65.0,57.9],["R32",65.0,58.0],["R717",70.0,63.0],["R1234yf",75.0,68.0],["R290",75.0,68.0],["R134a",80.0,73.0],["R1234ze(E)",90.0,83.0],["R600a",100.0,93.0]]}
+}

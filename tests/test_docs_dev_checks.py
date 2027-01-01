@@ -49,14 +49,19 @@ PAGE_STEPS = (
     COVERAGE_PYTEST,
     ("docs", "Install project (dev + docs groups, lockfile pinned)"),
     ("docs", "Build docs with interactive data (warnings-as-errors)"),
+    ("docs", "Check that the committed figure data are what the library gives"),
     ("docs", "Check documentation in desktop and mobile Chromium"),
 )
-#: The ``if:`` of each job. Only the test matrix is conditional: the scope job skips it for a pull request that
-#: changes nothing but the root license file.
+#: The ``if:`` of each job. The scope job runs for pull requests only, and the test matrix always runs outside
+#: them. In a pull request the scope job skips it if nothing but the root license file changes.
+#: ``tests/test_ci_workflow_acceleration.py`` says why the second one is written this way.
 JOB_CONDITIONS = {
     "lint-type": None,
-    "test-scope": None,
-    "test": "needs.test-scope.outputs.run-matrix == 'true'",
+    "test-scope": "github.event_name == 'pull_request'",
+    "test": (
+        "!cancelled() && (github.event_name != 'pull_request' || "
+        "(needs.test-scope.result == 'success' && needs.test-scope.outputs.run-matrix != 'false'))"
+    ),
     "docs": None,
 }
 
@@ -148,7 +153,7 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     page = " ".join(PAGE.read_text(encoding="utf-8").split())
     lint_python = re.search(r"CI runs Ruff and mypy on Python (\d+\.\d+)\.", page).group(1)
     major, first, last = re.search(
-        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes, weekly runs, manual runs and releases\.",
+        r"The test matrix runs on Python (\d+)\.(\d+) through \1\.(\d+) for main pushes, monthly runs, manual runs and releases\.",
         page,
     ).groups()
     coverage_python = re.search(r"On Python (\d+\.\d+), CI runs pytest with coverage and requires", page).group(1)
@@ -159,7 +164,7 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     assert workflow[True] == {
         "push": {"branches": ["main"]},
         "pull_request": None,
-        "schedule": [{"cron": "13 4 * * 1"}],
+        "schedule": [{"cron": "13 4 1 * *"}],
         "workflow_dispatch": None,
         "release": {"types": ["published"]},
     }
@@ -172,14 +177,23 @@ def test_the_workflow_runs_each_step_where_the_page_says() -> None:
     # The matrix spans the page's versions, and uv runs each entry's interpreter. It has that one axis and no
     # ``include`` or ``exclude``, which would add or drop entries the version list does not show.
     assert set(jobs["test"]["strategy"]["matrix"]) == {"python-version"}
-    assert (
-        jobs["test"]["strategy"]["matrix"]["python-version"]
-        == "${{ fromJSON(needs.test-scope.outputs.python-versions) }}"
-    )
+    expression = jobs["test"]["strategy"]["matrix"]["python-version"]
+    (everywhere,) = re.fullmatch(
+        r"\$\{\{ fromJSON\(github\.event_name == 'pull_request' && needs\.test-scope\.outputs\.python-versions "
+        r"\|\| '([^']+)'\) \}\}",
+        expression,
+    ).groups()
     scope = next(step["run"] for step in jobs["test-scope"]["steps"] if step.get("id") == "changed-files")
-    matrix, ordinary = [json.loads(value) for value in re.findall(r"versions='([^']+)'", scope)]
-    assert ordinary == [matrix[0], matrix[-1]]
-    assert f"run Python {ordinary[0]} and {ordinary[1]}" in page
+    # The selection writes one of two lists: every version, the same as outside pull requests, or the outer two.
+    matrix, pair = [json.loads(value) for value in re.findall(r"='(\[[^']*\])'", scope)]
+    assert json.loads(everywhere) == matrix
+    assert pair == [matrix[0], matrix[-1]]
+    assert f"Two kinds of pull request run Python {pair[0]} and {pair[1]}:" in page
+    assert "Edits of existing modules directly in ``src/tmhp/``, alone or with new or edited unit tests" in page
+    assert "For a pull request, a job that runs only there selects the versions from the changed files." in page
+    (left_out,) = set(matrix) - set(pair)
+    assert f"breaks only Python {left_out}, the run on ``main`` after the merge fails." in page
+    assert "All other pull requests run all three versions" in page and len(matrix) == 3
     assert matrix == [f"{major}.{minor}" for minor in range(int(first), int(last) + 1)]
     assert jobs["test"]["env"]["UV_PYTHON"] == "${{ matrix.python-version }}"
     assert coverage_python in matrix
@@ -206,17 +220,21 @@ def test_the_local_runner_runs_what_the_page_says() -> None:
         "installs the environment and runs Ruff, the format check, mypy and pytest, in that order; pytest runs "
         "with the coverage floor of the Python 3.12 step" in page
     )
-    _, lint, tests, coverage, docs, browser = _bash_blocks(page_text)
+    _, lint, tests, coverage, docs, figure_data, browser = _bash_blocks(page_text)
     steps = _ci_local_steps()
     names = [name for name, _ in steps]
-    assert names == ["sync", "ruff-check", "ruff-format", "mypy", "pytest", "sync-docs", "docs", "docs-ui"]
+    assert names == [
+        *("sync", "ruff-check", "ruff-format", "mypy", "pytest"),
+        *("sync-docs", "docs", "figure-data", "docs-ui"),
+    ]
     commands = dict(steps)
     assert [commands[name] for name in names[:4]] == lint
     assert commands["sync"] == tests[2]
     (coverage_command,) = coverage
     assert commands["pytest"] == coverage_command.removeprefix("COVERAGE_CORE=sysmon ")
     # With --docs it builds and checks the docs as the page does.
-    assert commands["docs"] == docs[1] and [commands["docs-ui"]] == browser
+    assert commands["docs"] == docs[1]
+    assert [commands["figure-data"]] == figure_data and [commands["docs-ui"]] == browser
     floor = re.search(r"requires at least (\d+) % coverage", page).group(1)
     assert f"--cov-fail-under={floor}" in commands["pytest"]
     assert f"--cov-fail-under={floor}" in _one_line(WORKFLOW.read_text(encoding="utf-8"))
@@ -229,13 +247,14 @@ def test_the_install_page_points_to_the_checks() -> None:
 
 
 def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> None:
-    """Both pip commands rely on TMHP to select a release with figure_legend and make_offset."""
+    """Both pip commands rely on TMHP to select a release the plots run on."""
     import tomllib
 
     install = (REPO_ROOT / "docs" / "source" / "getting-started" / "installation.rst").read_text(encoding="utf-8")
-    section = install.split("Install into an existing environment\n")[1].split("Clone and install\n")[0]
+    section = install.split("Install into an existing environment\n")[1].split("Fix or update the version\n")[0]
     commands = [command for block in _bash_blocks(section) for command in block]  # every command, nothing between
     project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert "dartwork-mpl>=0.11.0" in project["dependencies"]
     repository = project["urls"]["Repository"]
     assert commands == [
         f'python -m pip install "git+{repository}.git"',
@@ -253,8 +272,6 @@ def test_pip_installs_the_plotting_dependency_from_the_project_metadata() -> Non
     integrations = REPO_ROOT / "src" / "tmhp" / "integrations"
     assert "from pythonfmu import (" in (integrations / "fmu.py").read_text(encoding="utf-8")
     assert "from pythonfmu3 import (" in (integrations / "fmu3.py").read_text(encoding="utf-8")
-    assert "dartwork-mpl>=0.7.1,<0.8" in project["dependencies"]
-    assert "``dartwork-mpl>=0.7.1,<0.8``" in section
     requirements = " ".join(
         install.split("Requirements\n============\n")[1].split("Install into an existing environment\n")[0].split()
     )

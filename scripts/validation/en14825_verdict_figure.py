@@ -73,7 +73,7 @@ PANEL_C_LABEL = {
 }
 
 APPLICATIONS = (
-    ("low", "a", "Low-temperature application (W35 class)"),
+    ("low", "a", "Low-temperature (W35 class)"),
     ("medium", "b", "Medium-temperature (W55 class)"),
 )
 
@@ -107,7 +107,8 @@ def main() -> None:
     band = pd.read_csv(BAND)
     parity = pd.read_csv(PARITY).set_index("variant")
 
-    fig, axes = plt.subplots(1, 3, figsize=dm.figsize("19.2cm", 0.319))
+    # `wspace` holds the two-line y-axis name of (c) clear of (b).
+    fig, axes = plt.subplots(1, 3, figsize=dm.figsize("19.2cm", 0.319), gridspec_kw={"wspace": 0.38})
     _panels: list = []
 
     # --- (a), (b) the certified trajectory ---------------------------------
@@ -218,7 +219,7 @@ def main() -> None:
 
     out = static_path("validation_en14825_verdict.svg").with_suffix("")
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    finalize(fig, out, gutter="16pt", formats=("svg", "png"))
+    finalize(fig, out, formats=("svg", "png"))
     plt.close(fig)
     print(f"wrote {out}.svg")
     print("\nEN 14825 distance from certified median [%]:")

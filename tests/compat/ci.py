@@ -16,7 +16,7 @@ from .receipt import default_run, validate_receipt
 from .scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS
 
 OMS_VERSION = "2.1.3~9-ge3a3aeb4-linux-notlm-debug"
-SIM_VERSION = "26.2.0.3476561 (R2026b) Update 3"
+SIM_VERSION = "26.2.0.3491903 (R2026b) Update 4"
 REFUSAL = "error:   [NewComponent] upported FMI version:"
 DISCARD = (
     "Log from FMU: [category:logStatusDiscard, status:fmi3Discard] doStep at t = 10800.0 s rejected: "
@@ -24,6 +24,11 @@ DISCARD = (
     "The FMU state and outputs are unchanged."
 )
 _OMS_SETUP = ("setCommandLineOption", "setTempDirectory", "newModel", "addSystem")
+#: The levels each limitation shows, which the matrix of ``integrations/compatibility.rst`` repeats.
+EXPECTED_LEVELS = {
+    "OMSimulator": {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"},
+    "Simulink": {"L0": "pass", "L1": "pass", "L2": "pass", "L3": "fail", "L4": "n/a"},
+}
 
 
 def _continued_after_refusal(out: Path) -> bool:
@@ -108,7 +113,7 @@ def _known(out: Path, record: dict) -> bool:
         scenario = record["scenario"]
         console = (out / f"omsimulator-fmi3-{scenario}.console.txt").read_text()
         return (
-            levels == {"L0": "blocked", "L1": "blocked", "L2": "blocked", "L3": "blocked", "L4": "n/a"}
+            levels == EXPECTED_LEVELS["OMSimulator"]
             and record["blocked_reason"] == f"OMSimulator refused the archive: {REFUSAL}"
             and record["verdict"] is None
             and record["max_error"] == {}
@@ -116,7 +121,7 @@ def _known(out: Path, record: dict) -> bool:
         )
     errors = record["max_error"]
     return (
-        levels == {"L0": "pass", "L1": "pass", "L2": "pass", "L3": "fail", "L4": "n/a"}
+        levels == EXPECTED_LEVELS["Simulink"]
         and record["blocked_reason"] is None
         and record["verdict"]["extra_times_allowed"] is False
         and set(errors) == set(OUTPUTS_REAL)

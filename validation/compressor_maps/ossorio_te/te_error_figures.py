@@ -116,8 +116,8 @@ def parity(points, fits) -> None:
                     color=base.C_INK,
                 )
     base._te_colorbar(fig, fig.add_subplot(gs[:, 2]))
-    base._label(axes, [])
-    finalize(fig, FIGURES / "te_error_parity", formats=base.FORMATS, mt="4.5%")
+    dm.label_axes(axes)
+    finalize(fig, FIGURES / "te_error_parity", formats=base.FORMATS)
     plt.close(fig)
 
 

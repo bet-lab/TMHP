@@ -37,7 +37,7 @@
 <meta name="description" content="One argument, ref, changes the refrigerant of a model. The defaults that depend on the fluid follow it: the displacement of the compressor, its rated speed and the limits of the operating range. Th..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -280,6 +280,11 @@ compressors are built for. If yours has another limit, pass it as <code class="d
 A request that needs a higher condensing temperature returns
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;condensing_temp_above_max&quot;</span></code>
 (<a class="reference internal" href="../results/operating-limits.html#condensing-limit"><span class="std std-ref">condensing limit</span></a>).</p>
+<p>Ammonia also has the hottest discharge gas. With the suction dry, as by default,
+its machine is stopped by the discharge limit <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> (135 °C) before that:
+it heats a tank to 54 °C in outdoor air of 20 °C and to 40 °C at 7 °C, not to the
+63 °C of the chart. Cooling the suction with <code class="docutils literal notranslate"><span class="pre">x_suction_min=0.9</span></code> takes it there at
+20 °C (<a class="reference internal" href="../concepts/shared/discharge-limit.html"><span class="doc">Discharge limit and smaller duty</span></a>).</p>
 <p>What else separates them:</p>
 <div class="table-wrapper colwidths-given docutils container" id="refrigerant-size-and-safety">
 <table class="docutils align-default" id="refrigerant-size-and-safety">
@@ -467,40 +472,40 @@ affected.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Evaporating temperature [°C]</p></td>
-<td><p>1.0</p></td>
-<td><p>0.9</p></td>
-<td><p>1.1</p></td>
-<td><p>1.0</p></td>
+<td><p>−0.5</p></td>
+<td><p>−0.5</p></td>
+<td><p>−0.5</p></td>
+<td><p>−0.5</p></td>
 </tr>
 <tr class="row-odd"><td><p>Condensing temperature [°C]</p></td>
-<td><p>59.4</p></td>
-<td><p>59.4</p></td>
-<td><p>59.5</p></td>
-<td><p>59.4</p></td>
+<td><p>59.6</p></td>
+<td><p>59.6</p></td>
+<td><p>59.6</p></td>
+<td><p>59.6</p></td>
 </tr>
 <tr class="row-even"><td><p>Evaporating pressure [MPa]</p></td>
-<td><p>0.84</p></td>
-<td><p>0.49</p></td>
-<td><p>0.83</p></td>
-<td><p>0.30</p></td>
+<td><p>0.80</p></td>
+<td><p>0.47</p></td>
+<td><p>0.79</p></td>
+<td><p>0.29</p></td>
 </tr>
 <tr class="row-odd"><td><p>Condensing pressure [MPa]</p></td>
-<td><p>3.88</p></td>
-<td><p>2.09</p></td>
-<td><p>3.79</p></td>
+<td><p>3.89</p></td>
+<td><p>2.10</p></td>
+<td><p>3.81</p></td>
 <td><p>1.66</p></td>
 </tr>
 <tr class="row-even"><td><p>Compressor power [kW]</p></td>
-<td><p>3.19</p></td>
-<td><p>3.10</p></td>
+<td><p>3.40</p></td>
+<td><p>3.29</p></td>
+<td><p>3.56</p></td>
 <td><p>3.34</p></td>
-<td><p>3.13</p></td>
 </tr>
 <tr class="row-odd"><td><p>System COP [-]</p></td>
-<td><p>2.42</p></td>
-<td><p>2.49</p></td>
-<td><p>2.32</p></td>
-<td><p>2.47</p></td>
+<td><p>2.33</p></td>
+<td><p>2.41</p></td>
+<td><p>2.23</p></td>
+<td><p>2.38</p></td>
 </tr>
 </tbody>
 </table>
@@ -515,7 +520,7 @@ within 0.2 K, because the heat exchangers and the duty set them, not the fluid.
 R32, and R134a at the lowest of the four. The compressor and the pipes of a
 real machine are built for one of these, so a sweep compares four machines,
 not one machine with four fluids in it.</p></li>
-<li><p><strong>The COP changes a little.</strong> The best and the worst are 7 % apart here.
+<li><p><strong>The COP changes a little.</strong> The best and the worst are 8 % apart here.
 Another outdoor or water temperature can change the order, so compare the
 candidates over your own schedule as well
 (<a class="reference internal" href="realistic-dynamic-simulation.html"><span class="doc">Simulate a day of hot water use</span></a>). <code class="docutils literal notranslate"><span class="pre">cop_sys</span></code> includes the fan and the

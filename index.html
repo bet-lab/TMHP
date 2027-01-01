@@ -263,13 +263,14 @@ reuse the model in EnergyPlus or an FMI simulation.</p>
 <h2>Heating water with outdoor air<a class="headerlink" href="#heating-water-with-outdoor-air" title="Link to this heading">#</a></h2>
 <p>With 5 °C outdoor air and a 55 °C tank, an air-source heat pump boiler
 delivers 8 kW of heat. R290 enters the compressor at <strong>4.50 °C</strong> and
-leaves at <strong>78.82 °C</strong>.</p>
+leaves at <strong>81.14 °C</strong>.</p>
 <div class="power-comparison" role="figure" aria-label="Steady-state result. Both bars use the same scale in kilowatts.">
   <div class="power-bars">
     <div><span>Heat to tank 8.00 kW</span><div class="power-bar"></div></div>
-    <div><span>Electricity in 3.21 kW</span><div class="power-bar power-input" style="width:40.2%"></div></div>
+    <div><span>Electricity in 3.32 kW</span><div class="power-bar power-input"
+    style="width:41.5%"></div></div>
   </div>
-  <div class="power-cop">System COP <strong>2.49</strong></div>
+  <div class="power-cop">System COP <strong>2.41</strong></div>
 </div><div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">model</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">()</span>

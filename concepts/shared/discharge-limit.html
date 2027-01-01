@@ -31,13 +31,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/concepts/shared/discharge-limit.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="A discharge gas above its limit does not stop a machine. The model first takes the superheat out of the suction gas, then lets the suction become slightly wet, and only then lowers the duty. Every ..." />
+<meta property="og:description" content="A machine whose discharge gas would get too hot does not stop. It runs at a smaller duty, at which the lift is smaller and the gas is cooler. The other limits of the compressor envelope are answere..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
 <meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
-<meta name="description" content="A discharge gas above its limit does not stop a machine. The model first takes the superheat out of the suction gas, then lets the suction become slightly wet, and only then lowers the duty. Every ..." />
+<meta name="description" content="A machine whose discharge gas would get too hot does not stop. It runs at a smaller duty, at which the lift is smaller and the gas is cooler. The other limits of the compressor envelope are answere..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -217,8 +217,9 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#discharge-temperature-control">Discharge-temperature control</a></li>
-<li><a class="reference internal" href="#the-control-against-the-catalogues">The control against the catalogues</a></li>
+<li><a class="reference internal" href="#the-limit-with-a-dry-suction">The limit with a dry suction</a></li>
+<li><a class="reference internal" href="#holding-the-limit-with-the-suction-state">Holding the limit with the suction state</a></li>
+<li><a class="reference internal" href="#the-limit-against-the-catalogues">The limit against the catalogues</a></li>
 <li><a class="reference internal" href="#answering-a-point-outside-the-envelope">Answering a point outside the envelope</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -260,18 +261,59 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="discharge-limit-and-smaller-duty">
 <h1>Discharge limit and smaller duty<a class="headerlink" href="#discharge-limit-and-smaller-duty" title="Link to this heading">#</a></h1>
-<p>A discharge gas above its limit does not stop a machine. The model first takes the
-superheat out of the suction gas, then lets the suction become slightly wet, and
-only then lowers the duty. Every other limit of the compressor envelope lowers the
-duty at once. The machine is off, with a reason, when none of the smaller duties it
-tries runs either.</p>
-<figure aria-label="Discharge temperature, suction superheat, suction quality and heat delivered of the 15 kW ASHPB over the tank temperature. With R717 at 0 °C outdoor air the discharge gas stays at 135 °C: the superheat falls to zero between 26 and 28 °C, the suction quality falls to 0.9 up to 53 °C, then the duty falls, and above 62 °C the unit is off." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/discharge-steps.json?v=7c214100" id="discharge-steps-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Tank temperature at which each step starts [°C]</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Tank temperature at which each step starts [°C]"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Outdoor air [°C]</th><th scope="col">1 Less superheat</th><th scope="col">2 Wet suction</th><th scope="col">3 Smaller duty</th><th scope="col">What holds the smaller duty</th><th scope="col">Off above</th></tr></thead><tbody><tr><td>R717</td><td>0</td><td>26</td><td>28</td><td>53</td><td>discharge temperature</td><td>62</td></tr><tr><td>R717</td><td>−15</td><td>–</td><td>–</td><td>14</td><td>compressor, then discharge temperature</td><td>43</td></tr><tr><td>R32</td><td>0</td><td>55</td><td>–</td><td>57</td><td>condensing temperature</td><td>63</td></tr><tr><td>R32</td><td>−15</td><td>32</td><td>36</td><td>57</td><td>outdoor coil, then condensing temperature</td><td>64</td></tr><tr><td>R290</td><td>0</td><td>–</td><td>–</td><td>67</td><td>condensing temperature</td><td>–</td></tr><tr><td>R290</td><td>−15</td><td>–</td><td>–</td><td>64</td><td>pressure ratio</td><td>–</td></tr></tbody></table></div></details><figcaption><p>The default 15 kW ASHPB (air-to-water), asked for 15 kW while its tank warms,
-with each of three refrigerants. Ammonia (R717) has the hottest discharge gas
-and goes through all three steps. R32 needs them in cold air. R290, the default
-of the boilers, does not reach its limit here.</p>
+<p>A machine whose discharge gas would get too hot does not stop. It runs at a smaller
+duty, at which the lift is smaller and the gas is cooler. The other limits of the
+compressor envelope are answered in the same way. The machine is off, with a reason,
+when none of the smaller duties the model tries runs either. Some units cool their
+suction gas first and keep more of the duty. An option of the models describes them.</p>
+<figure aria-label="Discharge temperature, suction superheat, suction quality and heat delivered of the 15 kW ASHPB over the tank temperature. With R32 at −15 °C outdoor air and a dry suction, the default, the discharge gas reaches 150 °C at a tank of 32 °C. From there the duty falls, and above 41 °C the unit is off. With a cooled suction the superheat falls to zero between 32 and 36 °C, the suction quality falls up to 57 °C, then the duty falls, and above 64 °C the unit is off." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/discharge-steps.json?v=2689d322" id="discharge-steps-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Tank temperature at which each step starts [°C]</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Tank temperature at which each step starts [°C]"><table><thead><tr><th scope="col">Refrigerant</th><th scope="col">Outdoor air [°C]</th><th scope="col">Suction</th><th scope="col">1 Less superheat</th><th scope="col">2 Wet suction</th><th scope="col">3 Smaller duty</th><th scope="col">What holds the smaller duty</th><th scope="col">Off above</th></tr></thead><tbody><tr><td>R717</td><td>0</td><td>Dry</td><td>–</td><td>–</td><td>26</td><td>discharge temperature</td><td>33</td></tr><tr><td>R717</td><td>0</td><td>Cooled</td><td>26</td><td>28</td><td>53</td><td>discharge temperature</td><td>62</td></tr><tr><td>R717</td><td>−15</td><td>Dry</td><td>–</td><td>–</td><td>14</td><td>discharge temperature</td><td>16</td></tr><tr><td>R717</td><td>−15</td><td>Cooled</td><td>14</td><td>14</td><td>14</td><td>compressor, then discharge temperature</td><td>43</td></tr><tr><td>R32</td><td>0</td><td>Dry</td><td>–</td><td>–</td><td>55</td><td>discharge temperature</td><td>59</td></tr><tr><td>R32</td><td>0</td><td>Cooled</td><td>55</td><td>63</td><td>57</td><td>condensing temperature</td><td>63</td></tr><tr><td>R32</td><td>−15</td><td>Dry</td><td>–</td><td>–</td><td>32</td><td>discharge temperature</td><td>41</td></tr><tr><td>R32</td><td>−15</td><td>Cooled</td><td>32</td><td>36</td><td>57</td><td>outdoor coil, then pressure ratio</td><td>64</td></tr><tr><td>R290</td><td>0</td><td>Dry</td><td>–</td><td>–</td><td>67</td><td>condensing temperature</td><td>–</td></tr><tr><td>R290</td><td>0</td><td>Cooled</td><td>–</td><td>–</td><td>67</td><td>condensing temperature</td><td>–</td></tr><tr><td>R290</td><td>−15</td><td>Dry</td><td>–</td><td>–</td><td>63</td><td>pressure ratio</td><td>–</td></tr><tr><td>R290</td><td>−15</td><td>Cooled</td><td>–</td><td>–</td><td>63</td><td>pressure ratio</td><td>–</td></tr></tbody></table></div></details><figcaption><p>The default 15 kW ASHPB (air-to-water), asked for 15 kW while its tank warms,
+with each of three refrigerants. The dashed line beside the heat delivered is the
+same machine with the other suction. Ammonia (R717) has the hottest discharge
+gas. R32 reaches its limit at a tank of 55 °C in air of 0 °C, and at a tank of
+32 °C in air of −15 °C. R290, the default of the boilers, does not reach its limit
+here.</p>
 </figcaption></figure>
-<section id="discharge-temperature-control">
-<span id="discharge-control"></span><h2>Discharge-temperature control<a class="headerlink" href="#discharge-temperature-control" title="Link to this heading">#</a></h2>
+<section id="the-limit-with-a-dry-suction">
+<span id="discharge-temperature-control"></span><span id="discharge-control"></span><h2>The limit with a dry suction<a class="headerlink" href="#the-limit-with-a-dry-suction" title="Link to this heading">#</a></h2>
+<p>By default the suction gas is dry in all five model families. It leaves the
+evaporator with the superheat <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code>, 5 K, at every load
+(<a class="reference internal" href="../cycle-architecture.html#fixed-superheat"><span class="std std-ref">Superheat and subcooling</span></a>). The default efficiency maps were fitted to such gas
+(<a class="reference internal" href="../../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>).</p>
+<p>Nothing moves this suction state to hold the limit <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, which is 150 °C for
+R32 and 135 °C for the other refrigerants. A state above it is outside the envelope,
+and the model looks for a smaller duty:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">boiler</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span>
+</span><span data-line="4">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span>
+</span><span data-line="5">    <span class="n">T_tank_w_lower_bound</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
+</span><span data-line="6">    <span class="n">T_tank_w_upper_bound</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span>
+</span><span data-line="7"><span class="p">)</span>
+</span><span data-line="8"><span class="n">row</span> <span class="o">=</span> <span class="n">boiler</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
+</span><span data-line="9">    <span class="n">T_tank_w</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">T0</span><span class="o">=-</span><span class="mi">3</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">15000</span>
+</span><span data-line="10"><span class="p">)</span>
+</span><span data-line="11"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;capacity_clamped&quot;</span><span class="p">])</span>  <span class="c1"># max</span>
+</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;capacity_binding&quot;</span><span class="p">])</span>  <span class="c1"># discharge_temperature</span>
+</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">])</span>  <span class="c1"># 10125</span>
+</span><span data-line="14"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">])</span>  <span class="c1"># 150.0</span>
+</span></pre></div>
+</div>
+<p>Without the limit (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) the machine would deliver the 15 kW, and its gas
+would leave the compressor at 158 °C. Comparisons with the limit allow 0.01 K
+(<code class="docutils literal notranslate"><span class="pre">DISCHARGE_TOL_K</span></code>).</p>
+<p>A real unit has other means as well: less superheat, a two-phase suction, or liquid or
+vapour injection where the compressor has a port. The default represents only a lower
+compressor speed. A published duty that a unit reaches by one of the others is
+delivered short, or not at all. The next section switches the first two on. Injection is
+not modelled.</p>
+</section>
+<section id="holding-the-limit-with-the-suction-state">
+<span id="suction-cooling-option"></span><h2>Holding the limit with the suction state<a class="headerlink" href="#holding-the-limit-with-the-suction-state" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">x_suction_<wbr/>min</span></code> is the lowest vapour quality the suction may have. It is 1.0 by default
+for every refrigerant, which leaves the suction dry (<code class="docutils literal notranslate"><span class="pre">None</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> read as
+1.0). A value below 1 describes a unit that cools its suction to hold the discharge
+temperature, as some R32 rotary units do. A state above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> then goes through
+three steps:</p>
 <div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
 <table class="stack-narrow stack-term docutils align-default">
 <colgroup>
@@ -294,76 +336,106 @@ at <code class="docutils literal notranslate"><span class="pre">T_dis_max</span>
 <tr class="row-odd"><td><p>2. Wet suction</p></td>
 <td><p>The suction becomes two-phase. Its quality falls, at the lowest to
 <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>. The duty stays.</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[-]</span></code> below 1</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">quality_<wbr class="in-cell"/>ref_<wbr class="in-cell"/>cmp_in</span> <span class="pre">[-]</span></code> below 1</p></td>
 </tr>
 <tr class="row-even"><td><p>3. Smaller duty</p></td>
-<td><p>The model searches for a duty that runs.</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>binding</span> <span class="pre">==</span> <span class="pre">&quot;discharge_<wbr class="in-cell"/>temperature&quot;</span></code></p></td>
+<td><p>The model searches for a duty that runs, as it does by default.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-cell"/>clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code></p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">discharge_<wbr/>control</span></code> is true in every row in which the control acts. All five model
-families have it, and it is on by default. <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> is 150 °C for R32 and 135 °C
-for the other refrigerants, and <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> is 0.9;
-<a class="reference internal" href="../../results/operating-limits.html#discharge-control-stages"><span class="std std-ref">Operating limits</span></a> says how to set them or switch the control off.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="n">boiler</span> <span class="o">=</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span>
-</span><span data-line="4">    <span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span>
-</span><span data-line="5">    <span class="n">T_tank_w_lower_bound</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span>
-</span><span data-line="6">    <span class="n">T_tank_w_upper_bound</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span>
-</span><span data-line="7"><span class="p">)</span>
-</span><span data-line="8"><span class="n">row</span> <span class="o">=</span> <span class="n">boiler</span><span class="o">.</span><span class="n">analyze_steady</span><span class="p">(</span>
-</span><span data-line="9">    <span class="n">T_tank_w</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">T0</span><span class="o">=-</span><span class="mi">7</span><span class="p">,</span> <span class="n">Q_ref_tank</span><span class="o">=</span><span class="mi">15000</span>
-</span><span data-line="10"><span class="p">)</span>
-</span><span data-line="11"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;discharge_control&quot;</span><span class="p">])</span>  <span class="c1"># True</span>
-</span><span data-line="12"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;T_ref_cmp_out [°C]&quot;</span><span class="p">])</span>  <span class="c1"># 150.0</span>
-</span><span data-line="13"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;dT_ref_superheat [K]&quot;</span><span class="p">])</span>  <span class="c1"># 0.0</span>
-</span><span data-line="14"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;x_ref_cmp_in [-]&quot;</span><span class="p">])</span>  <span class="c1"># 0.973</span>
-</span><span data-line="15"><span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">&quot;Q_ref_tank [W]&quot;</span><span class="p">])</span>  <span class="c1"># 15000</span>
-</span></pre></div>
+<p>The model stops at the driest suction that meets the limit. Where it lowers the
+superheat, the smallest approach of the evaporator falls with it, to that superheat plus
+<code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code>. <code class="docutils literal notranslate"><span class="pre">discharge_control</span></code> is true in the rows whose suction it cooled. A state below the limit is not touched, so
+the option changes only the points the limit binds on. For example:</p>
+<div class="table-wrapper colwidths-given stack-narrow stack-term docutils container" id="suction-cooling-example">
+<table class="stack-narrow stack-term docutils align-default" id="suction-cooling-example">
+<caption><span class="caption-text">15 kW R32 boiler, 55 °C tank, 15 kW requested</span><a class="headerlink" href="#suction-cooling-example" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 16.0%" />
+<col style="width: 42.0%" />
+<col style="width: 42.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Outdoor</p></th>
+<th class="head"><p>Default (dry suction)</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">x_suction_<wbr class="in-cell"/>min=<wbr class="in-cell"/>0.9</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>−3 °C</p></td>
+<td><p>10.1 kW, COP 2.01, superheat 5.0 K</p></td>
+<td><p>15.0 kW, COP 1.93, quality 0.999</p></td>
+</tr>
+<tr class="row-odd"><td><p>−7 °C</p></td>
+<td><p>off, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code></p></td>
+<td><p>15.0 kW, COP 1.82, quality 0.973</p></td>
+</tr>
+<tr class="row-even"><td><p>−15 °C</p></td>
+<td><p>off, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code></p></td>
+<td><p>15.0 kW, COP 1.62, quality 0.915</p></td>
+</tr>
+<tr class="row-odd"><td><p>−20 °C</p></td>
+<td><p>off, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code></p></td>
+<td><p>8.6 kW, COP 1.60, quality 0.932</p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<p>Without the two suction steps (<code class="docutils literal notranslate"><span class="pre">x_suction_min=None</span></code>) the limit would cut the duty of
-this point to 7.4 kW. Without the limit (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) its gas would leave the
-compressor at 170 °C.</p>
-<p>Two assumptions limit what a controlled row can be used for:</p>
+<p>The two COPs at −3 °C are at different duties. At −20 °C the pressure-ratio ceiling
+holds the duty in place of the discharge temperature.</p>
+<p>The option does not evaluate five things:</p>
 <ul class="simple">
-<li><p><strong>The order of the steps is the model’s.</strong> No manufacturer’s control has been
-found that confirms the order, the stop at the driest suction that meets the limit, or
-the floor on the quality. A product may start with liquid injection, or lower the
-speed earlier.</p></li>
-<li><p><strong>Wet suction costs no efficiency.</strong> The efficiency maps were fitted to dry suction
-and are used unchanged, so the COP of a controlled row is optimistic, by an
-amount that is not known. This concerns full-duty points too. On the default
-boiler with R32 the control acts at full duty: it delivers its full 15 kW at A−7
-and A−10 against a 55 °C tank and at A−15 against a 50 °C tank, with suction
-qualities of 0.973, 0.952 and 0.936. A−7 stands for outdoor air of −7 °C.</p></li>
+<li><p><strong>Whether a compressor tolerates it.</strong> Liquid slugging and the dilution of the oil by
+liquid refrigerant are not modelled. A duty delivered with a wet suction does not
+show that a compressor stands that suction.</p></li>
+<li><p><strong>Which quality is right.</strong> No value of <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> has an established basis.</p></li>
+<li><p><strong>What the liquid costs.</strong> The efficiency maps were fitted to dry suction and are used
+unchanged, so the COP of a row with a wet suction is optimistic, by an amount that is
+not known.</p></li>
+<li><p><strong>What a manufacturer does.</strong> Neither the order of the steps nor the stop at the
+driest suction has been confirmed against a product.</p></li>
+<li><p><strong>The least input of an air-to-air unit.</strong> Where the option lowers the superheat, the
+model does not compare the states of all condenser airflows. The unit can run in the
+state it gives, but may take a little less input in another.</p></li>
 </ul>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
-<span class="sd-summary-text">What the literature says about the order, the floor and the penalty</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text"><strong>Order.</strong> One patent describes a similar order (Daikin, US 6,581,397 B1,
-FIG. 10) without naming the compressor type or the test. Units also hold a
-discharge or discharge-superheat target with the expansion valve, and compressor
-makers bound liquid return by the oil or shell superheat rather than by the
-suction quality.</p>
-<p class="sd-card-text"><strong>Floor.</strong> Two-phase suction is an experimentally used way to hold the discharge
+<span class="sd-summary-text">What the literature says about the quality, the penalty and the order</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><strong>Quality.</strong> Two-phase suction is an experimentally used way to hold the discharge
 temperature of R32 (Wang et al., ICEC 2014, paper 1595; Zheng et al.,
-IRACC 2016, paper 1766; Seong et al., Appl. Sci. 2017). The published bounds lie
-anywhere from a quality of 0.75 (the reliability rating for R32 in a Daikin
-patent) to 0.84–⁠0.91 (where the refrigerant flow of a 3.5 kW R32 unit collapsed).
-The value 0.9 has no quantitative basis and is not a reliability limit. It is set
-for each refrigerant (<code class="docutils literal notranslate"><span class="pre">X_SUCTION_MIN</span></code>), and a number passed as
-<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> takes precedence.</p>
+IRACC 2016, paper 1766; Seong et al., Appl. Sci. 2017). The published sources put
+the lowest quality for R32 anywhere from 0.60 (the usable level of a Daikin
+patent, US 6,581,397 B1, which rates the reliability highest from 0.75) to
+0.84–⁠0.91 (where the refrigerant flow of a 3.5 kW R32 unit collapsed).</p>
 <p class="sd-card-text"><strong>Penalty.</strong> Liquid in the suction or compression chambers raises the compression
 power, by an amount that depends on the heat exchanged with the liquid and that
 is partly recovered through cooler oil and walls (Dutta, Yanagisawa &amp; Fukuta,
 Int. J. Refrig. 24 (2001) 577–⁠587, for a scroll). No relation between suction
-quality and compression efficiency was found that applies to an unspecified
-compressor without a new input, so none is applied. The maps take the pressure
-ratio, the speed and the evaporating temperature. A wet suction changes the
-efficiency only through the operating point it leads to.</p>
+quality and efficiency was found that applies to an unspecified compressor, so
+none is applied. The maps take the pressure ratio, the speed and the evaporating
+temperature. A wet suction changes the efficiency only through the operating
+point it leads to.</p>
+<p class="sd-card-text"><strong>Order.</strong> The Daikin patent describes a similar order (FIG. 10) without naming
+the compressor type or the test. Units also hold a discharge or
+discharge-superheat target with the expansion valve, and compressor makers bound
+liquid return by the oil or shell superheat rather than by the suction quality.</p>
+</div>
+</details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">How far an air-to-air unit is from its least input</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">Where the option lowers the superheat, the evaporating temperature rises until the
+evaporator admits just that superheat, which depends on the condensing temperature.
+The model takes this state at the condenser airflow of least input for one
+evaporator approach. Less condenser airflow, with a higher condensing temperature and
+a lower superheat, can take less input.</p>
+<p class="sd-card-text">The input was compared with the least over all pairs of approaches. At the default
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> the two agreed within 0.1 %. With <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> lowered to 80 to 120 °C
+the input was up to 3 % higher in heating at 30 % of the nameplate duty and below, and
+at most 0.4 % higher elsewhere. With <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> within 12 K of the discharge
+temperature of the smallest duty it was up to 7 % higher in heating at the default
+superheat, and 10 % with <code class="docutils literal notranslate"><span class="pre">dT_superheat=8</span></code>. In cooling the difference stayed below 1 %.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
@@ -384,36 +456,32 @@ suction lowers the compressor speed. Two or three solves bring the discharge
 temperature to within 1e-⁠5 K of the limit; one is enough to see that a point
 stays above it at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>. Root finding on full solves remains for a
 fluid without a property state and for a candidate where a proposed suction state
-has no cycle. Comparisons with the limit use a tolerance of 0.01 K
-(<code class="docutils literal notranslate"><span class="pre">DISCHARGE_TOL_K</span></code>).</p>
+has no cycle.</p>
 </div>
 </details></section>
-<section id="the-control-against-the-catalogues">
-<span id="discharge-control-against-catalogues"></span><h2>The control against the catalogues<a class="headerlink" href="#the-control-against-the-catalogues" title="Link to this heading">#</a></h2>
-<p>Discharge control acts on 17 of the 153 catalogue points of the scored ASHPB
-units. It reduces superheat alone on 3 points, none of them with R410A. The 14
-wet-suction points all use R32, with suction quality from 0.937 to 0.999. One
-wet-suction point falls short of its published duty and is not evaluated. The
-other 13 average +3.3 % COP bias against the catalogue. The 3 points with
-reduced superheat average +0.6 %, and the 129 scored points without control
-average +1.1 %. These groups cover different operating conditions and units,
-so their biases describe agreement with the catalogues at those points.</p>
-<p>Most of the wet-suction points belong to three Panasonic units. The wettest point of
-each, at −15 °C outdoors and 60 °C leaving water, also has the highest COP bias of its
-controlled points: −0.1 %, +18.3 % and +23.8 %. The missing
-efficiency penalty would act in this direction, but the pressure ratio is highest at
-the same points, so the data do not separate the two.
-<a class="reference internal" href="../../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a> (<em>Capacity</em>) has the errors by control state.</p>
-<p>The duties support the wet step. For example, Panasonic lists 8.7 kW at −15 °C
-outdoors and 60 °C leaving
-water for its nominal 12 kW WH-MXC12J9E8. The model meets that published duty
-with wet suction.</p>
+<section id="the-limit-against-the-catalogues">
+<span id="the-control-against-the-catalogues"></span><span id="discharge-control-against-catalogues"></span><span id="discharge-limit-against-catalogues"></span><h2>The limit against the catalogues<a class="headerlink" href="#the-limit-against-the-catalogues" title="Link to this heading">#</a></h2>
+<p>The discharge-temperature limit binds on 17 of the 153 catalogue points of the scored
+ASHPB units, all of them R32. 6 points are delivered short of their published duty
+with <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>, and 11 are off with
+<code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>: the three Panasonic R32 units at
+−15 °C outdoors against 55 and 60 °C leaving water and at −7 °C against 60 °C, the
+smallest of them (WH-MXC09J3E8) also at −15 °C against 45 °C, and the Samsung 14 kW unit
+at −10 °C against 65 °C. None of these points is scored; the 129 scored points average
++1.1 % COP bias against the catalogues. For example, Panasonic lists 8.7 kW at −15 °C
+outdoors and 60 °C leaving water for its nominal 12 kW WH-MXC12J9E8, and the model
+leaves that point off. <a class="reference internal" href="../../validation/ashpb-parity.html"><span class="doc">ASHPB parity</span></a> (<em>Capacity</em>) has the capacity by
+unit.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">x_suction_min=0.9</span></code>, 16 of the 17 points deliver their published duty at a COP
+MAPE of 8.4 % and a bias of +2.8 %: 3 at a smaller superheat and 13 with a wet suction,
+at a quality of 0.937 to 0.999. The Samsung point at 65 °C is still short, held by the
+condensing temperature. The scored results keep the default.</p>
 </section>
 <section id="answering-a-point-outside-the-envelope">
 <span id="operating-point-search"></span><h2>Answering a point outside the envelope<a class="headerlink" href="#answering-a-point-outside-the-envelope" title="Link to this heading">#</a></h2>
-<p>A request is outside the envelope when the control runs out, or when it meets
-another limit: the pressure ratio, the condensing temperature, the speed ceiling or
-the range of a heat exchanger. The same three answers hold in every family:</p>
+<p>A request is outside the envelope when it meets a limit: the discharge temperature, the
+condensing temperature, the pressure ratio, the speed ceiling or the range of a heat
+exchanger. The same three answers hold in every family:</p>
 <div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
 <table class="stack-narrow stack-term docutils align-default">
 <colgroup>
@@ -445,9 +513,10 @@ with the duty. Two consequences matter when you read a result:</p>
 <li><p>The duty it finds is one that runs. It is not always the largest one.</p></li>
 <li><p>A machine can be off although some smaller duty would run.</p></li>
 </ul>
-<p>The range that runs can be narrow: the 15 kW R32 boiler at A−20 against a
-60 °C tank runs from about 1.7 kW, where its speed floor sets the least
-duty, to 4.59 kW, where the pressure-ratio ceiling holds it.</p>
+<p>The range that runs can be narrow: the 15 kW R290 boiler at A−20 against a
+60 °C tank runs from about 1.5 kW, where its speed floor sets the least
+duty, to 3.19 kW, where the pressure-ratio ceiling holds it. A−20 stands for
+outdoor air of −20 °C.</p>
 <p><a class="reference internal" href="../../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> lists the reasons and the order in which several
 limits are named, and <a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a> the limits and how to change
 them.</p>
@@ -464,11 +533,12 @@ request; the duty this search finds is the one returned.</p></li>
 <li><p>When no rung runs, two neighbouring rungs refused for different reasons are
 bisected by reason: above the duties that run it is the pressure ratio or the
 heat exchanger that refuses, below them the discharge temperature. This finds a
-range that lies between two rungs: R1234yf at A−15 against a 65 °C tank, asked
-for 15 kW, runs at 3.61 kW, below the 25 % rung, held by the pressure ratio.</p></li>
+range that lies between two rungs: R1234yf at A−12 against a 63 °C tank, asked
+for 15 kW, runs at 3.47 kW, below the 25 % rung, held by the pressure ratio.</p></li>
 <li><p>When nothing runs, the off state carries the request’s own reason, or
-<code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> when the smallest duty tried condenses above the
-limit, as every larger one then does.</p></li>
+<code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code> or <code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> when that limit
+refuses the smallest duty tried. No smaller request would run either, whatever
+stopped the larger one.</p></li>
 </ol>
 <p class="sd-card-text">Two short cuts save solves. A request refused by the pressure ratio, the
 condensing temperature or a coil short at full airflow has its 10 % rung solved
@@ -493,10 +563,10 @@ request of 40 kW, which has no cycle, ends just below the limit, at 10,375 W a
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Dynamic steps of the boilers</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">A step solves its cycle once, at the mean tank temperature of its run
-(<a class="reference internal" href="../../api/support/simulation.html#tmhp.dynamic_context.resolve_step_operation" title="tmhp.dynamic_context.resolve_step_operation"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>dynamic_<wbr class="in-text"/>context.<wbr class="in-text"/>resolve_<wbr class="in-text"/>step_<wbr class="in-text"/>operation()</span></code></a>). Where the control holds the
-limit, it runs at the requested duty, otherwise at the duty the same search finds,
-whose heat then sets the run time and the step-average rates: the tank reaches its
-upper bound later. A step for which the search finds no duty that runs is an off
+(<a class="reference internal" href="../../api/support/simulation.html#tmhp.dynamic_context.resolve_step_operation" title="tmhp.dynamic_context.resolve_step_operation"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>dynamic_<wbr class="in-text"/>context.<wbr class="in-text"/>resolve_<wbr class="in-text"/>step_<wbr class="in-text"/>operation()</span></code></a>). Inside the envelope it runs
+at the requested duty, otherwise at the duty the same search finds, whose heat
+then sets the run time and the step-average rates: the tank reaches its upper
+bound later. A step for which the search finds no duty that runs is an off
 step with the reason. When the step has to be solved again at the tank
 temperature it starts from, the same reduction applies. A step that needs the
 reduction costs one cycle solve for each rung and each bisection point.</p>
@@ -511,23 +581,19 @@ runs at a smaller duty or is off.</p>
 <p class="sd-card-text"><a class="reference internal" href="../models/ashp.html#ashp-part-load"><span class="std std-ref">Part load: the bottom of the range and unmet load</span></a> states the outcomes for ASHP, among them a cooling request
 with a room humidity just under the ceiling, which can run at the ceiling, a
 little above the request.</p>
-<p class="sd-card-text">The control also acts on a candidate whose coils do not carry the cycle, so the
-coil margins the search reads are those of the controlled cycle.</p>
+<p class="sd-card-text">With <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> below 1 the suction is also cooled on a candidate whose
+coils do not carry the cycle, so the coil margins the search reads are those of
+the cooled cycle, here and for ASHPB below.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">ASHPB: the search for the outdoor approach</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The search ranks its candidates. One that carries the request is first, and one
-that falls short at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> second. A candidate outside the envelope after
-the control is third, before an unphysical state, a coil that cannot carry the
-duty, and no cycle. Among the candidates outside the envelope the order is by how
-far outside they are at the last stage of the control, with the suction at
-<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, so the search moves to the smaller lift that may be inside.</p>
-<p class="sd-card-text">The control also acts on a candidate whose coil does not carry the cycle, so the
-band of approaches the fan can serve is that of the controlled cycle. Wet suction
-adds about 100 W to the evaporator duty of the 15 kW machine and moves the lower
-edge of the band up by a few hundredths of a kelvin. Above the band the control
-runs out at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>.</p>
+that falls short at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> second. A candidate outside the envelope is third,
+before an unphysical state, a coil that cannot carry the duty, and no cycle. Among
+the candidates outside the envelope the order is by how far outside they are, so
+the search moves to the smaller lift that may be inside. With <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>
+below 1 they are compared at the last step of the suction, at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>.</p>
 </div>
 </details></section>
 </section>

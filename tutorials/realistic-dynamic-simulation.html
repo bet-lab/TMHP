@@ -30,13 +30,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/realistic-dynamic-simulation.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="Run an ASHPB (air-to-water) for one day. The tank starts at 55 °C and supplies 100 L of domestic hot water (DHW) in two draws. The compressor starts four times. Why does it sometimes reduce its out..." />
+<meta property="og:description" content="Run an ASHPB (air-to-water) for one day. The tank starts at 55 °C and supplies 100 L of domestic hot water (DHW) in two draws. The compressor starts 14 times, 12 of them in the cold morning. Why do..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
 <meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
-<meta name="description" content="Run an ASHPB (air-to-water) for one day. The tank starts at 55 °C and supplies 100 L of domestic hot water (DHW) in two draws. The compressor starts four times. Why does it sometimes reduce its out..." />
+<meta name="description" content="Run an ASHPB (air-to-water) for one day. The tank starts at 55 °C and supplies 100 L of domestic hot water (DHW) in two draws. The compressor starts 14 times, 12 of them in the cold morning. Why do..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -259,8 +259,8 @@ data-aria-dark="Switch to auto color mode">
 <h1>Simulate a day of hot water use<a class="headerlink" href="#simulate-a-day-of-hot-water-use" title="Link to this heading">#</a></h1>
 <p>Run an ASHPB (air-to-water) for one day. The tank
 starts at 55 °C and supplies 100 L of domestic hot water (DHW) in
-two draws. The compressor starts four times. Why does it sometimes
-reduce its output even though every draw is met?</p>
+two draws. The compressor starts 14 times, 12 of them in the cold morning.
+Why does it reduce its output and stop there, even though every draw is met?</p>
 <section id="follow-the-tank-through-the-day">
 <h2>Follow the tank through the day<a class="headerlink" href="#follow-the-tank-through-the-day" title="Link to this heading">#</a></h2>
 <link rel="stylesheet" href="../_static/css/day-explorer.css">
@@ -297,7 +297,7 @@ reduce its output even though every draw is met?</p>
 <div id="day-error" role="status" hidden></div>
 <script src="../_static/js/widgets/day-explorer.js" defer></script>
 <figure class="day-static align-center" id="id1">
-<a class="reference internal image-reference" href="../_images/dynamic_24h_timeseries.svg"><img alt="Two draw peaks at 07:00 and 19:00, four bursts of heating between 53 and 58 °C, and cumulative system COP ending at 2.39." src="../_images/dynamic_24h_timeseries.svg" style="width: 100%;" />
+<a class="reference internal image-reference" href="../_images/dynamic_24h_timeseries.svg"><img alt="Two draw peaks at 07:00 and 19:00, a morning heating run broken into short pieces and two evening runs between 53 and 58 °C, and cumulative system COP ending at 2.40." src="../_images/dynamic_24h_timeseries.svg" style="width: 100%;" />
 </a>
 <figcaption>
 <p><span class="caption-text">The R32 ASHPB uses its default controls, including frost and defrost.
@@ -306,11 +306,14 @@ COP divides heat delivered to the tank by total electricity since
 midnight.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<p>At <strong>06:15</strong> the condensing temperature limit reduces the heat rate.
-The boiler still delivers 14.86 kW and the tank continues to warm.
-At <strong>07:00</strong> the morning draw peaks, but the tank can supply it with
-the compressor off. The first evening start is at <strong>18:11</strong>. The warmer
-outdoor air lets the boiler deliver similar heat with less electricity.</p>
+<p>At <strong>06:12</strong> the boiler starts in outdoor air of −2.6 °C. R32 reaches its 150 °C
+discharge limit there, so the boiler heats at a reduced duty: 13.3 kW in the first
+full minute, 8.2 kW at 06:15. With the tank at 56.1 °C no duty keeps the discharge
+below the limit, and the unit stops short of the upper bound. Until <strong>07:29</strong> it runs
+a minute at a time, whenever the tank has cooled or the air has warmed enough. The
+morning draw peaks at <strong>07:00</strong>, and the tank supplies it.</p>
+<p>The first evening start is at <strong>18:03</strong>. In the warmer outdoor air the boiler
+delivers its full 15 kW with less electricity.</p>
 <p>The dashed band lies below the default 60–⁠65 °C, because the condensing limit
 of R32 caps the tank; <a class="reference internal" href="../concepts/shared/thermostat.html#time-step-and-thermostat"><span class="std std-ref">Time step and thermostat</span></a> gives the rule.</p>
 <p>The code below reproduces the 100 L day. The <strong>High demand</strong> comparison
@@ -390,17 +393,22 @@ into pandas / Excel without re-running the simulation.</p>
 </span><span data-line="19"><span class="nb">print</span><span class="p">(</span><span class="n">limits</span><span class="p">[</span><span class="s2">&quot;Q_dhw_unmet [kWh]&quot;</span><span class="p">])</span>
 </span></pre></div>
 </div>
-<p>The 100 L day delivers <strong>3.65 kWh</strong> to the tank and uses <strong>1.53 kWh</strong>
-of electricity for a <strong>system COP of 2.39</strong>. Each heat and power value
+<p>The 100 L day delivers <strong>3.58 kWh</strong> to the tank and uses <strong>1.49 kWh</strong>
+of electricity for a <strong>system COP of 2.40</strong>. Each heat and power value
 already includes the fraction of the minute the compressor ran. Multiply
 the sum by the step duration once. A row’s <code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code> is defined
 only while the compressor runs. The cumulative ratio stays constant
 while the unit is off and is undefined before the first start.</p>
-<p>All 1,440 rows report <code class="docutils literal notranslate"><span class="pre">failure_reason=&quot;none&quot;</span></code>. During four minutes the
-compressor runs at reduced duty because it reaches its condensing
-temperature limit. The tank still meets the entire hot-water request,
-so unmet DHW heat is 0 kWh. Compare <a class="reference internal" href="../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a> and
-<a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a> for these two diagnostics.</p>
+<p>In 15 minutes of the cold morning the compressor runs at reduced duty because
+its discharge temperature reaches <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>
+(<code class="docutils literal notranslate"><span class="pre">capacity_<wbr class="in-text"/>binding=<wbr class="in-text"/>&quot;discharge_<wbr class="in-text"/>temperature&quot;</span></code>). In 63 others the thermostat calls for
+heat and no duty stays below the limit: the unit is off with
+<code class="docutils literal notranslate"><span class="pre">failure_<wbr class="in-text"/>reason=<wbr class="in-text"/>&quot;discharge_<wbr class="in-text"/>temp_<wbr class="in-text"/>above_<wbr class="in-text"/>max&quot;</span></code>, and the next step tries again. The other
+1,377 rows report <code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code>. The tank still meets the entire hot-water request, so
+unmet DHW heat is 0 kWh. With the default refrigerant, R290 (leave out <code class="docutils literal notranslate"><span class="pre">ref=&quot;R32&quot;</span></code>),
+the same code runs the day in five starts without reaching a limit, and the thermostat
+keeps its 60–⁠65 °C. Compare <a class="reference internal" href="../getting-started/first-dynamic-simulation.html#hot-water-service"><span class="std std-ref">Was the hot water delivered?</span></a> and <a class="reference internal" href="../results/failure-reasons.html"><span class="doc">Failure reasons</span></a>
+for these two diagnostics.</p>
 </section>
 <section id="where-to-go-next">
 <h2>Where to go next<a class="headerlink" href="#where-to-go-next" title="Link to this heading">#</a></h2>

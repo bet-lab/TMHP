@@ -37,7 +37,7 @@
 <meta name="description" content="For a working example and the main inputs, see the ASHPB guide. Overview:(air-to-water), the class tmhp.AirSourceHeatPumpBoiler, takes heat from the outdoor air and gives it to a hot-water tank. In..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -354,9 +354,9 @@ it by <code class="docutils literal notranslate"><span class="pre">dT_ref_tank</
 call’s circulation flow. That heat is the frost-free cycle’s, <code class="docutils literal notranslate"><span class="pre">Q_ref_tank_frost_free</span> <span class="pre">[W]</span></code>,
 which is <code class="docutils literal notranslate"><span class="pre">Q_ref_tank</span></code> where nothing frosts; the conductance is <code class="docutils literal notranslate"><span class="pre">K_tank_hx</span></code> at
 <code class="docutils literal notranslate"><span class="pre">m_dot_w_rated</span></code> and is recomputed for a call that gives <code class="docutils literal notranslate"><span class="pre">m_dot_w</span></code>. The default unit
-delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air condenses 9,500 W, 4.44 K above the
+delivering 8 kW to a 45 °C tank at 2 °C and 84 % outdoor air condenses 9,733 W, 4.55 K above the
 tank water over 2,140 W/⁠K (8 kW alone would give 3.74 K); with <code class="docutils literal notranslate"><span class="pre">m_dot_w=0.2</span></code> kg/⁠s it condenses
-9,456 W over 828 W/⁠K, 11.42 K above.</p>
+9,733 W over 828 W/⁠K, 11.76 K above.</p>
 </div>
 </details></section>
 <section id="tank">
@@ -392,9 +392,10 @@ limit leaves (<code class="docutils literal notranslate"><span class="pre">capac
 warms, and the charge ends at the set point or where the limit leaves less than the smallest duty the
 compressor can hold. With R32 at 15 °C outdoor that is at 62.8 °C, instead of 58.0 °C with the
 default, <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>.</p>
-<p>In outdoor air below about −13 °C, and for a few degrees just above freezing, another limit or the
-frost correction holds the compressor first. The reduced duty is then <em>withheld</em>: the charge ends at
-the cut-out, and <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> names the reason.
+<p>Where another limit or the frost correction acts first, the reduced duty is <em>withheld</em>: the charge goes
+no further than the cut-out, and where it gets there <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code> names the reason. At the
+default outdoor humidity this is so with the default R290 in outdoor air from −13 °C down, and with R32
+in air up to 5 °C, except near 4 °C.
 <a class="reference internal" href="../shared/condensing-limit-charging.html#reduced-duty-charging"><span class="std std-ref">Charging at the condensing limit</span></a> shows the charge, the temperatures at
 which it is withheld, and what to weigh before choosing the option.</p>
 </section>
@@ -434,25 +435,25 @@ operating points of a small request (the coil turned down to its smallest airflo
 temperature: a request that the most efficient floor approach delivers runs there. Just above
 the least floor delivery the only operating points are such turned-down coils, and the COP
 falls. The default 15 kW unit (R290) at 7 °C outdoor air and 84 % relative humidity against a 45 °C tank: the least floor delivery is 3.95 kW, and 4.0 kW runs at a COP of 3.41 with the outdoor
-fan at 0.26 m³/⁠s, against 3.69 at 4.4 kW with the fan at 0.78 m³/⁠s.</p>
+fan at 0.26 m³/⁠s, against 3.54 at 4.4 kW with the fan at 0.39 m³/⁠s.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
-<span class="sd-summary-text">Hot water in very cold air: a small duty can fail on the discharge temperature</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">At a large lift the compressor efficiency falls towards low speed, and the compressor envelope
-(<a class="reference internal" href="../../results/operating-limits.html"><span class="doc">Operating limits</span></a>) can refuse the point before <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> is reached, for the
-discharge temperature, which the falling efficiency drives above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even with the
-discharge-temperature control used up. The default 15 kW unit with R32 against a 55 °C tank at
-−24 °C outdoors runs down to about 1.7 kW (15.7 rev/⁠s, suction quality 0.90 at the 150 °C limit)
-and no further; the pressure-ratio ceiling caps it at about 3.0 kW. A request refused from below
-has no operating point and is off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temp_above_max&quot;</span></code>; no
-larger duty is run in its place.</p>
+<span class="sd-summary-text">Hot water in cold air with R32: the discharge temperature ends the range</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">At a large lift the discharge temperature ends the range that runs. The suction stays dry at the
+set superheat by default, so the discharge limit (<a class="reference internal" href="../shared/discharge-limit.html"><span class="doc">Discharge limit and smaller duty</span></a>) holds
+the cycle below the nameplate duty before the pressure-ratio ceiling does. The default 15 kW unit
+with R32 against a 55 °C tank at −3 °C outdoors runs from its speed floor (2.57 kW) to about
+10.1 kW, where the discharge reaches its 150 °C limit; a larger request runs at that smaller duty
+(<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temperature&quot;</span></code>). At −4 °C no duty runs: every request from 0.5
+to 15 kW is off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temp_above_max&quot;</span></code>.</p>
 <p class="sd-card-text">Where the limits that refuse the duty from above (the pressure ratio, the outdoor coil, the
-condensing temperature, the discharge temperature itself at a larger lift) meet the one from
-below, no duty runs, and each request is off with the reason of the limit that refused it. The
-same unit at −24.8 °C: requests of 0.5 and 1 kW are off with <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>, and
-requests from 1.5 kW with <code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>; at −25 °C every request from 0.5 to 6 kW is off
-with <code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>.</p>
+condensing temperature, the discharge temperature) meet one from below (the speed floor, or the
+discharge temperature at low speed, where the efficiency falls), no duty runs, and each request is
+off. No larger duty is run in place of a request refused from below. The reason is that of the
+limit that refused the request, or the discharge or the condensing temperature where it refuses
+the smallest duty tried. <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> below 1 describes a unit that cools its suction to hold
+the discharge temperature (<a class="reference internal" href="../shared/discharge-limit.html#suction-cooling-option"><span class="std std-ref">Holding the limit with the suction state</span></a>).</p>
 </div>
 </details></section>
 <section id="default-compressor-efficiencies">
@@ -467,23 +468,24 @@ moves the maps to another compressor (<a class="reference internal" href="../../
 <p class="admonition-title">Warning</p>
 <p>The default compressor is measured between 30 and 110 rev/⁠s and in a limited range of pressure ratio
 and evaporating temperature; the machine runs from 15 to 120 rev/⁠s and up to a pressure ratio of 11.
-Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (29 rev/⁠s) and at its
+Heating a tank at 55 °C, the default unit is outside it at 8 kW in 7 °C air (30 rev/⁠s) and at its
 nameplate 15 kW in −15 °C air (115 rev/⁠s). There the maps are followed as
 they are, and a steady row says <code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>. Without calibration the defaults come
-close to the air-to-water catalogues of <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> on average (COP bias +1.3 %: low
+close to the air-to-water catalogues of <a class="reference internal" href="../../validation/index.html"><span class="doc">Validation</span></a> on average (COP bias +1.1 %: low
 where the coil frosts, high in warm, humid air).</p>
 </div>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The rating points with 55 °C water, with R32</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">With R32 the default 15 kW unit runs at pressure ratios 7.34 and 9.61 in the A−7/W55 and
-A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the EN 14511 water boundary: water entering at 47 °C and
-leaving at 55 °C at the nameplate duty), and without the control (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) it
-discharges at 160 and 190 °C there. The discharge-temperature control holds <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> (150 °C) by lowering the suction superheat and then letting the suction go wet down to
-<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> (by default 0.9 for every refrigerant): at those two rows with a suction
-quality of 0.996 and 0.938.</p>
-<p class="sd-card-text">A request it cannot hold runs at the largest smaller duty that it can (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span>
-<span class="pre">&quot;max&quot;</span></code>), or is refused when there is none (see <a class="reference internal" href="../shared/discharge-limit.html"><span class="doc">Discharge limit and smaller duty</span></a>).</p>
+<p class="sd-card-text">With R32 the default 15 kW unit does not deliver its nameplate duty in the A−7/W55, A−10/W55
+and A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the EN 14511 water boundary: water entering at 47 °C
+and leaving at 55 °C at the nameplate duty): the discharge limit <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> (150 °C) holds it at
+12.1 kW in the first, at a pressure ratio of 6.75, and turns it off in the other two. Without the limit
+(<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) it delivers the 15 kW and discharges at 160, 170 and 190 °C there.</p>
+<p class="sd-card-text">The suction stays dry at the set superheat (with
+<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> below 1 it is cooled at the limit instead). A request the limit refuses runs at
+a smaller duty the search finds (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>), or is off when there is none
+(see <a class="reference internal" href="../shared/discharge-limit.html"><span class="doc">Discharge limit and smaller duty</span></a>).</p>
 </div>
 </details></section>
 <section id="source-side-mechanics">
@@ -521,8 +523,8 @@ latent heat of a wet coil comes from the condensing water vapour and does not co
 </details><section id="wet-outdoor-coil">
 <span id="ashpb-wet-outdoor-coil"></span><h3>Wet outdoor coil<a class="headerlink" href="#wet-outdoor-coil" title="Link to this heading">#</a></h3>
 <p>By default the coil is wet, as on the ASHP (<a class="reference internal" href="ashp.html#ashp-wet-outdoor-coil"><span class="std std-ref">Wet outdoor coil (heating)</span></a>): it takes water out of the air
-as well as heat, and the latent heat lets it carry its duty at a warmer evaporating temperature and a
-smaller airflow. Here that is worth 4 % of the electricity:</p>
+as well as heat, and the latent heat lets it carry its duty at a warmer evaporating temperature or a
+smaller airflow. Here that is worth 1 % of the electricity:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">for</span> <span class="n">wet</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
@@ -531,8 +533,8 @@ smaller airflow. Here that is worth 4 % of the electricity:</p>
 </span><span data-line="6">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;Wet&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">wet</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;Dry&#39;</span><span class="si">}</span><span class="s2"> coil: </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">&#39;Q_ou_latent [W]&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> W latent, COP </span><span class="si">{</span><span class="n">row</span><span class="p">[</span><span class="s1">&#39;cop_sys [-]&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Wet coil: 967 W latent, COP 2.89
-</span><span data-line="2">Dry coil: 0 W latent, COP 2.78
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Wet coil: 1,261 W latent, COP 2.75
+</span><span data-line="2">Dry coil: 0 W latent, COP 2.71
 </span></pre></div>
 </div>
 <p>The humidity is that of the frost correction: <code class="docutils literal notranslate"><span class="pre">RH_out</span></code> of the call or <code class="docutils literal notranslate"><span class="pre">RH_out_schedule</span></code> of the run,
@@ -542,9 +544,10 @@ destruction, because the air side carries only the temperature change.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The wet and the dry coil side by side</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and defrost (each coil
-frosts at its own evaporating temperature, so the multipliers differ: capacity 0.844 dry and
-0.853 wet, power 0.921 and 0.930):</p>
+<p class="sd-card-text">The default 15 kW unit, 6 kW to a 45 °C tank at 2 °C and 84 %, with frost and defrost. At this load both
+coils run at the smallest approach the superheat admits (<a class="reference internal" href="../cycle-architecture.html#fixed-superheat"><span class="std std-ref">Superheat and subcooling</span></a>), so the latent heat saves
+outdoor air and does not raise the evaporating temperature. The multipliers of the two are the same, 0.826
+for the capacity and 0.901 for the power:</p>
 <div class="table-wrapper colwidths-given stack-narrow stack-term docutils container">
 <table class="stack-narrow stack-term docutils align-default">
 <colgroup>
@@ -560,32 +563,32 @@ frosts at its own evaporating temperature, so the multipliers differ: capacity 0
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">T_ref_evap_sat</span> <span class="pre">[°C]</span></code></p></td>
-<td><p>−2.20</p></td>
-<td><p>−1.67</p></td>
+<td><p>−3.50</p></td>
+<td><p>−3.50</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dV_ou_a</span> <span class="pre">[m3/s]</span></code></p></td>
-<td><p>1.114</p></td>
-<td><p>0.972</p></td>
+<td><p>0.789</p></td>
+<td><p>0.514</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">E_ou_fan</span> <span class="pre">[W]</span></code></p></td>
-<td><p>108.1</p></td>
-<td><p>70.2</p></td>
+<td><p>44.0</p></td>
+<td><p>15.1</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code></p></td>
-<td><p>2,161</p></td>
-<td><p>2,075</p></td>
+<td><p>2,211</p></td>
+<td><p>2,182</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cop_sys</span> <span class="pre">[-]</span></code></p></td>
-<td><p>2.777</p></td>
-<td><p>2.891</p></td>
+<td><p>2.713</p></td>
+<td><p>2.749</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Q_ou_sensible</span></code> / <code class="docutils literal notranslate"><span class="pre">Q_ou_latent</span> <span class="pre">[W]</span></code></p></td>
-<td><p>4,250 / 0</p></td>
-<td><p>3,323 / 967</p></td>
+<td><p>4,151 / 0</p></td>
+<td><p>2,891 / 1,261</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">w_ou_a_in</span></code> → <code class="docutils literal notranslate"><span class="pre">w_ou_a_out</span> <span class="pre">[g/kg]</span></code></p></td>
 <td><p>3.68 → 3.68</p></td>
-<td><p>3.68 → 3.40</p></td>
+<td><p>3.68 → 3.00</p></td>
 </tr>
 </tbody>
 </table>

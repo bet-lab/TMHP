@@ -37,7 +37,7 @@
 <meta name="description" content="You name the machine, its capacity and its refrigerant. TMHP chooses the rest: the compressor, the heat exchangers, the fans, the pump and the boreholes all follow the nameplate, so a 3 kW and a 30..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -346,7 +346,7 @@ Any of these values can be replaced by the one you know.</p>
 </span></pre></div>
 </div>
 <p>Each call returns a running point (<code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code>) with a system
-COP of 4.54, 5.48, 3.16, 3.13 and 3.19 respectively. The keys of the result
+COP of 4.52, 5.48, 3.16, 3.14 and 3.19 respectively. The keys of the result
 are listed in <a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a>. A time series needs the same
 quantities as schedules; see <a class="reference internal" href="first-dynamic-simulation.html"><span class="doc">Run a day</span></a>.</p>
 </section>
@@ -383,7 +383,7 @@ ASHP</label><div class="sd-tab-content docutils" id="sd-tab-item-0-content">
 <td><p>3.01 cm³ per kW with R32</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>49.0 rev/⁠s</p></td>
+<td><p>49.1 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
 <tr class="row-even"><td><p>Outdoor coil <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ou_<wbr class="in-cell"/>cond_<wbr class="in-cell"/>rated</span></code></p></td>
@@ -550,7 +550,7 @@ GSHPB</label><div class="sd-tab-content docutils" id="sd-tab-item-3-content">
 <td><p>5.62 cm³ per kW with R290</p></td>
 </tr>
 <tr class="row-odd"><td><p>Rated speed <code class="docutils literal notranslate"><span class="pre">rps_rated</span></code></p></td>
-<td><p>66.8 rev/⁠s</p></td>
+<td><p>66.6 rev/⁠s</p></td>
 <td><p>Delivers <code class="docutils literal notranslate"><span class="pre">hp_capacity</span></code> at the rating point</p></td>
 </tr>
 <tr class="row-even"><td><p>Loop exchanger <code class="docutils literal notranslate"><span class="pre">LMTD_<wbr class="in-cell"/>ground_<wbr class="in-cell"/>rated</span></code></p></td>
@@ -721,7 +721,8 @@ R290. A higher <code class="docutils literal notranslate"><span class="pre">T_ta
 <td><p>A point beyond the pressure-ratio, discharge or condensing limit does not
 run. The unit gives the <a class="reference internal" href="../results/operating-limits.html#capacity-binding"><span class="std std-ref">smaller duty that fits</span></a>,
 or stays off</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>, <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>, <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code>, <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, <code class="docutils literal notranslate"><span class="pre">T_cond_max</span></code>; <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> below 1
+<a class="reference internal" href="../concepts/shared/discharge-limit.html#suction-cooling-option"><span class="std std-ref">cools the suction</span></a> to hold <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Speed floor</p></td>
 <td><p>No on/off cycling: a request too small for <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> leaves the unit off
@@ -784,7 +785,8 @@ case is far from the default size.</p>
 160 mm borehole</p></td>
 </tr>
 <tr class="row-even"><td><p>Superheat and subcooling</p></td>
-<td><p>3 K each (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB)</p></td>
+<td><p>5 K and 3 K (ASHP, GSHPB), 5 K each (GSHP, ASHPB, WSHPB). The superheat
+holds at every operating point (<a class="reference internal" href="../concepts/cycle-architecture.html#fixed-superheat"><span class="std std-ref">Superheat and subcooling</span></a>)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Room air when <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> is not given (ASHP, GSHP)</p></td>
 <td><p>27 °C, the cooling rating condition; give <code class="docutils literal notranslate"><span class="pre">T_a_room</span></code> for heating</p></td>

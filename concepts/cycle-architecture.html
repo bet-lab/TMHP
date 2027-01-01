@@ -39,7 +39,7 @@
 <meta name="description" content="Air-, ground- and water-source heat pumps share a refrigerant loop. The source supplies heat to the evaporator. The condenser delivers heat to the sink. The two boundary models determine which temp..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -220,6 +220,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#the-shared-core">The shared core</a></li>
+<li><a class="reference internal" href="#superheat-and-subcooling">Superheat and subcooling</a></li>
 <li><a class="reference internal" href="#composed-subsystems">Composed subsystems</a></li>
 <li><a class="reference internal" href="#why-the-structure-matters">Why the structure matters</a></li>
 </ul>
@@ -462,6 +463,58 @@ borehole for GSHP/GSHPB, and the prescribed water inlet for WSHPB —
 live on each model’s page under <a class="reference internal" href="../models/index.html"><span class="doc">Choose a model</span></a>. The demand
 boundary (DHW tank or building load) is documented the same way.</p>
 </section>
+<section id="superheat-and-subcooling">
+<span id="fixed-superheat"></span><h2>Superheat and subcooling<a class="headerlink" href="#superheat-and-subcooling" title="Link to this heading">#</a></h2>
+<p>The vapour leaves the evaporator <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code> above the evaporating
+temperature, 5 K by default, at every operating point of all five
+families. This is a unit with an electronic expansion valve: when the load
+falls, the valve closes and passes less refrigerant, and the superheat
+stays.</p>
+<p>The vapour cannot leave hotter than the fluid that heats it, less the
+smallest temperature difference of the exchanger, <code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code> (0.5 K).
+The <em>evaporator approach</em>, which is the temperature of the entering air,
+water or brine less the evaporating temperature, therefore has a smallest
+value: <code class="docutils literal notranslate"><span class="pre">dT_superheat</span> <span class="pre">+</span> <span class="pre">dT_hx_min</span></code>, 5.5 K by default.</p>
+<p>An exchanger sized for the nameplate duty could carry a small duty at a
+smaller approach. The unit does not go there. Its valve closes until the
+superheat is back, which leaves less liquid in the evaporator. The
+evaporating temperature falls, and the area that boiling no longer uses
+superheats the vapour. The model runs such a duty at the smallest approach,
+where the exchanger has <em>area to spare</em>: it could carry more than the duty.
+The compressor then works across a larger lift than the exchanger alone
+would require, so the COP at part load is lower than with an evaporator that
+is wetted throughout. The heat transferred is always that of the cycle;
+<a class="reference internal" href="../results/result-keys.html"><span class="doc">Result keys</span></a> says how the columns of the exchanger read there.</p>
+<p>The liquid subcooling is not controlled. A valve that holds the superheat
+does not hold the subcooling, which is what the refrigerant charge leaves in
+the condenser. TMHP has no charge balance. The subcooling is <code class="docutils literal notranslate"><span class="pre">dT_subcool</span></code>
+wherever the condenser approach admits it, and less where it does not: the
+liquid leaves no colder than the entering water or air plus <code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code>. A
+small condenser approach therefore lowers the subcooling and not the
+evaporating temperature.</p>
+<p>One <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code> applies at every load. For a unit whose superheat falls
+with the load, because of a thermostatic valve or a controller that lowers its
+set point, give the value at the load that matters most. The model itself
+lowers the superheat in one case only: with <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> below 1, to hold
+the discharge temperature (<a class="reference internal" href="shared/discharge-limit.html#suction-cooling-option"><span class="std std-ref">Holding the limit with the suction state</span></a>).</p>
+<details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
+<summary class="sd-summary-title sd-card-header">
+<span class="sd-summary-text">What the literature says about the two</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text"><strong>Superheat.</strong> With an electronic valve a unit can at part load “keep the
+superheat stable on the calculated value, for example 5 K” (Bruderer &amp;
+Hohl, 2008, section 2.2.2). With a thermostatic valve the superheat follows
+the load; the example in the same section is 5.5 K at the smallest load and
+11 K at full load.</p>
+<p class="sd-card-text"><strong>Subcooling.</strong> A model with a charge balance can hold the superheat and find
+the subcooling from the fixed charge (Oak Ridge National Laboratory, n.d.).</p>
+<p class="sd-card-text">Bruderer, H., &amp; Hohl, H. (2008). Effects of electronic expansion valves on
+heat pump performance. <em>9th International IEA Heat Pump Conference</em>, Zürich,
+20-22 May 2008. <a class="reference external" href="https://etkhpcorderapi.extweb.sp.se/api/file/908">https://etkhpcorderapi.extweb.sp.se/api/file/908</a></p>
+<p class="sd-card-text">Oak Ridge National Laboratory. (n.d.). <em>Notes on Predicting Off-Design
+Performance</em>. DOE/ORNL Heat Pump Design Model.
+<a class="reference external" href="https://web.ornl.gov/~wlj/hpdm/Predicting_Off_Design.html">https://web.ornl.gov/~wlj/hpdm/Predicting_Off_Design.html</a></p>
+</div>
+</details></section>
 <section id="composed-subsystems">
 <h2>Composed subsystems<a class="headerlink" href="#composed-subsystems" title="Link to this heading">#</a></h2>
 <p>ASHPB and GSHPB variants reuse the same cycle and add subsystems.</p>

@@ -37,7 +37,7 @@
 <meta name="description" content="An airflow is a result of these models. The duty and the approach temperature of a coil fix the air it needs, and the model takes the approach at which the machine draws the least power ( ASHP theo..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -338,17 +338,18 @@ variable fan: the unit runs at a smaller duty when its search finds one that
 runs (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>). ASHPB runs at the duty its search of
 smaller duties finds the coil to carry (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span>
 <span class="pre">&quot;outdoor_coil&quot;</span></code>); ASHP and GSHP whose indoor fan is the constant one run at
-the duty the indoor coil carries (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>). A request
-below the least the coil carries at its one airflow has no operating point,
-and a smaller duty does not help: the unit is off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span>
-<span class="pre">&quot;hx_not_converged&quot;</span></code> (ASHPB: <code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
-<span class="pre">&quot;outdoor_<wbr class="in-text"/>coil_<wbr class="in-text"/>excess_<wbr class="in-text"/>at_<wbr class="in-text"/>min_<wbr class="in-text"/>airflow&quot;</span></code>).</p>
+the duty the indoor coil carries (<code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>). A coil that
+evaporates carries any smaller request: at the smallest approach the superheat admits it
+has area to spare (<a class="reference internal" href="../cycle-architecture.html#fixed-superheat"><span class="std std-ref">Superheat and subcooling</span></a>). A coil that condenses does not, and a
+request below the least it carries at its one airflow has no operating point: the unit
+is off with <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;hx_not_converged&quot;</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>With a constant-speed fan the approach-temperature search domain is the only
 freedom the coil has, so it can become the capacity limit. The largest duty
 of an ASHP is then what the coil carries at the upper bound of
-<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code> (1–⁠30 K by default), reported with
+<code class="docutils literal notranslate"><span class="pre">dT_approach_bounds</span></code> (1–⁠30 K by default; the coil that evaporates starts at
+the approach its superheat needs, 5.5 K), reported with
 <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>. Widen the bounds if the coil is meant to
 run a larger approach.</p>
 </div>

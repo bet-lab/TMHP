@@ -38,7 +38,7 @@
 <meta name="description" content="(air-to-air) heats or cools a room using outdoor air. Specify a negative load for heating and a positive load for cooling. Validation: compared with the catalogues of 5 Daikin units, with the libra..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -263,7 +263,7 @@ data-aria-dark="Switch to auto color mode">
 <p><span class="glossary" data-term="ashp">ASHP</span> (air-to-air) heats or cools a room using outdoor air. Specify a negative load
 for heating and a positive load for cooling.</p>
 <p><strong>Validation:</strong> compared with the catalogues of 5 Daikin units, with the library’s defaults: COP
-MAPE 12.1 %, bias −11.5 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
+MAPE 12.3 %, bias −11.9 %, 360 of 360 points evaluated; 2 Fujitsu units rated to another standard
 are shown but not scored (<a class="reference internal" href="../validation/ashp-parity.html"><span class="doc">ASHP parity</span></a>).</p>
 <div class="model-navigation docutils container">
 <p><a class="reference internal" href="#base-usage">Base usage</a>
@@ -303,7 +303,7 @@ heating, +3,000 for 3 kW of cooling and zero for off.</p></li>
 <section id="key-results">
 <h2>Key results<a class="headerlink" href="#key-results" title="Link to this heading">#</a></h2>
 <p>This point delivers 3,000 W (<code class="docutils literal notranslate"><span class="pre">Q_ref_iu</span> <span class="pre">[W]</span></code>) with a system COP of
-5.10. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
+5.08. The model reports <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;none&quot;</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">is</span> <span class="pre">None</span></code>. Read <code class="docutils literal notranslate"><span class="pre">E_tot</span> <span class="pre">[W]</span></code> for electrical power.
 The electrical input includes both fans. Check <code class="docutils literal notranslate"><span class="pre">Q_unmet</span> <span class="pre">[W]</span></code> for
 any part of the load the unit could not serve.</p>
@@ -312,7 +312,7 @@ any part of the load the unit could not serve.</p>
 </section>
 <section id="operating-range">
 <h2>Operating range<a class="headerlink" href="#operating-range" title="Link to this heading">#</a></h2>
-<figure aria-label="The heat the default 4 kW ASHP (air-to-air) runs at, over the outdoor temperature. In heating the largest heat rises from 4.4 kW at −15 °C to 7.5 kW at 10 °C, where the indoor coil limits it, and the smallest from 0.5 to 1.2 kW. In cooling the unit runs from about 1.0 kW to 6.9 kW at 25 °C and from 0.9 to 6.1 kW at 45 °C." class="tmhp-chart" data-chart="operating-map" data-src="../_static/data/figures/operating-map-ashp.json?v=feec3bc5" id="ashp-operating-map" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The edges of the map</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The edges of the map"><table><thead><tr><th scope="col">Machine</th><th scope="col">Outdoor air [°C]</th><th scope="col">Smallest duty [kW]</th><th scope="col">Largest duty [kW]</th><th scope="col">Held by</th><th scope="col">COP at nameplate</th></tr></thead><tbody><tr><td>ASHP, heating, room 20 °C</td><td>−15</td><td>0.5</td><td>4.4</td><td>Highest speed</td><td>2.23</td></tr><tr><td>ASHP, heating, room 20 °C</td><td>−5</td><td>0.7</td><td>5.4</td><td>Highest speed</td><td>2.78</td></tr><tr><td>ASHP, heating, room 20 °C</td><td>10</td><td>1.2</td><td>7.5</td><td>Coil limit</td><td>5.04</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>25</td><td>1.0</td><td>6.9</td><td>Highest speed</td><td>5.25</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>35</td><td>0.9</td><td>6.5</td><td>Highest speed</td><td>3.90</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>45</td><td>0.9</td><td>6.1</td><td>Highest speed</td><td>2.91</td></tr></tbody></table></div></details><figcaption><p>Steady results of the default 4 kW unit. The line is the largest heat, with the limit that holds
+<figure aria-label="The heat the default 4 kW ASHP (air-to-air) runs at, over the outdoor temperature. In heating the largest heat rises from 4.3 kW at −15 °C to 7.5 kW at 10 °C, where the indoor coil limits it, and the smallest from 0.5 to 1.2 kW. In cooling the unit runs from about 1.0 kW to 6.9 kW at 25 °C and from 0.9 to 6.1 kW at 45 °C." class="tmhp-chart" data-chart="operating-map" data-src="../_static/data/figures/operating-map-ashp.json?v=9a511ccd" id="ashp-operating-map" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The edges of the map</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The edges of the map"><table><thead><tr><th scope="col">Machine</th><th scope="col">Outdoor air [°C]</th><th scope="col">Smallest duty [kW]</th><th scope="col">Largest duty [kW]</th><th scope="col">Held by</th><th scope="col">COP at nameplate</th></tr></thead><tbody><tr><td>ASHP, heating, room 20 °C</td><td>−15</td><td>0.5</td><td>4.3</td><td>Discharge temperature</td><td>2.22</td></tr><tr><td>ASHP, heating, room 20 °C</td><td>−5</td><td>0.7</td><td>5.4</td><td>Highest speed</td><td>2.77</td></tr><tr><td>ASHP, heating, room 20 °C</td><td>10</td><td>1.2</td><td>7.5</td><td>Coil limit</td><td>5.02</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>25</td><td>1.0</td><td>6.9</td><td>Highest speed</td><td>5.23</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>35</td><td>0.9</td><td>6.5</td><td>Highest speed</td><td>3.89</td></tr><tr><td>ASHP, cooling, room 27 °C</td><td>45</td><td>0.9</td><td>6.1</td><td>Highest speed</td><td>2.90</td></tr></tbody></table></div></details><figcaption><p>Steady results of the default 4 kW unit. The line is the largest heat, with the limit that holds
 it; select its name for the way past it. The dotted line is the nameplate duty.</p>
 </figcaption></figure>
 <p>A request above the line is reduced to a duty that runs, and one below the coloured area leaves the
@@ -395,7 +395,7 @@ For the equations and assumptions, see <a class="reference internal" href="../co
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
       <script defer="defer" src="../_static/js/core/chart.js?v=b3987e0f"></script>
-      <script defer="defer" src="../_static/js/widgets/operating-map.js?v=0784ab92"></script>
+      <script defer="defer" src="../_static/js/widgets/operating-map.js?v=f95d00ad"></script>
       <script defer="defer" src="../_static/js/core/model-links.js?v=b4bc3f3e"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>
       <script defer="defer" src="../_static/js/core/cmdk.js?v=245c0196"></script>

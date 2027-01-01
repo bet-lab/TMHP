@@ -36,7 +36,7 @@
 <meta name="description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, COP), compressor operating-envelope guards, COP correlations, and the compressor maps with their scale factors and cata..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -468,11 +468,14 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.compressor_envelope.steady_envelope"><code class="docutils literal notranslate"><span class="pre">steady_<wbr />envelope()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_envelope.reduce_duty_within_envelope"><code class="docutils literal notranslate"><span class="pre">reduce_<wbr />duty_<wbr />within_<wbr />envelope()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_envelope.raise_duty_within_envelope"><code class="docutils literal notranslate"><span class="pre">raise_<wbr />duty_<wbr />within_<wbr />envelope()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_envelope.X_SUCTION_MIN"><code class="docutils literal notranslate"><span class="pre">X_SUCTION_<wbr />MIN</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_envelope.X_SUCTION_MIN_DEFAULT"><code class="docutils literal notranslate"><span class="pre">X_SUCTION_<wbr />MIN_<wbr />DEFAULT</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_envelope.default_x_suction_min"><code class="docutils literal notranslate"><span class="pre">default_<wbr />x_<wbr />suction_<wbr />min()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_envelope.X_SUCTION_DRY"><code class="docutils literal notranslate"><span class="pre">X_SUCTION_<wbr />DRY</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_envelope.resolve_x_suction_min"><code class="docutils literal notranslate"><span class="pre">resolve_<wbr />x_<wbr />suction_<wbr />min()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_envelope.discharge_controlled"><code class="docutils literal notranslate"><span class="pre">discharge_<wbr />controlled()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_envelope.envelope_checked"><code class="docutils literal notranslate"><span class="pre">envelope_<wbr />checked()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_envelope.superheat_rule"><code class="docutils literal notranslate"><span class="pre">superheat_<wbr />rule()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_envelope.at_lowest_speed"><code class="docutils literal notranslate"><span class="pre">at_lowest_<wbr />speed()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_envelope.SUPERHEAT_KEY"><code class="docutils literal notranslate"><span class="pre">SUPERHEAT_<wbr />KEY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_envelope.QUALITY_KEY"><code class="docutils literal notranslate"><span class="pre">QUALITY_<wbr />KEY</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_envelope.CONTROL_KEY"><code class="docutils literal notranslate"><span class="pre">CONTROL_<wbr />KEY</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#module-tmhp.reference_state">Compressor reference state</a><ul>
@@ -615,8 +618,9 @@ pressure (the evaporator outlet is two-phase, so the evaporator duty is
 <code class="docutils literal notranslate"><span class="pre">m_dot</span> <span class="pre">(h_1</span> <span class="pre">-</span> <span class="pre">h_4)</span></code> with the wet <code class="docutils literal notranslate"><span class="pre">h_1</span></code>). The suction density is the
 homogeneous two-phase density <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(x</span> <span class="pre">v_g</span> <span class="pre">+</span> <span class="pre">(1</span> <span class="pre">-</span> <span class="pre">x)</span> <span class="pre">v_l)</span></code> – it is what
 sets the swept mass flow – and the isentropic discharge state is the
-isentropic compression of that two-phase state. Used by the
-discharge-temperature control of <a class="reference internal" href="#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a>.</p>
+isentropic compression of that two-phase state. Only the
+discharge-temperature control of <a class="reference internal" href="#module-tmhp.compressor_envelope" title="tmhp.compressor_envelope"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_envelope</span></code></a> uses it,
+which a model has with <code class="docutils literal notranslate"><span class="pre">x_suction_min</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Whether a given heat exchanger acts as the evaporator or the condenser in
@@ -2512,41 +2516,41 @@ which is the temperature the protection values refer to; a controller’s
 pipe sensor reads lower. A scale that removes the shell loss
 (<code class="docutils literal notranslate"><span class="pre">k_f</span> <span class="pre">=</span> <span class="pre">0</span></code>, so <code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">=</span> <span class="pre">0</span></code>) sends every loss into the gas and gives
 an upper estimate of the machine’s.</p>
-<p>Discharge-temperature control comes first (<a class="reference internal" href="#tmhp.compressor_envelope.discharge_controlled" title="tmhp.compressor_envelope.discharge_controlled"><code class="xref py py-func docutils literal notranslate"><span class="pre">discharge_controlled()</span></code></a>,
-<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>). A unit whose discharge runs hot does not stop: its
-controller opens the expansion valve, so the suction superheat falls, and
-then lets the suction go wet or injects liquid. The cycle at a candidate
-operating point is therefore re-solved, compressor speed included, first
-with the suction superheat reduced from its value towards 0 K until the
-discharge temperature equals <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, then – if 0 K is not enough –
-with a two-phase suction of quality <code class="docutils literal notranslate"><span class="pre">x</span></code> lowered towards
-<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>. Its default <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> is the refrigerant’s value
-(<a class="reference internal" href="#tmhp.compressor_envelope.X_SUCTION_MIN" title="tmhp.compressor_envelope.X_SUCTION_MIN"><code class="xref py py-data docutils literal notranslate"><span class="pre">X_SUCTION_MIN</span></code></a>, <a class="reference internal" href="#tmhp.compressor_envelope.default_x_suction_min" title="tmhp.compressor_envelope.default_x_suction_min"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_x_suction_min()</span></code></a>; provisionally 0.9
-for every fluid), and a number given by the caller takes precedence. Wet
-suction is modelled as a homogeneous two-phase state at the evaporating
-pressure (see <a class="reference internal" href="#tmhp.refrigerant.calc_ref_state" title="tmhp.refrigerant.calc_ref_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>refrigerant.<wbr class="in-text"/>calc_<wbr class="in-text"/>ref_<wbr class="in-text"/>state()</span></code></a>); the evaporator
-outlet is then two-phase, the swept mass flow follows the homogeneous
-density, and the isentropic work is that of the two-phase state, so the
-cycle energy balance stays closed. The efficiency maps were fitted to dry
-suction, so applying them to wet suction is an approximation. Only a point
-that is still above the limit at <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> is outside the envelope.
-<code class="docutils literal notranslate"><span class="pre">x_suction_min=1</span></code> keeps the superheat stage only; <code class="docutils literal notranslate"><span class="pre">None</span></code> switches the
-control off.</p>
-<p>Known limitation: this control is the model’s assumption, not a confirmed
-description of how heat pumps hold their discharge temperature. Neither
-the order (superheat to 0 K, then suction quality, then a smaller duty),
-nor stopping at the driest suction state that meets <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, nor
-bounding the wet suction by its quality has been confirmed against a
-manufacturer’s control. One patent describes a similar order
-(Daikin, US 6,581,397 B1, FIG. 10: wet the suction down to quality
-0.85–⁠0.75 once the discharge pipe exceeds 125–⁠135 degC, then lower the
-compressor frequency) without naming the compressor type or the test.
-Units also hold a discharge or discharge-superheat target with the
-expansion valve, and compressor makers bound liquid return by the oil or
-shell superheat rather than by the suction quality. The per-refrigerant
-quality floors are placeholders until the literature collected on issue
-#216 is reviewed (issue #229).</p>
-<p>How a family answers a point the control cannot bring inside the limit: the space-conditioning models
+<p>By default the suction state is not moved to hold the limit
+(<code class="docutils literal notranslate"><span class="pre">x_suction_min=1</span></code>). Every family solves the cycle with a dry suction at
+the superheat <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code> it is given (5 K by default); the discharge
+temperature is a result of that cycle and is checked against <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>
+(<a class="reference internal" href="#tmhp.compressor_envelope.envelope_checked" title="tmhp.compressor_envelope.envelope_checked"><code class="xref py py-func docutils literal notranslate"><span class="pre">envelope_checked()</span></code></a>). A unit whose discharge is too hot at the
+requested duty runs at a smaller duty or stops. Liquid or vapour injection
+is not modelled.</p>
+<p><code class="docutils literal notranslate"><span class="pre">x_suction_<wbr/>min</span> <span class="pre">&lt;</span> <span class="pre">1</span></code> switches the discharge-temperature control on, for a
+machine that cools its suction to hold the limit, as some R32 rotary units
+do. The cycle at a candidate operating point above the limit is then
+re-solved, compressor speed included, first with the suction superheat
+reduced from its value towards 0 K until the discharge temperature equals
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, then – if 0 K is not enough – with a two-phase suction of
+quality <code class="docutils literal notranslate"><span class="pre">x</span></code> lowered towards <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code>. Wet suction is modelled as
+a homogeneous two-phase state at the evaporating pressure (see
+<a class="reference internal" href="#tmhp.refrigerant.calc_ref_state" title="tmhp.refrigerant.calc_ref_state"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>refrigerant.<wbr class="in-text"/>calc_<wbr class="in-text"/>ref_<wbr class="in-text"/>state()</span></code></a>); the evaporator outlet is then
+two-phase, the swept mass flow follows the homogeneous density, and the
+isentropic work is that of the two-phase state, so the cycle energy balance
+stays closed. Only a point that is still above the limit at
+<code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> is outside the envelope. A controlled row is marked by
+<code class="docutils literal notranslate"><span class="pre">discharge_control</span></code> and reports its suction quality.</p>
+<p>Known limitations of the control. The efficiency maps were fitted to dry
+suction, so applying them to wet suction is an extrapolation. The
+reliability of the compressor (liquid slugging, oil dilution) is not
+evaluated. The quality a machine can run at is the caller’s statement: no
+compressor maker’s quality limit was found, and the values the literature
+gives for R32 differ (issue #229). The order of the stages, and stopping at
+the driest suction state that meets <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, are the model’s
+assumptions and have not been confirmed against a manufacturer’s control.
+One patent describes a similar order (Daikin, US 6,581,397 B1, FIG. 10: wet
+the suction down to quality 0.85–⁠0.75 once the discharge pipe exceeds
+125–⁠135 degC, then lower the compressor frequency) without naming the
+compressor type or the test.</p>
+<p>How a family answers a point above the limit, or one the control cannot
+bring inside it when it is on: the space-conditioning models
 (ASHP, GSHP) reject the candidate inside the operating-point search, so the
 search moves to a smaller lift if one carries the duty, and otherwise the
 existing capacity search returns the largest duty the envelope allows with
@@ -2563,8 +2567,8 @@ ceiling and the source heat exchanger’s range as well
 (<a class="reference internal" href="#tmhp.compressor_envelope.duty_reduction_binding" title="tmhp.compressor_envelope.duty_reduction_binding"><code class="xref py py-func docutils literal notranslate"><span class="pre">duty_reduction_binding()</span></code></a>); <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> names the limit.
 The envelope also has a lower side: at a large lift the overall
 efficiency falls towards low speed, so the discharge runs hotter there
-(past the limit even with the control used up) – while larger duties
-run. A request refused there has no operating point and is answered
+(past the limit, and with the control on past what it can hold) – while
+larger duties run. A request refused there has no operating point and is answered
 with the unit off, <code class="docutils literal notranslate"><span class="pre">failure_<wbr class="in-text"/>reason=<wbr class="in-text"/>'discharge_<wbr class="in-text"/>temp_<wbr class="in-text"/>above_<wbr class="in-text"/>max'</span></code>, by
 every model: no larger duty is run in its place (<a class="reference internal" href="simulation.html#module-tmhp.min_capacity" title="tmhp.min_capacity"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.min_capacity</span></code></a>).
 The smallest duty that runs there is searched only where a boiler’s
@@ -2789,10 +2793,11 @@ that each refrigerant has its own value to replace (issue #229).</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="tmhp.compressor_envelope.DISCHARGE_TOL_K">
 <span class="sig-name descname"><span class="pre">DISCHARGE_<wbr/>TOL_K</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.01</span></span><a class="headerlink" href="#tmhp.compressor_envelope.DISCHARGE_TOL_K" title="Link to this definition">#</a></dt>
-<dd><p>Tolerance of every discharge-temperature comparison [K]. The control solves
-T_dis = T_dis_max by root finding, so the check that follows has to accept
-the root’s own residual (1e-⁠5 K for the predicted closure, ~1e-⁠3 K for the
-bracketing fallback); 0.01 K is far below any meaning the limit has.</p>
+<dd><p>Tolerance of every discharge-temperature comparison [K]. A duty solved onto
+the limit lands on it only to the search’s residual, and the control solves
+T_dis = T_dis_max by root finding (1e-⁠5 K for the predicted closure, ~1e-⁠3 K
+for the bracketing fallback), so the check accepts a point this close above
+it; 0.01 K is far below any meaning the limit has.</p>
 </dd></dl>
 
 <dl class="py data">
@@ -3472,9 +3477,9 @@ switches the check off.</p>
 <dd><p>Why a solved running state is outside the compressor envelope, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
 <p><a class="reference internal" href="#tmhp.compressor_envelope.CONDENSING_TEMP_ABOVE_MAX" title="tmhp.compressor_envelope.CONDENSING_TEMP_ABOVE_MAX"><code class="xref py py-data docutils literal notranslate"><span class="pre">CONDENSING_<wbr/>TEMP_<wbr/>ABOVE_<wbr/>MAX</span></code></a> or <a class="reference internal" href="#tmhp.compressor_envelope.DISCHARGE_TEMP_ABOVE_MAX" title="tmhp.compressor_envelope.DISCHARGE_TEMP_ABOVE_MAX"><code class="xref py py-data docutils literal notranslate"><span class="pre">DISCHARGE_TEMP_ABOVE_MAX</span></code></a>
-(after the discharge-temperature control). The condensing pressure is
-judged first: it does not depend on the efficiency model or on the
-control, and a smaller duty always lowers it.</p>
+(after the discharge-temperature control, where it is on). The condensing
+pressure is judged first: it does not depend on the efficiency model or on
+the control, and a smaller duty always lowers it.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -3601,9 +3606,11 @@ boilers, whose requested duty is fixed), a request that fails on a limit a
 smaller duty can cure (<a class="reference internal" href="#tmhp.compressor_envelope.duty_reduction_binding" title="tmhp.compressor_envelope.duty_reduction_binding"><code class="xref py py-func docutils literal notranslate"><span class="pre">duty_reduction_binding()</span></code></a>) is retried at
 smaller duties; the largest one with an operating point is returned with
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped='max'</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> naming the limit,
-<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> (the caller’s request). If no smaller duty runs, the original off-state
-result stands; no larger duty is run in place of the request (a request
-the discharge limit refuses at low speed is the unit off). The trial
+<code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> (the caller’s request). If no smaller duty runs, the off-state result
+stands, with the reason of the smallest duty tried where the condensing or
+the discharge temperature refuses it (<code class="xref py py-func docutils literal notranslate"><span class="pre">_refused_at_every_duty()</span></code>); no
+larger duty is run in place of the request (a request the discharge limit
+refuses at low speed is the unit off). The trial
 solves run silently. <code class="docutils literal notranslate"><span class="pre">bindings</span></code> renames a
 <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> for the family (<a class="reference internal" href="#tmhp.compressor_envelope.duty_reduction_binding" title="tmhp.compressor_envelope.duty_reduction_binding"><code class="xref py py-func docutils literal notranslate"><span class="pre">duty_reduction_binding()</span></code></a>).</p>
 <dl class="field-list simple">
@@ -3629,8 +3636,7 @@ solves run silently. <code class="docutils literal notranslate"><span class="pre
 <p><code class="docutils literal notranslate"><span class="pre">result</span></code> is the solve at <code class="docutils literal notranslate"><span class="pre">request</span></code>; <code class="docutils literal notranslate"><span class="pre">solve(q)</span></code> solves the same
 point at duty <code class="docutils literal notranslate"><span class="pre">q</span></code>. When <code class="docutils literal notranslate"><span class="pre">result</span></code> failed on a limit a smaller duty can
 cure (<a class="reference internal" href="#tmhp.compressor_envelope.duty_reduction_binding" title="tmhp.compressor_envelope.duty_reduction_binding"><code class="xref py py-func docutils literal notranslate"><span class="pre">duty_reduction_binding()</span></code></a>: the condensing limit, the
-discharge-temperature limit even under its control, the pressure-ratio
-ceiling, the source heat exchanger’s range), smaller duties are tried
+discharge-temperature limit, the pressure-ratio ceiling, the source heat exchanger’s range), smaller duties are tried
 (<code class="xref py py-func docutils literal notranslate"><span class="pre">_reduce_to_envelope()</span></code>) and the largest that runs is returned with
 <code class="docutils literal notranslate"><span class="pre">capacity_clamped='max'</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_request</span> <span class="pre">[W]</span></code> and
 <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> naming the limit active at that point
@@ -3650,6 +3656,10 @@ temperature is at or above the critical point) is treated as beyond that
 limit: reduced onto it when a smaller duty runs, and otherwise reported
 with <code class="docutils literal notranslate"><span class="pre">failure_<wbr class="in-text"/>reason=<wbr class="in-text"/>'condensing_<wbr class="in-text"/>temp_<wbr class="in-text"/>above_<wbr class="in-text"/>max'</span></code> when the lowest duty
 tried is refused by the limit.</p>
+<p>When no duty runs, the off row names what keeps the unit off
+(<code class="xref py py-func docutils literal notranslate"><span class="pre">_refused_at_every_duty()</span></code>): the condensing or the discharge
+temperature where it refuses the smallest duty tried, whatever limit the
+request itself met first.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -3677,8 +3687,9 @@ tried is refused by the limit.</p>
 speed floor is not the only lower end of continuous operation. At a large
 lift the overall efficiency falls towards low speed, and before
 <code class="docutils literal notranslate"><span class="pre">rps_min</span></code> is reached the envelope refuses the point for the discharge
-temperature, which the falling efficiency drives above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> even
-with the discharge-temperature control used up. Every duty below the one
+temperature, which the falling efficiency drives above <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code> (or
+past what the discharge-temperature control can hold, where it is on).
+Every duty below the one
 at which that limit lets go is refused, while larger duties run.
 (Variable-speed compressors are sold with that restriction: the
 published envelope of the lowest speeds does not reach the pressure
@@ -3722,44 +3733,23 @@ search from above but is not returned. The trial solves run silently.</p>
 </dd></dl>
 
 <dl class="py data">
-<dt class="sig sig-object py" id="tmhp.compressor_envelope.X_SUCTION_MIN">
-<span class="sig-name descname"><span class="pre">X_SUCTION_<wbr/>MIN</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'IsoButane':</span> <span class="pre">0.9,</span> <span class="pre">'R1234yf':</span> <span class="pre">0.9,</span> <span class="pre">'R1234ze(E)':</span> <span class="pre">0.9,</span> <span class="pre">'R134a':</span> <span class="pre">0.9,</span> <span class="pre">'R290':</span> <span class="pre">0.9,</span> <span class="pre">'R32':</span> <span class="pre">0.9,</span> <span class="pre">'R407C':</span> <span class="pre">0.9,</span> <span class="pre">'R410A':</span> <span class="pre">0.9,</span> <span class="pre">'R600a':</span> <span class="pre">0.9,</span> <span class="pre">'R717':</span> <span class="pre">0.9}</span></span><a class="headerlink" href="#tmhp.compressor_envelope.X_SUCTION_MIN" title="Link to this definition">#</a></dt>
-<dd><p>Default lowest suction vapour quality of the discharge-temperature control, by refrigerant [-].</p>
-<details class="api-fold"><summary>Details</summary>
-<p>Two-phase suction (wet compression) is one of the methods experimentally used
-to hold the discharge temperature of R32 compressors (Wang et al.,
-International Compressor Engineering Conference 2014, paper 1595; Zheng et
-al., International Refrigeration and Air Conditioning Conference 2016, paper
-1766; Seong et al., Appl. Sci. 2017), alongside liquid and two-phase
-injection; a lower suction quality lowers the discharge temperature but
-raises the risk of over-wet compression and liquid slugging.</p>
-<p>Every value is a provisional placeholder: 0.9, the single default this
-table replaced, for every fluid. It has no quantitative basis and is not a
-reliability limit. The sources collected on issue #216 disagree: for R32,
-a Daikin patent rates quality 0.75 and above as reliable
-(US 6,581,397 B1), a 3.5 kW water-to-water unit lost refrigerant flow below
-0.84–⁠0.91 (Seong et al. 2017), and a measured efficiency relation holds
-above 0.9 (Cheng et al., Appl. Sci. 2023). Values based on that literature
-are to replace these (issue #229). A number given as the constructor
-argument <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> takes precedence; <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (the default) takes
-the value here.</p>
-</details>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.compressor_envelope.X_SUCTION_MIN_DEFAULT">
-<span class="sig-name descname"><span class="pre">X_SUCTION_<wbr/>MIN_<wbr/>DEFAULT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.9</span></span><a class="headerlink" href="#tmhp.compressor_envelope.X_SUCTION_MIN_DEFAULT" title="Link to this definition">#</a></dt>
-<dd><p>Default for every refrigerant not in <a class="reference internal" href="#tmhp.compressor_envelope.X_SUCTION_MIN" title="tmhp.compressor_envelope.X_SUCTION_MIN"><code class="xref py py-data docutils literal notranslate"><span class="pre">X_SUCTION_MIN</span></code></a> [-].</p>
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.X_SUCTION_DRY">
+<span class="sig-name descname"><span class="pre">X_SUCTION_<wbr/>DRY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#tmhp.compressor_envelope.X_SUCTION_DRY" title="Link to this definition">#</a></dt>
+<dd><p>Suction vapour quality of a dry suction [-]: the default of <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> for every refrigerant,
+with which the discharge-temperature control is off.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="tmhp.compressor_envelope.default_x_suction_min">
-<span class="sig-name descname"><span class="pre">default_<wbr/>x_<wbr/>suction_<wbr/>min</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ref</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#default_x_suction_min"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.default_x_suction_min" title="Link to this definition">#</a></dt>
-<dd><p>Default lowest suction quality of the discharge-temperature control for refrigerant <code class="docutils literal notranslate"><span class="pre">ref</span></code> [-].</p>
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.resolve_x_suction_min">
+<span class="sig-name descname"><span class="pre">resolve_<wbr/>x_<wbr/>suction_<wbr/>min</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#resolve_x_suction_min"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.resolve_x_suction_min" title="Link to this definition">#</a></dt>
+<dd><p>Constructor argument -&gt; lowest suction quality of the discharge-temperature control.</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
+<p><a class="reference internal" href="#tmhp.compressor_envelope.X_SUCTION_DRY" title="tmhp.compressor_envelope.X_SUCTION_DRY"><code class="xref py py-data docutils literal notranslate"><span class="pre">X_SUCTION_<wbr/>DRY</span></code></a> (1, the default of every refrigerant; <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> and
+<code class="docutils literal notranslate"><span class="pre">None</span></code> read as it) keeps the suction dry at its superheat: the control
+is off. A quality below 1 switches it on.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p>
+<dd class="field-odd"><p><strong>value</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'auto'</span></span></code></span>], <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span>]</span>)</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span></p>
@@ -3769,53 +3759,31 @@ the value here.</p>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="tmhp.compressor_envelope.resolve_x_suction_min">
-<span class="sig-name descname"><span class="pre">resolve_<wbr/>x_<wbr/>suction_<wbr/>min</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ref</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#resolve_x_suction_min"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.resolve_x_suction_min" title="Link to this definition">#</a></dt>
-<dd><p>Constructor argument -&gt; lowest suction quality of the control.</p>
-<details class="api-fold"><summary>Parameters and return value</summary>
-<p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> takes the refrigerant’s default (<a class="reference internal" href="#tmhp.compressor_envelope.default_x_suction_min" title="tmhp.compressor_envelope.default_x_suction_min"><code class="xref py py-func docutils literal notranslate"><span class="pre">default_x_suction_min()</span></code></a>),
-a number given by the caller takes precedence over it, and <code class="docutils literal notranslate"><span class="pre">None</span></code>
-switches the control off.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>value</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'auto'</span></span></code></span>], <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span>]</span>)</p></li>
-<li><p><strong>ref</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-</ul>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span></p>
-</dd>
-</dl>
-</details>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="tmhp.compressor_envelope.discharge_controlled">
-<span class="sig-name descname"><span class="pre">discharge_<wbr/>controlled</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reject</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#discharge_controlled"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.discharge_controlled" title="Link to this definition">#</a></dt>
-<dd><p>Wrap a family’s <code class="docutils literal notranslate"><span class="pre">_calc_state</span></code> with the discharge-temperature control.</p>
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.envelope_checked">
+<span class="sig-name descname"><span class="pre">envelope_<wbr/>checked</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">reject</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#envelope_checked"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.envelope_checked" title="Link to this definition">#</a></dt>
+<dd><p>Wrap a family’s cycle evaluation with the envelope check of the candidate it solves.</p>
 <details class="api-fold"><summary>Parameters and return value</summary>
 <p>The wrapped method evaluates one candidate operating point; it reads the
-suction superheat from <code class="docutils literal notranslate"><span class="pre">self.dT_superheat</span></code> (capped by the evaporator
-approach where the family caps it) and the suction quality from
-<code class="docutils literal notranslate"><span class="pre">self._x_suction</span></code>. When the running state discharges above
-<code class="docutils literal notranslate"><span class="pre">self.T_dis_max</span></code>, the same candidate is re-evaluated with the superheat
-reduced (root of <code class="docutils literal notranslate"><span class="pre">T_dis(superheat)</span> <span class="pre">=</span> <span class="pre">T_dis_max</span></code> on <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">superheat]</span></code>)
-and, if 0 K is not enough, with the quality reduced (root on
-<code class="docutils literal notranslate"><span class="pre">[x_suction_min,</span> <span class="pre">1]</span></code>). The root is predicted from the fluid properties
-and corrected with two or three evaluations (<code class="xref py py-func docutils literal notranslate"><span class="pre">_control_predicted()</span></code>);
-root finding on the evaluations themselves is the fallback
-(<code class="xref py py-func docutils literal notranslate"><span class="pre">_control_bracketed()</span></code>). Every running state gets
-<code class="xref py py-data docutils literal notranslate"><span class="pre">SUPERHEAT_KEY</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">QUALITY_KEY</span></code> and <code class="xref py py-data docutils literal notranslate"><span class="pre">CONTROL_KEY</span></code>.</p>
-<p>A state still above the limit is returned as is when <code class="docutils literal notranslate"><span class="pre">reject</span></code> is false
-(the boilers check the solved operating point and reduce the duty), and is
-rejected – <code class="docutils literal notranslate"><span class="pre">None</span></code>, with <code class="docutils literal notranslate"><span class="pre">self._last_pr_event</span></code> naming the discharge
-limit – when <code class="docutils literal notranslate"><span class="pre">reject</span></code> is true (ASHP, GSHP: a candidate inside the search).</p>
+suction superheat from <code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>_superheat.<wbr class="in-text"/>cycle_<wbr class="in-text"/>superheat()</span></code>
+(<code class="docutils literal notranslate"><span class="pre">self.dT_superheat</span></code>, or what the control holds) and the suction
+quality from <code class="docutils literal notranslate"><span class="pre">self._x_suction</span></code> (1: dry). Every running state gets
+<a class="reference internal" href="#tmhp.compressor_envelope.SUPERHEAT_KEY" title="tmhp.compressor_envelope.SUPERHEAT_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">SUPERHEAT_KEY</span></code></a>, <a class="reference internal" href="#tmhp.compressor_envelope.QUALITY_KEY" title="tmhp.compressor_envelope.QUALITY_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">QUALITY_KEY</span></code></a> and <a class="reference internal" href="#tmhp.compressor_envelope.CONTROL_KEY" title="tmhp.compressor_envelope.CONTROL_KEY"><code class="xref py py-data docutils literal notranslate"><span class="pre">CONTROL_KEY</span></code></a>.</p>
+<p>Where the state discharges above <code class="docutils literal notranslate"><span class="pre">self.T_dis_max</span></code>, the
+discharge-temperature control re-solves the candidate with a cooler
+suction if it is on (<code class="docutils literal notranslate"><span class="pre">self.x_suction_min</span> <span class="pre">&lt;</span> <span class="pre">1</span></code>,
+<code class="xref py py-func docutils literal notranslate"><span class="pre">_hold_discharge()</span></code>). With the control off, which is the default,
+nothing moves the suction state. A state still above the limit is returned
+as is when <code class="docutils literal notranslate"><span class="pre">reject</span></code> is false (the boilers check the solved operating
+point and reduce the duty), and is rejected – <code class="docutils literal notranslate"><span class="pre">None</span></code>, with
+<code class="docutils literal notranslate"><span class="pre">self._last_pr_event</span></code> naming the discharge limit – when <code class="docutils literal notranslate"><span class="pre">reject</span></code> is
+true (ASHP, GSHP: a candidate inside the search).</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">reject</span></code> true the condensing limit (<code class="docutils literal notranslate"><span class="pre">self.T_cond_max</span></code>) is applied
-here too, before the control: a running state above it is rejected the
-same way (<code class="docutils literal notranslate"><span class="pre">_last_pr_event</span></code> names <a class="reference internal" href="#tmhp.compressor_envelope.CONDENSING_TEMP_ABOVE_MAX" title="tmhp.compressor_envelope.CONDENSING_TEMP_ABOVE_MAX"><code class="xref py py-data docutils literal notranslate"><span class="pre">CONDENSING_TEMP_ABOVE_MAX</span></code></a>). The
-boilers judge it on the solved operating point (<a class="reference internal" href="#tmhp.compressor_envelope.envelope_violation" title="tmhp.compressor_envelope.envelope_violation"><code class="xref py py-func docutils literal notranslate"><span class="pre">envelope_violation()</span></code></a>),
-after the control, so that the state they judge has a discharge state.</p>
+here too, before the discharge limit: a running state above it is
+rejected the same way (<code class="docutils literal notranslate"><span class="pre">_last_pr_event</span></code> names
+<a class="reference internal" href="#tmhp.compressor_envelope.CONDENSING_TEMP_ABOVE_MAX" title="tmhp.compressor_envelope.CONDENSING_TEMP_ABOVE_MAX"><code class="xref py py-data docutils literal notranslate"><span class="pre">CONDENSING_TEMP_ABOVE_MAX</span></code></a>), since the suction state does not
+change the condensing pressure. The boilers judge it on the solved
+operating point (<a class="reference internal" href="#tmhp.compressor_envelope.envelope_violation" title="tmhp.compressor_envelope.envelope_violation"><code class="xref py py-func docutils literal notranslate"><span class="pre">envelope_violation()</span></code></a>), after the control, so that
+the state they judge has a discharge state.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>reject</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p>
@@ -3825,6 +3793,118 @@ after the control, so that the state they judge has a discharge state.</p>
 </dd>
 </dl>
 </details>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.superheat_rule">
+<span class="sig-name descname"><span class="pre">superheat_<wbr/>rule</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">read</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#superheat_rule"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.superheat_rule" title="Link to this definition">#</a></dt>
+<dd><p>Apply the evaporator-approach rule to a family’s operating-point search while the discharge control is on.</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
+<p>The vapour leaves the evaporator no hotter than the entering source fluid
+less <code class="docutils literal notranslate"><span class="pre">dT_hx_min</span></code>, so an operating point with the superheat
+<code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code> has an evaporator approach of at least
+<code class="docutils literal notranslate"><span class="pre">dT_superheat</span> <span class="pre">+</span> <span class="pre">dT_hx_min</span></code> (<code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp._superheat</span></code>). The search applies
+that bound by itself, and with the control off (<code class="docutils literal notranslate"><span class="pre">x_suction_min</span> <span class="pre">=</span> <span class="pre">1</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) nothing else is to be done: the search runs once.</p>
+<p>With the control on, a smaller approach is an operating point too where the
+control has lowered the superheat to what the approach admits, to hold
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>. Where the discharge is below the limit with the largest
+superheat the approach admits, the valve is back on superheat control and
+the evaporating temperature falls, so that approach is not one. The
+discharge temperature falls with the approach; the approaches the control
+opens are therefore one interval below the bound. The search</p>
+<ol class="arabic simple">
+<li><p>runs with the bound. A result the control did not act on is the result
+with the control off, and it is returned;</p></li>
+<li><p>otherwise runs over every approach. A result the control acts on is an
+operating point;</p></li>
+<li><p>where it does not act on that one, takes the lower end of the interval
+(bisection, <code class="xref py py-data docutils literal notranslate"><span class="pre">_CONTROL_APPROACH_XTOL_K</span></code>), where the evaporator has
+area to spare. It does so too where step 2 finds no operating point
+although the bound has one with area to spare: a small request, which
+the evaporator carries without spare area only at approaches so small
+that the compressor delivers more than the request at its lowest speed.
+Where the compressor does that at the lower end as well, the unit is
+off.</p></li>
+</ol>
+<p>The lower end is the one at the condensing temperature of least input for a
+fixed approach. Where the search chooses the condensing temperature as well
+(the air conditioners), every condensing temperature has a lower end of its
+own, and a hotter one can take less input; those are not compared.</p>
+<p>Inside the interval the suction is the drier the smaller the approach. At
+its lowest speed the compressor can deliver one heat in two states at one
+approach: at a low condensing temperature, and at a higher one that the
+control holds at the limit with a wetter suction and, mostly, more input.
+The second kind goes on below the interval. While the control has acted on
+every result, one at the lowest speed is therefore below the interval where
+its suction is wetter than that of a larger approach, or where it condenses
+hotter (<code class="xref py py-data docutils literal notranslate"><span class="pre">_WETTER_CONDENSING_K</span></code>): the smaller the approach, the drier
+that suction is again.
+Where step 2 ends in one, a drier operating point is looked for as well:
+the one with the bound, if its evaporator has no area to spare, else the
+lower end. The result is the one of the two that takes less input. Without
+a lower end, where the control acts at every approach, the wetter one is
+the only operating point.
+Beside the lower end the suction of the wetter state is about as dry as in
+the interval, and it condenses hardly hotter. Taken for a state of the
+interval, it leads the bisection past the lower end. Where no lower end is
+found, the bisection is therefore repeated above the first state that can
+have been a wetter one, without the states that can. Those are the ones
+beside which the air-to-air search found no drier one; such a state can lie
+inside the interval too, a little above the lowest speed. Where this finds
+no lower end either, and with the other searches, only those are left out
+whose heat the lowest speed sets. What the repetition finds is the result
+only where it takes less input, or where nothing else runs.</p>
+<p><code class="docutils literal notranslate"><span class="pre">read(<wbr/>self,</span> <span class="pre">result)</span></code> gives the running state in a result of the search and
+its evaporator approach [K], or <code class="docutils literal notranslate"><span class="pre">None</span></code> for a result that does not run.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>read</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>], <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>], <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span>]</span>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<code class="docutils literal notranslate"><span class="pre">_F</span></code>], <code class="docutils literal notranslate"><span class="pre">_F</span></code>]</span></p>
+</dd>
+</dl>
+</details>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.at_lowest_speed">
+<span class="sig-name descname"><span class="pre">at_lowest_<wbr/>speed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">state</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">margin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.01</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_envelope.html#at_lowest_speed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_envelope.at_lowest_speed" title="Link to this definition">#</a></dt>
+<dd><p>Whether the compressor of a running <code class="docutils literal notranslate"><span class="pre">state</span></code> turns at <code class="docutils literal notranslate"><span class="pre">model.rps_min</span></code>, within the factor <code class="docutils literal notranslate"><span class="pre">margin</span></code>.</p>
+<details class="api-fold"><summary>Parameters and return value</summary>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
+<li><p><strong>state</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p></li>
+<li><p><strong>margin</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span></p>
+</dd>
+</dl>
+</details>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.SUPERHEAT_KEY">
+<span class="sig-name descname"><span class="pre">SUPERHEAT_<wbr/>KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'dT_ref_superheat</span> <span class="pre">[K]'</span></span><a class="headerlink" href="#tmhp.compressor_envelope.SUPERHEAT_KEY" title="Link to this definition">#</a></dt>
+<dd><p>Result keys the check adds to every running cycle state (all five families): the suction superheat the cycle
+was solved with, <code class="docutils literal notranslate"><span class="pre">dT_superheat</span></code> or less where the discharge-temperature control lowers it …</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.QUALITY_KEY">
+<span class="sig-name descname"><span class="pre">QUALITY_<wbr/>KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'quality_ref_cmp_in</span> <span class="pre">[-]'</span></span><a class="headerlink" href="#tmhp.compressor_envelope.QUALITY_KEY" title="Link to this definition">#</a></dt>
+<dd><p>… its suction vapour quality, below 1 only where the discharge-temperature control wets the suction …</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="tmhp.compressor_envelope.CONTROL_KEY">
+<span class="sig-name descname"><span class="pre">CONTROL_<wbr/>KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'discharge_control'</span></span><a class="headerlink" href="#tmhp.compressor_envelope.CONTROL_KEY" title="Link to this definition">#</a></dt>
+<dd><p>… and whether that control moved the suction state to hold <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>.</p>
 </dd></dl>
 
 </section>

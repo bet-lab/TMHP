@@ -37,7 +37,7 @@
 <meta name="description" content="GSHP and GSHPB run the ground loop at a constant flow by default. ground_flow_control=&quot;optimal_power&quot; makes the model choose, at every operating point, the loop flow that needs the least ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -273,11 +273,11 @@ flow than the load needs. A loop at the default rated flow gains about 1 %.</p>
 <h2>When to let the model choose<a class="headerlink" href="#when-to-let-the-model-choose" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>Worth it</strong> for a loop with a generous rated flow, above all at part load. With 80 L/⁠min for an
-8 kW GSHP, the model chooses 42 L/⁠min at a load of 4 kW and saves 8.5 % of the electricity; at 8 kW
+8 kW GSHP, the model chooses 39 L/⁠min at a load of 4 kW and saves 12.3 % of the electricity; at 8 kW
 it chooses 60 L/⁠min and saves 1.4 %.</p></li>
 <li><p><strong>Little to gain</strong> at the default rated flow (<a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">Defaults that follow the capacity</span></a>), 28.7 L/⁠min for the same
-machine: 0.5 % at 4 kW and 1.4 % at 8 kW. The choice there is the upper search limit, 1.2 times the
-rated flow, and a larger constant flow does the same.</p></li>
+machine: 0.4 % at 4 kW, where the model chooses 22.9 L/⁠min, and 1.4 % at 8 kW. The choice at 8 kW is
+the upper search limit, 1.2 times the rated flow, and a larger constant flow does the same.</p></li>
 <li><p><strong>Slower.</strong> Each operating point is solved for about 20 flows instead of one.</p></li>
 <li><p><strong>Not available</strong> for a field attached from <a class="reference internal" href="bore-fields.html"><span class="doc">Bore fields and pipe configurations</span></a>, whose resistance holds for one
 flow.</p></li>
@@ -285,7 +285,7 @@ flow.</p></li>
 </section>
 <section id="power-against-flow">
 <h2>Power against flow<a class="headerlink" href="#power-against-flow" title="Link to this heading">#</a></h2>
-<figure aria-label="Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 42, 47 and 60 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/ground-flow-power.json?v=d9531315" id="ground-flow-power-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Rated flow against the flow the model chooses</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Rated flow against the flow the model chooses"><table><thead><tr><th scope="col">Case</th><th scope="col">Rated flow [L/⁠min]</th><th scope="col">Chosen [L/⁠min]</th><th scope="col">At rated flow [W]</th><th scope="col">At chosen flow [W]</th><th scope="col">Saved [%]</th></tr></thead><tbody><tr><td>4 kW, 80 L/min rated flow</td><td>80</td><td>42</td><td>634</td><td>580</td><td>8.5</td></tr><tr><td>4 kW, default rated flow</td><td>29</td><td>34</td><td>556</td><td>553</td><td>0.5</td></tr><tr><td>5 kW, 80 L/min rated flow</td><td>80</td><td>47</td><td>810</td><td>766</td><td>5.5</td></tr><tr><td>8 kW, 80 L/min rated flow</td><td>80</td><td>60</td><td>1,462</td><td>1,442</td><td>1.4</td></tr><tr><td>8 kW, default rated flow</td><td>29</td><td>34</td><td>1,404</td><td>1,385</td><td>1.4</td></tr></tbody></table></div></details><figcaption><p>The machine of the example below, with a rated flow of 80 L/⁠min. The axis ends at the search
+<figure aria-label="Electricity of a ground-source heat pump against loop flow from 16 to 96 L/min, as the difference from 80 L/min, for loads of 4, 5 and 8 kW. The total has a flat minimum at 39, 47 and 60 L/min. Below it compressor power rises, above it pump power rises. The borehole resistance falls steeply up to about 25 L/min and little above." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/ground-flow-power.json?v=9963f55e" id="ground-flow-power-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Rated flow against the flow the model chooses</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Rated flow against the flow the model chooses"><table><thead><tr><th scope="col">Case</th><th scope="col">Rated flow [L/⁠min]</th><th scope="col">Chosen [L/⁠min]</th><th scope="col">At rated flow [W]</th><th scope="col">At chosen flow [W]</th><th scope="col">Saved [%]</th></tr></thead><tbody><tr><td>4 kW, 80 L/min rated flow</td><td>80</td><td>39</td><td>662</td><td>580</td><td>12.3</td></tr><tr><td>4 kW, default rated flow</td><td>29</td><td>23</td><td>572</td><td>569</td><td>0.4</td></tr><tr><td>5 kW, 80 L/min rated flow</td><td>80</td><td>47</td><td>830</td><td>766</td><td>7.8</td></tr><tr><td>8 kW, 80 L/min rated flow</td><td>80</td><td>60</td><td>1,462</td><td>1,442</td><td>1.4</td></tr><tr><td>8 kW, default rated flow</td><td>29</td><td>34</td><td>1,404</td><td>1,385</td><td>1.4</td></tr></tbody></table></div></details><figcaption><p>The machine of the example below, with a rated flow of 80 L/⁠min. The axis ends at the search
 limits, 0.2 and 1.2 times that flow; the dotted line is the flow the model chooses. The total
 includes the indoor fan, whose power changes by less than 1 W.</p>
 </figcaption></figure>
@@ -436,9 +436,12 @@ qualitative dependence of condensation in plate exchangers on the mass flux.</p>
 <span class="sd-summary-text">How the flow is searched</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">The search compares the objective over a coarse grid of flows, the limits, and the rated flow if
 it lies between them, and then refines the best one. At each flow the GSHP solver also minimises the
-power over the indoor approach. The ground approach is found between 1 and 20 K so that the
+power over the indoor approach. The ground approach is found so that the
 exchanger carries the duty of the cycle within 0.01 W or a relative 1e-⁠5, and the source temperature
-closes within 1e-⁠5 K. An operating point the cycle cannot run is never used to bracket a solution.
+closes within 1e-⁠5 K. It lies between 1 and 20 K in cooling. In heating the lower end is the
+smallest approach the superheat admits, 5.5 K by default, and there the exchanger may have area to
+spare (<a class="reference internal" href="../cycle-architecture.html#fixed-superheat"><span class="std std-ref">Superheat and subcooling</span></a>). An operating point the cycle cannot run is never used to bracket a
+solution.
 The result is checked against sweeps of the flow. It is not a proof of a global minimum where the
 feasible flows form separate ranges.</p>
 <p class="sd-card-text">In a run over time each flow is tried with the ground response over the whole step, its own load
@@ -532,7 +535,7 @@ heat capacity of the loop liquid. With the default loop liquid, 25 % ethylene g
 default 8 kW GSHPB (14.3 and 28.7 L/⁠min with water); see <a class="reference internal" href="../models/gshp.html#gshp-defaults"><span class="std std-ref">GSHP capacity defaults</span></a>.</p>
 <p>A rated value is not a limit. In a study that keeps the rated and the constant flow at 24 L/⁠min and
 lets the model choose between 9.6 and 36 L/⁠min, the conductance of the exchanger at 36 L/⁠min is above
-the rated one if it follows the flow: 625 against 547 W/⁠K for the default GSHP with water.</p>
+the rated one if it follows the flow: 624 against 547 W/⁠K for the default GSHP with water.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3" id="two-controls-at-one-flow">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">Two controls at one flow</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">

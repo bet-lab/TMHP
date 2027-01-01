@@ -38,7 +38,7 @@
 <meta name="description" content="failure_reason says why a row is off although the compressor was asked to run. A unit that runs but delivers less than its request reports&quot;none&quot; and names the limit in capacity_binding in..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -375,7 +375,7 @@ smaller duties (<a class="reference internal" href="../concepts/shared/discharge
 finds</strong>, with <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">Q_max</span> <span class="pre">[W]</span></code> the duty
 delivered. The limits are not monotone in the duty, so that duty need not be
 the largest one that runs.</p>
-<figure aria-label="Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.1 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/request-and-delivery.json?v=bd432a6f" id="request-and-delivery-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Requests and answers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Requests and answers"><table><thead><tr><th scope="col">Request [W]</th><th scope="col">Delivered [W]</th><th scope="col">failure_reason</th><th scope="col">capacity_clamped</th><th scope="col">capacity_binding</th></tr></thead><tbody><tr><td>500</td><td>0</td><td>compressor_min_speed</td><td>min</td><td>compressor</td></tr><tr><td>4,000</td><td>4,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>8,000</td><td>8,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>12,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>20,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>40,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr></tbody></table></div></details><figcaption><p>An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
+<figure aria-label="Heat delivered to a 55 °C tank at −12 °C outdoors against the duty requested, for an 8 kW ASHPB. Below 1.0 kW the unit is off. From there to 9.0 kW it delivers the request. Every larger request gets 9.0 kW." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/request-and-delivery.json?v=3f2d8de5" id="request-and-delivery-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Requests and answers</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Requests and answers"><table><thead><tr><th scope="col">Request [W]</th><th scope="col">Delivered [W]</th><th scope="col">failure_reason</th><th scope="col">capacity_clamped</th><th scope="col">capacity_binding</th></tr></thead><tbody><tr><td>500</td><td>0</td><td>compressor_min_speed</td><td>min</td><td>compressor</td></tr><tr><td>4,000</td><td>4,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>8,000</td><td>8,000</td><td>none</td><td>–</td><td>–</td></tr><tr><td>12,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>20,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr><tr><td>40,000</td><td>8,979</td><td>none</td><td>max</td><td>compressor</td></tr></tbody></table></div></details><figcaption><p>An 8 kW ASHPB with R290 against a 55 °C tank at −12 °C outdoor air. It
 delivers 8,979 W at <code class="docutils literal notranslate"><span class="pre">rps_max</span></code> (120 rev/⁠s) for a request of 12, 20 or
 40 kW alike, with <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;compressor&quot;</span></code>.</p>
 </figcaption></figure>
@@ -389,9 +389,8 @@ Above the speed ceiling the row has
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;compressor_max_speed&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>
 and <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> <code class="docutils literal notranslate"><span class="pre">None</span></code>;</p></li>
 <li><p>a request that fails for a reason a smaller duty does not cure:
-<code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> in most cases, <code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code>,
-<code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code>, and ASHPB’s <code class="docutils literal notranslate"><span class="pre">hx_not_converged</span></code> with
-<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span> <span class="pre">&quot;outdoor_<wbr class="in-text"/>coil_<wbr class="in-text"/>excess_<wbr class="in-text"/>at_<wbr class="in-text"/>min_<wbr class="in-text"/>airflow&quot;</span></code>.</p></li>
+<code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code> in most cases, <code class="docutils literal notranslate"><span class="pre">t_cond_below_t_in</span></code> and
+<code class="docutils literal notranslate"><span class="pre">optimizer_failed</span></code>.</p></li>
 </ul>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
@@ -465,10 +464,12 @@ duty cures and the lower by one a larger duty cures, it bisects between them
 and goes on from the first duty that runs there.</p>
 <p class="sd-card-text">When the search finds no smaller duty that runs, the result is the off
 state with the request’s own <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>; a boiler whose smallest
-duty tried condenses above the limit reports <code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code>
-instead, since every larger duty does too. With <code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> a
-request with no cycle stays a failure: the largest smaller duty would sit
-on the critical point itself, a state no machine runs at.</p>
+duty tried is refused by the discharge or the condensing temperature reports
+<code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code> or <code class="docutils literal notranslate"><span class="pre">condensing_temp_above_max</span></code> instead, since
+that limit keeps the unit off whatever stopped the larger duties. With
+<code class="docutils literal notranslate"><span class="pre">T_cond_max=None</span></code> a request with no cycle stays a failure: the largest
+smaller duty would sit on the critical point itself, a state no machine runs
+at.</p>
 </div>
 </details><details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
@@ -537,11 +538,7 @@ solve across all the loop flows tried. For ASHP and GSHP,
 <span class="sd-summary-text">When a boiler reports it</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
 <p class="sd-card-text">A boiler reports it when its search of smaller duties finds none that
 runs: otherwise it runs at the duty the search finds
-(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>). ASHPB reports it at once, without a
-search, when its outdoor coil absorbs more than the cycle takes at the
-smallest airflow (<code class="docutils literal notranslate"><span class="pre">failure_detail</span> <span class="pre">==</span>
-<span class="pre">&quot;outdoor_<wbr class="in-text"/>coil_<wbr class="in-text"/>excess_<wbr class="in-text"/>at_<wbr class="in-text"/>min_<wbr class="in-text"/>airflow&quot;</span></code>): a smaller duty makes that worse.
-<a class="reference internal" href="#failure-detail"><span class="std std-ref">Failure details</span></a> lists the fan limits.</p>
+(<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>). <a class="reference internal" href="#failure-detail"><span class="std std-ref">Failure details</span></a> lists the fan limits.</p>
 </div>
 </details></section>
 <section class="failure-reason" id="reason-pr_above_max">
@@ -563,35 +560,30 @@ nothing is warned or printed. GSHP and ASHPB rows say so with
 <section class="failure-reason" id="reason-discharge_temp_above_max">
 <h3><code class="docutils literal notranslate"><span class="pre">discharge_<wbr/>temp_<wbr/>above_<wbr/>max</span></code><a class="headerlink" href="#reason-discharge_temp_above_max" title="Link to this heading">#</a></h3>
 <p><span class="reason-scope">All five models. On a reduced duty <code class="docutils literal notranslate"><span class="pre">capacity_binding</span></code> is <a class="reference internal" href="operating-limits.html#binding-discharge-temperature"><span class="std std-ref">&quot;discharge_temperature&quot;</span></a></span></p>
-<p><span class="reason-meaning">The compressor discharge temperature is above its protection limit <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, even with the suction superheat taken to 0 K and wet suction.</span></p>
-<p><strong>What to do: </strong><span class="reason-next">Reduce the temperature lift (a lower tank or supply temperature, or a warmer source), or use a refrigerant that discharges cooler (R290, R134a) or the efficiency map of the actual compressor. <code class="docutils literal notranslate"><span class="pre">T_dis_max=&lt;°C&gt;</span></code> sets the limit of another compressor.</span></p>
+<p><span class="reason-meaning">The compressor discharge temperature is above its protection limit <code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>.</span></p>
+<p><strong>What to do: </strong><span class="reason-next">Reduce the temperature lift (a lower tank or supply temperature, or a warmer source), or use a refrigerant that discharges cooler (R290, R134a) or the efficiency map of the actual compressor. <code class="docutils literal notranslate"><span class="pre">T_dis_max=&lt;°C&gt;</span></code> sets the limit of another compressor, and <code class="docutils literal notranslate"><span class="pre">x_suction_min=&lt;x&gt;</span></code> below 1 describes one that cools its suction to hold the limit.</span></p>
 <p>The unit also reports it for a request that is too <em>small</em> for the lift: at
 low speed the efficiency falls and the discharge runs hotter, so a larger
-duty can run where this one does not.</p>
+duty can run where this one does not. A boiler reports it as well when another
+limit stopped the request and this one refuses the smallest duty tried.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
-<span class="sd-summary-text">What the control holds, and where it ends: an R32 boiler in the cold</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
-<p class="sd-card-text">A point the <a class="reference internal" href="operating-limits.html#discharge-control-stages"><span class="std std-ref">discharge-temperature control</span></a>
-does hold runs with <code class="docutils literal notranslate"><span class="pre">discharge_control</span> <span class="pre">==</span> <span class="pre">True</span></code>;
-<code class="docutils literal notranslate"><span class="pre">dT_ref_superheat</span> <span class="pre">[K]</span></code> and <code class="docutils literal notranslate"><span class="pre">x_ref_cmp_in</span> <span class="pre">[-]</span></code> say how. With the
-default maps the default 15 kW R32 boiler runs at pressure ratios 7.34
-and 9.61 in the A−7/W55 and A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the
+<span class="sd-summary-text">Where the limit binds, and where no duty runs: an R32 boiler in the cold</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
+<p class="sd-card-text">The default 15 kW R32 boiler does not deliver its nameplate duty in the
+A−7/W55, A−10/W55 and A−15/W55 rows of <code class="docutils literal notranslate"><span class="pre">operating_range()</span></code> (the
 EN 14511 water boundary: water entering at 47 °C and leaving at 55 °C at
-the nameplate duty), and without the control (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) it
-discharges at 160 and 190 °C there; the control holds 150 °C with a
-suction quality of 0.996 and 0.938. At low speed the efficiency falls and
-the discharge runs hotter: the same boiler against a 55 °C tank at −24 °C
-holds the limit at suction quality 0.90 down to about 1.7 kW (15.7 rev/⁠s)
-and not below, and the pressure ratio caps it at about 3.0 kW. At
-−24.8 °C no duty runs: requests of 0.5 and 1 kW are refused for the
-discharge temperature and those from 1.5 kW for the pressure ratio.</p>
-<p class="sd-card-text">Real units at such conditions use injection (liquid or vapour) or
-two-stage compression, which the single-stage cycle does not describe.
-For a sensitivity study, <code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code> removes the limit and
-<code class="docutils literal notranslate"><span class="pre">x_suction_min=&lt;x&gt;</span></code> allows a wetter suction (<code class="docutils literal notranslate"><span class="pre">None</span></code> switches the
-control off). The share of the compressor input that leaves the shell
-instead of reaching the gas is that of the one compressor the default
-maps were measured on (<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>).</p>
+the nameplate duty): the limit holds it at 12.1 kW in the first and turns
+it off in the other two. Without the limit (<code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code>) it
+discharges at 160, 170 and 190 °C there. The same boiler against a 55 °C tank runs at −3 °C from its
+speed floor (2.57 kW) to about 10.1 kW, and at −4 °C no duty runs: every
+request from 0.5 to 15 kW is refused for the discharge temperature.</p>
+<p class="sd-card-text">Real units at such conditions cool the suction, or use injection (liquid
+or vapour) or two-stage compression. <code class="docutils literal notranslate"><span class="pre">x_suction_min</span></code> below 1 describes
+the first (<a class="reference internal" href="../concepts/shared/discharge-limit.html#suction-cooling-option"><span class="std std-ref">Holding the limit with the suction state</span></a>); the single-stage cycle does not
+describe the others. For a sensitivity study, <code class="docutils literal notranslate"><span class="pre">T_dis_max=None</span></code> removes
+the limit. The share of the compressor input that leaves the shell instead
+of reaching the gas is that of the one compressor the default maps were
+measured on (<a class="reference internal" href="../validation/compressor-maps.html"><span class="doc">Compressor map fit and scores</span></a>).</p>
 </div>
 </details></section>
 <section class="failure-reason" id="reason-condensing_temp_above_max">
@@ -610,8 +602,9 @@ condenser approach, so a smaller duty lowers it. The reason is reported
 when no duty fits (the tank, room or ground is itself at the limit)
 and for a boiler request with no cycle, its condensing temperature at or
 above the critical point, when a tenth of the request is refused by the
-condensing limit. Where a tenth of it is also at or above the critical
-point, the request is <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>.</p>
+condensing limit (<code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code> when the discharge
+temperature refuses it). Where a tenth of it is also at or above the
+critical point, the request is <code class="docutils literal notranslate"><span class="pre">cycle_invalid</span></code>.</p>
 <p class="sd-card-text">In a dynamic run the thermostat normally stops the heat pump before the
 limit, because an upper set point above the envelope is capped at
 construction. A called step past that cut-out (a stratified tank whose
@@ -788,14 +781,7 @@ absorbs less than the evaporator duty even at the fan’s largest
 flow. A smaller <code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated</span></code> (a larger coil), a larger
 <code class="docutils literal notranslate"><span class="pre">dV_fan_a_max</span></code>, or a smaller request moves the point into range.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr/>coil_<wbr/>excess_<wbr/>at_<wbr/>min_<wbr/>airflow</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr class="in-cell"/>converged</span></code> (ASHPB)</p></td>
-<td><p>At every outdoor approach, down to 1 K, the outdoor coil absorbs more
-than the evaporator duty even at the fan’s smallest flow: the fan
-cannot turn down far enough. A smaller <code class="docutils literal notranslate"><span class="pre">dV_fan_a_min</span></code> moves the
-point into range; a real unit would cycle its fan.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr class="in-cell"/>coil_<wbr class="in-cell"/>no_<wbr class="in-cell"/>band</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">outdoor_<wbr class="in-cell"/>coil_<wbr class="in-cell"/>no_<wbr class="in-cell"/>band</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">hx_not_<wbr class="in-cell"/>converged</span></code> (ASHPB)</p></td>
 <td><p>The coil is short at the largest flow at some approaches and in
 excess at the smallest flow at others, with no approach in between
@@ -833,7 +819,7 @@ at which the fan can carry the duty.</p></td>
 </span><span data-line="2">0           0.0                  none              NaN
 </span><span data-line="3">1           0.0  compressor_min_speed              min
 </span><span data-line="4">2        3000.0                  none              NaN
-</span><span data-line="5">3        4955.0                  none              max
+</span><span data-line="5">3        4468.0                  none              max
 </span></pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">df[&quot;hp_<wbr/>is_<wbr/>on&quot;]</span></code> alone selects the steps with heat and power. <code class="docutils literal notranslate"><span class="pre">failed</span></code> and

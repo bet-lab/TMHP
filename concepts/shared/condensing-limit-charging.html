@@ -37,7 +37,7 @@
 <meta name="description" content="A boiler that keeps its nameplate duty has to stop charging at the cut-out, the tank temperature at which its cycle condenses at the limit. An inverter unit lowers its duty there and goes on. With ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T04:09:23+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -273,7 +273,7 @@ same: the charge ends at the set point, or where the limit leaves less than the 
 compressor can hold. In some cold or frosting source states another limit holds the compressor
 first; the option is then withheld, and the charge ends at the cut-out as with the default,
 <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>.</p>
-<figure aria-label="Heat to the tank against tank temperature for one charge, with switches for the outdoor temperature and the control. At 15 °C outdoor the duty stays at 15 kW up to the cut-out at 58.0 °C, then falls along the condensing limit and ends at 62.8 °C, where it meets the smallest continuous duty of 4.7 kW. With the plain stop the charge ends at the cut-out." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/charge-path.json?v=b5b661e4" id="charge-path-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Where the charge ends</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Where the charge ends"><table><thead><tr><th scope="col">Outdoor air [°C]</th><th scope="col">End with &quot;stop&quot; [°C]</th><th scope="col">End with &quot;reduce_duty&quot; [°C]</th><th scope="col">Smallest continuous duty [kW]</th></tr></thead><tbody><tr><td>−15</td><td>58.0</td><td>58.0</td><td>–</td></tr><tr><td>−7</td><td>58.0</td><td>63.0</td><td>2.3</td></tr><tr><td>15</td><td>58.0</td><td>62.8</td><td>4.7</td></tr><tr><td>35</td><td>58.0</td><td>61.4</td><td>7.7</td></tr></tbody></table></div></details><figcaption><p>One charge of the 15 kW R32 ASHPB: set points of 60 and 63 °C, no draw, from 52 °C. The dot is its
+<figure aria-label="Heat to the tank against tank temperature for one charge, with switches for the outdoor temperature and the control. At 15 °C outdoor the duty stays at 15 kW up to the cut-out at 58.0 °C, then falls along the condensing limit and ends at 62.8 °C, where it meets the smallest continuous duty of 4.7 kW. With the plain stop the charge ends at the cut-out." class="tmhp-chart" data-chart="xy-chart" data-src="../../_static/data/figures/charge-path.json?v=5807ad86" id="charge-path-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Where the charge ends</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Where the charge ends"><table><thead><tr><th scope="col">Outdoor air [°C]</th><th scope="col">End with &quot;stop&quot; [°C]</th><th scope="col">End with &quot;reduce_duty&quot; [°C]</th><th scope="col">Smallest continuous duty [kW]</th></tr></thead><tbody><tr><td>0</td><td>58.0</td><td>58.0</td><td>–</td></tr><tr><td>7</td><td>58.0</td><td>63.0</td><td>3.9</td></tr><tr><td>15</td><td>58.0</td><td>62.8</td><td>4.7</td></tr><tr><td>35</td><td>58.0</td><td>61.4</td><td>7.7</td></tr></tbody></table></div></details><figcaption><p>One charge of the 15 kW R32 ASHPB: set points of 60 and 63 °C, no draw, from 52 °C. The dot is its
 end. R32 because its cut-out lies inside the usual tank temperatures; that of the default R290 unit
 is 68.0 °C, and lower set points never meet the limit.</p>
 </figcaption></figure>
@@ -291,8 +291,8 @@ deliver</p>
 chart has a <code class="docutils literal notranslate"><span class="pre">T_reach</span></code> of 65.0 °C and gives up 2.14 kW for each kelvin the tank warms past 58.0 °C.</p>
 <p>An outdoor coil that frosts takes a share of that heat: the line becomes
 <code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span> <span class="pre">−</span> <span class="pre">Q_defrost</span></code>, with one frost correction <code class="docutils literal notranslate"><span class="pre">m</span></code> and one defrost heat
-<code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code> for the whole charge. At −7 °C in the chart it crosses the nameplate duty below the
-cut-out, so the duty starts to fall a little earlier.</p>
+<code class="docutils literal notranslate"><span class="pre">Q_defrost</span></code> for the whole charge. For the default R290 unit at −7 °C outdoor it crosses the
+nameplate duty at 66.7 °C, below the cut-out of 68.0 °C, so the duty starts to fall a little earlier.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
 <summary class="sd-summary-title sd-card-header">
 <span class="sd-summary-text">The line of a frosting coil against a steady solve</span><span class="sd-summary-state-marker sd-summary-chevron-right"><svg version="1.1" width="1.5em" height="1.5em" class="sd-octicon sd-octicon-chevron-right" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.72 18.78a.75.75 0 0 1 0-1.06L14.44 12 8.72 6.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018l6.25 6.25a.75.75 0 0 1 0 1.06l-6.25 6.25a.75.75 0 0 1-1.06 0Z"></path></svg></span></summary><div class="sd-summary-content sd-card-body docutils">
@@ -302,9 +302,9 @@ and defrost, with one frost correction <code class="docutils literal notranslate
 whole stretch: again a straight line in the tank temperature, <code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">K_tank_hx</span> <span class="pre">(T_reach</span> <span class="pre">−</span> <span class="pre">T)</span> <span class="pre">−</span>
 <span class="pre">Q_defrost</span></code>. With the default frost correction
 (<code class="docutils literal notranslate"><span class="pre">Defrost<wbr class="in-text"/>Model(<wbr class="in-text"/>coil_<wbr class="in-text"/>temperature=<wbr class="in-text"/>&quot;evaporating&quot;)</span></code>) that line can lie below what
-<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> delivers (R32 15 kW, −7 °C outdoor, the middle of the stretch at 60.15 °C:
-8,596 W on the line, where <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> asked for 15 kW delivers 8,830 W and asked for
-8,800 W delivers all of it).</p>
+<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> delivers (R290 15 kW, −3 °C outdoor, the middle of the stretch at 70.10 °C:
+8,586 W on the line, where <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> asked for 15 kW delivers 8,725 W and asked for
+8,700 W delivers all of it).</p>
 </div>
 </details></section>
 <section id="the-same-charge-over-time">
@@ -367,11 +367,11 @@ falls as the tank warms.</p>
 </tr>
 <tr class="row-odd"><td><p>Electricity</p></td>
 <td><p>0.416 kWh</p></td>
-<td><p>0.712 kWh</p></td>
+<td><p>0.716 kWh</p></td>
 </tr>
 <tr class="row-even"><td><p>Heat over electricity</p></td>
 <td><p>3.38</p></td>
-<td><p>3.22</p></td>
+<td><p>3.21</p></td>
 </tr>
 </tbody>
 </table>
@@ -404,22 +404,17 @@ the compressor can run at continuously: <code class="docutils literal notranslat
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>−7 °C</p></td>
-<td class="number"><p>2.3 kW</p></td>
-<td class="number"><p>63.70 °C</p></td>
-<td class="number"><p>63.72 °C</p></td>
-</tr>
-<tr class="row-odd"><td><p>7 °C</p></td>
+<tr class="row-even"><td><p>7 °C</p></td>
 <td class="number"><p>3.9 kW</p></td>
 <td class="number"><p>63.19 °C</p></td>
 <td class="number"><p>63.30 °C</p></td>
 </tr>
-<tr class="row-even"><td><p>15 °C</p></td>
+<tr class="row-odd"><td><p>15 °C</p></td>
 <td class="number"><p>4.7 kW</p></td>
 <td class="number"><p>62.82 °C</p></td>
 <td class="number"><p>63.03 °C</p></td>
 </tr>
-<tr class="row-odd"><td><p>35 °C</p></td>
+<tr class="row-even"><td><p>35 °C</p></td>
 <td class="number"><p>7.7 kW</p></td>
 <td class="number"><p>61.42 °C</p></td>
 <td class="number"><p>62.27 °C</p></td>
@@ -464,7 +459,7 @@ the smallest duty would meet the limit above 100 °C, and the stop is then the 
 it is without a condensing limit. A charge ends there where no other limit withholds the stretch
 first. At that outdoor air the pressure-ratio ceiling does: with <code class="docutils literal notranslate"><span class="pre">T_cond_max</span> <span class="pre">=</span> <span class="pre">101.5</span> <span class="pre">°C</span></code> and
 set points 98–⁠100 °C, an hour of 600 s steps from 90 °C stops at the nameplate cut-out, 94.49 °C
-(<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;pressure_ratio&quot;</span></code>). At 15 °C outdoor, with <code class="docutils literal notranslate"><span class="pre">T_cond_max</span> <span class="pre">=</span> <span class="pre">103</span> <span class="pre">°C</span></code>,
+(<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;pressure_ratio&quot;</span></code>). At 12 °C outdoor, with <code class="docutils literal notranslate"><span class="pre">T_cond_max</span> <span class="pre">=</span> <span class="pre">101.5</span> <span class="pre">°C</span></code>,
 set points 97–⁠100 °C and a minimum run time of 5000 s, one 2400 s step from 90 °C charges on the
 limit until the boiling point stops the compressor (<code class="docutils literal notranslate"><span class="pre">hp_stop_reason</span> <span class="pre">==</span> <span class="pre">&quot;boiling_limit&quot;</span></code>).</p>
 <p class="sd-card-text"><code class="docutils literal notranslate"><span class="pre">Q_min</span></code> depends on the source, so a step uses the limit of its own source, and the
@@ -560,14 +555,15 @@ situation counts a second start.</p>
 </details></section>
 <section id="where-it-applies">
 <h2>Where it applies<a class="headerlink" href="#where-it-applies" title="Link to this heading">#</a></h2>
-<p>The charge can follow the condensing limit only where that limit is the one in force. In cold air the
-outdoor coil at its largest airflow, and then the pressure ratio, hold the compressor below the
-nameplate duty before the cut-out is reached; colder still no cycle runs. Just above freezing the
-frost correction leaves the cycle a fraction of a percent short of the nameplate duty, which has the
-same effect.</p>
-<figure aria-label="Source temperatures from −30 to 20 °C at which six boilers charge on at reduced duty. The default ASHPB does from 5 °C up and from −13 to 0 °C with R290, or from 6 °C up and from −14 to 0 °C with R32; the frost correction withholds it in between, other limits in colder air. With the dry coil that gap is wider. The WSHPB does from 6 °C source water up, the GSHPB at every ground temperature from 3 °C." class="tmhp-chart" data-chart="range-chart" data-src="../../_static/data/figures/charge-verdicts.json?v=efb414fc" id="charge-verdicts-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>What the heat source does to a charge past the cut-out</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="What the heat source does to a charge past the cut-out"><table><thead><tr><th scope="col">Machine</th><th scope="col">From [°C]</th><th scope="col">To [°C]</th><th scope="col">Applied, or what withholds it</th></tr></thead><tbody><tr><td>ASHPB, R290</td><td>−30</td><td>−21</td><td>pr_above_max</td></tr><tr><td>ASHPB, R290</td><td>−20</td><td>−15</td><td>pressure_ratio</td></tr><tr><td>ASHPB, R290</td><td>−14</td><td>−14</td><td>outdoor_coil</td></tr><tr><td>ASHPB, R290</td><td>−13</td><td>0</td><td>applied</td></tr><tr><td>ASHPB, R290</td><td>1</td><td>4</td><td>condensing_temperature</td></tr><tr><td>ASHPB, R290</td><td>5</td><td>20</td><td>applied</td></tr><tr><td>ASHPB, R32</td><td>−30</td><td>−23</td><td>pr_above_max</td></tr><tr><td>ASHPB, R32</td><td>−22</td><td>−18</td><td>pressure_ratio</td></tr><tr><td>ASHPB, R32</td><td>−17</td><td>−15</td><td>outdoor_coil</td></tr><tr><td>ASHPB, R32</td><td>−14</td><td>0</td><td>applied</td></tr><tr><td>ASHPB, R32</td><td>1</td><td>5</td><td>condensing_temperature</td></tr><tr><td>ASHPB, R32</td><td>6</td><td>20</td><td>applied</td></tr><tr><td>ASHPB, R290, dry coil</td><td>−30</td><td>−21</td><td>pr_above_max</td></tr><tr><td>ASHPB, R290, dry coil</td><td>−20</td><td>−15</td><td>pressure_ratio</td></tr><tr><td>ASHPB, R290, dry coil</td><td>−14</td><td>−13</td><td>outdoor_coil</td></tr><tr><td>ASHPB, R290, dry coil</td><td>−12</td><td>−1</td><td>applied</td></tr><tr><td>ASHPB, R290, dry coil</td><td>0</td><td>5</td><td>condensing_temperature</td></tr><tr><td>ASHPB, R290, dry coil</td><td>6</td><td>20</td><td>applied</td></tr><tr><td>ASHPB, R32, dry coil</td><td>−30</td><td>−23</td><td>pr_above_max</td></tr><tr><td>ASHPB, R32, dry coil</td><td>−22</td><td>−18</td><td>pressure_ratio</td></tr><tr><td>ASHPB, R32, dry coil</td><td>−17</td><td>−15</td><td>outdoor_coil</td></tr><tr><td>ASHPB, R32, dry coil</td><td>−14</td><td>−2</td><td>applied</td></tr><tr><td>ASHPB, R32, dry coil</td><td>−1</td><td>0</td><td>compressor</td></tr><tr><td>ASHPB, R32, dry coil</td><td>1</td><td>5</td><td>condensing_temperature</td></tr><tr><td>ASHPB, R32, dry coil</td><td>6</td><td>20</td><td>applied</td></tr><tr><td>WSHPB, R290</td><td>2</td><td>5</td><td>source_fluid_freezing</td></tr><tr><td>WSHPB, R290</td><td>6</td><td>20</td><td>applied</td></tr><tr><td>GSHPB, R290</td><td>3</td><td>20</td><td>applied</td></tr></tbody></table></div></details><figcaption><p>Whether a charge goes on past the cut-out, at each whole degree of the source: the outdoor air of the
-15 kW ASHPB, the source water of the 8 kW WSHPB, the undisturbed ground of the 8 kW GSHPB. In outdoor
-air from 20 to 45 °C it does with either refrigerant and either coil.</p>
+<p>The charge can follow the condensing limit only where that limit is the one in force. In cold air
+another limit holds the compressor below the nameplate duty: for the R290 unit the pressure ratio, from
+−13 °C down, and for the R32 unit the discharge temperature, from 3 °C down. Colder still no cycle runs.
+Just above freezing the frost correction can leave the cycle a fraction of a percent short of the
+nameplate duty, which has the same effect: it withholds the R32 unit at 5 °C and, with the dry coil, the
+R290 unit from 0 to 5 °C.</p>
+<figure aria-label="Source temperatures from −30 to 20 °C at which six boilers charge on at reduced duty. The default ASHPB does from −12 °C up with R290, and at 4 °C and from 6 °C up with R32. The frost correction withholds it at 5 °C with R32, other limits in colder air. With the dry coil the frost correction also withholds R290 from 0 to 5 °C, and R32 charges on from 7 °C up. The WSHPB does from 6 °C source water up, the GSHPB at every ground temperature from 3 °C." class="tmhp-chart" data-chart="range-chart" data-src="../../_static/data/figures/charge-verdicts.json?v=3a299b8b" id="charge-verdicts-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>What the heat source does to a charge past the cut-out</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="What the heat source does to a charge past the cut-out"><table><thead><tr><th scope="col">Machine</th><th scope="col">From [°C]</th><th scope="col">To [°C]</th><th scope="col">Applied, or what withholds it</th></tr></thead><tbody><tr><td>ASHPB, R290</td><td>−30</td><td>−17</td><td>pr_above_max</td></tr><tr><td>ASHPB, R290</td><td>−16</td><td>−13</td><td>pressure_ratio</td></tr><tr><td>ASHPB, R290</td><td>−12</td><td>20</td><td>applied</td></tr><tr><td>ASHPB, R32</td><td>−30</td><td>−19</td><td>pr_above_max</td></tr><tr><td>ASHPB, R32</td><td>−18</td><td>−2</td><td>discharge_temp_above_max</td></tr><tr><td>ASHPB, R32</td><td>−1</td><td>1</td><td>discharge_temperature</td></tr><tr><td>ASHPB, R32</td><td>2</td><td>3</td><td>discharge_temp_above_max</td></tr><tr><td>ASHPB, R32</td><td>4</td><td>4</td><td>applied</td></tr><tr><td>ASHPB, R32</td><td>5</td><td>5</td><td>condensing_temperature</td></tr><tr><td>ASHPB, R32</td><td>6</td><td>20</td><td>applied</td></tr><tr><td>ASHPB, R290, dry coil</td><td>−30</td><td>−17</td><td>pr_above_max</td></tr><tr><td>ASHPB, R290, dry coil</td><td>−16</td><td>−13</td><td>pressure_ratio</td></tr><tr><td>ASHPB, R290, dry coil</td><td>−12</td><td>−1</td><td>applied</td></tr><tr><td>ASHPB, R290, dry coil</td><td>0</td><td>5</td><td>condensing_temperature</td></tr><tr><td>ASHPB, R290, dry coil</td><td>6</td><td>20</td><td>applied</td></tr><tr><td>ASHPB, R32, dry coil</td><td>−30</td><td>−19</td><td>pr_above_max</td></tr><tr><td>ASHPB, R32, dry coil</td><td>−18</td><td>−2</td><td>discharge_temp_above_max</td></tr><tr><td>ASHPB, R32, dry coil</td><td>−1</td><td>4</td><td>discharge_temperature</td></tr><tr><td>ASHPB, R32, dry coil</td><td>5</td><td>5</td><td>condensing_temperature</td></tr><tr><td>ASHPB, R32, dry coil</td><td>6</td><td>6</td><td>condensing_temp_above_max</td></tr><tr><td>ASHPB, R32, dry coil</td><td>7</td><td>20</td><td>applied</td></tr><tr><td>WSHPB, R290</td><td>2</td><td>5</td><td>source_fluid_freezing</td></tr><tr><td>WSHPB, R290</td><td>6</td><td>20</td><td>applied</td></tr><tr><td>GSHPB, R290</td><td>3</td><td>20</td><td>applied</td></tr></tbody></table></div></details><figcaption><p>Whether a charge goes on past the cut-out, at each whole degree of the source: the outdoor air of the
+15 kW ASHPB, at the default humidity, the source water of the 8 kW WSHPB, the undisturbed ground of
+the 8 kW GSHPB. In outdoor air from 20 to 45 °C it does with either refrigerant and either coil.</p>
 </figcaption></figure>
 <p>For each source state the model solves three cycles along the way: at the cut-out (the <em>knee</em> of the
 path), in the middle and at the charging limit (the <em>stop</em>). If one of them does not run, misses its
@@ -592,7 +588,7 @@ at the middle of the stretch and at the stop, each time asked for the duty of th
 there (<em>The limit as a duty</em>; with a frosting coil, the line with its one frost correction). The
 stretch qualifies if all three run, deliver that duty to 0.1 %
 (<a class="reference internal" href="../../api/support/simulation.html#tmhp.dynamic_context.DUTY_MATCH_RTOL" title="tmhp.dynamic_context.DUTY_MATCH_RTOL"><code class="xref py py-data docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>dynamic_<wbr class="in-text"/>context.<wbr class="in-text"/>DUTY_<wbr class="in-text"/>MATCH_<wbr class="in-text"/>RTOL</span></code></a>; where the condensing limit governs, the R32 15 kW
-unit at −7, 15 and 35 °C outdoor delivers 1.000000 of the duty asked at the knee and the middle,
+unit at 7, 15 and 35 °C outdoor delivers 1.000000 of the duty asked at the knee and the middle,
 and 1.000100 at the stop, where its compressor runs at its speed floor) and name no limit but
 the condensing one.</p>
 <p class="sd-card-text">The source state is the one the smallest duty is found for, and the verdict is kept with it: the
@@ -645,41 +641,52 @@ outdoor coil (<code class="docutils literal notranslate"><span class="pre">outdo
 </thead>
 <tbody>
 <tr class="row-even"><td><p>qualifies</p></td>
-<td><p>5 to 45 °C, −13 to 0 °C</p></td>
-<td><p>6 to 45 °C, −14 to 0 °C</p></td>
+<td><p>−12 to 45 °C</p></td>
+<td><p>6 to 45 °C, 4 °C</p></td>
 </tr>
 <tr class="row-odd"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;condensing_<wbr class="in-cell"/>temperature&quot;</span></code></p></td>
-<td><p>1 to 4 °C</p></td>
-<td><p>1 to 5 °C</p></td>
+<td><p>none</p></td>
+<td><p>5 °C</p></td>
+</tr>
+<tr class="row-even"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temperature&quot;</span></code></p></td>
+<td><p>none</p></td>
+<td><p>−1 to 1 °C</p></td>
+</tr>
+<tr class="row-odd"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code> (no cycle at the stop)</p></td>
+<td><p>none</p></td>
+<td><p>2 to 3 °C</p></td>
 </tr>
 <tr class="row-even"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;pressure_<wbr class="in-cell"/>ratio&quot;</span></code></p></td>
-<td><p>−20 to −15 °C</p></td>
-<td><p>−22 to −18 °C</p></td>
+<td><p>−16 to −13 °C</p></td>
+<td><p>none</p></td>
 </tr>
-<tr class="row-odd"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code></p></td>
-<td><p>−14 °C</p></td>
-<td><p>−17 to −15 °C</p></td>
+<tr class="row-odd"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code> (no cycle at the knee)</p></td>
+<td><p>none</p></td>
+<td><p>−18 to −2 °C</p></td>
 </tr>
 <tr class="row-even"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code> (no cycle at the knee)</p></td>
-<td><p>−30 to −21 °C</p></td>
-<td><p>−30 to −23 °C</p></td>
+<td><p>−30 to −17 °C</p></td>
+<td><p>−30 to −19 °C</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="sd-card-text">Between 1 and 5 °C it is the frost correction that withholds the charging: at the knee the cycle
-reaches the condensing limit at 14.97 to 14.98 of the 15 kW, more than 0.1 % short of the
-nameplate duty, so the limit it names is the condensing one. With <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> both units
-qualify at every whole degree from −3 to 7 °C. In colder air the outdoor coil at its largest
-airflow holds the knee cycle below the nameplate duty (14.0 kW for R290 at −14 °C, 14.8 kW for
-R32 at −15 °C), and colder still the pressure ratio at its ceiling does (12.2 kW for R290 at −15 °C, 10.0 kW for R32 at −18 °C). Colder than that no cycle runs at the knee, and the verdict is
-that cycle’s <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>. Below the cut-out the pressure ratio then
-stops the compressor or keeps it off, and whether the tank gets to the cut-out first depends on
-the step. The R32 unit at −23 °C, set points 60–⁠62 °C, one hour from 50 °C without a draw, stops
-at 57.27 °C in 60 s steps, and its rows carry that <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> and no
-<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code>; in 900 s steps it reaches the cut-out of 57.99 °C, and the rows on
-which the cut-out acted have <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;pr_above_max&quot;</span></code>. So has a tank above
-the cut-out, where the compressor stays off while the call stands.</p>
+<p class="sd-card-text">At 5 °C the R32 knee cycle reaches the condensing limit at 14.98 of the 15 kW,
+more than 0.1 % short of the nameplate duty, so the limit it names is the condensing one. That is the frost
+correction: with <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> the unit qualifies there. With its suction dry at the set superheat, the
+R32 unit is short of a cycle at the other end of the stretch at 2 and 3 °C: at the stop the compressor runs
+at low speed, where its efficiency is lower and the discharge is above the limit, although the knee cycle
+delivers the 15 kW. From −1 to 1 °C the discharge limit holds the knee cycle itself (11.8 kW at −1 °C, 14.9 kW at 1 °C), and colder than that no cycle runs at its knee. For the R290 unit it is the pressure ratio at
+its ceiling that holds the knee cycle below the nameplate duty in cold air (14.5 kW at −13 °C, 4.3 kW at
+−16 °C).</p>
+<p class="sd-card-text">Where no cycle runs at the knee the verdict is that cycle’s <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>. Below the
+cut-out the pressure ratio or the discharge limit then stops the compressor or keeps it off, and
+whether the tank gets to the cut-out first depends on the step. The R290 unit at −17 °C, set
+points 70–⁠72 °C, one hour from 60 °C without a draw, stops at 65.95 °C in 60 s steps, and its
+rows carry the <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code> <code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code> and no <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code>; in 900 s
+steps it reaches the cut-out of 67.99 °C, and the rows on which the cut-out acted have
+<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;pr_above_max&quot;</span></code>. So has a tank above the cut-out, where the
+compressor stays off while the call stands.</p>
 <p class="sd-card-text">The table gives the verdict of each whole degree from −30 to 45 °C outdoor for two 15 kW units
 with the dry coil (frost and defrost on, as by default); temperatures outside that range are not
 covered.</p>
@@ -700,34 +707,43 @@ covered.</p>
 <tbody>
 <tr class="row-even"><td><p>qualifies</p></td>
 <td><p>6 to 45 °C, −12 to −1 °C</p></td>
-<td><p>6 to 45 °C, −14 to −2 °C</p></td>
+<td><p>7 to 45 °C</p></td>
 </tr>
 <tr class="row-odd"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;condensing_<wbr class="in-cell"/>temperature&quot;</span></code></p></td>
 <td><p>0 to 5 °C</p></td>
-<td><p>1 to 5 °C</p></td>
+<td><p>5 °C</p></td>
 </tr>
-<tr class="row-even"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code></p></td>
+<tr class="row-even"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;condensing_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code></p></td>
 <td><p>none</p></td>
-<td><p>−1 to 0 °C</p></td>
+<td><p>6 °C</p></td>
 </tr>
-<tr class="row-odd"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;pressure_<wbr class="in-cell"/>ratio&quot;</span></code></p></td>
-<td><p>−20 to −15 °C</p></td>
-<td><p>−22 to −18 °C</p></td>
+<tr class="row-odd"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temperature&quot;</span></code></p></td>
+<td><p>none</p></td>
+<td><p>−1 to 4 °C</p></td>
 </tr>
-<tr class="row-even"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;outdoor_coil&quot;</span></code></p></td>
-<td><p>−14 to −13 °C</p></td>
-<td><p>−17 to −15 °C</p></td>
+<tr class="row-even"><td><p>withheld, <code class="docutils literal notranslate"><span class="pre">&quot;pressure_<wbr class="in-cell"/>ratio&quot;</span></code></p></td>
+<td><p>−16 to −13 °C</p></td>
+<td><p>none</p></td>
 </tr>
-<tr class="row-odd"><td><p>no run (<code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>)</p></td>
-<td><p>−30 to −21 °C</p></td>
-<td><p>−30 to −23 °C</p></td>
+<tr class="row-odd"><td><p>no run (<code class="docutils literal notranslate"><span class="pre">&quot;discharge_<wbr class="in-cell"/>temp_<wbr class="in-cell"/>above_<wbr class="in-cell"/>max&quot;</span></code>)</p></td>
+<td><p>none</p></td>
+<td><p>−18 to −2 °C</p></td>
+</tr>
+<tr class="row-even"><td><p>no run (<code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>)</p></td>
+<td><p>−30 to −17 °C</p></td>
+<td><p>−30 to −19 °C</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="sd-card-text">Between −1 and 5 °C it is the frost correction that withholds it: the condensing limit binds the
-frost-free cycle, and with <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> both units qualify at every whole degree from −3 to
-7 °C.</p>
+<p class="sd-card-text">Between 0 and 5 °C it is the frost correction that withholds the R290 unit: the condensing limit
+binds the frost-free cycle, and with <code class="docutils literal notranslate"><span class="pre">defrost=False</span></code> it qualifies at every whole degree from
+−3 to 7 °C.</p>
+<p class="sd-card-text">The R32 unit qualifies at every whole degree from 7 °C up, with the frost correction or without
+(<code class="docutils literal notranslate"><span class="pre">defrost=False</span></code>), and at none below: with the suction dry at its set superheat, its discharge
+limit holds the cycle below the nameplate duty from −1 to 4 °C, and no duty runs against it from
+−18 to −2 °C (<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code>). Where the smallest duty condenses above the limit
+no stop of the stretch runs (<code class="docutils literal notranslate"><span class="pre">&quot;condensing_temp_above_max&quot;</span></code>).</p>
 <p class="sd-card-text">Colder still, no cycle runs at the envelope stop. A tank just below the stop then has rows with
 <code class="docutils literal notranslate"><span class="pre">failure_reason</span> <span class="pre">==</span> <span class="pre">&quot;pr_above_max&quot;</span></code> and no <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span></code>; a tank above it, where
 the compressor stays off while the call stands, has <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;pr_above_max&quot;</span></code>.</p>
@@ -748,8 +764,8 @@ the compressor stays off while the call stands, has <code class="docutils litera
 <tbody>
 <tr class="row-even"><td><p>WSHPB (source water, 2 to 30 °C)</p></td>
 <td class="number"><p>6 to 30 °C</p></td>
-<td><p>2 to 5 °C (<code class="docutils literal notranslate"><span class="pre">&quot;source_<wbr class="in-cell"/>fluid_<wbr class="in-cell"/>freezing&quot;</span></code>: 6.0 of 8 kW at the knee at
-5 °C, 3.1 kW at 4 °C, no cycle at 3 °C)</p></td>
+<td><p>2 to 5 °C (<code class="docutils literal notranslate"><span class="pre">&quot;source_<wbr class="in-cell"/>fluid_<wbr class="in-cell"/>freezing&quot;</span></code>: 6.1 of 8 kW at the knee at
+5 °C, 3.2 kW at 4 °C, no cycle at 3 °C)</p></td>
 </tr>
 <tr class="row-odd"><td><p>GSHPB (undisturbed ground, 3 to 20 °C)</p></td>
 <td class="number"><p>3 to 20 °C</p></td>
@@ -761,14 +777,13 @@ the compressor stays off while the call stands, has <code class="docutils litera
 <p class="sd-card-text">The qualification is strict about the knee. A compressor that falls short of the nameplate duty
 there by more than 0.1 % at its speed ceiling withholds the charging (<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>),
 although only the lower end of the stretch is affected. With the default ceiling of 120 rev/⁠s
-that does not occur for the machines above: the knee cycle runs at 113.1 rev/⁠s at most (R290 at
-−13 °C), and in colder air the outdoor coil and the pressure ratio hold it first. It does occur
+that does not occur for the machines above: the knee cycle runs at 112.3 rev/⁠s at most (R290 at
+−12 °C), and in colder air another limit holds it first. It does occur
 for a compressor given a lower ceiling (<code class="docutils literal notranslate"><span class="pre">rps_max</span></code>): the 15 kW R290 unit with 100 rev/⁠s is
-withheld as <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> from −14 to −8 °C (14.8 kW at the knee at −8 °C), with 110 rev/⁠s
-from −13 to −12 °C (14.9 kW at −12 °C); in colder air the pressure ratio holds the first, and
-the outdoor coil and then the pressure ratio the second. The reason for the strictness is the
-step size. Below the tank temperature at which the ceiling’s duty meets the condensing limit a
-step has one duty for its whole full-duty stretch, the one its cycle delivers at that stretch’s
+withheld as <code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code> from −13 to −7 °C (14.95 kW at the knee at −7 °C), with 110 rev/⁠s
+from −13 to −12 °C (14.7 kW at −12 °C); in colder air the pressure ratio holds both. The reason for the
+strictness is the step size. Below the tank temperature at which the ceiling’s duty meets the condensing
+limit a step has one duty for its whole full-duty stretch, the one its cycle delivers at that stretch’s
 mean, while the ceiling’s duty falls as the tank warms. A knee accepted there would make the
 time on the limit and the electricity of a charge depend on the length of the steps.</p>
 </div>
@@ -783,39 +798,39 @@ units) or 0.47 kWh more (8 kW units). Where the stretch ends below the upper s
 warm air, it adds less: the R32 unit at 40 °C outdoor stops at the end of the stretch, 60.93 °C,
 and ends the hour 3.2 K warmer with 0.56 kWh more. Where it is withheld the run differs from
 that <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> model only by the band it keeps. Where the compressor gets to the cut-out the
-call stands, and the compressor holds the tank there instead of letting it cool: 0.01 to 0.04 kWh more. Where it does not (<code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>, and source water at 3 °C), the two runs differ
-by less than 0.0001 kWh in heat and in electricity.</p>
+call stands, and the compressor holds the tank there instead of letting it cool: 0.01 to 0.04 kWh more. Where it does not (<code class="docutils literal notranslate"><span class="pre">&quot;pr_above_max&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;discharge_temp_above_max&quot;</span></code> at −2 °C and
+colder, and source water at 3 °C and colder), the two runs differ by less than 0.0001 kWh in
+heat and in electricity.</p>
 <p class="sd-card-text">Measured without a draw of hot water (<code class="docutils literal notranslate"><span class="pre">dhw_usage_schedule</span></code> zero throughout). The ASHPB cases
-are the 15 kW R32 boiler with the default wet outdoor coil, one hour from 57.5 °C; the WSHPB
+are the 15 kW R32 and R290 boilers with the default wet outdoor coil, one hour from 57.5 °C; the WSHPB
 case is the default 8 kW R290 boiler. Each of these source states gives the rows of a <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>
 model with the same band, in every column of those rows and with no tolerance; the band is set
 on that model after it is built, because <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> caps set points above the cut-out at
 construction (<code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>reduced_<wbr class="in-text"/>duty_<wbr class="in-text"/>charge.py</span></code>,
 <code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>docs_<wbr class="in-text"/>limits_<wbr class="in-text"/>operating_<wbr class="in-text"/>page.py</span></code>):</p>
 <ul class="simple">
-<li><p>outdoor −15 °C, set points 60–⁠62 °C. At the knee (56.8 °C) the outdoor
-coil, at the fan’s largest airflow, lets the cycle deliver 14.8 of the
-15 kW the condensing limit would leave, so <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span>
-<span class="pre">&quot;outdoor_coil&quot;</span></code>. The compressor runs to the nameplate cut-out and holds
-the tank there, 35.5 to 35.6 s of run time in the hour: 57.99 °C,
-0.1298 kWh of heat and 0.081 kWh of electricity, the same to the last digit
+<li><p>outdoor −12 °C, R290, with an outdoor coil of half the default conductance (<code class="docutils literal notranslate"><span class="pre">LMTD_ou_rated=13</span></code>), set
+points 70–⁠72 °C. At the knee (66.72 °C) that coil, at the fan’s largest airflow, lets the cycle deliver
+13.2 of the 15 kW the condensing limit would leave, so <code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;outdoor_coil&quot;</span></code>. The
+compressor runs to the nameplate cut-out and holds the tank there, 455 to 474 s of run time in the hour:
+67.99 °C, 1.89 kWh of heat and 1.3 kWh of electricity, the same to the last digit
 shown with 60 s, 600 s and 3600 s steps;</p></li>
-<li><p>outdoor −18 °C, set points 60–⁠62 °C: at the knee (56.9 °C) the pressure
-ratio is at its ceiling <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> of 11 and the cycle delivers
-10.0 kW (<code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code>); 57.99 °C, 0.1298 kWh and 0.082 kWh at the
-three step sizes;</p></li>
-<li><p>outdoor −7 °C with <code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">115</span> <span class="pre">°C</span></code>, set points 61–⁠63.3 °C: the
-discharge limit holds the cycle at the knee at 11.7 kW
-(<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>); 57.99 °C, 0.1298 kWh and 0.071 kWh at the
-three step sizes;</p></li>
-<li><p>outdoor −7 °C with a compressor ceiling of 80 rev/⁠s (<code class="docutils literal notranslate"><span class="pre">rps_max=80</span></code>), set
-points 60–⁠62 °C: at its ceiling the compressor delivers 13.3 kW at the knee
-(<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>); 57.99 °C, 0.1298 kWh and 0.073 kWh at the three step
-sizes;</p></li>
+<li><p>outdoor −15 °C, R290, set points 70–⁠72 °C: at the knee (66.82 °C) the
+pressure ratio is at its ceiling <code class="docutils literal notranslate"><span class="pre">PR_cycle_max</span></code> of 11 and the cycle
+delivers 7.7 kW (<code class="docutils literal notranslate"><span class="pre">&quot;pressure_ratio&quot;</span></code>); 67.99 °C, 1.89 kWh and 1.3 kWh at
+the three step sizes;</p></li>
+<li><p>outdoor −1 °C, R32, set points 60–⁠62 °C: the discharge limit
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">150</span> <span class="pre">°C</span></code>, at the set superheat, holds the cycle at the knee
+at 11.8 kW (<code class="docutils literal notranslate"><span class="pre">&quot;discharge_temperature&quot;</span></code>); 57.99 °C, 0.1298 kWh and
+0.066 kWh at the three step sizes;</p></li>
+<li><p>outdoor −8 °C, R290, with a compressor ceiling of 100 rev/⁠s
+(<code class="docutils literal notranslate"><span class="pre">rps_max=100</span></code>), set points 70–⁠72 °C: at its ceiling the compressor
+delivers 14.6 kW at the knee (<code class="docutils literal notranslate"><span class="pre">&quot;compressor&quot;</span></code>); 67.99 °C, 1.89 kWh and
+1.2 kWh at the three step sizes;</p></li>
 <li><p>the 8 kW R290 WSHPB with source water at 4 °C and
-<code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">None</span></code>, set points 75–⁠76 °C (kept as 71.8–⁠72.8 °C, the charging limit at the
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">None</span></code>, set points 75–⁠76 °C (kept as 72.0–⁠73.0 °C, the charging limit at the
 reference source), ten minutes from 68.1 °C: the source water’s freezing
-limit leaves 3.1 of 8 kW at the knee (<code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code>), and the
+limit leaves 3.2 of 8 kW at the knee (<code class="docutils literal notranslate"><span class="pre">&quot;source_fluid_freezing&quot;</span></code>), and the
 compressor stays off above the cut-out of 68.0 °C in 60 s steps and in one
 step alike. With source water at 3.1 °C no cycle runs at the knee, and the
 key carries the cycle’s <code class="docutils literal notranslate"><span class="pre">failure_reason</span></code>, also
@@ -848,19 +863,19 @@ length and with the tank temperature the step starts from. So where the assumpti
 limit that acts only between the three sampled tank temperatures – the charge <strong>depends on the
 step size</strong>: a step is withheld if its cycle lands where that limit acts, and charges on the
 condensing limit if it lands elsewhere.</p>
-<p class="sd-card-text">A constructed case (default R290 WSHPB with <code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">92.408</span> <span class="pre">°C</span></code> and a compressor whose
+<p class="sd-card-text">A constructed case (default R290 WSHPB with <code class="docutils literal notranslate"><span class="pre">T_dis_max</span> <span class="pre">=</span> <span class="pre">97</span> <span class="pre">°C</span></code> and a compressor whose
 efficiency dips around 35 rev/⁠s: <code class="docutils literal notranslate"><span class="pre">eta_ov</span> <span class="pre">=</span> <span class="pre">(0.8</span> <span class="pre">-</span> <span class="pre">0.4</span> <span class="pre">exp(-((rps</span> <span class="pre">-</span> <span class="pre">35)</span> <span class="pre">/</span> <span class="pre">3)</span> <span class="pre">**</span> <span class="pre">2))</span> <span class="pre">(1</span> <span class="pre">-</span>
-<span class="pre">f_loss)</span></code> with the map’s <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> (<code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>reduced_<wbr class="in-text"/>duty_<wbr class="in-text"/>charge.py</span></code>); set points 72–⁠73 °C, kept as 72.00–⁠72.85 °C; source water 16 °C, no draw, one hour from 68.95 °C): at the knee
-(67.99 °C, 49.5 rev/⁠s), the middle (70.42 °C, 30.9 rev/⁠s) and the stop (72.85 °C, 15.0 rev/⁠s)
-the cycle delivers the condensing limit’s 8,000, 5,226 and 2,453 W, and the stretch qualifies.</p>
-<p class="sd-card-text">Between the knee and the middle, where the compressor would run at about 33 rev/⁠s, the cycle is
-held below that duty (seen at the points the steps solved, 69.24 to 69.41 °C; <code class="docutils literal notranslate"><span class="pre">capacity_binding</span>
-<span class="pre">==</span> <span class="pre">&quot;source_heat_exchanger&quot;</span></code>). With 60 s steps the first step’s stretch on the limit has its
-mean at 69.41 °C, is asked for 6,377 W and delivers 6,218 W, and the step is withheld
-(<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>, the row of <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> with the same band: the compressor
-stays off above the nameplate cut-out). The tank cools a little in each such step, and after 34
-of them the step’s cycle is clear of the limit and the charge runs. Steps of 600 s and 3600 s
-have their means elsewhere and charge at once:</p>
+<span class="pre">f_loss)</span></code> with the map’s <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> (<code class="docutils literal notranslate"><span class="pre">tests/<wbr class="in-text"/>test_<wbr class="in-text"/>reduced_<wbr class="in-text"/>duty_<wbr class="in-text"/>charge.py</span></code>); set points 72–⁠73 °C; source water 16 °C, no draw, one hour from 68.95 °C): at the knee
+(67.99 °C, 49.5 rev/⁠s), the middle (70.52 °C, 31.2 rev/⁠s) and the stop (73.04 °C, 15.0 rev/⁠s)
+the cycle delivers the condensing limit’s 8,000, 5,118 and 2,237 W, and the stretch qualifies.</p>
+<p class="sd-card-text">Between the knee and the middle the discharge limit holds the cycle below that duty (seen at the
+points the steps solved, 69.31 to 70.15 °C; <code class="docutils literal notranslate"><span class="pre">capacity_binding</span> <span class="pre">==</span> <span class="pre">&quot;discharge_temperature&quot;</span></code>).
+With 60 s steps the first step’s stretch on the limit has its mean at 69.41 °C, is asked for
+6,377 W and delivers 5,381 W, and the step is withheld (<code class="docutils literal notranslate"><span class="pre">reduced_duty_withheld</span> <span class="pre">==</span> <span class="pre">&quot;cycle&quot;</span></code>,
+the row of <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> with the same band: the compressor stays off above the nameplate cut-out).
+The tank cools a little in each such step; after 21 of them one step’s cycle is clear of the
+limit and charges, to 69.75 °C, and the cycles of the steps after it land on the limit again.
+Steps of 600 s and 3600 s have their means elsewhere and charge at once:</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -880,29 +895,30 @@ have their means elsewhere and charge at once:</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>60 s</p></td>
-<td class="number"><p>72.73 °C</p></td>
-<td class="number"><p>0.4830 kWh</p></td>
-<td class="number"><p>0.2023 kWh</p></td>
-<td><p>34 of 60</p></td>
+<td class="number"><p>69.53 °C</p></td>
+<td class="number"><p>0.1084 kWh</p></td>
+<td class="number"><p>0.0441 kWh</p></td>
+<td><p>59 of 60</p></td>
 </tr>
 <tr class="row-odd"><td><p>600 s</p></td>
-<td class="number"><p>72.51 °C</p></td>
-<td class="number"><p>0.4600 kWh</p></td>
-<td class="number"><p>0.1860 kWh</p></td>
+<td class="number"><p>72.67 °C</p></td>
+<td class="number"><p>0.4783 kWh</p></td>
+<td class="number"><p>0.2010 kWh</p></td>
 <td><p>0 of 6</p></td>
 </tr>
 <tr class="row-even"><td><p>3600 s</p></td>
-<td class="number"><p>72.51 °C</p></td>
-<td class="number"><p>0.4600 kWh</p></td>
-<td class="number"><p>0.1860 kWh</p></td>
+<td class="number"><p>72.67 °C</p></td>
+<td class="number"><p>0.4783 kWh</p></td>
+<td class="number"><p>0.2010 kWh</p></td>
 <td><p>0 of 1</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p class="sd-card-text">That is 0.21 K, 4.8 % of the heat and 8.1 % of the electricity between 60 s steps and the longer
-ones, against 0.02 K, 0.05 % and 0.4 % for the default WSHPB, on whose charge the condensing
-limit governs throughout.</p>
+<p class="sd-card-text">The 60 s run ends the hour 3.14 K cooler and delivers 23 % of the heat and 22 % of the
+electricity of the longer ones. For the default WSHPB, on whose
+charge the condensing limit governs throughout, runs of 60 s and 3600 s steps differ by 0.02 K, 0.01 % of
+the heat and 0.3 % of the electricity (one hour from 50 °C, set points 70–⁠72 °C).</p>
 <p class="sd-card-text">Every row is still consistent in itself – none is credited with heat its cycle did not deliver,
 and each withheld row is the row of <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code> – but the run as a whole is not the same run at
 two step sizes, and none of them follows the unit along the limit that actually holds it there.
@@ -984,8 +1000,8 @@ the condensing pressure stands at its limit. The option takes that as a continuo
 the limit itself. Before you choose it, weigh:</p>
 <ul class="simple">
 <li><p><strong>A cold spell can break the charge.</strong> The default 15 kW R290 unit with set points of 70 and 72 °C,
-one hour from 60 °C, takes the tank to 72.00 °C at −13 °C outdoor. At −14 °C it stops at 67.99 °C,
-because the outdoor coil then holds the compressor.</p></li>
+one hour from 60 °C, takes the tank to 72.00 °C at −12 °C outdoor. At −13 °C it stops at 67.99 °C,
+because the pressure ratio then holds the compressor.</p></li>
 <li><p><strong>The end is not a catalogue figure.</strong> It has not been compared with the highest leaving water
 temperatures that manufacturers publish by outdoor temperature.</p></li>
 <li><p><strong>Neither option has a booster heater.</strong> Real units heat a tank above the heat pump’s reach with an
@@ -1075,7 +1091,7 @@ compressor’s heat (the last row: 3 of 15 kW) needs short steps with either op
 <h2>Electricity<a class="headerlink" href="#electricity" title="Link to this heading">#</a></h2>
 <p>A step that spends time on the limit solves one more cycle, at the mean tank temperature of that
 stretch and the duty the limit leaves there, and takes its power for the whole stretch. In the four
-charges from 50 °C measured below, 3600 s steps give 0.1 to 0.6 % less electricity than 60 s steps.
+charges from 50 °C measured below, 3600 s steps give 0.1 to 0.5 % less electricity than 60 s steps.
 The difference is larger in hot air with the dry coil: 1.9 % for the R32 unit at 35 °C outdoor with
 set points of 60 and 63 °C.</p>
 <details class="sd-sphinx-override sd-dropdown sd-card sd-mb-3">
@@ -1089,8 +1105,8 @@ the stretch’s mean tank temperature and the limit’s duty at it – which is 
 duty exactly, the limit being linear in the tank temperature. That is the midpoint rule in the
 one variable that varies, as the full-duty stretch is the midpoint rule in the tank temperature.</p>
 <p class="sd-card-text">Its error is the curvature of the power over the duty (the power is close to linear in it:
-0.33–⁠0.36 W per W from 15 to 5 kW for the R32 unit at 15 °C outdoor) times the spread of the duty inside one
-step. Measured on a whole charge from 50 °C, 3600 s against 60 s steps: −0.11 % (ASHPB R32 at 15 °C outdoor), −0.38 % (the same with a frosting coil at 0 °C), −0.58 % (GSHPB R290), −0.39 %
+0.33–⁠0.35 W per W from 15 to 5 kW for the R32 unit at 15 °C outdoor) times the spread of the duty inside
+one step. Measured on a whole charge from 50 °C, 3600 s against 60 s steps: −0.14 % (ASHPB R32 at 15 °C outdoor), −0.32 % (ASHPB R290 with a frosting coil at 0 °C), −0.51 % (GSHPB R290), −0.33 %
 (WSHPB R290).</p>
 <p class="sd-card-text">A step that does not reach the cut-out is solved exactly as with <code class="docutils literal notranslate"><span class="pre">&quot;stop&quot;</span></code>. One that does costs
 one cycle per stretch (two for a step with both, as observed on the four charges above), and the

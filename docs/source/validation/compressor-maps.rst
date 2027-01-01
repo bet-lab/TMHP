@@ -1,6 +1,8 @@
-==========================
-Compressor efficiency maps
-==========================
+.. _compressor-efficiency-maps:
+
+=============================
+Compressor map fit and scores
+=============================
 
 The default compressor efficiencies are three maps of one compressor, version
 ``ossorio-r290-2026-11-30`` (:mod:`tmhp.compressor_efficiency`): a
@@ -8,7 +10,9 @@ The default compressor efficiencies are three maps of one compressor, version
 every refrigerant and every compressor; the library has no compressor type to
 choose. To model a particular machine, calibrate the maps to its data
 (:func:`tmhp.calibrate_compressor`). This page says what the maps are,
-what they were fitted to, how their axes were chosen and where they are weak.
+what they were fitted to, how their axes were chosen and where they are weak;
+:doc:`/concepts/compressor-efficiency` explains what the cycle takes from
+them, with an interactive explorer.
 The authority for every statement is the archive,
 ``validation/coefficients/ossorio-r290-2026-11-30/``, and its README.
 
@@ -42,7 +46,11 @@ with CoolProp (propane):
 with :math:`h_2` from the measured discharge temperature. :math:`\eta_v` is
 the delivered fraction of the swept volume, :math:`\eta_{ov}` the overall
 efficiency, and :math:`f_{loss}` the share of the electrical input that leaves
-the compressor as heat instead of reaching the gas. A model uses the three
+the compressor as heat instead of reaching the gas. State 1 is the gas at the
+measured suction temperature. The heating of the gas inside the shell, before
+it is compressed, is therefore part of :math:`\eta_v` and :math:`\eta_{ov}` and
+is not added to the suction superheat of a model
+(:doc:`/concepts/shared/compressor`). A model uses the three
 maps as they are: :math:`\eta_v` sets the mass flow, :math:`\eta_{ov}` the
 electrical input and :math:`f_{loss}` the heat that leaves the shell::
 
@@ -74,7 +82,9 @@ as they are (no reference speed, no scale):
 .. math::
 
     \eta_v = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N,\ T_e]
-    \qquad
+
+.. math::
+
     f_{loss} = c \cdot [1,\ PR,\ PR^2,\ N,\ N^2,\ PR\,N]
 
 .. math::
@@ -125,8 +135,10 @@ The data
 ``ossorio_thesis_r290_134.csv`` holds 134 measured points of a 46 cm³/rev R290
 scroll compressor at 30, 50, 70, 90 and 110 rev/s with a superheat of about
 10 K, evaporating at −30.2 to 25.1 °C. They are extracted row by row from
-R. Ossorio's PhD thesis (Universitat Politècnica de València, Appendix 1, PDF
-pp. 244–252); the page and the row of each point are in the file. They are
+R. J. Ossorio Santiago's PhD thesis, `Modelling of Heat Pumps Working with
+Variable-Speed Compressors <https://doi.org/10.4995/Thesis/10251/203104>`_
+(Universitat Politècnica de València, 2024, Appendix 1, PDF pp. 244–252); the
+page and the row of each point are in the file. They are
 the tests of Compressor A of `Ossorio & Navarro-Peris (2023)
 <https://doi.org/10.1016/j.applthermaleng.2023.120725>`_. The thesis tabulates
 the power of the compressor and that of compressor and inverter together; the

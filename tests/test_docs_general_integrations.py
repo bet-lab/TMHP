@@ -47,20 +47,33 @@ def _raw(relative: str) -> str:
 # --- Verified hosts and links -----------------------------------------------------------------------------
 
 
-def test_the_fmpy_rows_summarise_the_compatibility_record() -> None:
+def test_the_overview_sums_up_the_compatibility_matrix() -> None:
+    """Each Verified cell of the overview's host table says what the matrix shows for that host."""
     record = _page("integrations/compatibility.rst")
-    fmpy = record.split("`FMPy <https://github.com/CATIA-Systems/FMPy>`_")[1].split("* - `fmusim")[0]
-    assert "FMI 2.0 and 3.0 Co-Simulation, Linux x86-64 and Windows x86-64 - L0–L3" in fmpy
-    for guide in ("integrations/index.rst", "integrations/fmu.rst"):
-        page = _page(guide)
-        row = page.split("`FMPy <https://github.com/CATIA-Systems/FMPy>`_")[1].split("* - `Simulink")[0]
-        assert row.rstrip().endswith("- FMI 2.0 and 3.0, L0–L3 (Linux, Windows)"), guide
-        assert "Adapter tests" not in page, guide
+    page = _page("integrations/index.rst").split("Programs that run the FMU ===", 1)[1]
+    rows = [row for row in re.split(r"(?:^| )\* - ", page.split(" The levels run from L0", 1)[0])[2:]]
+    verified = {re.sub(r"^`([^<`]+?) <.*", r"\1", row): row.rsplit(" - ", 1)[1].strip() for row in rows}
+    passed, l3_failed = "- Pass - Pass - Pass - Pass - –", "- Pass - Pass - Pass - :level-fail:`Fail` - –"
+    for host, words, shown in (
+        ("FMPy", "FMI 2.0 and 3.0, L0–L3 (Linux, Windows)", (f"FMI 2.0 and 3.0, Linux and Windows {passed}",)),
+        (
+            "Simulink FMU block",
+            "FMI 2.0; FMI 3.0 up to L2",
+            (f"FMI 2.0, Linux {passed}", f"FMI 3.0, Linux {l3_failed}"),
+        ),
+        ("OpenModelica / OMSimulator", "OMSimulator, FMI 2.0", (f"FMI 2.0, Linux {passed}",)),
+        ("Modelica Buildings Library", "Weather coupling (L4)", ("reader, Linux - Pass - Pass - Pass - – - Pass",)),
+        ("Dymola", "Not tested", ("**Dymola** and **MATLAB** through ``pyenv`` have not been tested.",)),
+    ):
+        assert verified[host] == words, host
+        first = {"Simulink FMU block": "`Simulink", "OpenModelica / OMSimulator": "* - OMSimulator"}.get(host, host)
+        after = record.split(first, 1)[1] if host != "Dymola" else record
+        assert all(line in after for line in shown), host
 
 
 def test_external_documentation_links_name_the_verified_versions() -> None:
     record = _page("integrations/compatibility.rst")
-    (energyplus,) = re.findall(r"Verified with EnergyPlus (\d+)\.(\d+)\.\d+", record)
+    (energyplus,) = re.findall(r"\* - EnergyPlus (\d+)\.(\d+)\.\d+", record)
     (openmodelica,) = re.findall(r"`OpenModelica <https://openmodelica.org/>`_ (\d+\.\d+\.\d+)", record)
     plugins = f"https://bigladdersoftware.com/epx/docs/{energyplus[0]}-{energyplus[1]}/input-output-reference/"
     users_guide = f"https://openmodelica.org/doc/OpenModelicaUsersGuide/v{openmodelica}/omsimulator.html"
@@ -90,10 +103,10 @@ def test_an_off_step_reports_a_cop_of_zero() -> None:
     assert (on["cop_sys"] > 0.0).all()
     assert (on["E_tot"] > on["E_cmp"]).all()  # so the two denominators give different COPs
     page = _page("integrations/fmu.rst")
-    # The runtime bullet.
+    # The paragraph under the outputs.
     assert "On a step on which the compressor did not run, ``cop_sys`` is therefore 0, not NaN" in page
     # The output table: the row's formula, evaluated on the run, and its off-step value.
-    row = page.split("* - Output - ``cop_sys`` -")[1].split("* -")[0]
+    row = page.split(".. list-table:: Outputs")[1].split("* - ``cop_sys`` -")[1].split("* -")[0]
     ((heat, power),) = re.findall(r"\(equal to ``(\w+) / (\w+)``\)", row)
     assert on["cop_sys"].to_numpy() == pytest.approx((on[heat] / on[power]).to_numpy())
     assert "0 on a step on which the compressor did not run (``hp_is_on`` false)" in row
@@ -134,18 +147,8 @@ def test_the_plugin_meters_system_power_scaled_to_the_delivered_heat() -> None:
     assert "An inlet at or above ``TOUT_MAX`` gets no heat, and no electricity is metered." in flat(guide)
     # The outlet actuator: the inlet plus the heat delivered, or the inlet when nothing is delivered.
     assert "t_out = t_in + q / (m_dot * cp) if q > 0.0 else t_in" in inspect.getsource(plugin)
-    # The row's third cell: its "- " line and the lines indented deeper than that marker.
-    lines = _raw("integrations/energyplus-python.rst").splitlines()
-    (row,) = [n for n, line in enumerate(lines) if line.strip() == "- Outlet temperature actuator"]
-    marker = lines[row + 1]
-    indent = len(marker) - len(marker.lstrip())
-    assert marker.lstrip().startswith("- ") and indent == len(lines[row]) - len(lines[row].lstrip())
-    cell = [marker.lstrip()[2:]]
-    for line in lines[row + 2 :]:
-        if line.strip() and len(line) - len(line.lstrip()) <= indent:
-            break
-        cell.append(line)
-    outlet_cell = flat("\n".join(cell))
+    outputs = _raw("integrations/energyplus-python.rst").split(".. list-table:: What the plugin sets\n")[1]
+    outlet_cell = flat(outputs.split("   * - Outlet Temperature\n")[1].split("\n   * - ")[0])
     assert "When the inlet is already above it, the outlet equals the inlet." in outlet_cell
     (ceiling,) = re.findall(r"at most ``TOUT_MAX`` \((\d+(?:\.\d+)?) °C\)", outlet_cell)
     assert float(ceiling) == plugin.TOUT_MAX

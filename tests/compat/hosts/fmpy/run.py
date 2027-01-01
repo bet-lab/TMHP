@@ -2,9 +2,13 @@
 
 ``python -m tests.compat.hosts.fmpy.run --fmi fmi2|fmi3 --scenario ID --out DIR``
 
-FMPy runs the FMU in this Python process with ``fmpy.simulate_fmu`` (co-simulation, the scenario's step as
-output interval, the scenario's inputs and parameters). Levels: L0 is ``fmpy.validation.validate_fmu`` of the
-archive; L1 that FMPy recorded outputs up to the stop time (in S3, up to the refusal L3 accepts);
+FMPy runs the FMU in a Python process with ``fmpy.simulate_fmu`` (co-simulation, the scenario's step as
+output interval, the scenario's inputs and parameters). That process is a child of the driver: the child runs
+and judges the scenario, writes the receipt and prints its verdict as its last line, and the driver then reads
+how the child exited (:func:`supervise`). A SIGSEGV or SIGABRT after that line is the known crash at process
+exit of issue #315: the verdict stands and the receipt notes the crash. Any other exit that does not match the
+verdict fails the run. Levels: L0 is ``fmpy.validation.validate_fmu`` of the archive; L1 that FMPy recorded
+outputs up to the stop time (in S3, up to the refusal L3 accepts) and that the child exited cleanly;
 L2 the comparison with the same-commit reference (``python -m tests.compat check``), leaving out
 ``failure_reason``, a String output FMPy's recorder does not keep; L3, for S3, that the FMI call log shows
 one accepted step at every communication point before the refusal time, the step at it discarded and none
@@ -17,8 +21,12 @@ driver then records the outputs once more.
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import shutil
+import signal
+import subprocess
 import sys
 import tempfile
 from collections.abc import Sequence
@@ -31,13 +39,17 @@ import pandas as pd
 from ... import __main__ as compat_cli
 from ...compare import TIME_TOL
 from ...scenarios import INPUTS, OUTPUTS_EXACT, OUTPUTS_REAL, SCENARIOS, Fmi, Scenario
-from .._common import build_fmu_for, call_argument, os_tag, refused_run_ok, write_blocked_receipt
+from .._common import REPO_ROOT, build_fmu_for, call_argument, os_tag, refused_run_ok, write_blocked_receipt
 
 #: Outputs FMPy's recorder does not keep (it records Real, Integer, Enumeration and Boolean variables only).
 UNRECORDED = ("failure_reason",)
 #: How the run ended: every step taken, a refusal FMPy honoured, or an error.
 COMPLETED, DISCARDED = "completed", "discarded"
+#: How long the child may take for one scenario [s].
+CHILD_TIMEOUT_S = 1200
 
+#: The child's last line: the FMU is released, the receipt written, and only the process exit is left.
+_FINISHED = "FMPy scenario judged, exit code"
 _CALL = re.compile(r"^(?P<function>fmi[23]\w+)\((?P<arguments>.*)\)(?: -> (?P<status>\w+))?\s*$")
 
 
@@ -176,25 +188,120 @@ def l1_status(scenario: Scenario, *, ended: str, table: pd.DataFrame | None, l3:
     return "pass" if ended == DISCARDED and l3 == "pass" else "fail"
 
 
+def finished_code(output: str) -> int | None:
+    """The exit code the child announced in its last line, or ``None`` if it did not get that far."""
+    lines = output.strip().splitlines()
+    match = re.fullmatch(rf"{re.escape(_FINISHED)} ([01])", lines[-1].strip()) if lines else None
+    return None if match is None else int(match[1])
+
+
+def exit_crash_note(output: str, returncode: int) -> str | None:
+    """The receipt note for the child dying at exit after it had judged the scenario, else ``None``.
+
+    About three in 200 CI jobs died so on Linux, with glibc reporting ``corrupted double-linked list`` after
+    the last line. The rule is the OMSimulator driver's (``hosts.openmodelica.run.exit_crash_note``): only
+    SIGSEGV or SIGABRT, and only when everything before the exit was done, which :data:`_FINISHED` says here.
+    """
+    if returncode not in (-signal.SIGSEGV, -signal.SIGABRT) or finished_code(output) is None:
+        return None
+    return (
+        f"the FMPy process exited with {signal.Signals(-returncode).name} after the FMU was released and the "
+        "receipt written: the known heap corruption at process exit with a PythonFMU FMU loaded; "
+        "see https://github.com/bet-lab/TMHP/issues/315"
+    )
+
+
+def _amend_receipt(receipt: Path, note: str, *, failed: bool) -> None:
+    """Add ``note`` to the child's receipt, and with ``failed`` turn a passed L1 into a failure."""
+    record = json.loads(receipt.read_text())
+    record["notes"].append(note)
+    if failed and record["levels"]["L1"] == "pass":
+        record["levels"]["L1"] = "fail"
+    receipt.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
+
+
+def _receipt_path(out: Path, fmi: Fmi, scenario: Scenario) -> Path:
+    return out / f"receipt-fmpy-{os_tag()}-{fmi}-{scenario.id}.json"
+
+
+def _repeat(output: str) -> None:
+    """Print the child's output, with what this console's encoding does not have as escapes."""
+    encoding = sys.stdout.encoding or "utf-8"
+    print(output.encode(encoding, "backslashreplace").decode(encoding), end="", flush=True)
+
+
+def supervise(command: Sequence[str], receipt: Path, *, timeout: float = CHILD_TIMEOUT_S) -> int:
+    """Run the child ``command``, repeat its output, and return its verdict if its exit allows it, else 1.
+
+    The verdict stands when the exit code is the one the child announced, and after the exit crash of issue
+    #315 (:func:`exit_crash_note`). Everything else fails: another signal, a crash before the last line, an
+    exit code the child did not announce, or no exit within ``timeout``. A receipt already written then gets
+    a failed L1, so that it does not claim a clean run.
+    """
+    receipt.unlink(missing_ok=True)  # an earlier run's receipt must not be judged or amended
+    try:
+        done = subprocess.run(
+            command,
+            cwd=REPO_ROOT,
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},  # the last line is read back as UTF-8
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as error:
+        partial = error.stdout or b""
+        _repeat(partial if isinstance(partial, str) else partial.decode("utf-8", errors="replace"))
+        problem = f"the FMPy process did not exit within {timeout:g} s"
+    else:
+        _repeat(done.stdout)
+        announced = finished_code(done.stdout)
+        if announced is not None and done.returncode == announced:
+            return announced
+        note = exit_crash_note(done.stdout, done.returncode)
+        if announced is not None and note is not None and receipt.is_file():
+            _amend_receipt(receipt, note, failed=False)
+            print(f"note: {note}", file=sys.stderr)
+            return announced
+        problem = f"the FMPy process ended with return code {done.returncode}, " + (
+            "before it had judged the scenario" if announced is None else f"after announcing exit code {announced}"
+        )
+    if receipt.is_file():
+        _amend_receipt(receipt, problem, failed=True)
+    print(problem, file=sys.stderr)
+    return 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the scenario and write ``DIR/receipt-fmpy-<os>-<fmi>-<scenario>.json``; 0 when every level passes."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--fmi", required=True, choices=("fmi2", "fmi3"))
     parser.add_argument("--scenario", required=True, choices=sorted(SCENARIOS))
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)  # what supervise() starts
     args = parser.parse_args(argv)
-
-    scenario = SCENARIOS[args.scenario]
     out: Path = args.out.resolve()
+    scenario = SCENARIOS[args.scenario]
+    if args.child:
+        code = run_scenario(args.fmi, scenario, out)
+        print(f"{_FINISHED} {code}", flush=True)
+        return code
+    command = [sys.executable, "-u", "-m", __spec__.name, "--child"]
+    command += ["--fmi", args.fmi, "--scenario", scenario.id, "--out", str(out)]
+    return supervise(command, _receipt_path(out, args.fmi, scenario))
+
+
+def run_scenario(fmi: Fmi, scenario: Scenario, out: Path) -> int:
+    """Run and judge the scenario in this process and write its receipt; 0 when every level passes."""
     out.mkdir(parents=True, exist_ok=True)
-    stem = f"fmpy-{os_tag()}-{args.fmi}-{scenario.id}"
+    stem = f"fmpy-{os_tag()}-{fmi}-{scenario.id}"
     output = out / f"{stem}.csv"
-    receipt = out / f"receipt-{stem}.json"
+    receipt = _receipt_path(out, fmi, scenario)
     call_log = out / f"{stem}.fmi.log"
     for stale in (receipt, output, call_log):  # an earlier run's files must not be judged
         stale.unlink(missing_ok=True)
-    fmu = build_fmu_for(args.fmi, out / "fmu")
-    path = f"{args.fmi}-cs"
+    fmu = build_fmu_for(fmi, out / "fmu")
+    path = f"{fmi}-cs"
     try:
         import fmpy
         from fmpy.validation import validate_fmu
@@ -204,11 +311,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             host={"name": "FMPy", "version": "unknown"},
             path=path,
             scenario=scenario,
-            fmi=args.fmi,
+            fmi=fmi,
             reason=f"FMPy did not import: {error}",
             artifact=fmu,
         )
-        print(f"FMPy {args.fmi} {scenario.id}: blocked ({error})", file=sys.stderr)
+        print(f"FMPy {fmi} {scenario.id}: blocked ({error})", file=sys.stderr)
         return 1
     version = str(fmpy.__version__)
     problems = validate_fmu(str(fmu))
@@ -219,15 +326,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     call_log.write_text("\n".join([f"$ ended {ended}", *(f"validate: {p}" for p in problems), *calls]) + "\n")
     if table is not None:
         table.to_csv(output, index=False, float_format=lambda v: repr(float(v)))
-    l3 = l3_status(args.fmi, scenario, ended=ended, calls=calls, table=table)
+    l3 = l3_status(fmi, scenario, ended=ended, calls=calls, table=table)
     l1 = l1_status(scenario, ended=ended, table=table, l3=l3)
-    print(f"FMPy {version} {args.fmi} {scenario.id}: ended={ended} L0={l0} L1={l1} L3={l3}")
+    print(f"FMPy {version} {fmi} {scenario.id}: ended={ended} L0={l0} L1={l1} L3={l3}")
     check = [
         "check",
         "--scenario",
         scenario.id,
         "--fmi",
-        args.fmi,
+        fmi,
         "--host-csv",
         str(output),
         "--host",

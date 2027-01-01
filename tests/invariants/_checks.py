@@ -64,6 +64,9 @@ def check_running_cycle(family: Family, r: Result, case: SteadyCase) -> list[str
     m_dot = num(r, "m_dot_ref [kg/s]")
     h1, h2 = num(r, "h_ref_cmp_in [J/kg]"), num(r, "h_ref_cmp_out [J/kg]")
     W_ref = m_dot * (h2 - h1)
+    if "frost_capacity_factor [-]" in r and num(r, "frost_capacity_factor [-]") < 1.0:
+        # A mean over frost and defrost: the flow does not carry all of the averaged work (#386).
+        W_ref = E - num(r, "Q_cmp_loss [W]")
 
     # 1. cycle energy balance: condenser heat = evaporator heat + work on refrigerant
     if not all(math.isfinite(x) for x in (Qc, Qe, W_ref)) or Qc <= 0 or Qe <= 0:

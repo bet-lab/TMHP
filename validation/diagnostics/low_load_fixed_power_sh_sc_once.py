@@ -411,16 +411,9 @@ def _figures(df: pd.DataFrame) -> None:
     apply_style()
     MS = 2.6
 
-    def save(fig, name: str, gutter=None, **margins) -> None:
+    def save(fig, name: str) -> None:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
-        for extra in (0, 2, 4, 6, 8, 12):
-            try:
-                kw = {k: f"{float(v.rstrip('%')) + extra}%" for k, v in margins.items()}
-                finalize(fig, OUT_DIR / name, formats=("svg", "png"), margin=f"{2 + extra}%", gutter=gutter, **kw)
-                break
-            except RuntimeError as exc:
-                if extra == 12:
-                    raise exc
+        finalize(fig, OUT_DIR / name, formats=("svg", "png"))
         plt.close(fig)
         print("wrote", name)
 
@@ -509,7 +502,7 @@ def _figures(df: pd.DataFrame) -> None:
         dm.place_legend(ax, frameon=False, fontsize=dm.fs(-3))
         _panels.append((ax, letter))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "01_fixed_power_cop_vs_plr", gutter="8pt")
+    save(fig, "01_fixed_power_cop_vs_plr")
 
     # -- 02 fixed-power fraction -----------------------------------------
     fig, axes = plt.subplots(1, 3, figsize=dm.figsize("17cm", 0.34))
@@ -532,7 +525,7 @@ def _figures(df: pd.DataFrame) -> None:
         dm.place_legend(ax, frameon=False, fontsize=dm.fs(-3))
         _panels.append((ax, letter))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "02_fixed_power_fraction_vs_plr", gutter="8pt")
+    save(fig, "02_fixed_power_fraction_vs_plr")
 
     # -- 03 low-load summary ---------------------------------------------
     rows = []
@@ -581,10 +574,10 @@ def _figures(df: pd.DataFrame) -> None:
     _panels.append((ax, "b"))
     s.to_csv(OUT_DIR / "fig03_fixed_power_lowload_summary.csv", index=False)
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "03_fixed_power_lowload_summary", gutter="8pt")
+    save(fig, "03_fixed_power_lowload_summary")
 
     # -- 04..08 case comparisons, mode A solid / mode B dashed ------------
-    def case_panels(name: str, quantities: list[tuple[str, str, tuple | None, float | None]], margins: dict) -> None:
+    def case_panels(name: str, quantities: list[tuple[str, str, tuple | None, float | None]]) -> None:
         nq = len(quantities)
         fig, axes = plt.subplots(
             nq,
@@ -624,7 +617,7 @@ def _figures(df: pd.DataFrame) -> None:
                 if i == 0:
                     ax.set_title(cond_title[cond], fontsize=dm.fs(-2.5), loc="left")
                 _panels.append((ax, "abcdefghi"[i * 3 + j]))
-        dm.place_legend(axes[0][0], frameon=False, fontsize=dm.fs(-3), ncol=2)
+        dm.figure_legend(fig, frameon=False, fontsize=dm.fs(-3))
         axes[0][2].text(
             0.03,
             0.04,
@@ -634,12 +627,11 @@ def _figures(df: pd.DataFrame) -> None:
             va="bottom",
         )
         dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-        save(fig, name, **margins)
+        save(fig, name)
 
     case_panels(
         "04_actual_sh_sc_vs_plr",
         [("SH_actual", r"Actual superheat [K]", (0, 12), 2.0), ("SC_actual", r"Actual subcooling [K]", (0, 10), 2.0)],
-        {},
     )
     case_panels(
         "05_approach_vs_plr",
@@ -647,15 +639,13 @@ def _figures(df: pd.DataFrame) -> None:
             (r"dT_ref_evap", r"$\Delta T_{approach,evap}$ [K]", (0, 20), 4.0),
             ("dT_ref_cond", r"$\Delta T_{approach,cond}$ [K]", (0, 20), 4.0),
         ],
-        {},
     )
     case_panels(
         "06_saturation_temperature_vs_plr",
         [("T_evap", r"$T_{evap}$ [°C]", None, None), ("T_cond", r"$T_{cond}$ [°C]", None, None)],
-        {},
     )
-    case_panels("07_pressure_ratio_vs_plr", [("r_p", r"Pressure ratio $r_p$ [-]", None, None)], {})
-    case_panels("08_nstar_vs_plr", [("n_star", r"Relative speed $n^*$ [-]", (0, 1.6), 0.4)], {})
+    case_panels("07_pressure_ratio_vs_plr", [("r_p", r"Pressure ratio $r_p$ [-]", None, None)])
+    case_panels("08_nstar_vs_plr", [("n_star", r"Relative speed $n^*$ [-]", (0, 1.6), 0.4)])
 
     # -- 09 SH/SC COP, one row per mode ----------------------------------
     fig, axes = plt.subplots(
@@ -678,9 +668,9 @@ def _figures(df: pd.DataFrame) -> None:
             ax.set_ylabel(r"System $\mathrm{COP}$ [-]")
             ax.set_title(f"{cond_title[cond]}\n{mlab}", fontsize=dm.fs(-3), loc="left")
             _panels.append((ax, "abcdef"[i * 3 + j]))
-    dm.place_legend(axes[0][0], frameon=False, fontsize=dm.fs(-3), ncol=2)
+    dm.figure_legend(fig, frameon=False, fontsize=dm.fs(-3))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "09_sh_sc_cop_vs_plr", gutter="8pt")
+    save(fig, "09_sh_sc_cop_vs_plr")
 
     # -- 10 / 11 SH-only and SC-only -------------------------------------
     def split_fig(name: str, pairs: list[tuple[float, float]], fixed_txt: str, label_fn) -> None:
@@ -704,7 +694,7 @@ def _figures(df: pd.DataFrame) -> None:
                     )
                 xaxis(ax, label=(i == 1))
                 ax.set_ylabel(r"System $\mathrm{COP}$ [-]")
-                ax.set_title(f"{cond_title[cond]} — {mlab}, {fixed_txt}", fontsize=dm.fs(-3), loc="left")
+                ax.set_title(f"{cond_title[cond]}\n{mlab}, {fixed_txt}", fontsize=dm.fs(-3), loc="left")
                 _panels.append((ax, "abcdef"[i * 3 + j]))
         dm.place_legend(axes[0][0], frameon=False, fontsize=dm.fs(-3))
         dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
@@ -727,10 +717,10 @@ def _figures(df: pd.DataFrame) -> None:
         xaxis(ax)
         ax.set_ylabel(r"System $\mathrm{COP}$ [-]")
         ax.set_title(cond_title[cond], fontsize=dm.fs(-2), loc="left")
-        dm.place_legend(ax, frameon=False, fontsize=dm.fs(-3))
         _panels.append((ax, letter))
+    dm.figure_legend(fig, frameon=False, fontsize=dm.fs(-3))
     dm.label_axes([a for a, _ in _panels], labels=[l for _, l in _panels])
-    save(fig, "12_combined_effect_cop_vs_plr", gutter="8pt")
+    save(fig, "12_combined_effect_cop_vs_plr")
 
 
 def main() -> None:

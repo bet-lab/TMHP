@@ -486,17 +486,17 @@ def find_ref_loop_optimal_operation(
     Parameters
     ----------
     simulator_func : callable
-        Function that takes `[dT_ref_HX, dT_ref_tank]` and returns a perf dict.
+        Function that takes ``[dT_ref_HX, dT_ref_tank]`` and returns a perf dict.
     refrigerant : str
         Refrigerant name.
     load_W : float
         Target heat load [W].
     initial_guess : list[float]
-        Initial guess for `[dT_evap, dT_cond]`.
+        Initial guess for ``[dT_evap, dT_cond]``.
     bounds : list[tuple[float, float]]
-        Bounds for `[dT_evap, dT_cond]`.
+        Bounds for ``[dT_evap, dT_cond]``.
     constraint_funcs : list[callable], optional
-        List of constraint functions. Each takes `perf` and returns a value
+        List of constraint functions. Each takes ``perf`` and returns a value
         that should be 0.
 
     Returns

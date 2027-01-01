@@ -232,7 +232,7 @@ def test_simulink_rejects_unrelated_failures_and_recovery(tmp_path, evidence):
         ("levels", {**record["levels"], "L2": "fail"}),
         ("levels", {**record["levels"], "L3": "pass"}),
         ("path", "fmi2-cs"),
-        ("host", {**record["host"], "version": "R2026b Update 4"}),
+        ("host", {**record["host"], "version": "R2026b Update 5"}),
         ("verdict", None),
         ("max_error", {}),
         ("scenario", "S1"),

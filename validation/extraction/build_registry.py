@@ -116,7 +116,7 @@ DESCRIBED = {
     ),
     "data/ossorio2023/1-s2.0-S1359431123007548-mmc2.xlsx": dict(
         title="Inverter efficiency measurements, supplementary data mmc2",
-        publisher="Applied Thermal Engineering 233, 120725 (CC BY)",
+        publisher="Applied Thermal Engineering 230, 120725 (CC BY)",
         doc_id="doi:10.1016/j.applthermaleng.2023.120725",
         rating="drive efficiency vs output frequency, 15-110 Hz, three inverters",
         used_by="compressor_speed_losses",
@@ -332,7 +332,7 @@ DESCRIBED = {
         url="https://riunet.upv.es/handle/10251/120473",
     ),
     "compressor_maps/papers/ossorio_navarroperis_2023_ate.pdf": dict(
-        title="Testing of variable-speed scroll compressors and their inverters for the development of empirical correlations",
+        title="Testing of variable-speed scroll compressors and their inverters for the evaluation of compact energy consumption models",
         publisher="Applied Thermal Engineering 230, 120725 (CC BY)",
         doc_id="doi:10.1016/j.applthermaleng.2023.120725",
         rating="Table 2 compressor set (A: R290 46 cm3 70 Hz nominal; B: R410A 44.5 cm3 60 Hz; C: Cuevas R134a 54.25 cm3 50 Hz)",

@@ -2,254 +2,268 @@
 ASHPB parity
 ============
 
-See how the ASHPB (air-to-water) units compare with their catalogues: which
-points are not evaluated and why, the error of each unit, how the bias
-changes with the outdoor temperature, and the capacity the model reaches.
-Every result on this page uses the default compressor maps unchanged. Read
-each one with the properties of those maps in
-:ref:`validation-reading-the-residuals`, which also gives the group figures
-of both families.
+With the default inputs and compressor maps, the COP of the ten ASHPB
+(air-to-water) units lies 1.3 % above their catalogues on average, with a mean
+absolute error of 6.5 %. The bias changes sign with the outdoor temperature: low
+where the coil frosts, high in warm air.
 
-**8 ASHPB points are not evaluated, all of them because the model falls
-short of the published duty by more than 1 %** (``capacity_short``); their
-COP belongs to a smaller operating point and is not compared with the
-catalogue's full-load COP. Three run at the 120 rev/s speed ceiling and
-deliver 95 to 98 % of the duty: WH-WXG16 at −15 °C outdoor, at 45, 55 and
-65 °C leaving water. All three meet the published duty with the frost and
-defrost adjustment switched off (:ref:`ashpb-frost`): the mean over frosting
-and defrost needs a larger frost-free duty than the ceiling allows. The other
-five are the Samsung unit at 65 °C leaving water, held at 77 to 88 % of the
-duty by the 65 °C condensing limit of R32
-(``capacity_binding == "condensing_temperature"``). No point stops on the
-discharge-temperature limit; other ASHPB points are evaluated under the
-discharge-temperature control, with wet suction or reduced superheat where
-it acts.
+.. chart:: xy-chart
+    :data: parity-ashpb
+    :name: parity-ashpb-chart
+    :alt: COP bias of the ASHPB points against the outdoor temperature. For all units the mean is −3.1 % at −15 °C, −1.6 % at −7 °C, −2.0 % at 2 °C, +2.2 % at 7 °C and +9.6 % at 25 °C. Without the frost adjustment it is +19.4 % at 2 °C. A switch shows the units with and without injection.
 
-The ASHPB headline by unit, with the compressor each catalogue
-publishes (``compressor_type``, ``injection``; :doc:`/contributing/adding-a-catalogue`).
+    Each dot is one catalogue point. The lines are the means at the outdoor
+    temperatures at which nearly all units are rated. The dashed line is the same
+    points without the frost and defrost adjustment.
+
+- **Low where the frost and defrost adjustment applies**
+  (:ref:`ashpb-frost`). Without the adjustment the same rows run high.
+- **High in warm air.** The outdoor coil is wet
+  (:ref:`ashpb-wet-outdoor-coil`), and every row is run at the default relative
+  humidity of 0.84, since the catalogues state none. At +25 °C that air holds
+  three times the water it holds at +7 °C, and the latent heat it gives up on the
+  coil raises the evaporating temperature and the COP.
+- **The machines with injection run lower than the others in the cold**: −9.8 %
+  against −0.9 % at −15 °C. The single-stage cycle does not represent the
+  injection.
+
+Read each result with the properties of the compressor maps in
+:ref:`validation-reading-the-residuals`.
+
+.. dropdown:: The bias in figures, and what the adjustment follows
+
+    The bias is +5.8 % over the 63 points at +7 °C outdoor and above, where the
+    coil does not frost, −2.0 % at +2 °C, −1.6 % at −7 °C and −2.8 % below
+    −7 °C. The machines without injection run +7.5 % frost-free, −1.6 % at
+    +2 °C, +0.4 % at −7 °C and −0.9 % below −7 °C. The machines with injection
+    run +2.9 %, −2.5 %, −5.7 % and −7.1 % in the same four groups. The frost-free
+    figure is +2.2 % at +7 °C but +9.6 % over the 27 points at +25 °C and +20.4 %
+    over the three at +16 °C.
+
+    The adjustment is evaluated at the evaporating temperature of each operating
+    point (:ref:`the coil temperature <ashp-frost-coil>`), which follows the load
+    on the coil. These catalogues are rated at or near full load, so what the load
+    changes shows in the part-load trajectory of :doc:`part-load` and
+    :doc:`compressor-maps`.
+
+
+Points that are not evaluated
+=============================
+
+**8 ASHPB points are not evaluated, all of them because the model falls short of
+the published duty by more than 1 %** (``capacity_short``):
+
+- Three run at the 120 rev/s speed ceiling and deliver 96 to 98 % of the duty:
+  WH-WXG16 at −15 °C outdoor, at 45, 55 and 65 °C leaving water. All three meet
+  the published duty with the frost and defrost adjustment switched off: the mean
+  over frosting and defrost needs a larger frost-free duty than the ceiling
+  allows.
+- The other five are the Samsung unit at 65 °C leaving water, held at 77 to 88 %
+  of the duty by the 65 °C condensing limit of R32
+  (``capacity_binding == "condensing_temperature"``).
+
+No point stops on the discharge-temperature limit; other ASHPB points are
+evaluated under the discharge-temperature control, with wet suction or reduced
+superheat where it acts.
+
+
+Each unit
+=========
+
+The ASHPB headline by unit, with the compressor each catalogue publishes
+(``compressor_type``, ``injection``; :doc:`/contributing/adding-a-catalogue`).
 Every unit runs on the same maps:
 
 .. list-table::
     :header-rows: 1
-    :widths: 28 11 12 13 12 12 12
+    :widths: 28 12 12 12 11 12 13
 
     * - Unit
-      - Refrigerant
-      - Compressor
-      - Injection
       - COP MAPE
       - Bias
       - Evaluated
+      - Refrigerant
+      - Compressor
+      - Injection
     * - WH-MXC09J3E8
-      - R32
-      - rotary
-      - none
       - 6.7 %
       - −5.1 %
       - 15 / 15
-    * - WH-MXC12J9E8
       - R32
       - rotary
       - none
+    * - WH-MXC12J9E8
       - 5.3 %
       - +2.0 %
       - 15 / 15
-    * - WH-MXC16J9E8
       - R32
       - rotary
       - none
+    * - WH-MXC16J9E8
       - 12.7 %
       - +12.7 %
       - 15 / 15
-    * - WH-UQ09HE8
-      - R410A
+      - R32
       - rotary
       - none
+    * - WH-UQ09HE8
       - 3.9 %
       - −2.9 %
       - 15 / 15
-    * - WH-UQ12HE8
       - R410A
       - rotary
       - none
+    * - WH-UQ12HE8
       - 4.5 %
       - +1.4 %
       - 15 / 15
-    * - WH-UQ16HE8
       - R410A
       - rotary
       - none
+    * - WH-UQ16HE8
       - 8.9 %
       - +7.3 %
       - 18 / 18
+      - R410A
+      - rotary
+      - none
     * - WH-WXG09ME8
-      - R290
-      - scroll
-      - vapor
       - 9.4 %
       - −5.5 %
       - 15 / 15
-    * - WH-WXG12ME8
       - R290
       - scroll
       - vapor
+    * - WH-WXG12ME8
       - 4.1 %
       - −1.9 %
       - 15 / 15
-    * - WH-WXG16ME8
       - R290
       - scroll
       - vapor
+    * - WH-WXG16ME8
       - 5.1 %
       - +4.9 %
       - 12 / 15
-    * - Samsung EHS Mono HT Quiet R32 14 kW
-      - R32
+      - R290
       - scroll
-      - flash
+      - vapor
+    * - Samsung EHS Mono HT Quiet R32 14 kW
       - 3.1 %
       - −1.3 %
       - 10 / 15
+      - R32
+      - scroll
+      - flash
 
 No validation machine has a scroll without injection, the compressor the
 maps describe: the four scrolls of the set have vapour or flash injection,
 which the single-stage cycle does not represent, and the six others are
 rotaries.
 
-The biases are stated here, not corrected. **ASHPB carries the same frost
-and defrost adjustment as ASHP (air-to-air) and runs lowest where it applies**
-(:ref:`ashpb-frost`):
-the bias is +5.8 % over the 63 points at +7 °C outdoor and above, where the
-coil does not frost, −2.0 % at +2 °C, −1.6 % at −7 °C and −2.8 % below
-−7 °C. Without the adjustment the same rows run +19.4 % at +2 °C, +15.5 % at
-−7 °C and +11.0 % below. The machines without injection run +7.5 %
-frost-free, −1.6 % at +2 °C, +0.4 % at −7 °C and −0.9 % below −7 °C. The
-machines with injection run +2.9 %, −2.5 %, −5.7 % and −7.1 % in the same
-four groups. **The warm rows run
-high.** The frost-free figure is +2.2 % at +7 °C but +9.6 % over the 27
-points at +25 °C and +20.4 % over the three at +16 °C. The outdoor coil
-is wet (:ref:`ashpb-wet-outdoor-coil`), and the
-harness gives no outdoor humidity, so every row is run at the default relative
-humidity of 0.84. At +25 °C that air holds three times the water it holds at
-+7 °C, and the latent heat it gives up on the coil raises the evaporating
-temperature and the COP; the catalogues do not state the humidity of these
-rows. The adjustment is
-evaluated at the evaporating temperature of each operating point
-(:ref:`the coil temperature <ashp-frost-coil>`), which follows the
-load on the coil; these catalogues are rated at or near full load, so what
-the load changes shows in the part-load trajectory of :doc:`part-load` and
-:doc:`compressor-maps`.
-
-**The one ASHPB outlier turns out to be the same story as the Fujitsu
-offset** (:ref:`ASHP parity <validation-ashp-offset>`). The 16 kW R32
-unit runs +12.7 % optimistic where the set runs +1.3 % (its 9 and 12 kW
-siblings −5.1 and +2.0 %). Neither of its published inputs explains it:
-substituting its 12 kW sibling's rated air flow moves the bias by 1.3 points,
-and replacing its published displacement with the library default by
-1.8 points (all 15 points evaluated in each run).
-What explains it is the catalogue itself. At every one of the fifteen
-conditions, the 16 kW machine's *published* COP is 7.1 to 21.6 % below the
-9 kW machine's from the same product line:
-
-.. list-table::
-    :header-rows: 1
-    :widths: 26 18 18 18 20
-
-    * - Condition
-      - 9 kW
-      - 12 kW
-      - 16 kW
-      - 16 kW / 9 kW
-    * - −7 °C / 45 °C
-      - 2.54
-      - 2.39
-      - 2.04
-      - 0.80
-    * - +2 °C / 55 °C
-      - 2.54
-      - 2.42
-      - 2.07
-      - 0.81
-    * - +25 °C / 45 °C
-      - 5.99
-      - 5.71
-      - 5.00
-      - 0.83
-
-Efficiency is not constant per kilowatt as you go up a product line, and a rule
-written per kilowatt cannot know that. The model treats the three units as
-near-identical machines at different sizes, which is what the rules say; the
-manufacturer's own data says the largest is 15 % worse on average over the
-fifteen conditions. The residual is that gap.
-
-This is the Fujitsu finding again, at smaller scale and within a single
-manufacturer's range. **The limitation is therefore not one unusual product
-line but capacity-normalised scaling itself.** The defaults
-describe a typical machine of a given size; they do not know that a
+**One unit stands out, and its catalogue explains it.** The 16 kW R32 unit runs
++12.7 % optimistic where the set runs +1.3 % (its 9 and 12 kW siblings −5.1 and
++2.0 %). At every one of the fifteen conditions, the 16 kW machine's *published*
+COP is 7.1 to 21.6 % below the 9 kW machine's from the same product line. The
+model treats the three units as near-identical machines at different sizes,
+which is what a rule per kilowatt says. **The limitation is therefore the
+scaling with capacity itself**, and the Fujitsu offset has the same cause
+(:ref:`ASHP parity <validation-ashp-offset>`): the defaults do not know that a
 manufacturer's 16 kW model is built to a different cost target than its 9 kW
 model.
 
-**The Samsung high-temperature unit is outside the model boundary.** Its
-catalogue names a scroll compressor with flash injection, which the
-single-stage cycle does not model, and it publishes no displacement. Its five
-points at 65 °C leaving water are not evaluated: the 65 °C condensing limit
-of R32 holds them at 77 to 88 % of the published duty. It is reported in the
-injection stratum of the :ref:`group figures <validation-group-headlines>`,
-stated rather than corrected for.
+.. dropdown:: The published COP of the three sizes
 
+    The manufacturer's own data says the largest is 15 % worse on average over the
+    fifteen conditions. Three of them, against the 9 kW machine's from the same
+    product line:
+
+    .. list-table::
+        :header-rows: 1
+        :widths: 26 18 18 18 20
+
+        * - Condition
+          - 9 kW
+          - 12 kW
+          - 16 kW
+          - 16 kW / 9 kW
+        * - −7 °C / 45 °C
+          - 2.54
+          - 2.39
+          - 2.04
+          - 0.80
+        * - +2 °C / 55 °C
+          - 2.54
+          - 2.42
+          - 2.07
+          - 0.81
+        * - +25 °C / 45 °C
+          - 5.99
+          - 5.71
+          - 5.00
+          - 0.83
+
+    Neither published input of the 16 kW unit explains its bias: substituting its
+    12 kW sibling's rated airflow moves the bias by 1.3 points, and replacing its
+    published displacement with the library default by 1.8 points (all 15 points
+    evaluated in each run).
+
+**The Samsung high-temperature unit is outside the model boundary.** Its
+catalogue names a scroll compressor with flash injection, which the single-stage
+cycle does not model, and it publishes no displacement. It is reported in the
+injection row of the :ref:`group figures <validation-group-headlines>`, stated
+rather than corrected for.
+
+
+.. _capacity-ashpb:
 
 Capacity
 ========
 
-The capacity ratio is the duty the model delivers at the catalogue request
-divided by the published duty. The capacity score includes short points.
-A point that falls more than 1 % short contributes to the capacity score and
-is excluded from the COP score.
-Capacity scores are grouped by catalogue status and model class. In
-``summary.csv``, the ``class_`` columns describe
-the model class and status of the catalogue on that row. In ``manifest.json``,
-``capacity_by_status_and_model_class`` uses the status keys ``adopted``
-(scored) and ``hold`` (shown but not scored) for the groups present in the
-results.
-
-.. list-table::
-    :header-rows: 1
-
-    * - Model class
-      - Scope
-      - Short points
-      - Mean ratio
-      - Minimum ratio
-      - Ceilings (mean headroom)
-      - Lower bounds
-      - No estimate
-    * - ASHPB
-      - Scored
-      - 8 / 153
-      - 99.38 %
-      - 77.04 %
-      - 60 (125.66 %)
-      - 92 (150 %)
-      - 1
-
+Averaged over all points, the units deliver 99.38 % of the published duty.
 Compressor speed binds three of the ASHPB points, and the condensing
-temperature limit binds five. Probe headroom is the probed duty divided by
-the published duty. For
-ASHPB, the probe requests 1.5 times the published duty at the same outdoor
-temperature, entering water temperature and water flow. The multiplier
-allows the probe to reach limits above the published duty with a bounded
-overload request. Meeting the overload within the relative validation tolerance of
-10⁻⁶ establishes a lower bound at the requested multiplier (150 % headroom).
-A smaller return beyond that tolerance gives a ceiling.
-If the probe returns a lower duty than the ordinary solve within the same
-tolerance, the probe records the duty from the ordinary solve. A larger drop
-or a failed probe leaves the estimate missing.
+temperature limit binds five.
 
-Among scored ASHPB points, COP MAPE and bias were 6.3 % and +1.1 %
-without discharge control (129 points), 8.0 % and +0.6 % with reduced
-superheat (3 points), and 8.5 % and +3.3 % with wet suction (13 points).
-Scored points with a missing control flag, or with control active and
-missing suction quality, are counted in the ``unknown`` stratum.
+.. dropdown:: Capacity scores and the probe for the maximum
+
+    :ref:`How capacity is scored <validation-capacity-ratio>` defines the ratio and
+    the columns.
+
+    .. list-table::
+        :header-rows: 1
+
+        * - Model class
+          - Scope
+          - Short points
+          - Mean ratio
+          - Minimum ratio
+          - Ceilings (mean headroom)
+          - Lower bounds
+          - No estimate
+        * - ASHPB
+          - Scored
+          - 8 / 153
+          - 99.38 %
+          - 77.04 %
+          - 60 (125.66 %)
+          - 92 (150 %)
+          - 1
+
+    For the headroom, the probe requests 1.5 times the published duty at the
+    same outdoor temperature, entering water temperature and water flow. The
+    multiplier allows the probe to reach limits above the published duty with a
+    bounded overload request. Meeting the overload within the relative
+    validation tolerance of 10⁻⁶ establishes a lower bound at the requested
+    multiplier (150 % headroom). A smaller return beyond that tolerance gives a
+    ceiling. If the probe returns a lower duty than the ordinary solve within
+    the same tolerance, the probe records the duty from the ordinary solve. A
+    larger drop or a failed probe leaves the estimate missing.
+
+    Among scored ASHPB points, COP MAPE and bias are 6.3 % and +1.1 %
+    without discharge control (129 points), 8.0 % and +0.6 % with reduced
+    superheat (3 points), and 8.5 % and +3.3 % with wet suction (13 points).
+    Scored points with a missing control flag, or with control active and
+    missing suction quality, are counted in the ``unknown`` stratum.
 
 
 Citations

@@ -257,8 +257,10 @@ def sweep_fixed_temperatures(
     return rows
 
 
-def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dict]:
-    """The fixed-temperature sweep with the entering water held (:data:`ENTERING_WATER_CONDITION`).
+def sweep_entering_water(
+    fractions: tuple[float, ...] | None = None, condition: tuple[float, float] = ENTERING_WATER_CONDITION
+) -> list[dict]:
+    """The fixed-temperature sweep with the entering water held: outdoor air and entering water of ``condition``.
 
     The model's own boundary: ``analyze_steady`` takes the water entering the
     condenser, so no iteration is needed. The leaving water then follows the
@@ -267,7 +269,7 @@ def sweep_entering_water(fractions: tuple[float, ...] | None = None) -> list[dic
     :func:`sweep_fixed_temperatures`, with ``lwt_C`` the resulting leaving water.
     """
     model = _model()
-    t_outdoor, t_entering = ENTERING_WATER_CONDITION
+    t_outdoor, t_entering = condition
 
     def solve(q_request: float) -> dict:
         with warnings.catch_warnings():

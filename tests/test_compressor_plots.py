@@ -19,6 +19,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
+from matplotlib.contour import QuadContourSet
 from matplotlib.markers import MarkerStyle
 
 from tmhp import AirSourceHeatPumpBoiler
@@ -60,13 +61,18 @@ def _close_figures():
 
 
 def _map_axes(fig):
-    """The map panels of a map figure in row-major order (the colour bars left out)."""
-    return [ax for ax in fig.axes if not hasattr(ax, "_colorbar")]
+    """The map panels of a map figure in row-major order (the colour bars are insets of them)."""
+    return list(fig.axes)
 
 
 def _bar_axes(fig):
     """The colour-bar axes of a figure, top row first."""
-    return [ax for ax in fig.axes if hasattr(ax, "_colorbar")]
+    return [inset for ax in fig.axes for inset in ax.child_axes if hasattr(inset, "_colorbar")]
+
+
+def _row_headings(fig):
+    """The headings of the map rows, top row first."""
+    return [t for ax in fig.axes for t in ax.texts if t.get_gid() == "row-heading"]
 
 
 def _shown(labels):
@@ -264,7 +270,7 @@ def test_model_method_draws_its_own_maps_against_the_defaults_or_another_model()
     fig = default_model.plot_compressor_map(T_evap_C=(0.0,), resolution=(20, 20))
     top, bottom = (_titles(ax) for ax in _map_axes(fig))
     assert top == bottom
-    assert [ax.get_figure(root=False).get_suptitle() for ax in _map_axes(fig)] == ["Default maps", "This model"]
+    assert [t.get_text() for t in _row_headings(fig)] == ["Default maps", "This model"]
 
     fig = scaled_model.plot_compressor_map(before=default_model, T_evap_C=(0.0,), resolution=(20, 20))
     top_scaled, bottom_scaled = (_titles(ax) for ax in _map_axes(fig))
@@ -303,11 +309,18 @@ def test_figures_are_drawn_in_the_scientific_preset_and_leave_the_callers_style_
 
 
 def test_map_rows_stand_apart_and_every_panel_has_its_own_tick_labels():
-    """Map rows are separate blocks under their own titles; no panel shares an axis or lacks tick labels."""
+    """Map rows are blocks of one size under their own headings; no panel shares an axis or lacks tick labels."""
     figs = _three_figures()
-    rows = [ax.get_figure(root=False) for ax in _map_axes(figs["map"])]
-    assert [r.get_suptitle() for r in dict.fromkeys(rows)] == ["Default maps", "Calibrated"]
+    figs["map"].canvas.draw()
     top, bottom = _map_axes(figs["map"])[:3], _map_axes(figs["map"])[3:]
+    heights = [ax.get_window_extent().height for ax in top + bottom]
+    assert heights == pytest.approx([heights[0]] * 6)
+    headings = _row_headings(figs["map"])
+    assert [t.get_text() for t in headings] == ["Default maps", "Calibrated"]
+    # each heading stands over its own row, the second one below the axis names of the first row
+    for heading, row in zip(headings, (top, bottom), strict=True):
+        assert heading.get_window_extent().y0 > max(ax._right_title.get_window_extent().y1 for ax in row)
+    assert headings[1].get_window_extent().y1 < min(ax.xaxis.label.get_window_extent().y0 for ax in top)
     gap = min(ax.get_window_extent().y0 for ax in top) - max(ax.get_window_extent().y1 for ax in bottom)
     # the gap holds the top row's x tick labels and axis name and the bottom row's titles
     assert gap > 3 * top[0].xaxis.label.get_fontsize()
@@ -322,10 +335,39 @@ def test_map_rows_stand_apart_and_every_panel_has_its_own_tick_labels():
 
 
 def test_figures_pass_the_dartwork_mpl_figure_check():
-    """dartwork-mpl finds nothing to warn about: no overflow, clipping, overlap or unreadable text."""
+    """dartwork-mpl finds nothing to warn about: no overflow, clipping, overlap or unreadable text.
+
+    One finding is set aside: the map draws efficiency in Matplotlib's 'Blues', which is chosen (#258)."""
     for name, fig in _three_figures().items():
-        warnings = [w for w in dm.validate_figure(fig, quiet=True) if w.severity.name == "WARNING"]
-        assert warnings == [], name
+        found = dm.check(fig)
+        assert not found.skipped, f"{name}: {found.report()}"
+        rest = [f for f in found.items if not (f.rule == "MATPLOTLIB_COLORMAP" and "'Blues'" in f.message)]
+        assert not rest, f"{name}: {found.report()}"
+
+
+def test_contour_lines_break_only_at_their_numbers():
+    """Every end of a white contour line lies on the panel edge or beside a number: a number left out leaves no gap."""
+    fig = _three_figures()["map"]
+    fig.canvas.draw()
+    ends = 0
+    for ax in _map_axes(fig):
+        panel = ax.get_window_extent()
+        numbers = [t.get_window_extent() for t in ax.texts if t.get_gid() != "row-heading"]
+        assert numbers
+        lines = [c for c in ax.collections if isinstance(c, QuadContourSet) and not c.filled and len(c.levels) > 1]
+        assert len(lines) == 1
+        # one colour value per number: the numbers left out took theirs with them
+        assert len(lines[0].labelCValues) == len(lines[0].labelTexts)
+        for path in lines[0].get_paths():
+            for piece in path.to_polygons(closed_only=False):
+                if np.array_equal(piece[0], piece[-1]):
+                    continue  # a closed line
+                for x, y in ax.transData.transform(piece[[0, -1]]):
+                    at_edge = min(x - panel.x0, panel.x1 - x, y - panel.y0, panel.y1 - y) < 1.0
+                    # the gap reaches 5 px past the number on either side (Matplotlib's inline_spacing)
+                    assert at_edge or any(n.padded(7.0).contains(x, y) for n in numbers), (ax.get_title("left"), x, y)
+                    ends += not at_edge
+    assert ends  # some lines do break for a number
 
 
 def test_map_colour_bars_have_no_triangles_and_show_only_their_two_end_values():
@@ -427,7 +469,7 @@ def test_tick_labels_carry_only_the_decimals_their_interval_needs():
     assert _shown(_bar_axes(figs["map"])[0].get_yticklabels()) == ["30", "85"]
     defaults = plot_compressor_map(None, None, T_evap_C=(0.0,), resolution=(40, 30))
     defaults.canvas.draw()
-    line_labels = [t.get_text() for t in _map_axes(defaults)[0].texts]
+    line_labels = [t.get_text() for t in _map_axes(defaults)[0].texts if t.get_gid() != "row-heading"]
     assert line_labels and all(t.isdigit() and int(t) % 10 == 0 for t in line_labels)
     figs["stages"].canvas.draw()
     assert _shown(figs["stages"].axes[0].get_yticklabels()) == ["0", "2", "4", "6", "8", "10", "12", "14", "16"]
@@ -492,10 +534,9 @@ def test_legend_markers_are_drawn_at_the_size_of_the_markers_they_name():
 def test_row_headings_outrank_panel_titles_and_no_figure_has_a_title_by_default():
     """The row heading is larger than the panel titles; none of the three figures has a figure title unless asked."""
     figs = _three_figures()
-    for ax in _map_axes(figs["map"]):
-        heading = ax.get_figure(root=False)._suptitle
-        panel_title = ax._left_title
-        assert heading.get_fontsize() > panel_title.get_fontsize()
+    panel_titles = [ax._left_title.get_fontsize() for ax in _map_axes(figs["map"])]
+    for heading in _row_headings(figs["map"]):
+        assert heading.get_fontsize() > max(panel_titles)
     figs_no_title = {
         "map": plot_compressor_map(None, None, resolution=(20, 20)),
         "stages": plot_calibration_stages(_stage_list()),
@@ -517,7 +558,8 @@ def test_symbols_and_colour_bar_label_are_drawn_in_the_figures_own_font():
         prop = text.get_fontproperties()
         *_, glyphs, _rects = parser.parse(text.get_text().splitlines()[-1], dpi=72, prop=prop)
         assert {str(g[0].fname) for g in glyphs} == {str(font_manager.findfont(prop))}
-    bars = [ax for ax in fig.axes if hasattr(ax, "_colorbar")]
+    bars = _bar_axes(fig)
+    assert len(bars) == 2
     for cax in bars:
         assert cax.get_ylabel() == "Overall efficiency (%)"
         assert cax.yaxis.label.get_rotation() == 90.0

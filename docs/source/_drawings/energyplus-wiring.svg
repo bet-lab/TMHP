@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 784 326">
+  <path class="dw-flow is-water" d="M38 2V22"/>
+  <path class="dw-head is-water" d="M38 29L33 20H43Z"/>
+  <text class="dw-small" x="52" y="18">loop water in</text>
+  <path class="dw-flow is-water" d="M38 148V168"/>
+  <path class="dw-head is-water" d="M38 177L33 168H43Z"/>
+  <text class="dw-small" x="52" y="171">loop water out</text>
+
+  <rect class="dw-box" x="1" y="30" width="228" height="118" rx="4"/>
+  <text class="dw-code dw-strong" x="15" y="53">PlantComponent:UserDefined</text>
+  <text class="dw-code" x="15" y="81">ASHPB_UserDefined</text>
+  <text class="dw-small" x="215" y="81" text-anchor="end">name</text>
+  <text class="dw-code" x="15" y="107">TMHP Init</text>
+  <text class="dw-small" x="215" y="107" text-anchor="end">initialization</text>
+  <text class="dw-code" x="15" y="133">TMHP Sim</text>
+  <text class="dw-small" x="215" y="133" text-anchor="end">simulation</text>
+
+  <path class="dw-line" d="M229 103H248V77H267"/>
+  <path class="dw-line" d="M229 129H248V191H267"/>
+
+  <rect class="dw-box" x="267" y="30" width="212" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="281" y="53">PythonPlugin:Instance</text>
+  <text class="dw-code" x="281" y="81">TMHP Init</text>
+  <text class="dw-small" x="465" y="81" text-anchor="end">name</text>
+  <text class="dw-code" x="281" y="107">TmhpPlantInit</text>
+  <text class="dw-small" x="465" y="107" text-anchor="end">class</text>
+
+  <rect class="dw-box" x="267" y="144" width="212" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="281" y="167">PythonPlugin:Instance</text>
+  <text class="dw-code" x="281" y="195">TMHP Sim</text>
+  <text class="dw-small" x="465" y="195" text-anchor="end">name</text>
+  <text class="dw-code" x="281" y="221">TmhpPlantSurrogate</text>
+  <text class="dw-small" x="465" y="221" text-anchor="end">class</text>
+
+  <path class="dw-flow is-power" d="M479 217H497V191H509"/>
+  <path class="dw-head is-power" d="M517 191L508 186V196Z"/>
+  <rect class="dw-box" x="518" y="144" width="240" height="66" rx="4"/>
+  <text class="dw-code dw-strong" x="532" y="167">PythonPlugin:Variables</text>
+  <text class="dw-code" x="532" y="195">tmhp_E_cmp_J</text>
+  <text class="dw-small" x="744" y="195" text-anchor="end">global</text>
+
+  <path class="dw-line" d="M758 191H776V279H758"/>
+  <rect class="dw-box" x="518" y="232" width="240" height="92" rx="4"/>
+  <text class="dw-code dw-strong" x="532" y="255">PythonPlugin:OutputVariable</text>
+  <text class="dw-code" x="532" y="283">tmhp_E_cmp_J</text>
+  <text class="dw-small" x="744" y="283" text-anchor="end">global</text>
+  <text class="dw-code" x="532" y="309">Metered</text>
+  <text class="dw-small" x="744" y="309" text-anchor="end">type</text>
+
+  <path class="dw-flow is-power" d="M518 305H497"/>
+  <path class="dw-head is-power" d="M488 305L497 300V310Z"/>
+  <text class="dw-code" x="480" y="303" text-anchor="end">Electricity:Facility</text>
+  <text class="dw-small" x="480" y="320" text-anchor="end">meter</text>
+
+  <rect class="dw-box" x="1" y="232" width="228" height="66" rx="4"/>
+  <text class="dw-code dw-strong" x="15" y="255">PythonPlugin:SearchPaths</text>
+  <text class="dw-code" x="15" y="283">site-packages</text>
+  <text class="dw-small" x="215" y="283" text-anchor="end">with TMHP</text>
+
+  <circle class="dw-head is-ink" cx="229" cy="103" r="3.5"/>
+  <circle class="dw-head is-ink" cx="267" cy="77" r="3.5"/>
+  <circle class="dw-head is-ink" cx="229" cy="129" r="3.5"/>
+  <circle class="dw-head is-ink" cx="267" cy="191" r="3.5"/>
+  <circle class="dw-head is-ink" cx="758" cy="191" r="3.5"/>
+  <circle class="dw-head is-ink" cx="758" cy="279" r="3.5"/>
+</svg>

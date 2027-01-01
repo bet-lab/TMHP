@@ -1,6 +1,6 @@
 {
   "version": "ossorio-r290-2026-11-30",
-  "source": "Ossorio R. (2023) PhD thesis, Universitat Politecnica de Valencia, Appendix 1 (PDF pp. 244-252); same tests as Compressor A in Ossorio & Navarro-Peris (2023) Appl. Therm. Eng. 230:120725",
+  "source": "Ossorio Santiago R. J. (2024) Modelling of Heat Pumps Working with Variable-Speed Compressors, PhD thesis, Universitat Politecnica de Valencia, doi:10.4995/Thesis/10251/203104, Appendix 1 (PDF pp. 244-252); same tests as Compressor A in Ossorio & Navarro-Peris (2023) Appl. Therm. Eng. 230:120725",
   "compressor": "46 cm3/rev R290 scroll, superheat about 10 K, 30-110 rev/s",
   "power_basis": "compressor + inverter input (no separate inverter model, #217)",
   "form": "eta_v, f_loss = c . [1, PR, PR^2, N, N^2, PR N (, T_e)]; eta_ov = c . [1, l, l^2, l^3, N, N^2, l N, T_e], l = ln PR; N the speed in rev/s, T_e the evaporating saturation temperature in C; eta_v and eta_ov have T_e, f_loss not",

@@ -146,7 +146,7 @@ def main() -> None:
     )
 
     out = static_path("refrigerant_compare_ph.svg").with_suffix("")
-    finalize(fig, out, margin="3%")
+    finalize(fig, out)
     plt.close(fig)
     record_figure(
         "refrigerant_compare_ph",

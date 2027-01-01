@@ -23,13 +23,44 @@ the repository:
    python -m pip install "git+https://github.com/bet-lab/TMHP.git"
    python -c "from tmhp import AirSourceHeatPumpBoiler"
 
-TMHP declares ``dartwork-mpl>=0.7.1,<0.8`` so pip selects a release that
-supports both compressor plots and Mollier diagrams. To build or run the
-FMUs, add the ``integrations`` extra:
+The compressor plots and Mollier diagrams are drawn with dartwork-mpl, which
+pip installs with TMHP. To build or run the FMUs, add the ``integrations``
+extra:
 
 .. code-block:: bash
 
    python -m pip install "tmhp[integrations] @ git+https://github.com/bet-lab/TMHP.git"
+
+Fix or update the version
+=========================
+
+The commands above install the current main branch. To keep one version for a
+study, name its tag or a commit after an ``@``:
+
+.. code-block:: bash
+
+   python -m pip install "git+https://github.com/bet-lab/TMHP.git@v0.1.0"
+
+pip does not replace an installed copy that has the same version number, not
+even with ``--upgrade``. All commits before ``v0.1.0`` have the number 0.1.0,
+and all commits between two later tags share one. Where a copy is already
+installed, replace it with the command below. Without the ``@v0.1.0`` it
+updates a copy of the main branch.
+
+.. code-block:: bash
+
+   python -m pip install --force-reinstall --no-deps "git+https://github.com/bet-lab/TMHP.git@v0.1.0"
+
+If the new version needs other packages, run ``python -m pip uninstall tmhp``
+and install it again. Do not leave out ``--no-deps`` instead: pip would then
+update every package TMHP needs, and another CoolProp changes results.
+
+``python -m pip freeze`` prints the commit of the installed copy. With your
+results, give the version if you installed a tag and this commit otherwise:
+any version can change results, and the
+`changelog <https://github.com/bet-lab/TMHP/blob/main/CHANGELOG.md>`_ names
+each change. The README lists the
+`paper to cite <https://github.com/bet-lab/TMHP#cite>`_.
 
 Clone and install
 =================

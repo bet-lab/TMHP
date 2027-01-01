@@ -1,0 +1,9 @@
+{
+"inputs": "b356ff4839aeefb9",
+"x": {"name":"Displacement per kilowatt","unit":"cm³/rev","domain":[0,8],"ticks":[0,1,2,3,4,5,6,7,8]},
+"left": 80,
+"right": 112,
+"keys": [{"mark":"fill","role":"ink","label":"Catalogue compressors, smallest to largest"},{"mark":"tick","role":"ink","label":"Default"}],
+"rows": [{"name":"R32","text":"3.01 cm³/rev","marks":[{"at":3.013,"kind":"tick"}],"segments":[{"from":2.971,"to":3.183,"role":"ink"}]},{"name":"R410A","text":"3.33 cm³/rev","marks":[{"at":3.326,"kind":"tick"}],"segments":[{"from":3.121,"to":3.417,"role":"ink"}]},{"name":"R290","text":"5.62 cm³/rev","marks":[{"at":5.623,"kind":"tick"}]},{"name":"R134a","text":"7.31 cm³/rev","marks":[{"at":7.313,"kind":"tick"}]}],
+"table": {"title":"Displacement per kilowatt of rated capacity [cm³/rev]","columns":["Refrigerant","Default","Compressors","Smallest","Largest"],"digits":[0,2,0,2,2],"rows":[["R32",3.01,23,2.97,3.18],["R410A",3.33,18,3.12,3.42],["R290",5.62,0,null,null],["R134a",7.31,0,null,null]]}
+}

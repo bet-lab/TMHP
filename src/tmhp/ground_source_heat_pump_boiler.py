@@ -64,6 +64,7 @@ from ._boiler_results import (
     step_request,
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
+from ._model_lock import serialized, state_between_solves
 from ._source_boiler import (
     BOREHOLE_DEPTH_DEFAULT_M,
     approach_bracket,
@@ -390,6 +391,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
     # Solar scenarios install their own subsystem after this constructor runs,
     # outside _subsystems. They declare the tank restriction on the class.
     _REQUIRES_LUMPED_TANK = False
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,
@@ -987,10 +991,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             warning is issued when it is above ``T_tank_w_upper_bound`` or not above ``T_tank_w_in``.
         T_tank_w_in [°C]
             Mains water temperature: the make-up water entering the tank and the cold side of the mixing valve. It
-            is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``. With a schedule,
-            the lumped tank's rows still report this value as ``T_tank_w_in [°C]`` and compute their
-            ``T_mix_w_out [°C]`` with it; a multi-node tank's rows use the schedule in both. ``analyze_steady``
-            draws no water and only reports it.
+            is the value a dynamic run uses when ``analyze_dynamic`` gets no ``T_sup_w_schedule``; with a schedule
+            every step takes the schedule's, and reports it as ``T_tank_w_in [°C]`` unless a subsystem warms the
+            water on its way to the tank. ``analyze_steady`` draws no water and only reports it.
         Heat-pump schedule
         ------------------
         hp_on_schedule
@@ -2069,7 +2072,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         return self._calc_tank_flow_context(
             dV_mix_w_out=ctx.dV_mix_w_out,
             T_tank_w_K=T_tank_w_K,
-            T_tank_w_in_K=self.T_tank_w_in_K,
+            T_tank_w_in_K=ctx.T_sup_w_K,
             T_mix_w_out_K=self.T_mix_w_out_K,
         )
 
@@ -2404,7 +2407,9 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         r["hp_is_on"] = ctrl.is_on
 
         Q_tank_loss = self.UA_tank_wall * (T_solved_K - self.T_sur_K)
-        mix = calc_mixing_valve_temp(T_solved_K, self.T_tank_w_in_K, self.T_mix_w_out_K)
+        # The mains water of this step (T_sup_w_schedule, or the constructor's T_tank_w_in), as the tank was solved.
+        r["T_tank_w_in [°C]"] = cu.K2C(ctx.T_sup_w_K)
+        mix = calc_mixing_valve_temp(T_solved_K, ctx.T_sup_w_K, self.T_mix_w_out_K)
         T_mix_K = mix["T_mix_w_out_K"]
         r["T_mix_w_out [°C]"] = cu.K2C(T_mix_K)
 
@@ -3291,6 +3296,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         """
         self.T_bhe_f_out_K = self.Ts_K
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,
@@ -3328,10 +3334,14 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             DHW volumetric flow per step [m³/s]; one value per step.
         T0_schedule : array-like
             Outdoor temperature per step [°C]; one value per step.
-        I_DN_schedule, I_dH_schedule, T_sup_w_schedule, T_sur_schedule : array-like | None
-            Optional per-step irradiance [W/m²], mains temperature [°C] and
-            surroundings temperature [°C]; the defaults are zero irradiance
-            and the model's own mains and surroundings temperatures.
+        I_DN_schedule : array-like | None
+            Direct-normal irradiance per step [W/m²]; the default is zero.
+        I_dH_schedule : array-like | None
+            Diffuse-horizontal irradiance per step [W/m²]; the default is zero.
+        T_sup_w_schedule : array-like | None
+            Mains water temperature per step [°C]; the default is the model's own.
+        T_sur_schedule : array-like | None
+            Temperature around the tank per step [°C]; the default is the model's own.
         tank_level_init : float
             Initial tank water fraction [-]; at least ``TANK_LEVEL_MIN`` when
             the tank level varies.
@@ -3358,10 +3368,8 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         tN = len(time)
         T0_schedule = np.array(T0_schedule)
 
-        if I_DN_schedule is None:
-            I_DN_schedule = np.zeros(tN)
-        if I_dH_schedule is None:
-            I_dH_schedule = np.zeros(tN)
+        I_DN_schedule = np.zeros(tN) if I_DN_schedule is None else np.asarray(I_DN_schedule, dtype=float)
+        I_dH_schedule = np.zeros(tN) if I_dH_schedule is None else np.asarray(I_dH_schedule, dtype=float)
 
         if T_sup_w_schedule is not None:
             T_sup_w_arr = np.array(T_sup_w_schedule, dtype=float)
@@ -3676,6 +3684,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             result[MIN_CAPACITY_KEY] = math.nan
         self._complete_steady_result(result, Q_ref_tank)
 
+    @serialized
     @steady_notice()
     @steady_part_load(duty_arg="Q_ref_tank")
     @source_freeze_limited(duty_arg="Q_ref_tank", off="_steady_freeze_off")
@@ -3912,6 +3921,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return result
         return pd.DataFrame([result])
 
+    @serialized
     def postprocess_exergy(self, df: pd.DataFrame) -> pd.DataFrame:
         """Compute GSHPB-specific exergy variables."""
         from .thermodynamics import (

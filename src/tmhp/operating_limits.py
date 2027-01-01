@@ -37,8 +37,8 @@ caller who wants every point reported says so with the standard filter::
     warnings.simplefilter("ignore", tmhp.OperatingLimitWarning)   # none
 
 Python's own once-per-location memory is not relied on: it is cleared every
-time any code enters ``warnings.catch_warnings()``, which the solvers (and
-NumPy, SciPy, pandas) do all the time.
+time any code enters ``warnings.catch_warnings()``, which NumPy,
+SciPy and pandas do.
 """
 
 from __future__ import annotations

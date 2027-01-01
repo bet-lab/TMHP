@@ -16,7 +16,7 @@ Follow the tank through the day
 .. figure:: ../_static/dynamic_24h_timeseries.svg
     :figclass: day-static
     :alt: Two draw peaks at 07:00 and 19:00, four bursts of heating
-        between 53 and 58 °C, and cumulative system COP ending at 2.38.
+        between 53 and 58 °C, and cumulative system COP ending at 2.39.
     :align: center
     :width: 100%
 
@@ -26,15 +26,13 @@ Follow the tank through the day
     midnight.
 
 At **06:15** the condensing temperature limit reduces the heat rate.
-The boiler still delivers 14.92 kW and the tank continues to warm.
+The boiler still delivers 14.86 kW and the tank continues to warm.
 At **07:00** the morning draw peaks, but the tank can supply it with
 the compressor off. The first evening start is at **18:11**. The warmer
 outdoor air lets the boiler deliver similar heat with less electricity.
 
-The default thermostat requests 60–65 °C. For R32 the 65 °C condensing
-limit and the 7.01 K heat exchanger approach shift the effective tank
-band to **53–58 °C**. The constructor warns about this adjustment.
-See :ref:`time-step-and-thermostat` for the controls.
+The dashed band lies below the default 60–65 °C, because the condensing limit
+of R32 caps the tank; :ref:`time-step-and-thermostat` gives the rule.
 
 The code below reproduces the 100 L day. The **High demand** comparison
 uses peaks of 12 and 8 L/min at 07:00 and 20:00. It starts at 50 °C
@@ -119,7 +117,7 @@ Inspecting the run
    print(limits["Q_dhw_unmet [kWh]"])
 
 The 100 L day delivers **3.65 kWh** to the tank and uses **1.53 kWh**
-of electricity for a **system COP of 2.38**. Each heat and power value
+of electricity for a **system COP of 2.39**. Each heat and power value
 already includes the fraction of the minute the compressor ran. Multiply
 the sum by the step duration once. A row's ``cop_sys [-]`` is defined
 only while the compressor runs. The cumulative ratio stays constant

@@ -22,6 +22,7 @@ are shown but not scored (:doc:`/validation/ashp-parity`).
    `Base usage`_
    `Inputs`_
    `Key results`_
+   `Operating range`_
    `Common failures`_
    :doc:`Model theory </concepts/models/ashp>`
    :doc:`API reference </api/models/ashp>`
@@ -63,6 +64,21 @@ any part of the load the unit could not serve.
 
 See :doc:`/results/result-keys` for units and
 :ref:`the seven refrigerant states <first-cycle-states>` for cycle details.
+
+Operating range
+===============
+
+.. chart:: operating-map
+   :data: operating-map-ashp
+   :name: ashp-operating-map
+   :alt: The heat the default 4 kW ASHP (air-to-air) runs at, over the outdoor temperature. In heating the largest heat rises from 4.4 kW at −15 °C to 7.5 kW at 10 °C, where the indoor coil limits it, and the smallest from 0.5 to 1.2 kW. In cooling the unit runs from about 1.0 kW to 6.9 kW at 25 °C and from 0.9 to 6.1 kW at 45 °C.
+
+   Steady results of the default 4 kW unit. The line is the largest heat, with the limit that holds
+   it; select its name for the way past it. The dotted line is the nameplate duty.
+
+A request above the line is reduced to a duty that runs, and one below the coloured area leaves the
+unit off. For a machine of your own, ``operating_range()`` solves the
+:doc:`standard test conditions </tutorials/standard-conditions>`.
 
 Common failures
 ===============

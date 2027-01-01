@@ -1,7 +1,7 @@
 """The ground-source theory pages quote figures of the default machines: these tests keep them the model's.
 
 Pages: ``docs/source/concepts/models/gshpb.rst``, ``gshp.rst`` and
-``docs/source/concepts/shared/ground-flow.rst``, ``ground-response.rst``, ``index.rst``.
+``docs/source/concepts/shared/tank.rst``, ``ground-flow.rst``, ``ground-response.rst``, ``index.rst``.
 Every figure is read off the page (``tests/_docs_figures.py``) and compared
 with what the model returns at the stated point. A quoted figure passes if it
 is a rounding of the model's value.
@@ -28,7 +28,10 @@ from tests._docs_figures import value as _value
 from tmhp import GroundSourceHeatPump, GroundSourceHeatPumpBoiler, OperatingLimitWarning
 from tmhp.borehole import calc_effective_borehole_thermal_resistance, calc_local_borehole_thermal_resistance
 from tmhp.constants import c_w, rho_w
+from tmhp.g_function import precompute_gfunction
 from tmhp.ground_loop import ground_flow_state
+from tmhp.standard_conditions import BRINE_TO_AIR
+from tmhp.subsystems import SolarThermalCollector
 
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "source"
 CONCEPTS = DOCS / "concepts" / "models"
@@ -56,6 +59,11 @@ def gshp_page() -> str:
 
 
 @pytest.fixture(scope="module")
+def tank_page() -> str:
+    return _read(DOCS / "concepts" / "shared" / "tank.rst")
+
+
+@pytest.fixture(scope="module")
 def boiler() -> GroundSourceHeatPumpBoiler:
     return GroundSourceHeatPumpBoiler()
 
@@ -78,8 +86,10 @@ def _comment_figures(page: str, call: str) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def test_envelope_stop_temperatures_by_refrigerant(gshpb_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:
-    (approach,) = _sentence(gshpb_page, "``hp_capacity / K_tank_hx`` ({} K for the default machine): ")
+def test_envelope_stop_temperatures_by_refrigerant(
+    gshpb_page: str, tank_page: str, boiler: GroundSourceHeatPumpBoiler
+) -> None:
+    (approach,) = _sentence(gshpb_page, "``hp_capacity / K_tank_hx`` ({} K for the default machine), ")
     _quotes(approach, boiler.hp_capacity / boiler.K_tank_hx, "gshpb.rst, tank heat-exchanger approach")
     r410a, r32, r407c, lower = _sentence(
         gshpb_page, "{} °C for R410A, {} °C for R32 and {} °C for R407C, whose lower bound then moves from 55 to {} °C"
@@ -91,14 +101,14 @@ def test_envelope_stop_temperatures_by_refrigerant(gshpb_page: str, boiler: Grou
     _quotes(lower, built["R407C"].T_tank_w_lower_bound, "gshpb.rst, R407C lower bound")
     for ref in ("R410A", "R32"):
         assert built[ref].T_tank_w_lower_bound == 55.0
-    (capped,) = _sentence(gshpb_page, "(R32: 65 to {} °C)")
-    _quotes(capped, built["R32"].T_tank_w_upper_bound, "gshpb.rst, R32 set point cap")
+    (capped,) = _sentence(tank_page, "(R32: 65 to {} °C)")
+    _quotes(capped, built["R32"].T_tank_w_upper_bound, "tank.rst, R32 set point cap")
 
 
 def test_default_machine_condenses_inside_the_limit_at_the_default_set_point(
     gshpb_page: str, boiler: GroundSourceHeatPumpBoiler
 ) -> None:
-    condensing, margin = _sentence(gshpb_page, "condensing at {} °C at the nameplate duty, {} K inside the 75 °C limit")
+    condensing, margin = _sentence(gshpb_page, "condensing at {} °C, {} K inside the 75 °C limit of R290")
     row = boiler.analyze_steady(T_tank_w=65.0, T_source=0.0, Q_ref_tank=boiler.hp_capacity)
     assert row["failure_reason"] == "none" and row["capacity_clamped"] is None
     assert boiler.T_cond_max == 75.0
@@ -122,14 +132,14 @@ def test_r410a_advice_does_not_trigger_the_cut(gshpb_page: str) -> None:
     _quotes(cut, asked.T_tank_w_upper_bound, "gshpb.rst, R410A set point cut back from 60 °C")
 
 
-def test_tank_coil_conductance_of_the_multinode_tanks(gshpb_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:
+def test_tank_coil_conductance_of_the_multinode_tanks(tank_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:
     k_tank, ua_tank = _sentence(
-        gshpb_page,
+        tank_page,
         "``K_tank_hx`` is the conductance of the tank heat exchanger at the circulation flow "
         "({} W/K for the default machine); it equals ``UA_tank_hx`` ({} W/K) only",
     )
-    _quotes(k_tank, boiler.K_tank_hx, "gshpb.rst, K_tank_hx")
-    _quotes(ua_tank, boiler.UA_tank_hx, "gshpb.rst, UA_tank_hx")
+    _quotes(k_tank, boiler.K_tank_hx, "tank.rst, K_tank_hx")
+    _quotes(ua_tank, boiler.UA_tank_hx, "tank.rst, UA_tank_hx")
     coil = GroundSourceHeatPumpBoiler(m_dot_w_rated=0, UA_tank_hx=1500.0)  # "only for a coil without circulating water"
     assert coil.K_tank_hx == pytest.approx(coil.UA_tank_hx)
     assert boiler.K_tank_hx < boiler.UA_tank_hx
@@ -145,7 +155,7 @@ def test_multinode_coil_spreads_k_tank_hx_over_the_nodes() -> None:
 
 
 # ---------------------------------------------------------------------------
-# gshpb.rst: a multi-node tank at 60 s and 600 s steps
+# tank.rst: a multi-node tank at 60 s and 600 s steps
 # ---------------------------------------------------------------------------
 
 #: The tank's start temperature and the outdoor temperature of the runs the page quotes.
@@ -168,12 +178,12 @@ def _tank_run(dt: float, hours: float, draw_m3s: float, **kw) -> tuple[GroundSou
     return model, float(df["Q_ref_tank [W]"].sum() * dt / 3.6e6), float(df["E_tot [W]"].sum() * dt / 3.6e6)
 
 
-def test_whole_tank_coil_pays_for_the_condenser_its_run_had(gshpb_page: str) -> None:
+def test_whole_tank_coil_pays_for_the_condenser_its_run_had(tank_page: str) -> None:
     """'a coil over the whole tank, 55 to 65 °C without a draw, takes 0.403 kWh at 60 s steps and 0.402 kWh at
     600 s, as the lumped tank does': the default set points, one hour from the lower one. The charge ends at the
     upper one in the first step at 600 s and in the ninth at 60 s; the hour holds the whole charge at both."""
     low, high, e_short, dt_short, e_long, dt_long = _sentence(
-        gshpb_page,
+        tank_page,
         "a coil over the whole tank, {} to {} °C without a draw, takes {} kWh at {} s steps and {} kWh at {} s, "
         "as the lumped tank does",
     )
@@ -184,34 +194,34 @@ def test_whole_tank_coil_pays_for_the_condenser_its_run_had(gshpb_page: str) -> 
         coil = float(df["E_tot [W]"].sum() * dt / 3.6e6)
         assert (model.T_tank_w_lower_bound, model.T_tank_w_upper_bound) == (_value(low), _value(high))
         assert _value(low) == _T_START_C
-        _quotes(quoted, coil, f"gshpb.rst, whole-tank coil electricity at {dt:.0f} s")
+        _quotes(quoted, coil, f"tank.rst, whole-tank coil electricity at {dt:.0f} s")
         _, _, lumped = _tank_run(dt, 1.0, 0.0)
-        _quotes(quoted, lumped, f"gshpb.rst, lumped tank electricity at {dt:.0f} s")
+        _quotes(quoted, lumped, f"tank.rst, lumped tank electricity at {dt:.0f} s")
 
 
-def test_top_coil_held_at_the_envelope_stop_does_not_depend_on_the_step(gshpb_page: str) -> None:
+def test_top_coil_held_at_the_envelope_stop_does_not_depend_on_the_step(tank_page: str) -> None:
     """'With a top coil, R290, over 6 h the heat delivered agrees from 60 s to 600 s steps (0.240 kWh), and so
     does the electricity (0.0888 and 0.0887 kWh)': from 55 degC, without a draw."""
     hours, dt_short, dt_long, heat, e_short, e_long = _sentence(
-        gshpb_page,
+        tank_page,
         "With a top coil, R290, over {} h the heat delivered agrees from {} s to {} s steps ({} kWh), "
         "and so does the electricity ({} and {} kWh)",
     )
     for dt, quoted in ((_value(dt_short), e_short), (_value(dt_long), e_long)):
         model, q, e = _tank_run(dt, _value(hours), 0.0, tank_model="stratified", condenser_node=0)
         assert model.ref == "R290"
-        _quotes(heat, q, f"gshpb.rst, top-coil heat at {dt:.0f} s")
-        _quotes(quoted, e, f"gshpb.rst, top-coil electricity at {dt:.0f} s")
+        _quotes(heat, q, f"tank.rst, top-coil heat at {dt:.0f} s")
+        _quotes(quoted, e, f"tank.rst, top-coil electricity at {dt:.0f} s")
 
 
-def test_draining_top_coil_agrees_between_the_steps(gshpb_page: str) -> None:
+def test_draining_top_coil_agrees_between_the_steps(tank_page: str) -> None:
     """'Results of a multi-node tank agree between 60 s and 600 s steps within about 2 % of heat and 5 % of
     electricity ... (``tank_model="stratified"`` with a top coil, R290, mixed water drawn at 6 L/min for an hour: the
     tank gives 206 and 210 L of it and is refilled with as much as it gives; 5.85 and 5.98 kWh of heat, 2.06 and
     2.13 kWh of electricity)': one hour from 55 degC. The draw is of mixed water (``dV_mix_w_out [m3/s]``); the tank
     gives part of it (``dV_tank_w_out [m3/s]``) and takes in the same flow in every step (``dV_tank_w_in [m3/s]``)."""
     figures = _sentence(
-        gshpb_page,
+        tank_page,
         "Results of a multi-node tank agree between {} s and {} s steps within about {} % of heat and {} % of "
         'electricity, the lumped tank\'s own margin (``tank_model="stratified"`` with a top coil, R290, mixed water '
         "drawn at {} L/min for an hour: the tank gives {} and {} L of it and is refilled with as much as it gives; "
@@ -232,10 +242,10 @@ def test_draining_top_coil_agrees_between_the_steps(gshpb_page: str) -> None:
         tank_out = df["dV_tank_w_out [m3/s]"].to_numpy()
         assert df["dV_tank_w_in [m3/s]"].to_numpy() == pytest.approx(tank_out, rel=1e-12, abs=1e-15)
         given_L = float(tank_out.sum() * dt * 1000.0)
-        _quotes(v_quoted, given_L, f"gshpb.rst, tank water drawn at {dt:.0f} s")
+        _quotes(v_quoted, given_L, f"tank.rst, tank water drawn at {dt:.0f} s")
         assert given_L < draw * 3600.0 * 1000.0  # part of the mixed water
-        _quotes(q_quoted, q, f"gshpb.rst, draining top-coil heat at {dt:.0f} s")
-        _quotes(e_quoted, e, f"gshpb.rst, draining top-coil electricity at {dt:.0f} s")
+        _quotes(q_quoted, q, f"tank.rst, draining top-coil heat at {dt:.0f} s")
+        _quotes(e_quoted, e, f"tank.rst, draining top-coil electricity at {dt:.0f} s")
         runs[dt] = (q, e)
     (q60, e60), (q600, e600) = runs[_value(dt_short)], runs[_value(dt_long)]
     assert round(100.0 * abs(q600 - q60) / q60) == _value(heat_pct)
@@ -243,65 +253,39 @@ def test_draining_top_coil_agrees_between_the_steps(gshpb_page: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# gshpb.rst: examples and the loop liquid
+# gshpb.rst: the source side and the rating example
 # ---------------------------------------------------------------------------
 
 
-def test_source_fluid_freezing_examples(gshpb_page: str) -> None:
-    glycol = GroundSourceHeatPumpBoiler()
-    water = GroundSourceHeatPumpBoiler(source_fluid="water")
-    cases = (
-        (glycol, "gshpb.analyze_steady(T_tank_w=35, T_source=0, Q_ref_tank=8000)", 35.0, 0.0),
-        (glycol, "gshpb.analyze_steady(T_tank_w=35, T_source=-6, Q_ref_tank=8000)", 35.0, -6.0),
-        (water, "water.analyze_steady(T_tank_w=45, T_source=10, Q_ref_tank=8000)", 45.0, 10.0),
-        (water, "water.analyze_steady(T_tank_w=45, T_source=5, Q_ref_tank=8000)", 45.0, 5.0),
+def test_the_g_function_is_a_resistance(gshpb_page: str) -> None:
+    """[m·K/W]: twice the ground conductivity (and diffusivity, at the same time scale) halves it."""
+    assert "of steady extraction [m·K/W]" in _flat(gshpb_page) and "dimensionless thermal response" not in gshpb_page
+    base, double = (
+        precompute_gfunction(1, 1, 6.0, 150.0, 4.0, 0.08, 1e-6, k_s, 30 * 86400.0, 3600.0) for k_s in (2.0, 4.0)
     )
-    for model, call, tank, source in cases:
-        heat, leaves = _comment_figures(gshpb_page, call)
-        row = model.analyze_steady(T_tank_w=tank, T_source=source, Q_ref_tank=8000.0)
-        assert row["failure_reason"] == "none"
-        _quotes(heat, row["Q_ref_tank [W]"] / 1000.0, f"gshpb.rst, heat of {call}")
-        _quotes(leaves, row["T_bhe_f_in [°C]"], f"gshpb.rst, liquid leaving at {call}")
-    for model, tank, source in ((glycol, 35.0, -10.0), (water, 45.0, 0.0)):
-        row = model.analyze_steady(T_tank_w=tank, T_source=source, Q_ref_tank=8000.0)
-        assert row["failure_reason"] == "source_fluid_freezing"
+    assert base(86400.0) == pytest.approx(2.0 * double(86400.0))
 
 
-def test_evaporator_margin_to_the_leaving_liquid(gshpb_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:
-    w55, w35 = _sentence(
+def test_the_ground_loop_collector_starts_and_stops_as_the_page_says(gshpb_page: str) -> None:
+    start, stop = _sentence(
         gshpb_page,
-        "the refrigerant evaporates {} K below the leaving liquid at the B0/W55 rating ({} K at B0/W35)",
+        "collector is at least ``dT_stc_on`` ({} K) above the borehole wall and the water it would return at least "
+        "``dT_stc_off`` ({} K) above it",
     )
-    rows = boiler.operating_range().set_index("condition")
-    for cell, condition in ((w55, "B0/W55"), (w35, "B0/W35")):
-        row = boiler.analyze_steady(**rows.loc[condition, "inputs"])
-        _quotes(
-            cell, row["T_bhe_f_in [°C]"] - row["T_ref_evap_sat [°C]"], f"gshpb.rst, evaporator margin at {condition}"
-        )
+    collector = SolarThermalCollector()
+    assert (collector.dT_stc_on, collector.dT_stc_off) == (_value(start), _value(stop))
 
 
 def test_b0_w35_example_of_the_default_sizing(gshpb_page: str, boiler: GroundSourceHeatPumpBoiler) -> None:
     row = boiler.analyze_steady(**boiler.operating_range().set_index("condition").loc["B0/W35", "inputs"])
-    (above,) = _sentence(gshpb_page, "the condensing temperature is {} K above the water outlet")
+    cop, above, evap = _sentence(
+        gshpb_page,
+        "has a cycle COP of {}: the condensing temperature is {} K above the water outlet and the evaporating "
+        "temperature is {} °C.",
+    )
     _quotes(above, row["T_ref_cond_sat_l [°C]"] - 35.0, "gshpb.rst, condensing above the water outlet at B0/W35")
-    evap, cop = _sentence(gshpb_page, "the evaporating temperature is {} °C and the cycle COP is {}.")
     _quotes(evap, row["T_ref_evap_sat [°C]"], "gshpb.rst, evaporating temperature at B0/W35")
     _quotes(cop, row["cop_ref [-]"], "gshpb.rst, cycle COP at B0/W35")
-
-
-def test_system_cops_of_the_default_machines(
-    gshpb_page: str, boiler: GroundSourceHeatPumpBoiler, gshp: GroundSourceHeatPump
-) -> None:
-    gshp_cop, w35, w55 = _sentence(
-        gshpb_page,
-        "against a 0 °C borehole wall is {}, and that of this boiler (R290) is {} at B0/W35 and {} at B0/W55",
-    )
-    assert boiler.ref == "R290"
-    row = gshp.analyze_steady(Q_r_iu=-4000.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
-    _quotes(gshp_cop, row["cop_sys [-]"], "gshpb.rst, GSHP system COP against a 0 °C wall")
-    rows = boiler.operating_range().set_index("condition")
-    _quotes(w35, rows.loc["B0/W35", "cop_sys [-]"], "gshpb.rst, boiler B0/W35 system COP")
-    _quotes(w55, rows.loc["B0/W55", "cop_sys [-]"], "gshpb.rst, boiler B0/W55 system COP")
 
 
 def test_g_function_lag_time_does_not_depend_on_the_constructor_step(gshpb_page: str) -> None:
@@ -327,17 +311,44 @@ def test_g_function_lag_time_does_not_depend_on_the_constructor_step(gshpb_page:
 # ---------------------------------------------------------------------------
 
 
-def test_gshp_heating_example_comment(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
-    leaves, cop = _comment_figures(gshp_page, "gshp.analyze_steady(Q_r_iu=-4000, T0=0, T_a_room=20, T_bhe_wall=0)")
+def test_gshp_heating_at_nameplate(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
+    cop, leaves = _sentence(
+        gshp_page,
+        "The default 4 kW machine has a system COP of {} at nameplate from a 0 °C borehole wall, and its liquid leaves "
+        "at {} °C.",
+    )
     row = gshp.analyze_steady(Q_r_iu=-4000.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
-    _quotes(leaves, row["T_bhe_f_in [°C]"], "gshp.rst, liquid leaving at 4 kW")
+    _quotes(leaves.replace("−", "-"), row["T_bhe_f_in [°C]"], "gshp.rst, liquid leaving at 4 kW")
     _quotes(cop, row["cop_sys [-]"], "gshp.rst, system COP at 4 kW")
-    (nameplate,) = _sentence(gshp_page, "has a system COP of {} at nameplate.")
-    _quotes(nameplate, row["cop_sys [-]"], "gshp.rst, system COP at nameplate")
+    water = GroundSourceHeatPump(source_fluid="water").analyze_steady(
+        Q_r_iu=-4000.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0
+    )
+    assert water["failure_reason"] == "source_fluid_freezing"
+
+
+def test_gshp_rating_cop_falls_with_the_capacity(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
+    """The indoor airflow alone does it: with the small machine's airflow per kW the COP is the small machine's."""
+    heating = _sentence(
+        gshp_page,
+        "In heating, with brine at {} °C and a room at {} °C, the COP is {} at {} kW and {} at {} kW.",
+    )
+    cooling = _sentence(gshp_page, "In cooling, with brine at {} °C and a room at {} °C, it is {} and {}.")
+    brine, room, in_heating, small, in_heating_large, large = heating
+    assert [condition.name for condition in BRINE_TO_AIR] == [f"B{brine}/{room}", f"B{cooling[0]}/{cooling[1]}"]
+
+    def rating(kW: str, **airflow: float) -> list[float]:
+        machine = GroundSourceHeatPump(hp_capacity=1000.0 * _value(kW), **airflow)
+        return list(machine.operating_range()["cop_sys [-]"])
+
+    for kW, figures in ((small, (in_heating, cooling[2])), (large, (in_heating_large, cooling[3]))):
+        for figure, cop in zip(figures, rating(kW), strict=True):
+            _quotes(figure, cop, f"gshp.rst, COP at the rating point of {kW} kW")
+    airflow = gshp.dV_iu_fan_a_rated * _value(large) / _value(small)
+    assert rating(large, dV_iu_fan_a_rated=airflow) == pytest.approx(rating(small))
 
 
 def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
-    rows = _table(gshp_page, "4 kW R32 unit, heating at 20 °C room and 0 °C borehole wall")
+    rows = _table(gshp_page, ".. dropdown:: Four requests at the bottom of the range")
     keys = {
         "Q_ref_iu": "Q_ref_iu [W]",
         "E_tot": "E_tot [W]",
@@ -365,6 +376,10 @@ def test_gshp_speed_floor_table(gshp_page: str, gshp: GroundSourceHeatPump) -> N
     (floor,) = _sentence(gshp_page, "The least the speed floor delivers is about {} kW in heating from a 0 °C")
     off = gshp.analyze_steady(Q_r_iu=-200.0, T0=0.0, T_a_room=20.0, T_bhe_wall=0.0)
     _quotes(floor, off["Q_min [W]"] / 1000.0, "gshp.rst, least delivery of the speed floor")
+    # The sentence above the table repeats two of its cells.
+    lowest, higher, at = _sentence(gshp_page, "and the COP falls ({} against {} at {} kW).")
+    assert at == "2"
+    assert (lowest, higher) == (rows["1 065 W (just above ``Q_min``)"][2], rows["2 000 W"][2])
 
 
 def test_gshp_t0_is_the_reference_temperature(gshp_page: str, gshp: GroundSourceHeatPump) -> None:
@@ -406,7 +421,7 @@ def test_ground_exchanger_default_is_the_approach_temperature_method() -> None:
     page = _flat(_read(DOCS / "concepts" / "shared" / "ground-flow.rst"))
     default = inspect.signature(GroundSourceHeatPump).parameters["ground_hx_ua_per_capacity"].default
     assert default is None
-    assert "``ground_hx_ua_per_capacity`` is ``None`` by default" in page
+    assert "The deprecated ``ground_hx_ua_per_capacity``, ``None`` by default, sizes both roles" in page
     assert "The rounded default requires" not in page
     cond, evap = _sentence(page, "{} and {} W/K for an 8 kW unit")
     model = GroundSourceHeatPump(hp_capacity=8000.0)

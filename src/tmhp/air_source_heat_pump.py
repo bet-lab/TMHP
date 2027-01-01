@@ -32,6 +32,7 @@ from . import calc_util as cu
 from ._air_exergy import _NotARow
 from ._boiler_results import fill_missing, report_condenser_dew_point
 from ._deprecated_arguments import warn_deprecated_arguments
+from ._model_lock import serialized, state_between_solves
 from ._opt_utils import FLOOR_MATCH_RTOL, OBJ_ABOVE_REQUEST, over_delivers, specific_energy_objective
 from ._validation import validate_ctor, validate_dynamic, validate_steady
 from .air_properties import air_heat_capacity_rate
@@ -462,16 +463,19 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     #: Heat and flow rates averaged with the delivered-heat factor under frost.
     _FROST_RATE_KEYS: tuple[str, ...] = (
         "Q_ref_iu [W]",
-        "Q_ref_ou [W]",
         "Q_a_iu_in [W]",
         "Q_a_iu_out [W]",
         "m_dot_ref [kg/s]",
         "dV_iu_a [m3/s]",
-        "dV_ou_a [m3/s]",
         "Q_iu_sensible [W]",
         "Q_iu_latent [W]",
         "m_dot_iu_condensate [kg/s]",
         "Q_room_sensible [W]",
+    )
+    #: Rates of the outdoor coil and its air, averaged so that the cycle's energy balance closes.
+    _FROST_OUTDOOR_RATE_KEYS: tuple[str, ...] = (
+        "Q_ref_ou [W]",
+        "dV_ou_a [m3/s]",
         "Q_ou_sensible [W]",
         "Q_ou_latent [W]",
         "m_dot_ou_condensate [kg/s]",
@@ -492,6 +496,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
 
     _RATING_FAMILY = "ASHP"
     _RATING_DEFAULT_MODE = "cooling"
+
+    #: A copy or a pickle waits for the end of a solve (tmhp._model_lock).
+    __getstate__ = state_between_solves
 
     def __init__(
         self,
@@ -540,9 +547,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         #
         # 30 K is the box the catalogue parity runs have always used, and the
         # one a default machine needs. At the rating points the coils are dry,
-        # so the nameplate is all sensible heat, and at the largest airflow indoor units publish
-        # (150-160 m3/h per kW from 9 kW up, tmhp.default_inputs) the room air
-        # changes by about 20 K at nameplate capacity. With an upper bound of
+        # so the nameplate is all sensible heat, and at the default airflow of a wall-mounted unit
+        # (157 m3/h per kW at 9 kW, 123 at 50 kW; tmhp.default_inputs) the room air
+        # changes by 19 to 24 K at nameplate capacity. With an upper bound of
         # 20 K the bound itself was the limit at the rating point: a default
         # 15 kW unit delivered 89 % of its nameplate at 35/27 degC and 76 % at
         # -7/20 degC. At 30 K every default unit from 1.5 to 50 kW, of either
@@ -1100,7 +1107,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         self.defrost = resolve_defrost(defrost)
         if not isinstance(outdoor_wet_coil, bool):
             raise ValueError(f"outdoor_wet_coil must be True or False, got {outdoor_wet_coil!r}")
-        #: Whether the outdoor coil takes water out of the outdoor air in heating (the wet coil, #279).
+        #: Whether the outdoor coil takes water out of the outdoor air in heating (the wet coil).
         self.outdoor_wet_coil: bool = outdoor_wet_coil
 
         # --- 6. Compressor reference state (rated speed, rated mass flow) ---
@@ -2366,6 +2373,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             rate_keys=self._FROST_RATE_KEYS,
             outdoor_power_keys=("E_ou_fan [W]",),
             delivery_power_keys=("E_iu_fan [W]",),
+            delivered_heat_key="Q_ref_iu [W]",
+            outdoor_rate_keys=self._FROST_OUTDOOR_RATE_KEYS,
         )
         result[self._FROST_FREE_HEAT_KEY] = heat_frost_free
         result[self._FROST_FREE_POWER_KEY] = power_frost_free
@@ -2955,7 +2964,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         runs where the other found none -- both fans held at one flow on
         the pressure-ratio floor leave a window of duties a fraction of a
         percent wide (4 kW unit, outdoor 8 degC, room 35 degC saturated:
-        14.31 to 14.35 kW). That point (:meth:`_low_load_point`) is a
+        13.72 to 13.75 kW). That point (:meth:`_low_load_point`) is a
         duty that runs, so the ceiling is not below it: the duties between
         it and ``q_top`` are bisected with the ordinary search
         (:meth:`_searched_point`) to ``rel_tol``, as the dry search bisects
@@ -3323,6 +3332,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             return BINDING_CYCLE
         return self._ENVELOPE_BINDING.get(reason or "", "cycle_invalid")
 
+    @serialized
     def max_capacity(
         self,
         T0: float,
@@ -3440,24 +3450,26 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             what a request made with ``request_basis="sensible"``
             gets when the search arrives at the ceiling
             (:meth:`analyze_steady`). It is the net sensible heat at the
-            largest coil duty, not a maximum over the coil duties: the two
-            are the same wherever the net sensible heat rises with the coil
-            duty up to the ceiling, which it did at every one of 444
-            conditions of default units of 2.5 to 10 kW (dry and wet
-            cooling, heating). A unit with a fan held at one flow can take
-            more sensible heat at a smaller coil duty (4 kW unit, outdoor
-            fan held, 15 degC outdoor, saturated 35 degC room: 2,705 W at
-            the 13.7 kW ceiling, 2,773 W at 13.0 kW; one of 312 conditions
-            of six fan-constrained units), so it is not to be read as the
-            largest sensible load such a unit can meet.
+            largest coil duty, not a maximum over the coil duties. The two
+            are the same where the net sensible heat rises with the coil duty
+            up to the ceiling, as it usually does. With a wet coil it can
+            drop just below the ceiling, where the evaporating temperature
+            reaches 0.01 degC: the condensate freezes from there on and the
+            latent share steps up (10 kW unit, 15 degC outdoor, 27 degC room
+            at 40 %: 12,472 W at the 19.2 kW ceiling, 12,796 W at 18.9 kW). A
+            unit with a fan held at one flow, too, can take more sensible
+            heat at a smaller coil duty (4 kW unit, outdoor fan held, 15 degC
+            outdoor, saturated 35 degC room: 2,523 W at the 12.9 kW ceiling,
+            2,601 W at 12.2 kW). So it is not to be read as the largest
+            sensible load a unit can meet.
 
         Notes
         -----
         With ``RH_room`` in cooling the ceiling is searched together with the
         other two searches of the condition, and each takes the others'
         verified operating points for candidates: where the search on the
-        duty finds none, the duty the low-load search ends on (the one
-        :meth:`analyze_steady` cycles a small request at) runs, and the
+        duty finds none, the duty the low-load search ends on (the
+        operating point it reaches from 5 % of the nameplate) runs, and the
         ceiling is searched upwards from it; and a flat-out ceiling of a
         unit with a fan held at one flow, on the pressure-ratio floor, is
         what the ordinary search delivers there. The answer is the same
@@ -3471,7 +3483,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         its coil one approach temperature per duty. On the pressure-ratio
         floor, with both fans held, the duties that run in continuous
         operation can then be a window a fraction of a percent wide (4 kW
-        unit, 8 degC outdoor, room 35 degC saturated: 14.31 to 14.35 kW),
+        unit, 8 degC outdoor, room 35 degC saturated: 13.72 to 13.75 kW),
         or none. The searches sample the duty -- a ladder and a
         bisection, to ``rel_tol`` here -- and can miss a window narrower
         than the spacing of their samples. The result is then
@@ -3899,9 +3911,9 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         run are, if any do. With a fan held at one flow on the
         pressure-ratio floor they can be a window narrower than
         :attr:`_FLOOR_REL_TOL` (4 kW unit with both fans held, outdoor 8
-        degC, room 35 degC saturated: 14.31 to 14.35 kW, 0.23 %), which the
-        bracket then closes around without a trial inside it (a 13.7 kW
-        request ended between 14,304.7 and 14,371.9 W). A wet cooling point
+        degC, room 35 degC saturated: 13.72 to 13.75 kW, 0.22 %), which the
+        bracket then closes around without a trial inside it (a 13.1 kW
+        request ended between 13,712.5 and 13,750.8 W). A wet cooling point
         whose bracket closes with nothing running is therefore bisected on
         to :attr:`_FLOOR_FINE_REL_TOL`, two or three trials more. Where a
         duty ran at the first width nothing changes, and the dry search, and
@@ -3993,7 +4005,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         point: fans with a high smallest airflow leave no continuous wet duty
         under twice the nameplate in mild weather (default 4 kW unit with
         both smallest flows at 65 % of the largest, outdoor 15 degC, room 35
-        degC saturated: 8.44 kW), and the climb ends on a duty that runs or
+        degC saturated: 8.11 kW), and the climb ends on a duty that runs or
         on one refused from above. The dry coil's climb, and heating's, ends
         where it did.
         """
@@ -4012,6 +4024,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Steady-state analysis
     # =============================================================
 
+    @serialized
     @steady_notice(delivered_key="Q_ref_iu [W]")
     @steady_envelope()
     def analyze_steady(
@@ -4137,7 +4150,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
             ``E_defrost [W]`` and ``Q_defrost [W]`` the mean power and room
             heat the defrost takes, and ``Q_ref_iu_frost_free [W]`` /
             ``E_tot_frost_free [W]`` the frost-free cycle the row was solved
-            at. Without frost those two repeat ``Q_ref_iu [W]`` and
+            at. ``Q_ref_ou [W]`` closes the energy balance with the mean heat
+            and power. Without frost those two repeat ``Q_ref_iu [W]`` and
             ``E_tot [W]``.
 
             The indoor coil's heat is split on every row:
@@ -4257,8 +4271,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         rows included). A unit with a fan held at one flow repeats it to the
         scatter of its own rows: its search can end on either of two
         operating points for duties one rounding apart (4 kW unit with the
-        indoor fan held, 25/35 degC, 4,023.127 W: 568.58 W of input with
-        60.9 W at the outdoor fan, or 568.14 W with 54.6 W).
+        indoor fan held, 30/30 degC, 2,250.127 W: 337.6 W of input with
+        24.7 W at the outdoor fan, or 338.8 W with 31.9 W).
 
         The search ends without a match on
 
@@ -4288,8 +4302,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
           ``Q_unmet [W]``. A unit with its outdoor fan held at one flow can
           pass from one indoor airflow to another between two neighbouring
           coil duties, and its net sensible heat with it (4 kW unit, 35 degC
-          outdoor, room 35 degC at 60 %: 1,665 W at a coil duty of 3,571 W,
-          2,490 W at 3,586 W); a request between the two is answered with
+          outdoor, room 35 degC at 60 %: 1,574 W at a coil duty of 3,376 W,
+          2,393 W at 3,377 W); a request between the two is answered with
           the lower row.
         """
         validate_steady(locals())
@@ -4528,8 +4542,8 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
         neighbouring duties are not neighbours themselves -- a unit with its
         outdoor fan held at one flow whose operating point passes from one
         indoor airflow to another between two duties (4 kW unit, 35 degC
-        outdoor, room 35 degC at 60 %: 1,665 W of net sensible heat at a
-        coil duty of 3,571 W, 2,490 W at 3,586 W) has no duty for a request
+        outdoor, room 35 degC at 60 %: 1,574 W of net sensible heat at a
+        coil duty of 3,376 W, 2,393 W at 3,377 W) has no duty for a request
         between the two.
 
         The trials of a wet cooling condition share what its searches find
@@ -4901,6 +4915,7 @@ class AirSourceHeatPump(ReferenceStateMixin, CompressorMapPlotMixin):
     # Dynamic simulation
     # =============================================================
 
+    @serialized
     @dynamic_notice
     def analyze_dynamic(
         self,

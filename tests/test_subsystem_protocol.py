@@ -77,6 +77,13 @@ class Heater:
         return {"Q_heater [W]": step_state["Q_contribution"] + step_state["E_subsystem"]}
 
 
+class SunHeater(Heater):
+    """The heater with a heat that follows the irradiance of the step."""
+
+    def step(self, ctx, ctrl, dt, T_tank_w_in_K):
+        return {**super().step(ctx, ctrl, dt, T_tank_w_in_K), "Q_contribution": ctx.I_DN + 0.5 * ctx.I_dH}
+
+
 class ExergyHeater(Heater):
     """The same heater with exergy terms of its own: an input to the system, and flows into and out of the tank."""
 
@@ -193,7 +200,7 @@ def _build(scope: str, **kwargs):
         return MODELS[scope](**extra, **kwargs)
 
 
-def _run(model, scope: str) -> pd.DataFrame:
+def _run(model, scope: str, I_DN=I_DN, I_dH=I_dH) -> pd.DataFrame:
     """Four hourly steps with no draw, from 50 °C, with irradiance."""
     extra = {"T_source_w_schedule": np.full(N, 10.0)} if scope == "WSHPB" else {}
     with warnings.catch_warnings():
@@ -321,6 +328,22 @@ def test_each_boiler_steps_a_part_of_the_protocol_the_same_way(scope, role) -> N
     for T_row in cu.C2K(df["T_tank_w [°C]"].to_numpy()):
         T = (C * T + DT * (Q_HEATER + E_HEATER + UA * T_sur)) / (C + DT * UA)
         assert T_row == pytest.approx(T, abs=1e-6)
+
+
+@pytest.mark.parametrize("role", ["stc", "pv"])
+@pytest.mark.parametrize("scope", MODELS)
+def test_irradiance_series_are_read_by_position_whatever_their_index(scope, role) -> None:
+    """``decompose_ghi_to_poa`` returns ``dni`` and ``dhi`` on the time index of the weather data."""
+    expected = _run(_build(scope, hp_on_schedule=[], **{role: SunHeater()}), scope)
+    assert expected["Q_heater [W]"].nunique() > 1
+    for index in (
+        pd.date_range("2026-03-20 10:00", periods=N, freq="h", tz="Asia/Seoul"),
+        pd.RangeIndex(24, 24 + N),
+        pd.RangeIndex(N - 1, -1, -1),  # every label is the position of another step
+    ):
+        model = _build(scope, hp_on_schedule=[], **{role: SunHeater()})
+        df = _run(model, scope, pd.Series(I_DN, index=index), pd.Series(I_dH, index=index))
+        pd.testing.assert_frame_equal(df, expected)
 
 
 @pytest.mark.parametrize("scope", MODELS)

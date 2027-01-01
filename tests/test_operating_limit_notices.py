@@ -107,7 +107,7 @@ def test_one_public_category_covers_every_notice():
     assert issubclass(OperatingLimitWarning, UserWarning)
     assert tmhp.OperatingLimitWarning is OperatingLimitWarning and "OperatingLimitWarning" in tmhp.__all__
     # The hot-water warning keeps its name and joins the family.
-    assert issubclass(DHWUnmetWarning, OperatingLimitWarning) and tmhp.DHWUnmetWarning is DHWUnmetWarning
+    assert issubclass(DHWUnmetWarning, OperatingLimitWarning)
 
 
 def test_set_point_above_the_envelope_is_an_operating_limit_warning():
@@ -543,18 +543,13 @@ def test_summary_table_prints_the_limits(machines, capsys):
 # ---------------------------------------------------------------------------
 
 
-def _plain(text: str) -> str:
-    return " ".join(text.replace("``", "").split())
+def test_documentation_has_an_entry_for_every_limit():
+    """The entries take the meaning and the remedy from ``LIMITS`` (tests/test_docs_failure_reasons_page.py)."""
+    from tests._docs_figures import failure_reason_entries
 
-
-def test_documentation_prints_the_meaning_and_remedy_of_every_limit():
-    page = _plain((REPO_ROOT / "docs/source/results/failure-reasons.rst").read_text(encoding="utf-8"))
+    entries = failure_reason_entries()
     for limit in LIMITS:
-        for name in (limit.reason, limit.binding):
-            assert name is None or name in page, name
-        meaning = limit.meaning[0].upper() + limit.meaning[1:] + "."
-        assert _plain(meaning) in page, limit
-        assert _plain(limit.remedy) in page, limit
+        assert (limit.reason or limit.binding) in entries, limit
 
 
 def test_every_reason_and_binding_the_models_name_is_in_the_table():

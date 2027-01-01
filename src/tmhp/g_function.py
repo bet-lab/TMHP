@@ -1,6 +1,7 @@
 """Borehole g-function and air property helpers.
 
 Provides:
+
 - Finite Line Source (FLS) g-function for borehole heat exchangers
 - Air dynamic viscosity (Sutherland's formula) and Prandtl number
 """
@@ -146,7 +147,8 @@ def _g_fls_values(t: np.ndarray, ks: float, as_: float, rb: float, H: float) -> 
     tails = np.empty_like(s)
     tails[-1] = 0.0
     tails[:-1] = np.cumsum(areas[::-1])[::-1]
-    return tails[indices[: t.size]] / (4 * np.pi * ks)
+    g: np.ndarray = tails[indices[: t.size]] / (4 * np.pi * ks)
+    return g
 
 
 class GFunction:
@@ -582,7 +584,7 @@ def precompute_gfunction(
     Returns
     -------
     GFunction
-        Callable mapping `time [s]` to `g-function [mK/W]`, with
+        Callable mapping time [s] to the g-function [m·K/W], with
         :meth:`GFunction.step_mean` for time-stepping models.
 
     References
@@ -792,9 +794,10 @@ def air_dynamic_viscosity(T_K):
     float
         Dynamic viscosity [Pa·s]
 
-    Reference: Sutherland's formula for air
-    mu = mu0 * (T/T0)^1.5 * (T0 + S) / (T + S)
-    where mu0 = 1.716e-5 Pa·s at T0 = 273.15 K, S = 110.4 K
+    Notes
+    -----
+    Sutherland's formula for air, ``mu = mu0 * (T / T0)**1.5 * (T0 + S) / (T + S)``, with ``mu0 = 1.716e-5`` Pa·s
+    at ``T0 = 273.15`` K and ``S = 110.4`` K.
     """
     T0 = cu.C2K(0)  # Reference temperature [K]
     mu0 = 1.716e-5  # Reference viscosity [Pa·s] at T0
@@ -818,8 +821,9 @@ def air_prandtl_number(T_K):
     float
         Prandtl number [-]
 
-    Note: Pr ≈ 0.71 for air at typical temperatures (20-50°C)
-    Temperature dependence is weak, so using constant value.
+    Notes
+    -----
+    A constant 0.71, the value of air at 20 to 50 °C: it hardly depends on the temperature.
     """
     # Pr = mu * cp / k
     # For air: Pr ≈ 0.71 (weak temperature dependence)

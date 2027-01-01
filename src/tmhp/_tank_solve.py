@@ -26,7 +26,6 @@ from collections.abc import Callable
 
 import numpy as np
 
-from ._opt_utils import ignore_minpack_progress_warning
 from .dynamic_context import _solve_tank_end, tank_free_heat_rate
 
 __all__ = ["TANK_RESIDUAL_TOL_K", "TankSolveWarning", "recover_tank_temperature", "solve_lumped_tank"]
@@ -117,8 +116,14 @@ def solve_lumped_tank(
 
     T_K = math.nan
     try:
-        with ignore_minpack_progress_warning():
-            T_K = float(np.atleast_1d(fsolve(residual, x0=[T_guess_K]))[0])
+        # full_output: the status comes back instead of a RuntimeWarning. Slow
+        # progress (4, 5) is not reported; the residual below decides.
+        root, _, status, message = fsolve(residual, x0=[T_guess_K], full_output=True)
+        if status in (2, 3):
+            warnings.warn(message, RuntimeWarning, stacklevel=2)
+        elif status not in (1, 4, 5):
+            raise TypeError(message)
+        T_K = float(np.atleast_1d(root)[0])
         ok = math.isfinite(T_K) and abs(_residual_value(residual, T_K)) <= TANK_RESIDUAL_TOL_K
     except (ArithmeticError, ValueError, RuntimeError):
         ok = False

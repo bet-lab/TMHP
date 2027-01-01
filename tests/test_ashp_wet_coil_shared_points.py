@@ -25,11 +25,15 @@ from __future__ import annotations
 
 import math
 import warnings
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
+from tests._docs_figures import sentence, value
 from tmhp import AirSourceHeatPump
+
+PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "models" / "ashp.rst"
 
 
 def _build(**kwargs) -> AirSourceHeatPump:
@@ -201,6 +205,15 @@ def test_requests_below_the_narrow_window_a_held_unit_runs_in_are_off(both_held)
     inside = _steady(both_held, 13740.0, **room)
     assert inside["failure_reason"] == "none" and inside["capacity_clamped"] is None
     assert inside["Q_ref_iu [W]"] == pytest.approx(13740.0, rel=1e-9)
+    # The ends of the window as the model guide gives them, to 0.01 kW.
+    least, most = sentence(
+        PAGE.read_text(encoding="utf-8"),
+        "the 4 kW unit at 8 °C outdoor and a saturated 35 °C room runs between {} and {} kW only.",
+    )
+    for end, inward in ((1000.0 * value(least), 10.0), (1000.0 * value(most), -10.0)):
+        assert _steady(both_held, end + inward, **room)["Q_ref_iu [W]"] == pytest.approx(end + inward, rel=1e-9)
+        beyond = _steady(both_held, end - inward, **room)
+        assert beyond["failure_reason"] != "none" or beyond["capacity_clamped"] == "max"
 
 
 # ---------------------------------------------------------------------------

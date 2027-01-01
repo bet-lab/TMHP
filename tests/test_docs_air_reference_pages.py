@@ -92,39 +92,44 @@ def test_a_model_takes_no_compressor_efficiency_of_its_own(model) -> None:
     assert not [name for name in parameters if name.startswith(EFFICIENCY_NAMES)], model.__name__
 
 
-#: How the pages name a map's input, the first time and again, by the map function's argument.
+#: How the pages name a map's input, by the map function's argument, in the order of the pages.
 #: Keyword form: a quoted ``pressure_ratio`` key would read as the renamed result key (test_result_key_names).
 INPUT_NAMES = dict(
-    pressure_ratio=("the pressure ratio", "the pressure ratio"),
-    rps=("the shaft speed in rev/s", "the shaft speed"),
-    work=("the isentropic compression work of 1 {m3} of suction gas",) * 2,
-    P_discharge=("the discharge pressure",) * 2,
+    pressure_ratio="the pressure ratio",
+    rps="the shaft speed in rev/s",
+    P_discharge="the discharge pressure",
+    work="the isentropic work of 1 {m3} of suction gas",
 )
 #: The argument each symbol of the maps' terms is computed from (``p_c/n``: the discharge pressure and the speed).
 SYMBOL_INPUTS = {"PR": "pressure_ratio", "n": "rps", "w": "work", "p_c": "P_discharge"}
+INPUT_OF_THE_RATIO = SYMBOL_INPUTS["PR"]
 #: The archive of the default maps: the measured points and the compressor they were measured on.
 ARCHIVE = Path(__file__).resolve().parents[1] / "validation" / "coefficients" / COEFFICIENT_VERSION
 
 
-def _listed(names: list[str]) -> str:
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+def _inputs(function) -> set[str]:
+    return set(inspect.signature(function).parameters)
 
 
-def _inputs(function, again: bool = False) -> str:
-    return _listed([INPUT_NAMES[name][again] for name in inspect.signature(function).parameters])
+def _listed(inputs: set[str]) -> str:
+    assert inputs <= INPUT_NAMES.keys()
+    return " and ".join(words for name, words in INPUT_NAMES.items() if name in inputs)
 
 
 def _map_sentence(cubic_metre: str) -> str:
-    """The sentence the pages give the maps' inputs in, written from the map functions themselves."""
+    """The sentences the pages give the maps' inputs in, written from the map functions themselves."""
     for quantity, function in (("eta_v", map_eta_v), ("eta_ov", map_eta_ov), ("f_loss", map_f_loss)):
         # A map takes exactly the inputs that its fitted terms are made of.
         symbols = set(re.findall(r"[A-Za-z]\w*", " ".join(MAP_TERMS[quantity])))
-        assert {SYMBOL_INPUTS[symbol] for symbol in symbols} == set(inspect.signature(function).parameters), quantity
-    assert _inputs(map_eta_v) == _inputs(map_f_loss)
+        assert {SYMBOL_INPUTS[symbol] for symbol in symbols} == _inputs(function), quantity
+    # eta_ov reads the speed itself and the pressure ratio through its work and its discharge pressure, which is
+    # how the refrigerant enters it.
+    shared, own = _inputs(map_eta_v), _inputs(map_eta_ov) - _inputs(map_eta_v)
+    assert shared == _inputs(map_f_loss) and shared - _inputs(map_eta_ov) == {INPUT_OF_THE_RATIO}
     return (
-        "the volumetric efficiency ``eta_v`` and the heat-loss share ``f_loss``, each a function of "
-        f"{_inputs(map_eta_v)}, and the overall efficiency ``eta_ov`` (electrical input at the inverter), a function "
-        f"of {_inputs(map_eta_ov, again=True)}, so that it depends on the refrigerant too."
+        "the volumetric efficiency ``eta_v``, the overall efficiency ``eta_ov`` (electrical input at the inverter) and "
+        f"the heat-loss share ``f_loss``. Each depends on {_listed(shared)}. ``eta_ov`` also depends on the refrigerant "
+        f"and its pressures, through {_listed(own)}."
     ).replace("{m3}", cubic_metre)
 
 

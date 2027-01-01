@@ -125,12 +125,13 @@ coefficients.
     * - Compressor work
       - Three measured maps — volumetric efficiency η\ :sub:`v`,
         overall efficiency η\ :sub:`ov` (at the inverter input) and
-        heat-loss share f\ :sub:`loss` — fitted to 134 measured points of
-        one 46 cm³ R290 scroll compressor. η\ :sub:`v` and f\ :sub:`loss`
-        are evaluated at pressure ratio and shaft speed, η\ :sub:`ov` at
-        isentropic compression work per m³ of suction gas, discharge
-        pressure and shaft speed. No isentropic or electromechanical
-        efficiency is defined. A specific machine is matched with
+        heat-loss share f\ :sub:`loss` — with ten constants in all, fitted
+        to 134 measured points of one 46 cm³ R290 scroll compressor.
+        η\ :sub:`v` and f\ :sub:`loss` are evaluated at pressure ratio
+        and shaft speed, η\ :sub:`ov` at the isentropic work per m³ of
+        suction gas, the discharge pressure and the shaft speed. No
+        isentropic or electromechanical efficiency is defined. A specific
+        machine is matched with
         :class:`~tmhp.CompressorMapScale` or
         :func:`~tmhp.calibrate_compressor`.
     * - Condenser / evaporator

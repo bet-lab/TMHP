@@ -58,7 +58,7 @@ SYMBOLS = {
 MAP_INPUTS = dict(
     pressure_ratio="pressure ratio",
     rps="shaft speed",
-    work="isentropic compression work per m³ of suction gas",
+    work="isentropic work per m³ of suction gas",
     P_discharge="discharge pressure",
 )
 
@@ -96,9 +96,9 @@ def _map_names() -> dict[str, str]:
     return names
 
 
-def _map_inputs(quantity: str) -> str:
+def _map_inputs(quantity: str, article: str = "") -> str:
     """The arguments of ``map_<quantity>`` in the pages' words: ``pressure ratio and shaft speed``."""
-    words = [MAP_INPUTS[name] for name in inspect.signature(getattr(ce, f"map_{quantity}")).parameters]
+    words = [article + MAP_INPUTS[name] for name in inspect.signature(getattr(ce, f"map_{quantity}")).parameters]
     return ", ".join(words[:-1]) + " and " + words[-1]
 
 
@@ -111,14 +111,15 @@ def test_the_compressor_is_described_by_its_three_maps() -> None:
     assert "electrical input at the **inverter input**" in module
     names = _map_names()
     assert _map_inputs("eta_v") == _map_inputs("f_loss")  # the pages give the two one list of inputs
+    assert sum(len(constants) for constants in ce.MAP_COEFFICIENTS.values()) == 10
     for text, style in ((_readme(), "md"), (_page("concepts/why-physics-based.rst"), "rst")):
         s = SYMBOLS[style]
         expected = (
             f"Three measured maps — {names['eta_v']} {s['eta_v']}, {names['eta_ov']} {s['eta_ov']} "
-            f"(at the inverter input) and {names['f_loss']} {s['f_loss']} — fitted to {points} measured points "
-            f"of one {volume} cm³ R290 scroll compressor. {s['eta_v']} and {s['f_loss']} are evaluated at "
-            f"{_map_inputs('eta_v')}, {s['eta_ov']} at {_map_inputs('eta_ov')}. No isentropic or "
-            "electromechanical efficiency is defined."
+            f"(at the inverter input) and {names['f_loss']} {s['f_loss']} — with ten constants in all, fitted "
+            f"to {points} measured points of one {volume} cm³ R290 scroll compressor. {s['eta_v']} and "
+            f"{s['f_loss']} are evaluated at {_map_inputs('eta_v')}, {s['eta_ov']} at "
+            f"{_map_inputs('eta_ov', 'the ')}. No isentropic or electromechanical efficiency is defined."
         )
         assert expected in text, style
         assert "Isentropic + volumetric + mechanical" not in text

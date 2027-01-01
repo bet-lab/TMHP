@@ -118,8 +118,8 @@ TERMS: dict[str, dict[str, str]] = {
         "def": "Isentropic enthalpy rise of the refrigerant flow over the "
         "electrical input at the inverter input, η_ov = ṁ (h₂ₛ − h₁) / E_cmp; "
         "it sets the compressor power. Read from a map of one measured R290 "
-        "scroll compressor in isentropic compression work per m³ of suction "
-        "gas, discharge pressure and shaft speed. TMHP defines no separate "
+        "scroll compressor in isentropic work per m³ of suction gas, "
+        "discharge pressure and shaft speed. TMHP defines no separate "
         "isentropic or electromechanical efficiency.",
         "link": "api/support/refrigerant-thermo.html#compressor-maps-and-scale-factors",
     },

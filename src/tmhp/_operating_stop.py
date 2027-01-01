@@ -278,9 +278,10 @@ class OperatingStop:
                 lo = k
             else:
                 hi, reason = k, at_k if _says_more(at_k, reason) else reason
-        if near_C is None:
-            self._moved = 0 if self._last is None else lo - self._last
-        self._last = lo
+        if reason in FOUND_REASONS:  # else no limit's stop: nothing for the next step to start from
+            if near_C is None:
+                self._moved = 0 if self._last is None else lo - self._last
+            self._last = lo
         return lo / STOP_GRID_PER_K, reason
 
 

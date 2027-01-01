@@ -150,6 +150,12 @@ def test_the_stop_is_named_for_the_limit_the_search_has_met(next_to_it, further,
     assert found == (50.0, named)
 
 
+def test_a_tank_no_cycle_exists_for_is_no_stop_to_start_the_next_search_from():
+    stop = OperatingStop()
+    assert stop.find(_limit_at(50.0, "cycle_invalid")[0], 45.0, 60.0, "cycle_invalid") == (50.0, "cycle_invalid")
+    assert stop.last_C is None
+
+
 def test_a_cycle_between_two_limits_is_named_for_the_nearer():
     stop = OperatingStop().within(135.0, 8.0)
     near_T = {"T_ref_cmp_out [°C]": 134.0, "pr_cmp [-]": 6.0}
@@ -469,6 +475,25 @@ def test_a_coil_held_at_the_stop_condenses_at_one_temperature():
     assert held["T_ref_cond_sat_l_peak [°C]"].to_numpy() == pytest.approx(held["T_ref_cond_sat_l [°C]"].to_numpy())
 
 
+def test_the_coil_is_that_of_the_run_taken_and_not_of_the_last_one_tried(monkeypatch):
+    """The stop, and the duty at it, belong to one run time: another one tried after it must not change the row."""
+    from tmhp import ground_source_heat_pump_boiler as module
+
+    options = dict(ref="R32", Ts=-3.0, tank_model="stratified", **BAND)
+    rows, inner = [], module.match_run_time
+
+    def and_another(solved_for, *args):
+        trial = inner(solved_for, *args)
+        solved_for(0.9)
+        return trial
+
+    for match in (inner, and_another):
+        monkeypatch.setattr(module, "match_run_time", match)
+        rows.append(_charge(_quiet(tmhp.GroundSourceHeatPumpBoiler, **options), 3600, 50.0, 5.0))
+    assert rows[0]["hp_stop_reason"].iloc[0] == STOP_DISCHARGE_LIMIT
+    pd.testing.assert_frame_equal(*rows, check_exact=True)
+
+
 def test_a_coil_the_compressor_cannot_hold_at_the_stop_runs_below_it():
     """A cold front reaches the coil: all the compressor has does not keep its water at the stop.
 
@@ -501,6 +526,22 @@ def test_another_limit_takes_over_on_the_condensing_limit_and_the_charge_ends_th
 # ---------------------------------------------------------------------------
 # what stays as it was
 # ---------------------------------------------------------------------------
+
+
+def test_a_charge_that_ends_at_the_condensing_limits_own_stop_is_resolved_by_that_limit_alone(monkeypatch):
+    """A short run on warm ground: at its lowest speed the compressor has more than the stop's duty there.
+
+    The stop is that of a run through the whole step, which cools the ground. Found again for the ground of these
+    few minutes it lay 0.05 K lower, in a run that neither the discharge nor the pressure ratio ends.
+    """
+    options = dict(ref="R32", Ts=9.6, N_1=1, N_2=1, H_b=100.0, min_on_time_s=600.0)
+    rows = []
+    for limits in (dc._TAKES_OVER, frozenset()):
+        monkeypatch.setattr(dc, "_TAKES_OVER", limits)
+        rows.append(_charge(_quiet(tmhp.GroundSourceHeatPumpBoiler, **options, **BAND), 3600, 59.9, 15.0))
+    assert rows[0]["hp_stop_reason"].iloc[0] == dc.STOP_CONDENSING_LIMIT
+    assert rows[0]["T_tank_w [°C]"].iloc[0] == pytest.approx(62.794, abs=2e-3)
+    pd.testing.assert_frame_equal(*rows, check_exact=True)
 
 
 @pytest.mark.parametrize(
@@ -582,6 +623,7 @@ def _follow(duty_of, **step):
     """One step of a 100 L tank whose cycle delivers ``duty_of(T_C, run time)`` [W]; the run, cycle and what was asked."""
     C, dt = 4.18e5, 3600.0
     step = {"T_start_K": 273.15 + 40.0, "T_lower": 45.0, "T_upper": 50.0, "loss": 0.0, "binding": None, **step}
+    step.setdefault("source_drop_K", lambda cycle, solved_for, runs_for, first: DROP_K * (runs_for - solved_for))
     loss, binding = step.pop("loss"), step.pop("binding")
     asked = []
 
@@ -605,7 +647,6 @@ def _follow(duty_of, **step):
         residual_free=lambda T_K: T_K - T_start + dt * loss / C,
         solve_cycle=solve,
         Q_request=8000.0,
-        source_drop_K=lambda cycle, solved_for, runs_for, first: DROP_K * (runs_for - solved_for),
         **step,
     )
     return run, cycle, asked
@@ -632,6 +673,22 @@ def test_a_cycle_that_delivers_its_request_is_solved_once():
     assert len(asked) == 1
 
 
+def test_a_step_that_runs_past_the_last_stop_is_resolved_from_its_first_events():
+    """The stop of an earlier step says where to look first. Where none ends this one, it leaves no trace."""
+
+    def drop_K(cycle, solved_for, runs_for, first):
+        return 0.0 if first else 0.1 * (runs_for - solved_for)
+
+    stop = OperatingStop()
+    stop.find(_limit_at(43.0)[0], 40.0, 50.0, DISCHARGE_TEMP_ABOVE_MAX)
+    assert stop.last_C == 43.0
+    step = dict(T_upper=70.0, source_drop_K=drop_K)
+    run, cycle, asked = _follow(lambda T, f: 3000.0 - T - f, operating_stop=stop, **step)
+    alone, same, asked_alone = _follow(lambda T, f: 3000.0 - T - f, **step)
+    assert len(asked) > len(asked_alone) and asked[-len(asked_alone) :] == asked_alone
+    assert (run, cycle) == (alone, same)
+
+
 def test_a_step_between_two_runs_takes_the_cycle_of_the_longer():
     """Just below the upper bound: with a little more duty the tank gets there and rests, with less it runs on.
 
@@ -646,20 +703,24 @@ def test_a_step_between_two_runs_takes_the_cycle_of_the_longer():
     assert cycle is not None and cycle["Q_ref_tank [W]"] == 7300.0
 
 
-def _matched(run_time_given, fraction, drop_K=DROP_K, off=None):
-    """:func:`match_run_time` for a step that runs ``run_time_given(f)`` on the source of ``f``; its trial and the asked."""
-    asked = []
+def _matched(run_time_given, fraction, drop_K=DROP_K, off=None, binding=None):
+    """:func:`match_run_time` for a step that runs ``run_time_given(f)`` on the source of ``f``; its trial and the asked.
+
+    The trial is one of those judged, not another for the same run time: that one need not be the same step.
+    """
+    trials = []
 
     def solved_for(f):
-        asked.append(f)
         given = run_time_given(f)
-        row = {"Q_ref_tank [W]": 1000.0, "hp_is_on": True, "failure_reason": "none"}
+        row = {"Q_ref_tank [W]": 1000.0, "hp_is_on": True, "failure_reason": "none", "capacity_binding": binding}
         if given <= 0.0:
             row = {"Q_ref_tank [W]": 0.0, "hp_is_on": False, "failure_reason": off}
-        return dc.SourceTrial(given, row, f)
+        trials.append(dc.SourceTrial(given, row, f))
+        return trials[-1]
 
     trial = dc.match_run_time(solved_for, fraction, lambda cycle, a, b, first: drop_K * (b - a))
-    assert trial.step in asked
+    asked = [one.step for one in trials]
+    assert any(trial is one for one in trials) and len(asked) == len(set(asked))
     return trial, asked
 
 
@@ -684,6 +745,9 @@ def test_a_run_no_source_carries_is_off_at_its_freezing_limit_and_shortened_at_a
     assert not trial.runs
     trial, _ = _matched(given, 0.2, off="discharge_temp_above_max")
     assert trial.runs and 0.49 < trial.step < 0.5
+    # Nor one that the freezing limit holds to its duty: run for longer than that, it would pass the limit.
+    trial, _ = _matched(given, 0.2, off="discharge_temp_above_max", binding="source_fluid_freezing")
+    assert not trial.runs
 
 
 def test_the_ground_loop_stays_at_its_freezing_limit_in_the_step_that_runs():

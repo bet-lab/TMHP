@@ -1952,15 +1952,19 @@ def resolve_step_operation(
         )
 
     T_eval_first = T_mean  # where a trial solves its first cycle: at the mean of the run of the trial before
+    ended_at_stop = False  # whether an operating stop ended the last trial
 
     def whole_step(fraction: float) -> SourceTrial:
         """The step with every cycle of it solved against the source of a run of ``fraction`` of the step.
 
         Its ``step`` is ``None`` where the run gets to the duty limit (``reduce``): that step is resolved on the limit.
         """
-        nonlocal T_eval_first
+        nonlocal T_eval_first, ended_at_stop
+        ended_at_stop = False
 
         def ended(run: InStepRun, cycle: dict | None, at_stop: bool = False) -> SourceTrial:
+            nonlocal ended_at_stop
+            ended_at_stop = at_stop
             first = not at_stop and fraction == provisional.runtime_fraction
             return SourceTrial(run.runtime_fraction, cycle, (run, cycle), first)
 
@@ -2042,8 +2046,14 @@ def resolve_step_operation(
     if source_drop_K is None:
         trial = whole_step(fraction)
     else:
+        known: SourceTrial | None = None
         expected = None if stopped_step is None else stopped_step.expected_run_time(T_mean)
-        trial = match_run_time(whole_step, fraction if expected is None else expected, source_drop_K)
+        if expected is not None:
+            known = whole_step(expected)
+            if known.runs and not ended_at_stop:
+                # It runs past where it stopped last: resolved from its first events, like any step without a stop.
+                known, expected, T_eval_first = None, None, T_mean
+        trial = match_run_time(whole_step, fraction if expected is None else expected, source_drop_K, known)
     if trial.step is None:
         return to_the_limit()
     resolved: tuple[InStepRun, dict | None] = trial.step
@@ -2372,6 +2382,10 @@ def _hold_that_follows(run: InStepRun, kwargs: Mapping[str, Any], held_prev: boo
     return dataclasses.replace(run, starts=0) if follows and run.starts == 1 else run
 
 
+#: The limits that can end a charge on the condensing limit before that limit's own stop.
+_TAKES_OVER = frozenset({DISCHARGE_TEMP_ABOVE_MAX, PR_ABOVE_MAX})
+
+
 def _resolve_duty_limited(
     kwargs: dict,
     Q_request: float,
@@ -2511,9 +2525,10 @@ def _resolve_duty_limited(
     elif operating_stop is not None and T_hot > T_mean + TEMPERATURE_TOL_K:
         # Always asked: along the stretch the duty falls, and with it the speed, of which no bound speaks.
         reason = why(T_hot, fraction)
-        span = None if reason is None else (T_mean, T_hot, reason)
+        # Another reason there is no news: the stretch ends at this limit's own stop, as without the question.
+        span = (T_mean, T_hot, reason) if reason in _TAKES_OVER else None
     if span is not None:
-        if operating_stop is None or span[2] not in STOP_REASON_OF_LIMIT:
+        if operating_stop is None or span[2] not in _TAKES_OVER:
             # No operating point on the limit, or a limit a hotter tank does
             # not tighten holds the cycle off the duty the events integrated.
             return None

@@ -486,9 +486,16 @@ class SolarThermalCollector(_SunFacingSurface):
         return float(self.eta0_stc * (G_b + K_sky * plane["sky"] + K_gnd * plane["ground"]))
 
     def stagnation_temperature_K(self, plane: dict, T0_K: float) -> float:
-        """Absorber temperature with no flow [K] (all absorbed heat lost)."""
+        """Absorber temperature with no flow [K]: all absorbed heat is lost.
+
+        The outdoor temperature while nothing is absorbed, whatever the loss
+        coefficients; infinite in the sun for a collector without losses
+        (``a1_stc = a2_stc = 0``).
+        """
         S = self.absorbed_irradiance(plane)
-        if self.a2_stc > 0:
+        if S == 0.0:
+            y = 0.0
+        elif self.a2_stc > 0:
             y = 2.0 * S / (self.a1_stc + np.sqrt(self.a1_stc**2 + 4.0 * self.a2_stc * S))
         elif self.a1_stc > 0:
             y = S / self.a1_stc

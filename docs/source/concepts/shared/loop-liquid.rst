@@ -97,7 +97,9 @@ The comments of this example give the duty and the temperature of the liquid tha
    water.analyze_steady(T_tank_w=50, T_source=0, Q_ref_tank=8000)     # off
 
 In ``analyze_dynamic`` the limit is held on the liquid while the compressor runs
-(``T_bhe_f_in_running [°C]``). Every step carries the same keys, and one warning at the end of the run
+(``T_bhe_f_in_running [°C]``), to 0.01 K. A compressor held to a smaller duty runs longer, and the
+ground answers to that longer run, so a GSHPB step repeats its cycle until the run it was solved for
+is the run it gives. Every step carries the same keys, and one warning at the end of the run
 counts the reduced and the refused steps (:ref:`operating-limit-warning`).
 
 .. important::

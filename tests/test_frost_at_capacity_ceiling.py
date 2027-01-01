@@ -192,10 +192,10 @@ def test_boiler_row_on_the_pressure_ratio_ceiling_frosts_as_the_duty_it_runs(boi
 
 def test_dynamic_step_at_the_ceiling_frosts_as_the_duty_it_runs(boiler):
     """The thermostat asks for the nameplate; at -22 degC the envelope holds the cycle below it."""
-    n, T0 = 4, -22.0
+    n, dt, T0 = 6, 200, -22.0  # the steps before the pressure-ratio limit ends the charge (57.25 degC)
     frame = boiler.analyze_dynamic(
-        simulation_period_sec=n * 600,
-        dt_s=600,
+        simulation_period_sec=n * dt,
+        dt_s=dt,
         T_tank_w_init_C=50.0,
         dhw_usage_schedule=np.zeros(n),
         T0_schedule=np.full(n, T0),

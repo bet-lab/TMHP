@@ -282,7 +282,8 @@ was answered.
     * - ``hp_stop_reason``
 
         dynamic only: ASHPB, GSHPB, WSHPB
-      - What ended the run before the thermostat did: ``"condensing_limit"`` at the compressor envelope,
+      - What ended the run before the thermostat did: ``"condensing_limit"``, ``"discharge_limit"`` or
+        ``"pressure_ratio_limit"`` where that limit of the compressor leaves no duty for a hotter tank,
         ``"boiling_limit"`` at the 100 °C cut-out. ``None`` on every other step. It is a normal end of the run, not a failure:
         ``failure_reason`` stays ``"none"``.
 

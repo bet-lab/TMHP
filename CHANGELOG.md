@@ -43,6 +43,19 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- A dynamic run of ASHPB, WSHPB or GSHPB ends a charge at the tank temperature
+  at which the discharge temperature or the pressure ratio leaves no duty,
+  inside the step and with any step length
+  ([#401](https://github.com/bet-lab/TMHP/issues/401)).
+  Before, a long step heated the tank past that temperature and a short one
+  stopped below it. The 15 kW R290 ASHPB at −25 °C outdoor, one hour from
+  40 °C, heats its tank to 51.72 °C with steps of 3600, 900, 300 and 60 s
+  instead of 55.5, 62.0, 52.1 and 51.2 °C; the R32 one at −15 °C to 41.25 °C
+  instead of 58.0, 54.4, 44.8 and 40.8 °C. While the call stands the compressor
+  holds the tank there, or rests for `min_off_time_s` and restarts, as at the
+  condensing limit. `hp_stop_reason` has two new values, `"discharge_limit"`
+  and `"pressure_ratio_limit"`. Runs that reach neither limit are unchanged. A
+  run that reaches one solves more cycles.
 - The default results of dynamic runs that reach the condensing limit change:
   ASHPB, WSHPB and GSHPB with the lumped tank charge the tank on past the
   nameplate cut-out at a reduced duty
@@ -209,6 +222,13 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- A GSHPB held on the freezing limit of its loop no longer cools the loop below
+  that limit ([#362](https://github.com/bet-lab/TMHP/issues/362)). The duty was
+  found for the run time of the nameplate duty, and the longer run at the
+  smaller duty cooled the ground further. A step now repeats its cycle until the
+  run it was solved for is the run it gives. With a single 40 m borehole and a
+  limit of −7.97 °C, four weeks of hourly steps brought the liquid to −8.17 °C;
+  it now stays within 0.01 K of the limit, and the run delivers 0.4 % less heat.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

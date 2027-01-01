@@ -1,0 +1,226 @@
+"""The tank temperature at which an operating limit ends a boiler's run (#401).
+
+A dynamic step solves its cycle at the mean tank temperature of the
+compressor's run. The pressure ratio and the discharge temperature rise as the
+tank warms, so a cycle that runs at the mean may not run at the temperature
+the run ends at, and a cycle refused at the mean may run at the temperature
+the run starts from. Judged at the mean alone, a long step heats the tank past
+the temperature the limit allows and a short one stops before it.
+
+:class:`OperatingStop` finds that temperature: the hottest tank for which the
+boiler's cycle still runs in the source state of the step. It is given on a
+fixed grid of 1/:data:`STOP_GRID_PER_K` K, so it does not depend on the
+temperatures the search starts from, on the step length or on what an earlier
+step left behind: the source state decides it.
+
+The search rests on one property of the limits it serves: a hotter tank only
+tightens them. At the same duty and source it raises the condensing pressure,
+and with it the pressure ratio and the discharge temperature, so the tank
+temperatures that run lie below the ones that are refused, without a gap
+between them.
+
+:func:`tmhp.dynamic_context.resolve_step_operation` uses the temperature as
+the cut-out of the step. This module imports only the limits' names.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Hashable, Mapping
+from typing import Any
+
+from ._capacity_binding import (
+    BINDING_DISCHARGE,
+    BINDING_PRESSURE_RATIO,
+    CONDENSING_TEMP_ABOVE_MAX,
+    DISCHARGE_TEMP_ABOVE_MAX,
+    PR_ABOVE_MAX,
+)
+
+#: The stop temperature is a multiple of 1/64 K (0.016 K). A binary fraction:
+#: the grid points are exact in floating point, and the step between two of
+#: them is of the order of the tolerances the limits themselves are judged
+#: with (``DISCHARGE_TOL_K``, ``CONDENSING_TOL_K``: 0.01 K).
+STOP_GRID_PER_K = 64
+
+#: ``hp_stop_reason`` of a run that ended where a limit refuses every duty, by
+#: the ``failure_reason`` of the cycle just above that tank temperature.
+STOP_REASON_OF_LIMIT: Mapping[str, str] = {
+    DISCHARGE_TEMP_ABOVE_MAX: "discharge_limit",
+    PR_ABOVE_MAX: "pressure_ratio_limit",
+    CONDENSING_TEMP_ABOVE_MAX: "condensing_limit",
+}
+
+#: ``failure_reason`` of a cycle from which the search goes down to a colder
+#: tank: the limits above, and a cycle that does not exist at all
+#: (``cycle_invalid``: far beyond them, a condensing temperature at the
+#: critical point). The stop is a limit's all the same: a search that ends
+#: next to a tank temperature without a cycle has not found one.
+SEARCHED_REASONS = frozenset({*STOP_REASON_OF_LIMIT, "cycle_invalid"})
+
+#: Bounds on how fast a hotter tank moves a running cycle towards its limits, at the same duty and source:
+#: the discharge temperature by less than this many kelvin per kelvin ...
+_T_DIS_RISE_MAX = 6.0
+#: ... and the logarithm of the pressure ratio by less than this [1/K] (the saturation pressure of the
+#: refrigerants in use rises by 2-4 % per kelvin), ...
+_LOG_PR_RISE_MAX = 0.06
+#: ... each with this much room besides [K], for the approach the cycle's search settles on.
+_CLEAR_MARGIN_K = 2.0
+
+#: The limit behind a duty that was reduced although the tank's own line asked for more.
+_LIMIT_OF_BINDING: Mapping[str, str] = {
+    BINDING_DISCHARGE: DISCHARGE_TEMP_ABOVE_MAX,
+    BINDING_PRESSURE_RATIO: PR_ABOVE_MAX,
+}
+
+
+def limit_behind(cycle: Mapping[str, Any]) -> str:
+    """The ``failure_reason`` name of what keeps ``cycle`` from its duty: why it is off, or the limit that reduced it."""
+    reason = cycle.get("failure_reason")
+    if reason and reason != "none":
+        return str(reason)
+    binding = str(cycle.get("capacity_binding") or "")
+    return _LIMIT_OF_BINDING.get(binding, binding)
+
+
+class OperatingStop:
+    """Finds the hottest tank a boiler's cycle runs for, and remembers what the source state has shown.
+
+    A boiler keeps one and names the source state and its two limits before
+    each step (:meth:`at_source`).
+    """
+
+    def __init__(self) -> None:
+        self._limits: tuple[float | None, float | None] = (None, None)
+        self._key: Hashable = None
+        self._last: int | None = None  # grid index of the last stop found, ...
+        self._moved = 0  # ... and how far it lay from the one before: where the next search starts
+        #: Heat [W] of the cycle that ran to the last stop: the first guess of the run time of a charge held there.
+        self.last_duty_W = 0.0
+        self._forget()
+
+    def _forget(self) -> None:
+        self._runs_C = -math.inf
+        self._refused_C = math.inf
+        self._reason = ""
+
+    def at_source(self, key: Hashable) -> OperatingStop:
+        """The same finder for the source state ``key``: what another state has shown is dropped.
+
+        For a source that depends on how long the compressor runs in the step
+        (a borehole field), each run time is another state.
+        """
+        if key != self._key:
+            self._key = key
+            self._forget()
+        return self
+
+    def within(self, T_dis_max: float | None, PR_max: float | None) -> OperatingStop:
+        """The same finder for these limits (``None``: no such limit): another pair drops what was known."""
+        if (T_dis_max, PR_max) != self._limits:
+            self._limits = (T_dis_max, PR_max)
+            self._forget()
+        return self
+
+    def clear(self, cycle: Mapping[str, Any], dT: float) -> bool:
+        """Whether a tank ``dT`` [K] hotter than the one ``cycle`` runs for is certain to stay inside both limits.
+
+        A bound from the running cycle, without a solve: its discharge
+        temperature and pressure ratio, each raised by more than a tank ``dT``
+        hotter can raise it, stay below the limits. ``False`` is "not
+        certain", and the caller then solves the cycle there. It is asked for
+        the end of a run, so that a run far from both limits costs the one
+        cycle it always did. The condensing limit is not asked about: a boiler
+        knows the tank temperature it acts at without a cycle
+        (:func:`tmhp.compressor_envelope.condensing_tank_cutout`), and the run
+        does not pass it.
+        """
+        T_dis_max, PR_max = self._limits
+        span = max(0.0, dT) + _CLEAR_MARGIN_K
+
+        def inside(key: str, grown: Callable[[float], float], limit: float | None) -> bool:
+            value = cycle.get(key)
+            if limit is None or not math.isfinite(limit):
+                return True
+            return isinstance(value, (int, float)) and math.isfinite(value) and grown(float(value)) < limit
+
+        return inside("T_ref_cmp_out [°C]", lambda T: T + _T_DIS_RISE_MAX * span, T_dis_max) and inside(
+            "pr_cmp [-]", lambda pr: pr * math.exp(_LOG_PR_RISE_MAX * span), PR_max
+        )
+
+    def learn(self, tank_C: float, reason: str | None) -> None:
+        """Keep that the cycle runs at tank temperature ``tank_C`` (``reason`` ``None``) or why it does not."""
+        if reason is None:
+            self._runs_C = max(self._runs_C, tank_C)
+        elif reason in SEARCHED_REASONS and tank_C < self._refused_C:
+            self._refused_C, self._reason = tank_C, reason
+
+    @property
+    def last_C(self) -> float | None:
+        """The last stop found [°C], of this source state or an earlier one; ``None`` before the first."""
+        return None if self._last is None else self._last / STOP_GRID_PER_K
+
+    def refusal(self, tank_C: float, why: Callable[[float], str | None]) -> str | None:
+        """Why no cycle runs at ``tank_C`` (``None``: one does), from what is known or else from ``why(tank_C)``."""
+        if tank_C <= self._runs_C:
+            return None
+        if tank_C >= self._refused_C:
+            return self._reason
+        reason = why(tank_C)
+        self.learn(tank_C, reason)
+        return reason
+
+    def find(
+        self, why: Callable[[float], str | None], T_runs_C: float, T_refused_C: float, reason: str | None
+    ) -> tuple[float, str] | None:
+        """The hottest grid temperature at which the cycle runs [°C], and what refuses the next one.
+
+        ``why(T_C)`` is ``None`` where the cycle runs and the reason where it
+        does not. ``T_runs_C`` runs, ``T_refused_C`` above it is refused for
+        ``reason``; with ``reason`` ``None`` that is not known, and the answer
+        is ``None`` if the cycle runs there too. The search starts where the
+        stop would be if it moved on as it did last time (the source changes
+        little from step to step), goes on in doubling strides and closes by
+        halving the interval; the start changes the number of questions, not
+        the temperature.
+        """
+        lo = math.floor(T_runs_C * STOP_GRID_PER_K)
+        hi = math.ceil(T_refused_C * STOP_GRID_PER_K)
+
+        def refused(k: int) -> str | None:
+            return self.refusal(k / STOP_GRID_PER_K, why)
+
+        if self._last is not None:
+            k = min(max(self._last + self._moved, lo), hi - 1)
+            stride = max(1, abs(self._moved) // 4)
+            at_k = None if k == lo else refused(k)
+            if at_k is None:
+                lo = k
+                while lo + stride < hi:
+                    above = refused(lo + stride)
+                    if above is not None:
+                        hi, reason = lo + stride, above
+                        break
+                    lo, stride = lo + stride, 2 * stride
+            else:
+                hi, reason = k, at_k
+                while lo < hi - stride:
+                    below = refused(hi - stride)
+                    if below is None:
+                        lo = hi - stride
+                        break
+                    hi, reason, stride = hi - stride, below, 2 * stride
+        if reason is None:
+            reason = why(T_refused_C)
+            if reason is None:
+                return None
+        while hi - lo > 1:
+            k = (lo + hi) // 2
+            at_k = refused(k)
+            if at_k is None:
+                lo = k
+            else:
+                hi, reason = k, at_k
+        self._moved = 0 if self._last is None else lo - self._last
+        self._last = lo
+        return lo / STOP_GRID_PER_K, reason

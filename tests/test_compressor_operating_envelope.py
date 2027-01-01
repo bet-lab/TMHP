@@ -713,13 +713,22 @@ def test_dynamic_step_holds_the_discharge_limit_by_the_control_only_when_it_is_o
 
 
 @pytest.mark.parametrize(("T0", "options"), [(1.0, {}), (-9.0, _NARROW_CONTROL)])
-def test_dynamic_step_runs_at_the_largest_duty_inside_the_limit(T0, options):
+def test_dynamic_step_runs_at_the_largest_duty_inside_the_limit(T0, options, monkeypatch):
     """The request does not fit at A1, nor at A-9 with a control that runs out at x 0.97;
-    the step runs at the duty analyze_steady returns for the step-start state, and its
-    step-average heat is that duty times the run time."""
+    the step runs at the duty analyze_steady returns for the mean tank temperature of its run, and
+    its step-average heat is that duty times the run time."""
+    solved_at = []
+    inner = tmhp.AirSourceHeatPumpBoiler._solve_cycle_at
+
+    def spy(self, ctx, T_tank_w, *args, **kwargs):
+        solved_at.append(float(T_tank_w))
+        return inner(self, ctx, T_tank_w, *args, **kwargs)
+
+    monkeypatch.setattr(tmhp.AirSourceHeatPumpBoiler, "_solve_cycle_at", spy)
     hp, df = _one_call(T0, **options)
     row = df.iloc[0]
-    steady = _quiet(hp.analyze_steady, T_tank_w=58.0, T0=T0, Q_ref_tank=15000.0)
+    assert 58.0 < solved_at[-1] < 60.0  # the mean of the run, above the tank the step starts with
+    steady = _quiet(hp.analyze_steady, T_tank_w=solved_at[-1], T0=T0, Q_ref_tank=15000.0)
     assert steady["capacity_binding"] == BINDING_DISCHARGE and 0.0 < steady["Q_ref_tank [W]"] < 15000.0
     assert bool(row["hp_is_on"]) and row["failure_reason"] == "none"
     assert row["capacity_binding"] == BINDING_DISCHARGE

@@ -307,10 +307,14 @@ them.
     (:func:`tmhp.dynamic_context.resolve_step_operation`). Inside the envelope it runs
     at the requested duty, otherwise at the duty the same search finds, whose heat
     then sets the run time and the step-average rates: the tank reaches its upper
-    bound later. A step for which the search finds no duty that runs is an off
-    step with the reason. When the step has to be solved again at the tank
-    temperature it starts from, the same reduction applies. A step that needs the
-    reduction costs one cycle solve for each rung and each bisection point.
+    bound later. Where no duty runs at the hottest tank of the run, the hottest
+    tank at which one does is found, to 1/64 K, and ends the run
+    (``hp_stop_reason == "discharge_limit"``). A step in which no tank
+    temperature has a duty that runs is an off step with the reason. A step that
+    needs the reduction costs one cycle solve for each rung and each bisection
+    point, and the search for the stop costs a few more: with R32 in steps of an
+    hour, where the outdoor temperature changes from step to step, four or five
+    tank temperatures on average.
 
 .. dropdown:: Air-to-air and ground-source heat pumps (ASHP, GSHP)
 

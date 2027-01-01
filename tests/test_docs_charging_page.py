@@ -74,6 +74,7 @@ def _hour(model, dt: float, T_init: float, T0: float) -> dict:
         "electricity_kWh": float(df["E_tot [W]"].sum() * dt / 3.6e6),
         "withheld": set(df["reduced_duty_withheld"].dropna()) if "reduced_duty_withheld" in df else set(),
         "failures": set(df["failure_reason"].dropna()) - {"none"},
+        "stops": set(df["hp_stop_reason"].dropna()),
     }
     if "reduced_duty_fraction [-]" in df:
         out["limit_s"] = float((df["reduced_duty_fraction [-]"] * dt).sum())
@@ -273,7 +274,7 @@ def test_the_r32_charge_in_cold_air(page: str) -> None:
     for ends, T0 in ((end_a, T0_a), (end_b, T0_b)):
         run = hour(_value(T0))
         _quotes(ends, run["T_max"], f"R32 hour at {T0} degC")
-        assert run["failures"] == {"discharge_temp_above_max"} and not run["withheld"], T0
+        assert run["stops"] == {"discharge_limit"} and not run["withheld"], T0
     run = hour(_value(no_start))
     assert run["run_s"] == 0.0 == run["heat_kWh"] and run["failures"] == {"discharge_temp_above_max"}
 
@@ -295,7 +296,7 @@ def test_the_r32_charge_in_cold_air_with_the_dry_coil(page: str) -> None:
         assert run["T_max"] == pytest.approx(cut_out, abs=0.005) and run["withheld"] == {"discharge_temperature"}, T0
     assert _hour(_boiler(**unit), 60.0, 50.0, warmest + 1.0)["T_max"] > cut_out + 2.0
     colder = _hour(_boiler(**unit), 60.0, 50.0, coldest - 1.0)
-    assert colder["T_max"] < cut_out - 0.5 and colder["failures"] == {"discharge_temp_above_max"}
+    assert colder["T_max"] < cut_out - 0.5 and colder["stops"] == {"discharge_limit"}
 
 
 def test_the_electricity_of_one_long_step(page: str) -> None:

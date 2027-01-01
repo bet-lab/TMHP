@@ -26,6 +26,7 @@ import tmhp
 from tmhp.dynamic_context import (
     STOP_BOILING_LIMIT,
     STOP_CONDENSING_LIMIT,
+    STOP_DISCHARGE_LIMIT,
     in_step_stop_reason,
     simulate_thermostat_step,
 )
@@ -351,10 +352,16 @@ def test_ashpb_default_run_has_no_stop_reason_and_the_column_is_on_every_row():
     assert df["hp_is_on"].any() and not df["hp_is_on"].all()
     assert "hp_stop_reason" in df.columns and df["hp_stop_reason"].isna().all()
     assert df["T_tank_w [°C]"].max() <= m.T_tank_w_upper_bound + 0.05
-    # No condensing limit: no envelope stop either (the boiling point is the cut-out).
-    free = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", min_on_time_s=1800.0, T_cond_max=None)
+    # No condensing and no discharge limit: no envelope stop either (the boiling point is the cut-out).
+    free = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", min_on_time_s=1800.0, T_cond_max=None, T_dis_max=None)
     df = _ashpb_run(free, 59.0, n=2)
     assert df["hp_stop_reason"].isna().all() and df["T_tank_w [°C]"].max() > 66.0
+    past = df["T_tank_w [°C]"].max()
+    # Without the condensing limit alone the same minimum run time ends at the discharge limit (#401).
+    free = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", min_on_time_s=1800.0, T_cond_max=None)
+    df = _ashpb_run(free, 59.0, n=2)
+    assert df["hp_stop_reason"].iloc[0] == STOP_DISCHARGE_LIMIT
+    assert df["T_tank_w [°C]"].max() < past - 1.0
 
 
 @pytest.mark.earlier_defaults  # the R32 machine with the 60 degC envelope stop: tests/conftest.py

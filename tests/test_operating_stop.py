@@ -1,0 +1,458 @@
+"""The discharge-temperature and pressure-ratio limits end a run inside the time step (#401, #362).
+
+These limits have no tank temperature of their own: whether the cycle runs is known only from a
+cycle. A step solves its cycle at the mean tank temperature of the run, so judged there alone an
+hour-long step heated the tank past the limit (R290 at -25 degC outdoor: 62.0 degC where no duty
+runs above 51.7 degC) and a minute-long one stopped before it. :mod:`tmhp._operating_stop` finds
+the hottest tank the cycle runs for, and every step length ends there.
+
+The freezing limit of a ground loop follows the run time of the step; :func:`_follow_run_time`
+brings the run a cycle was solved for and the run it gives together.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import io
+import math
+import pickle
+import re
+import warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import tmhp
+from tests._docs_figures import flat, quotes, value
+from tmhp import dynamic_context as dc
+from tmhp._operating_stop import STOP_GRID_PER_K, OperatingStop, limit_behind
+from tmhp.compressor_envelope import (
+    BINDING_DISCHARGE,
+    CONDENSING_TEMP_ABOVE_MAX,
+    DISCHARGE_TEMP_ABOVE_MAX,
+    PR_ABOVE_MAX,
+)
+from tmhp.dynamic_context import STOP_DISCHARGE_LIMIT, STOP_PRESSURE_RATIO_LIMIT
+
+STEPS = (3600, 900, 300, 60)
+GRID_K = 1.0 / STOP_GRID_PER_K
+#: A charge that ends on a limit: the tank may miss the steady-state stop by one grid step (the
+#: stop is the grid temperature below it) and by what the step's implicit tank balance leaves.
+STOP_TOL_K = 0.02
+BAND = dict(T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0)
+
+
+def _quiet(fn, *args, **kwargs):
+    with warnings.catch_warnings(), contextlib.redirect_stderr(io.StringIO()):
+        warnings.simplefilter("ignore")
+        return fn(*args, **kwargs)
+
+
+def _charge(model, dt, T_start, T0, hours=1.0, draw=None):
+    n = int(round(hours * 3600 / dt))
+    flow = np.zeros(n) if draw is None else draw
+    return _quiet(model.analyze_dynamic, n * dt, dt, T_start, flow, np.full(n, float(T0)))
+
+
+def _heat_kWh(df, dt):
+    return float(df["Q_ref_tank [W]"].sum() * dt / 3.6e6)
+
+
+def _day_of_draws(dt):
+    """200 L of mixed water a day, 06-09 and 17-22, the same flow at every step length."""
+    hour = (np.arange(int(24 * 3600 / dt)) + 0.5) * dt / 3600.0
+    return np.where(((hour >= 6) & (hour < 9)) | ((hour >= 17) & (hour < 22)), 0.2 / (8 * 3600), 0.0)
+
+
+# ---------------------------------------------------------------------------
+# the search
+# ---------------------------------------------------------------------------
+
+
+def _limit_at(T_stop, reason=DISCHARGE_TEMP_ABOVE_MAX):
+    asked = []
+
+    def why(T_C):
+        asked.append(T_C)
+        return None if T_stop >= T_C else reason
+
+    return why, asked
+
+
+@pytest.mark.parametrize("last", [None, 40.0, 51.0, 51.703125, 51.71875, 51.734375, 52.0, 58.0, 70.0])
+@pytest.mark.parametrize(("T_runs", "T_refused"), [(40.0, 60.0), (51.5, 51.9), (51.72, 51.73), (30.3, 79.9)])
+def test_the_stop_found_does_not_depend_on_where_the_search_starts(last, T_runs, T_refused):
+    """The same grid temperature from every interval around it and every earlier stop."""
+    stop = OperatingStop()
+    if last is not None:
+        why, _ = _limit_at(last)
+        stop.find(why, last - 1.0, last + 1.0, DISCHARGE_TEMP_ABOVE_MAX)
+        assert stop.last_C == last
+        stop.at_source("another state")
+    why, asked = _limit_at(51.7203)
+    assert stop.find(why, T_runs, T_refused, DISCHARGE_TEMP_ABOVE_MAX) == (51.71875, DISCHARGE_TEMP_ABOVE_MAX)
+    # No temperature is asked twice, and a far start costs the strides to the interval and its halving, no more.
+    assert len(asked) == len(set(asked)) <= 2 * math.ceil(math.log2((T_refused - T_runs) * STOP_GRID_PER_K + 2)) + 2
+
+
+def test_a_search_next_to_the_last_stop_takes_few_questions():
+    stop = OperatingStop()
+    why, _ = _limit_at(51.7203)
+    stop.find(why, 40.0, 60.0, PR_ABOVE_MAX)
+    for moved in (51.7203, 51.7359, 51.7047):  # the same stop, one grid step up, one down
+        stop.at_source(moved)
+        why, asked = _limit_at(moved)
+        found = stop.find(why, 40.0, 60.0, PR_ABOVE_MAX)
+        assert found is not None and found[0] == math.floor(moved * STOP_GRID_PER_K) / STOP_GRID_PER_K
+        assert len(asked) <= 4, moved
+
+
+def test_what_one_source_state_showed_is_not_used_for_another():
+    stop = OperatingStop().at_source("a")
+    why, asked = _limit_at(50.0, PR_ABOVE_MAX)
+    assert stop.refusal(55.0, why) == PR_ABOVE_MAX and stop.refusal(45.0, why) is None
+    assert stop.refusal(56.0, why) == PR_ABOVE_MAX and stop.refusal(44.0, why) is None  # known: a hotter, a colder tank
+    assert asked == [55.0, 45.0]
+    stop.at_source("a").within(None, None).refusal(56.0, why)
+    assert len(asked) == 2
+    stop.at_source("b").refusal(56.0, why)
+    stop.within(135.0, 11.0).refusal(56.0, why)
+    assert len(asked) == 4
+
+
+def test_a_search_whose_upper_end_runs_finds_no_stop():
+    why, _ = _limit_at(80.0)
+    assert OperatingStop().find(why, 40.0, 60.0, None) is None
+
+
+def test_a_running_cycle_far_from_both_limits_needs_no_second_cycle():
+    stop = OperatingStop().within(135.0, 11.0)
+    cycle = {"T_ref_cmp_out [°C]": 90.0, "pr_cmp [-]": 5.0}
+    assert stop.clear(cycle, 5.0) and not stop.clear(cycle, 6.0)  # 90 + 6 (5 + 2) < 135 <= 90 + 6 (6 + 2)
+    assert not stop.clear({**cycle, "pr_cmp [-]": 8.0}, 5.0)
+    assert not stop.clear({**cycle, "T_ref_cmp_out [°C]": math.nan}, 1.0)
+    assert OperatingStop().within(None, None).clear({}, 50.0)
+
+
+def test_the_limit_behind_a_cycle_is_named():
+    assert limit_behind({"failure_reason": PR_ABOVE_MAX}) == PR_ABOVE_MAX
+    assert limit_behind({"failure_reason": "none", "capacity_binding": BINDING_DISCHARGE}) == DISCHARGE_TEMP_ABOVE_MAX
+    assert (
+        limit_behind({"failure_reason": "none", "capacity_binding": "source_fluid_freezing"}) == "source_fluid_freezing"
+    )
+
+
+def test_a_boiler_with_a_stop_can_still_be_copied_and_pickled():
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", **BAND)
+    _charge(m, 900, 50.0, -25.0)
+    for twin in (copy.deepcopy(m), pickle.loads(pickle.dumps(m))):
+        pd.testing.assert_frame_equal(_charge(twin, 900, 50.0, -25.0), _charge(m, 900, 50.0, -25.0), check_exact=True)
+
+
+# ---------------------------------------------------------------------------
+# one charge, four step lengths
+# ---------------------------------------------------------------------------
+
+CHARGES = {
+    # class, options, outdoor air [°C], source water [°C], start [°C], stop [°C], heat of the hour [kWh], reason
+    "R290 air -25": ("AirSourceHeatPumpBoiler", dict(ref="R290"), -25.0, None, 40.0, 51.719, 2.090, "pr"),
+    "R32 air -15": ("AirSourceHeatPumpBoiler", dict(ref="R32"), -15.0, None, 40.0, 41.250, 0.2435, "dis"),
+    "R32 air -5": ("AirSourceHeatPumpBoiler", dict(ref="R32"), -5.0, None, 45.0, 53.531, 1.534, "dis"),
+    "R32 brine -4": (
+        "WaterSourceHeatPumpBoiler",
+        dict(ref="R32", source_fluid="MEG-25%"),
+        5.0,
+        -4.0,
+        45.0,
+        54.625,
+        None,
+        "dis",
+    ),
+}
+REASONS = {"pr": (STOP_PRESSURE_RATIO_LIMIT, PR_ABOVE_MAX), "dis": (STOP_DISCHARGE_LIMIT, DISCHARGE_TEMP_ABOVE_MAX)}
+
+
+def _machine(name):
+    cls, options, T0, Ts, *_ = CHARGES[name]
+    extra = {} if Ts is None else {"Ts": Ts}
+    return _quiet(getattr(tmhp, cls), **options, **extra, **BAND)
+
+
+#: The rows of the table "One hour of the 15 kW ASHPB ..." of the thermostat page.
+PAGE = Path(__file__).resolve().parents[1] / "docs" / "source" / "concepts" / "shared" / "thermostat.rst"
+PAGE_ROW = re.compile(
+    r"\* - (?P<ref>\w+) at (?P<T0>−\d+) °C from (?P<start>\d+) °C, ended by the (?P<limit>[a-z ]+) "
+    r"- (?P<stop>[\d.]+) °C - (?P<heat>[\d.]+) kWh - (?P<elec>[\d. /]+) kWh"
+)
+PAGE_LIMITS = {"pressure ratio": "pr", "discharge temperature": "dis"}
+
+
+@pytest.fixture(scope="module")
+def page_rows():
+    text = flat(PAGE.read_text(encoding="utf-8"))
+    assert "set points 60–62 °C, no draw" in text and dict(T_tank_w_lower_bound=60.0, T_tank_w_upper_bound=62.0) == BAND
+    assert "Electricity, 3600 / 900 / 300 / 60 s" in text and STEPS == (3600, 900, 300, 60)
+    rows = {f"{row['ref']} air {value(row['T0']):g}": row for row in PAGE_ROW.finditer(text)}
+    assert set(rows) == {"R290 air -25", "R32 air -5"}
+    return rows
+
+
+@pytest.mark.parametrize("name", list(CHARGES))
+def test_every_step_length_ends_the_charge_at_the_steady_state_stop(name, page_rows):
+    """The hottest tank ``analyze_steady`` runs for is where 1 h, 15 min, 5 min and 1 min steps stop and hold."""
+    _, _, T0, Ts, T_start, stop, heat, kind = CHARGES[name]
+    stop_reason, refused_for = REASONS[kind]
+    m = _machine(name)
+
+    def runs_at(T_tank):
+        """The row of a tank at ``T_tank`` [°C], called."""
+        if Ts is None:
+            return _quiet(m.analyze_steady, T_tank_w=T_tank, Q_ref_tank=m.hp_capacity, T0=T0)
+        # analyze_steady takes the liquid that enters the heat exchanger, a dynamic step the source: one second of it.
+        return _charge(m, 1, T_tank, T0, hours=1 / 3600).iloc[0]
+
+    grid = round(stop * STOP_GRID_PER_K) / STOP_GRID_PER_K
+    assert runs_at(grid)["hp_is_on"]
+    above = runs_at(grid + 2 * GRID_K)
+    assert not above["hp_is_on"] and above["failure_reason"] == refused_for
+
+    heats, electricity = [], []
+    for dt in STEPS:
+        df = _charge(m, dt, T_start, T0)
+        hottest = float(df["T_tank_w [°C]"].max())
+        assert hottest == pytest.approx(grid, abs=STOP_TOL_K), dt
+        assert hottest <= grid + 1e-3, dt
+        assert (df["failure_reason"] == "none").all(), dt
+        assert set(df["hp_stop_reason"].dropna()) == {stop_reason}, dt
+        assert int(df["hp_starts [-]"].sum()) == 1, dt  # held at the stop, not cycling about it
+        heats.append(_heat_kWh(df, dt))
+        electricity.append(float(df["E_tot [W]"].sum() * dt / 3.6e6))
+    assert heats == pytest.approx([heats[-1]] * len(STEPS), rel=2e-3)
+    if heat is not None:
+        assert heats[-1] == pytest.approx(heat, rel=3e-3)
+    if name in page_rows:
+        row = page_rows[name]
+        assert value(row["start"]) == T_start and PAGE_LIMITS[row["limit"]] == kind
+        quotes(row["stop"], grid, "the warmest tank")
+        for quoted, dt, got, kWh in zip(row["elec"].split(" / "), STEPS, heats, electricity, strict=True):
+            quotes(row["heat"], got, f"heat, {dt} s steps")
+            quotes(quoted, kWh, f"electricity, {dt} s steps")
+
+
+@pytest.mark.parametrize("tank", ["mixed", "stratified", "hybrid"])
+def test_a_cold_borehole_field_ends_the_charge_near_one_temperature(tank):
+    """The stop follows the ground the run has cooled, so it moves with the step by tenths of a kelvin, no more.
+
+    Before: 57.8 degC at 1 h, 56.0 degC at 5 min, and 12 % apart in heat.
+    """
+    options = {} if tank == "mixed" else {"tank_model": tank}
+    ends, heats = [], []
+    for dt in (3600, 900, 300):
+        m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=-3.0, **options, **BAND)
+        df = _charge(m, dt, 40.0, 5.0)
+        assert STOP_DISCHARGE_LIMIT in set(df["hp_stop_reason"].dropna())
+        ends.append(float(df["T_tank_w [°C]"].max()))
+        heats.append(_heat_kWh(df, dt))
+    assert max(ends) - min(ends) < 0.3 and ends[-1] == pytest.approx(55.58, abs=0.05)
+    assert max(heats) / min(heats) < 1.02
+
+
+@pytest.mark.parametrize(("tank", "starts", "hours"), [("mixed", 2, 24), ("stratified", 4, 9)])
+def test_a_day_of_draws_on_a_cold_borehole_field_does_not_depend_on_the_step(tank, starts, hours):
+    """Held at a stop that slides with the ground, the compressor is not counted as starting in every step."""
+    options = {} if tank == "mixed" else {"tank_model": tank}
+    heats = []
+    for dt in (3600, 900):
+        m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=-3.0, **options)
+        draw = _day_of_draws(dt)[: int(hours * 3600 / dt)]
+        df = _charge(m, dt, 45.0, 5.0, hours=hours, draw=draw)
+        assert int(df["hp_starts [-]"].sum()) <= starts, dt
+        drawing = df[draw > 0.0]
+        assert (drawing["runtime_fraction [-]"] > 0.0).mean() > 0.9, dt  # it runs while the draw cools the tank
+        heats.append(_heat_kWh(df, dt))
+    assert heats[0] == pytest.approx(heats[1], rel=1e-2)
+
+
+def test_a_day_of_draws_in_the_cold_does_not_depend_on_the_step():
+    """R290 at -25 degC: before, 9.29 kWh at 1 h and 7.72 kWh at 1 min, with 3 and 259 starts."""
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290")
+    heats = []
+    for dt in (3600, 900, 300):
+        df = _charge(m, dt, 45.0, -25.0, hours=24, draw=_day_of_draws(dt))
+        assert int(df["hp_starts [-]"].sum()) == 1, dt
+        assert float(df["T_tank_w [°C]"].max()) == pytest.approx(51.719, abs=STOP_TOL_K), dt
+        heats.append(_heat_kWh(df, dt))
+    assert heats == pytest.approx([7.8636] * 3, rel=1e-3)
+
+
+def test_another_limit_takes_over_on_the_condensing_limit_and_the_charge_ends_there():
+    """A ground-source charge on the condensing limit that the discharge limit ends is not withheld (#401, 3).
+
+    Before, a 1 min charge on this field had its steps withheld and counted nine starts.
+    """
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=2.0, **BAND)
+    df = _charge(m, 60, 40.0, 5.0)
+    assert df["reduced_duty_withheld"].isna().all() and (df["reduced_duty_fraction [-]"] > 0.0).any()
+    assert set(df["hp_stop_reason"].dropna()) <= {dc.STOP_CONDENSING_LIMIT, STOP_DISCHARGE_LIMIT}
+    assert STOP_DISCHARGE_LIMIT in set(df["hp_stop_reason"].dropna())
+    assert int(df["hp_starts [-]"].sum()) <= 3
+
+
+# ---------------------------------------------------------------------------
+# what stays as it was
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("cls", "options", "T0"),
+    [
+        ("AirSourceHeatPumpBoiler", dict(ref="R290"), -15.0),
+        ("AirSourceHeatPumpBoiler", dict(ref="R32"), 7.0),
+        ("WaterSourceHeatPumpBoiler", dict(ref="R32"), 5.0),
+        ("GroundSourceHeatPumpBoiler", dict(ref="R290"), 5.0),
+    ],
+)
+def test_a_charge_away_from_both_limits_is_the_one_without_the_search(cls, options, T0, monkeypatch):
+    """Every column to the last bit, for each step length; the search is handed in or left out."""
+    module = __import__(
+        f"tmhp.{ {'A': 'air', 'W': 'water', 'G': 'ground'}[cls[0]] }_source_heat_pump_boiler", fromlist=["x"]
+    )
+    inner = module.resolve_step_operation
+
+    def without(**kwargs):
+        return inner(**{**kwargs, "operating_stop": None, "refusal_at": None, "source_follows_run": False})
+
+    for dt in (3600, 300):
+        frames = []
+        for resolve in (inner, without):
+            monkeypatch.setattr(module, "resolve_step_operation", resolve)
+            frames.append(_charge(_quiet(getattr(tmhp, cls), **options), dt, 50.0, T0, hours=3))
+        assert frames[0]["hp_is_on"].any()
+        pd.testing.assert_frame_equal(*frames, check_exact=True)
+
+
+def test_a_charge_far_from_both_limits_solves_one_cycle_a_step(monkeypatch):
+    """R134a at 7 degC outdoor: the running cycle itself says that the end of its run is inside both limits."""
+    asked = []
+    monkeypatch.setattr(tmhp.AirSourceHeatPumpBoiler, "_refusal_at", lambda *a: asked.append(a))
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R134a")
+    df = _charge(m, 300, 50.0, 7.0)
+    assert df["hp_is_on"].any() and not asked
+
+
+def test_a_call_with_no_operating_point_at_any_tank_of_the_step_stays_off_with_its_reason():
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R32", **BAND)
+    for dt in (3600, 60):
+        df = _charge(m, dt, 45.0, -15.0)  # above the 41.25 degC stop all along
+        assert not df["hp_is_on"].any() and (df["Q_ref_tank [W]"] == 0.0).all()
+        assert (df["failure_reason"] == DISCHARGE_TEMP_ABOVE_MAX).all()
+        assert df["hp_stop_reason"].isna().all()
+
+
+def test_a_minimum_rest_applies_at_the_stop():
+    """With ``min_off_time_s`` the compressor rests below the stop and restarts, and never passes it."""
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", min_off_time_s=600.0, **BAND)
+    for dt in (900, 60):
+        df = _charge(m, dt, 48.0, -25.0, hours=2)
+        T = df["T_tank_w [°C]"]
+        assert T.max() <= 51.719 + STOP_TOL_K and T.iloc[-len(T) // 2 :].min() > 51.5, dt
+        assert int(df["hp_starts [-]"].sum()) > 3, dt
+
+
+def test_the_cut_out_between_two_steps_is_found_in_the_step_that_passes_it():
+    """A step that starts below the stop, one that starts on it and one a draw takes below it again."""
+    m = _quiet(tmhp.AirSourceHeatPumpBoiler, ref="R290", **BAND)
+    draw = np.zeros(8)
+    draw[4] = 2e-4
+    df = _quiet(m.analyze_dynamic, 8 * 900, 900, 49.0, draw, np.full(8, -25.0))
+    assert (df["hp_stop_reason"] == STOP_PRESSURE_RATIO_LIMIT).sum() >= 6
+    assert df["T_tank_w [°C]"].iloc[4] < 50.0 and df["T_tank_w [°C]"].iloc[-1] == pytest.approx(51.719, abs=STOP_TOL_K)
+
+
+# ---------------------------------------------------------------------------
+# a source that follows the run (#362)
+# ---------------------------------------------------------------------------
+
+
+def _follow(duty_of, **step):
+    """One step of a 100 L tank whose cycle delivers ``duty_of(T_C, run time)`` [W]; the run, cycle and what was asked."""
+    C, dt = 4.18e5, 3600.0
+    step = {"T_start_K": 273.15 + 40.0, "T_lower": 45.0, "T_upper": 50.0, "loss": 0.0, **step}
+    loss = step.pop("loss")
+    asked = []
+
+    def solve(T_C, fraction):
+        asked.append((T_C, fraction))
+        q = duty_of(T_C, fraction)
+        return {"Q_ref_tank [W]": q, "E_tot [W]": 1000.0, "hp_is_on": q > 0.0, "failure_reason": "none"}
+
+    T_start = step["T_start_K"]
+    run, cycle = dc.resolve_step_operation(
+        call_start=True,
+        running_prev=True,
+        phase_age_s=0.0,
+        scheduled=True,
+        dt=dt,
+        C_curr=C,
+        C_next=C,
+        C_tank=C,
+        residual_free=lambda T_K: T_K - T_start + dt * loss / C,
+        solve_cycle=solve,
+        Q_request=8000.0,
+        source_follows_run=True,
+        **step,
+    )
+    return run, cycle, asked
+
+
+def test_a_cycle_is_solved_for_the_run_time_it_gives():
+    """A duty that falls as the run cools its source: the run time asked for is the run time delivered."""
+    run, cycle, asked = _follow(lambda T, f: 6000.0 - 3000.0 * f)
+    assert len(asked) > 1
+    assert asked[-1][1] == pytest.approx(run.runtime_fraction, abs=dc.RUN_TIME_TOL)
+    # 10 K of 4.18e5 J/K in the run: f (6000 - 3000 f) 3600 = 4.18e6
+    f = 1.0 - math.sqrt(1.0 - 2.0 * 4.18e6 / (3600.0 * 6000.0))
+    assert run.runtime_fraction == pytest.approx(f, abs=dc.RUN_TIME_TOL)
+
+
+def test_a_cycle_that_delivers_its_request_is_solved_once():
+    _, _, asked = _follow(lambda T, f: 8000.0)
+    assert len(asked) == 1
+
+
+def test_a_step_between_two_runs_takes_the_cycle_of_the_longer():
+    """Just below the upper bound: with a little more duty the tank gets there and rests, with less it runs on.
+
+    No run agrees with its cycle. The cycle kept was solved for a run at least as long as the one it
+    gives, so its source is not warmer than the run leaves it.
+    """
+    step = dict(T_start_K=273.15 + 49.95, loss=7000.0)
+    run, cycle, asked = _follow(lambda T, f: 7300.0 if f > 0.99 else 6500.0, **step)
+    assert len(asked) <= dc._RUN_TIME_PASSES
+    assert asked[-1][1] >= run.runtime_fraction
+    assert cycle is not None and cycle["Q_ref_tank [W]"] == 7300.0
+
+
+def test_the_ground_loop_stays_at_its_freezing_limit_in_the_step_that_runs():
+    """#362: 1 x 40 m, 12 h of draws a day. The loop was 0.2 K below the limit the duty had been cut to keep.
+
+    A cycle that met the limit at 50 minutes of run delivered less, ran the full hour and cooled
+    the loop to -8.17 degC; the limit is -7.97 degC.
+    """
+    n = 11 * 24
+    hour = np.arange(n) % 24
+    draw = np.where(((hour >= 6) & (hour < 9)) | ((hour >= 17) & (hour < 22)), 4e-3 / 60.0, 0.0)
+    m = _quiet(tmhp.GroundSourceHeatPumpBoiler, N_1=1, N_2=1, H_b=40.0)
+    df = _charge(m, 3600, 55.0, 5.0, hours=n, draw=draw)
+    coldest = df["T_bhe_f_in_running [°C]"]
+    assert (df["capacity_binding"] == "source_fluid_freezing").sum() > 20
+    assert coldest.min() >= m.source_fluid.limit_C - 0.011
+    assert coldest.min() == pytest.approx(m.source_fluid.limit_C, abs=0.011)  # it runs at the limit, not short of it
+
+
+def test_the_reasons_a_stop_can_have():
+    assert dc.STOP_REASON_OF_LIMIT[CONDENSING_TEMP_ABOVE_MAX] == dc.STOP_CONDENSING_LIMIT
+    assert {STOP_DISCHARGE_LIMIT, STOP_PRESSURE_RATIO_LIMIT} == {"discharge_limit", "pressure_ratio_limit"}

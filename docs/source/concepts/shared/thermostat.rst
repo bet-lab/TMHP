@@ -29,9 +29,14 @@ Inside one step
   switching events are found on its exact solution: the compressor
   stops when the tank reaches the upper bound and starts when it falls to
   the lower bound, possibly several times in one long step.
-- The cycle is quasi-steady: it is solved once per step at the mean tank
-  temperature of the compressor's run in that step, and the step reports
-  the run-time fraction with the averaged heat and power.
+- The cycle is quasi-steady: it is solved at the mean tank temperature of
+  the compressor's run in that step, and the step reports the run-time
+  fraction with the averaged heat and power.
+- A run ends where an operating limit ends it. Whether the pressure-ratio
+  and the discharge-temperature limit leave a duty is known only from a
+  cycle. Where the cycle no longer runs at the hottest tank of the run, the
+  hottest tank it does run for is found with further cycles, and the
+  compressor stops there inside the step.
 - The tank update itself stays the implicit balance over the step, fed
   with that average heat, so the first-law balance closes for every
   ``dt_s``.
@@ -50,6 +55,36 @@ and hourly results differ from minute results by the inputs, not by the
 controller. A 1-minute step resolves typical hot-water draws; 10–15 min
 steps (common co-simulation exchange intervals) are fine for daily or
 annual energy.
+
+A charge that an operating limit ends stops at the same tank temperature with
+any step. The step still has one duty and one power, those of the cycle at its
+mean, while near a limit both change as the tank warms. That leaves a
+difference in the electricity:
+
+.. list-table:: One hour of the 15 kW ASHPB from a cold tank, set points 60–62 °C, no draw
+   :name: step-length-at-a-limit
+   :header-rows: 1
+   :widths: 34 22 22 22
+
+   * - Charge
+     - Warmest tank
+     - Heat
+     - Electricity, 3600 / 900 / 300 / 60 s
+   * - R290 at −25 °C from 40 °C, ended by the pressure ratio
+     - 51.72 °C
+     - 2.09 kWh
+     - 1.29 / 1.40 / 1.36 / 1.35 kWh
+   * - R32 at −5 °C from 45 °C, ended by the discharge temperature
+     - 53.53 °C
+     - 1.53 kWh
+     - 0.745 / 0.746 / 0.747 / 0.743 kWh
+
+   The warmest tank is the same to 0.01 K with the four steps, and the heat to 0.1 %.
+
+The stop of a GSHPB depends on the ground, which the run itself cools. A long
+step sees one state of the ground, so there the warmest tank differs a little
+with the step: 55.8 °C with steps of an hour and 55.6 °C with steps of a minute
+for the 8 kW R32 unit on ground at −3 °C.
 
 The PV and battery variants compare the array with the power of the running
 heat pump, for the run-time fraction of the step, and not with the step's
@@ -106,6 +141,10 @@ reduced duty (next section), and its charge ends at a hotter tank. An upper set 
 the charge is capped there (see :ref:`GSHPB default sizing <gshpb-defaults>`); the default 65 °C of the
 R290 GSHPB and WSHPB lies below it with either option.
 
+In the cold the pressure ratio or the discharge temperature can reach its limit at a colder tank than
+that, with either option. The compressor then stops at the hottest tank for which a cycle still runs: at
+53.53 °C for the R32 ASHPB at −5 °C outdoor, and at 51.72 °C for the R290 one at −25 °C.
+
 The end of the charge matters when a minimum run time would carry the run past it: this protection stop
 outranks the minimum run time. Without a stop, a minimum run would carry the tank past it by an amount
 that depends on the step.
@@ -124,8 +163,9 @@ nameplate duty after which the water around the coil gets to the envelope stop, 
 the node model. While the thermostat still calls at the stop, the compressor holds the water at it (it
 runs the share of the step that delivers the heat the water loses, one start), instead of failing step
 after step; a mixed tank called at the end of its charge is held there against its losses the same way.
-Such a step is a normal stop: ``failure_reason`` stays ``"none"`` and ``hp_stop_reason`` is
-``"condensing_limit"``.
+Such a step is a normal stop: ``failure_reason`` stays ``"none"`` and ``hp_stop_reason`` names the limit,
+``"condensing_limit"``, ``"discharge_limit"`` or ``"pressure_ratio_limit"``. A called step that is too hot
+for any cycle from its start to its end is off, with the ``failure_reason``.
 
 Charging past the stop at a reduced duty
 ========================================
@@ -141,8 +181,9 @@ if that comes first).
 This applies in the source states in which the condensing limit governs that
 whole stretch. In the others (a cold source that brings in the pressure-ratio
 ceiling, the freezing limit, a discharge-temperature limit or a low speed
-ceiling) the charge ends at the envelope stop, and ``reduced_duty_withheld``
-says why. Its value is ``"cycle"`` where a cycle did not run as required and
+ceiling) the charge ends at the envelope stop, or below it where no cycle runs
+that far, and ``reduced_duty_withheld`` says why a charge that got to the
+envelope stop did not go on. Its value is ``"cycle"`` where a cycle did not run as required and
 gave no name. One of the causes of that is a limit that the check of the source
 state did not see, and with such a limit the charge depends on the step size.
 :ref:`Charging at the condensing limit <reduced-duty-charging>` shows the charge

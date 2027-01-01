@@ -370,8 +370,9 @@ R290 or R134a, which is why ASHPB, GSHPB and WSHPB default to R290.
 The row says what stopped the compressor in its step: ``hp_stop_reason ==
 "condensing_limit"`` where the end of the charge stopped it while the thermostat
 would still have run it (its call stands, or a minimum run time has not passed),
-``None`` where the thermostat ended the run itself, as at an upper set point
-capped at the cut-out.
+``"pressure_ratio_limit"`` or ``"discharge_limit"`` where one of those two did so
+at a colder tank, ``None`` where the thermostat ended the run itself, as at an
+upper set point capped at the cut-out.
 
 .. dropdown:: With "stop": a charge that ends on the cut-out, and one that is held there
 
@@ -418,11 +419,11 @@ Liquid and vapour injection are not modelled.
 temperature, says what the option does not evaluate, and counts the catalogue
 points that the limit holds back with the defaults.
 
-A dynamic step solves its cycle once, at one tank temperature, so the limit is not
-followed inside the step, and a long step can heat a tank past the temperature at
-which the limit refuses every duty. Charged for one hour from 40 °C at −10 °C
-outdoor, the default 15 kW R32 boiler reaches 58.0 °C in one 3600 s step and
-47.0 °C in 60 s steps.
+In a dynamic run the limit ends the charge at the hottest tank for which a cycle
+still runs, inside the step and whatever its length. Charged for one hour from
+40 °C at −10 °C outdoor, the default 15 kW R32 boiler reaches 47.5 °C, in one
+3600 s step and in 60 s steps alike, and holds the tank there
+(``hp_stop_reason == "discharge_limit"``).
 
 Efficiency outside the map data
 -------------------------------

@@ -181,9 +181,10 @@ Condensing pressure (``T_cond_max``)
     (:func:`limit_tank_setpoints_to_envelope`): an upper set point above the
     tank temperature at which the nameplate duty condenses on the limit
     (:func:`condensing_tank_cutout`) is capped there at construction, with an
-    :class:`~tmhp.OperatingLimitWarning`. A dynamic step solves one cycle and applies its heat over
-    the step, so without the cap a long step overran the limit and the
-    temperature at which the heat pump stopped depended on the step.
+    :class:`~tmhp.OperatingLimitWarning`. A dynamic step stops its compressor at
+    that tank temperature, inside the step. The pressure ratio and the discharge
+    temperature can leave no duty at a colder tank; a dynamic step finds the
+    hottest tank they leave one for with further cycles, and stops there.
 
     That is the boiler constructors' ``condensing_limit_control="stop"``: a
     fixed-speed unit, or one whose controller ends the charge on its
@@ -246,8 +247,8 @@ from typing import Any, Literal, TypeVar, cast
 
 from scipy.optimize import brentq
 
+from . import _capacity_binding as _names
 from . import calc_util as cu
-from ._capacity_binding import BINDING_CONDENSING as _BINDING_CONDENSING
 from ._opt_utils import quiet_floating_point
 from ._superheat import ANY_APPROACH, superheat_approach
 from .compressor_efficiency import IDENTITY_SCALE, CompressorMapScale
@@ -327,24 +328,24 @@ __all__ = [
 #: Reason code: pressure ratio is below ``PR_cycle_min`` (floor -> clamp).
 PR_BELOW_MIN = "pr_below_min"
 #: Reason code: pressure ratio is above ``PR_cycle_max`` (ceiling -> reject).
-PR_ABOVE_MAX = "pr_above_max"
+#: (Defined, like the other names a dynamic step reads, in ``_capacity_binding``, below ``dynamic_context``: #284.)
+PR_ABOVE_MAX = _names.PR_ABOVE_MAX
 #: Default ``PR_cycle_max`` of every family: the single-stage scroll hardware limit.
 PR_CYCLE_MAX_SINGLE_STAGE = 11.0
 
 #: ``failure_reason``: every duty tried, smaller and larger, exceeds ``T_dis_max``.
-DISCHARGE_TEMP_ABOVE_MAX = "discharge_temp_above_max"
+DISCHARGE_TEMP_ABOVE_MAX = _names.DISCHARGE_TEMP_ABOVE_MAX
 #: ``failure_reason``: even the smallest duty tried condenses above ``T_cond_max``.
-CONDENSING_TEMP_ABOVE_MAX = "condensing_temp_above_max"
+CONDENSING_TEMP_ABOVE_MAX = _names.CONDENSING_TEMP_ABOVE_MAX
 #: Reasons with which the envelope rejects a candidate of the space-conditioning
 #: searches (``_last_pr_event[0]``); they are reported as the ``failure_reason``.
 ENVELOPE_REJECTIONS = frozenset({DISCHARGE_TEMP_ABOVE_MAX, CONDENSING_TEMP_ABOVE_MAX})
 #: ``capacity_binding``: the duty was reduced to stay within ``T_dis_max``.
-BINDING_DISCHARGE = "discharge_temperature"
+BINDING_DISCHARGE = _names.BINDING_DISCHARGE
 #: ``capacity_binding``: the duty was reduced to stay within ``T_cond_max``.
-#: Defined in ``_capacity_binding``, below ``dynamic_context``, which reads it (#284).
-BINDING_CONDENSING = _BINDING_CONDENSING
+BINDING_CONDENSING = _names.BINDING_CONDENSING
 #: ``capacity_binding``: the duty was reduced to stay within ``PR_cycle_max``.
-BINDING_PRESSURE_RATIO = "pressure_ratio"
+BINDING_PRESSURE_RATIO = _names.BINDING_PRESSURE_RATIO
 #: ``capacity_binding``: the duty was reduced to what the source heat exchanger
 #: carries within its flow range (ASHPB reports ``"outdoor_coil"``).
 BINDING_HEAT_EXCHANGER = "source_heat_exchanger"
@@ -1960,6 +1961,7 @@ def _reduce_to_envelope(
     refused: Mapping[str, Any] | None = None,
     on_condensing_limit: Callable[[dict], dict | None] | None = None,
     solved: dict[float, tuple[dict, bool]] | None = None,
+    any_duty: bool = False,
 ) -> tuple[dict | None, dict | None]:
     """Largest duty below ``request`` whose solved point is a running point.
 
@@ -1989,7 +1991,8 @@ def _reduce_to_envelope(
     without the ladder: ``on_condensing_limit(lowest rung's result)`` returns
     the duty on the limit (:func:`_duty_on_condensing_limit`), or ``None`` to
     leave it to the ladder. ``solved`` carries trials already solved (duty ->
-    result and its ``nothing_below()``).
+    result and its ``nothing_below()``). ``any_duty`` ends the search at the
+    first duty that runs.
     """
     tolerance = _REDUCTION_REL_TOL * request
     solved = {} if solved is None else solved
@@ -2033,7 +2036,7 @@ def _reduce_to_envelope(
                 break
     if lo_r is None:
         return None, None
-    while hi_q - lo_q > tolerance:
+    while hi_q - lo_q > tolerance and not any_duty:
         mid = 0.5 * (lo_q + hi_q)
         r = solve(mid)
         if _running(r):
@@ -2249,6 +2252,8 @@ def reduce_duty_within_envelope(
     request: float,
     delivered_key: str = "Q_ref_tank [W]",
     bindings: Mapping[str, str] | None = None,
+    *,
+    any_duty: bool = False,
 ) -> dict:
     """The largest duty with an operating point when the request has none.
 
@@ -2281,6 +2286,11 @@ def reduce_duty_within_envelope(
     (:func:`_refused_at_every_duty`): the condensing or the discharge
     temperature where it refuses the smallest duty tried, whatever limit the
     request itself met first.
+
+    ``any_duty=True`` asks only whether a duty runs: the search ends at the
+    first one that does, which is not the largest. A dynamic step asks it while
+    it looks for the tank temperature a limit ends its run at
+    (:mod:`tmhp._operating_stop`).
     """
     reducible = duty_reduction_binding(result, bindings) is not None
     # A request with no cycle at all may lie beyond the condensing limit (its
@@ -2320,7 +2330,7 @@ def reduce_duty_within_envelope(
             return result
     else:
         reduced, above = _reduce_to_envelope(
-            quiet, request, delivered_key, nothing_below, result, on_condensing_limit, solved
+            quiet, request, delivered_key, nothing_below, result, on_condensing_limit, solved, any_duty
         )
     if reduced is None:
         return _refused_at_every_duty(result, solved)

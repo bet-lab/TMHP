@@ -55,7 +55,7 @@
   "validation/results/wet_coil_shr_once/wet_coil_shr_once.csv"
  ],
  "coefficient_version": "ossorio-r290-2027-01-01",
- "git_head": "a40a3dce8412d7848c15e83aa375e0995e85c0c1",
+ "git_head": "136b527be196e1cb6ec335b69a0ba29aa9559856",
  "dirty": false,
  "dirty_digest": null,
  "dirty_scope": [
@@ -70,7 +70,7 @@
  "python": "3.13.14",
  "coolprop": "7.2.0",
  "platform": "Linux-x86_64",
- "run_at": "2027-01-01T14:59:29+00:00",
- "study_script_blob": "2a52326486d9c2d740ae366caadb9109e067d49e",
+ "run_at": "2027-01-01T15:40:18+00:00",
+ "study_script_blob": "7a3da23397c9e56c3904a83679abe5da65170942",
  "study_script_uncommitted": false
 }

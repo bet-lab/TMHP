@@ -36,7 +36,7 @@
 <meta name="description" content="CoolProp-backed state-point helpers, cycle-level analysis (compression ratio, COP), compressor operating-envelope guards, COP correlations, and the compressor maps with their scale factors and cata..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:39:18+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T11:03:08+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -302,25 +302,10 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#module-tmhp.compressor_calibration">Compressor calibration</a><ul>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.DEFAULT_BOUNDS"><code class="docutils literal notranslate"><span class="pre">DEFAULT_<wbr />BOUNDS</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.DEFAULT_STAGES"><code class="docutils literal notranslate"><span class="pre">DEFAULT_<wbr />STAGES</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FAIL_RESIDUAL"><code class="docutils literal notranslate"><span class="pre">FAIL_<wbr />RESIDUAL</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FACTORS"><code class="docutils literal notranslate"><span class="pre">FACTORS</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule.min_cv_gain"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule.<wbr />min_<wbr />cv_<wbr />gain</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule.ci_level"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule.<wbr />ci_<wbr />level</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule.max_corr"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule.<wbr />max_<wbr />corr</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule.bound_tol"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule.<wbr />bound_<wbr />tol</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule.n_folds"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule.<wbr />n_<wbr />folds</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule.seed"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule.<wbr />seed</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule.rmse_floor"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule.<wbr />rmse_<wbr />floor</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule.__init__"><code class="docutils literal notranslate"><span class="pre">Adoption<wbr />Rule.<wbr />__init__()</span></code></a></li>
-</ul>
-</li>
+<li><a class="reference internal" href="#tmhp.compressor_calibration.K_OV_LIMITS"><code class="docutils literal notranslate"><span class="pre">K_OV_<wbr />LIMITS</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.BoilerCatalogue"><code class="docutils literal notranslate"><span class="pre">Boiler<wbr />Catalogue</span></code></a><ul>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.BoilerCatalogue.name"><code class="docutils literal notranslate"><span class="pre">Boiler<wbr />Catalogue.<wbr />name</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.BoilerCatalogue.solve"><code class="docutils literal notranslate"><span class="pre">Boiler<wbr />Catalogue.<wbr />solve()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.BoilerCatalogue.f_loss_identifiable"><code class="docutils literal notranslate"><span class="pre">Boiler<wbr />Catalogue.<wbr />f_<wbr />loss_<wbr />identifiable()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.BoilerCatalogue.__init__"><code class="docutils literal notranslate"><span class="pre">Boiler<wbr />Catalogue.<wbr />__init__()</span></code></a></li>
 </ul>
 </li>
@@ -328,7 +313,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CatalogueAdapter"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Adapter</span></code></a><ul>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CatalogueAdapter.name"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Adapter.<wbr />name</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CatalogueAdapter.solve"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Adapter.<wbr />solve()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CatalogueAdapter.f_loss_identifiable"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Adapter.<wbr />f_<wbr />loss_<wbr />identifiable()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CatalogueAdapter.__init__"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Adapter.<wbr />__init__()</span></code></a></li>
 </ul>
 </li>
@@ -337,25 +321,20 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint.T_w_out"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Point.<wbr />T_<wbr />w_<wbr />out</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint.Q"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Point.Q</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint.cop"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Point.<wbr />cop</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint.T_dis"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Point.<wbr />T_<wbr />dis</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint.rps"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Point.<wbr />rps</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint.__init__"><code class="docutils literal notranslate"><span class="pre">Catalogue<wbr />Point.<wbr />__init__()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration</span></code></a><ul>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.scale"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />scale</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.factors"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />factors</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.stages"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />stages</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.points"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />points</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.excluded"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />excluded</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.table"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />table</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.adapter"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />adapter</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.rule"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />rule</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.passes"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />passes</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.cycle_evaluations"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />cycle_<wbr />evaluations</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.coefficient_version"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />coefficient_<wbr />version</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.trace"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />trace</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.adopted_stage"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />adopted_<wbr />stage</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.stage_scores"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />stage_<wbr />scores()</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.plot_stages"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />plot_<wbr />stages()</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.k_ov"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />k_ov</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.at_limit"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />at_<wbr />limit</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.mean_abs_error"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />mean_<wbr />abs_<wbr />error</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.plot_parity"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />plot_<wbr />parity()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.plot_map"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />plot_<wbr />map()</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.to_dict"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />to_<wbr />dict()</span></code></a></li>
@@ -363,20 +342,12 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.__init__"><code class="docutils literal notranslate"><span class="pre">Compressor<wbr />Calibration.<wbr />__init__()</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate"><code class="docutils literal notranslate"><span class="pre">Factor<wbr />Estimate</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate.value"><code class="docutils literal notranslate"><span class="pre">Factor<wbr />Estimate.<wbr />value</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate.status"><code class="docutils literal notranslate"><span class="pre">Factor<wbr />Estimate.<wbr />status</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate.estimate"><code class="docutils literal notranslate"><span class="pre">Factor<wbr />Estimate.<wbr />estimate</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate.ci"><code class="docutils literal notranslate"><span class="pre">Factor<wbr />Estimate.ci</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate.stage"><code class="docutils literal notranslate"><span class="pre">Factor<wbr />Estimate.<wbr />stage</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate.at_bound"><code class="docutils literal notranslate"><span class="pre">Factor<wbr />Estimate.<wbr />at_<wbr />bound</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate.__init__"><code class="docutils literal notranslate"><span class="pre">Factor<wbr />Estimate.<wbr />__init__()</span></code></a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome</span></code></a><ul>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.feasible"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />feasible</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.reason"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />reason</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.cop"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />cop</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.power_share"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />power_<wbr />share</span></code></a></li>
+<li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.heat_share"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />heat_<wbr />share</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.Q"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.Q</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.T_dis"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />T_<wbr />dis</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.rps"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />rps</span></code></a></li>
@@ -389,24 +360,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.extrapolated"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />extrapolated</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.below_isentropic"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />below_<wbr />isentropic</span></code></a></li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome.__init__"><code class="docutils literal notranslate"><span class="pre">Point<wbr />Outcome.<wbr />__init__()</span></code></a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record</span></code></a><ul>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.label"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />label</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.free"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />free</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.scale"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />scale</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.rmse_fit"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />rmse_<wbr />fit</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.mape_fit"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />mape_<wbr />fit</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.rmse_cv"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />rmse_cv</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.mape_cv"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />mape_cv</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.cv_gain"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />cv_<wbr />gain</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.max_corr"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />max_<wbr />corr</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.ci"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.ci</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.at_bound"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />at_<wbr />bound</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.infeasible_rows"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />infeasible_<wbr />rows</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.adopted"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />adopted</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.reason"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />reason</span></code></a></li>
-<li><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord.__init__"><code class="docutils literal notranslate"><span class="pre">Stage<wbr />Record.<wbr />__init__()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#tmhp.compressor_calibration.calibrate_compressor"><code class="docutils literal notranslate"><span class="pre">calibrate_<wbr />compressor()</span></code></a></li>
@@ -1700,12 +1653,12 @@ that far outside, relatively.</p>
 <section id="module-tmhp.compressor_calibration">
 <span id="compressor-calibration"></span><h2>Compressor calibration<a class="headerlink" href="#module-tmhp.compressor_calibration" title="Link to this heading">#</a></h2>
 <p class="api-module"><code class="docutils literal notranslate"><span class="pre">tmhp.<wbr/>compressor_<wbr/>calibration</span></code></p>
-<p>Fit the compressor scale factors to a heat pump’s catalogue (#189).</p>
+<p>Fit the overall-efficiency factor <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> to a heat pump’s catalogue (#189, #441).</p>
 <details class="api-fold"><summary>About this module</summary>
 <p>A model’s compressor is the default maps of <a class="reference internal" href="#module-tmhp.compressor_efficiency" title="tmhp.compressor_efficiency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_efficiency</span></code></a>
 under a <a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a> (#274). This
-module finds the scale that makes a model follow a product’s published
-operating points, and reports which factors the catalogue actually locates:</p>
+module finds the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> that makes a model follow a product’s published
+operating points:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">,</span> <span class="n">calibrate_compressor</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">def</span><span class="w"> </span><span class="nf">make_model</span><span class="p">(</span><span class="n">scale</span><span class="p">):</span>
@@ -1716,170 +1669,79 @@ operating points, and reports which factors the catalogue actually locates:</p>
 </span></pre></div>
 </div>
 <dl>
-<dt>Catalogue tables (<code class="docutils literal notranslate"><span class="pre">table</span></code>)</dt><dd><dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">&quot;duty&quot;</span></code></dt><dd><p>Each row is a published duty <code class="docutils literal notranslate"><span class="pre">Q</span></code> [W] at an outdoor air <code class="docutils literal notranslate"><span class="pre">T0</span></code> [°C]
-and a leaving water <code class="docutils literal notranslate"><span class="pre">T_w_out</span></code> [°C], with its <code class="docutils literal notranslate"><span class="pre">cop</span></code>. The model is
-solved at that duty with the EN 14511 water boundary (the water enters
-the standard’s rise below <code class="docutils literal notranslate"><span class="pre">T_w_out</span></code>, at the flow that carries <code class="docutils literal notranslate"><span class="pre">Q</span></code>
-at that rise; <a class="reference internal" href="simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>standard_<wbr class="in-text"/>conditions.<wbr class="in-text"/>en14511_<wbr class="in-text"/>condenser_<wbr class="in-text"/>water()</span></code></a>),
-as the validation harness and the EnergyPlus plugin do. A row the
-model delivers more than 1 % short of <code class="docutils literal notranslate"><span class="pre">Q</span></code>, or does not run at
-because no operating point delivers <code class="docutils literal notranslate"><span class="pre">Q</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>:
-the compressor delivers more at its minimum speed), is infeasible for
-that candidate.</p>
+<dt>The catalogue</dt><dd><p>One row per operating point: outdoor air <code class="docutils literal notranslate"><span class="pre">T0</span></code> [°C], leaving water
+<code class="docutils literal notranslate"><span class="pre">T_w_out</span></code> [°C], heating capacity <code class="docutils literal notranslate"><span class="pre">Q</span></code> [W] and <code class="docutils literal notranslate"><span class="pre">cop</span></code>. The model is
+solved at that capacity with the EN 14511 water boundary (the water enters
+the standard’s rise below <code class="docutils literal notranslate"><span class="pre">T_w_out</span></code>, at the flow that carries <code class="docutils literal notranslate"><span class="pre">Q</span></code> at
+that rise; <a class="reference internal" href="simulation.html#tmhp.standard_conditions.en14511_condenser_water" title="tmhp.standard_conditions.en14511_condenser_water"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>standard_<wbr class="in-text"/>conditions.<wbr class="in-text"/>en14511_<wbr class="in-text"/>condenser_<wbr class="in-text"/>water()</span></code></a>), as
+the validation harness and the EnergyPlus plugin do. A row the model
+delivers more than 1 % short of <code class="docutils literal notranslate"><span class="pre">Q</span></code>, or does not run at because no
+operating point delivers <code class="docutils literal notranslate"><span class="pre">Q</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;compressor_min_speed&quot;</span></code>: the compressor
+delivers more at its minimum speed), has no result.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">&quot;max_<wbr/>capacity&quot;</span></code></dt><dd><p>Each row is the unit’s maximum capacity <code class="docutils literal notranslate"><span class="pre">Q</span></code> at <code class="docutils literal notranslate"><span class="pre">T0</span></code> / <code class="docutils literal notranslate"><span class="pre">T_w_out</span></code>,
-with its <code class="docutils literal notranslate"><span class="pre">cop</span></code>. The model is asked for 1.5 <code class="docutils literal notranslate"><span class="pre">Q</span></code> at the same water
-boundary and must stop at its ceiling (<code class="docutils literal notranslate"><span class="pre">capacity_clamped</span> <span class="pre">==</span> <span class="pre">&quot;max&quot;</span></code>);
-the delivered heat is compared with <code class="docutils literal notranslate"><span class="pre">Q</span></code> as well as the COP. A row at
-which the model meets the whole request has no ceiling below it and is
-infeasible for that candidate.</p>
+<dt>What is fitted</dt><dd><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> alone. It multiplies <code class="docutils literal notranslate"><span class="pre">1/eta_ov</span> <span class="pre">-</span> <span class="pre">1</span></code>, the electricity beyond the
+isentropic work as a share of that work, by one number at every operating
+point: the contours of the <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map stay where they are and their
+values change. The other factors stay at their identities. At a given
+capacity <code class="docutils literal notranslate"><span class="pre">eta_v</span></code> changes the speed and hardly the COP, and a heating COP
+does not separate <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> from <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>.</p>
 </dd>
-</dl>
-<p>Optional columns: <code class="docutils literal notranslate"><span class="pre">T_dis</span></code> [°C], the published discharge temperature,
-and <code class="docutils literal notranslate"><span class="pre">rps</span></code> [rev/⁠s], the published compressor speed at the row.</p>
+<dt>COP as a function of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code></dt><dd><p>The full cycle at one <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, <code class="docutils literal notranslate"><span class="pre">k0</span></code>, tells how the COP changes with it.
+Of the unit’s electricity the share <code class="docutils literal notranslate"><span class="pre">power_share</span></code> is the compressor’s
+beyond the isentropic work, and of the heat to the water the share
+<code class="docutils literal notranslate"><span class="pre">heat_share</span></code> comes from it. At another <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> this part is <code class="docutils literal notranslate"><span class="pre">k_ov</span> <span class="pre">/</span> <span class="pre">k0</span></code>
+times as large and the rest stays, for the same kilogram of refrigerant:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">COP</span> <span class="o">=</span> <span class="n">COP</span><span class="p">(</span><span class="n">k0</span><span class="p">)</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">heat_share</span> <span class="n">z</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">power_share</span> <span class="n">z</span><span class="p">),</span>    <span class="n">z</span> <span class="o">=</span> <span class="n">k_ov</span> <span class="o">/</span> <span class="n">k0</span> <span class="o">-</span> <span class="mi">1</span>
+</span></pre></div>
+</div>
+<p>This takes the temperatures of the cycle and the compressor speed as fixed.
+They move a little with <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, so the fit solves the full cycle again at
+the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> it finds.</p>
 </dd>
-<dt>Residuals (one row may give several)</dt><dd><p><code class="docutils literal notranslate"><span class="pre">ln(COP_<wbr/>model</span> <span class="pre">/</span> <span class="pre">COP_catalogue)</span></code>; with <code class="docutils literal notranslate"><span class="pre">T_dis</span></code>,
-<code class="docutils literal notranslate"><span class="pre">(T_dis,model</span> <span class="pre">-</span> <span class="pre">T_dis,catalogue)</span> <span class="pre">/</span> <span class="pre">discharge_scale_K</span></code>; with <code class="docutils literal notranslate"><span class="pre">rps</span></code>,
-<code class="docutils literal notranslate"><span class="pre">ln(N_model</span> <span class="pre">/</span> <span class="pre">N_catalogue)</span></code>; for a <code class="docutils literal notranslate"><span class="pre">&quot;max_capacity&quot;</span></code> table,
-<code class="docutils literal notranslate"><span class="pre">ln(Q_model</span> <span class="pre">/</span> <span class="pre">Q_catalogue)</span></code>. A row a candidate cannot solve gives
-<a class="reference internal" href="#tmhp.compressor_calibration.FAIL_RESIDUAL" title="tmhp.compressor_calibration.FAIL_RESIDUAL"><code class="xref py py-data docutils literal notranslate"><span class="pre">FAIL_RESIDUAL</span></code></a> in each of its residuals and is counted; rows the
-default model itself cannot solve are left out of the fit before it starts
-and listed in <a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.excluded" title="tmhp.compressor_calibration.CompressorCalibration.excluded"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Compressor<wbr class="in-text"/>Calibration.<wbr class="in-text"/>excluded</span></code></a> with their reason. A
-table with no other rows raises <code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+<dt>The fit</dt><dd><ol class="arabic simple">
+<li><p>Solve every row with the full cycle at <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> = 1, the default maps.</p></li>
+<li><p>From these cycles compute every row’s COP at each <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> from 0.3 to 3
+in steps of 0.001, and take the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> with the smallest mean absolute
+COP error (MAPE), the mean of <code class="docutils literal notranslate"><span class="pre">abs(COP_model</span> <span class="pre">/</span> <span class="pre">COP_catalogue</span> <span class="pre">-</span> <span class="pre">1)</span></code>.</p></li>
+<li><p>Solve every row with the full cycle at this <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and repeat 2 from
+these cycles, until it gives a <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> that has been solved and no row
+has been left out since.</p></li>
+</ol>
+<p>The result is the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> solved with the smallest MAPE. So the fit never
+raises the MAPE of its rows above that of the default maps, and every
+reported COP is of a full cycle. Two values beyond 1 are usually enough.</p>
 </dd>
-<dt>Factors and what identifies them</dt><dd><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> is always free. <code class="docutils literal notranslate"><span class="pre">k_v</span></code> is free only when the table gives the
-speed (<code class="docutils literal notranslate"><span class="pre">rps</span></code>) or is a <code class="docutils literal notranslate"><span class="pre">&quot;max_capacity&quot;</span></code> table: at a fixed duty the
-volumetric efficiency changes the speed, not the COP. <code class="docutils literal notranslate"><span class="pre">k_f</span></code> is free only
-when the adapter says the table separates it from <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>: for a boiler
-table that is a <code class="docutils literal notranslate"><span class="pre">T_dis</span></code> column (the heat-loss share moves the discharge
-temperature; a heating COP sees <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> together). A
-factor that is never free stays at its identity and is reported
-<code class="docutils literal notranslate"><span class="pre">&quot;unidentified&quot;</span></code>.</p>
-</dd>
-<dt>Stages (<a class="reference internal" href="#tmhp.compressor_calibration.DEFAULT_STAGES" title="tmhp.compressor_calibration.DEFAULT_STAGES"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_STAGES</span></code></a>, nested; each refits all its free factors)</dt><dd><p><code class="docutils literal notranslate"><span class="pre">L0</span></code> <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> (and <code class="docutils literal notranslate"><span class="pre">k_v</span></code>) → <code class="docutils literal notranslate"><span class="pre">L1</span></code> + <code class="docutils literal notranslate"><span class="pre">k_f</span></code> → <code class="docutils literal notranslate"><span class="pre">M1</span></code> + <code class="docutils literal notranslate"><span class="pre">delta_N</span></code>
-→ <code class="docutils literal notranslate"><span class="pre">M2</span></code> + <code class="docutils literal notranslate"><span class="pre">w_N</span></code> → <code class="docutils literal notranslate"><span class="pre">M3</span></code> + <code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code>. A stage starts from the
-last adopted one and is judged against it. A rejected stage that adds only
-level factors does not end the sequence: <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> alone may fail where
-<code class="docutils literal notranslate"><span class="pre">k_ov</span></code> with <code class="docutils literal notranslate"><span class="pre">k_f</span></code> passes (a discharge temperature pulls <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> to a
-bound until <code class="docutils literal notranslate"><span class="pre">k_f</span></code> is free), and a rejected <code class="docutils literal notranslate"><span class="pre">L1</span></code> that adds <code class="docutils literal notranslate"><span class="pre">k_f</span></code> alone
-fixes <code class="docutils literal notranslate"><span class="pre">k_f</span></code> at 1. The first rejected shape stage ends the sequence; the
-later stages are fitted for the record and not adopted.</p>
-</dd>
-<dt>Adoption rule (<a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a>, provisional until #272)</dt><dd><p>A stage is adopted when, against the last adopted stage, (1) its k-fold
-cross-validated RMSE of the residuals drops by at least <code class="docutils literal notranslate"><span class="pre">min_cv_gain</span></code>
-(relative), (2) each new factor’s interval at <code class="docutils literal notranslate"><span class="pre">ci_level</span></code> excludes the
-factor’s identity, (3) no two free factors correlate beyond <code class="docutils literal notranslate"><span class="pre">max_corr</span></code>,
-and (4) no new factor rests on its search bound. Intervals and
-correlations come from the linearised covariance at the optimum,
-<code class="docutils literal notranslate"><span class="pre">s²</span> <span class="pre">(JᵀJ)⁻¹</span></code> with <code class="docutils literal notranslate"><span class="pre">s²</span> <span class="pre">=</span> <span class="pre">Σr²/(m</span> <span class="pre">−</span> <span class="pre">p)</span></code> and the Student-t quantile on
-<code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">−</span> <span class="pre">p</span></code> degrees of freedom, computed in the internal coordinates
-(logarithm of a factor, scaled shift) and mapped back. Read the interval
-as a measure of how flat the error valley is, not as a probability: the
-residuals of a catalogue are mostly the model’s systematic gap, not
-random scatter.</p>
-</dd>
-<dt>Diagnostics (never reject a row or a candidate)</dt><dd><p>Per row at the chosen scale: the discharge below the isentropic one
-(<code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">&gt;</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">eta_ov</span></code>) with the shell loss <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span></code>, the maps read
-outside their data (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>, <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> at the
-transformed coordinates), and per factor whether it rests on a bound.</p>
+<dt>What is reported</dt><dd><p><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.points" title="tmhp.compressor_calibration.CompressorCalibration.points"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Compressor<wbr/>Calibration.<wbr/>points</span></code></a> lists the COP error of every row before
+and after the fit. One factor moves all rows together, so some rows can end
+further off; they are listed, not limited. <code class="docutils literal notranslate"><span class="pre">error_held_out</span></code> is the error
+of a fitted row at the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> of the same fit to all other rows of the
+table. A row without a result at one of the values solved is left out of the
+fit and listed in <a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.excluded" title="tmhp.compressor_calibration.CompressorCalibration.excluded"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Compressor<wbr class="in-text"/>Calibration.<wbr class="in-text"/>excluded</span></code></a> with that <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>
+and the reason.</p>
+<p>Diagnostics never reject a row: the discharge below the isentropic one
+(<code class="docutils literal notranslate"><span class="pre">f_loss</span> <span class="pre">&gt;</span> <span class="pre">1</span> <span class="pre">-</span> <span class="pre">eta_ov</span></code>) with the shell loss <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span></code>, and the maps
+read outside their data (<code class="docutils literal notranslate"><span class="pre">efficiency_extrapolated</span></code>).</p>
 </dd>
 </dl>
-<p>Limitation (#275): <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> move independently, so the shell heat
-loss is not tied to the overall efficiency; a calibration can reach a machine
-whose discharge lies below the isentropic one.</p>
+<p>Limitation (#275): <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> leaves <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> alone, so the shell heat loss is
+not tied to the overall efficiency; a calibration can reach a machine whose
+discharge lies below the isentropic one.</p>
 </details>
 <dl class="py data">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.DEFAULT_BOUNDS">
-<span class="sig-name descname"><span class="pre">DEFAULT_<wbr/>BOUNDS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'delta_N':</span> <span class="pre">(-35.0,</span> <span class="pre">35.0),</span> <span class="pre">'delta_r':</span> <span class="pre">(-2.0,</span> <span class="pre">1.0),</span> <span class="pre">'k_f':</span> <span class="pre">(0.2,</span> <span class="pre">4.0),</span> <span class="pre">'k_ov':</span> <span class="pre">(0.3,</span> <span class="pre">3.0),</span> <span class="pre">'k_v':</span> <span class="pre">(0.7,</span> <span class="pre">1.3),</span> <span class="pre">'w_N':</span> <span class="pre">(0.4,</span> <span class="pre">2.5),</span> <span class="pre">'w_r':</span> <span class="pre">(0.4,</span> <span class="pre">2.5)}</span></span><a class="headerlink" href="#tmhp.compressor_calibration.DEFAULT_BOUNDS" title="Link to this definition">#</a></dt>
-<dd><p>Search bounds in factor units. <code class="docutils literal notranslate"><span class="pre">k_f</span></code> &lt;= 4 keeps the default <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> (&lt;= 0.244) below one;
-<code class="docutils literal notranslate"><span class="pre">delta_r</span></code> &lt;= 1 keeps <code class="docutils literal notranslate"><span class="pre">PR</span> <span class="pre">-</span> <span class="pre">delta_r</span></code> positive down to a pressure ratio of 1.</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.DEFAULT_STAGES">
-<span class="sig-name descname"><span class="pre">DEFAULT_<wbr/>STAGES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(('L0',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov')),</span> <span class="pre">('L1',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f')),</span> <span class="pre">('M1',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f',</span> <span class="pre">'delta_N')),</span> <span class="pre">('M2',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f',</span> <span class="pre">'delta_N',</span> <span class="pre">'w_N')),</span> <span class="pre">('M3',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f',</span> <span class="pre">'delta_N',</span> <span class="pre">'w_N',</span> <span class="pre">'delta_r',</span> <span class="pre">'w_r')))</span></span><a class="headerlink" href="#tmhp.compressor_calibration.DEFAULT_STAGES" title="Link to this definition">#</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">(label,</span> <span class="pre">factors)</span></code>: the nested stages; a factor the table cannot identify is dropped from each.</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FAIL_RESIDUAL">
-<span class="sig-name descname"><span class="pre">FAIL_<wbr/>RESIDUAL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.5</span></span><a class="headerlink" href="#tmhp.compressor_calibration.FAIL_RESIDUAL" title="Link to this definition">#</a></dt>
-<dd><p>Residual of each quantity of a row the candidate cannot solve (about a factor e^0.5 = 1.65 off).</p>
-</dd></dl>
-
-<dl class="py data">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FACTORS">
-<span class="sig-name descname"><span class="pre">FACTORS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f',</span> <span class="pre">'delta_N',</span> <span class="pre">'w_N',</span> <span class="pre">'delta_r',</span> <span class="pre">'w_r')</span></span><a class="headerlink" href="#tmhp.compressor_calibration.FACTORS" title="Link to this definition">#</a></dt>
-<dd><p>The seven factors, in the order of <code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code>.</p>
-</dd></dl>
-
-<dl class="py class">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.AdoptionRule">
-<span id="tmhp.compressor_calibration.AdoptionRule.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Adoption<wbr/>Rule</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">min_cv_gain</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ci_level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_corr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.95</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bound_tol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_folds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rmse_floor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0001</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#AdoptionRule"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.AdoptionRule" title="Link to this definition">#</a></dt>
-<dd><p>When a stage is adopted (see the module docstring); provisional until #272.</p>
-<details class="api-fold"><summary>Parameters and 7 attributes</summary>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>min_cv_gain</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>ci_level</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>max_corr</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>bound_tol</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>n_folds</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span>)</p></li>
-<li><p><strong>seed</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span>)</p></li>
-<li><p><strong>rmse_floor</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-</ul>
-</dd>
-</dl>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.AdoptionRule.min_cv_gain">
-<span class="sig-name descname"><span class="pre">min_<wbr/>cv_<wbr/>gain</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.1</span></span><a class="headerlink" href="#tmhp.compressor_calibration.AdoptionRule.min_cv_gain" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.AdoptionRule.ci_level">
-<span class="sig-name descname"><span class="pre">ci_level</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.95</span></span><a class="headerlink" href="#tmhp.compressor_calibration.AdoptionRule.ci_level" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.AdoptionRule.max_corr">
-<span class="sig-name descname"><span class="pre">max_<wbr/>corr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.95</span></span><a class="headerlink" href="#tmhp.compressor_calibration.AdoptionRule.max_corr" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.AdoptionRule.bound_tol">
-<span class="sig-name descname"><span class="pre">bound_<wbr/>tol</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.01</span></span><a class="headerlink" href="#tmhp.compressor_calibration.AdoptionRule.bound_tol" title="Link to this definition">#</a></dt>
-<dd><p>A new factor within this share of its search range (internal units) from a bound rests on it.</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.AdoptionRule.n_folds">
-<span class="sig-name descname"><span class="pre">n_folds</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">5</span></span><a class="headerlink" href="#tmhp.compressor_calibration.AdoptionRule.n_folds" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.AdoptionRule.seed">
-<span class="sig-name descname"><span class="pre">seed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#tmhp.compressor_calibration.AdoptionRule.seed" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.AdoptionRule.rmse_floor">
-<span class="sig-name descname"><span class="pre">rmse_<wbr/>floor</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.0001</span></span><a class="headerlink" href="#tmhp.compressor_calibration.AdoptionRule.rmse_floor" title="Link to this definition">#</a></dt>
-<dd><p>Residual RMSE at or below which a stage is not improved upon (the catalogue is already met).</p>
-</dd></dl>
-
-</details>
+<dt class="sig sig-object py" id="tmhp.compressor_calibration.K_OV_LIMITS">
+<span class="sig-name descname"><span class="pre">K_OV_<wbr/>LIMITS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(0.3,</span> <span class="pre">3.0)</span></span><a class="headerlink" href="#tmhp.compressor_calibration.K_OV_LIMITS" title="Link to this definition">#</a></dt>
+<dd><p>Search limits of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>: they take the best point of the default <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> map at an evaporating
+temperature of 0 °C, 0.66, to 0.87 and to 0.39.</p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.BoilerCatalogue">
 <span id="tmhp.compressor_calibration.BoilerCatalogue.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Boiler<wbr/>Catalogue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'AirSourceHeatPumpBoiler</span> <span class="pre">(EN</span> <span class="pre">14511)'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#BoilerCatalogue"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.BoilerCatalogue" title="Link to this definition">#</a></dt>
 <dd><p><a class="reference internal" href="../models/ashpb.html#tmhp.air_source_heat_pump_boiler.AirSourceHeatPumpBoiler" title="tmhp.AirSourceHeatPumpBoiler"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.<wbr/>Air<wbr/>Source<wbr/>Heat<wbr/>Pump<wbr/>Boiler</span></code></a> at an EN 14511 catalogue row (<code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code>).</p>
-<details class="api-fold"><summary>Parameters, 2 methods and 1 attribute</summary>
+<details class="api-fold"><summary>Parameters, 1 method and 1 attribute</summary>
 <p>The boundary is the validation harness’s and the EnergyPlus plugin’s: the
 water enters the standard’s rise below the leaving temperature, at the
-flow that carries the published duty at that rise.</p>
+flow that carries the published capacity at that rise.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>name</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p>
@@ -1892,30 +1754,17 @@ flow that carries the published duty at that rise.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.BoilerCatalogue.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">point</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">table</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#BoilerCatalogue.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.BoilerCatalogue.solve" title="Link to this definition">#</a></dt>
-<dd><dl class="field-list simple">
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">point</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#BoilerCatalogue.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.BoilerCatalogue.solve" title="Link to this definition">#</a></dt>
+<dd><p>The steady state at the row’s capacity; without a result where the model cannot deliver it.</p>
+<dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
 <li><p><strong>point</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint" title="tmhp.compressor_calibration.CataloguePoint"><code class="xref py py-class docutils literal notranslate"><span class="pre">CataloguePoint</span></code></a></span>)</p></li>
-<li><p><strong>table</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome" title="tmhp.compressor_calibration.PointOutcome"><code class="xref py py-class docutils literal notranslate"><span class="pre">Point<wbr/>Outcome</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.BoilerCatalogue.f_loss_identifiable">
-<span class="sig-name descname"><span class="pre">f_loss_<wbr/>identifiable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#BoilerCatalogue.f_loss_identifiable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.BoilerCatalogue.f_loss_identifiable" title="Link to this definition">#</a></dt>
-<dd><dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>points</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code>[<a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint" title="tmhp.compressor_calibration.CataloguePoint"><code class="xref py py-class docutils literal notranslate"><span class="pre">CataloguePoint</span></code></a>]</span>)</p>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1935,7 +1784,7 @@ flow that carries the published duty at that rise.</p>
 <span id="tmhp.compressor_calibration.CatalogueAdapter.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Catalogue<wbr/>Adapter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CatalogueAdapter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CatalogueAdapter" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Protocol</span></code></p>
 <p>How a family of models, the boilers or the air-to-air units, is solved at a catalogue row.</p>
-<details class="api-fold"><summary>2 methods and 1 property</summary>
+<details class="api-fold"><summary>1 method and 1 property</summary>
 <dl class="py property">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CatalogueAdapter.name">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CatalogueAdapter.name" title="Link to this definition">#</a></dt>
@@ -1944,32 +1793,17 @@ flow that carries the published duty at that rise.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CatalogueAdapter.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">point</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">table</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CatalogueAdapter.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CatalogueAdapter.solve" title="Link to this definition">#</a></dt>
-<dd><p>The model at <code class="docutils literal notranslate"><span class="pre">point</span></code> for a table of kind <code class="docutils literal notranslate"><span class="pre">table</span></code>; never raises for an infeasible point.</p>
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">point</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CatalogueAdapter.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CatalogueAdapter.solve" title="Link to this definition">#</a></dt>
+<dd><p>The model at <code class="docutils literal notranslate"><span class="pre">point</span></code>; never raises for a point without a result.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>model</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></span>)</p></li>
 <li><p><strong>point</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint" title="tmhp.compressor_calibration.CataloguePoint"><code class="xref py py-class docutils literal notranslate"><span class="pre">CataloguePoint</span></code></a></span>)</p></li>
-<li><p><strong>table</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_calibration.PointOutcome" title="tmhp.compressor_calibration.PointOutcome"><code class="xref py py-class docutils literal notranslate"><span class="pre">Point<wbr/>Outcome</span></code></a></span></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CatalogueAdapter.f_loss_identifiable">
-<span class="sig-name descname"><span class="pre">f_loss_<wbr/>identifiable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CatalogueAdapter.f_loss_identifiable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CatalogueAdapter.f_loss_identifiable" title="Link to this definition">#</a></dt>
-<dd><p>Whether the rows separate <code class="docutils literal notranslate"><span class="pre">k_f</span></code> from <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>points</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code>[<a class="reference internal" href="#tmhp.compressor_calibration.CataloguePoint" title="tmhp.compressor_calibration.CataloguePoint"><code class="xref py py-class docutils literal notranslate"><span class="pre">CataloguePoint</span></code></a>]</span>)</p>
-</dd>
-<dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -1979,10 +1813,9 @@ flow that carries the published duty at that rise.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CataloguePoint">
-<span id="tmhp.compressor_calibration.CataloguePoint.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Catalogue<wbr/>Point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_w_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cop</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CataloguePoint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CataloguePoint" title="Link to this definition">#</a></dt>
-<dd><p>One catalogue row: outdoor air <code class="docutils literal notranslate"><span class="pre">T0</span></code> [°C], leaving water <code class="docutils literal notranslate"><span class="pre">T_w_out</span></code> [°C], duty <code class="docutils literal notranslate"><span class="pre">Q</span></code> [W], <code class="docutils literal notranslate"><span class="pre">cop</span></code>.</p>
-<details class="api-fold"><summary>Parameters and 6 attributes</summary>
-<p><code class="docutils literal notranslate"><span class="pre">T_dis</span></code> [°C] and <code class="docutils literal notranslate"><span class="pre">rps</span></code> [rev/⁠s] are NaN when the table does not give them.</p>
+<span id="tmhp.compressor_calibration.CataloguePoint.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Catalogue<wbr/>Point</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_w_out</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cop</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CataloguePoint"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CataloguePoint" title="Link to this definition">#</a></dt>
+<dd><p>One catalogue row: outdoor air <code class="docutils literal notranslate"><span class="pre">T0</span></code> [°C], leaving water <code class="docutils literal notranslate"><span class="pre">T_w_out</span></code> [°C], capacity <code class="docutils literal notranslate"><span class="pre">Q</span></code> [W], <code class="docutils literal notranslate"><span class="pre">cop</span></code>.</p>
+<details class="api-fold"><summary>Parameters and 4 attributes</summary>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1990,8 +1823,6 @@ flow that carries the published duty at that rise.</p>
 <li><p><strong>T_w_out</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>Q</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>cop</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>T_dis</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rps</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -2015,60 +1846,39 @@ flow that carries the published duty at that rise.</p>
 <span class="sig-name descname"><span class="pre">cop</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CataloguePoint.cop" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CataloguePoint.T_dis">
-<span class="sig-name descname"><span class="pre">T_dis</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">nan</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CataloguePoint.T_dis" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CataloguePoint.rps">
-<span class="sig-name descname"><span class="pre">rps</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">nan</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CataloguePoint.rps" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
 </details>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration">
-<span id="tmhp.compressor_calibration.CompressorCalibration.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Compressor<wbr/>Calibration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">factors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stages</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excluded</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">table</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rule</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coefficient_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ossorio-r290-2026-11-30'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">trace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dict()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CompressorCalibration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration" title="Link to this definition">#</a></dt>
+<span id="tmhp.compressor_calibration.CompressorCalibration.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Compressor<wbr/>Calibration</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">excluded</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">passes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cycle_evaluations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">coefficient_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ossorio-r290-2026-11-30'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CompressorCalibration"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration" title="Link to this definition">#</a></dt>
 <dd><p>The result of <a class="reference internal" href="#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.compressor_calibration.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">calibrate_compressor()</span></code></a>.</p>
-<details class="api-fold"><summary>Parameters, 6 methods, 1 property and 10 attributes</summary>
+<details class="api-fold"><summary>Parameters, 4 methods, 3 properties and 7 attributes</summary>
 <p><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.scale" title="tmhp.compressor_calibration.CompressorCalibration.scale"><code class="xref py py-attr docutils literal notranslate"><span class="pre">scale</span></code></a> is what a model takes (<code class="docutils literal notranslate"><span class="pre">compressor_scale=cal.scale</span></code>).
-<a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.points" title="tmhp.compressor_calibration.CompressorCalibration.points"><code class="xref py py-attr docutils literal notranslate"><span class="pre">points</span></code></a> has one row per catalogue row: the catalogue values, the
-default model’s (<code class="docutils literal notranslate"><span class="pre">*_default</span></code>) and the calibrated model’s (<code class="docutils literal notranslate"><span class="pre">*_cal</span></code>)
-predictions, whether each solved, and the diagnostics
-(<code class="docutils literal notranslate"><span class="pre">below_isentropic</span></code>, <code class="docutils literal notranslate"><span class="pre">Q_cmp_loss</span></code>, <code class="docutils literal notranslate"><span class="pre">extrapolated</span></code>) at the
-calibrated scale. <code class="docutils literal notranslate"><span class="pre">excluded</span></code> lists the rows left out before the fit
-(the default model cannot solve them) with the reason.</p>
+<a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.points" title="tmhp.compressor_calibration.CompressorCalibration.points"><code class="xref py py-attr docutils literal notranslate"><span class="pre">points</span></code></a> has one row per catalogue row: the catalogue values, whether
+the row was fitted, the COP of the default model (<code class="docutils literal notranslate"><span class="pre">cop_default</span></code>) and of
+the calibrated one (<code class="docutils literal notranslate"><span class="pre">cop_cal</span></code>), the relative COP errors
+<code class="docutils literal notranslate"><span class="pre">error_default</span></code>, <code class="docutils literal notranslate"><span class="pre">error_cal</span></code> and <code class="docutils literal notranslate"><span class="pre">error_held_out</span></code> (0.05 = 5 % above
+the catalogue; NaN where the model has no result), and what the two models
+give there. <a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.excluded" title="tmhp.compressor_calibration.CompressorCalibration.excluded"><code class="xref py py-attr docutils literal notranslate"><span class="pre">excluded</span></code></a> lists
+the rows left out of the fit, the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> at which each has no result, and
+why.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>scale</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a></span>)</p></li>
-<li><p><strong>factors</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate" title="tmhp.compressor_calibration.FactorEstimate"><code class="xref py py-class docutils literal notranslate"><span class="pre">FactorEstimate</span></code></a>]</span>)</p></li>
-<li><p><strong>stages</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[<a class="reference internal" href="#tmhp.compressor_calibration.StageRecord" title="tmhp.compressor_calibration.StageRecord"><code class="xref py py-class docutils literal notranslate"><span class="pre">StageRecord</span></code></a>]</span>)</p></li>
 <li><p><strong>points</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span>)</p></li>
 <li><p><strong>excluded</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]]</span>)</p></li>
-<li><p><strong>table</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
 <li><p><strong>adapter</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>rule</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a></span>)</p></li>
+<li><p><strong>passes</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>]</span>)</p></li>
+<li><p><strong>cycle_evaluations</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span>)</p></li>
 <li><p><strong>coefficient_version</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>trace</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code>]</span>)</p></li>
 </ul>
 </dd>
 </dl>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.scale">
 <span class="sig-name descname"><span class="pre">scale</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><span class="pre">CompressorMapScale</span></a></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.scale" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.factors">
-<span class="sig-name descname"><span class="pre">factors</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.compressor_calibration.FactorEstimate" title="tmhp.compressor_calibration.FactorEstimate"><span class="pre">FactorEstimate</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.factors" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.stages">
-<span class="sig-name descname"><span class="pre">stages</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#tmhp.compressor_calibration.StageRecord" title="tmhp.compressor_calibration.StageRecord"><span class="pre">StageRecord</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.stages" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -2082,51 +1892,44 @@ calibrated scale. <code class="docutils literal notranslate"><span class="pre">e
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.table">
-<span class="sig-name descname"><span class="pre">table</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.table" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.adapter">
 <span class="sig-name descname"><span class="pre">adapter</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.adapter" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.rule">
-<span class="sig-name descname"><span class="pre">rule</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><span class="pre">AdoptionRule</span></a></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.rule" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
+<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.passes">
+<span class="sig-name descname"><span class="pre">passes</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.passes" title="Link to this definition">#</a></dt>
+<dd><p>The values of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> the fit solved with the full cycle, in this order; the first is 1, the default maps.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.cycle_evaluations">
+<span class="sig-name descname"><span class="pre">cycle_<wbr/>evaluations</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.cycle_evaluations" title="Link to this definition">#</a></dt>
+<dd><p>Full cycles asked for: the rows times the values of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, those of the fit and of <code class="docutils literal notranslate"><span class="pre">error_held_out</span></code>.</p>
+</dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.coefficient_version">
 <span class="sig-name descname"><span class="pre">coefficient_<wbr/>version</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ossorio-r290-2026-11-30'</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.coefficient_version" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.trace">
-<span class="sig-name descname"><span class="pre">trace</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.trace" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.k_ov">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">k_ov</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.k_ov" title="Link to this definition">#</a></dt>
+<dd><p>The fitted factor (<code class="docutils literal notranslate"><span class="pre">scale.k_ov</span></code>).</p>
+</dd></dl>
 
 <dl class="py property">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.adopted_stage">
-<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">adopted_<wbr/>stage</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.adopted_stage" title="Link to this definition">#</a></dt>
-<dd><p>Label of the last adopted stage (<code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code> when none was).</p>
+<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.at_limit">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">at_limit</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.at_limit" title="Link to this definition">#</a></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> rests on one of its search limits (<a class="reference internal" href="#tmhp.compressor_calibration.K_OV_LIMITS" title="tmhp.compressor_calibration.K_OV_LIMITS"><code class="xref py py-data docutils literal notranslate"><span class="pre">K_OV_LIMITS</span></code></a>).</p>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.stage_scores">
-<span class="sig-name descname"><span class="pre">stage_<wbr/>scores</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CompressorCalibration.stage_scores"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.stage_scores" title="Link to this definition">#</a></dt>
-<dd><p>The stages as <a class="reference internal" href="visualization.html#tmhp.compressor_plots.StageScore" title="tmhp.compressor_plots.StageScore"><code class="xref py py-class docutils literal notranslate"><span class="pre">tmhp.<wbr class="in-text"/>compressor_<wbr class="in-text"/>plots.<wbr class="in-text"/>Stage<wbr class="in-text"/>Score</span></code></a> (the default maps first).</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.plot_stages">
-<span class="sig-name descname"><span class="pre">plot_<wbr/>stages</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CompressorCalibration.plot_stages"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.plot_stages" title="Link to this definition">#</a></dt>
-<dd><p><a class="reference internal" href="visualization.html#tmhp.compressor_plots.plot_calibration_stages" title="tmhp.compressor_plots.plot_calibration_stages"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>compressor_<wbr/>plots.<wbr/>plot_<wbr/>calibration_<wbr/>stages()</span></code></a> of this calibration.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>title</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p>
-</dd>
-</dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.mean_abs_error">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">mean_<wbr/>abs_<wbr/>error</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.mean_abs_error" title="Link to this definition">#</a></dt>
+<dd><p>Mean absolute COP error of the fitted rows: <code class="docutils literal notranslate"><span class="pre">&quot;default&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;cal&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;held_out&quot;</span></code> (0.05 = 5 %).</p>
+<p><code class="docutils literal notranslate"><span class="pre">&quot;held_<wbr/>out&quot;</span></code> is the mean of the rows with a result at the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> fitted without them.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -2166,9 +1969,10 @@ calibrated scale. <code class="docutils literal notranslate"><span class="pre">e
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.CompressorCalibration.from_dict">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_<wbr/>dict</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#CompressorCalibration.from_dict"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.CompressorCalibration.from_dict" title="Link to this definition">#</a></dt>
 <dd><p>Read <a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration.to_dict" title="tmhp.compressor_calibration.CompressorCalibration.to_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">to_dict()</span></code></a> back; <a class="reference internal" href="#tmhp.compressor_calibration.CalibrationVersionError" title="tmhp.compressor_calibration.CalibrationVersionError"><code class="xref py py-class docutils literal notranslate"><span class="pre">CalibrationVersionError</span></code></a> if the default maps have changed since.</p>
-<p>The factors scale one set of default maps: on other maps the same
-numbers describe another machine, so a record of other maps is refused
-rather than applied.</p>
+<p>The factor scales one set of default maps: on other maps the same number
+describes another machine, so a record of other maps is refused rather
+than applied. So is a record of another <code class="docutils literal notranslate"><span class="pre">schema</span></code> (<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>);
+fitting the catalogue again takes a second or two.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>)</p>
@@ -2183,70 +1987,24 @@ rather than applied.</p>
 </dd></dl>
 
 <dl class="py class">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FactorEstimate">
-<span id="tmhp.compressor_calibration.FactorEstimate.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Factor<wbr/>Estimate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">status</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">estimate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ci</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stage</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">at_bound</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#FactorEstimate"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.FactorEstimate" title="Link to this definition">#</a></dt>
-<dd><p>One factor: the <code class="docutils literal notranslate"><span class="pre">value</span></code> the calibrated model uses and how it was reached.</p>
-<details class="api-fold"><summary>Parameters and 6 attributes</summary>
-<p><code class="docutils literal notranslate"><span class="pre">status</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;adopted&quot;</span></code> (free in the adopted stage), <code class="docutils literal notranslate"><span class="pre">&quot;not_adopted&quot;</span></code>
-(fitted in a stage that was not adopted; the model keeps its identity) or
-<code class="docutils literal notranslate"><span class="pre">&quot;unidentified&quot;</span></code> (the table cannot locate it; never fitted). <code class="docutils literal notranslate"><span class="pre">estimate</span></code>
-and <code class="docutils literal notranslate"><span class="pre">ci</span></code> are from the last stage that fitted it, or None.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>value</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>status</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>estimate</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>ci</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>stage</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>at_bound</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-</ul>
-</dd>
-</dl>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FactorEstimate.value">
-<span class="sig-name descname"><span class="pre">value</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.compressor_calibration.FactorEstimate.value" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FactorEstimate.status">
-<span class="sig-name descname"><span class="pre">status</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.compressor_calibration.FactorEstimate.status" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FactorEstimate.estimate">
-<span class="sig-name descname"><span class="pre">estimate</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.compressor_calibration.FactorEstimate.estimate" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FactorEstimate.ci">
-<span class="sig-name descname"><span class="pre">ci</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.compressor_calibration.FactorEstimate.ci" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FactorEstimate.stage">
-<span class="sig-name descname"><span class="pre">stage</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.compressor_calibration.FactorEstimate.stage" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.FactorEstimate.at_bound">
-<span class="sig-name descname"><span class="pre">at_bound</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#tmhp.compressor_calibration.FactorEstimate.at_bound" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-</details>
-</dd></dl>
-
-<dl class="py class">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.PointOutcome">
-<span id="tmhp.compressor_calibration.PointOutcome.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Point<wbr/>Outcome</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">feasible</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'none'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_v</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ov</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_loss</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_cmp_loss</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extrapolated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#PointOutcome"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.PointOutcome" title="Link to this definition">#</a></dt>
+<span id="tmhp.compressor_calibration.PointOutcome.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Point<wbr/>Outcome</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">feasible</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'none'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat_share</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_dis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pr</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">T_evap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_v</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eta_ov</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">f_loss</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">Q_cmp_loss</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">nan</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extrapolated</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#PointOutcome"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.PointOutcome" title="Link to this definition">#</a></dt>
 <dd><p>What a model gives at one catalogue row; <code class="docutils literal notranslate"><span class="pre">feasible</span></code> False carries the <code class="docutils literal notranslate"><span class="pre">reason</span></code>.</p>
-<details class="api-fold"><summary>Parameters, 1 property and 13 attributes</summary>
+<details class="api-fold"><summary>Parameters, 1 property and 15 attributes</summary>
+<p>A row with a result has its COP and the two shares the fit computes other
+COPs from: <code class="docutils literal notranslate"><span class="pre">power_share</span></code>, the part of the electricity that <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> scales
+(the compressor’s beyond the isentropic work), and <code class="docutils literal notranslate"><span class="pre">heat_share</span></code>, the part
+of the useful heat that comes from it, 0 in cooling. <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for a
+row with a result without a positive COP and two shares from 0 to 1, and for
+a COP without a result.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>feasible</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
 <li><p><strong>reason</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
 <li><p><strong>cop</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>power_share</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
+<li><p><strong>heat_share</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>Q</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>T_dis</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
 <li><p><strong>rps</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
@@ -2273,6 +2031,16 @@ and <code class="docutils literal notranslate"><span class="pre">ci</span></code
 <dl class="py attribute">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.PointOutcome.cop">
 <span class="sig-name descname"><span class="pre">cop</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">nan</span></span><a class="headerlink" href="#tmhp.compressor_calibration.PointOutcome.cop" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.compressor_calibration.PointOutcome.power_share">
+<span class="sig-name descname"><span class="pre">power_<wbr/>share</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">nan</span></span><a class="headerlink" href="#tmhp.compressor_calibration.PointOutcome.power_share" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="tmhp.compressor_calibration.PointOutcome.heat_share">
+<span class="sig-name descname"><span class="pre">heat_<wbr/>share</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">nan</span></span><a class="headerlink" href="#tmhp.compressor_calibration.PointOutcome.heat_share" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -2334,133 +2102,32 @@ and <code class="docutils literal notranslate"><span class="pre">ci</span></code
 </details>
 </dd></dl>
 
-<dl class="py class">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord">
-<span id="tmhp.compressor_calibration.StageRecord.__init__"></span><span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Stage<wbr/>Record</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">label</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">free</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rmse_fit</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mape_fit</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rmse_cv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mape_cv</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cv_gain</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_corr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ci</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">at_bound</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">infeasible_rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adopted</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#StageRecord"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord" title="Link to this definition">#</a></dt>
-<dd><p>One fitted stage: free factors, fitted scale, scores and the adoption decision.</p>
-<details class="api-fold"><summary>Parameters and 14 attributes</summary>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>label</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-<li><p><strong>free</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>]</span>)</p></li>
-<li><p><strong>scale</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]</span>)</p></li>
-<li><p><strong>rmse_fit</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>mape_fit</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>)</p></li>
-<li><p><strong>rmse_cv</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>mape_cv</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>cv_gain</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>max_corr</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>)</p></li>
-<li><p><strong>ci</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">dict</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]]</span>)</p></li>
-<li><p><strong>at_bound</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code>]</span>)</p></li>
-<li><p><strong>infeasible_rows</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">int</span></code></span>)</p></li>
-<li><p><strong>adopted</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></span>)</p></li>
-<li><p><strong>reason</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>)</p></li>
-</ul>
-</dd>
-</dl>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.label">
-<span class="sig-name descname"><span class="pre">label</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.label" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.free">
-<span class="sig-name descname"><span class="pre">free</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.free" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.scale">
-<span class="sig-name descname"><span class="pre">scale</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.scale" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.rmse_fit">
-<span class="sig-name descname"><span class="pre">rmse_<wbr/>fit</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.rmse_fit" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.mape_fit">
-<span class="sig-name descname"><span class="pre">mape_<wbr/>fit</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.mape_fit" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.rmse_cv">
-<span class="sig-name descname"><span class="pre">rmse_cv</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.rmse_cv" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.mape_cv">
-<span class="sig-name descname"><span class="pre">mape_cv</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.mape_cv" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.cv_gain">
-<span class="sig-name descname"><span class="pre">cv_gain</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.cv_gain" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.max_corr">
-<span class="sig-name descname"><span class="pre">max_<wbr/>corr</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.max_corr" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.ci">
-<span class="sig-name descname"><span class="pre">ci</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.ci" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.at_bound">
-<span class="sig-name descname"><span class="pre">at_bound</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.at_bound" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.infeasible_rows">
-<span class="sig-name descname"><span class="pre">infeasible_<wbr/>rows</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.infeasible_rows" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.adopted">
-<span class="sig-name descname"><span class="pre">adopted</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.adopted" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="tmhp.compressor_calibration.StageRecord.reason">
-<span class="sig-name descname"><span class="pre">reason</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#tmhp.compressor_calibration.StageRecord.reason" title="Link to this definition">#</a></dt>
-<dd></dd></dl>
-
-</details>
-</dd></dl>
-
 <dl class="py function">
 <dt class="sig sig-object py" id="tmhp.compressor_calibration.calibrate_compressor">
-<span class="sig-name descname"><span class="pre">calibrate_<wbr/>compressor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">make_model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">table</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'duty'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stages</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(('L0',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov')),</span> <span class="pre">('L1',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f')),</span> <span class="pre">('M1',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f',</span> <span class="pre">'delta_N')),</span> <span class="pre">('M2',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f',</span> <span class="pre">'delta_N',</span> <span class="pre">'w_N')),</span> <span class="pre">('M3',</span> <span class="pre">('k_v',</span> <span class="pre">'k_ov',</span> <span class="pre">'k_f',</span> <span class="pre">'delta_N',</span> <span class="pre">'w_N',</span> <span class="pre">'delta_r',</span> <span class="pre">'w_r')))</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bounds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discharge_scale_K</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#calibrate_compressor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.calibrate_compressor" title="Link to this definition">#</a></dt>
-<dd><p>Fit the scale factors of the default compressor maps to a catalogue (see the module docstring).</p>
+<span class="sig-name descname"><span class="pre">calibrate_<wbr/>compressor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">make_model</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">points</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">adapter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/tmhp/compressor_calibration.html#calibrate_compressor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#tmhp.compressor_calibration.calibrate_compressor" title="Link to this definition">#</a></dt>
+<dd><p>Fit <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> of the default compressor maps to a catalogue (see the module docstring).</p>
 <details class="api-fold"><summary>Parameters, return value, errors and warnings</summary>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>make_model</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code>[[<a class="reference internal" href="#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>], <code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code>]</span>) – <code class="docutils literal notranslate"><span class="pre">make_model(scale)</span></code> builds a NEW model with <code class="docutils literal notranslate"><span class="pre">compressor_scale=scale</span></code>
-(called once per candidate scale; a model is never changed in place).</p></li>
+(called once per value of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>; a model is never changed in place).</p></li>
 <li><p><strong>points</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">DataFrame</span></code></span>) – The catalogue, one row per operating point.</p></li>
-<li><p><strong>columns</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Maps the quantities <code class="docutils literal notranslate"><span class="pre">T0</span></code>, <code class="docutils literal notranslate"><span class="pre">T_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q</span></code>, <code class="docutils literal notranslate"><span class="pre">cop</span></code> (required) and
-<code class="docutils literal notranslate"><span class="pre">T_dis</span></code>, <code class="docutils literal notranslate"><span class="pre">rps</span></code> (optional) to column names of <code class="docutils literal notranslate"><span class="pre">points</span></code>; a quantity
-not mapped is read from the column of its own name.</p></li>
-<li><p><strong>table</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></span>) – <code class="docutils literal notranslate"><span class="pre">&quot;duty&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;max_capacity&quot;</span></code>.</p></li>
+<li><p><strong>columns</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Maps the quantities <code class="docutils literal notranslate"><span class="pre">T0</span></code>, <code class="docutils literal notranslate"><span class="pre">T_w_out</span></code>, <code class="docutils literal notranslate"><span class="pre">Q</span></code> and <code class="docutils literal notranslate"><span class="pre">cop</span></code> to column
+names of <code class="docutils literal notranslate"><span class="pre">points</span></code>; a quantity not mapped is read from the column of
+its own name.</p></li>
 <li><p><strong>adapter</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_calibration.CatalogueAdapter" title="tmhp.compressor_calibration.CatalogueAdapter"><code class="xref py py-class docutils literal notranslate"><span class="pre">CatalogueAdapter</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – How a row is solved; <a class="reference internal" href="#tmhp.compressor_calibration.BoilerCatalogue" title="tmhp.compressor_calibration.BoilerCatalogue"><code class="xref py py-class docutils literal notranslate"><span class="pre">BoilerCatalogue</span></code></a> by default.</p></li>
-<li><p><strong>stages</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">Sequence</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>]]]</span>) – <code class="docutils literal notranslate"><span class="pre">(label,</span> <span class="pre">factors)</span></code> pairs, nested; <a class="reference internal" href="#tmhp.compressor_calibration.DEFAULT_STAGES" title="tmhp.compressor_calibration.DEFAULT_STAGES"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_STAGES</span></code></a>.</p></li>
-<li><p><strong>rule</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – <a class="reference internal" href="#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a>; the provisional default until #272.</p></li>
-<li><p><strong>bounds</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">Mapping</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code>[<code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>, <code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code>]] | <span class="highlight sphinx_autodoc_typehints-value"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></span></span>) – Search bounds per factor, over <a class="reference internal" href="#tmhp.compressor_calibration.DEFAULT_BOUNDS" title="tmhp.compressor_calibration.DEFAULT_BOUNDS"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_BOUNDS</span></code></a>.</p></li>
-<li><p><strong>discharge_scale_K</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-class docutils literal notranslate"><span class="pre">float</span></code></span>) – A discharge-temperature error of this many kelvin weighs like a COP
-off by a factor e (50 K: 1 K weighs like 2 % of COP).</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – For an invalid argument or table, and when the default model solves no
-    row of the catalogue: there is nothing to fit.</p>
+<dd class="field-even"><p><strong>ValueError</strong> – For a table that cannot be read, when no row has a result at every value
+    of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> solved, the default maps’ 1 first: there is nothing to fit,
+    and when every row has the same result at another <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> as at 1:
+    <code class="docutils literal notranslate"><span class="pre">make_model</span></code> does not use its <code class="docutils literal notranslate"><span class="pre">scale</span></code>.</p>
 </dd>
 <dt class="field-odd">Warns<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>UserWarning</strong> – When every <code class="docutils literal notranslate"><span class="pre">Q</span></code> is below 300 W, which looks like kilowatts.</p>
+<dd class="field-odd"><p><strong>UserWarning</strong> – When every <code class="docutils literal notranslate"><span class="pre">Q</span></code> is between 0 and 300 W, which looks like kilowatts, and when
+<code class="docutils literal notranslate"><span class="pre">k_ov</span></code> ends on one of its search limits.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="#tmhp.compressor_calibration.CompressorCalibration" title="tmhp.compressor_calibration.CompressorCalibration"><code class="xref py py-class docutils literal notranslate"><span class="pre">Compressor<wbr/>Calibration</span></code></a></span></p>

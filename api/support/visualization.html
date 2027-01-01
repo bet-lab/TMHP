@@ -36,7 +36,7 @@
 <meta name="description" content="Plotting facade, Mollier-style refrigerant diagrams (T-h, P-h, T-s) and the fixed compressor-map and calibration figures. Plotting facade: The diagram functions are defined in tmhp.mollier_diagram ..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T07:47:28+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T11:03:08+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -540,7 +540,8 @@ GSHP) has it as a method, <code class="docutils literal notranslate"><span class
 scaled maps as <em>after</em> and the default maps as <em>before</em>. The curve-fit
 <code class="docutils literal notranslate"><span class="pre">Ground<wbr class="in-text"/>Source<wbr class="in-text"/>Heat<wbr class="in-text"/>Pump<wbr class="in-text"/>Empirical</span></code> has no compressor map and no such method.</p></li>
 <li><p><a class="reference internal" href="#tmhp.compressor_plots.plot_calibration_stages" title="tmhp.compressor_plots.plot_calibration_stages"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_<wbr/>calibration_<wbr/>stages()</span></code></a> – COP RMSE and MAPE
-after each calibration stage, fitted and cross-validated.</p></li>
+after each stage of a fit made in stages, fitted and cross-validated.
+<a class="reference internal" href="refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> fits one factor and has no stages.</p></li>
 <li><p><a class="reference internal" href="#tmhp.compressor_plots.plot_cop_parity" title="tmhp.compressor_plots.plot_cop_parity"><code class="xref py py-func docutils literal notranslate"><span class="pre">plot_<wbr/>cop_<wbr/>parity()</span></code></a> – model against catalogue
 COP, before and after, with the error scores.</p></li>
 </ul>

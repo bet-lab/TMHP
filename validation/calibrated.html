@@ -36,7 +36,7 @@
 <meta name="description" content="ASHPB parity and ASHP parity run the default maps unchanged. To model a particular machine, calibrate the maps to its catalogue ( Calibrate the compressor to a catalogue). validation/calibration/ru..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T11:03:08+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -216,6 +216,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#check-with-the-full-cycle">Check with the full cycle</a></li>
 <li><a class="reference internal" href="#citations">Citations</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -256,142 +257,195 @@ data-aria-dark="Switch to auto color mode">
 <p><a class="reference internal" href="ashpb-parity.html"><span class="doc">ASHPB parity</span></a> and <a class="reference internal" href="ashp-parity.html"><span class="doc">ASHP parity</span></a> run the default maps unchanged. To
 model a particular machine, calibrate the maps to its catalogue
 (<a class="reference internal" href="../tutorials/calibrate-compressor.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrate the compressor to a catalogue</span></a>). <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>calibration/<wbr class="in-text"/>run.py</span></code>
-fits <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, with its defaults and its default
-adoption rule, to each scored ASHPB (air-to-water) catalogue on the model the
-parity harness builds, and writes the records, a summary and the fixed figures
-of <a class="reference internal" href="../api/support/visualization.html#module-tmhp.compressor_plots" title="tmhp.compressor_plots"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_plots</span></code></a> to <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>results/<wbr class="in-text"/>calibration/</span></code>. The
-tables print no discharge temperature and no speed, so only <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and the
-shape factors are free; <code class="docutils literal notranslate"><span class="pre">k_v</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> are unidentified on every unit.</p>
+runs <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a>, which fits the one factor <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, on
+each scored ASHPB (air-to-water) catalogue with the model the parity harness
+builds. It writes the records, a summary and the fixed figures of
+<a class="reference internal" href="../api/support/visualization.html#module-tmhp.compressor_plots" title="tmhp.compressor_plots"><code class="xref py py-mod docutils literal notranslate"><span class="pre">tmhp.compressor_plots</span></code></a> to <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>results/<wbr class="in-text"/>calibration/</span></code>.</p>
 <div class="table-wrapper colwidths-given docutils container" id="validation-calibrated-cop">
 <table class="docutils align-default" id="validation-calibrated-cop">
-<caption><span class="caption-text">COP after calibration, on the rows the default maps solve (MAPE and bias in %, ln-RMSE cross-validated 5-fold)</span><a class="headerlink" href="#validation-calibrated-cop" title="Link to this table">#</a></caption>
+<caption><span class="caption-text">Relative COP error before and after the fit, over the rows fitted [%]</span><a class="headerlink" href="#validation-calibrated-cop" title="Link to this table">#</a></caption>
 <colgroup>
 <col style="width: 24.0%" />
-<col style="width: 8.0%" />
 <col style="width: 9.0%" />
-<col style="width: 22.0%" />
-<col style="width: 13.0%" />
-<col style="width: 13.0%" />
+<col style="width: 9.0%" />
+<col style="width: 15.0%" />
 <col style="width: 11.0%" />
+<col style="width: 17.0%" />
+<col style="width: 15.0%" />
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Unit</p></th>
 <th class="head"><p>Rows fitted</p></th>
-<th class="head"><p>Stage</p></th>
-<th class="head"><p>Adopted factors</p></th>
-<th class="head"><p>MAPE</p></th>
-<th class="head"><p>Bias</p></th>
-<th class="head"><p>CV ln-RMSE</p></th>
+<th class="head number"><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code></p></th>
+<th class="head"><p>Mean absolute</p></th>
+<th class="head number"><p>Mean absolute, held out</p></th>
+<th class="head"><p>Mean</p></th>
+<th class="head"><p>Largest</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>WH-MXC09J3E8</p></td>
 <td><p>10/15</p></td>
-<td><p>default</p></td>
-<td><p>–</p></td>
-<td><p>6.43 → 6.43</p></td>
-<td><p>−3.98 → −3.98</p></td>
-<td><p>0.080 → 0.080</p></td>
+<td class="number"><p>0.914</p></td>
+<td><p>6.43 → 5.59</p></td>
+<td class="number"><p>6.49</p></td>
+<td><p>−3.98 → −1.70</p></td>
+<td><p>12.9 → 10.9</p></td>
 </tr>
 <tr class="row-odd"><td><p>WH-MXC12J9E8</p></td>
 <td><p>10/15</p></td>
-<td><p>default</p></td>
-<td><p>–</p></td>
-<td><p>4.60 → 4.60</p></td>
-<td><p>+1.41 → +1.41</p></td>
-<td><p>0.054 → 0.054</p></td>
+<td class="number"><p>1.033</p></td>
+<td><p>4.60 → 4.33</p></td>
+<td class="number"><p>4.52</p></td>
+<td><p>+1.41 → +0.56</p></td>
+<td><p>9.5 → 8.6</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-MXC16J9E8</p></td>
-<td><p>10/15</p></td>
-<td><p>default</p></td>
-<td><p>–</p></td>
-<td><p>12.51 → 12.51</p></td>
-<td><p>+12.51 → +12.51</p></td>
-<td><p>0.128 → 0.128</p></td>
+<td><p>7/15</p></td>
+<td class="number"><p>1.557</p></td>
+<td><p>12.68 → 4.23</p></td>
+<td class="number"><p>7.53</p></td>
+<td><p>+12.68 → −1.79</p></td>
+<td><p>21.7 → 8.9</p></td>
 </tr>
 <tr class="row-odd"><td><p>WH-UQ09HE8</p></td>
 <td><p>15/15</p></td>
-<td><p>L0</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 0.888</p></td>
+<td class="number"><p>0.888</p></td>
 <td><p>3.88 → 3.45</p></td>
+<td class="number"><p>4.11</p></td>
 <td><p>−2.88 → +0.04</p></td>
-<td><p>0.051 → 0.046</p></td>
+<td><p>9.7 → 9.8</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-UQ12HE8</p></td>
-<td><p>15/15</p></td>
-<td><p>default</p></td>
-<td><p>–</p></td>
-<td><p>4.51 → 4.51</p></td>
-<td><p>+1.40 → +1.40</p></td>
-<td><p>0.052 → 0.052</p></td>
+<td><p>14/15</p></td>
+<td class="number"><p>1.125</p></td>
+<td><p>4.57 → 3.84</p></td>
+<td class="number"><p>4.08</p></td>
+<td><p>+1.76 → −1.24</p></td>
+<td><p>11.0 → 8.9</p></td>
 </tr>
 <tr class="row-odd"><td><p>WH-UQ16HE8</p></td>
-<td><p>18/18</p></td>
-<td><p>default</p></td>
-<td><p>–</p></td>
-<td><p>8.89 → 8.89</p></td>
-<td><p>+7.28 → +7.28</p></td>
-<td><p>0.110 → 0.110</p></td>
+<td><p>16/18</p></td>
+<td class="number"><p>1.407</p></td>
+<td><p>9.45 → 6.49</p></td>
+<td class="number"><p>7.19</p></td>
+<td><p>+8.74 → −1.21</p></td>
+<td><p>22.9 → 12.3</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-WXG09ME8</p></td>
 <td><p>15/15</p></td>
-<td><p>default</p></td>
-<td><p>–</p></td>
-<td><p>9.46 → 9.46</p></td>
-<td><p>−5.65 → −5.65</p></td>
-<td><p>0.108 → 0.108</p></td>
+<td class="number"><p>0.698</p></td>
+<td><p>9.46 → 7.67</p></td>
+<td class="number"><p>8.26</p></td>
+<td><p>−5.65 → +2.87</p></td>
+<td><p>15.7 → 25.5</p></td>
 </tr>
 <tr class="row-odd"><td><p>WH-WXG12ME8</p></td>
 <td><p>15/15</p></td>
-<td><p>default</p></td>
-<td><p>–</p></td>
-<td><p>4.25 → 4.25</p></td>
-<td><p>−2.08 → −2.08</p></td>
-<td><p>0.055 → 0.055</p></td>
+<td class="number"><p>0.928</p></td>
+<td><p>4.25 → 3.79</p></td>
+<td class="number"><p>3.85</p></td>
+<td><p>−2.08 → −0.25</p></td>
+<td><p>11.2 → 9.6</p></td>
 </tr>
 <tr class="row-even"><td><p>WH-WXG16ME8</p></td>
 <td><p>12/15</p></td>
-<td><p>M1</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> 1.030, <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> +33.1 rev/⁠s</p></td>
-<td><p>5.03 → 2.67</p></td>
-<td><p>+4.92 → +0.07</p></td>
-<td><p>0.072 → 0.040</p></td>
+<td class="number"><p>1.107</p></td>
+<td><p>5.03 → 3.82</p></td>
+<td class="number"><p>3.96</p></td>
+<td><p>+4.92 → +2.33</p></td>
+<td><p>19.1 → 16.1</p></td>
 </tr>
 <tr class="row-odd"><td><p>Samsung EHS Mono HT Quiet R32 14 kW</p></td>
 <td><p>9/15</p></td>
-<td><p>default</p></td>
-<td><p>–</p></td>
-<td><p>3.37 → 3.37</p></td>
-<td><p>−1.50 → −1.50</p></td>
-<td><p>0.046 → 0.046</p></td>
+<td class="number"><p>0.969</p></td>
+<td><p>3.37 → 3.35</p></td>
+<td class="number"><p>4.39</p></td>
+<td><p>−1.50 → −0.63</p></td>
+<td><p>9.8 → 9.0</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>Pooled over the 129 fitted rows, MAPE falls from 6.34 to 6.07 % and the bias
-goes from +1.07 to +0.96 %; the cross-validated ln-RMSE from 0.081 to 0.079.
-The MAPE and bias are of the fit to all rows of a unit; the cross-validated
-value is the one that judges a stage. One unit adopts the level <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>
-alone (WH-UQ09HE8); WH-WXG16ME8 adopts a shift of the peak speed as well;
-the other eight keep the default maps (cross-validated gain below 10 %, or no
-factor identified). WH-MXC16J9E8, the outlier at +12.5 %, is among them. A
-level <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> of 1.17 fits its rows to 7.7 % MAPE, but its cross-validated
-ln-RMSE is above the default maps’ (0.175 against 0.128). One of the five
-folds holds out the A2/W60 row with one other; the factor fitted on the
-remaining eight rows is 1.37, and with it the model falls short of the
-published duty on that row (<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>). The failed row takes the
-fixed residual of 0.5, which on its own gives a cross-validated ln-RMSE of
-0.158, above the default maps’ 0.128; the other nine rows score 0.078
-without it. A larger <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> leaves the cold rows short of their duty on
-WH-UQ16HE8 as well (A−15/W55 from about 1.05, A−15/W50 from about 1.2): with the suction
-dry at its superheat the compressor flat out has little capacity to spare
-there, so the fit of its level stays near 1 and is refused. Shift stages
-are mostly refused because <code class="docutils literal notranslate"><span class="pre">delta_N</span></code> runs to its bound or gains little: a
-heating table of 15 rows at a few duties locates the level of <code class="docutils literal notranslate"><span class="pre">eta_ov</span></code>
-well but says little about its shape. The ASHP (air-to-air) catalogues are
-not calibrated here: the harness has no calibration adapter for them. The rows a unit’s default model does
-not solve (a published duty above its ceiling) are left out, as in the parity
-tables.</p>
+<p>The mean absolute error of the ten units falls from 6.37 to 4.66 % on average. It
+rises for no unit, since it is the error the fit makes small. At rows held out,
+each predicted with the factor fitted to all other rows of its table, it is
+5.44 %. There it is larger than with the default maps on three units:
+WH-MXC09J3E8, WH-UQ09HE8 and the Samsung unit. On WH-MXC16J9E8 it is 7.53 %,
+against 4.23 % over the rows fitted: without one of four of its seven rows the fit
+keeps a further row, A2/W55, and ends at 1.355 instead of 1.557.</p>
+<p>One factor moves all rows of a unit in the same direction. Of the 123 rows
+fitted, 76 end closer to the catalogue, by 4.4 percentage points on average, and
+47 further off, by 3.2 on average and 12.6 at most. The rows more than 10 % off
+fall from 27 to 8.</p>
+<p>Of the 153 rows 30 are left out. The default maps give no result for 24 of them,
+as in the parity tables. The other six have a result there and lose it at the
+larger <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> of their unit: the discharge gas is hotter and reaches
+<code class="docutils literal notranslate"><span class="pre">T_dis_max</span></code>, so the model delivers less than the published capacity
+(<code class="docutils literal notranslate"><span class="pre">capacity_short</span></code>) or does not run (<code class="docutils literal notranslate"><span class="pre">discharge_temp_above_max</span></code>). They are the
+A−7/W45, A2/W55 and A2/W60 rows of WH-MXC16J9E8, the A−15/W55 row of WH-UQ12HE8
+and the A−15/W50 and A−15/W55 rows of WH-UQ16HE8.</p>
+<p>The ASHP (air-to-air) catalogues are not calibrated here: the harness has no
+calibration adapter for them.</p>
+<section id="check-with-the-full-cycle">
+<span id="validation-calibrated-method"></span><h2>Check with the full cycle<a class="headerlink" href="#check-with-the-full-cycle" title="Link to this heading">#</a></h2>
+<p>The fit computes the COP at other values of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> from one full cycle per row
+(<a class="reference internal" href="../tutorials/calibrate-compressor.html#calibration-cop-curve"><span class="std std-ref">COP as a function of the factor</span></a>). <code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>calibration/<wbr class="in-text"/>method.py</span></code> checks this
+without the short cut. It solves the rows of the same ten catalogues with the full
+cycle at 16 values of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> from 0.5 to 2 and searches the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> with the
+smallest error in these COPs, straight lines between them. The COPs computed from
+the cycle at 1 differ from these by 0.35 % on average and 3.5 % at most. The fit
+solves the cycle again at the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> it finds, so the search ends at the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>
+of the table above within 0.008 on every unit, and at its error within 0.01
+percentage points.</p>
+<p>The same search compares two errors a fit can make small: the mean absolute COP
+error in % of the catalogue’s COP (MAPE), which the fit uses, and the root mean
+square of the COP difference (RMSE). It takes the rows fitted in the table above
+and the values of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> at which each of them has a result. For WH-UQ16HE8 these
+end at 1.4, where its RMSE still falls. The last column is the standard deviation
+of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> when each row in turn is held out, in % of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>.</p>
+<div class="table-wrapper colwidths-given docutils container" id="validation-calibrated-measures">
+<table class="docutils align-default" id="validation-calibrated-measures">
+<caption><span class="caption-text">Fits to the COPs of the full cycle, means of the ten units</span><a class="headerlink" href="#validation-calibrated-measures" title="Link to this table">#</a></caption>
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Error made small</p></th>
+<th class="head number"><p>MAPE, rows fitted [%]</p></th>
+<th class="head number"><p>MAPE, rows held out [%]</p></th>
+<th class="head number"><p>Spread of <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> [%]</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>MAPE</p></td>
+<td class="number"><p>4.66</p></td>
+<td class="number"><p>5.40</p></td>
+<td class="number"><p>3.2</p></td>
+</tr>
+<tr class="row-odd"><td><p>RMSE</p></td>
+<td class="number"><p>5.13</p></td>
+<td class="number"><p>5.43</p></td>
+<td class="number"><p>2.0</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Both predict the rows held out equally well. The straight lines of a row end at
+the last of the 16 values at which it has a result. For one row with the MAPE and
+two with the RMSE this is below the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> of the others, and they do not count.
+The fit uses the MAPE because it is the error these pages report, it counts a
+deviation in % the same at a low and at a high COP, and it cannot end above that
+of the default maps; with the RMSE it does on two of the ten units. Its drawback
+is that <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> depends more on single rows. The spread is largest, 12 %, for
+WH-WXG09ME8: from 0.68 to 0.84 its MAPE changes by less than 0.25 percentage
+points.</p>
+<p>The COPs and the fits of every unit are in
+<code class="docutils literal notranslate"><span class="pre">validation/<wbr class="in-text"/>results/<wbr class="in-text"/>calibration_<wbr class="in-text"/>method/</span></code>.</p>
+</section>
 <section id="citations">
 <h2>Citations<a class="headerlink" href="#citations" title="Link to this heading">#</a></h2>
 <ul class="simple">

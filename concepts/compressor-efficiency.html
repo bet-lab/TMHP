@@ -36,7 +36,7 @@
 <meta name="description" content="Every cycle-resolved model in TMHP needs to know how well its compressor works at the operating point it is trying: how much refrigerant the compressor moves, how much electricity it draws, and how..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T11:03:08+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -1060,10 +1060,10 @@ argument <code class="docutils literal notranslate"><span class="pre">compressor
 <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_efficiency.CompressorMapScale" title="tmhp.compressor_efficiency.CompressorMapScale"><code class="xref py py-class docutils literal notranslate"><span class="pre">CompressorMapScale</span></code></a>, with level factors
 for the three quantities and factors that move and stretch the
 <span class="math notranslate nohighlight">\(\eta_{ov}\)</span> map about its peak. <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.calibrate_compressor()</span></code></a> finds
-that scale from a product’s published operating points
-(<a class="reference internal" href="../tutorials/calibrate-compressor.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrate the compressor to a catalogue</span></a>); <a class="reference internal" href="../validation/calibrated.html"><span class="doc">Calibrated parity</span></a> shows how
-the error changes when the maps are calibrated to each ASHPB catalogue. The
-explorer above shows the maps unscaled.</p>
+the level factor of <span class="math notranslate nohighlight">\(\eta_{ov}\)</span>, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, from a product’s published
+operating points (<a class="reference internal" href="../tutorials/calibrate-compressor.html#ashpb-compressor-calibration"><span class="std std-ref">Calibrate the compressor to a catalogue</span></a>);
+<a class="reference internal" href="../validation/calibrated.html"><span class="doc">Calibrated parity</span></a> shows how the error changes when it is fitted to
+each ASHPB catalogue. The explorer above shows the maps unscaled.</p>
 </section>
 <section id="references">
 <h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>

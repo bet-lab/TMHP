@@ -31,13 +31,13 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://bet-lab.github.io/TMHP/tutorials/calibrate-compressor.html" />
 <meta property="og:site_name" content="Thermodynamic Models for Heat Pumps" />
-<meta property="og:description" content="tmhp.calibrate_compressor() finds the scale ( compressor_scale, see Default compressor efficiencies in ASHPB theory) that makes a model follow a product’s published operating points. Give it a func..." />
+<meta property="og:description" content="tmhp.calibrate_compressor() makes a model follow a product’s published operating points. It finds one number, k_ov, which scales the overall efficiency of the default compressor maps ( compressor_s..." />
 <meta property="og:image" content="https://bet-lab.github.io/TMHP/_static/social-card.png" />
 <meta property="og:image:alt" content="TMHP, Thermodynamic Models for Heat Pumps" />
-<meta name="description" content="tmhp.calibrate_compressor() finds the scale ( compressor_scale, see Default compressor efficiencies in ASHPB theory) that makes a model follow a product’s published operating points. Give it a func..." />
+<meta name="description" content="tmhp.calibrate_compressor() makes a model follow a product’s published operating points. It finds one number, k_ov, which scales the overall efficiency of the default compressor maps ( compressor_s..." />
 <meta name="twitter:card" content="summary_large_image" />
 
-    <meta property="article:modified_time" content="2027-01-01T08:17:06+00:00" />
+    <meta property="article:modified_time" content="2027-01-01T11:03:08+00:00" />
   </head>
 <body><div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -216,7 +216,13 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-the-factor-changes">What the factor changes</a></li>
+<li><a class="reference internal" href="#cop-as-a-function-of-the-factor">COP as a function of the factor</a></li>
+<li><a class="reference internal" href="#how-the-factor-is-found">How the factor is found</a></li>
+<li><a class="reference internal" href="#reading-the-result">Reading the result</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -251,106 +257,157 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section id="calibrate-the-compressor-to-a-catalogue">
 <span id="ashpb-compressor-calibration"></span><h1>Calibrate the compressor to a catalogue<a class="headerlink" href="#calibrate-the-compressor-to-a-catalogue" title="Link to this heading">#</a></h1>
-<p><a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>calibrate_<wbr/>compressor()</span></code></a> finds the scale (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, see
-Default compressor efficiencies in <a class="reference internal" href="../concepts/models/ashpb.html"><span class="doc">ASHPB theory</span></a>) that makes a
-model follow a product’s published operating points. Give it a function that
-builds the model for a scale, and the catalogue as a table:</p>
+<p><a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.calibrate_compressor" title="tmhp.calibrate_compressor"><code class="xref py py-func docutils literal notranslate"><span class="pre">tmhp.<wbr/>calibrate_<wbr/>compressor()</span></code></a> makes a model follow a product’s published
+operating points. It finds one number, <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, which scales the overall
+efficiency of the default compressor maps (<code class="docutils literal notranslate"><span class="pre">compressor_scale</span></code>, see Default
+compressor efficiencies in <a class="reference internal" href="../concepts/models/ashpb.html"><span class="doc">ASHPB theory</span></a>). Give it a function
+that builds the model for a scale, and the catalogue as a table:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">tmhp</span><span class="w"> </span><span class="kn">import</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">,</span> <span class="n">calibrate_compressor</span>
 </span><span data-line="3">
 </span><span data-line="4"><span class="k">def</span><span class="w"> </span><span class="nf">make_model</span><span class="p">(</span><span class="n">scale</span><span class="p">):</span>
 </span><span data-line="5">    <span class="k">return</span> <span class="n">AirSourceHeatPumpBoiler</span><span class="p">(</span><span class="n">ref</span><span class="o">=</span><span class="s2">&quot;R32&quot;</span><span class="p">,</span> <span class="n">hp_capacity</span><span class="o">=</span><span class="mf">9000.0</span><span class="p">,</span> <span class="n">V_cmp_ref</span><span class="o">=</span><span class="mf">42e-6</span><span class="p">,</span> <span class="n">compressor_scale</span><span class="o">=</span><span class="n">scale</span><span class="p">)</span>
 </span><span data-line="6">
-</span><span data-line="7"><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;catalogue.csv&quot;</span><span class="p">)</span>  <span class="c1"># outdoor air, leaving water, heating duty [W], COP</span>
+</span><span data-line="7"><span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="s2">&quot;catalogue.csv&quot;</span><span class="p">)</span>  <span class="c1"># outdoor air, leaving water, heating capacity [W], COP</span>
 </span><span data-line="8"><span class="n">cal</span> <span class="o">=</span> <span class="n">calibrate_compressor</span><span class="p">(</span><span class="n">make_model</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="n">columns</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;T0&quot;</span><span class="p">:</span> <span class="s2">&quot;air_C&quot;</span><span class="p">,</span> <span class="s2">&quot;T_w_out&quot;</span><span class="p">:</span> <span class="s2">&quot;water_C&quot;</span><span class="p">,</span> <span class="s2">&quot;Q&quot;</span><span class="p">:</span> <span class="s2">&quot;Q_W&quot;</span><span class="p">,</span> <span class="s2">&quot;cop&quot;</span><span class="p">:</span> <span class="s2">&quot;COP&quot;</span><span class="p">})</span>
 </span><span data-line="9"><span class="n">model</span> <span class="o">=</span> <span class="n">make_model</span><span class="p">(</span><span class="n">cal</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>          <span class="c1"># the calibrated machine</span>
-</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="n">cal</span><span class="o">.</span><span class="n">adopted_stage</span><span class="p">,</span> <span class="n">cal</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
-</span><span data-line="11"><span class="n">cal</span><span class="o">.</span><span class="n">plot_parity</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_stages</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">&quot;eta_ov&quot;</span><span class="p">)</span>
+</span><span data-line="10"><span class="nb">print</span><span class="p">(</span><span class="n">cal</span><span class="o">.</span><span class="n">k_ov</span><span class="p">,</span> <span class="n">cal</span><span class="o">.</span><span class="n">mean_abs_error</span><span class="p">)</span>
+</span><span data-line="11"><span class="n">cal</span><span class="o">.</span><span class="n">plot_parity</span><span class="p">();</span> <span class="n">cal</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">&quot;eta_ov&quot;</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>Each row is solved with <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at the EN 14511 water boundary –
-the water enters the standard’s rise below the leaving temperature, at the
-flow that carries the published duty – as the validation harness and the
-EnergyPlus plugin do. <code class="docutils literal notranslate"><span class="pre">table=&quot;duty&quot;</span></code> (the default) reads rows at a published
-duty; <code class="docutils literal notranslate"><span class="pre">table=&quot;max_capacity&quot;</span></code> reads a maximum-capacity table. For each row
-the model is asked for 1.5 times the row’s duty and must stop at its capacity
-ceiling below that request; the row’s duty and COP are then compared with the
-ceiling’s. A published discharge temperature
-(<code class="docutils literal notranslate"><span class="pre">T_dis</span></code>) and compressor speed (<code class="docutils literal notranslate"><span class="pre">rps</span></code>) are used when the table has them.</p>
-<figure aria-label="Deviation of the model COP from the catalogue for two units, point by point, before and after calibration. The mean deviation goes from −2.9 to 0.0 % for the 9 kW R410A unit and from 4.9 to 0.1 % for the 16 kW R290 unit." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/calibration-points.json?v=d80cd65c" id="calibration-points-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Mean deviation of each unit</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Mean deviation of each unit"><table><thead><tr><th scope="col">Unit</th><th scope="col">Mean absolute, default [%]</th><th scope="col">Mean absolute, calibrated [%]</th><th scope="col">Mean, default [%]</th><th scope="col">Mean, calibrated [%]</th></tr></thead><tbody><tr><td>WH-UQ09HE8, R410A, 9 kW</td><td>3.9</td><td>3.4</td><td>−2.9</td><td>0.0</td></tr><tr><td>WH-WXG16ME8, R290, 16 kW</td><td>5.0</td><td>2.7</td><td>4.9</td><td>0.1</td></tr></tbody></table></div></details><figcaption><p>The deviation of the model at every fitted catalogue point of two heat pumps,
+<p>The outdoor air, the leaving water, the heating capacity and the COP of each
+operating point are all it needs. Each row is solved with <code class="docutils literal notranslate"><span class="pre">analyze_steady</span></code> at
+the EN 14511 water boundary – the water enters the standard’s rise below the
+leaving temperature, at the flow that carries the published capacity – as the
+validation harness and the EnergyPlus plugin do. A catalogue of 15 rows takes a
+second or two.</p>
+<figure aria-label="Deviation of the model COP from the catalogue for three units, point by point, before and after calibration. The mean deviation goes from −4.0 to −1.7 % for the R32 unit, from 8.7 to −1.2 % for the R410A unit and from 4.9 to 2.3 % for the R290 unit." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/calibration-points.json?v=4174756b" id="calibration-points-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>Mean deviation of each unit</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="Mean deviation of each unit"><table><thead><tr><th scope="col">Unit</th><th scope="col">Mean absolute, default [%]</th><th scope="col">Mean absolute, calibrated [%]</th><th scope="col">Mean, default [%]</th><th scope="col">Mean, calibrated [%]</th></tr></thead><tbody><tr><td>WH-MXC09J3E8, R32, 9 kW</td><td>6.4</td><td>5.6</td><td>−4.0</td><td>−1.7</td></tr><tr><td>WH-UQ16HE8, R410A, 16 kW</td><td>9.5</td><td>6.5</td><td>8.7</td><td>−1.2</td></tr><tr><td>WH-WXG16ME8, R290, 16 kW</td><td>5.0</td><td>3.8</td><td>4.9</td><td>2.3</td></tr></tbody></table></div></details><figcaption><p>The deviation of the model at every fitted catalogue point of three heat pumps,
 with the default compressor maps and with the calibrated ones.</p>
 </figcaption></figure>
-<p>One scale describes the whole machine, so it moves the points together. It
-removes the mean deviation and leaves most of the scatter: the mean absolute
-deviation of the R410A unit goes from 3.9 to 3.4 % and of the R290 unit from 5.0
-to 2.7 %. The two are the units whose calibration passes the adoption rule below;
-the other eight of the <a class="reference internal" href="../validation/calibrated.html#validation-calibrated-parity"><span class="std std-ref">calibrated catalogues</span></a>
-keep the default maps.</p>
-<p>The factors are fitted in nested stages, each refitting all its free factors
-and judged against the last adopted one:</p>
-<div class="table-wrapper colwidths-given docutils container">
-<table class="docutils align-default">
+<p>One factor moves the points of a machine together and leaves most of their
+scatter: the mean absolute deviation of the R32 unit goes from 6.4 to 5.6 %, of
+the R410A unit from 9.5 to 6.5 % and of the R290 unit from 5.0 to 3.8 %.
+<a class="reference internal" href="../validation/calibrated.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a> has these and seven other units.</p>
+<section id="what-the-factor-changes">
+<h2>What the factor changes<a class="headerlink" href="#what-the-factor-changes" title="Link to this heading">#</a></h2>
+<p>A compressor of overall efficiency 0.63 takes 1/0.63 = 1.59 times the electricity
+of an ideal, isentropic compression: that electricity and another 0.59 of it.
+<code class="docutils literal notranslate"><span class="pre">k_ov</span></code> multiplies this additional part, <code class="docutils literal notranslate"><span class="pre">1/eta_ov</span> <span class="pre">-</span> <span class="pre">1</span></code>, by the same number at
+every operating point. With <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> = 1.27 the additional part is 0.75 and the
+overall efficiency 0.57. The contours of the map stay where they are, and their
+values change.</p>
+<p>The other two maps stay as they are. At a given capacity the volumetric
+efficiency changes the speed and hardly the COP, and a heating COP does not tell
+the heat-loss share from the overall efficiency.</p>
+</section>
+<section id="cop-as-a-function-of-the-factor">
+<span id="calibration-cop-curve"></span><h2>COP as a function of the factor<a class="headerlink" href="#cop-as-a-function-of-the-factor" title="Link to this heading">#</a></h2>
+<p>The fit has to know the COP of every catalogue row at any <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>. One full cycle
+is enough to compute it. The energy of 1 kg of refrigerant shows how. This is
+WH-MXC09J3E8 at 7 °C outdoors and 45 °C water, with the default maps:</p>
+<div class="table-wrapper colwidths-given docutils container" id="calibration-energy-of-a-kilogram">
+<table class="docutils align-default" id="calibration-energy-of-a-kilogram">
+<caption><span class="caption-text">Energy for 1 kg of refrigerant [kJ]</span><a class="headerlink" href="#calibration-energy-of-a-kilogram" title="Link to this table">#</a></caption>
 <colgroup>
-<col style="width: 10.0%" />
-<col style="width: 40.0%" />
-<col style="width: 50.0%" />
+<col style="width: 52.0%" />
+<col style="width: 20.0%" />
+<col style="width: 28.0%" />
 </colgroup>
 <thead>
-<tr class="row-odd"><th class="head"><p>Stage</p></th>
-<th class="head"><p>Free factors</p></th>
-<th class="head"><p>Free only when</p></th>
+<tr class="row-odd"><th class="head"><p>Quantity</p></th>
+<th class="head number"><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> = 1</p></th>
+<th class="head"><p>Any <code class="docutils literal notranslate"><span class="pre">k_ov</span></code></p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>L0</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">k_ov</span></code> (and <code class="docutils literal notranslate"><span class="pre">k_v</span></code>)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">k_v</span></code>: the table gives the speed, or is a maximum-capacity table</p></td>
+<tr class="row-even"><td><p>Isentropic compression</p></td>
+<td class="number"><p>52.5</p></td>
+<td><p>52.5</p></td>
 </tr>
-<tr class="row-odd"><td><p>L1</p></td>
-<td><p>also <code class="docutils literal notranslate"><span class="pre">k_f</span></code></p></td>
-<td><p>the table gives the discharge temperature (a heating COP sees
-<code class="docutils literal notranslate"><span class="pre">eta_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">f_loss</span></code> together)</p></td>
+<tr class="row-odd"><td><p>Additional electricity</p></td>
+<td class="number"><p>31.0</p></td>
+<td><p>31.0 <code class="docutils literal notranslate"><span class="pre">k_ov</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>M1, M2</p></td>
-<td><p>also <code class="docutils literal notranslate"><span class="pre">delta_N</span></code>, then <code class="docutils literal notranslate"><span class="pre">w_N</span></code></p></td>
-<td><p>always</p></td>
+<tr class="row-even"><td><p>Outdoor fan</p></td>
+<td class="number"><p>2.7</p></td>
+<td><p>2.7</p></td>
 </tr>
-<tr class="row-odd"><td><p>M3</p></td>
-<td><p>also <code class="docutils literal notranslate"><span class="pre">delta_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w_r</span></code></p></td>
-<td><p>always</p></td>
+<tr class="row-odd"><td><p><strong>Electricity</strong></p></td>
+<td class="number"><p><strong>86.1</strong></p></td>
+<td><p><strong>55.2 + 31.0</strong> <code class="docutils literal notranslate"><span class="pre">k_ov</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Heat from the outdoor air</p></td>
+<td class="number"><p>242.2</p></td>
+<td><p>242.2</p></td>
+</tr>
+<tr class="row-odd"><td><p>Compressor electricity that reaches the refrigerant</p></td>
+<td class="number"><p>71.9</p></td>
+<td><p>45.2 + 26.7 <code class="docutils literal notranslate"><span class="pre">k_ov</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Heat to the water</strong></p></td>
+<td class="number"><p><strong>314.1</strong></p></td>
+<td><p><strong>287.4 + 26.7</strong> <code class="docutils literal notranslate"><span class="pre">k_ov</span></code></p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>A stage is adopted when its 5-fold cross-validated RMSE of
-<code class="docutils literal notranslate"><span class="pre">ln(COP_model</span> <span class="pre">/</span> <span class="pre">COP_catalogue)</span></code> drops by at least 10 % against the last
-adopted stage, each new factor’s 95 % interval excludes its identity, no two
-free factors correlate beyond <code class="docutils literal notranslate"><span class="pre">|rho|</span> <span class="pre">=</span> <span class="pre">0.95</span></code>, and no new factor rests on its
-search bound (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.AdoptionRule" title="tmhp.compressor_calibration.AdoptionRule"><code class="xref py py-class docutils literal notranslate"><span class="pre">AdoptionRule</span></code></a>). <strong>The
-thresholds of the rule have no study behind them</strong>; <code class="docutils literal notranslate"><span class="pre">rule=AdoptionRule(...)</span></code>
-sets others. The interval is
-the linearised one at the optimum (Student t on the residual degrees of
-freedom); read it as how flat the error valley is, not as a probability,
-since a catalogue’s residuals are mostly the model’s systematic gap. A factor
-the table cannot locate stays at its identity and is reported
-<code class="docutils literal notranslate"><span class="pre">&quot;unidentified&quot;</span></code>; one fitted in a stage that was not adopted is reported
-<code class="docutils literal notranslate"><span class="pre">&quot;not_adopted&quot;</span></code> with its estimate. Rows the default model cannot solve (a
-duty above its ceiling, a duty without an operating point) are left out before
-the fit and listed in <code class="docutils literal notranslate"><span class="pre">cal.excluded</span></code>; if it solves none, a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>
-gives the reasons. A row a candidate cannot solve counts
-with a fixed residual (<a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.FAIL_RESIDUAL" title="tmhp.compressor_calibration.FAIL_RESIDUAL"><code class="xref py py-data docutils literal notranslate"><span class="pre">FAIL_RESIDUAL</span></code></a>).
-Diagnostics – a discharge below the isentropic one with the shell loss it
-implies, maps read outside their data – are reported per row and never
-reject a row or a candidate.</p>
+<p>Of the compressor’s electricity 0.862 reaches the refrigerant (<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">-</span> <span class="pre">f_loss</span></code>). Both
+sums are straight lines in <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>, and the COP is one divided by the other:</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\mathrm{COP} = \frac{287.4 + 26.7\,k_{ov}}{55.2 + 31.0\,k_{ov}}\]</div>
+</div>
+<p>All four numbers come from the cycle at <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> = 1. The equation takes the
+temperatures of the cycle as fixed, and with them the heat that 1 kg takes from the
+outdoor air. It also takes the compressor speed as fixed, at which the maps are
+read. Both move a little with <code class="docutils literal notranslate"><span class="pre">k_ov</span></code>: here the evaporating temperature rises from
+0.9 to 1.3 °C between 0.7 and 1.3, and the speed falls from 34.0 to 32.1 rev/⁠s. So
+the curve is close to the full cycle, but not equal to it.</p>
+<figure aria-label="COP of WH-MXC09J3E8 at 45 °C water against k_ov at three outdoor temperatures. At 7 °C it falls from 4.25 at k_ov 0.5 to 2.90 at 2. The full cycles lie within 0.22 % of the curves at 7 and 25 °C and within 0.7 % at −7 °C." class="tmhp-chart" data-chart="xy-chart" data-src="../_static/data/figures/cop-by-k-ov.json?v=f3198839" id="cop-by-k-ov-chart" role="group"><div class="tc-view"></div><details class="tc-table"><summary>The full cycle and the curve from the cycle at 1</summary><div class="tc-scroll" tabindex="0" role="region" aria-label="The full cycle and the curve from the cycle at 1"><table><thead><tr><th scope="col">Outdoor air</th><th scope="col">k_ov</th><th scope="col">COP, full cycle</th><th scope="col">COP, curve</th><th scope="col">Curve above or below [%]</th></tr></thead><tbody><tr><td>−7 °C</td><td>0.5</td><td>2.620</td><td>2.637</td><td>0.65</td></tr><tr><td>−7 °C</td><td>0.7</td><td>2.457</td><td>2.466</td><td>0.34</td></tr><tr><td>−7 °C</td><td>1.0</td><td>2.260</td><td>2.260</td><td>0.00</td></tr><tr><td>−7 °C</td><td>1.3</td><td>2.104</td><td>2.099</td><td>−0.22</td></tr><tr><td>7 °C</td><td>0.5</td><td>4.253</td><td>4.257</td><td>0.11</td></tr><tr><td>7 °C</td><td>0.7</td><td>3.982</td><td>3.984</td><td>0.04</td></tr><tr><td>7 °C</td><td>1.0</td><td>3.647</td><td>3.647</td><td>0.00</td></tr><tr><td>7 °C</td><td>1.3</td><td>3.375</td><td>3.376</td><td>0.02</td></tr><tr><td>7 °C</td><td>1.6</td><td>3.150</td><td>3.153</td><td>0.08</td></tr><tr><td>7 °C</td><td>2.0</td><td>2.904</td><td>2.910</td><td>0.21</td></tr><tr><td>25 °C</td><td>0.5</td><td>7.019</td><td>7.028</td><td>0.13</td></tr><tr><td>25 °C</td><td>0.7</td><td>6.478</td><td>6.482</td><td>0.05</td></tr><tr><td>25 °C</td><td>1.0</td><td>5.822</td><td>5.822</td><td>0.00</td></tr><tr><td>25 °C</td><td>1.3</td><td>5.301</td><td>5.301</td><td>0.00</td></tr><tr><td>25 °C</td><td>1.6</td><td>4.878</td><td>4.880</td><td>0.04</td></tr><tr><td>25 °C</td><td>2.0</td><td>4.423</td><td>4.428</td><td>0.12</td></tr></tbody></table></div></details><figcaption><p>The COP of WH-MXC09J3E8 at 45 °C water. Each curve is computed from the full
+cycle at <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> = 1. The points are full cycles. At −7 °C the unit does not
+run at 1.6 and 2, where the discharge gas would be above its limit.</p>
+</figcaption></figure>
+</section>
+<section id="how-the-factor-is-found">
+<h2>How the factor is found<a class="headerlink" href="#how-the-factor-is-found" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p>Solve every row with the full cycle at <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> = 1, the default maps.</p></li>
+<li><p>From these cycles compute the COP of every row at each <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> from 0.3 to 3 in
+steps of 0.001. Take the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> with the smallest mean absolute COP error, the
+mean of <code class="docutils literal notranslate"><span class="pre">abs(COP_model</span> <span class="pre">/</span> <span class="pre">COP_catalogue</span> <span class="pre">-</span> <span class="pre">1)</span></code> over the rows.</p></li>
+<li><p>Solve every row with the full cycle at this <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and go back to 2 with these
+cycles, until it gives a <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> that has been solved and no row has been left
+out since.</p></li>
+</ol>
+<p>The result is the solved <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> with the smallest mean absolute error. So the fit
+never ends with a larger one than the default maps, and every COP it reports is of a
+full cycle. <a class="reference internal" href="../validation/calibrated.html#validation-calibrated-method"><span class="std std-ref">Check with the full cycle</span></a> compares it with a search in full
+cycles alone.</p>
+</section>
+<section id="reading-the-result">
+<h2>Reading the result<a class="headerlink" href="#reading-the-result" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">cal.<wbr/>points</span></code> lists every catalogue row with its COP before and after the fit and
+the relative error of both. One factor moves all rows in the same direction, so
+some end further from the catalogue than they were; they are listed, not limited.
+<code class="docutils literal notranslate"><span class="pre">error_held_out</span></code> is the error of a row at the <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> of a second fit, to all
+other rows: what to expect at an operating point the table does not have.
+<code class="docutils literal notranslate"><span class="pre">cal.mean_abs_error</span></code> has the means of the three.</p>
+<p>A row the model does not solve at one of the values – a capacity above its
+ceiling, or one without an operating point – is left out and listed in
+<code class="docutils literal notranslate"><span class="pre">cal.excluded</span></code> with that <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and the reason. A larger <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> makes the
+discharge gas hotter, so the fit can lose a row that the default maps solve. If no
+row is left, a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> counts the reasons. A warning says when <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> ends
+on a limit of its range, 0.3 to 3, outside which a value may fit better. A
+discharge below the isentropic one, with the shell loss it implies, and maps read
+outside their data are reported per row and never reject one.</p>
 <p><code class="docutils literal notranslate"><span class="pre">cal.<wbr/>to_<wbr/>dict()</span></code> is a JSON-safe record and
 <a class="reference internal" href="../api/support/refrigerant-thermo.html#tmhp.compressor_calibration.CompressorCalibration.from_dict" title="tmhp.compressor_calibration.CompressorCalibration.from_dict"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_dict()</span></code></a> reads it
-back; a record fitted on other default maps (another
-<code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span></code>) is refused, since the same factors on other maps
-describe another machine. Limitation: <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> and <code class="docutils literal notranslate"><span class="pre">k_f</span></code> move
-independently, so the shell heat loss is not tied to the overall efficiency.
-The validation harness has no catalogue adapter for ASHP (air-to-air;
-<a class="reference internal" href="../concepts/models/ashp.html"><span class="doc">ASHP theory</span></a>). The calibrated parity of the air-to-water catalogues is in
-<a class="reference internal" href="../validation/calibrated.html#validation-calibrated-parity"><span class="std std-ref">Calibrated parity</span></a>.</p>
+back; a record fitted on other default maps (another <code class="docutils literal notranslate"><span class="pre">COEFFICIENT_VERSION</span></code>) is
+refused, since the same factor on other maps describes another machine.</p>
+<p>Limitation: <code class="docutils literal notranslate"><span class="pre">k_ov</span></code> leaves the heat-loss share alone, so the shell heat loss is not
+tied to the overall efficiency. The library has no adapter for air-to-air
+catalogues (<a class="reference internal" href="../concepts/models/ashp.html"><span class="doc">ASHP theory</span></a>).</p>
+</section>
 </section>
 
 <div class="git-last-updated" role="contentinfo">
@@ -411,6 +468,8 @@ The validation harness has no catalogue adapter for ASHP (air-to-air;
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
       <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../_static/js/core/chart.js?v=d2fd1174"></script>
       <script defer="defer" src="../_static/js/widgets/xy-chart.js?v=fc612619"></script>
       <script defer="defer" src="../_static/js/core/glossary.js?v=bee67767"></script>

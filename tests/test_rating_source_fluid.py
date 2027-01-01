@@ -103,10 +103,11 @@ def test_water_loop_rated_speed_is_unchanged(gshp):
 
     The values were recorded on main before the change (6c09f1d) with the earlier efficiency map
     (32.847 and 60.368 rev/s), recorded again on the compressor maps of 2026-11-21 (#222: 33.4467 and
-    60.9088 rev/s) and on the default maps when the marker stopped holding those (#274).
+    60.9088 rev/s), on the default maps when the marker stopped holding those (#274: 33.4554 and
+    60.8591 rev/s) and on the ten-constant maps (#442).
     """
     water = _quiet(GroundSourceHeatPump, source_fluid="water")
-    assert water.rps_rated == pytest.approx(33.455442963678905, rel=1e-6)
-    assert _quiet(WaterSourceHeatPumpBoiler).rps_rated == pytest.approx(60.859075836476656, rel=1e-6)
+    assert water.rps_rated == pytest.approx(33.05368034222063, rel=1e-6)
+    assert _quiet(WaterSourceHeatPumpBoiler).rps_rated == pytest.approx(61.32425640446219, rel=1e-6)
     # The default glycol loop moved onto it (0.17 % below it before).
-    assert gshp.rps_rated == pytest.approx(33.455442963678905, rel=1e-6)
+    assert gshp.rps_rated == pytest.approx(33.05368034222063, rel=1e-6)

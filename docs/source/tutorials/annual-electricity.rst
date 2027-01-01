@@ -79,11 +79,11 @@ short count with what it delivered.
 .. chart:: bar-chart
    :data: annual-months
    :name: annual-months
-   :alt: Electricity of the default ASHP in each month of the example file. Heating takes 883 kWh in January, 124 kWh in April and none from May to September. Cooling takes 89 kWh in July.
+   :alt: Electricity of the default ASHP in each month of the example file. Heating takes 813 kWh in January, 129 kWh in April and none from May to September. Cooling takes 109 kWh in July.
 
    The default ASHP on the example file above. One day stands for each month:
    the 15th, times the days of the month.
 
-These twelve days give a heating COP of 3.61. The mean of ``cop_sys [-]`` over
-the heating hours is 4.14: the unit is most efficient in the mild hours, which
-carry the smallest loads.
+These twelve days give a heating COP of 3.86. The mean of ``cop_sys [-]`` over
+the heating hours is 4.26: the unit is most efficient in the mild hours, which
+carry small loads.

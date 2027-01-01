@@ -447,16 +447,16 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
 
     **Compressor.** The compressor is described by the three maps of
     :mod:`tmhp.compressor_efficiency`, fitted to 134 measured points of one
-    46 cm3 R290 scroll: the volumetric efficiency ``eta_v`` and the heat-loss
-    share ``f_loss``, each a function of the pressure ratio and the shaft
-    speed, and the overall efficiency ``eta_ov`` (electrical input at the
-    inverter), a function of the discharge pressure, the isentropic
-    compression work of 1 m3 of suction gas and the shaft speed, so that it
-    depends on the refrigerant too. No isentropic or electromechanical
-    efficiency is defined, and the model takes no efficiencies of its own: a
-    target machine is matched by scaling the maps, with ``compressor_scale``
-    (a :class:`~tmhp.compressor_efficiency.CompressorMapScale`) or a scale
-    that :func:`tmhp.calibrate_compressor` fits to a catalogue.
+    46 cm3 R290 scroll: the volumetric efficiency ``eta_v``, the overall
+    efficiency ``eta_ov`` (electrical input at the inverter) and the heat-loss
+    share ``f_loss``. Each depends on the pressure ratio and the shaft speed in
+    rev/s. ``eta_ov`` also depends on the refrigerant and its pressures, through
+    the discharge pressure and the isentropic work of 1 m3 of suction gas. No
+    isentropic or electromechanical efficiency is defined, and the model takes
+    no efficiencies of its own: a target machine is matched by scaling the maps,
+    with ``compressor_scale`` (a
+    :class:`~tmhp.compressor_efficiency.CompressorMapScale`) or a scale that
+    :func:`tmhp.calibrate_compressor` fits to a catalogue.
 
     **A request without an operating point.** ``analyze_steady`` searches
     each request for an operating point that delivers it exactly; there is

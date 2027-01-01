@@ -79,7 +79,7 @@ The room load ``Q_r_iu`` is negative for heating and positive for cooling;
        print(row["failure_reason"], round(row["cop_sys [-]"], 2))
 
 Each call returns a running point (``failure_reason == "none"``) with a system
-COP of 4.52, 5.48, 3.16, 3.14 and 3.19 respectively. The keys of the result
+COP of 4.90, 5.84, 3.16, 3.13 and 3.18 respectively. The keys of the result
 are listed in :doc:`/results/result-keys`. A time series needs the same
 quantities as schedules; see :doc:`first-dynamic-simulation`.
 
@@ -115,7 +115,7 @@ exchanger.
            - 15.1 cm³
            - 3.01 cm³ per kW with R32
          * - Rated speed ``rps_rated``
-           - 49.1 rev/s
+           - 49.3 rev/s
            - Delivers ``hp_capacity`` at the rating point
          * - Outdoor coil ``LMTD_ou_cond_rated``
            - 5.0 K
@@ -152,7 +152,7 @@ exchanger.
            - 15.1 cm³
            - 3.01 cm³ per kW with R32
          * - Rated speed ``rps_rated``
-           - 39.8 rev/s
+           - 39.7 rev/s
            - Delivers ``hp_capacity`` at the rating point
          * - Loop exchanger ``LMTD_ground_cond_rated``
            - 5.0 K
@@ -192,7 +192,7 @@ exchanger.
            - 50.6 cm³
            - 5.62 cm³ per kW with R290
          * - Rated speed ``rps_rated``
-           - 56.8 rev/s
+           - 57.1 rev/s
            - Delivers ``hp_capacity`` at the rating point
          * - Outdoor coil ``LMTD_ou_rated``
            - 6.5 K
@@ -223,7 +223,7 @@ exchanger.
            - 50.6 cm³
            - 5.62 cm³ per kW with R290
          * - Rated speed ``rps_rated``
-           - 66.6 rev/s
+           - 67.0 rev/s
            - Delivers ``hp_capacity`` at the rating point
          * - Loop exchanger ``LMTD_ground_rated``
            - 6.5 K
@@ -257,7 +257,7 @@ exchanger.
            - 50.6 cm³
            - 5.62 cm³ per kW with R290
          * - Rated speed ``rps_rated``
-           - 50.8 rev/s
+           - 50.9 rev/s
            - Delivers ``hp_capacity`` at the rating point
          * - Source exchanger ``LMTD_water_rated``
            - 6.5 K
@@ -320,8 +320,8 @@ What follows the refrigerant
       - Rule
     * - Rated compressor speed
       - Little changes: the displacement follows the fluid. Over R32, R290,
-        R410A, R134a, R600a, R1234yf and R1234ze(E) it is 37–39 rev/s for the
-        default GSHP, 47 ASHP, 49–53 WSHPB, 55–61 ASHPB and 63–74 GSHPB
+        R410A, R134a, R600a, R1234yf and R1234ze(E) it is 36–39 rev/s for the
+        default GSHP, 47–48 ASHP, 50–52 WSHPB, 57–60 ASHPB and 66–71 GSHPB
     * - Condensing limit ``T_cond_max``
       - 65 °C for R32, 75 °C for R290; :ref:`the chart of all fluids <reference-table>`
     * - Discharge limit ``T_dis_max``

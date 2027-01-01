@@ -54,7 +54,7 @@ Key results
 ===========
 
 This point delivers 8,000 W (``Q_ref_tank [W]``) with a system COP of
-3.21. The model reports ``failure_reason == "none"`` and
+3.14. The model reports ``failure_reason == "none"`` and
 ``capacity_clamped is None``. Read ``E_tot [W]`` for electrical power.
 The electrical input includes the loop pump. In a dynamic run, check
 ``Ts [°C]`` for the source water temperature and ``Q_dhw_unmet [W]``

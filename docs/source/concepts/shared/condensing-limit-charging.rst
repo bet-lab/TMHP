@@ -893,7 +893,7 @@ set points of 60 and 63 °C.
    one stretch for all of them.
 
    With either option a charge that the discharge limit or the pressure ratio ends costs the search for
-   its stop. The R32 unit asks for a duty at about eight tank temperatures in each such hour of the winter
+   its stop. The R32 unit asks for a duty at about ten tank temperatures in each such hour of the winter
    days, where the outdoor temperature changes from step to step.
 
    A wet suction (``x_suction_min`` below 1, :ref:`suction-cooling-option`; off by default) makes the

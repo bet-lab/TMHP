@@ -83,8 +83,7 @@ electricity:
      - 1.53 kWh
      - 0.745 / 0.746 / 0.747 / 0.743 kWh
 
-   The warmest tank is the same to 0.01 K with the four steps, and the heat to 0.1 %.
-
+The warmest tank is the same to 0.01 K with the four steps, and the heat to 0.1 %.
 The stop of a GSHPB depends on the ground, which the run itself cools. A long
 step sees one state of the ground, so there the warmest tank differs a little
 with the step: 55.8 °C with steps of an hour and 55.6 °C with steps of a minute

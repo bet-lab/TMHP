@@ -313,7 +313,7 @@ them.
     temperature has a duty that runs is an off step with the reason. A step that
     needs the reduction costs one cycle solve for each rung and each bisection
     point, and the search for the stop asks for a duty at several tank
-    temperatures: at about eight in each step that ends at the limit, for the R32
+    temperatures: at about ten in each step that ends at the limit, for the R32
     ASHPB in winter air that changes from hour to hour.
 
 .. dropdown:: Air-to-air and ground-source heat pumps (ASHP, GSHP)

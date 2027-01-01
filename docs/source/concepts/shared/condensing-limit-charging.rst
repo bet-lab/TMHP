@@ -869,27 +869,32 @@ set points of 60 and 63 °C.
         - ``"stop"``
         - ``"reduce_duty"``
       * - One day of 60 s steps, R290, set points 60–65 °C
-        - 27 solves, 0.5–0.6 s
-        - 27 solves, 0.5–1.1 s
+        - 27 solves, 0.4–0.7 s
+        - 27 solves, 0.5–0.8 s
       * - The same day, R32, default set points
-        - 837 solves, 12–13 s
-        - 9,927 solves, 129–154 s
+        - 2,876 solves, 20–25 s
+        - 11,449 solves, 75–78 s
       * - 14 winter days of 1 h steps, R290, set points 70–72 °C
-        - 294 solves, 3–6 s
-        - 1,656 solves, 21–30 s
+        - 448 solves, 6 s
+        - 1,688 solves, 15–25 s
       * - The same days, R32, set points 60–62 °C
-        - 1,375 solves, 9–19 s
-        - 4,700 solves, 57–60 s
+        - 10,188 solves, 63–71 s
+        - 13,168 solves, 75–99 s
 
+   The winter days have outdoor air of −7.9 to 1.7 °C and a draw of 330 L a day.
    The day is the one of :doc:`Simulate a day of hot water use </tutorials/realistic-dynamic-simulation>`.
    Its set points with R32 lie above the knee, and its outdoor temperature changes every minute, so
    nearly every step solves a stretch of its own. An outdoor temperature held over several steps needs
    one stretch for all of them.
 
+   With either option a charge that the discharge limit or the pressure ratio ends costs the search for
+   its stop. The R32 unit asks for a duty at about eight tank temperatures in each such hour of the winter
+   days, where the outdoor temperature changes from step to step.
+
    A wet suction (``x_suction_min`` below 1, :ref:`suction-cooling-option`; off by default) makes the
    solves slower wherever the discharge limit binds, because each candidate above the limit is then
-   solved again for its suction state. With ``x_suction_min=0.9`` the R32 unit takes about 0.25 s per
-   solve at −8 and −2 °C outdoor, against about 0.015 s in the day above, and so about 3 s for a step on
+   solved again for its suction state. With ``x_suction_min=0.9`` the R32 unit takes about 0.08 s per
+   solve at −8 and −2 °C outdoor, against about 0.007 s in the day above, and so about 1 s for a step on
    the limit.
 
 What it does not cover

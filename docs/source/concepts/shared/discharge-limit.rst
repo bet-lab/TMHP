@@ -312,9 +312,9 @@ them.
     (``hp_stop_reason == "discharge_limit"``). A step in which no tank
     temperature has a duty that runs is an off step with the reason. A step that
     needs the reduction costs one cycle solve for each rung and each bisection
-    point, and the search for the stop costs a few more: with R32 in steps of an
-    hour, where the outdoor temperature changes from step to step, four or five
-    tank temperatures on average.
+    point, and the search for the stop asks for a duty at several tank
+    temperatures: at about eight in each step that ends at the limit, for the R32
+    ASHPB in winter air that changes from hour to hour.
 
 .. dropdown:: Air-to-air and ground-source heat pumps (ASHP, GSHP)
 

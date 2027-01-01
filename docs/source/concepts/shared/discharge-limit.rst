@@ -174,12 +174,15 @@ The option does not evaluate five things:
     evaporator approach. Less condenser airflow, with a higher condensing temperature and
     a lower superheat, can take less input.
 
-    The input was compared with the least over all pairs of approaches. At the default
-    ``T_dis_max`` the two agreed within 0.1 %. With ``T_dis_max`` lowered to 80 to 120 °C
-    the input was up to 3 % higher in heating at 30 % of the nameplate duty and below, and
-    at most 0.4 % higher elsewhere. With ``T_dis_max`` within 12 K of the discharge
-    temperature of the smallest duty it was up to 7 % higher in heating at the default
-    superheat, and 10 % with ``dT_superheat=8``. In cooling the difference stayed below 1 %.
+    The input was compared with the least over all pairs of approaches, for the 4 kW R32
+    unit with ``x_suction_min=0.9``, a dry outdoor coil and no frost: heating at −20 to
+    7 °C and cooling at 27 to 43 °C outdoor, 10 to 100 % of the nameplate duty, and
+    ``T_dis_max`` at its default and lowered to 80 to 120 °C. At the default ``T_dis_max``
+    the option lowered the superheat at one of these points only, and the two agreed there
+    within 0.1 %. With the lowered limits and the default superheat the input in heating
+    was up to 0.8 % higher at 30 % of the nameplate duty and below, and up to 0.3 % higher
+    above it. With ``dT_superheat=8`` it was up to 1.3 % higher above 20 % of the nameplate
+    duty, and up to 7 % higher at 20 % and below. In cooling the two agreed within 0.1 %.
 
 .. dropdown:: The state of a wet suction, and how the suction state is found
 

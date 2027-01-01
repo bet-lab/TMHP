@@ -3455,7 +3455,7 @@ class GroundSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             stopped = ended(settled(stop_C, duty, f))
             if not stopped.runs and cools_short_of(stop_C, *resting()):
                 self._coil_duty, self._coil_stop_reason = capacity, None
-                refused = self._solve_cycle_at(ctx, min(resting()), f)
+                refused = cycle if delivered_tank_heat(cycle) <= 0.0 else self._solve_cycle_at(ctx, T_hot, f)
                 return ended(resolve(cutout, source_fraction=f, solve_cycle=lambda T_C, fraction: refused))
             return stopped
 

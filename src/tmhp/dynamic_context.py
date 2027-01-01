@@ -2441,7 +2441,8 @@ class _StoppedStep:
         self._found_at.append((fraction, T_stop))
         events = self._events_to(T_stop)
         run, cycle = events(q), None
-        if run.T_on_mean_C is None and cools_short_of(T_stop, self._kwargs["T_start_C"], T_runs):
+        at_coldest = run.T_on_mean_C is None and T_runs <= self._coldest_C()
+        if at_coldest and cools_short_of(T_stop, self._kwargs["T_start_C"], T_runs):
             return None
         if run.T_on_mean_C is not None:
             run, cycle, _ = _cycle_at_its_mean(events, lambda T: self._solve_cycle(T, fraction), run.T_on_mean_C)

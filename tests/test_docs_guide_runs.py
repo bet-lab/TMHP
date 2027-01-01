@@ -169,13 +169,13 @@ def test_the_calibration_guide_quotes_the_committed_calibrations() -> None:
 
 def _calibration_example(outdoor: float, k_ov: float) -> dict[str, Any]:
     """The unit of the guide's example at 45 °C water, its published capacity and a factor ``k_ov``: one full cycle."""
-    from validation.calibration.run import catalogues
     from validation.parity.run import _build_model
+    from validation.parity.spec import load_all
 
     from tmhp import CompressorMapScale
     from tmhp.standard_conditions import en14511_condenser_water
 
-    (catalog,) = catalogues(["panasonic_wh_mxc09j3e8"])
+    (catalog,) = load_all("panasonic_wh_mxc09j3e8")
     (point,) = (p for p in catalog.points if (p.t_source_C, p.t_sink_C) == (outdoor, 45))
     capacity = point.q_kW * 1000.0
     water, flow = en14511_condenser_water(45.0, capacity)

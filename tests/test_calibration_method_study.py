@@ -108,13 +108,12 @@ def test_a_unit_without_a_result_has_no_cops_to_compare(cops: pd.DataFrame) -> N
     assert len(none) > 0 and np.isnan(study.from_one_cycle(none, np.array([0.8, 1.2]))).all()
 
 
-def test_a_name_that_is_no_catalogue_is_refused() -> None:
-    """A misspelled ``--unit`` stops the run before it writes a summary without the unit."""
-    from validation.calibration.run import catalogues
-
-    assert [c.slug for c in catalogues(["panasonic_wh_uq09he8"])] == ["panasonic_wh_uq09he8"]
-    with pytest.raises(ValueError, match=r"no adopted air-to-water catalogue \['panasonic_wh_uq9he8'\]; known: "):
-        catalogues(["panasonic_wh_uq09he8", "panasonic_wh_uq9he8"])
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_a_unit_of_one_row_has_no_others_to_search_in() -> None:
+    """The study stops there, rather than hold the row out at the first ``k_ov`` of its grid."""
+    cops = pd.DataFrame([{f"{k:g}": 4.0 - k for k in study.K_OV}]).assign(slug="unit", cop_catalogue=2.8)
+    with pytest.raises(ValueError, match="All-NaN"):
+        study.error_measures(cops, {"unit": np.array([0])})
 
 
 def test_the_table_follows_from_the_committed_cops(cops: pd.DataFrame, measures: pd.DataFrame) -> None:
@@ -203,7 +202,7 @@ def test_the_page_prints_the_error_measures(cops: pd.DataFrame, measures: pd.Dat
     missing = measures.groupby(level="measure")["left_out_without_cop"].sum()
     assert missing.to_dict() == {"MAPE": 1, "RMSE": 2}
     assert (
-        "One row with the MAPE and two with the RMSE have no COP at the ``k_ov`` of the others and do not count."
+        "For one row with the MAPE and two with the RMSE this is below the ``k_ov`` of the others, and they do not count."
     ) in flat(page)
     mape = measures.loc["MAPE"]
     slug = mape["k_ov_left_out_sd_pct"].idxmax()

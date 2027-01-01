@@ -639,8 +639,9 @@ def test_a_committed_calibration_is_what_the_fit_gives() -> None:
     """
     from validation.calibration import run as study
     from validation.parity.run import _build_model
+    from validation.parity.spec import load_all
 
-    (catalog,) = study.catalogues(["panasonic_wh_mxc16j9e8"])
+    (catalog,) = load_all("panasonic_wh_mxc16j9e8")
     committed, table, adapter = study.read(catalog.slug), study.table(catalog), SolvedOnce()
     model = functools.cache(lambda scale: _build_model(catalog, {"compressor_scale": scale}))
     cal = calibrate_compressor(model, table, adapter=adapter)

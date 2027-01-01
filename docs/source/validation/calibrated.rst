@@ -160,13 +160,15 @@ of ``k_ov`` when each row in turn is held out, in % of ``k_ov``.
       - 5.43
       - 2.0
 
-Both predict the rows held out equally well. One row with the MAPE and two with
-the RMSE have no COP at the ``k_ov`` of the others and do not count. The fit uses
-the MAPE because it is the error these pages report, it counts a deviation in %
-the same at a low and at a high COP, and it cannot end above that of the default
-maps; with the RMSE it does on two of the ten units. Its drawback is that ``k_ov``
-depends more on single rows. The spread is largest, 12 %, for WH-WXG09ME8: from
-0.68 to 0.84 its MAPE changes by less than 0.25 percentage points.
+Both predict the rows held out equally well. The straight lines of a row end at
+the last of the 16 values at which it has a result. For one row with the MAPE and
+two with the RMSE this is below the ``k_ov`` of the others, and they do not count.
+The fit uses the MAPE because it is the error these pages report, it counts a
+deviation in % the same at a low and at a high COP, and it cannot end above that
+of the default maps; with the RMSE it does on two of the ten units. Its drawback
+is that ``k_ov`` depends more on single rows. The spread is largest, 12 %, for
+WH-WXG09ME8: from 0.68 to 0.84 its MAPE changes by less than 0.25 percentage
+points.
 
 The COPs and the fits of every unit are in
 ``validation/results/calibration_method/``.

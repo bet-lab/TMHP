@@ -1,6 +1,6 @@
 """Fit ``k_ov`` of the default compressor maps to each adopted air-to-water catalogue (#189, #441).
 
-    PYTHONPATH=. uv run python -m validation.calibration.run [--unit SLUG ...] [--jobs 4]
+    PYTHONPATH=. uv run python -m validation.calibration.run [--jobs 4]
 
 For every adopted ``ASHPB`` catalogue of the parity set this runs
 :func:`tmhp.calibrate_compressor` on the model the parity harness builds
@@ -49,13 +49,9 @@ OUT = Path(__file__).resolve().parents[1] / "results" / "calibration"
 FIGURES = OUT / "figures"
 
 
-def catalogues(slugs: list[str] | None = None) -> list[Catalog]:
-    """The adopted air-to-water catalogues, or those of them named by ``slugs``; ``ValueError`` for an unknown name."""
-    cats = [c for c in load_all(include_hold=False) if c.model_class == "ASHPB"]
-    unknown = set(slugs or ()) - {c.slug for c in cats}
-    if unknown:
-        raise ValueError(f"no adopted air-to-water catalogue {sorted(unknown)}; known: {[c.slug for c in cats]}")
-    return [c for c in cats if not slugs or c.slug in slugs]
+def catalogues() -> list[Catalog]:
+    """The adopted air-to-water catalogues."""
+    return [c for c in load_all(include_hold=False) if c.model_class == "ASHPB"]
 
 
 def table(catalog: Catalog) -> pd.DataFrame:
@@ -109,7 +105,7 @@ def summarise(catalog: Catalog, cal: CompressorCalibration) -> dict[str, Any]:
 def run_unit(slug: str) -> dict[str, Any]:
     """Fit one catalogue, write its record and return its row of ``summary.csv``."""
     warnings.simplefilter("ignore")
-    (catalog,) = catalogues([slug])
+    (catalog,) = load_all(slug)
     start = time.perf_counter()
     cal = calibrate_compressor(lambda scale: _build_model(catalog, {"compressor_scale": scale}), table(catalog))
     seconds = time.perf_counter() - start
@@ -161,10 +157,9 @@ def draw_all(slugs: list[str]) -> Path:
 def main(argv: list[str] | None = None) -> None:
     """Fit the catalogues and write the folder."""
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--unit", nargs="*")
     ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args(argv)
-    slugs = [c.slug for c in catalogues(a.unit)]
+    slugs = [c.slug for c in catalogues()]
     start = time.perf_counter()
     OUT.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(max_workers=max(1, a.jobs)) as pool:
@@ -192,9 +187,7 @@ def main(argv: list[str] | None = None) -> None:
             "catalogues": slugs,
         },
         "How far does one factor k_ov take the default maps towards each adopted air-to-water catalogue? (#189, #441)",
-        command="PYTHONPATH=. python -m validation.calibration.run"
-        + (f" --unit {' '.join(a.unit)}" if a.unit else "")
-        + f" --jobs {a.jobs}",
+        command=f"PYTHONPATH=. python -m validation.calibration.run --jobs {a.jobs}",
         extra={"wall_seconds": round(time.perf_counter() - start, 1)},
     )
     print(f"wrote {OUT} in {time.perf_counter() - start:.0f} s")

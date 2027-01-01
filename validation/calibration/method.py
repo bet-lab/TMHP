@@ -21,7 +21,9 @@ and writes to ``validation/results/calibration_method/``:
     with the default maps, with this ``k_ov`` (``fitted``) and of each row with
     the ``k_ov`` of the same search in all others (``left_out``).
     ``k_ov_left_out_sd_pct`` is the standard deviation of the latter ``k_ov``
-    [%] and ``left_out_without_cop`` the number of rows without a COP there.
+    [%] and ``left_out_without_cop`` the number of rows whose last of the
+    values :data:`K_OV` with a result lies below it: they have no COP there
+    and no part in the mean.
 ``provenance.json``
     What produced the folder (:mod:`validation.study_provenance`).
 
@@ -43,6 +45,7 @@ from tmhp import CompressorMapScale
 from tmhp.compressor_calibration import BoilerCatalogue, CataloguePoint, PointOutcome, cop_at
 from validation.calibration.run import catalogues, read
 from validation.parity.run import _build_model
+from validation.parity.spec import load_all
 
 SCRIPT = "validation/calibration/method.py"
 OUT = Path(__file__).resolve().parents[1] / "results" / "calibration_method"
@@ -60,7 +63,7 @@ MEASURES: dict[str, Callable[[np.ndarray, np.ndarray], np.ndarray]] = {
 def solve_unit(slug: str, k_ov: float) -> list[PointOutcome]:
     """The full cycle at every row of one catalogue with ``k_ov``."""
     warnings.simplefilter("ignore")
-    (catalog,) = catalogues([slug])
+    (catalog,) = load_all(slug)
     model = _build_model(catalog, {"compressor_scale": CompressorMapScale(k_ov=k_ov)})
     return [
         BoilerCatalogue().solve(model, CataloguePoint(p.t_source_C, p.t_sink_C, p.q_kW * 1000.0, p.target_cop()))
@@ -70,7 +73,7 @@ def solve_unit(slug: str, k_ov: float) -> list[PointOutcome]:
 
 def unit_table(slug: str, solved: dict[float, list[PointOutcome]]) -> pd.DataFrame:
     """The lines of ``cop_by_k_ov.csv`` for one unit, from its full cycles at each ``k_ov``."""
-    (catalog,) = catalogues([slug])
+    (catalog,) = load_all(slug)
     columns = {
         "slug": slug,
         "row": range(len(catalog.points)),
@@ -108,8 +111,8 @@ def error_measures(cops: pd.DataFrame, fitted: dict[str, np.ndarray]) -> pd.Data
         error = 100.0 * np.abs(model / published - 1.0)
         for name, measure in MEASURES.items():
             cost = measure(model, published)
-            best = np.nanargmin(cost.sum(axis=1))
-            others = [np.nanargmin(np.delete(cost, i, axis=1).sum(axis=1)) for i in range(len(rows))]
+            best = np.nanargmin(cost.mean(axis=1))
+            others = [np.nanargmin(np.delete(cost, i, axis=1).mean(axis=1)) for i in range(len(rows))]
             left_out = error[others, np.arange(len(rows))]
             lines.append(
                 {

@@ -50,6 +50,7 @@ from tmhp.dynamic_context import (
     DUTY_MATCH_RTOL,
     STOP_BOILING_LIMIT,
     STOP_CONDENSING_LIMIT,
+    STOP_DISCHARGE_LIMIT,
     T_WATER_BOIL_C,
     DutyLimit,
     in_step_stop_reason,
@@ -2225,7 +2226,10 @@ def test_where_another_limit_governs_the_rows_are_those_of_the_stop(case):
 
 
 def test_a_qualified_source_state_is_checked_once_with_three_cycles():
-    """One outdoor state over many steps: one search for the smallest duty and three qualification solves."""
+    """One outdoor state over many steps: one search for the smallest duty and three qualification solves.
+
+    Every step on the limit has its own two: at the mean of its stretch, and at the hottest tank of it.
+    """
     m = _quiet(tmhp.AirSourceHeatPumpBoiler, **ISSUE, condensing_limit_control="reduce_duty")
     asked = []
     inner = m._solve_cycle_at
@@ -2239,7 +2243,7 @@ def test_a_qualified_source_state_is_checked_once_with_three_cycles():
     df = _quiet(m.analyze_dynamic, n * 60.0, 60.0, 56.0, np.zeros(n), np.full(n, 15.0))
     on_limit = df["reduced_duty_fraction [-]"] > 0.0
     assert on_limit.sum() > 3 and df["reduced_duty_withheld"].isna().all()
-    # The step's own cycles on the limit: one per step that ran on it. The other solves at a duty
+    # The step's own cycles on the limit: two per step that charged on it. The other solves at a duty
     # of their own are the qualification's, all in the first step that got to the limit.
     at_duty = [(step, T, q) for step, T, q in asked if q is not None]
     first = int(np.argmax(on_limit.to_numpy()))
@@ -2251,7 +2255,9 @@ def test_a_qualified_source_state_is_checked_once_with_three_cycles():
     assert [step for step, _, _ in qualification] == [first] * 3
     assert [T for _, T, _ in qualification] == pytest.approx([knee, 0.5 * (knee + stop), stop])
     assert [q for _, _, q in qualification] == pytest.approx([m.hp_capacity, 0.5 * (m.hp_capacity + floor), floor])
-    assert len(at_duty) == 3 + int(on_limit.sum())
+    assert len(at_duty) == 3 + 2 * int(on_limit.sum())
+    own = [(step, T) for step, T, _ in at_duty[3:]]
+    assert all(a[0] == b[0] and a[1] < b[1] for a, b in zip(own[::2], own[1::2], strict=True))
 
 
 def test_the_verdict_follows_the_source_state_of_each_step():
@@ -2326,7 +2332,7 @@ def test_a_boiling_stop_of_a_model_is_not_flagged_as_withheld():
 #: The final review's case: the default R290 water-source unit with a discharge limit of 97 degC and a
 #: compressor whose efficiency dips around 35 rev/s. At the knee (50.3 rev/s), the middle (31.3 rev/s)
 #: and the stop (15.0 rev/s) of the stretch at 16 degC source water the cycle delivers the condensing limit's duty;
-#: between the knee and the middle (seen from 69.39 to 70.22 degC) the discharge limit holds it below that.
+#: between the knee and the middle (from 69.39 to 70.43 degC) the discharge limit holds it below that.
 #: The dip is on eta_ov with the map's f_loss: eta_ov = (0.8 - 0.4 exp(-((N - 35) / 3)^2)) (1 - f_loss), the
 #: compressor this case was found with (until #274 an isentropic efficiency 0.8 - 0.4 exp(...) beside the maps).
 BETWEEN_COMPRESSOR = CompressorDouble(
@@ -2346,8 +2352,7 @@ def between_the_samples():
     Per step size: the ``reduce_duty`` run, the run of a ``"stop"`` model with the same band, and
     every cycle the ``reduce_duty`` model solved at a duty of its own as ``(step, tank, asked,
     delivered, capacity_binding)``; with them the verdict the model kept for the source state.
-    The 60 s run takes about a minute (each withheld step solves a cycle another limit holds, then
-    the step of ``"stop"``): the tests that use it share one worker, so that it is run once.
+    The tests that use it share one worker, so that it is run once.
     """
     runs = {}
     for dt in STEPS:
@@ -2390,58 +2395,44 @@ def test_the_three_points_of_the_check_do_not_see_a_limit_between_them(between_t
 
 
 @pytest.mark.xdist_group("limit-between-the-samples")
-def test_a_limit_between_the_three_points_withholds_the_steps_whose_cycle_lands_on_it(between_the_samples):
-    """60 s steps: the cycle of nearly every step lands where the other limit acts, and it is withheld.
+def test_a_limit_between_the_three_points_ends_the_charge_of_the_steps_whose_cycle_lands_on_it(between_the_samples):
+    """60 s steps: the cycle of the first step lands where the other limit acts, and the charge ends where it begins.
 
-    Their stretch on the limit would start at 68.95 degC; its mean (69.41 degC in the first step)
-    asks for 6377 W and the cycle delivers 5341 W, held by the discharge limit. Each such row says
-    ``reduced_duty_withheld == "cycle"`` and is the row of the ``"stop"`` model with the same band
-    (the compressor stays off above the nameplate cut-out), every column. The tank cools a little
-    in each of them; after 6 the cycle of one step is clear of the limit and it charges on the
-    condensing limit, to 69.82 degC, and the cycles of the steps after it land on the limit again.
+    The stretch of the first step on the condensing limit would start at 68.95 degC; its mean
+    (69.41 degC) asks for 6377 W and the cycle delivers 5341 W, held by the discharge limit. The
+    hottest tank below it at which the cycle still delivers the condensing limit's duty is
+    69.375 degC (a multiple of 1/64 K): the step charges on the condensing limit to there and every
+    later step holds the tank there. None is withheld.
     """
-    df, reference, cycles, _, _ = between_the_samples[60.0]
-    withheld = df.index[df["reduced_duty_withheld"].notna()].tolist()
-    charged = [i for i in range(len(df)) if i not in withheld]
-    # One step charges (the count and the step depend on where a step's mean lands).
-    assert len(charged) == 1 and 1 <= charged[0] <= 11, charged
-    assert set(df["reduced_duty_withheld"].dropna()) == {BINDING_CYCLE}
-    rows = df.iloc[withheld]
-    assert (rows["hp_stop_reason"] == STOP_CONDENSING_LIMIT).all() and (rows["reduced_duty_fraction [-]"] == 0.0).all()
-    assert (rows["runtime_fraction [-]"] == 0.0).all()
-
-    def no_value(x):
-        return x is None or (isinstance(x, float) and math.isnan(x))
-
-    # Against the "stop" model, no tolerance, up to the step that charges (after it the tanks differ). A cell
-    # without a value is None in the reference (a column with nothing in it) and NaN here (the same column has
-    # text on later rows): both are empty.
-    assert set(df.columns) - REDUCE_ONLY == set(reference.columns)
-    for column in reference.columns:
-        differing = [
-            i
-            for i in withheld[: charged[0]]
-            if not (_same_cell(df[column].iloc[i], reference[column].iloc[i]))
-            and not (no_value(df[column].iloc[i]) and no_value(reference[column].iloc[i]))
-        ]
-        assert not differing, (column, differing[:3])
-    # The cycle that withheld the first step: at the mean of its stretch on the limit, short of the duty asked.
+    df, _, cycles, _, m = between_the_samples[60.0]
+    assert df["reduced_duty_withheld"].isna().all()
+    assert (df["hp_stop_reason"] == STOP_DISCHARGE_LIMIT).all() and (df["failure_reason"] == "none").all()
+    assert df["hp_starts [-]"].tolist() == [1] + [0] * (len(df) - 1)
+    stop = 69.375
+    assert df["T_tank_w [°C]"].to_numpy() == pytest.approx(np.full(len(df), stop), abs=1e-3)
+    assert (df["capacity_binding"] == BINDING_CONDENSING).all() and (df["reduced_duty_fraction [-]"] > 0.0).all()
+    # The cycle that started the search: at the mean of the first step's stretch on the limit, short of the duty asked.
     step, T_mean, asked, got, binding = next(c for c in cycles[3:] if c[0] == 0)
     assert T_mean == pytest.approx(69.414, abs=2e-3) and asked == pytest.approx(6377.0, rel=1e-3)
     assert got < asked * (1.0 - DUTY_MATCH_RTOL) and got == pytest.approx(5340.7, rel=2e-3)
     assert binding == BINDING_DISCHARGE
-    # The step that charges does so on the condensing limit.
-    row = df.iloc[charged[0]]
-    assert row["reduced_duty_fraction [-]"] > 0.0 and row["T_tank_w [°C]"] == pytest.approx(69.82, abs=0.01)
+    # The search asks the limit's duty of each tank temperature: the stop delivers it, the next 1/64 K does not.
+    reach = condensing_tank_reach(m)
+    asked_at = {T: (q, got) for step, T, q, got, _ in cycles if step == 0}
+    for T, delivers in ((stop, True), (stop + 1.0 / 64.0, False)):
+        q, got = asked_at[T]
+        assert q == pytest.approx((reach - T) * m.K_tank_hx, rel=1e-9)
+        assert (abs(got - q) <= DUTY_MATCH_RTOL * q) is delivers, T
 
 
 @pytest.mark.xdist_group("limit-between-the-samples")
 def test_such_a_limit_makes_the_charge_depend_on_the_step(between_the_samples):
-    """600 s and 3600 s steps have the mean of their stretch elsewhere, and charge without a withheld row.
+    """600 s and 3600 s steps have the mean of their stretch elsewhere, and charge past it.
 
-    The documented exception to the step-size agreement of a qualified charge: the 60 s run ends
-    the hour 3.15 K cooler and delivers 22 % of the heat and 22 % of the electricity of the longer
-    ones (which agree with each other), because 59 of its 60 steps are withheld.
+    The documented exception to the step-size agreement of a qualified charge: this compressor is
+    held by the discharge limit at some duties on the stretch and not at the smaller ones above
+    them. The 60 s run stops where that begins, 3.29 K cooler, and delivers 19 % of the heat and
+    18 % of the electricity of the longer ones (which agree with each other).
     """
     totals = {}
     for dt in STEPS:
@@ -2450,14 +2441,55 @@ def test_such_a_limit_makes_the_charge_depend_on_the_step(between_the_samples):
             float(df["T_tank_w [°C]"].iloc[-1]),
             float(df["Q_ref_tank [W]"].sum() * dt) / 3.6e6,
             float(df["E_tot [W]"].sum() * dt) / 3.6e6,
-            int(df["reduced_duty_withheld"].notna().sum()),
         )
-    assert totals[600.0][3] == 0 and totals[3600.0][3] == 0 and totals[60.0][3] == 59
-    assert totals[60.0][:3] == pytest.approx((69.515, 0.10693, 0.04364), rel=1e-2, abs=0.03)
-    assert totals[600.0][:3] == pytest.approx((72.668, 0.47829, 0.20260), rel=2e-3, abs=5e-3)
-    assert totals[3600.0][:3] == pytest.approx((72.669, 0.47829, 0.20260), rel=2e-3, abs=5e-3)
+        assert df["reduced_duty_withheld"].isna().all(), dt
+    assert totals[60.0] == pytest.approx((69.375, 0.09048, 0.03576), rel=2e-3)
+    assert totals[600.0] == pytest.approx((72.668, 0.47829, 0.20259), rel=2e-3)
+    assert totals[3600.0] == pytest.approx((72.669, 0.47829, 0.20259), rel=2e-3)
     # The two longer step sizes agree as a qualified charge does; the 60 s run does not.
     assert totals[3600.0][1] == pytest.approx(totals[600.0][1], rel=1e-3)
-    assert 3.0 < totals[600.0][0] - totals[60.0][0] < 3.3
-    assert 0.21 < totals[60.0][1] / totals[600.0][1] < 0.25
-    assert 0.20 < totals[60.0][2] / totals[600.0][2] < 0.24
+
+
+@pytest.mark.parametrize("dt", [30.0, 60.0])
+def test_the_end_of_a_stretch_at_such_a_limit_is_asked_whatever_the_margin(dt):
+    """With the discharge limit at 108 degC the cycle at the mean of a 30 s step is 16 K inside it, and runs.
+
+    The end of its stretch is not: the smaller duty there runs at a lower speed, and hotter. The step charged
+    past the stop, where the 60 s step, whose mean is refused, ended.
+    """
+    with compressor_double(BETWEEN_COMPRESSOR):
+        m = _quiet(
+            tmhp.WaterSourceHeatPumpBoiler,
+            **{**BETWEEN_KW, "T_dis_max": 108.0},
+            condensing_limit_control="reduce_duty",
+        )
+        df = _quiet(m.analyze_dynamic, dt, dt, 68.95, np.zeros(1), np.array([15.0]))
+    assert df["T_tank_w [°C]"].iloc[0] == pytest.approx(69.375, abs=1e-3)
+    assert df["hp_stop_reason"].iloc[0] == STOP_DISCHARGE_LIMIT
+
+
+def test_a_reduced_duty_hold_at_such_a_limit_gives_the_heat_its_step_needs():
+    """One hour of the same unit from 30 degC with a draw of 108 L, to where the discharge limit takes over.
+
+    The mixing valve takes all of the draw from a cold tank and less from a hot one, so the tank's loss is
+    no straight line in its temperature, and the heat of that line ends the step well short of the stop. The
+    step asks for what its balance needs to end there (69.375 degC). That is more than the condensing limit
+    leaves: the compressor runs through with what it does, and the hour ends 0.53 K short of the stop, as a
+    run that no stop ended.
+    """
+    with compressor_double(BETWEEN_COMPRESSOR):
+        m = _quiet(tmhp.WaterSourceHeatPumpBoiler, **BETWEEN_KW, condensing_limit_control="reduce_duty")
+        df = _quiet(
+            m.analyze_dynamic,
+            3600,
+            3600,
+            30.0,
+            np.array([3e-5]),
+            np.array([15.0]),
+            T_source_w_schedule=np.array([16.0]),
+        )
+    row = df.iloc[0]
+    assert row["hp_stop_reason"] is None and row["reduced_duty_fraction [-]"] > 0.0
+    assert row["runtime_fraction [-]"] == pytest.approx(1.0)
+    assert row["T_tank_w [°C]"] == pytest.approx(68.848, abs=0.02)
+    assert row["Q_ref_tank [W]"] == pytest.approx(7721.0, rel=1e-3)

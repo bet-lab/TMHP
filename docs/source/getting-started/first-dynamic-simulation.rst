@@ -181,7 +181,9 @@ Outside its operating range the compressor does not run however long the
 thermostat calls. A hot tank in very cold air, for one, can put the
 discharge temperature above the compressor's limit. Such a step is an off row
 with a ``failure_reason``; nearer the limit the unit runs at a reduced duty
-(``capacity_clamped == "max"``). Nothing is printed per step.
+(``capacity_clamped == "max"``). A charge that reaches the limit stops there
+and is held while the call lasts, with the limit in ``hp_stop_reason``. Nothing
+is printed per step.
 ``analyze_dynamic`` ends with one ``tmhp.OperatingLimitWarning`` when it
 happened, and the totals are attached to the result:
 

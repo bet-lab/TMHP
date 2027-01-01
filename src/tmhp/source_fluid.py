@@ -117,6 +117,7 @@ from dataclasses import dataclass
 from functools import wraps
 from typing import Any, TypeVar, cast
 
+from . import _capacity_binding as _names
 from ._opt_utils import quiet_floating_point
 from .compressor_envelope import CONTROL_KEY, QUALITY_KEY, SUPERHEAT_KEY
 from .constants import c_w, k_w, mu_w, rho_w, water_viscosity
@@ -142,7 +143,7 @@ __all__ = [
 
 #: ``failure_reason`` of a point whose loop liquid would run below its
 #: operating limit, and ``capacity_binding`` of a duty reduced to stay on it.
-SOURCE_FLUID_FREEZING = "source_fluid_freezing"
+SOURCE_FLUID_FREEZING = _names.SOURCE_FLUID_FREEZING
 #: ``failure_detail``: the liquid reaches the heat pump below the limit already.
 DETAIL_INLET = "source_inlet_below_limit"
 #: ``failure_detail``: the liquid would leave the heat pump below the limit.

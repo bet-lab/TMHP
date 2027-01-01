@@ -34,6 +34,7 @@ from ._boiler_results import (
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._model_lock import serialized, state_between_solves
+from ._operating_stop import OperatingStop, limit_behind
 from ._opt_utils import safe_float_attr
 from ._source_boiler import (
     APPROACH_MIN_K,
@@ -148,6 +149,7 @@ from .source_fluid import (
     WATER_LOOP_DESIGN_INLET_C,
     WATER_LOOP_FLUID_DEFAULT,
     SourceFluid,
+    freeze_violation,
     limit_duty_to_source_freeze,
     resolve_source_fluid,
     source_freeze_limited,
@@ -712,7 +714,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             point if need be, but not past the tank cut-out, 100 °C at most: with ``"stop"`` the tank temperature
             at which ``hp_capacity`` condenses on ``T_cond_max``, with ``"reduce_duty"`` the one at which the
             smallest continuous duty does, or the ``"stop"`` one in a step where reduced-duty charging is withheld
-            (``reduced_duty_withheld``). 0: no minimum.
+            (``reduced_duty_withheld``). Nor does it run past the hottest tank for which the pressure ratio and the
+            discharge temperature leave a duty (``hp_stop_reason``). 0: no minimum.
         min_off_time_s [s]
             Minimum compressor rest time: after a stop the compressor waits at least this long before a call can start
             it again. 0: no minimum. With ``"reduce_duty"``, where reduced-duty charging is not withheld, it also sets
@@ -723,7 +726,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             too small to count as a switching time (the step solve treats times below a microsecond as instants), holds
             the tank at the cut-out while the call lasts, and a larger value stops the compressor there and starts it
             again once this time has passed, the call still lasts and the tank has cooled below the cut-out. Where it
-            loses none, the compressor stops.
+            loses none, the compressor stops. With either option the same holds at the colder tank at which the
+            discharge temperature or the pressure ratio ends a charge (``hp_stop_reason``).
 
         Solar and battery subsystems
         ----------------------------
@@ -793,6 +797,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         #: The stretch on the condensing limit at the step's source water (:meth:`_charge_stretch`).
         self._charge_stretch_cache: tuple[float, float | None, str | None] | None = None
+        self._operating_stop = OperatingStop()
         # Liquid of the source loop: its properties enter the source-side
         # balances, its freezing point the operating limit (tmhp.source_fluid).
         fluid = resolve_source_fluid(source_fluid, WATER_LOOP_FLUID_DEFAULT)
@@ -1419,11 +1424,13 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         from scipy.optimize import brentq
 
         self._opt_evals = 0
-        evaluable = False
+        self._last_pr_event = None  # of this solve: where no approach gets to its pressure ratio there is none
+        evaluable = above_ceiling = False
 
         def _objective(dT_water):
-            nonlocal evaluable
+            nonlocal evaluable, above_ceiling
             self._opt_evals += 1
+            above_ceiling, earlier = False, self._last_pr_event
             perf = self._calc_state(
                 dT_ref_water=dT_water,
                 T_tank_w=T_tank_w,
@@ -1433,6 +1440,9 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 source_temperature_K=source_temperature_K,
             )
             if perf is None:
+                # Of this approach only: one without a state to compress leaves the event of the solve before it.
+                own = self._last_pr_event is not earlier
+                above_ceiling = own and self._infeasible_cycle_reason() == "pr_above_max"
                 raise ValueError(f"Cycle impossible at dT_water={dT_water}")
 
             err = perf.get("source_hx_residual [W]", np.nan)
@@ -1447,7 +1457,11 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             return CycleSolveOutcome(False, float("nan"), reason, detail)
 
         try:
-            bracket = approach_bracket(_objective, evaporator_approach_min(self, APPROACH_MIN_K))
+            bracket = approach_bracket(
+                _objective,
+                evaporator_approach_min(self, APPROACH_MIN_K),
+                lambda: above_ceiling,
+            )
         except ValueError:
             # A cycle existed at some approach but none balances the
             # source-water HX, or no approach gave a cycle at all.
@@ -1538,6 +1552,21 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         perf = self._calc_off_state(T_tank_w, cu.K2C(ctx.T0_K), flow_state=self._step_flow_state(ctx, T_tank_w))
         perf["failure_reason"] = "none"
         return perf
+
+    def _refusal_at(self, ctx: StepContext, T_tank_w: float) -> str | None:
+        """Why no duty runs for a tank at ``T_tank_w`` [°C], ``None`` where one does.
+
+        What :meth:`_solve_cycle_at` would say, without closing on the largest duty that runs; see
+        :meth:`GroundSourceHeatPumpBoiler._refusal_at`.
+        """
+
+        def at_duty(q: float) -> dict:
+            return self._solve_cycle_at_duty(ctx, T_tank_w, q)
+
+        result = reduce_duty_within_envelope(self, at_duty(self.hp_capacity), at_duty, self.hp_capacity, any_duty=True)
+        if freeze_violation(result, self.source_fluid) is not None:
+            result = self._solve_cycle_at(ctx, T_tank_w)
+        return None if delivered_tank_heat(result) > 0.0 else limit_behind(result)
 
     def _solve_cycle_at(self, ctx: StepContext, T_tank_w: float, Q_request: float | None = None) -> dict:
         """Cycle delivering ``hp_capacity`` to a tank at ``T_tank_w`` [°C].
@@ -1940,6 +1969,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         is_on_prev = False
         running_prev = False
         phase_age_s = math.inf
+        held_prev = False
         is_refilling = False
 
         self.T_bhe = self.Ts
@@ -1969,6 +1999,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         reducing = self.condensing_limit_control == CONTROL_REDUCE_DUTY
         duty_line = self._duty_line() if reducing else None
         self._charge_stretch_cache = None
+        # Tank temperature the discharge or the pressure-ratio limit ends a run at, for the source water last asked about.
+        self._operating_stop = OperatingStop().within(self.T_dis_max, self.PR_cycle_max)
 
         for n in tqdm(range(tN), desc="WSHPB Simulating"):
             t_s = time[n]
@@ -2091,6 +2123,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 call_start=call_start,
                 running_prev=running_prev,
                 phase_age_s=phase_age_s,
+                held_prev=held_prev,
                 scheduled=check_hp_schedule_active(ctx.hour_of_day, self.hp_on_schedule),
                 T_lower=self.T_tank_w_lower_bound,
                 T_upper=self.T_tank_w_upper_bound,
@@ -2104,6 +2137,8 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 min_on_time_s=self.min_on_time_s,
                 min_off_time_s=self.min_off_time_s,
                 T_limit_C=T_limit_C,
+                operating_stop=self._operating_stop.at_source(float(T_source_w_n)),
+                refusal_at=lambda T_C, _fraction, ctx=ctx: self._refusal_at(ctx, T_C),  # type: ignore[misc]
                 **on_limit,
             )
             hp_result = step_hp_result(
@@ -2123,6 +2158,7 @@ class WaterSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             is_on_prev = run.call_end
             running_prev = run.running_end
             phase_age_s = run.phase_age_end_s
+            held_prev = run.held
             hp_is_on = bool(hp_result.get("hp_is_on", False))
 
             ctrl = ControlState(

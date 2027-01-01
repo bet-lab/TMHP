@@ -210,7 +210,9 @@ def warn_if_setpoint_unreachable(
         )
 
 
-def approach_bracket(objective: Callable[[float], float], smallest: float) -> tuple[float, float]:
+def approach_bracket(
+    objective: Callable[[float], float], smallest: float, above_ceiling: Callable[[], bool] = lambda: False
+) -> tuple[float, float]:
     """Bracket the evaporator approach [K] at which the source heat exchanger carries the cycle.
 
     ``objective(x)`` is the evaporator duty the cycle needs less the duty the
@@ -231,17 +233,28 @@ def approach_bracket(objective: Callable[[float], float], smallest: float) -> tu
     - otherwise the sampled search of
       :func:`tmhp.reference_state._evaluable_bracket`, which also covers ends
       at which no cycle exists.
+
+    ``above_ceiling()``, asked right after an approach without a cycle, says
+    whether its pressure ratio was above the ceiling. A larger approach
+    evaporates at a lower pressure and condenses at the same one, so the
+    ceiling refuses it too: it is not evaluated.
     """
     from .reference_state import _evaluable_bracket
 
     seen: dict[float, float | ValueError] = {}
+    refused: tuple[float, ValueError] | None = None  # the smallest approach the ceiling refused, and how
 
     def cached(x: float) -> float:
+        nonlocal refused
         if x not in seen:
+            if refused is not None and x > refused[0]:
+                raise refused[1]
             try:
                 seen[x] = float(objective(x))
             except ValueError as exc:
                 seen[x] = exc
+                if above_ceiling():
+                    refused = x, exc
         value = seen[x]
         if isinstance(value, ValueError):
             raise value

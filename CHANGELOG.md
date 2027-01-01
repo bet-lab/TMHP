@@ -43,6 +43,20 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Changed
 
+- A dynamic run of ASHPB, WSHPB or GSHPB ends a charge at the tank temperature
+  at which the discharge temperature or the pressure ratio leaves no duty,
+  inside the step and with any step length
+  ([#401](https://github.com/bet-lab/TMHP/issues/401)).
+  Before, a long step heated the tank past that temperature and a short one
+  stopped below it. The 15 kW R290 ASHPB at −25 °C outdoor, one hour from
+  40 °C, heats its tank to 51.72 °C with steps of 3600, 900, 300 and 60 s
+  instead of 55.5, 62.0, 52.0 and 51.1 °C; the R32 one at −15 °C to 48.23 °C
+  instead of 58.0, 58.0, 51.2 and 47.8 °C. While the call stands the compressor
+  holds the tank there, or rests for `min_off_time_s` and restarts, as at the
+  condensing limit. `hp_stop_reason` has two new values, `"discharge_limit"`
+  and `"pressure_ratio_limit"`. Runs of ASHPB and WSHPB that reach neither
+  limit are unchanged, and so are those of GSHPB, except for the next entry. A
+  run that reaches one solves more cycles.
 - The default compressor maps have ten constants instead of 21, and the
   refrigerant enters the overall efficiency
   ([#442](https://github.com/bet-lab/TMHP/issues/442), merged 2027-01-02). They
@@ -263,6 +277,21 @@ The measurements behind a change are in its issue or pull request, not here.
 
 ### Fixed
 
+- A GSHPB held on the freezing limit of its loop no longer cools the loop below
+  that limit ([#362](https://github.com/bet-lab/TMHP/issues/362)). The duty was
+  found for the run time and the tank temperature of a run at the nameplate
+  duty, and the longer run at the smaller duty cooled the ground further. A
+  step now repeats its cycle until the ground and the tank temperature it was
+  solved for are those its run gives, the ground to 1/64 K and the tank to 0.05
+  K or to the 1 % to which a reduced duty is found. With a single 40 m borehole
+  and a limit of −7.97 °C, four weeks of hourly steps brought the liquid to −8.14 °C; it now stays within about 0.01 K
+  of the limit. That run delivers 1.7 % less heat with 6.3 % less electricity,
+  and steps of 3600 and 300 s now agree to 0.1 % in the heat and 0.5 % in the
+  electricity instead of 1.5 and 5.9 %. Other GSHPB steps whose duty is below
+  the nameplate change for the same reason, also where only the speed limit of
+  the compressor holds it: an hour at 70 rev/s on ground at −2 °C, from a tank
+  at 50 °C with 3.6 L/min drawn, takes 3.40 kWh instead of 3.48 kWh in one
+  step, and 3.42 kWh in steps of 60 s before and after the change.
 - The air-source operating-point search no longer misses the least input at
   requests that the compressor meets at its lowest speed
   ([#373](https://github.com/bet-lab/TMHP/issues/373), merged 2027-01-01). The

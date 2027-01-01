@@ -480,7 +480,9 @@ def test_t6_envelope_stop_inside_the_step(case):
         m, df, solves, ran = _gshpb_two_hours(dt, draw, **kw)
         failed = int((df["failure_reason"] != "none").sum())
         expect(failed == 0, f"dt {dt}: {failed} steps failed ({df['failure_reason'].value_counts().to_dict()})")
-        expect(solves == ran, f"dt {dt}: {solves} cycle solves on {ran} running steps")
+        # One more where a step passes so many kelvin that the cycle at its mean does not show the discharge to stay
+        # below its limit at the stop: the 10 min step that takes the coil's water from 55 degC to the stop (#401).
+        expect(ran <= solves <= ran + (dt == 600), f"dt {dt}: {solves} cycle solves on {ran} running steps")
         expect((df["hp_stop_reason"] == "condensing_limit").any(), f"dt {dt}: no envelope stop reported")
         top = df.get("T_tank_w_top [°C]", df["T_tank_w [°C]"])
         out[dt] = (

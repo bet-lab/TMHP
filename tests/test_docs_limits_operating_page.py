@@ -52,6 +52,7 @@ import tmhp
 from tests._docs_figures import NUMBER, decimals, value
 from tests._docs_figures import flat as _flat
 from tests._docs_figures import quotes as _quotes
+from tmhp._operating_stop import STOP_REASON_OF_LIMIT
 from tmhp.compressor_efficiency import InvalidCompressorEfficiency, check_efficiencies
 from tmhp.compressor_envelope import (
     _REDUCTION_LADDER,
@@ -385,23 +386,26 @@ def test_the_discharge_limit_binds_at_the_set_superheat(page: str) -> None:
         assert row["quality_ref_cmp_in [-]"] == 1.0 and row["discharge_control"] is False, settings
 
 
-def test_a_long_step_charges_past_the_discharge_limit(page: str) -> None:
-    """The limit is that of the step's one cycle: the tank an hour's charge reaches depends on the step (#401)."""
-    start, outdoor, capacity, long_end, long_step, short_end, short_step = _in_sentence(
+def test_the_discharge_limit_ends_a_charge_inside_a_long_step(page: str) -> None:
+    """The tank an hour's charge reaches is the hottest one a cycle runs for, whatever the step (#401)."""
+    start, outdoor, capacity, end, long_step, short_step, reason = _in_sentence(
         page,
-        rf"Charged for one hour from {_N} °C at {_N} °C outdoor, the default {_N} kW R32 boiler reaches {_N} °C in one "
-        rf"{_N} s step and {_N} °C in {_N} s steps\.",
+        rf"Charged for one hour from {_N} °C at {_N} °C outdoor, the default {_N} kW R32 boiler reaches {_N} °C, in one "
+        rf"{_N} s step and in {_N} s steps alike, and holds the tank there \(``hp_stop_reason == \"(\w+)\"``\)\.",
     )
     model = _build(tmhp.AirSourceHeatPumpBoiler, ref="R32", hp_capacity=value(capacity) * 1000.0)
-    ends = {}
-    for quoted, step in ((long_end, long_step), (short_end, short_step)):
+    assert value(long_step) == 3600.0 > value(short_step)
+    for step in (long_step, short_step):
         n = round(3600.0 / value(step))
         df = model.analyze_dynamic(3600.0, value(step), value(start), np.zeros(n), np.full(n, value(outdoor)))
-        ends[step] = float(df["T_tank_w [°C]"].iloc[-1])
-        _quotes(quoted, ends[step], f"tank after an hour in {step} s steps")
-    # "past the temperature at which the limit refuses every duty": no duty runs against the tank it reached.
-    row = _steady(model, Q_ref_tank=model.hp_capacity, T_tank_w=ends[long_step], T0=value(outdoor))
-    assert row["Q_ref_tank [W]"] == 0.0 and row["failure_reason"] == "discharge_temp_above_max"
+        reached = float(df["T_tank_w [°C]"].iloc[-1])
+        _quotes(end, reached, f"tank after an hour in {step} s steps")
+        assert df["hp_stop_reason"].iloc[-1] == reason
+    # "the hottest tank for which a cycle still runs": a tank a little hotter leaves no duty.
+    for warmer, runs in ((-0.02, True), (0.05, False)):
+        row = _steady(model, Q_ref_tank=model.hp_capacity, T_tank_w=reached + warmer, T0=value(outdoor))
+        assert (row["Q_ref_tank [W]"] > 0.0) is runs, warmer
+        assert row["failure_reason"] == ("none" if runs else "discharge_temp_above_max")
 
 
 def test_an_off_row_at_the_floor_names_the_compressor(page: str, r32_boiler) -> None:
@@ -823,8 +827,9 @@ def test_which_end_of_the_run_the_stop_reason_names(page: str) -> None:
         page,
         r"The row says what stopped the compressor in its step: ``hp_stop_reason == \"condensing_limit\"`` where the "
         r"end of the charge stopped it while the thermostat would still have run it \(its call stands, or a minimum run "
-        r"time has not passed\), ``None`` where the thermostat ended the run itself, as at an upper set point capped at "
-        r"the cut-out\.",
+        r"time has not passed\), ``\"pressure_ratio_limit\"`` or ``\"discharge_limit\"`` where one of those two did so at a "
+        r"colder tank, ``None`` where the thermostat ended the run itself, as at an upper set point capped at the "
+        r"cut-out\.",
     )
     _in_sentence(
         page,
@@ -1677,10 +1682,10 @@ _WARMER_GROUND = (
 )
 #: The end of the paragraph, in front of its table.
 _COLD_HOURS = rf" Three hours of the R32 unit from {_N} °C without a draw, on ground at {_N} °C:$"
-_COLD_WITHHELD = (
-    'Without a minimum rest {} of the {} rows of {} s are withheld (``"cycle"``; *Where it applies*): at such a stop '
-    "the discharge is on its limit, and the step's own cycle, which runs for a part of the step, can discharge slightly "
-    "above it."
+_COLD_STOP_BELOW = (
+    "At such a stop the discharge is on its limit, and the step's own cycle, which runs for a part of the step, can "
+    "discharge slightly above it. The compressor then stops at the hottest tank at which the cycle runs, less than {} K "
+    'below, and the row says ``hp_stop_reason == "discharge_limit"``.'
 )
 
 
@@ -1724,11 +1729,10 @@ def test_what_sets_the_stop_of_the_ground_source_boiler(charging: str) -> None:
 
 
 def test_the_hold_on_cold_ground_depends_on_the_step(charging: str) -> None:
-    """Heat and starts of the three hours by step length, with and without a minimum rest time, and the rows withheld.
+    """Heat and starts of the three hours by step length, with and without a minimum rest time, and where it stops.
 
-    The starts of the 60 s steps without a rest, and the rows withheld there, hang on the 0.01 K the discharge limit is
-    held to (a ground warmer by 0.001 K gives 130 starts for 129), so they are compared to a tenth and to two rows; the
-    small counts exactly.
+    The starts of the 60 s steps without a rest hang on the 0.01 K the discharge limit is held to (119 to 125 on ground
+    0.01 K colder to 0.01 K warmer), so they are compared to a tenth; the small counts exactly.
     """
     paragraph = "That is the case of the 8 kW R32 unit on undisturbed ground"
     run = re.search(_COLD_HOURS, _flat(_block(charging, paragraph)).strip())
@@ -1738,7 +1742,7 @@ def test_the_hold_on_cold_ground_depends_on_the_step(charging: str) -> None:
     assert value(_sentence_of(charging, _ONE_NEEDED_IT)[0]) == value(Ts)
     low, high = (value(cell) for cell in _sentence_of(charging, _COLD_GROUND)[1:3])
     assert low <= value(Ts) <= high
-    withheld, rows, withheld_dt = _sentence_of(charging, _COLD_WITHHELD)
+    (below,) = _sentence_of(charging, _COLD_STOP_BELOW)
     _, (header, *body) = _cells(charging, paragraph)
     assert header[:2] == ["Steps", "No minimum rest (default)"]
     (rest,) = _whole(header[2], rf"``min_off_time_s={_N}``")
@@ -1747,20 +1751,31 @@ def test_the_hold_on_cold_ground_depends_on_the_step(charging: str) -> None:
     for cells in body:
         (dt,) = _whole(cells[0], rf"{_N} s")
         for cell, off in ((cells[1], 0.0), (cells[2], value(rest))):
-            heat, count = _whole(cell, rf"{_N} kWh of heat, {_N} starts")
+            heat, count = _whole(cell, rf"{_N} kWh of heat, {_N} starts?")
             n = round(seconds / value(dt))
             model = _build(tmhp.GroundSourceHeatPumpBoiler, ref="R32", Ts=value(Ts), min_off_time_s=off)
+            stops: dict[int, float] = {}
+            inner, reach = model._charge_stretch, condensing_tank_reach(model)
+
+            def stretch(ctx, inner=inner, stops=stops, reach=reach, K=model.K_tank_hx):
+                floor, reason = inner(ctx)
+                assert reason is None
+                stops[ctx.n] = reach - floor / K
+                return floor, reason
+
+            model._charge_stretch = stretch
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 df = model.analyze_dynamic(seconds, value(dt), value(start), np.zeros(n), np.full(n, 10.0))
             _quotes(heat, _kwh(df, "Q_ref_tank [W]", value(dt)), f"heat, {dt} s steps, rest {off:g} s")
             starts[value(dt), off] = int(df["hp_starts [-]"].sum())
-            assert starts[value(dt), off] == pytest.approx(value(count), rel=0.1), (dt, off)
-            held = df["reduced_duty_withheld"].dropna()
-            if (value(dt), off) == (value(withheld_dt), 0.0):
-                assert len(df) == value(rows) and set(held) == {"cycle"}
-                assert len(held) == pytest.approx(value(withheld), abs=2)
-            else:
-                assert held.empty, (dt, off)
+            assert starts[value(dt), off] == pytest.approx(
+                value(count), abs=0.1 * value(count) if value(count) > 10 else 0
+            ), (dt, off)
+            assert df["reduced_duty_withheld"].isna().all(), (dt, off)
+            if (value(dt), off) == (60.0, 0.0):
+                tank = df["T_tank_w [°C]"]
+                held = [stops[i] - tank[i] for i in df.index[df["hp_stop_reason"] == "discharge_limit"]]
+                assert held and min(held) > 0.0 and max(held) < value(below)
     # Without a rest the count follows the step; with one it does not.
     assert len({count for (_, off), count in starts.items() if off}) == 1
     assert max(starts.values()) > 10 * min(starts.values())
@@ -1786,8 +1801,8 @@ def _reduce_duty_run(cls, kwargs, T_init, T0, horizon, dt, T_source=None):
     ended = []
     inner = model._solve_cycle_at
 
-    def spy(ctx, T_tank_w, Q_delivered=None):
-        out = inner(ctx, T_tank_w, Q_delivered)
+    def spy(ctx, T_tank_w, Q_delivered=None, **options):
+        out = inner(ctx, T_tank_w, Q_delivered, **options)
         asked.append((T_tank_w, Q_delivered, out))
         return out
 
@@ -2226,12 +2241,11 @@ _FROST_PARAGRAPH = (
     rf"\({_N} kW at {_N} °C, {_N} kW at {_N} °C\)\. Where the first cycle does not run the verdict is its "
     r"``failure_reason``\. "
     r"Below the cut-out the pressure ratio or the discharge limit then stops the compressor or keeps it off, and "
-    rf"whether the tank gets to the cut-out first depends on the step\. The R290 unit at {_N} °C, set points "
-    rf"{_N}–{_N} °C, one hour from {_N} °C without a draw, stops at {_N} °C in {_N} s steps, and its rows carry the "
-    r"``failure_reason`` "
-    rf"``\"(\w+)\"`` and no ``reduced_duty_withheld``; in {_N} s steps it reaches the cut-out of {_N} °C, and the "
-    r"rows on which the cut-out acted have ``reduced_duty_withheld == \"(\w+)\"``\. So has a tank above the "
-    r"cut-out, where the compressor stays off while the call stands\."
+    rf"the tank does not get to the cut-out\. The R290 unit at {_N} °C, set points "
+    rf"{_N}–{_N} °C, one hour from {_N} °C without a draw, stops at {_N} °C in {_N} s steps and in {_N} s steps, and "
+    r"its rows carry the ``hp_stop_reason`` "
+    rf"``\"(\w+)\"`` and no ``reduced_duty_withheld``\. A tank above the cut-out of {_N} °C, where the compressor "
+    r"stays off while the call stands, has ``reduced_duty_withheld == \"(\w+)\"``\."
 )
 
 
@@ -2318,34 +2332,26 @@ def test_what_withholds_it_in_the_air_source_table(charging: str) -> None:
 
 
 def test_the_rows_where_no_cycle_runs_at_the_knee(charging: str) -> None:
-    """Below the cut-out the pressure ratio stops the compressor; whether the tank gets to the cut-out depends on the step."""
-    outdoor, low, high, start, stopped, short, no_cycle, long, cut_out, label = _frost_paragraph(charging)[17:]
+    """Below the cut-out the pressure ratio stops the compressor, in short steps and in long ones."""
+    outdoor, low, high, start, stopped, short, long, stop, cut_out, no_cycle = _frost_paragraph(charging)[17:]
     _, _, _, verdicts, no_cycle_rows = _air_table(charging)
     coldest, warmest = _band_of(verdicts["R290"], no_cycle)
-    assert no_cycle in no_cycle_rows and coldest <= value(outdoor) <= warmest and label == no_cycle
+    assert no_cycle in no_cycle_rows and coldest <= value(outdoor) <= warmest
     kwargs = dict(ref="R290", T_tank_w_lower_bound=value(low), T_tank_w_upper_bound=value(high))
-    # Short steps: stopped by the pressure ratio below the cut-out; the cut-out never acts.
-    model, df, _ = _reduce_duty_run(
-        tmhp.AirSourceHeatPumpBoiler, kwargs, value(start), value(outdoor), 3600.0, value(short)
-    )
-    cut = condensing_tank_cutout(model)
-    _quotes(stopped, float(df["T_tank_w [°C]"].max()), "tank where the pressure ratio stops the compressor")
-    assert float(df["T_tank_w [°C]"].max()) < cut - 0.1
-    assert no_cycle in set(df["failure_reason"]) and df["reduced_duty_withheld"].isna().all()
-    assert (df["hp_stop_reason"].dropna() != "condensing_limit").all()
-    # Longer steps: the tank reaches the cut-out, and the rows on which it acted carry the verdict.
-    _, df, _ = _reduce_duty_run(tmhp.AirSourceHeatPumpBoiler, kwargs, value(start), value(outdoor), 3600.0, value(long))
+    # Stopped by the pressure ratio below the cut-out, whatever the step; the cut-out never acts.
     assert value(short) < value(long)
+    for dt in (value(short), value(long)):
+        model, df, _ = _reduce_duty_run(tmhp.AirSourceHeatPumpBoiler, kwargs, value(start), value(outdoor), 3600.0, dt)
+        cut = condensing_tank_cutout(model)
+        _quotes(stopped, float(df["T_tank_w [°C]"].max()), f"tank where the pressure ratio stops it, {dt:g} s steps")
+        assert float(df["T_tank_w [°C]"].max()) < cut - 0.1
+        assert set(df["hp_stop_reason"].dropna()) == {stop} and df["reduced_duty_withheld"].isna().all()
     _quotes(cut_out, cut, "cut-out")
-    _quotes(cut_out, float(df["T_tank_w [°C]"].max()), "tank in the longer steps")
-    acted = df["hp_stop_reason"] == "condensing_limit"
-    assert acted.any() and (df["reduced_duty_withheld"].notna() == acted).all()
-    assert set(df.loc[acted, "reduced_duty_withheld"]) == {label}
-    # A tank above the cut-out, with the call standing: off, and the same value.
+    # A tank above the cut-out, with the call standing: off, with the verdict.
     above = cut + 0.5
     assert above < model.T_tank_w_lower_bound
     _, df, _ = _reduce_duty_run(tmhp.AirSourceHeatPumpBoiler, kwargs, above, value(outdoor), 600.0, 600.0)
-    assert (df["Q_ref_tank [W]"] == 0.0).all() and set(df["reduced_duty_withheld"].dropna()) == {label}
+    assert (df["Q_ref_tank [W]"] == 0.0).all() and set(df["reduced_duty_withheld"].dropna()) == {no_cycle}
 
 
 def test_the_source_boiler_table(charging: str) -> None:
@@ -2522,18 +2528,19 @@ def test_what_qualifying_adds_in_warm_air(charging: str) -> None:
 #: Withheld source states: the machine, its source temperature, what the page's sentence says of it --
 #: ``"least"`` / ``"most"`` (the cut-out acted: the ends of the range of extra heat), ``"between"`` (inside it),
 #: ``"same"`` (it did not) -- and what its rows name: the ``reduced_duty_withheld`` of the steps at the cut-out, or,
-#: where the cut-out did not act, the ``failure_reason`` of the steps that are off.
+#: where the cut-out did not act, the ``failure_reason`` of the steps that are off or the ``hp_stop_reason`` of the
+#: steps in which a limit stopped the compressor below the cut-out.
 _WITHHELD = [
     ("ASHPB R32", -3.0, "between", "discharge_temperature"),
-    ("ASHPB R32", -5.0, "least", "discharge_temperature"),
+    ("ASHPB R32", -4.0, "between", "discharge_temperature"),
     ("ASHPB R290", -13.0, "most", "pressure_ratio"),
     ("ASHPB R290", -16.0, "between", "pressure_ratio"),
     ("WSHPB R290", 5.0, "between", "source_fluid_freezing"),
-    ("WSHPB R290", 4.0, "between", "source_fluid_freezing"),
-    ("ASHPB R32", -6.0, "same", "discharge_temp_above_max"),  # the discharge limit stops it below the cut-out
+    ("WSHPB R290", 4.0, "least", "source_fluid_freezing"),
+    ("ASHPB R32", -5.0, "same", "discharge_limit"),  # the discharge limit stops it below the cut-out
     ("ASHPB R32", -18.0, "same", "discharge_temp_above_max"),
     ("ASHPB R32", -23.0, "same", "pr_above_max"),
-    ("ASHPB R290", -21.0, "same", "pr_above_max"),
+    ("ASHPB R290", -21.0, "same", "pressure_ratio_limit"),
     ("WSHPB R290", 3.0, "same", "source_fluid_freezing"),  # no cycle at all
     ("WSHPB R290", 2.0, "same", "source_fluid_freezing"),
 ]
@@ -2561,8 +2568,9 @@ def test_what_a_withheld_state_differs_by(charging: str, machine: str, source: f
     heat = _kwh(red, "Q_ref_tank [W]", step) - _kwh(stop, "Q_ref_tank [W]", step)
     if role == "same":  # the cut-out did not act
         assert not withheld and "condensing_limit" not in set(red["hp_stop_reason"].dropna())
-        assert set(red["failure_reason"]) - {"none"} == {reason}
-        assert reason in no_cycle or not (red["Q_ref_tank [W]"] > 0).any()
+        ran = bool((red["Q_ref_tank [W]"] > 0).any())
+        assert ran == (reason in STOP_REASON_OF_LIMIT.values())
+        assert (set(red["hp_stop_reason"].dropna()) if ran else set(red["failure_reason"])) == {reason}
         assert abs(heat) < _SAME_RUN_KWH
         assert abs(_kwh(red, "E_tot [W]", step) - _kwh(stop, "E_tot [W]", step)) < _SAME_RUN_KWH
         return

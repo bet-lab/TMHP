@@ -66,6 +66,7 @@ from ._boiler_results import (
 )
 from ._deprecated_arguments import resolve_arguments_without_effect, warn_deprecated_arguments, with_stored_values
 from ._model_lock import serialized, state_between_solves
+from ._operating_stop import OperatingStop, limit_behind
 from ._opt_utils import PENALTY, margin_feasible_interval, over_delivers, safe_float_attr, specific_energy_objective
 from ._subsystem_coupling import (
     SUBSYSTEM_ALTERNATIVES,
@@ -990,7 +991,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             point if need be, but not past the tank cut-out, 100 °C at most: with ``"stop"`` the tank temperature
             at which ``hp_capacity`` condenses on ``T_cond_max``, with ``"reduce_duty"`` the one at which the
             smallest continuous duty does, or the ``"stop"`` one in a step where reduced-duty charging is withheld
-            (``reduced_duty_withheld``). 0: no minimum.
+            (``reduced_duty_withheld``). Nor does it run past the hottest tank for which the pressure ratio and the
+            discharge temperature leave a duty (``hp_stop_reason``). 0: no minimum.
         min_off_time_s [s]
             Minimum compressor rest time: after a stop the compressor waits at least this long before a call can start
             it again. 0: no minimum. With ``"reduce_duty"``, where reduced-duty charging is not withheld, it also sets
@@ -1001,7 +1003,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             too small to count as a switching time (the step solve treats times below a microsecond as instants), holds
             the tank at the cut-out while the call lasts, and a larger value stops the compressor there and starts it
             again once this time has passed, the call still lasts and the tank has cooled below the cut-out. Where it
-            loses none, the compressor stops.
+            loses none, the compressor stops. With either option the same holds at the colder tank at which the
+            discharge temperature or the pressure ratio ends a charge (``hp_stop_reason``).
 
         Solar and battery subsystems
         ----------------------------
@@ -1035,6 +1038,9 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         self.condensing_limit_control: str = resolve_condensing_limit_control(condensing_limit_control)
         #: The stretch on the condensing limit of the step's outdoor state (:meth:`_charge_stretch`).
         self._charge_stretch_cache: tuple[tuple[float, float | None], float | None, str | None] | None = None
+        #: Why no duty runs, by tank temperature, in the outdoor state and with the limits last asked about
+        #: (:meth:`_refusal_at`).
+        self._refusals: tuple[tuple, dict[float, str | None]] = ((), {})
         self.defrost = resolve_defrost(defrost)
         if not isinstance(outdoor_wet_coil, bool):
             raise ValueError(f"outdoor_wet_coil must be True or False, got {outdoor_wet_coil!r}")
@@ -2847,6 +2853,31 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             self._restore_request(result, self.hp_capacity)
         return result
 
+    def _refusal_at(self, ctx: StepContext, T_tank_w: float) -> str | None:
+        """Why no duty runs for a tank at ``T_tank_w`` [°C], ``None`` where one does.
+
+        What :meth:`_solve_cycle_at` would say, without closing on the largest
+        duty that runs. The outdoor state decides it, and the answers are kept
+        for that state: a tank held at the stop asks about the same two
+        temperatures in every step.
+        """
+        key = (float(ctx.T0), self._RH_out_step, self.T_dis_max, self.PR_cycle_max)
+        if self._refusals[0] != key:
+            self._refusals = (key, {})
+        refusals = self._refusals[1]
+        if T_tank_w not in refusals:
+            duty = self.hp_capacity
+            result = reduce_duty_within_envelope(
+                self,
+                self._solve_cycle_at_duty(ctx, T_tank_w, duty),
+                lambda q: self._solve_cycle_at_duty(ctx, T_tank_w, q),
+                duty,
+                bindings=_CAPACITY_BINDINGS,
+                any_duty=True,
+            )
+            refusals[T_tank_w] = None if delivered_tank_heat(result) > 0.0 else limit_behind(result)
+        return refusals[T_tank_w]
+
     def _restore_request(self, result: dict, Q_ref_tank: float) -> None:
         """Request keys of a row solved at another duty: the caller's request (in place)."""
         if "Q_request [W]" in result:
@@ -3448,7 +3479,10 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
         the tank temperature at which the nameplate duty condenses on
         ``T_cond_max``) whatever ``min_on_time_s`` says; such a step is a
         normal one with ``hp_stop_reason == "condensing_limit"``
-        (``hp_stop_reason`` is on every row, ``None`` otherwise). With
+        (``hp_stop_reason`` is on every row, ``None`` otherwise). Where the
+        pressure ratio or the discharge temperature leaves no duty at a colder
+        tank than that, the compressor stops at the hottest tank for which a
+        cycle runs, and ``hp_stop_reason`` names that limit. With
         ``condensing_limit_control="reduce_duty"`` the compressor runs on past
         that temperature at the duty the limit leaves, and stops where it
         leaves less than its smallest continuous duty; the row then has
@@ -3591,11 +3625,13 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
                 solve_cycle_at_duty=lambda T_C, q, _fraction: self._solve_cycle_on_limit(ctx, T_C, q),
                 rate_keys=self._RUNTIME_SCALED_KEYS,
             )
+        operating_stop = OperatingStop.from_hint(state.operating_stop_hint).within(self.T_dis_max, self.PR_cycle_max)
         run, cycle_result = resolve_step_operation(
             T_start_K=ctx.T_tank_w_K,
             call_start=call_start,
             running_prev=state.hp_running_prev,
             phase_age_s=state.hp_phase_age_s,
+            held_prev=state.hp_held_prev,
             scheduled=check_hp_schedule_active(ctx.hour_of_day, self.hp_on_schedule),
             T_lower=self.T_tank_w_lower_bound,
             T_upper=self.T_tank_w_upper_bound,
@@ -3611,6 +3647,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             min_on_time_s=self.min_on_time_s,
             min_off_time_s=self.min_off_time_s,
             T_limit_C=T_limit_C,
+            operating_stop=operating_stop,
+            refusal_at=lambda T_C, _fraction: self._refusal_at(ctx, T_C),
             **on_limit,
         )
         hp_result = step_hp_result(
@@ -3699,6 +3737,8 @@ class AirSourceHeatPumpBoiler(ReferenceStateMixin, CompressorMapPlotMixin):
             dV_tank_w_out_prev=self.dV_tank_w_out,
             hp_running_prev=run.running_end,
             hp_phase_age_s=run.phase_age_end_s,
+            hp_held_prev=run.held,
+            operating_stop_hint=operating_stop.hint(),
             subsystem_state=collect_subsystem_state(state.subsystem_state, sub_states),
         )
         return new_state, r
